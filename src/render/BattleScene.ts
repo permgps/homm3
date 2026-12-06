@@ -1,0 +1,420 @@
+// Draws a tactical battle inside the map renderer's PixiJS application.
+// Like MapRenderer it knows no rules: it shows a BattleState, highlights what
+// it is told to, plays animations for battle events and reports the hex under
+// the pointer.
+import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from "pixi.js";
+import { CREATURES, hash2, type BattleState, type BattleUnit, type Hex } from "../game";
+import { GROUND_TEXTURE_TILES, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
+import type { GroundTextures } from "./TerrainLayer";
+
+/** Hex radius (centre to corner) in field pixels. */
+const R = 32;
+const HEX_W = Math.sqrt(3) * R;
+const ROW_H = 1.5 * R;
+const MARGIN = 28;
+/** Margin kept around the hexes on phones, where every pixel counts. */
+const COMPACT_MARGIN = 6;
+
+/** How the field is fitted: desktop (centered, full margin), compact (thin margin), portrait (thin, top-aligned). */
+export type BattleFit = "desktop" | "compact" | "portrait";
+const SIDE_COLORS = [0x3b82f6, 0xc0392b];
+const FONT = ["Alegreya", "Georgia", "serif"];
+
+export type HoverKind = "move" | "attack" | "shoot" | "info" | "none";
+
+interface Tween {
+  step(deltaMS: number): boolean;
+}
+
+interface UnitView {
+  root: Container;
+  body: Container;
+  badge: Container;
+  label: Text;
+}
+
+export class BattleScene {
+  readonly root = new Container();
+  private field = new Container();
+  private groundLayer = new Container();
+  private gridG = new Graphics();
+  private zoneG = new Graphics();
+  private hoverG = new Graphics();
+  private unitLayer = new Container({ sortableChildren: true });
+  private fxLayer = new Container();
+  private views = new Map<number, UnitView>();
+  private tweens: Tween[] = [];
+  private time = 0;
+  private activeId = -1;
+  private battle: BattleState;
+  speed = 1;
+
+  constructor(
+    /** Texture by semantic sprite name (painted trees take a variant pick in [0, 1)). */
+    private tex: (name: string, pick?: number) => Texture,
+    private ground: GroundTextures,
+    battle: BattleState,
+  ) {
+    this.battle = battle;
+    this.field.addChild(this.groundLayer, this.gridG, this.zoneG, this.hoverG, this.unitLayer, this.fxLayer);
+    this.root.addChild(this.field);
+    this.buildGround();
+    this.drawGrid();
+    for (const u of battle.units) if (u.count > 0) this.addUnit(u);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Geometry
+
+  static center(h: Hex): { x: number; y: number } {
+    return { x: MARGIN + HEX_W / 2 + h.x * HEX_W + (h.y & 1 ? HEX_W / 2 : 0), y: MARGIN + R + h.y * ROW_H };
+  }
+
+  private get fieldW(): number {
+    return MARGIN * 2 + HEX_W * (this.battle.width + 0.5);
+  }
+
+  private get fieldH(): number {
+    return MARGIN * 2 + ROW_H * (this.battle.height - 1) + R * 2;
+  }
+
+  /** Fits the field into the screen; on phones the outer margin is trimmed. */
+  layout(width: number, height: number, fit: BattleFit = "desktop"): void {
+    const trim = fit === "desktop" ? 0 : MARGIN - COMPACT_MARGIN;
+    const coreW = this.fieldW - trim * 2;
+    const coreH = this.fieldH - trim * 2;
+    const s = Math.min(width / coreW, height / coreH, 1.6);
+    const y = fit === "portrait" ? 0 : (height - coreH * s) / 2;
+    this.field.scale.set(s);
+    this.field.position.set((width - coreW * s) / 2 - trim * s, y - trim * s);
+    this.backdropSize = { width, height };
+    this.drawBackdrop();
+  }
+
+  private backdropSize = { width: 0, height: 0 };
+  private backdrop = new Graphics();
+
+  private drawBackdrop(): void {
+    if (!this.backdrop.parent) this.root.addChildAt(this.backdrop, 0);
+    const { width, height } = this.backdropSize;
+    this.backdrop.clear().rect(0, 0, width, height).fill(0x0b0906);
+  }
+
+  /**
+   * The hex under a screen point, plus its neighbours ordered by how close
+   * they are to the pointer (used to pick the side to attack from).
+   */
+  hexAt(sx: number, sy: number): { hex: Hex; byPointer: Hex[] } | null {
+    const p = this.field.toLocal({ x: sx, y: sy });
+    let best: Hex | null = null;
+    let bestD = Infinity;
+    for (let y = 0; y < this.battle.height; y++) {
+      for (let x = 0; x < this.battle.width; x++) {
+        const c = BattleScene.center({ x, y });
+        const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = { x, y };
+        }
+      }
+    }
+    if (!best || bestD > R * R) return null;
+    const around: Hex[] = [];
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const h = { x: best.x + dx, y: best.y + dy };
+        if ((dx || dy) && h.x >= 0 && h.y >= 0 && h.x < this.battle.width && h.y < this.battle.height) around.push(h);
+      }
+    const dist = (h: Hex) => {
+      const c = BattleScene.center(h);
+      return (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
+    };
+    around.sort((a, b) => dist(a) - dist(b));
+    return { hex: best, byPointer: around };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Static scene
+
+  private buildGround(): void {
+    const texture = this.ground[this.battle.terrain === "water" ? "grass" : this.battle.terrain];
+    // Same texel density as the adventure map: one texture spans GROUND_TEXTURE_TILES map tiles.
+    const k = (GROUND_TEXTURE_TILES * 64) / texture.width;
+    this.groundLayer.addChild(new TilingSprite({ texture, width: this.fieldW, height: this.fieldH, tileScale: { x: k, y: k } }));
+
+    // Decorations around the edge of the field.
+    const trees = TERRAIN_TREES[this.battle.terrain];
+    const rocks = TERRAIN_ROCKS[this.battle.terrain];
+    const decor = [...trees, rocks.small, ...trees, rocks.big, "bush"];
+    for (let i = 0; i < 26; i++) {
+      const top = i % 2 === 0;
+      const x = hash2(i, 3, 11) * this.fieldW;
+      const y = top ? 4 + hash2(i, 5, 11) * 10 : this.fieldH - 2 - hash2(i, 5, 11) * 8;
+      const name = decor[i % decor.length];
+      const s = new Sprite(this.tex(name, hash2(i, 7, 11)));
+      if (!isPainted(name)) s.anchor.set(0.5, 1);
+      s.scale.set(isPainted(name) ? 0.55 : 0.6);
+      s.position.set(x, y + (top ? 16 : 0));
+      s.alpha = 0.95;
+      this.groundLayer.addChild(s);
+    }
+
+    // Obstacles.
+    for (const i of this.battle.obstacles) {
+      const h = { x: i % this.battle.width, y: Math.floor(i / this.battle.width) };
+      const c = BattleScene.center(h);
+      const tree = trees.length ? trees[Math.floor(hash2(h.x, h.y, 5) * trees.length)] : rocks.small;
+      const name = hash2(h.x, h.y, 3) < 0.5 ? rocks.big : hash2(h.x, h.y, 4) < 0.6 ? tree : rocks.small;
+      const s = new Sprite(this.tex(name, hash2(h.x, h.y, 6)));
+      if (isPainted(name)) {
+        s.scale.set(0.85);
+        s.position.set(c.x, c.y + R * 0.35);
+      } else {
+        s.anchor.set(0.5, 0.85);
+        s.scale.set(0.95);
+        s.position.set(c.x, c.y + R * 0.4);
+      }
+      s.zIndex = c.y;
+      this.unitLayer.addChild(s);
+    }
+
+    // A soft darkening so units stand out against the ground.
+    this.groundLayer.addChild(new Graphics().rect(0, 0, this.fieldW, this.fieldH).fill({ color: 0x000000, alpha: 0.18 }));
+  }
+
+  private hexPath(g: Graphics, h: Hex, inset = 0): Graphics {
+    const c = BattleScene.center(h);
+    const r = R - inset;
+    const pts: number[] = [];
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 180) * (60 * k - 30);
+      pts.push(c.x + r * Math.cos(a), c.y + r * Math.sin(a));
+    }
+    return g.poly(pts);
+  }
+
+  private drawGrid(): void {
+    const g = this.gridG;
+    for (let y = 0; y < this.battle.height; y++)
+      for (let x = 0; x < this.battle.width; x++) this.hexPath(g, { x, y }, 1).stroke({ width: 1.5, color: 0x1a120a, alpha: 0.35 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Units
+
+  private addUnit(u: BattleUnit): void {
+    const root = new Container();
+    const body = new Container();
+    const def = CREATURES[u.creature];
+    const color = SIDE_COLORS[u.side];
+
+    const base = new Graphics().ellipse(0, 0, R * 0.62, R * 0.3).fill({ color: 0x000000, alpha: 0.3 });
+    base.ellipse(0, 0, R * 0.62, R * 0.3).stroke({ width: 3, color, alpha: 0.9 });
+    root.addChild(base);
+
+    const s = new Sprite(this.tex(def.sprite));
+    s.anchor.set(0.5, 0.92);
+    s.scale.set(44 / s.texture.height);
+    body.addChild(s);
+    root.addChild(body);
+
+    const badge = new Container();
+    const label = new Text({
+      text: String(u.count),
+      style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0xfff6dc },
+      anchor: 0.5,
+      resolution: 2,
+    });
+    const bg = new Graphics();
+    badge.addChild(bg, label);
+    badge.position.set(u.side === 0 ? R * 0.55 : -R * 0.55, R * 0.12);
+    root.addChild(badge);
+    this.views.set(u.id, { root, body, badge, label });
+    this.refreshBadge(u);
+    this.place(u.id, u);
+    this.unitLayer.addChild(root);
+  }
+
+  private refreshBadge(u: BattleUnit): void {
+    const v = this.views.get(u.id);
+    if (!v) return;
+    v.label.text = String(u.count);
+    const w = Math.max(22, v.label.width + 10);
+    const bg = v.badge.getChildAt(0) as Graphics;
+    bg.clear()
+      .roundRect(-w / 2, -9, w, 18, 4)
+      .fill(u.side === 0 ? 0x1d3f7a : 0x6e1f17)
+      .stroke({ width: 1.5, color: 0xe9c46a });
+  }
+
+  private place(id: number, h: Hex): void {
+    const v = this.views.get(id);
+    if (!v) return;
+    const c = BattleScene.center(h);
+    v.root.position.set(c.x, c.y + R * 0.35);
+    v.root.zIndex = c.y + 1;
+  }
+
+  /** Puts every unit where the state says (no animation). */
+  sync(b: BattleState): void {
+    this.battle = b;
+    for (const u of b.units) {
+      if (u.count <= 0) {
+        this.views.get(u.id)?.root.destroy({ children: true });
+        this.views.delete(u.id);
+        continue;
+      }
+      this.place(u.id, u);
+      this.refreshBadge(u);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Highlights
+
+  /** Marks the active unit and the hexes it can reach. */
+  showTurn(activeId: number, reach: Hex[], playerControlled: boolean): void {
+    this.activeId = activeId;
+    const g = this.zoneG;
+    g.clear();
+    if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill({ color: 0x000000, alpha: 0.22 });
+    const u = this.battle.units.find((x) => x.id === activeId);
+    if (u) this.hexPath(g, u, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
+  }
+
+  clearTurn(): void {
+    this.activeId = -1;
+    this.zoneG.clear();
+    this.hoverG.clear();
+  }
+
+  setHover(hex: Hex | null, kind: HoverKind, from?: Hex | null): void {
+    const g = this.hoverG;
+    g.clear();
+    if (!hex) return;
+    const color = kind === "attack" || kind === "shoot" ? 0xff5a3c : kind === "move" ? 0xfff3c4 : 0xbfb6a0;
+    if (from) this.hexPath(g, from, 3).fill({ color: 0xfff3c4, alpha: 0.25 }).stroke({ width: 2, color: 0xfff3c4, alpha: 0.8 });
+    this.hexPath(g, hex, 3).stroke({ width: 2.5, color, alpha: kind === "none" ? 0.35 : 0.9 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Animations
+
+  private tween(durationMS: number, fn: (t: number) => void): Promise<void> {
+    const d = Math.max(1, durationMS / this.speed);
+    let t = 0;
+    return new Promise((resolve) => {
+      this.tweens.push({
+        step: (dt) => {
+          t = Math.min(1, t + dt / d);
+          fn(t);
+          if (t >= 1) resolve();
+          return t < 1;
+        },
+      });
+    });
+  }
+
+  async animateMove(unitId: number, path: Hex[]): Promise<void> {
+    const v = this.views.get(unitId);
+    if (!v || path.length === 0) return;
+    let prev = { x: v.root.x, y: v.root.y };
+    for (const h of path) {
+      const c = BattleScene.center(h);
+      const to = { x: c.x, y: c.y + R * 0.35 };
+      const from = prev;
+      if (to.x !== from.x) v.body.scale.x = to.x < from.x ? -1 : 1;
+      await this.tween(120, (t) => {
+        v.root.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        v.body.y = -Math.sin(t * Math.PI) * 5;
+        v.root.zIndex = v.root.y;
+      });
+      prev = to;
+    }
+    v.body.scale.x = 1;
+  }
+
+  /** Lunge or projectile, then the hit: flash, floating numbers, new count. */
+  async animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void> {
+    const a = this.views.get(attackerId);
+    const v = this.views.get(target.id);
+    if (!a || !v) return;
+    const from = { x: a.root.x, y: a.root.y - 22 };
+    const to = { x: v.root.x, y: v.root.y - 22 };
+
+    if (ranged) {
+      const arrow = new Graphics().moveTo(-9, 0).lineTo(9, 0).stroke({ width: 2.5, color: 0x3a2412 });
+      arrow.poly([9, -4, 15, 0, 9, 4]).fill(0xd8d8d8);
+      arrow.rotation = Math.atan2(to.y - from.y, to.x - from.x);
+      this.fxLayer.addChild(arrow);
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      await this.tween(120 + dist * 0.6, (t) => {
+        arrow.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * dist * 0.12);
+      });
+      arrow.destroy();
+    } else {
+      const dx = (to.x - from.x) * 0.3;
+      const dy = (to.y - from.y) * 0.3;
+      await this.tween(150, (t) => a.body.position.set(dx * t, dy * t));
+      void this.tween(150, (t) => a.body.position.set(dx * (1 - t), dy * (1 - t)));
+    }
+
+    // Hit flash and shake.
+    const sprite = v.body.getChildAt(0) as Sprite;
+    sprite.tint = 0xff8080;
+    void this.tween(260, (t) => {
+      v.body.x = Math.sin(t * Math.PI * 6) * 3 * (1 - t);
+      if (t >= 1) sprite.tint = 0xffffff;
+    });
+    this.floatText(to.x, to.y - 14, killed > 0 ? `−${damage}  (−${killed})` : `−${damage}`, 0xffd0c0);
+    this.refreshBadge(target);
+    await this.tween(200, () => {});
+  }
+
+  async animateDeath(unitId: number): Promise<void> {
+    const v = this.views.get(unitId);
+    if (!v) return;
+    await this.tween(350, (t) => {
+      v.root.alpha = 1 - t;
+      v.body.rotation = (v.body.scale.x < 0 ? -1 : 1) * t * 1.2;
+    });
+    v.root.destroy({ children: true });
+    this.views.delete(unitId);
+  }
+
+  pulse(unitId: number, color: number, text: string): void {
+    const v = this.views.get(unitId);
+    if (v) this.floatText(v.root.x, v.root.y - 50, text, color);
+  }
+
+  private floatText(x: number, y: number, text: string, color: number): void {
+    const t = new Text({
+      text,
+      style: { fontFamily: FONT, fontSize: 16, fontWeight: "700", fill: color, stroke: { color: 0x1a0d0a, width: 4 }, padding: 4 },
+      anchor: 0.5,
+      resolution: 2,
+    });
+    t.position.set(x, y);
+    this.fxLayer.addChild(t);
+    void this.tween(900, (k) => {
+      t.y = y - k * 26;
+      t.alpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+    }).then(() => t.destroy());
+  }
+
+  // ---------------------------------------------------------------------------
+  // Frame loop
+
+  tick(deltaMS: number): void {
+    this.time += deltaMS / 1000;
+    if (this.tweens.length) this.tweens = this.tweens.filter((tw) => tw.step(deltaMS));
+    // Idle breathing of the active unit.
+    const v = this.views.get(this.activeId);
+    if (v) v.body.scale.y = 1 + Math.sin(this.time * 5) * 0.03;
+  }
+
+  destroy(): void {
+    this.tweens = [];
+    this.root.destroy({ children: true });
+  }
+}

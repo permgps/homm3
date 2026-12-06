@@ -1,0 +1,87 @@
+// UI-facing view model. The authoritative game state lives in the controller's
+// World and is changed only by game commands; `version` is bumped after every
+// change so React re-renders. Nothing here is saved with the game.
+import { create } from "zustand";
+import type { BattleState, GameState, ResourceId } from "../game";
+import type { InputMode, Layout } from "./layout";
+import { loadSettings, type Settings } from "./settings";
+
+export interface DialogButton {
+  label: string;
+  primary?: boolean;
+  action?: () => void;
+}
+
+export interface Dialog {
+  title: string;
+  text: string;
+  /** Icon from /assets/icons, shown in the header. */
+  icon?: string;
+  rewards?: { resource: ResourceId | "exp"; amount: number }[];
+  buttons: DialogButton[];
+}
+
+/** One line of the battle log; round headers are styled apart. */
+export interface BattleLogLine {
+  text: string;
+  round?: boolean;
+}
+
+export type SettingsPage = "adventure" | "system";
+
+export interface Toast {
+  id: number;
+  text: string;
+  icon?: string;
+}
+
+export interface UIState {
+  game: GameState | null;
+  version: number;
+  selectedHeroId: number | null;
+  dialog: Dialog | null;
+  toasts: Toast[];
+  status: string;
+  moving: boolean;
+  settings: Settings;
+  settingsOpen: boolean;
+  /** Which options window is open: adventure (map, battle) or system (sound, saves). */
+  settingsPage: SettingsPage;
+  kingdomOpen: boolean;
+  /** Battle in progress (GameState.battle, changed by battle commands; `version` bumps on change). */
+  battle: BattleState | null;
+  battleLog: BattleLogLine[];
+  battleAuto: boolean;
+  /** Screen layout picked from the viewport (src/app/layout.ts). */
+  layout: Layout;
+  /** Primary input device: decides gestures, hints and two-tap confirmation. */
+  inputMode: InputMode;
+  /** Phone layouts: the slide-over adventure panel is open. */
+  drawerOpen: boolean;
+  /** Phone layouts: the full battle log sheet is open. */
+  battleLogOpen: boolean;
+  /** The portrait "rotate the phone" battle hint was dismissed (this session only). */
+  rotateHintDismissed: boolean;
+}
+
+export const useUI = create<UIState>()(() => ({
+  game: null,
+  version: 0,
+  selectedHeroId: null,
+  dialog: null,
+  toasts: [],
+  status: "",
+  moving: false,
+  settings: loadSettings(),
+  settingsOpen: false,
+  settingsPage: "system",
+  kingdomOpen: false,
+  battle: null,
+  battleLog: [],
+  battleAuto: false,
+  layout: "desktop",
+  inputMode: "mouse",
+  drawerOpen: false,
+  battleLogOpen: false,
+  rotateHintDismissed: false,
+}));

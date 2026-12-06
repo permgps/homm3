@@ -1,0 +1,33 @@
+import type { Point, ResourceId, Resources } from "../core";
+import type { BattleResult } from "../battle";
+
+/**
+ * What happened on the adventure map. Type names are unique across all core
+ * events (GameEvent is the union of every module's events).
+ */
+export type AdventureEvent =
+  | { type: "heroMoved"; heroId: number; from: Point; to: Point }
+  /** The planned route hit something that now stands in the way; it was cleared. */
+  | { type: "routeBlocked"; heroId: number }
+  /** Map objects were added, removed or changed owner: views must resync. */
+  | { type: "objectsChanged" }
+  | { type: "fogChanged" }
+  | { type: "pickup"; heroId: number; resource: ResourceId; amount: number }
+  | { type: "campfire"; heroId: number; gold: number; resource: ResourceId; amount: number }
+  | { type: "chest"; heroId: number; objectId: number; gold: number; exp: number }
+  | { type: "mineCaptured"; heroId: number; objectId: number; resource: ResourceId }
+  | { type: "mineVisited"; heroId: number; objectId: number; resource: ResourceId }
+  | { type: "townCaptured"; heroId: number; objectId: number; name: string }
+  | { type: "townVisited"; heroId: number; objectId: number; name: string }
+  | { type: "encounter"; heroId: number; monsterId: number }
+  | { type: "battleStarted"; heroId: number; monsterId: number }
+  /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated). */
+  | { type: "battleFinished"; heroId: number; heroName: string; monsterId: number; result: BattleResult }
+  | { type: "battleWon"; heroId: number; creature: string; count: number; exp: number }
+  | { type: "heroDefeated"; heroId: number; name: string }
+  | { type: "expGained"; heroId: number; amount: number }
+  | { type: "levelUp"; heroId: number; level: number }
+  | { type: "goldGained"; heroId: number; amount: number }
+  | { type: "newDay"; day: number }
+  | { type: "newWeek"; week: number }
+  | { type: "income"; resources: Resources };

@@ -1,0 +1,211 @@
+import { controller } from "../app/controller";
+import { useUI } from "../app/store";
+import { CREATURES, DEFEND_BONUS, activeUnit, turnOrder, type BattleUnit } from "../game";
+import { creatureName, t } from "../i18n";
+import { AtlasImage } from "./AtlasImage";
+import { Icon } from "./Icon";
+
+/** Right-hand panel while a battle is on: active stack, turn order, commands, log. */
+export function BattlePanel() {
+  useUI((s) => s.version);
+  const battle = useUI((s) => s.battle);
+  const log = useUI((s) => s.battleLog);
+  const auto = useUI((s) => s.battleAuto);
+  const compact = useUI((s) => s.layout !== "desktop");
+  const touch = useUI((s) => s.inputMode === "touch");
+  if (!battle) return null;
+  if (compact) return <CompactBattlePanel />;
+
+  const active = battle.winner === null ? activeUnit(battle) : null;
+  const order = turnOrder(battle, 9);
+  const canAct = controller.battlePlayerTurn && !auto;
+
+  return (
+    <aside className="side-panel">
+      <div className="panel">
+        <div className="panel-title">{t.ui.battle.title(battle.round)}</div>
+        {active ? <UnitCard unit={active} /> : <div className="muted">{t.ui.battle.over}</div>}
+      </div>
+
+      <div className="panel">
+        <div className="panel-title">{t.ui.battle.queue}</div>
+        <ol className="turn-queue">
+          {order.map((u, i) => (
+            <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
+              <span className="dot" />
+              <span className="name">{creatureName(u.creature)}</span>
+              <span className="count">{u.count}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="panel actions">
+        <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")} title="W">
+          {t.ui.battle.wait}
+        </button>
+        <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")} title="D">
+          {t.ui.battle.defend}
+        </button>
+        <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null} onClick={() => controller.battleCommand("auto")} title="A">
+          <Icon name="battle" size={16} color="#2f1d0c" />
+          {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
+        </button>
+      </div>
+
+      <div className="panel">
+        <div className="panel-title">{t.ui.battle.log}</div>
+        <div className="battle-log">
+          {log.slice(-7).map((line, i) => (
+            <div key={log.length - 7 + i} className={line.round ? "round" : ""}>
+              {line.text}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+    </aside>
+  );
+}
+
+function UnitCard({ unit }: { unit: BattleUnit }) {
+  const d = CREATURES[unit.creature];
+  const def = unit.defending ? `${d.defense}+${Math.ceil(d.defense * DEFEND_BONUS)}` : d.defense;
+  return (
+    <div className={`unit-card side-${unit.side}`}>
+      <div className="unit-name">
+        {creatureName(unit.creature)} <span className="count">× {unit.count}</span>
+      </div>
+      <dl className="stats">
+        <dt>{t.ui.battle.attack}</dt>
+        <dd>{d.attack}</dd>
+        <dt>{t.ui.battle.defense}</dt>
+        <dd>{def}</dd>
+        <dt>{t.ui.battle.damage}</dt>
+        <dd>
+          {d.minDamage}–{d.maxDamage}
+        </dd>
+        <dt>{t.ui.battle.health}</dt>
+        <dd>
+          {unit.hp}/{d.hp}
+        </dd>
+        <dt>{t.ui.battle.speed}</dt>
+        <dd>{d.speed}</dd>
+        {d.shots > 0 && (
+          <>
+            <dt>{t.ui.battle.shots}</dt>
+            <dd>{unit.shots}</dd>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * Phones: a slim panel — the active stack in one line (tap for its card), the
+ * turn queue as a strip of icons, big command buttons and a "log" sheet.
+ * compact-landscape: a column on the right; portrait: a bar under the field.
+ */
+function CompactBattlePanel() {
+  useUI((s) => s.version);
+  const battle = useUI((s) => s.battle);
+  const auto = useUI((s) => s.battleAuto);
+  const touch = useUI((s) => s.inputMode === "touch");
+  if (!battle) return null;
+  const active = battle.winner === null ? activeUnit(battle) : null;
+  const order = turnOrder(battle, 9);
+  const canAct = controller.battlePlayerTurn && !auto;
+
+  return (
+    <aside className="battle-compact">
+      <div className="battle-compact-head">
+        <span className="panel-title">{t.ui.battle.title(battle.round)}</span>
+      </div>
+      {active ? (
+        <button
+          className={`unit-line side-${active.side}`}
+          onClick={() => controller.showBattleUnit(active.id)}
+          aria-label={t.ui.battle.unitCard(creatureName(active.creature), active.count)}
+        >
+          <span className="unit-line-name">
+            {creatureName(active.creature)} <span className="count">× {active.count}</span>
+          </span>
+          <span className="unit-line-hp">{t.ui.battle.hp(active.hp, CREATURES[active.creature].hp)}</span>
+        </button>
+      ) : (
+        <div className="muted">{t.ui.battle.over}</div>
+      )}
+      <ol className="queue-strip" aria-label={t.ui.battle.queue}>
+        {order.map((u, i) => (
+          <li key={i}>
+            <button
+              className={`queue-icon side-${u.side} ${i === 0 ? "current" : ""}`}
+              onClick={() => controller.showBattleUnit(u.id)}
+              aria-label={t.ui.battle.unitCard(creatureName(u.creature), u.count)}
+            >
+              <AtlasImage name={CREATURES[u.creature]?.sprite ?? ""} size={26} />
+              <b>{u.count}</b>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="battle-buttons">
+        <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")}>
+          {t.ui.battle.wait}
+        </button>
+        <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")}>
+          {t.ui.battle.defend}
+        </button>
+        <button className={`btn ${auto ? "primary on" : ""}`} disabled={battle.winner !== null} onClick={() => controller.battleCommand("auto")}>
+          {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
+        </button>
+        <button className="btn" onClick={() => controller.setBattleLogOpen(true)} aria-label={t.ui.battle.openLog}>
+          {t.ui.battle.log}
+        </button>
+      </div>
+      <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+    </aside>
+  );
+}
+
+/** Phones: the whole battle log in a sheet. */
+export function BattleLogSheet() {
+  const open = useUI((s) => s.battleLogOpen && s.battle !== null);
+  const log = useUI((s) => s.battleLog);
+  if (!open) return null;
+  const close = () => controller.setBattleLogOpen(false);
+  return (
+    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="dialog battle-log-sheet" role="dialog" aria-label={t.ui.battle.openLog}>
+        <div className="dialog-title">{t.ui.battle.openLog}</div>
+        <div className="battle-log">
+          {log.map((line, i) => (
+            <div key={i} className={line.round ? "round" : ""}>
+              {line.text}
+            </div>
+          ))}
+        </div>
+        <div className="dialog-buttons">
+          <button className="btn primary" autoFocus onClick={close}>
+            {t.common.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Portrait battle: suggests turning the phone; dismissed for the rest of the session. */
+export function RotateHint() {
+  const show = useUI((s) => s.battle !== null && s.layout === "portrait" && !s.rotateHintDismissed);
+  if (!show) return null;
+  return (
+    <div className="rotate-hint" role="note">
+      <span>{t.ui.battle.rotateHint}</span>
+      <button className="btn" onClick={() => controller.dismissRotateHint()} aria-label={t.common.close}>
+        ✕
+      </button>
+    </div>
+  );
+}

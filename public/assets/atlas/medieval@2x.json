@@ -1,0 +1,1021 @@
+{
+ "frames": {
+  "medievalEnvironment_01": {
+   "frame": {
+    "x": 1029,
+    "y": 636,
+    "w": 38,
+    "h": 92
+   }
+  },
+  "medievalEnvironment_02": {
+   "frame": {
+    "x": 1030,
+    "y": 728,
+    "w": 37,
+    "h": 66
+   }
+  },
+  "medievalEnvironment_03": {
+   "frame": {
+    "x": 1023,
+    "y": 0,
+    "w": 53,
+    "h": 96
+   }
+  },
+  "medievalEnvironment_04": {
+   "frame": {
+    "x": 838,
+    "y": 736,
+    "w": 28,
+    "h": 30
+   }
+  },
+  "medievalEnvironment_05": {
+   "frame": {
+    "x": 766,
+    "y": 736,
+    "w": 72,
+    "h": 30
+   }
+  },
+  "medievalEnvironment_06": {
+   "frame": {
+    "x": 804,
+    "y": 603,
+    "w": 36,
+    "h": 32
+   }
+  },
+  "medievalEnvironment_07": {
+   "frame": {
+    "x": 976,
+    "y": 963,
+    "w": 64,
+    "h": 56
+   }
+  },
+  "medievalEnvironment_08": {
+   "frame": {
+    "x": 950,
+    "y": 535,
+    "w": 76,
+    "h": 64
+   }
+  },
+  "medievalEnvironment_09": {
+   "frame": {
+    "x": 950,
+    "y": 465,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_10": {
+   "frame": {
+    "x": 950,
+    "y": 395,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_11": {
+   "frame": {
+    "x": 950,
+    "y": 325,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_12": {
+   "frame": {
+    "x": 903,
+    "y": 255,
+    "w": 40,
+    "h": 46
+   }
+  },
+  "medievalEnvironment_13": {
+   "frame": {
+    "x": 768,
+    "y": 603,
+    "w": 36,
+    "h": 32
+   }
+  },
+  "medievalEnvironment_14": {
+   "frame": {
+    "x": 951,
+    "y": 190,
+    "w": 64,
+    "h": 56
+   }
+  },
+  "medievalEnvironment_15": {
+   "frame": {
+    "x": 900,
+    "y": 950,
+    "w": 76,
+    "h": 64
+   }
+  },
+  "medievalEnvironment_16": {
+   "frame": {
+    "x": 900,
+    "y": 1014,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_17": {
+   "frame": {
+    "x": 951,
+    "y": 120,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_18": {
+   "frame": {
+    "x": 950,
+    "y": 255,
+    "w": 76,
+    "h": 70
+   }
+  },
+  "medievalEnvironment_19": {
+   "frame": {
+    "x": 863,
+    "y": 255,
+    "w": 40,
+    "h": 47
+   }
+  },
+  "medievalEnvironment_20": {
+   "frame": {
+    "x": 1026,
+    "y": 318,
+    "w": 43,
+    "h": 96
+   }
+  },
+  "medievalEnvironment_21": {
+   "frame": {
+    "x": 1076,
+    "y": 0,
+    "w": 28,
+    "h": 64
+   }
+  },
+  "medievalStructure_01": {
+   "frame": {
+    "x": 957,
+    "y": 699,
+    "w": 72,
+    "h": 84
+   }
+  },
+  "medievalStructure_02": {
+   "frame": {
+    "x": 384,
+    "y": 1024,
+    "w": 120,
+    "h": 76
+   }
+  },
+  "medievalStructure_03": {
+   "frame": {
+    "x": 608,
+    "y": 1024,
+    "w": 104,
+    "h": 68
+   }
+  },
+  "medievalStructure_04": {
+   "frame": {
+    "x": 812,
+    "y": 1013,
+    "w": 88,
+    "h": 72
+   }
+  },
+  "medievalStructure_05": {
+   "frame": {
+    "x": 862,
+    "y": 399,
+    "w": 88,
+    "h": 84
+   }
+  },
+  "medievalStructure_06": {
+   "frame": {
+    "x": 128,
+    "y": 1024,
+    "w": 120,
+    "h": 76
+   }
+  },
+  "medievalStructure_07": {
+   "frame": {
+    "x": 504,
+    "y": 1024,
+    "w": 104,
+    "h": 68
+   }
+  },
+  "medievalStructure_08": {
+   "frame": {
+    "x": 959,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   }
+  },
+  "medievalStructure_09": {
+   "frame": {
+    "x": 760,
+    "y": 893,
+    "w": 112,
+    "h": 120
+   }
+  },
+  "medievalStructure_10": {
+   "frame": {
+    "x": 862,
+    "y": 555,
+    "w": 88,
+    "h": 80
+   }
+  },
+  "medievalStructure_11": {
+   "frame": {
+    "x": 863,
+    "y": 175,
+    "w": 88,
+    "h": 80
+   }
+  },
+  "medievalStructure_12": {
+   "frame": {
+    "x": 1026,
+    "y": 514,
+    "w": 40,
+    "h": 72
+   }
+  },
+  "medievalStructure_13": {
+   "frame": {
+    "x": 768,
+    "y": 0,
+    "w": 103,
+    "h": 103
+   }
+  },
+  "medievalStructure_14": {
+   "frame": {
+    "x": 640,
+    "y": 768,
+    "w": 125,
+    "h": 125
+   }
+  },
+  "medievalStructure_15": {
+   "frame": {
+    "x": 640,
+    "y": 640,
+    "w": 126,
+    "h": 128
+   }
+  },
+  "medievalStructure_16": {
+   "frame": {
+    "x": 869,
+    "y": 736,
+    "w": 88,
+    "h": 120
+   }
+  },
+  "medievalStructure_17": {
+   "frame": {
+    "x": 871,
+    "y": 0,
+    "w": 88,
+    "h": 120
+   }
+  },
+  "medievalStructure_18": {
+   "frame": {
+    "x": 862,
+    "y": 303,
+    "w": 88,
+    "h": 96
+   }
+  },
+  "medievalStructure_19": {
+   "frame": {
+    "x": 765,
+    "y": 768,
+    "w": 104,
+    "h": 120
+   }
+  },
+  "medievalStructure_20": {
+   "frame": {
+    "x": 766,
+    "y": 640,
+    "w": 104,
+    "h": 96
+   }
+  },
+  "medievalStructure_21": {
+   "frame": {
+    "x": 640,
+    "y": 893,
+    "w": 120,
+    "h": 120
+   }
+  },
+  "medievalStructure_22": {
+   "frame": {
+    "x": 976,
+    "y": 883,
+    "w": 64,
+    "h": 80
+   }
+  },
+  "medievalStructure_23": {
+   "frame": {
+    "x": 862,
+    "y": 483,
+    "w": 88,
+    "h": 72
+   }
+  },
+  "medievalTile_01": {
+   "frame": {
+    "x": 0,
+    "y": 640,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_02": {
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_03": {
+   "frame": {
+    "x": 0,
+    "y": 896,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_04": {
+   "frame": {
+    "x": 128,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_05": {
+   "frame": {
+    "x": 128,
+    "y": 384,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_06": {
+   "frame": {
+    "x": 128,
+    "y": 640,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_07": {
+   "frame": {
+    "x": 128,
+    "y": 768,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_08": {
+   "frame": {
+    "x": 1026,
+    "y": 190,
+    "w": 60,
+    "h": 128
+   }
+  },
+  "medievalTile_09": {
+   "frame": {
+    "x": 0,
+    "y": 1024,
+    "w": 128,
+    "h": 60
+   }
+  },
+  "medievalTile_10": {
+   "frame": {
+    "x": 256,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_11": {
+   "frame": {
+    "x": 256,
+    "y": 256,
+    "w": 128,
+    "h": 94
+   }
+  },
+  "medievalTile_12": {
+   "frame": {
+    "x": 256,
+    "y": 606,
+    "w": 128,
+    "h": 94
+   }
+  },
+  "medievalTile_13": {
+   "frame": {
+    "x": 256,
+    "y": 700,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_14": {
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_15": {
+   "frame": {
+    "x": 640,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_16": {
+   "frame": {
+    "x": 640,
+    "y": 384,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_17": {
+   "frame": {
+    "x": 640,
+    "y": 512,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_18": {
+   "frame": {
+    "x": 384,
+    "y": 640,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_19": {
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_20": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_21": {
+   "frame": {
+    "x": 384,
+    "y": 512,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_22": {
+   "frame": {
+    "x": 768,
+    "y": 303,
+    "w": 94,
+    "h": 86
+   }
+  },
+  "medievalTile_23": {
+   "frame": {
+    "x": 870,
+    "y": 635,
+    "w": 86,
+    "h": 94
+   }
+  },
+  "medievalTile_24": {
+   "frame": {
+    "x": 712,
+    "y": 1013,
+    "w": 100,
+    "h": 72
+   }
+  },
+  "medievalTile_25": {
+   "frame": {
+    "x": 768,
+    "y": 389,
+    "w": 94,
+    "h": 128
+   }
+  },
+  "medievalTile_26": {
+   "frame": {
+    "x": 768,
+    "y": 175,
+    "w": 95,
+    "h": 128
+   }
+  },
+  "medievalTile_27": {
+   "frame": {
+    "x": 384,
+    "y": 896,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_28": {
+   "frame": {
+    "x": 512,
+    "y": 640,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_29": {
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_30": {
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_31": {
+   "frame": {
+    "x": 512,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_32": {
+   "frame": {
+    "x": 512,
+    "y": 256,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_33": {
+   "frame": {
+    "x": 512,
+    "y": 384,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_34": {
+   "frame": {
+    "x": 640,
+    "y": 256,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_35": {
+   "frame": {
+    "x": 512,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_36": {
+   "frame": {
+    "x": 872,
+    "y": 856,
+    "w": 86,
+    "h": 94
+   }
+  },
+  "medievalTile_37": {
+   "frame": {
+    "x": 768,
+    "y": 517,
+    "w": 94,
+    "h": 86
+   }
+  },
+  "medievalTile_38": {
+   "frame": {
+    "x": 768,
+    "y": 103,
+    "w": 100,
+    "h": 72
+   }
+  },
+  "medievalTile_39": {
+   "frame": {
+    "x": 956,
+    "y": 599,
+    "w": 72,
+    "h": 100
+   }
+  },
+  "medievalTile_40": {
+   "frame": {
+    "x": 958,
+    "y": 783,
+    "w": 72,
+    "h": 100
+   }
+  },
+  "medievalTile_41": {
+   "frame": {
+    "x": 512,
+    "y": 896,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_42": {
+   "frame": {
+    "x": 512,
+    "y": 768,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_43": {
+   "frame": {
+    "x": 256,
+    "y": 478,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_44": {
+   "frame": {
+    "x": 512,
+    "y": 512,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_45": {
+   "frame": {
+    "x": 256,
+    "y": 350,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_46": {
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_47": {
+   "frame": {
+    "x": 128,
+    "y": 896,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_48": {
+   "frame": {
+    "x": 128,
+    "y": 512,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_49": {
+   "frame": {
+    "x": 128,
+    "y": 256,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_50": {
+   "frame": {
+    "x": 384,
+    "y": 768,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_51": {
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_52": {
+   "frame": {
+    "x": 0,
+    "y": 512,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_53": {
+   "frame": {
+    "x": 384,
+    "y": 384,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_54": {
+   "frame": {
+    "x": 384,
+    "y": 256,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_55": {
+   "frame": {
+    "x": 384,
+    "y": 128,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_56": {
+   "frame": {
+    "x": 384,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_57": {
+   "frame": {
+    "x": 256,
+    "y": 956,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalTile_58": {
+   "frame": {
+    "x": 256,
+    "y": 828,
+    "w": 128,
+    "h": 128
+   }
+  },
+  "medievalUnit_01": {
+   "frame": {
+    "x": 1067,
+    "y": 96,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_02": {
+   "frame": {
+    "x": 909,
+    "y": 120,
+    "w": 41,
+    "h": 52
+   }
+  },
+  "medievalUnit_03": {
+   "frame": {
+    "x": 1030,
+    "y": 794,
+    "w": 36,
+    "h": 50
+   }
+  },
+  "medievalUnit_04": {
+   "frame": {
+    "x": 1026,
+    "y": 464,
+    "w": 40,
+    "h": 50
+   }
+  },
+  "medievalUnit_05": {
+   "frame": {
+    "x": 1066,
+    "y": 794,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_06": {
+   "frame": {
+    "x": 1058,
+    "y": 994,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_07": {
+   "frame": {
+    "x": 1058,
+    "y": 1042,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_08": {
+   "frame": {
+    "x": 868,
+    "y": 120,
+    "w": 41,
+    "h": 52
+   }
+  },
+  "medievalUnit_09": {
+   "frame": {
+    "x": 1040,
+    "y": 844,
+    "w": 36,
+    "h": 50
+   }
+  },
+  "medievalUnit_10": {
+   "frame": {
+    "x": 1027,
+    "y": 96,
+    "w": 40,
+    "h": 50
+   }
+  },
+  "medievalUnit_11": {
+   "frame": {
+    "x": 1066,
+    "y": 462,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_12": {
+   "frame": {
+    "x": 1068,
+    "y": 558,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_13": {
+   "frame": {
+    "x": 1066,
+    "y": 414,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_14": {
+   "frame": {
+    "x": 1017,
+    "y": 1019,
+    "w": 41,
+    "h": 52
+   }
+  },
+  "medievalUnit_15": {
+   "frame": {
+    "x": 1040,
+    "y": 894,
+    "w": 36,
+    "h": 50
+   }
+  },
+  "medievalUnit_16": {
+   "frame": {
+    "x": 1026,
+    "y": 414,
+    "w": 40,
+    "h": 50
+   }
+  },
+  "medievalUnit_17": {
+   "frame": {
+    "x": 1066,
+    "y": 510,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_18": {
+   "frame": {
+    "x": 1067,
+    "y": 636,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_19": {
+   "frame": {
+    "x": 1067,
+    "y": 684,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_20": {
+   "frame": {
+    "x": 976,
+    "y": 1019,
+    "w": 41,
+    "h": 52
+   }
+  },
+  "medievalUnit_21": {
+   "frame": {
+    "x": 1040,
+    "y": 944,
+    "w": 36,
+    "h": 50
+   }
+  },
+  "medievalUnit_22": {
+   "frame": {
+    "x": 1028,
+    "y": 586,
+    "w": 40,
+    "h": 50
+   }
+  },
+  "medievalUnit_23": {
+   "frame": {
+    "x": 1067,
+    "y": 732,
+    "w": 33,
+    "h": 48
+   }
+  },
+  "medievalUnit_24": {
+   "frame": {
+    "x": 1069,
+    "y": 318,
+    "w": 33,
+    "h": 48
+   }
+  }
+ },
+ "meta": {
+  "image": "medieval@2x.png",
+  "size": {
+   "w": 1104,
+   "h": 1100
+  },
+  "scale": "2",
+  "source": "Kenney Medieval RTS (CC0) — https://kenney.nl/assets/medieval-rts"
+ }
+}

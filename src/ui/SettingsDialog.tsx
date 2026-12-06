@@ -1,0 +1,269 @@
+import { useId, type ReactNode } from "react";
+import { controller } from "../app/controller";
+import { audio } from "../app/audio";
+import { canFullscreen, isStandalone } from "../app/fullscreen";
+import { canVibrate } from "../app/haptics";
+import { DEFAULT_SETTINGS, type Pace } from "../app/settings";
+import { useUI } from "../app/store";
+import { t } from "../i18n";
+import { Icon } from "./Icon";
+import { useFullscreen } from "./useFullscreen";
+
+const PACES: Pace[] = ["slow", "normal", "fast"];
+
+export function SettingsDialog() {
+  const open = useUI((s) => s.settingsOpen);
+  const page = useUI((s) => s.settingsPage);
+  if (!open) return null;
+  const set = controller.updateSettings.bind(controller);
+  const system = page === "system";
+  const title = system ? t.ui.settings.system : t.ui.settings.adventure;
+
+  return (
+    <div
+      className="dialog-backdrop"
+      onPointerDown={(e) =>
+        e.target === e.currentTarget && controller.closeSettings()
+      }
+    >
+      <div className="dialog settings" role="dialog" aria-label={title}>
+        <div className="dialog-title">
+          <Icon
+            name={system ? "settings" : "adventure"}
+            size={28}
+            color="#e9c46a"
+          />
+          <span>{title}</span>
+        </div>
+
+        {system ? <SystemPage /> : <AdventurePage />}
+
+        <div className="dialog-buttons">
+          <button className="btn" onClick={() => set({ ...DEFAULT_SETTINGS })}>
+            {t.ui.settings.defaults}
+          </button>
+          <button
+            className="btn primary"
+            autoFocus
+            onClick={() => controller.closeSettings()}
+          >
+            {t.common.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Sound and the game itself: saves, a new map (HoMM3's "system options"). */
+function SystemPage() {
+  const s = useUI((st) => st.settings);
+  const set = controller.updateSettings.bind(controller);
+  const act = (fn: () => void) => () => {
+    controller.closeSettings();
+    fn();
+  };
+  return (
+    <>
+      <Section title={t.ui.settings.sound}>
+        <Slider
+          label={t.ui.settings.music}
+          value={s.musicVolume}
+          disabled={s.muted}
+          onChange={(v) => set({ musicVolume: v })}
+        />
+        <Slider
+          label={t.ui.settings.sfx}
+          value={s.sfxVolume}
+          disabled={s.muted}
+          onChange={(v) => set({ sfxVolume: v })}
+          onCommit={() => audio.play("coins")}
+        />
+        <Check
+          label={t.ui.settings.muteAll}
+          checked={s.muted}
+          onChange={(v) => set({ muted: v })}
+        />
+        {canVibrate() ? (
+          <Check
+            label={t.ui.settings.haptics}
+            checked={s.haptics}
+            onChange={(v) => set({ haptics: v })}
+          />
+        ) : null}
+      </Section>
+
+      <ScreenSection />
+
+      <Section title={t.ui.settings.game}>
+        <div className="system-buttons">
+          <button
+            className="btn"
+            onClick={act(() => controller.save())}
+            title="S"
+          >
+            {t.ui.settings.save}
+          </button>
+          <button
+            className="btn"
+            disabled={!controller.hasSave()}
+            onClick={act(() => controller.load())}
+            title="L"
+          >
+            {t.ui.settings.load}
+          </button>
+          <button
+            className="btn"
+            onClick={act(() => controller.newGame())}
+          >
+            {t.ui.settings.newMap}
+          </button>
+        </div>
+      </Section>
+    </>
+  );
+}
+
+/** Fullscreen toggle, or on iPhone (no Fullscreen API) a hint to install the game to the home screen. */
+function ScreenSection() {
+  const fullscreen = useFullscreen();
+  const touch = useUI((s) => s.inputMode === "touch");
+  if (canFullscreen()) {
+    return (
+      <Section title={t.ui.settings.screen}>
+        <button className="btn fullscreen-btn" onClick={() => controller.toggleFullscreen()}>
+          {fullscreen ? t.ui.settings.fullscreenOff : t.ui.settings.fullscreenOn}
+        </button>
+      </Section>
+    );
+  }
+  if (!touch || isStandalone()) return null;
+  return (
+    <Section title={t.ui.settings.screen}>
+      <p className="muted install-hint">{t.ui.settings.installHint}</p>
+    </Section>
+  );
+}
+
+/** Map and battle preferences (HoMM3's "adventure options"). */
+function AdventurePage() {
+  const s = useUI((st) => st.settings);
+  const set = controller.updateSettings.bind(controller);
+  return (
+    <>
+      <Section title={t.ui.settings.map}>
+        <Check
+          label={t.ui.settings.showGrid}
+          hotkey="G"
+          checked={s.showGrid}
+          onChange={(v) => set({ showGrid: v })}
+        />
+        <Choice
+          label={t.ui.settings.heroPace}
+          value={s.heroPace}
+          onChange={(v) => set({ heroPace: v })}
+        />
+      </Section>
+
+      <Section title={t.ui.settings.battle}>
+        <Choice
+          label={t.ui.settings.battlePace}
+          value={s.battlePace}
+          onChange={(v) => set({ battlePace: v })}
+        />
+      </Section>
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="settings-section">
+      <legend>{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function Slider(props: {
+  label: string;
+  value: number;
+  disabled?: boolean;
+  onChange: (v: number) => void;
+  onCommit?: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className="settings-row">
+      <label htmlFor={id}>{props.label}</label>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={props.value}
+        disabled={props.disabled}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+        onPointerUp={props.onCommit}
+        onKeyUp={props.onCommit}
+      />
+      <output htmlFor={id}>{props.value}%</output>
+    </div>
+  );
+}
+
+function Check({
+  label,
+  hotkey,
+  checked,
+  onChange,
+}: {
+  label: string;
+  /** Keyboard shortcut, shown only to mouse-and-keyboard players. */
+  hotkey?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const touch = useUI((s) => s.inputMode === "touch");
+  return (
+    <label className="settings-check">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+      {hotkey && !touch ? <span className="hotkey">({hotkey})</span> : null}
+    </label>
+  );
+}
+
+function Choice({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: Pace;
+  onChange: (v: Pace) => void;
+}) {
+  return (
+    <div className="settings-row">
+      <span>{label}</span>
+      <div className="segmented" role="radiogroup" aria-label={label}>
+        {PACES.map((p) => (
+          <button
+            key={p}
+            role="radio"
+            aria-checked={value === p}
+            className={value === p ? "on" : ""}
+            onClick={() => onChange(p)}
+          >
+            {t.ui.settings.pace[p]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

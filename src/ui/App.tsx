@@ -1,0 +1,120 @@
+import { useEffect } from "react";
+import { controller } from "../app/controller";
+import { useUI } from "../app/store";
+import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
+import { MapView } from "./MapView";
+import { KingdomDialog } from "./KingdomDialog";
+import { DialogView, StatusBar, Toasts } from "./Overlays";
+import { ResourceBar } from "./ResourceBar";
+import { SettingsDialog } from "./SettingsDialog";
+import { ActionBar } from "./mobile/ActionBar";
+import { Drawer } from "./mobile/Drawer";
+import { SidePanel } from "./SidePanel";
+import { useLayoutWatcher } from "./useLayoutWatcher";
+
+export function App() {
+  const inBattle = useUI((s) => s.battle !== null);
+  const layout = useUI((s) => s.layout);
+  const inputMode = useUI((s) => s.inputMode);
+  const compact = layout !== "desktop";
+  useLayoutWatcher();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (useUI.getState().settingsOpen) {
+        if (e.key === "Escape") controller.closeSettings();
+        return;
+      }
+      if (useUI.getState().kingdomOpen) {
+        if (e.key === "Escape" || e.key === "Enter") controller.closeKingdom();
+        return;
+      }
+      if (useUI.getState().battleLogOpen && !useUI.getState().dialog) {
+        if (e.key === "Escape" || e.key === "Enter") controller.setBattleLogOpen(false);
+        return;
+      }
+      if (e.target instanceof HTMLInputElement) return;
+      const dialog = useUI.getState().dialog;
+      if (dialog) {
+        if (e.key === "Escape" || e.key === "Enter") {
+          const btn = e.key === "Enter" ? dialog.buttons.find((b) => b.primary) : dialog.buttons[dialog.buttons.length - 1];
+          controller.closeDialog(btn);
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" && useUI.getState().drawerOpen) {
+        controller.closeDrawer();
+        return;
+      }
+      if (e.key === "Escape") {
+        controller.openSettings();
+        return;
+      }
+      // Physical keys (e.code), so hotkeys work in any keyboard layout.
+      if (useUI.getState().battle) {
+        if (e.code === "KeyW") controller.battleCommand("wait");
+        else if (e.code === "KeyD") controller.battleCommand("defend");
+        else if (e.code === "KeyA") controller.battleCommand("auto");
+        return;
+      }
+      switch (e.code) {
+        case "KeyE":
+          controller.requestEndTurn();
+          break;
+        case "KeyH":
+          controller.nextHero();
+          break;
+        case "KeyM":
+          void controller.moveSelected();
+          break;
+        case "KeyK":
+          controller.openKingdom();
+          break;
+        case "KeyZ":
+          controller.toggleSleep();
+          break;
+        case "KeyA":
+          controller.openSettings("adventure");
+          break;
+        case "KeyO":
+          controller.openSettings("system");
+          break;
+        case "KeyG":
+          controller.toggleGrid();
+          break;
+        case "KeyS":
+          controller.save();
+          break;
+        case "KeyL":
+          controller.load();
+          break;
+        case "Space":
+          controller.centerOnSelected();
+          e.preventDefault();
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="app" data-layout={layout} data-input={inputMode} data-battle={inBattle || undefined}>
+      <main className="map-area">
+        <MapView />
+        <Toasts />
+        <StatusBar />
+        <RotateHint />
+      </main>
+      {inBattle ? <BattlePanel /> : compact ? <ActionBar /> : <SidePanel />}
+      <ResourceBar />
+      {compact && !inBattle ? <Drawer /> : null}
+      <SettingsDialog />
+      <KingdomDialog />
+      <BattleLogSheet />
+      {/* Last: event dialogs and info cards stack above the option windows. */}
+      <DialogView />
+    </div>
+  );
+}

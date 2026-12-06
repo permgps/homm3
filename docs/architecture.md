@@ -1,0 +1,87 @@
+[← Controls](controls.md) · [Back to README](../README.md) · [Game Rules →](game-rules.md)
+
+# Architecture
+
+A modular functional core with a layered shell around it. `src/architecture.test.ts` checks the dependency rules on every `npm test`.
+
+## Layers
+
+```
+ ┌──────────── React UI (src/ui) ────────────┐
+ │ panels, dialogs, minimap, resource bar     │  reads the Zustand store,
+ └───────────────┬────────────────────────────┘  calls controller.*
+                 │
+        ┌────────▼────────┐   input callbacks   ┌──────────────────────┐
+        │ GameController  │◄────────────────────│ PixiJS (src/render)  │
+        │ + presenters    │────────────────────►│ MapRenderer, Battle… │
+        │   (src/app)     │   what to show      └──────────────────────┘
+        └────────┬────────┘          text: src/i18n
+                 │ dispatch(command) ▼   ▲ events / refusal
+        ┌─────────────────────────────────────┐
+        │ Core (src/game) — pure TS, modules  │
+        └─────────────────────────────────────┘
+```
+
+| Layer | Folder | Responsibility | May import |
+|-------|--------|----------------|------------|
+| Core | `src/game` | State, rules, battle, map generation, saves format | Nothing outside `src/game` |
+| Text | `src/i18n` | Every player-facing string | `game` (ids, types) |
+| Render | `src/render` | PixiJS scenes, camera, terrain shader, frames and colors | `game` |
+| Shell | `src/app` | Owns the World, sends commands, presents events, audio, saves, settings, UI store | `game`, `i18n`, `render` |
+| UI | `src/ui` | React components and CSS | `app`, `game`, `i18n`, `render` |
+
+Outside code imports the core only from `src/game/index.ts`.
+
+## Core modules
+
+| Module | Contents | Depends on |
+|--------|----------|------------|
+| `core/` | State schema (`types.ts`, `SAVE_VERSION`), grid geometry, RNG | — |
+| `content/` | Definition tables by id: creatures, terrain, relief, resources, name pools | `core` |
+| `config.ts` | Scalar balance numbers | `core` |
+| `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
+| `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | + `world` |
+| `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | + `battle` |
+| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world` |
+| root | `commands.ts` (`dispatch`), `events.ts`, `save.ts`, `index.ts` | all modules |
+
+## Data flow
+
+1. The player clicks or taps the map; `MapRenderer` recognises the gesture and reports the tile to the controller.
+2. The controller sends a command: `dispatch(world, { type: "planRoute", heroId, target })`, then `{ type: "moveStep", heroId }` step by step.
+3. `dispatch` validates the command, calls the module function (`stepHero`), refreshes the occupancy cache and returns `GameEvent[]` — or `{ ok: false, reason }` without changing anything.
+4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `app/presenters/adventure.ts`, which shows toasts and dialogs with text from `src/i18n`.
+5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`).
+
+Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`; the command that ends the battle also applies the result to the map.
+
+## Screen layouts and input
+
+The same game runs on desktop and phones. Everything about it lives in the shell; the core never knows the screen.
+
+- `src/ui/useLayoutWatcher.ts` listens to resize, orientation and pointer-type changes and calls `controller.setViewport()`. `src/app/layout.ts` picks the layout — `desktop`, `compact-landscape` (phone sideways) or `portrait` (phone upright) — and the input mode (`mouse` / `touch`). Both are stored in `useUI` and exposed as `.app[data-layout]` / `[data-input]` for CSS, and as `__game.layout` / `__game.inputMode` for debugging.
+- `App.tsx` renders the desktop `SidePanel` or, on phones, `ui/mobile/ActionBar` + `ui/mobile/Drawer`; both are built from the parts in `ui/adventure/`. The battle panel has a compact variant and the log opens in a sheet.
+- The controller tunes the renderer per layout: camera zoom range and default zoom, canvas pixel density (≤ 1.5 on phones), battlefield fit (thin margin, top-aligned in portrait).
+- Pointer events on the canvas go through `render/gestures.ts` (`GestureTracker`, DOM-free and tested): tap = click, long-press or right click = info, drag = pan, pinch = zoom. In battle a finger tap previews and a confirming tap acts (`app/battle/touch.ts`); mouse clicks act at once.
+- Browser services for phones live in `app/`: `haptics.ts` (Vibration API, a setting), `fullscreen.ts` (Fullscreen API). `public/manifest.webmanifest` makes the game installable (no service worker).
+
+Every UI change is checked on desktop and mobile — see [Testing → Mobile verification](testing.md#mobile-verification).
+
+## Core principles
+
+- **No browser in `src/game`:** no React, PixiJS, DOM, `Math.random()`, `Date.now()`; the core runs in tests, workers and (later) servers.
+- **One door:** every change is a JSON command through `dispatch`, so AI, replays and multiplayer can produce the same commands.
+- **One serializable state:** saving is `serializeGame(state)`; old saves are upgraded by migrations in `save.ts`. Derived data lives in `World` and is never saved.
+- **Determinism:** same seed and same command log → same state.
+- **Data by id:** balance in `config.ts`, definitions in `content/`, words in `i18n/`, frames and colors in `render/sprites.ts`.
+- **Render decides nothing:** it shows state and reports input.
+
+## Why PixiJS without `@pixi/react`
+
+The map has thousands of objects that change on game events, not on React renders. An imperative renderer is simpler and faster; React only owns the interface around the canvas.
+
+## See Also
+
+- [Game Rules](game-rules.md) — adding commands and events
+- [Testing](testing.md) — how the core and the boundaries are tested
+- [Assets](assets.md) — what the renderer draws

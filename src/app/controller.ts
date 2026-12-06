@@ -1,0 +1,662 @@
+// The game's coordinator. It owns the World, turns player input into core
+// commands (dispatch), keeps the renderer in step with the state, and hands
+// events to the presenters. It holds no rules and no player-facing text.
+import {
+  createWorld,
+  dailyIncome,
+  dispatch,
+  findPath,
+  footprint,
+  generateGame,
+  getHero,
+  getObject,
+  isExplored,
+  nextHeroId,
+  planTurns,
+  SaveFormatError,
+  tileAt,
+  tileIndex,
+  CELL_MONSTER,
+  CELL_VISIT,
+  type Command,
+  type CommandResult,
+  type GameEvent,
+  type GameState,
+  type MapObject,
+  type Point,
+  type ResourceId,
+  type World,
+} from "../game";
+import { creatureName, t } from "../i18n";
+import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Camera";
+import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
+import { audio } from "./audio";
+import { BattleSession } from "./battle/session";
+import { armyStackDialog, unitInfoDialog } from "./battle/unitInfo";
+import { CURSORS } from "./cursors";
+import { toggleFullscreen } from "./fullscreen";
+import { haptic } from "./haptics";
+import { isCompact, type InputMode, type Layout } from "./layout";
+import { describeTile, isTownBody, objectAt, objectName, ownerName } from "./describe";
+import { closeDialog, setStatus, showDialog, toast } from "./feedback";
+import { presentEvents, type PresenterHost } from "./presenters/adventure";
+import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
+import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
+import { useUI, type SettingsPage } from "./store";
+
+const STEP_MS = 150;
+
+export class GameController implements PresenterHost {
+  world!: World;
+  private renderer: MapRenderer | null = null;
+  private stopRequested = false;
+  private hover: Point | null = null;
+  private cameraListeners = new Set<() => void>();
+  private battle: BattleSession | null = null;
+  /** Whether the renderer is currently tuned for a phone (null: not tuned yet). */
+  private compactView: boolean | null = null;
+
+  /** Canvas pixel density cap: phones trade sharpness for GPU time. */
+  private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
+
+  constructor(private readonly saves: SaveStore = localSaves) {
+    this.applySettings();
+    this.newGame();
+  }
+
+  get state(): GameState {
+    return this.world.state;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+
+  attach(renderer: MapRenderer): void {
+    this.renderer = renderer;
+    renderer.setState(this.state);
+    renderer.setGridVisible(useUI.getState().settings.showGrid);
+    this.compactView = null;
+    renderer.setBattleLayout(useUI.getState().layout);
+    this.applyLayout();
+    this.refreshScene(true);
+    const hero = this.selectedHero();
+    if (hero) renderer.centerOnTile(hero.x, hero.y);
+  }
+
+  detach(): void {
+    this.renderer = null;
+  }
+
+  newGame(seed = Date.now() % 1_000_000): void {
+    this.setWorld(createWorld(generateGame({ seed })));
+  }
+
+  save(): void {
+    if (this.state.battle) return;
+    this.saves.save(QUICKSAVE, this.state);
+    toast(t.saves.saved, "map");
+    audio.play("page");
+  }
+
+  hasSave(): boolean {
+    return this.saves.has(QUICKSAVE);
+  }
+
+  load(): void {
+    if (this.state.battle) return;
+    let state: GameState | null;
+    try {
+      state = this.saves.load(QUICKSAVE);
+    } catch (e) {
+      if (!(e instanceof SaveFormatError)) throw e;
+      audio.play("error", 0.4);
+      toast(t.saves.broken);
+      return;
+    }
+    if (!state) return;
+    this.setWorld(createWorld(state));
+    toast(t.saves.loaded, "map");
+  }
+
+  private setWorld(world: World): void {
+    this.world = world;
+    const first = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
+    useUI.setState({ game: this.state, selectedHeroId: first?.id ?? null, dialog: null, moving: false });
+    if (this.renderer) {
+      this.renderer.setState(this.state);
+      this.refreshScene(true);
+      if (first) this.renderer.centerOnTile(first.x, first.y);
+    }
+    this.bump();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Commands
+
+  /** Sends a command to the core; on success the UI store is bumped. */
+  private exec(cmd: Command): CommandResult {
+    const result = dispatch(this.world, cmd);
+    if (result.ok) this.bump();
+    return result;
+  }
+
+  /** Runs a command, updates the scene and presents its events (PresenterHost). */
+  async run(cmd: Command): Promise<void> {
+    const result = this.exec(cmd);
+    if (!result.ok) {
+      this.refuse();
+      return;
+    }
+    this.syncScene(result.events);
+    await presentEvents(this, result.events);
+  }
+
+  /** Brings the renderer and the selection in line with the state after events. */
+  private syncScene(events: GameEvent[]): void {
+    const selected = useUI.getState().selectedHeroId;
+    if (!this.state.heroes.some((h) => h.id === selected)) {
+      const next = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
+      useUI.setState({ selectedHeroId: next?.id ?? null });
+      if (next) this.renderer?.centerOnTile(next.x, next.y, true);
+    }
+    if (events.some((e) => e.type === "fogChanged")) this.renderer?.updateFog(this.state);
+    if (events.some((e) => e.type === "objectsChanged")) this.renderer?.syncObjects(this.state);
+    this.refreshScene();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Camera (for the minimap)
+
+  subscribeCamera(fn: () => void): () => void {
+    this.cameraListeners.add(fn);
+    return () => this.cameraListeners.delete(fn);
+  }
+
+  notifyCamera(): void {
+    for (const fn of this.cameraListeners) fn();
+  }
+
+  viewRect() {
+    return this.renderer?.viewRect() ?? null;
+  }
+
+  centerOnTile(x: number, y: number): void {
+    this.renderer?.centerOnTile(x, y);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Screen layout and input mode
+
+  /** Called by the UI when the viewport or the pointer type changes. */
+  setViewport(layout: Layout, inputMode: InputMode): void {
+    const ui = useUI.getState();
+    if (ui.layout === layout && ui.inputMode === inputMode) return;
+    useUI.setState({ layout, inputMode, ...(isCompact(layout) ? {} : { drawerOpen: false }) });
+    this.renderer?.setBattleLayout(layout);
+    this.applyLayout();
+  }
+
+  /** Tunes the renderer for the layout: zoom range, default zoom and pixel density. */
+  private applyLayout(): void {
+    const renderer = this.renderer;
+    if (!renderer) return;
+    const compact = isCompact(useUI.getState().layout);
+    if (compact === this.compactView) return;
+    this.compactView = compact;
+    const limits = compact ? COMPACT_ZOOM : DESKTOP_ZOOM;
+    renderer.setMaxResolution(compact ? GameController.MAX_RESOLUTION.compact : GameController.MAX_RESOLUTION.desktop);
+    renderer.setZoomLimits(limits.min, limits.max);
+    renderer.setZoom(compact ? COMPACT_DEFAULT_ZOOM : 1);
+  }
+
+  /** Current layout (read-only, also for the dev console: __game.layout). */
+  get layout(): Layout {
+    return useUI.getState().layout;
+  }
+
+  get inputMode(): InputMode {
+    return useUI.getState().inputMode;
+  }
+
+  /** Debug cheat (dev builds only): explore the whole map. */
+  revealAll(): void {
+    void this.run({ type: "cheatRevealMap" });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Settings and windows
+
+  get settings(): Settings {
+    return useUI.getState().settings;
+  }
+
+  updateSettings(patch: Partial<Settings>): void {
+    const settings = { ...this.settings, ...patch };
+    useUI.setState({ settings });
+    storeSettings(settings);
+    this.applySettings();
+  }
+
+  /** Pushes the current settings to audio and the renderer. */
+  private applySettings(): void {
+    const s = this.settings;
+    audio.setVolumes(s.musicVolume / 100, s.sfxVolume / 100);
+    audio.setMuted(s.muted);
+    this.renderer?.setGridVisible(s.showGrid);
+  }
+
+  openSettings(page: SettingsPage = "system"): void {
+    if (useUI.getState().settingsOpen) return;
+    audio.startMusic();
+    useUI.setState({ settingsOpen: true, settingsPage: page });
+    audio.play("open", 0.5);
+  }
+
+  closeSettings(): void {
+    if (!useUI.getState().settingsOpen) return;
+    useUI.setState({ settingsOpen: false });
+    audio.play("close", 0.5);
+  }
+
+  openKingdom(): void {
+    if (useUI.getState().kingdomOpen) return;
+    useUI.setState({ kingdomOpen: true });
+    audio.play("open", 0.5);
+  }
+
+  closeKingdom(): void {
+    if (!useUI.getState().kingdomOpen) return;
+    useUI.setState({ kingdomOpen: false });
+    audio.play("close", 0.5);
+  }
+
+  /** Phone layouts: the slide-over adventure panel. */
+  openDrawer(): void {
+    if (useUI.getState().drawerOpen) return;
+    useUI.setState({ drawerOpen: true });
+    audio.play("open", 0.4);
+  }
+
+  closeDrawer(): void {
+    if (!useUI.getState().drawerOpen) return;
+    useUI.setState({ drawerOpen: false });
+    audio.play("close", 0.4);
+  }
+
+  toggleDrawer(): void {
+    if (useUI.getState().drawerOpen) this.closeDrawer();
+    else this.openDrawer();
+  }
+
+  /** Fullscreen on/off; a phone held sideways also stays in landscape while in fullscreen. */
+  toggleFullscreen(): void {
+    void toggleFullscreen(useUI.getState().layout === "compact-landscape");
+    audio.play("click", 0.4);
+  }
+
+  toggleGrid(): void {
+    this.updateSettings({ showGrid: !this.settings.showGrid });
+  }
+
+  closeDialog(button?: { action?: () => void }): void {
+    closeDialog(button);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Selection
+
+  selectedHero() {
+    const id = useUI.getState().selectedHeroId;
+    return this.state.heroes.find((h) => h.id === id) ?? null;
+  }
+
+  selectHero(id: number, center = true): void {
+    if (useUI.getState().moving) return;
+    useUI.setState({ selectedHeroId: id });
+    const hero = getHero(this.state, id);
+    if (center) this.renderer?.centerOnTile(hero.x, hero.y, true);
+    this.refreshScene();
+    audio.play("click", 0.5);
+  }
+
+  nextHero(): void {
+    const id = nextHeroId(this.state, useUI.getState().selectedHeroId);
+    if (id !== null) this.selectHero(id);
+  }
+
+  centerOnSelected(): void {
+    const hero = this.selectedHero();
+    if (hero) this.renderer?.centerOnTile(hero.x, hero.y, true);
+  }
+
+  /** Puts the selected hero to sleep or wakes it; sleeping heroes are skipped by "next hero". */
+  toggleSleep(): void {
+    const hero = this.selectedHero();
+    if (!hero || useUI.getState().moving) return;
+    if (!this.exec({ type: "setAsleep", heroId: hero.id, asleep: !hero.asleep }).ok) return;
+    toast(hero.asleep ? t.map.heroResting(hero.name) : t.map.heroAwake(hero.name), "sleep");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Map input
+
+  onTileClick(x: number, y: number): void {
+    audio.startMusic();
+    if (useUI.getState().dialog) return;
+    if (useUI.getState().moving) {
+      this.stopRequested = true;
+      return;
+    }
+    const player = this.state.players[this.state.currentPlayer];
+    if (!isExplored(this.state.map, player, x, y)) {
+      this.refuse();
+      return;
+    }
+
+    const i = tileIndex(this.state.map, x, y);
+    const heroId = this.world.occ.heroAt[i];
+    if (heroId !== -1) {
+      const hero = getHero(this.state, heroId);
+      if (hero.owner === this.state.currentPlayer) {
+        if (useUI.getState().selectedHeroId === heroId) this.showHeroInfo(heroId);
+        else this.selectHero(heroId, false);
+      }
+      return;
+    }
+
+    const obj = objectAt(this.world, i);
+    if (obj && isTownBody(obj, { x, y })) {
+      this.showTown(obj.id);
+      return;
+    }
+
+    const hero = this.selectedHero();
+    if (!hero) return;
+
+    const last = hero.path[hero.path.length - 1];
+    if (last && last.x === x && last.y === y) {
+      void this.moveSelected();
+      return;
+    }
+
+    if (!this.exec({ type: "planRoute", heroId: hero.id, target: { x, y } }).ok) {
+      this.refuse();
+      setStatus(t.map.noWay);
+      return;
+    }
+    this.refreshPath();
+    audio.play("click", 0.4);
+  }
+
+  onTileInfo(x: number, y: number): void {
+    const player = this.state.players[this.state.currentPlayer];
+    if (!isExplored(this.state.map, player, x, y)) return;
+    const i = tileIndex(this.state.map, x, y);
+    if (this.world.occ.heroAt[i] !== -1) {
+      this.showHeroInfo(this.world.occ.heroAt[i]);
+      return;
+    }
+    const obj = objectAt(this.world, i);
+    showDialog({
+      title: obj ? objectName(this.world, obj) : t.terrain[tileAt(this.state.map, x, y).terrain],
+      text: describeTile(this.world, x, y),
+      buttons: [{ label: t.common.close, primary: true }],
+    });
+  }
+
+  /** A long-press on the map or battlefield was recognised. */
+  onLongPress(): void {
+    haptic("tick");
+  }
+
+  /** A refused player action: error sound and a short buzz. */
+  private refuse(): void {
+    audio.play("error", 0.4);
+    haptic("error");
+  }
+
+  onTileHover(tile: Point | null): void {
+    this.hover = tile;
+    if (!tile) {
+      setStatus("");
+      this.renderer?.setCursor(CURSORS.default);
+      return;
+    }
+    setStatus(describeTile(this.world, tile.x, tile.y, useUI.getState().selectedHeroId));
+    this.renderer?.setCursor(this.cursorFor(tile));
+  }
+
+  private cursorFor(tile: Point): string {
+    const { state, occ } = this.world;
+    const hero = this.selectedHero();
+    const player = state.players[state.currentPlayer];
+    if (!hero || !isExplored(state.map, player, tile.x, tile.y)) return CURSORS.default;
+    const i = tileIndex(state.map, tile.x, tile.y);
+    if (occ.heroAt[i] !== -1) return CURSORS.visit;
+    if (isTownBody(objectAt(this.world, i), tile)) return CURSORS.visit;
+    if (!findPath(state.map, occ, hero, tile)) return CURSORS.default;
+    if (occ.cell[i] === CELL_MONSTER || occ.guard[i] !== -1) return CURSORS.attack;
+    if (occ.cell[i] === CELL_VISIT) return CURSORS.visit;
+    return CURSORS.move;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Movement
+
+  async moveSelected(): Promise<void> {
+    const hero = this.selectedHero();
+    if (!hero || hero.path.length === 0 || useUI.getState().moving) return;
+    if (planTurns(this.state.map, hero, hero.path)[0].turn > 0) {
+      this.refuse();
+      toast(t.map.noMpToday);
+      return;
+    }
+    this.stopRequested = false;
+    useUI.setState({ moving: true });
+
+    // The core clears the route whenever the hero must stop.
+    while (!this.stopRequested && hero.path.length > 0) {
+      const r = this.exec({ type: "moveStep", heroId: hero.id });
+      if (!r.ok) break;
+      const moved = r.events.find((e) => e.type === "heroMoved");
+      if (moved) {
+        audio.play("step", 0.35);
+        this.refreshPath();
+        await this.renderer?.animateHeroStep(hero.id, moved.from, moved.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
+      }
+      this.syncScene(r.events);
+      await presentEvents(this, r.events);
+    }
+
+    useUI.setState({ moving: false });
+    this.refreshScene();
+    if (this.hover) this.onTileHover(this.hover);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Turn
+
+  requestEndTurn(): void {
+    if (useUI.getState().moving || useUI.getState().dialog) return;
+    const idle = this.state.heroes.filter((h) => h.owner === this.state.currentPlayer && !h.asleep && h.mp === h.maxMp);
+    if (idle.length > 0) {
+      showDialog({
+        title: t.turn.endTitle,
+        text: t.turn.idleHeroes(idle.map((h) => h.name)),
+        icon: "end-turn",
+        buttons: [{ label: t.turn.end, primary: true, action: () => this.doEndTurn() }, { label: t.common.cancel }],
+      });
+      return;
+    }
+    this.doEndTurn();
+  }
+
+  private doEndTurn(): void {
+    audio.play("page");
+    void this.run({ type: "endTurn" });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Battle (PresenterHost)
+
+  async fight(heroId: number, monsterId: number, quick: boolean): Promise<void> {
+    const renderer = this.renderer;
+    audio.play("battle");
+    if (quick || !renderer) {
+      await this.run({ type: "quickBattle", heroId, monsterId });
+      return;
+    }
+    if (!this.exec({ type: "startBattle", heroId, monsterId }).ok) return;
+    const battle = this.state.battle!;
+
+    let session: BattleSession | null = null;
+    const scene = renderer.enterBattle(battle, {
+      onHover: (hit) => session?.onHover(hit),
+      onClick: (hit, button) => session?.onClick(hit, button),
+      onTap: (hit) => session?.onTap(hit),
+      onLongPress: (hit) => session?.onLongPress(hit),
+    });
+    session = new BattleSession(battle, scene, {
+      act: (action) => {
+        const r = this.exec({ type: "battleAction", action });
+        return r.ok ? r.events : null;
+      },
+      setCursor: (cursor) => renderer.setCursor(cursor),
+      changed: (battleLog, battleAuto) => {
+        useUI.setState({ battleLog, battleAuto });
+        this.bump();
+      },
+      pace: () => PACE_FACTOR[this.settings.battlePace],
+    });
+    this.battle = session;
+    useUI.setState({ battle, battleLog: [], battleAuto: false, status: "", drawerOpen: false });
+    this.bump();
+
+    const events = await session.run();
+
+    // The result dialog is shown over the battlefield; the rest after returning to the map.
+    const split = events.findIndex((e) => e.type === "battleFinished") + 1;
+    await presentEvents(this, events.slice(0, split));
+    renderer.exitBattle();
+    renderer.setCursor(CURSORS.default);
+    this.battle = null;
+    useUI.setState({ battle: null, battleLog: [], battleAuto: false, battleLogOpen: false });
+    this.syncScene(events);
+    await presentEvents(this, events.slice(split));
+  }
+
+  battleCommand(kind: "wait" | "defend" | "auto"): void {
+    this.battle?.command(kind);
+  }
+
+  /** Stack card of a battle unit (tap on the unit line or the turn queue). */
+  showBattleUnit(unitId: number): void {
+    const unit = this.state.battle?.units.find((u) => u.id === unitId);
+    if (unit) showDialog(unitInfoDialog(unit));
+  }
+
+  /** Phone layouts: the full battle log as a sheet. */
+  setBattleLogOpen(open: boolean): void {
+    if (useUI.getState().battleLogOpen === open) return;
+    useUI.setState({ battleLogOpen: open });
+    audio.play(open ? "open" : "close", 0.4);
+  }
+
+  dismissRotateHint(): void {
+    useUI.setState({ rotateHintDismissed: true });
+  }
+
+  get battlePlayerTurn(): boolean {
+    return this.battle?.playerTurn ?? false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Info windows
+
+  private showHeroInfo(heroId: number): void {
+    const hero = getHero(this.state, heroId);
+    const army = hero.army.map((s) => t.info.armySlot(creatureName(s.creature), s.count)).join("\n");
+    showDialog({
+      title: hero.name,
+      text: t.info.hero(hero.level, hero.exp, hero.mp, hero.maxMp, army),
+      icon: "hero",
+      buttons: [{ label: t.common.close, primary: true }],
+    });
+  }
+
+  /** Info card of one stack of a hero's army (tap or click on an army slot). */
+  showArmyStack(heroId: number, slot: number): void {
+    const stack = getHero(this.state, heroId).army[slot];
+    if (!stack) return;
+    showDialog(armyStackDialog(stack.creature, stack.count));
+    audio.play("open", 0.4);
+  }
+
+  showTown(objectId: number): void {
+    const town = getObject(this.state, objectId);
+    if (town?.kind !== "town") return;
+    const owner = town.owner === null ? t.info.neutralTown : ownerName(this.world, town.owner).toLowerCase();
+    showDialog({
+      title: town.name,
+      text: t.info.town(owner),
+      icon: "town",
+      buttons: [{ label: t.common.close, primary: true }],
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Scene and store
+
+  /** Redraws heroes and the planned path of the selected hero. */
+  private refreshScene(full = false): void {
+    if (!this.renderer) return;
+    if (full) {
+      this.renderer.syncObjects(this.state);
+      this.renderer.updateFog(this.state);
+    }
+    this.renderer.syncHeroes(this.state, useUI.getState().selectedHeroId);
+    this.refreshPath();
+  }
+
+  private refreshPath(): void {
+    const hero = this.selectedHero();
+    if (!this.renderer) return;
+    if (!hero || hero.path.length === 0) {
+      this.renderer.showPath(null);
+      return;
+    }
+    const last = hero.path[hero.path.length - 1];
+    const cell = this.world.occ.cell[tileIndex(this.state.map, last.x, last.y)];
+    const kind: PathTargetKind = cell === CELL_MONSTER ? "attack" : cell === CELL_VISIT ? "visit" : "move";
+    this.renderer.showPath(planTurns(this.state.map, hero, hero.path), kind);
+  }
+
+  private bump(): void {
+    useUI.setState((s) => ({ version: s.version + 1, game: this.state }));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Read-only helpers for the UI
+
+  income() {
+    return dailyIncome(this.state, this.state.currentPlayer);
+  }
+
+  /** Tap on a resource (touch has no tooltips): stock and daily income as a toast. */
+  showResourceInfo(resource: ResourceId): void {
+    const amount = this.state.players[this.state.currentPlayer].resources[resource];
+    toast(t.ui.resourceInfo(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
+  }
+
+  objectName(obj: MapObject): string {
+    return objectName(this.world, obj);
+  }
+
+  /** Town tiles for the minimap. */
+  townTiles(obj: MapObject): Point[] {
+    const fp = footprint(obj);
+    return [...fp.blocked, ...(fp.visit ? [fp.visit] : [])];
+  }
+}
+
+export const controller = new GameController();

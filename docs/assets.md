@@ -1,0 +1,58 @@
+[← Game Rules](game-rules.md) · [Back to README](../README.md) · [Testing →](testing.md)
+
+# Assets
+
+Most art is painted procedurally by our own Node scripts; the rest are temporary CC0 / CC BY placeholders.
+
+## Where assets live
+
+| Path | Content |
+|------|---------|
+| `public/assets/terrain/*.webp` | Terrain and road textures (own, `npm run paint`) |
+| `public/assets/nature/nature.{webp,json}` | Trees, bushes, boulders, rocks and their shadows (own, `npm run paint:nature`) |
+| `public/assets/relief/relief.{webp,json}` | Mountains, hills, mesas, volcanoes, craters, stalagmites (own, `npm run paint:nature -- relief`) |
+| `public/assets/ui/painted/` | Panel wood, gilded frames, bronze buttons, cells (own, `npm run paint:ui`) |
+| `public/assets/icons/` | Own SVG icons + game-icons.net icons (CC BY 3.0) |
+| `public/icons/` | App icons for the installable web app (own, `npm run paint:icon`) |
+| `public/manifest.webmanifest` | Web app manifest: name, fullscreen display, colors, icons |
+| `public/assets/atlas/medieval@2x.*` | Buildings, units, resource piles — Kenney Medieval RTS (CC0) |
+| `public/assets/ui/cursor*.png` | Cursors — Kenney (CC0) |
+| `public/assets/sfx/`, `public/assets/music/` | Sounds and music (CC0) |
+| `assets-src/` | Sources: Kenney atlas XML and license |
+
+## Painting scripts
+
+| Script | Command | Technique |
+|--------|---------|-----------|
+| `scripts/paint-terrain.mjs` | `npm run paint [terrain…]` | Noise, lit height map, faceted pebbles; seamless 512 px textures covering 4×4 tiles |
+| `scripts/paint-nature.mjs` | `npm run paint:nature [group]` | Each tree/rock is a tiny 3D scene with z-buffer, normals, self-shadowing, 2× supersampling and a baked drop shadow; relief is a height map rendered back-to-front |
+| `scripts/paint-ui.mjs` | `npm run paint:ui` | Lit height maps for wood, frames, buttons; 2× images used via CSS `border-image` |
+| `scripts/paint-icon.mjs` | `npm run paint:icon` | App icons: a gilded tower on a shield over stained wood, lit height field with 2×2 supersampling; regular (framed) and maskable (emblem inside the safe zone) |
+| `scripts/paint/lib.mjs` | — | Shared noise, color and PNG helpers |
+| `scripts/convert-kenney-atlas.mjs` | `npm run atlas` | Kenney XML → Pixi atlas JSON |
+
+The terrain and nature scripts accept `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
+
+## Installable web app
+
+The game can be added to a phone's home screen (Android: browser menu → Install; iPhone: Share → Add to Home Screen) and then starts fullscreen. `public/manifest.webmanifest` and the icons in `public/icons/` make this possible; `index.html` links them together with the Apple meta tags. There is deliberately **no service worker**: offline play is out of scope, every start loads the current build from the server.
+
+## Using sprites in code
+
+Rendering refers to art by semantic names through `src/render/sprites.ts` (e.g. tree, castle, unit names → atlas frames). Variant counts live there too (`TREE_VARIANTS`, `ROCK_VARIANTS`, `RELIEF_VARIANTS`, `TERRAIN_ROCKS`). To swap art, build a new atlas and update only this file. Recommended format for own tiles: 64×64 (128×128 in the @2x atlas), object sprites anchored at the bottom center of the tile.
+
+On the map, the `TerrainLayer` shader blends terrain textures using small data textures (terrain weights, water depth, distance to road) to produce organic borders, beaches, animated water and roads.
+
+## Licensing rules
+
+- Only permissive licenses: CC0 preferred, CC BY with attribution. No GPL or CC BY-SA.
+- Every third-party asset is listed in [CREDITS.md](../CREDITS.md) **before** it is committed.
+- Never use files from the original HoMM3 (graphics, sound, music, fonts, maps), not even temporarily.
+
+Where to look for more: kenney.nl, opengameart.org (filter by CC0), game-icons.net (CC BY 3.0), freesound.org (CC0), itch.io (check every license).
+
+## See Also
+
+- [Architecture](architecture.md) — the render layer
+- [Getting Started](getting-started.md) — npm scripts
+- [CREDITS.md](../CREDITS.md) — authors and licenses

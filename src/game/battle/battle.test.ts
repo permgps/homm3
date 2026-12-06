@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyAction,
+  attackHexes,
+  autoResolve,
+  canShoot,
+  chooseAction,
+  createBattle,
+  damageRange,
+  getUnit,
+  hexDistance,
+  hexNeighbors,
+  isLegal,
+  killsFor,
+  reachable,
+  splitStack,
+  turnOrder,
+  type BattleState,
+  type BattleUnit,
+} from ".";
+import type { GameState } from "../core";
+import { generateGame } from "../mapgen";
+
+function setup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
+  const s = generateGame({ seed: 5 });
+  const hero = s.heroes[0];
+  hero.army = army;
+  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count });
+  return s;
+}
+
+/** Places units by hand on an empty field for precise checks. */
+function arrange(b: BattleState, positions: [number, number, number][]): void {
+  b.obstacles = [];
+  for (const [id, x, y] of positions) Object.assign(getUnit(b, id), { x, y });
+}
+
+describe("hex geometry", () => {
+  const field = { width: 15, height: 11 };
+  it("every inner hex has 6 neighbours at distance 1", () => {
+    for (const h of [{ x: 5, y: 4 }, { x: 5, y: 5 }]) {
+      const ns = hexNeighbors(field, h);
+      expect(ns).toHaveLength(6);
+      for (const n of ns) expect(hexDistance(h, n)).toBe(1);
+    }
+  });
+  it("distance along a row and across rows", () => {
+    expect(hexDistance({ x: 0, y: 0 }, { x: 14, y: 0 })).toBe(14);
+    expect(hexDistance({ x: 0, y: 0 }, { x: 0, y: 2 })).toBe(2);
+    expect(hexDistance({ x: 0, y: 0 }, { x: 0, y: 1 })).toBe(1);
+    expect(hexDistance({ x: 0, y: 0 }, { x: 1, y: 1 })).toBe(2);
+    expect(hexDistance({ x: 1, y: 0 }, { x: 0, y: 1 })).toBe(1);
+  });
+});
+
+describe("battle", () => {
+  it("splits neutral stacks", () => {
+    expect(splitStack(3)).toEqual([3]);
+    expect(splitStack(25)).toEqual([9, 8, 8]);
+    expect(splitStack(200)).toHaveLength(5);
+    expect(splitStack(200).reduce((a, b) => a + b)).toBe(200);
+  });
+
+  it("is deterministic and JSON-serializable", () => {
+    const s = setup("bandit", 20);
+    const a = createBattle(s, 1, 99000);
+    const b: BattleState = JSON.parse(JSON.stringify(createBattle(s, 1, 99000)));
+    autoResolve(a);
+    autoResolve(b);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+
+  it("deploys sides on opposite edges and orders turns by speed", () => {
+    const b = createBattle(setup("bandit", 20, [{ creature: "militia", count: 10 }, { creature: "archer", count: 5 }]), 1, 99000);
+    expect(b.units.filter((u) => u.side === 0).every((u) => u.x === 0)).toBe(true);
+    expect(b.units.filter((u) => u.side === 1).every((u) => u.x === 14)).toBe(true);
+    // Bandits (speed 6) act before militia and archers (speed 4).
+    expect(getUnit(b, b.activeId).creature).toBe("bandit");
+    expect(turnOrder(b, 5).map((u) => u.creature).slice(0, 2)).toEqual(["bandit", "bandit"]);
+  });
+
+  it("movement is limited by speed and blocked by obstacles and units", () => {
+    const b = createBattle(setup("sentinel", 1), 1, 99000);
+    arrange(b, [[1, 0, 5], [2, 14, 5]]);
+    b.activeId = 1;
+    const reach = reachable(b, getUnit(b, 1)); // militia speed 4
+    for (const i of reach.keys()) expect(hexDistance(getUnit(b, 1), { x: i % 15, y: Math.floor(i / 15) })).toBeLessThanOrEqual(4);
+    expect(reach.has(5 * 15 + 4)).toBe(true);
+    expect(reach.has(5 * 15 + 5)).toBe(false);
+    b.obstacles = [5 * 15 + 1];
+    expect(reachable(b, getUnit(b, 1)).has(5 * 15 + 1)).toBe(false);
+  });
+
+  it("melee strike kills creatures and the target retaliates once per round", () => {
+    const s = setup("bandit", 40, [{ creature: "militia", count: 30 }, { creature: "swordsman", count: 5 }]);
+    const b = createBattle(s, 1, 99000);
+    const banditId = b.units.find((u) => u.side === 1)!.id;
+    arrange(b, [[1, 5, 5], [2, 5, 7], [banditId, 6, 6]]);
+    for (const u of b.units) if (u.side === 1 && u.id !== banditId) u.count = 0;
+    b.activeId = 1;
+    const target = getUnit(b, banditId);
+    const before = target.count;
+    const events = applyAction(b, { type: "attack", targetId: banditId, from: { x: 5, y: 5 } });
+    const strikes = events.filter((e) => e.type === "strike");
+    expect(strikes).toHaveLength(2);
+    expect(strikes[1]).toMatchObject({ retaliation: true, attackerId: banditId });
+    expect(target.count).toBeLessThan(before);
+    expect(target.retaliations).toBe(0);
+    // A second attack in the same round gets no answer.
+    b.activeId = 2;
+    const again = applyAction(b, { type: "attack", targetId: banditId, from: { x: 5, y: 7 } });
+    expect(again.filter((e) => e.type === "strike")).toHaveLength(1);
+  });
+
+  it("a shooter cannot shoot with an enemy next to it", () => {
+    const s = setup("bandit", 10, [{ creature: "archer", count: 10 }]);
+    const b = createBattle(s, 1, 99000);
+    const archer = b.units.find((u) => u.side === 0)!;
+    const enemy = b.units.find((u) => u.side === 1)!;
+    b.activeId = archer.id;
+    expect(canShoot(b, archer)).toBe(true);
+    arrange(b, [[archer.id, 5, 5], [enemy.id, 6, 5]]);
+    expect(canShoot(b, archer)).toBe(false);
+    expect(isLegal(b, { type: "shoot", targetId: enemy.id })).toBe(false);
+  });
+
+  it("damage grows with attack over defense; defending reduces it", () => {
+    const att: BattleUnit = { id: 1, side: 0, creature: "swordsman", count: 10, initialCount: 10, hp: 22, x: 0, y: 0, shots: 0, retaliations: 1, defending: false, waited: false, slot: 0 };
+    const weak = { ...att, id: 2, side: 1 as const, creature: "bandit", hp: 8 };
+    const strong = { ...att, id: 3, side: 1 as const, creature: "sentinel", hp: 40 };
+    expect(damageRange(att, weak, false)[0]).toBeGreaterThan(damageRange(att, strong, false)[0]);
+    expect(damageRange(att, { ...strong, defending: true }, false)[1]).toBeLessThan(damageRange(att, strong, false)[1]);
+    expect(killsFor(weak, 7)).toBe(0);
+    expect(killsFor(weak, 8)).toBe(1);
+    expect(killsFor(weak, 1000)).toBe(10);
+  });
+
+  it("AI only chooses legal actions", () => {
+    const b = createBattle(setup("cultist", 30, [{ creature: "militia", count: 20 }, { creature: "archer", count: 10 }]), 1, 99000);
+    for (let i = 0; i < 300 && b.winner === null; i++) {
+      const a = chooseAction(b);
+      expect(isLegal(b, a)).toBe(true);
+      applyAction(b, a);
+    }
+    expect(b.winner).not.toBeNull();
+  });
+
+  it("attack hexes include the current hex when already adjacent", () => {
+    const b = createBattle(setup("bandit", 5), 1, 99000);
+    const me = b.units.find((u) => u.side === 0)!;
+    const foe = b.units.find((u) => u.side === 1)!;
+    arrange(b, [[me.id, 5, 5], [foe.id, 6, 5]]);
+    expect(attackHexes(b, me, foe)).toContainEqual({ x: 5, y: 5 });
+  });
+
+});

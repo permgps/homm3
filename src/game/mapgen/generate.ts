@@ -1,0 +1,646 @@
+// Procedural map for the prototype. Deterministic for a given seed.
+import {
+  DIRS8,
+  createRng,
+  fractalNoise,
+  hash2,
+  inBounds,
+  pick,
+  randInt,
+  shuffle,
+  tileIndex,
+  type GameMap,
+  type GameState,
+  type Hero,
+  type MapObject,
+  type Player,
+  type Point,
+  type ResourceId,
+  type Rng,
+  SAVE_VERSION,
+  type TerrainId,
+  type Tile,
+} from "../core";
+import { CREATURES, HERO_NAMES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
+import { SCOUT_RADIUS_HERO, SCOUT_RADIUS_TOWN, STARTING_RESOURCES } from "../config";
+import { footprint, reveal } from "../world";
+
+export interface MapGenOptions {
+  seed: number;
+  width?: number;
+  height?: number;
+}
+
+export function generateGame(opts: MapGenOptions): GameState {
+  const width = opts.width ?? 72;
+  const height = opts.height ?? 72;
+  const seed = opts.seed >>> 0;
+  const rng = createRng(seed);
+  const salt = seed % 100000;
+
+  const map: GameMap = { width, height, tiles: generateTerrain(width, height, salt) };
+  const gen = new Builder(map, rng);
+
+  // --- Towns ---------------------------------------------------------------
+  const homeSpot = gen.findTownSpot({ x: 11, y: height - 11 });
+  const farSpot = gen.findTownSpot({ x: width - 12, y: 11 });
+  gen.prepareTownGround(homeSpot);
+  gen.prepareTownGround(farSpot);
+  const home = gen.add({ kind: "town", x: homeSpot.x, y: homeSpot.y, name: TOWN_NAMES.home, owner: 0 });
+  const far = gen.add({ kind: "town", x: farSpot.x, y: farSpot.y, name: TOWN_NAMES.far, owner: null });
+
+  const homeGate = { x: home.x, y: home.y + 1 };
+  const farGate = { x: far.x, y: far.y + 1 };
+  gen.road(homeGate, farGate);
+
+  // --- Mines near each town, connected by roads ------------------------------
+  for (const [town, gate] of [
+    [home, homeGate],
+    [far, farGate],
+  ] as const) {
+    for (const resource of ["wood", "ore"] as ResourceId[]) {
+      const spot = gen.findFreeNear(town, 5, 9);
+      if (!spot) continue;
+      gen.add({ kind: "mine", x: spot.x, y: spot.y, resource, owner: null });
+      gen.road(gate, { x: spot.x, y: spot.y + 1 });
+    }
+  }
+
+  // Land reachable from home (terrain only) — everything else is placed there.
+  gen.computeReach(homeGate);
+
+  // --- Valuable mines in the middle, guarded ---------------------------------
+  const center = { x: Math.floor(width / 2), y: Math.floor(height / 2) };
+  for (const resource of ["gold", ...shuffle(rng, ["crystal", "gems", "sulfur", "mercury"] as ResourceId[])]) {
+    const spot = resource === "gold" ? gen.findFreeNear(center, 0, 8) : gen.findFreeAnywhere(10);
+    if (!spot) continue;
+    gen.add({ kind: "mine", x: spot.x, y: spot.y, resource: resource as ResourceId, owner: null });
+    gen.guard(spot, resource === "gold" ? 3 : 2);
+  }
+
+  // --- Treasures -------------------------------------------------------------
+  for (let i = 0; i < 46; i++) {
+    const spot = gen.findFreeAnywhere(5);
+    if (!spot) break;
+    const resource = pick(rng, ["gold", "gold", "wood", "wood", "ore", "ore", ...RESOURCE_IDS.slice(3)] as ResourceId[]);
+    const amount =
+      resource === "gold" ? randInt(rng, 5, 10) * 100 : resource === "wood" || resource === "ore" ? randInt(rng, 5, 10) : randInt(rng, 3, 6);
+    gen.add({ kind: "pile", x: spot.x, y: spot.y, resource, amount });
+  }
+  for (let i = 0; i < 12; i++) {
+    const spot = gen.findFreeAnywhere(6);
+    if (!spot) break;
+    const tier = randInt(rng, 1, 3);
+    gen.add({ kind: "chest", x: spot.x, y: spot.y, gold: 500 + tier * 500, exp: tier * 500 });
+    if (tier === 3) gen.guard(spot, 1);
+  }
+  for (let i = 0; i < 8; i++) {
+    const spot = gen.findFreeAnywhere(5);
+    if (!spot) break;
+    gen.add({
+      kind: "campfire",
+      x: spot.x,
+      y: spot.y,
+      gold: randInt(rng, 4, 6) * 100,
+      resource: pick(rng, RESOURCE_IDS.slice(1)),
+      amount: randInt(rng, 4, 6),
+    });
+  }
+  // Roaming stacks along the main road.
+  for (let i = 0; i < 6; i++) {
+    const spot = gen.findFreeAnywhere(8, true);
+    if (!spot) break;
+    gen.addMonster(spot, 1 + Math.floor(i / 2));
+  }
+
+  // --- Scenery ---------------------------------------------------------------
+  gen.placeRelief(salt);
+  gen.placeObstacles(salt);
+  gen.placeDecor(salt);
+  gen.ensureReachable(homeGate);
+
+  // --- Player and heroes -----------------------------------------------------
+  const explored = new Array(width * height).fill(0);
+  const player: Player = {
+    id: 0,
+    color: "blue",
+    isHuman: true,
+    resources: { ...STARTING_RESOURCES },
+    explored,
+  };
+
+  const heroes: Hero[] = [
+    makeHero(1, HERO_NAMES[0], homeGate, 1700, "unitBlueKing", [
+      { creature: "militia", count: 30 },
+      { creature: "archer", count: 12 },
+      { creature: "swordsman", count: 6 },
+    ]),
+    makeHero(2, HERO_NAMES[1], { x: homeGate.x + 1, y: homeGate.y }, 1500, "unitBlueMage", [
+      { creature: "militia", count: 16 },
+      { creature: "archer", count: 6 },
+    ]),
+  ];
+  // The second hero must stand on free land.
+  const h2 = heroes[1];
+  if (!gen.isFree(h2.x, h2.y)) {
+    const alt = gen.findFreeNear(homeGate, 1, 3, true) ?? homeGate;
+    h2.x = alt.x;
+    h2.y = alt.y;
+  }
+
+  reveal(map, player, home.x, home.y, SCOUT_RADIUS_TOWN);
+  for (const h of heroes) reveal(map, player, h.x, h.y, SCOUT_RADIUS_HERO);
+
+  return {
+    version: SAVE_VERSION,
+    seed,
+    map,
+    objects: gen.objects,
+    heroes,
+    players: [player],
+    day: 0,
+    currentPlayer: 0,
+    nextId: gen.nextId,
+    battle: null,
+  };
+}
+
+function makeHero(
+  id: number,
+  name: string,
+  at: Point,
+  maxMp: number,
+  sprite: string,
+  army: Hero["army"],
+): Hero {
+  return { id, name, owner: 0, x: at.x, y: at.y, mp: maxMp, maxMp, level: 1, exp: 0, sprite, army, path: [] };
+}
+
+// ---------------------------------------------------------------------------
+// Terrain
+
+function generateTerrain(width: number, height: number, salt: number): Tile[] {
+  const terrain: TerrainId[] = new Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const e = fractalNoise(x, y, 13, salt + 1);
+      const m = fractalNoise(x, y, 9, salt + 2);
+      const lat = y / height + (fractalNoise(x, y, 11, salt + 3) - 0.5) * 0.35;
+      let t: TerrainId = "grass";
+      if (e < 0.3) t = "water";
+      else if (e < 0.335) t = "sand";
+      else if (lat < 0.2) t = "snow";
+      else if (e > 0.7 && lat > 0.55 && m < 0.45) t = "lava";
+      else if (e > 0.7 && m > 0.6) t = "subterranean";
+      else if (e > 0.7) t = "rough";
+      else if (lat > 0.82 && m < 0.4) t = "sand";
+      else if (m > 0.68 && e < 0.55) t = "swamp";
+      else if (m < 0.33) t = "dirt";
+      terrain[y * width + x] = t;
+    }
+  }
+  // One majority pass removes single-tile specks.
+  const smoothed = terrain.slice();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const counts = new Map<TerrainId, number>();
+      for (const d of DIRS8) {
+        const nx = x + d.x;
+        const ny = y + d.y;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+        const t = terrain[ny * width + nx];
+        counts.set(t, (counts.get(t) ?? 0) + 1);
+      }
+      const own = terrain[y * width + x];
+      if ((counts.get(own) ?? 0) <= 1) {
+        let best = own;
+        let bestN = 0;
+        for (const [t, n] of counts) if (n > bestN) [best, bestN] = [t, n];
+        smoothed[y * width + x] = best;
+      }
+    }
+  }
+  return smoothed.map((t, i) => ({
+    terrain: t,
+    road: false,
+    variant: hash2(i % width, Math.floor(i / width), salt + 9) < 0.5 ? 0 : 1,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Builder: keeps track of what is taken while objects are placed.
+
+type NewObject = MapObject extends infer O ? (O extends MapObject ? Omit<O, "id"> : never) : never;
+
+const OBSTACLE_SPRITES: Record<TerrainId, string[][]> = {
+  grass: [
+    ["oak", "oak", "oak"],
+    ["oak", "fir", "oak"],
+    ["fir", "oak", "oak"],
+    ["oak", "oak"],
+    ["oak", "blossom", "oak"],
+    ["fir", "fir", "oak"],
+  ],
+  dirt: [["autumn", "autumn", "oak"], ["boulder"], ["autumn", "oak", "autumn"], ["autumn", "autumn"]],
+  sand: [["boulderSand"], ["cragSand"], ["boulderSand", "stonesSand"]],
+  rough: [["crag"], ["boulder"], ["crag", "stones"], ["boulder", "stones"]],
+  snow: [["firSnow", "firSnow", "firSnow"], ["firSnow", "firSnow"], ["boulderSnow"]],
+  swamp: [["willow", "bush", "willow"], ["willow", "willow"], ["bush", "willow", "bush"]],
+  water: [],
+  lava: [["boulderLava"], ["boulderLava", "stonesLava"], ["stonesLava", "boulderLava"]],
+  subterranean: [["boulderCave"], ["boulderCave", "stonesCave"], ["stonesCave", "stonesCave"]],
+};
+
+/**
+ * Big relief by terrain, as in genre maps: green mountains and hills in the
+ * meadows, snowy ranges in the north, mesas in the desert, volcanoes and fire
+ * craters on lava, stalagmites in caverns. Repeats weight the choice.
+ */
+const RELIEF_BY_TERRAIN: Record<TerrainId, string[]> = {
+  grass: ["mountain", "hills", "mountain", "peak"],
+  dirt: ["hills", "peak", "crater"],
+  sand: ["mesa", "mesa", "crater"],
+  rough: ["peak", "mountain", "crater", "peak"],
+  snow: ["snowMountain", "snowPeak", "snowMountain"],
+  swamp: [],
+  water: [],
+  lava: ["volcano", "lavaCrater", "volcano"],
+  subterranean: ["stalagmites", "stalagmites", "crater"],
+};
+
+const DECOR_SPRITES: Record<TerrainId, string[]> = {
+  grass: ["bush", "bush", "stump", "stones"],
+  dirt: ["stump", "log", "stones", "bush"],
+  sand: ["stonesSand", "stonesSand"],
+  rough: ["stones", "stones", "stump"],
+  snow: ["stones", "stump"],
+  swamp: ["bush", "bush", "log"],
+  water: [],
+  lava: ["stonesLava"],
+  subterranean: ["stonesCave", "stonesCave"],
+};
+
+class Builder {
+  objects: MapObject[] = [];
+  nextId = 1;
+  /** Tiles that objects occupy or that must stay clear. */
+  private taken: Uint8Array;
+  /** Tiles reachable from the home town over passable terrain. */
+  private reach: Uint8Array | null = null;
+  private map: GameMap;
+  private rng: Rng;
+
+  constructor(map: GameMap, rng: Rng) {
+    this.map = map;
+    this.rng = rng;
+    this.taken = new Uint8Array(map.width * map.height);
+  }
+
+  add<T extends NewObject>(obj: T): T & { id: number } {
+    const full = { ...obj, id: this.nextId++ } as T & { id: number };
+    this.objects.push(full as unknown as MapObject);
+    const fp = footprint(full as unknown as MapObject);
+    for (const p of [...fp.blocked, ...(fp.visit ? [fp.visit] : []), { x: full.x, y: full.y }]) this.take(p.x, p.y);
+    return full;
+  }
+
+  addMonster(at: Point, strength: number): void {
+    const creature = pick(this.rng, NEUTRAL_CREATURES);
+    const count = Math.max(2, Math.round((randInt(this.rng, 8, 16) * strength * 10) / CREATURES[creature].power));
+    this.add({ kind: "monster", x: at.x, y: at.y, creature, count });
+    // Keep the guard's surroundings clear so it is visible and reachable.
+    for (const d of DIRS8) this.take(at.x + d.x, at.y + d.y, 2);
+  }
+
+  /** Places a monster on a free tile next to `target`. */
+  guard(target: Point, strength: number): void {
+    const dirs = shuffle(this.rng, [...DIRS8]);
+    for (const d of dirs) {
+      const p = { x: target.x + d.x, y: target.y + d.y };
+      if (this.isFree(p.x, p.y)) {
+        this.addMonster(p, strength);
+        return;
+      }
+    }
+  }
+
+  private take(x: number, y: number, value = 1): void {
+    if (inBounds(this.map, x, y)) {
+      const i = tileIndex(this.map, x, y);
+      this.taken[i] = Math.max(this.taken[i], value);
+    }
+  }
+
+  isLand(x: number, y: number): boolean {
+    return inBounds(this.map, x, y) && TERRAIN[this.map.tiles[tileIndex(this.map, x, y)].terrain].passable;
+  }
+
+  isFree(x: number, y: number): boolean {
+    if (!this.isLand(x, y)) return false;
+    const i = tileIndex(this.map, x, y);
+    if (this.taken[i] === 1) return false;
+    if (this.reach && !this.reach[i]) return false;
+    return true;
+  }
+
+  /** Free tile whose 8 neighbours hold no other object (keeps things readable). */
+  private isRoomy(x: number, y: number, allowRoad: boolean): boolean {
+    if (!this.isFree(x, y)) return false;
+    const i = tileIndex(this.map, x, y);
+    if (this.taken[i] !== 0) return false;
+    if (!allowRoad && this.map.tiles[i].road) return false;
+    if (x < 2 || y < 2 || x >= this.map.width - 2 || y >= this.map.height - 2) return false;
+    for (const d of DIRS8) {
+      const nx = x + d.x;
+      const ny = y + d.y;
+      if (!inBounds(this.map, nx, ny)) return false;
+      if (this.taken[tileIndex(this.map, nx, ny)] === 1) return false;
+    }
+    return true;
+  }
+
+  findTownSpot(near: Point): Point {
+    for (let r = 0; r < 12; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          const x = near.x + dx;
+          const y = near.y + dy;
+          let ok = true;
+          for (let yy = y - 2; yy <= y + 2 && ok; yy++)
+            for (let xx = x - 2; xx <= x + 2 && ok; xx++) if (!this.isLand(xx, yy)) ok = false;
+          if (ok) return { x, y };
+        }
+      }
+    }
+    return near; // prepareTownGround will force land anyway
+  }
+
+  /** Flattens the ground around a town into grass so it never sits in water or a swamp. */
+  prepareTownGround(at: Point): void {
+    for (let y = at.y - 3; y <= at.y + 3; y++) {
+      for (let x = at.x - 3; x <= at.x + 3; x++) {
+        if (!inBounds(this.map, x, y)) continue;
+        const t = this.map.tiles[tileIndex(this.map, x, y)];
+        if (Math.abs(x - at.x) + Math.abs(y - at.y) <= 4) t.terrain = "grass";
+        this.take(x, y, Math.abs(x - at.x) <= 2 && Math.abs(y - at.y) <= 2 ? 2 : 0);
+      }
+    }
+  }
+
+  findFreeNear(center: Point, minR: number, maxR: number, allowRoad = false): Point | null {
+    const candidates: Point[] = [];
+    for (let y = center.y - maxR; y <= center.y + maxR; y++) {
+      for (let x = center.x - maxR; x <= center.x + maxR; x++) {
+        const d = Math.max(Math.abs(x - center.x), Math.abs(y - center.y));
+        if (d < minR || d > maxR) continue;
+        if (this.isRoomy(x, y, allowRoad) && this.isLand(x, y + 1)) candidates.push({ x, y });
+      }
+    }
+    return candidates.length ? pick(this.rng, candidates) : null;
+  }
+
+  findFreeAnywhere(minDistFromTowns: number, onRoad = false): Point | null {
+    const towns = this.objects.filter((o) => o.kind === "town");
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const x = randInt(this.rng, 2, this.map.width - 3);
+      const y = randInt(this.rng, 2, this.map.height - 3);
+      if (onRoad && !this.map.tiles[tileIndex(this.map, x, y)].road) continue;
+      if (!this.isRoomy(x, y, onRoad)) continue;
+      if (towns.some((t) => Math.max(Math.abs(t.x - x), Math.abs(t.y - y)) < minDistFromTowns)) continue;
+      return { x, y };
+    }
+    return null;
+  }
+
+  /** Lays a road between two points; water on the way becomes a causeway of dirt. */
+  road(a: Point, b: Point): void {
+    const { width, height, tiles } = this.map;
+    const n = width * height;
+    const cost = new Float64Array(n).fill(Infinity);
+    const came = new Int32Array(n).fill(-1);
+    const start = tileIndex(this.map, a.x, a.y);
+    const goal = tileIndex(this.map, b.x, b.y);
+    const open: number[] = [start];
+    cost[start] = 0;
+    // Simple Dijkstra with a sorted open list: maps are small.
+    while (open.length) {
+      open.sort((p, q) => cost[q] - cost[p]);
+      const cur = open.pop()!;
+      if (cur === goal) break;
+      const cx = cur % width;
+      const cy = Math.floor(cur / width);
+      for (const d of DIRS8) {
+        const nx = cx + d.x;
+        const ny = cy + d.y;
+        if (!inBounds(this.map, nx, ny)) continue;
+        const ni = ny * width + nx;
+        if (this.taken[ni] === 1 && ni !== goal) continue;
+        const t = tiles[ni];
+        let c = t.road ? 30 : t.terrain === "water" ? 900 : TERRAIN[t.terrain].moveCost;
+        if (d.x !== 0 && d.y !== 0) c *= 1.5; // prefer straight roads
+        const next = cost[cur] + c;
+        if (next < cost[ni]) {
+          if (cost[ni] === Infinity) open.push(ni);
+          cost[ni] = next;
+          came[ni] = cur;
+        }
+      }
+    }
+    if (came[goal] === -1 && start !== goal) return;
+    for (let i = goal; i !== -1; i = came[i]) {
+      const t = tiles[i];
+      if (t.terrain === "water") t.terrain = "dirt";
+      t.road = true;
+      if (i === start) break;
+    }
+  }
+
+  computeReach(from: Point): void {
+    const { width, height } = this.map;
+    const reach = new Uint8Array(width * height);
+    const queue = [tileIndex(this.map, from.x, from.y)];
+    reach[queue[0]] = 1;
+    while (queue.length) {
+      const cur = queue.pop()!;
+      const cx = cur % width;
+      const cy = Math.floor(cur / width);
+      for (const d of DIRS8) {
+        const nx = cx + d.x;
+        const ny = cy + d.y;
+        if (!this.isLand(nx, ny)) continue;
+        const ni = ny * width + nx;
+        if (reach[ni]) continue;
+        reach[ni] = 1;
+        queue.push(ni);
+      }
+    }
+    this.reach = reach;
+  }
+
+  /**
+   * Mountains, hills and craters: big impassable relief on open ground of one
+   * terrain, with a clear ring around it so roads and objects stay reachable.
+   */
+  placeRelief(salt: number): void {
+    const { width, height, tiles } = this.map;
+    const spots: Point[] = [];
+    for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) spots.push({ x, y });
+    for (const { x, y } of shuffle(this.rng, spots)) {
+      const terrain = tiles[y * width + x].terrain;
+      const kinds = RELIEF_BY_TERRAIN[terrain];
+      if (!kinds.length || fractalNoise(x, y, 7, salt + 23) < 0.52) continue;
+      const kind = kinds[Math.floor(hash2(x, y, salt + 29) * kinds.length)];
+      const { w, h } = RELIEF[kind];
+      if (!this.fitsRelief(x, y, w, h, terrain)) continue;
+      this.add({ kind: "obstacle", x, y, sprites: [kind], w, h });
+    }
+  }
+
+  /** Footprint (bottom-left at x, y) on one terrain, plus a ring of free, roadless land. */
+  private fitsRelief(x: number, y: number, w: number, h: number, terrain: TerrainId): boolean {
+    for (let dy = -1; dy <= h; dy++)
+      for (let dx = -1; dx <= w; dx++) {
+        const tx = x + dx;
+        const ty = y - dy;
+        if (!inBounds(this.map, tx, ty)) return false;
+        const i = tileIndex(this.map, tx, ty);
+        const t = this.map.tiles[i];
+        const inside = dx >= 0 && dx < w && dy >= 0 && dy < h;
+        if (this.taken[i] !== 0 || t.road) return false;
+        if (inside && t.terrain !== terrain) return false;
+      }
+    return true;
+  }
+
+  placeObstacles(salt: number): void {
+    const { width, height, tiles } = this.map;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        const t = tiles[i];
+        if (t.road || this.taken[i] !== 0 || !TERRAIN[t.terrain].passable) continue;
+        const density = fractalNoise(x, y, 6, salt + 7);
+        const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+        if (density < 0.6 && !(edge && density > 0.35)) continue;
+        if (!this.reach?.[i] && !edge && density < 0.66) continue;
+        const sets = OBSTACLE_SPRITES[t.terrain];
+        if (!sets.length) continue;
+        const sprites = sets[Math.floor(hash2(x, y, salt + 11) * sets.length)];
+        this.add({ kind: "obstacle", x, y, sprites });
+      }
+    }
+  }
+
+  placeDecor(salt: number): void {
+    const { width, height, tiles } = this.map;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        const t = tiles[i];
+        if (t.road || this.taken[i] !== 0 || hash2(x, y, salt + 13) > 0.06) continue;
+        const options = DECOR_SPRITES[t.terrain];
+        if (!options.length) continue;
+        this.objects.push({
+          id: this.nextId++,
+          kind: "decor",
+          x,
+          y,
+          sprite: options[Math.floor(hash2(x, y, salt + 17) * options.length)],
+        });
+      }
+    }
+  }
+
+  /**
+   * Obstacles are placed blindly, so they may wall something off. For every
+   * object that cannot be reached, cut a path through the obstacles.
+   */
+  ensureReachable(from: Point): void {
+    for (let pass = 0; pass < 40; pass++) {
+      const reach = this.walkable(from);
+      const stuck = this.objects.find(
+        (o) =>
+          (o.kind === "mine" || o.kind === "pile" || o.kind === "chest" || o.kind === "campfire" || o.kind === "monster" || o.kind === "town") &&
+          !this.reachableTarget(reach, o),
+      );
+      if (!stuck) return;
+      this.carveTo(reach, stuck);
+    }
+  }
+
+  private blockedGrid(includeObstacles = true): Uint8Array {
+    const { width, height } = this.map;
+    const blocked = new Uint8Array(width * height);
+    for (let i = 0; i < blocked.length; i++) if (!TERRAIN[this.map.tiles[i].terrain].passable) blocked[i] = 1;
+    for (const o of this.objects) {
+      if (o.kind === "decor" || (o.kind === "obstacle" && !includeObstacles)) continue;
+      for (const p of footprint(o).blocked) if (inBounds(this.map, p.x, p.y)) blocked[tileIndex(this.map, p.x, p.y)] = 1;
+      if (o.kind === "monster") blocked[tileIndex(this.map, o.x, o.y)] = 1;
+    }
+    return blocked;
+  }
+
+  /** Tiles a hero could walk on from `from`, treating visitable objects as passable. */
+  private walkable(from: Point): Uint8Array {
+    const { width } = this.map;
+    const blocked = this.blockedGrid();
+    const seen = new Uint8Array(blocked.length);
+    const queue = [tileIndex(this.map, from.x, from.y)];
+    seen[queue[0]] = 1;
+    while (queue.length) {
+      const cur = queue.pop()!;
+      for (const d of DIRS8) {
+        const nx = (cur % width) + d.x;
+        const ny = Math.floor(cur / width) + d.y;
+        if (!inBounds(this.map, nx, ny)) continue;
+        const ni = ny * width + nx;
+        if (seen[ni] || blocked[ni]) continue;
+        seen[ni] = 1;
+        queue.push(ni);
+      }
+    }
+    return seen;
+  }
+
+  private reachableTarget(reach: Uint8Array, o: MapObject): boolean {
+    if (o.kind !== "monster") return reach[tileIndex(this.map, o.x, o.y)] === 1;
+    return DIRS8.some((d) => inBounds(this.map, o.x + d.x, o.y + d.y) && reach[tileIndex(this.map, o.x + d.x, o.y + d.y)] === 1);
+  }
+
+  /** BFS through obstacles from the reachable area to the object; removes obstacles on the way. */
+  private carveTo(reach: Uint8Array, target: MapObject): void {
+    const { width } = this.map;
+    const hard = this.blockedGrid(false);
+    const start = tileIndex(this.map, target.x, target.y);
+    const came = new Int32Array(reach.length).fill(-2);
+    came[start] = -1;
+    const queue = [start];
+    let found = -1;
+    while (queue.length && found < 0) {
+      const cur = queue.shift()!;
+      for (const d of DIRS8) {
+        const nx = (cur % width) + d.x;
+        const ny = Math.floor(cur / width) + d.y;
+        if (!this.isLand(nx, ny)) continue;
+        const ni = ny * width + nx;
+        if (came[ni] !== -2 || hard[ni]) continue;
+        came[ni] = cur;
+        if (reach[ni]) {
+          found = ni;
+          break;
+        }
+        queue.push(ni);
+      }
+    }
+    if (found < 0) {
+      // Truly isolated (should not happen): drop the object.
+      this.objects = this.objects.filter((o) => o !== target);
+      return;
+    }
+    const clear = new Set<number>();
+    for (let i = came[found]; i !== -1 && i !== start; i = came[i]) clear.add(i);
+    this.objects = this.objects.filter(
+      (o) => !(o.kind === "obstacle" && footprint(o).blocked.some((p) => clear.has(tileIndex(this.map, p.x, p.y)))),
+    );
+  }
+}

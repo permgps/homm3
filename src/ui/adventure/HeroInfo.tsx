@@ -1,0 +1,59 @@
+import { controller } from "../../app/controller";
+import { CREATURES, planTurns, type GameState, type Hero } from "../../game";
+import { creatureName, t } from "../../i18n";
+import { AtlasImage } from "../AtlasImage";
+
+/** The status window: the selected hero, or the map when no hero is selected. */
+export function InfoWindow({ hero, game }: { hero: Hero | null; game: GameState }) {
+  return <div className="frame info-window">{hero ? <HeroInfo hero={hero} game={game} /> : <WeekInfo game={game} />}</div>;
+}
+
+export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
+  const slots = Array.from({ length: 7 }, (_, i) => hero.army[i] ?? null);
+  const plan = hero.path.length ? planTurns(game.map, hero, hero.path) : [];
+  const days = plan.length ? plan[plan.length - 1].turn + 1 : 0;
+  return (
+    <div className="hero-info">
+      <div className="hero-info-head">
+        <button className="slot portrait" onClick={() => controller.centerOnSelected()} aria-label={t.ui.side.centerOnHero}>
+          <AtlasImage name={hero.sprite} size={40} />
+        </button>
+        <div>
+          <div className="hero-info-name">{hero.name}</div>
+          <div className="muted">{t.ui.side.levelExp(hero.level, hero.exp)}</div>
+          <div className="muted">{t.ui.side.movePoints(hero.mp, hero.maxMp)}</div>
+        </div>
+      </div>
+      <div className="army">
+        {slots.map((s, i) =>
+          s ? (
+            <button
+              key={i}
+              className="slot army-slot"
+              title={t.info.armySlot(creatureName(s.creature), s.count)}
+              aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
+              onClick={() => controller.showArmyStack(hero.id, i)}
+            >
+              <AtlasImage name={CREATURES[s.creature]?.sprite ?? ""} size={22} />
+              <b>{s.count}</b>
+            </button>
+          ) : (
+            <span key={i} className="slot army-slot empty" />
+          ),
+        )}
+      </div>
+      <div className="hero-route muted">
+        {hero.asleep ? t.ui.side.asleep : plan.length ? t.ui.side.route(plan.length, days) : t.ui.side.noRoute}
+      </div>
+    </div>
+  );
+}
+
+export function WeekInfo({ game }: { game: GameState }) {
+  return (
+    <div className="week-info">
+      <div className="hero-info-name">{t.ui.side.mapSeed(game.seed)}</div>
+      <div className="muted">{t.ui.side.pickHero}</div>
+    </div>
+  );
+}

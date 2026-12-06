@@ -1,0 +1,53 @@
+// Bridge between the adventure map and the battle module: starting a fight
+// with a neutral stack and applying its result to the map.
+import type { BattleState, GameState } from "../core";
+import { autoResolve, battleResult, createBattle } from "../battle";
+import type { AdventureEvent } from "./events";
+import { addExp, getHero } from "./heroes";
+import { getObject, removeObject } from "./objects";
+
+/** Starts a tactical battle; it lives in state.battle until finished. */
+export function startBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
+  state.battle = createBattle(state, heroId, monsterId);
+  return [{ type: "battleStarted", heroId, monsterId }];
+}
+
+/**
+ * Applies a finished battle to the adventure map: survivors return to the
+ * hero's army; the beaten side leaves the map (a defeated hero is removed,
+ * a beaten neutral stack disappears, a surviving one keeps its survivors).
+ */
+export function finishBattle(state: GameState, b: BattleState): AdventureEvent[] {
+  const hero = getHero(state, b.heroId);
+  const monster = getObject(state, b.monsterId);
+  const result = battleResult(b);
+  state.battle = null;
+
+  for (const u of b.units) if (u.side === 0) hero.army[u.slot].count = u.count;
+  hero.army = hero.army.filter((s) => s.count > 0);
+
+  const finished: AdventureEvent = { type: "battleFinished", heroId: hero.id, heroName: hero.name, monsterId: b.monsterId, result };
+
+  if (result.winner === 0) {
+    removeObject(state, b.monsterId);
+    const creature = monster?.kind === "monster" ? monster.creature : "";
+    const count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.initialCount, 0);
+    return [
+      finished,
+      { type: "battleWon", heroId: hero.id, creature, count, exp: result.exp },
+      { type: "objectsChanged" },
+      ...addExp(hero, result.exp),
+    ];
+  }
+
+  if (monster?.kind === "monster") monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
+  state.heroes = state.heroes.filter((h) => h.id !== hero.id);
+  return [finished, { type: "heroDefeated", heroId: hero.id, name: hero.name }, { type: "objectsChanged" }];
+}
+
+/** Fights the whole battle with the AI on both sides ("quick battle"). */
+export function quickBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
+  const battle = createBattle(state, heroId, monsterId);
+  autoResolve(battle);
+  return finishBattle(state, battle);
+}

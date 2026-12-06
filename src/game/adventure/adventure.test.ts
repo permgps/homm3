@@ -1,0 +1,334 @@
+import { describe, expect, it } from "vitest";
+import { createBattle, autoResolve } from "../battle";
+import type { GameState, Hero, MapObject } from "../core";
+import { RELIEF } from "../content";
+import { generateGame } from "../mapgen";
+import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
+import { dailyIncome, endTurn, finishBattle, findPath, nextHeroId, planTurns, quickBattle, resolveChest, setAsleep, stepCost, stepHero } from ".";
+
+function flatMap(state: GameState): GameState {
+  // A tiny hand-made world for precise rule tests.
+  const width = 10;
+  const height = 10;
+  return {
+    ...state,
+    map: {
+      width,
+      height,
+      tiles: Array.from({ length: width * height }, () => ({ terrain: "grass" as const, road: false, variant: 0 })),
+    },
+    objects: [],
+    heroes: [{ ...state.heroes[0], x: 1, y: 1, mp: 1000, maxMp: 1000, path: [] }],
+    players: [{ ...state.players[0], explored: new Array(width * height).fill(0) }],
+  };
+}
+
+/** Walks the hero's route step by step, like the shell does, until it stops. */
+function walk(state: GameState, hero: Hero) {
+  const world = createWorld(state);
+  const results = [];
+  for (let guard = 0; guard < 100; guard++) {
+    const r = stepHero(world, hero.id);
+    refreshWorld(world);
+    results.push(r);
+    if (!r.ok || hero.path.length === 0) break;
+  }
+  return results;
+}
+
+const hasEncounter = (r: ReturnType<typeof stepHero>) => r.ok && r.events.some((e) => e.type === "encounter");
+
+describe("map generation", () => {
+  it("is deterministic for a seed", () => {
+    const a = generateGame({ seed: 42 });
+    const b = generateGame({ seed: 42 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    const c = generateGame({ seed: 43 });
+    expect(JSON.stringify(a)).not.toBe(JSON.stringify(c));
+  });
+
+  it.each([1, 7, 42, 1234, 99999])("every important object is reachable (seed %i)", (seed) => {
+    const state = generateGame({ seed });
+    const occ = buildOccupancy(state);
+    const hero = state.heroes[0];
+    const important = state.objects.filter((o: MapObject) =>
+      ["town", "mine", "pile", "chest", "campfire", "monster"].includes(o.kind),
+    );
+    expect(important.length).toBeGreaterThan(40);
+    const unreachable = important.filter((o) => {
+      // Monsters guard their neighbours, so only check they can be attacked at all.
+      if (o.kind === "monster") return occ.cell[o.y * state.map.width + o.x] !== CELL_MONSTER;
+      if (o.x === hero.x && o.y === hero.y) return false;
+      return findPathIgnoringGuards(state, hero, o) === null;
+    });
+    expect(unreachable).toEqual([]);
+  });
+
+  it("places big relief (mountains, hills, craters) on its own terrain", () => {
+    const state = generateGame({ seed: 4242 });
+    const relief = state.objects.filter((o) => o.kind === "obstacle" && o.w);
+    expect(relief.length).toBeGreaterThan(10);
+    for (const o of relief) {
+      if (o.kind !== "obstacle") continue;
+      expect([o.w, o.h]).toEqual([RELIEF[o.sprites[0]].w, RELIEF[o.sprites[0]].h]);
+      const terrains = new Set(footprint(o).blocked.map((p) => state.map.tiles[p.y * state.map.width + p.x].terrain));
+      expect(terrains.size).toBe(1);
+    }
+  });
+
+  it("generates the volcanic and cavern terrains", () => {
+    const seen = new Set<string>();
+    for (const seed of [1, 7, 42, 4242]) for (const t of generateGame({ seed }).map.tiles) seen.add(t.terrain);
+    expect(seen.has("lava")).toBe(true);
+    expect(seen.has("subterranean")).toBe(true);
+  });
+
+  it("produces two towns, the home one owned by the player", () => {
+    const state = generateGame({ seed: 5 });
+    const towns = state.objects.filter((o) => o.kind === "town");
+    expect(towns).toHaveLength(2);
+    expect(towns.filter((t) => t.kind === "town" && t.owner === 0)).toHaveLength(1);
+  });
+});
+
+/** Reachability check that walks through zones of control (they do not block, they only stop). */
+function findPathIgnoringGuards(state: GameState, hero: Hero, target: MapObject) {
+  const occ = buildOccupancy(state);
+  occ.guard.fill(-1);
+  for (let i = 0; i < occ.cell.length; i++) if (occ.cell[i] === 2 && i !== target.y * state.map.width + target.x) occ.cell[i] = 0;
+  return findPath(state.map, occ, hero, target);
+}
+
+describe("movement", () => {
+  const base = flatMap(generateGame({ seed: 1 }));
+
+  it("charges straight, diagonal, terrain and road costs", () => {
+    const s = structuredClone(base);
+    expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(100);
+    expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 2 })).toBe(141);
+    s.map.tiles[1 * 10 + 1].terrain = "swamp";
+    expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(175);
+    s.map.tiles[1 * 10 + 1].road = true;
+    s.map.tiles[1 * 10 + 2].road = true;
+    expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(50);
+  });
+
+  it("finds the cheapest path and splits it into days", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    const path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 })!;
+    expect(path).toHaveLength(7);
+    const plan = planTurns(s.map, hero, path);
+    expect(plan.filter((p) => p.turn === 0)).toHaveLength(7);
+    hero.mp = 250;
+    const plan2 = planTurns(s.map, hero, path);
+    expect(plan2.map((p) => p.turn)).toEqual([0, 0, 1, 1, 1, 1, 1]);
+  });
+
+  it("goes around obstacles and never through them", () => {
+    const s = structuredClone(base);
+    for (let y = 0; y < 9; y++) s.objects.push({ id: 100 + y, kind: "obstacle", x: 4, y, sprites: [] });
+    const path = findPath(s.map, buildOccupancy(s), s.heroes[0], { x: 7, y: 1 })!;
+    expect(path.some((p) => p.x === 4 && p.y < 9)).toBe(false);
+    expect(path.some((p) => p.x === 4 && p.y === 9)).toBe(true);
+  });
+
+  it("a mountain blocks its whole footprint", () => {
+    const s = structuredClone(base);
+    // 3×2 range with its bottom-left tile at (3, 2): blocks x 3..5, y 1..2.
+    s.objects.push({ id: 200, kind: "obstacle", x: 3, y: 2, sprites: ["mountain"], w: 3, h: 2 });
+    const occ = buildOccupancy(s);
+    const blocked = [];
+    for (let y = 0; y < 4; y++) for (let x = 2; x < 7; x++) if (occ.cell[y * 10 + x] === 1) blocked.push(`${x},${y}`);
+    expect(blocked.sort()).toEqual(["3,1", "3,2", "4,1", "4,2", "5,1", "5,2"]);
+    const path = findPath(s.map, occ, s.heroes[0], { x: 7, y: 1 })!;
+    expect(path.some((p) => p.x >= 3 && p.x <= 5 && p.y >= 1 && p.y <= 2)).toBe(false);
+  });
+
+  it("stops when movement points run out", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    hero.mp = 250;
+    hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 })!;
+    const results = walk(s, hero);
+    expect(results.at(-1)).toEqual({ ok: false, reason: "noMp" });
+    expect(hero.x).toBe(3);
+    expect(hero.mp).toBe(50);
+  });
+
+  it("cannot pass through a visitable object, only end on it", () => {
+    const s = structuredClone(base);
+    s.objects.push({ id: 50, kind: "pile", x: 3, y: 1, resource: "wood", amount: 5 });
+    for (let y = 0; y < 10; y++) if (y !== 1) s.objects.push({ id: 60 + y, kind: "obstacle", x: 3, y, sprites: [] });
+    const path = findPath(s.map, buildOccupancy(s), s.heroes[0], { x: 6, y: 1 });
+    expect(path).toBeNull();
+  });
+});
+
+describe("hero selection", () => {
+  it("next hero skips sleeping heroes and those without movement", () => {
+    const s = generateGame({ seed: 3 });
+    const [a, b] = s.heroes;
+    const c = { ...structuredClone(b), id: 99, name: "Третий" };
+    s.heroes.push(c);
+    expect(nextHeroId(s, a.id)).toBe(b.id);
+    setAsleep(s, b.id, true);
+    expect(nextHeroId(s, a.id)).toBe(c.id);
+    c.mp = 0;
+    expect(nextHeroId(s, a.id)).toBe(a.id);
+    setAsleep(s, a.id, true);
+    // Nobody is ready: an awake hero is still chosen; all asleep → none.
+    expect(nextHeroId(s, a.id)).toBe(c.id);
+    setAsleep(s, c.id, true);
+    expect(nextHeroId(s, a.id)).toBeNull();
+  });
+});
+
+describe("visiting and fighting", () => {
+  const base = flatMap(generateGame({ seed: 1 }));
+
+  it("picks up a resource pile", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    const before = s.players[0].resources.wood;
+    s.objects.push({ id: 50, kind: "pile", x: 3, y: 1, resource: "wood", amount: 7 });
+    hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 3, y: 1 })!;
+    const results = walk(s, hero);
+    expect(results.at(-1)?.ok).toBe(true);
+    expect(s.players[0].resources.wood).toBe(before + 7);
+    expect(s.objects.find((o) => o.id === 50)).toBeUndefined();
+  });
+
+  it("captures a mine and earns its income", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    s.objects.push({ id: 50, kind: "mine", x: 2, y: 1, resource: "ore", owner: null });
+    hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 2, y: 1 })!;
+    walk(s, hero);
+    expect(dailyIncome(s, 0).ore).toBe(2);
+    const ore = s.players[0].resources.ore;
+    endTurn(s);
+    expect(s.players[0].resources.ore).toBe(ore + 2);
+    expect(hero.mp).toBe(hero.maxMp);
+  });
+
+  it("a guard stops the hero next to it and the stack can be defeated", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    s.objects.push({ id: 70, kind: "monster", x: 5, y: 1, creature: "bandit", count: 10 });
+    hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 }) ?? [];
+    // The route must not cross the guarded zone silently: it either detours or stops in it.
+    const results = walk(s, hero);
+    if (hasEncounter(results.at(-1)!)) {
+      const events = quickBattle(s, hero.id, 70);
+      expect(events.some((e) => e.type === "battleWon")).toBe(true);
+      expect(hero.exp).toBeGreaterThan(0);
+      expect(s.objects.find((o) => o.id === 70)).toBeUndefined();
+    } else {
+      expect(hero.x).toBe(8);
+    }
+  });
+
+  it("attacking a monster tile does not move the hero onto it", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    s.objects.push({ id: 70, kind: "monster", x: 2, y: 2, creature: "bandit", count: 10 });
+    hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 2, y: 2 })!;
+    expect(hero.path).toEqual([{ x: 2, y: 2 }]);
+    const r = stepHero(createWorld(s), hero.id);
+    expect(r.ok && r.events.map((e) => e.type)).toEqual(["encounter"]);
+    expect(hero.x).toBe(1);
+  });
+
+  it("a monster can be attacked from afar through its own zone of control", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    s.objects.push({ id: 70, kind: "monster", x: 6, y: 1, creature: "bandit", count: 10 });
+    const path = findPath(s.map, buildOccupancy(s), hero, { x: 6, y: 1 })!;
+    expect(path).not.toBeNull();
+    expect(path.at(-1)).toEqual({ x: 6, y: 1 });
+    hero.path = path;
+    const last = walk(s, hero).at(-1)!;
+    // Entering the guard zone triggers the fight before the final attack step.
+    expect(last.ok && last.events[0].type).toBe("heroMoved");
+    expect(hasEncounter(last)).toBe(true);
+    expect(hero.x).toBe(5);
+  });
+
+  it("a guarded object can be targeted; the guard stops the hero on the way", () => {
+    const s = structuredClone(base);
+    const hero = s.heroes[0];
+    // Corridor at y=1: wall of obstacles above and below, mine at the end, guard beside it.
+    for (let x = 0; x < 10; x++) {
+      s.objects.push({ id: 200 + x, kind: "obstacle", x, y: 0, sprites: [] });
+      s.objects.push({ id: 300 + x, kind: "obstacle", x, y: 2, sprites: [] });
+    }
+    s.objects.push({ id: 90, kind: "mine", x: 8, y: 1, resource: "gold", owner: null });
+    // The guard stands in the wall, so the whole corridor passes through its zone.
+    s.objects = s.objects.filter((o) => o.id !== 306);
+    s.objects.push({ id: 91, kind: "monster", x: 6, y: 2, creature: "bandit", count: 5 });
+    const path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 });
+    expect(path?.at(-1)).toEqual({ x: 8, y: 1 });
+    hero.path = path!;
+    expect(hasEncounter(walk(s, hero).at(-1)!)).toBe(true);
+    expect(hero.x).toBe(5);
+  });
+
+  it("routes prefer to go around a zone of control", () => {
+    const s = structuredClone(base);
+    s.objects.push({ id: 92, kind: "monster", x: 4, y: 1, creature: "bandit", count: 5 });
+    const path = findPath(s.map, buildOccupancy(s), s.heroes[0], { x: 8, y: 1 })!;
+    const occ = buildOccupancy(s);
+    expect(path.some((p) => occ.guard[p.y * 10 + p.x] !== -1)).toBe(false);
+  });
+
+  it("chest gives gold or experience", () => {
+    const s = structuredClone(base);
+    s.objects.push({ id: 80, kind: "chest", x: 2, y: 1, gold: 1500, exp: 1000 });
+    const gold = s.players[0].resources.gold;
+    resolveChest(s, s.heroes[0].id, 80, "gold");
+    expect(s.players[0].resources.gold).toBe(gold + 1500);
+
+    s.objects.push({ id: 81, kind: "chest", x: 2, y: 1, gold: 1500, exp: 1000 });
+    const events = resolveChest(s, s.heroes[0].id, 81, "exp");
+    expect(events.some((e) => e.type === "levelUp")).toBe(true);
+  });
+
+  it("neutral stacks grow every week", () => {
+    const s = structuredClone(base);
+    s.objects.push({ id: 70, kind: "monster", x: 5, y: 5, creature: "bandit", count: 10 });
+    for (let i = 0; i < 7; i++) endTurn(s);
+    const m = s.objects.find((o) => o.id === 70);
+    expect(m?.kind === "monster" && m.count).toBe(11);
+  });
+});
+
+function battleSetup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
+  const s = generateGame({ seed: 5 });
+  const hero = s.heroes[0];
+  hero.army = army;
+  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count });
+  return s;
+}
+
+describe("battle results on the map", () => {
+  it("victory removes the stack and gives experience; defeat removes the hero", () => {
+    const win = battleSetup("bandit", 5);
+    const b1 = createBattle(win, 1, 99000);
+    autoResolve(b1);
+    expect(b1.winner).toBe(0);
+    const ev = finishBattle(win, b1);
+    expect(ev.map((e) => e.type).slice(0, 2)).toEqual(["battleFinished", "battleWon"]);
+    expect(win.objects.find((o) => o.id === 99000)).toBeUndefined();
+    expect(win.heroes[0].exp).toBeGreaterThan(0);
+
+    const lose = battleSetup("sentinel", 60, [{ creature: "militia", count: 5 }]);
+    const b2 = createBattle(lose, 1, 99000);
+    autoResolve(b2);
+    expect(b2.winner).toBe(1);
+    expect(finishBattle(lose, b2).map((e) => e.type)).toContain("heroDefeated");
+    expect(lose.heroes.find((h) => h.id === 1)).toBeUndefined();
+    const m = lose.objects.find((o) => o.id === 99000);
+    expect(m?.kind === "monster" && m.count > 0 && m.count <= 60).toBe(true);
+  });
+});

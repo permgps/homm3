@@ -1,0 +1,102 @@
+[← Assets](assets.md) · [Back to README](../README.md)
+
+# Testing
+
+## Logic tests (Vitest)
+
+```bash
+npm test             # run once
+npm run test:watch   # watch mode
+npm run typecheck    # strict TypeScript check
+```
+
+Configuration (`vite.config.ts`): files `src/**/*.test.ts`, `node` environment. The core has no browser dependencies, so tests run without a DOM.
+
+| Spec | Covers |
+|------|--------|
+| `src/architecture.test.ts` | Layer and module dependency rules, core purity (no browser APIs, no `Math.random`), no player-facing text outside `src/i18n` |
+| `src/game/adventure/adventure.test.ts` | Map generation (determinism, relief, terrains, towns), step costs and pathing, hero selection, visiting objects, mines and income, guards and zones of control, chests, weekly neutral growth, battle results on the map |
+| `src/game/battle/battle.test.ts` | Hex geometry, stack splitting, determinism and serializability, deployment and turn order, movement, melee and retaliation, shooter rules, damage vs defense, AI legality |
+| `src/game/commands.test.ts` | `dispatch`: refusals change nothing, caches stay fresh, a whole battle as commands, replay of a command log |
+| `src/game/save.test.ts` | Save round-trip, migration from version 1, broken and future saves |
+| `src/app/settings.test.ts` | Settings parsing and fallback to defaults (incl. haptics) |
+| `src/app/layout.test.ts` | Layout picked from the viewport (desktop / compact-landscape / portrait), thresholds, input mode |
+| `src/render/gestures.test.ts` | Gesture recognizer: tap, slop, long-press, pan, pinch, two-finger pan, cancel, mouse buttons |
+| `src/app/battle/touch.test.ts` | Battle tap-to-preview / tap-to-confirm: same hex and side acts, everything else previews |
+
+If `architecture.test.ts` fails, fix the import or move the text to `src/i18n`; change the test only together with `docs/architecture.md`.
+
+## Test patterns
+
+- **Small hand-made worlds.** Build a tiny flat map (e.g. 10×10 grass) with only the objects the test needs, then call commands and assert state and events.
+- **Fixed seeds.** `generateGame({ seed: 42 })` twice must produce identical state; a different seed must produce a different map.
+- **Assert events, not just state.** Commands return `GameEvent[]`; check that the right events are emitted, and that refused commands return a reason and leave the state untouched.
+- **Replay.** Same seed + same `Command[]` through `dispatch` must give byte-identical state.
+- **Cover the edges.** For each rule: normal case, caps/limits, rounding points, edge cases, determinism.
+
+```typescript
+it("generates the same map for the same seed", () => {
+  const a = generateGame({ seed: 42 });
+  const b = generateGame({ seed: 42 });
+  expect(JSON.stringify(a)).toEqual(JSON.stringify(b));
+});
+```
+
+## Browser verification
+
+UI and rendering changes must be checked in a real browser, not only with tests:
+
+1. `npm run dev`
+2. Open http://localhost:5173 and reproduce the change (use `__game.newGame(seed)` and `__game.revealAll()` for a repeatable setup).
+3. Take a screenshot and check the console for errors.
+4. Repeat on mobile (next section).
+
+For automated checks use Playwright: desktop Chromium, and the iPhone 15 device profile (touch) in portrait and landscape. Other sizes: resize the viewport.
+
+## Mobile verification
+
+**A change that touches UI, rendering, input or player-facing text is not done until it has been checked on desktop and on a phone, in portrait and in landscape, with touch.** Every action must be reachable by touch — without hover and without a keyboard.
+
+### Viewport matrix
+
+| Viewport | Layout | Input | How |
+|----------|--------|-------|-----|
+| 1440×900 | `desktop` | mouse | Playwright desktop / normal browser window |
+| 1024×768 | `desktop` | touch (tablet) | DevTools device "iPad", or Playwright iPhone 15 + resize |
+| 393×852 (iPhone 15 portrait, 393×659 in Playwright) | `portrait` | touch | Playwright iPhone 15 |
+| 360×640 | `portrait` | touch | Playwright iPhone 15 + resize |
+| 852×393 (iPhone 15 landscape, 734×343 in Playwright) | `compact-landscape` | touch | Playwright iPhone 15 landscape |
+| 640×360 | `compact-landscape` | touch | Playwright iPhone 15 landscape + resize |
+| 800×450 | `compact-landscape` | mouse | a small desktop window |
+
+`__game.layout` and `__game.inputMode` show what the game detected (`src/app/layout.ts`).
+
+### Emulating touch
+
+- **Chrome DevTools:** toggle the device toolbar (Ctrl/Cmd+Shift+M), pick a phone, rotate with the rotate button. Long-press = hold the mouse button; pinch = Shift + drag.
+- **Playwright:** a context with `isMobile: true, hasTouch: true` (the `--device` servers do this). Taps: `locator.tap()` / `page.touchscreen.tap(x, y)`. Long-press, drag and pinch: send CDP `Input.dispatchTouchEvent` (`touchStart` → `touchMove`… → `touchEnd`, two touch points for a pinch).
+- **A real phone:** `npm run dev -- --host` and open the printed network address on a phone in the same Wi-Fi.
+
+### Checklist
+
+- No horizontal page scroll (`document.documentElement.scrollWidth === innerWidth`); nothing hidden under notches or the home indicator (safe areas).
+- Every tap target is at least 44×44 CSS px.
+- Every action works without hover and without a keyboard: map (tap = select/plan/go, long-press = info, drag, pinch), drawer, kingdom, settings (save, load, new map), end turn, battle (tap to aim, tap again to act, long-press = stack card, wait/defend/auto/log).
+- No information only in `title` tooltips.
+- Dialogs fit the screen and scroll inside.
+- Desktop look and hotkeys are unchanged.
+- The console is clean.
+- Screenshots of desktop and of each mobile layout were looked at.
+
+## Before committing
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## See Also
+
+- [Game Rules](game-rules.md) — what every new rule must test
+- [Getting Started](getting-started.md) — scripts and debug helpers
