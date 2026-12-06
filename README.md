@@ -57,7 +57,7 @@ Further reading: [PROJECT.md](PROJECT.md) (full design document, in Russian) · 
 
 ## Legal
 
-Mechanics are inspired by Heroes of Might and Magic III; no original game files, names, texts or data are used (see [PROJECT.md](PROJECT.md) §2). Third-party assets are CC0 or CC BY and listed in [CREDITS.md](CREDITS.md).
+Mechanics and balance numbers follow Heroes of Might and Magic III (game rules are not protected by copyright); no original game files, art, texts, proper names or code are used, and factions and creatures are our own (see [PROJECT.md](PROJECT.md) §2). Third-party assets are CC0 or CC BY and listed in [CREDITS.md](CREDITS.md).
 
 ## License
 
