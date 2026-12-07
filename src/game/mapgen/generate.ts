@@ -30,6 +30,8 @@ export interface MapGenOptions {
   seed: number;
   width?: number;
   height?: number;
+  /** Whether debug commands are accepted in this game (decided by the shell). Default false. */
+  cheats?: boolean;
 }
 
 export function generateGame(opts: MapGenOptions): GameState {
@@ -163,6 +165,9 @@ export function generateGame(opts: MapGenOptions): GameState {
     currentPlayer: 0,
     nextId: gen.nextId,
     battle: null,
+    // Golden-ratio multiply and xor mix, so the state stream differs from createRng(seed).
+    rngState: (Math.imul(seed, 0x9e3779b1) ^ 0x85ebca6b) >>> 0,
+    cheats: opts.cheats ?? false,
   };
 }
 

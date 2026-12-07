@@ -1,0 +1,23 @@
+// Event routing: each core module that owns events has one presenter (an
+// exhaustive handler map) registered here with its event registry. Battle
+// events are not routed here: the battle session plays them (presenters/battle.ts).
+import { ADVENTURE_EVENT_TYPES, isBattleEvent, type GameEvent } from "../../game";
+import { HANDLERS as ADVENTURE_HANDLERS, type PresenterHost } from "./adventure";
+
+export type { PresenterHost } from "./adventure";
+
+type AnyHandler = (e: never, host: PresenterHost) => void | Promise<void>;
+
+/** One entry per event-owning module: its registry and its handler map. */
+const PRESENTERS: readonly { types: Record<string, true>; handlers: Record<string, AnyHandler> }[] = [
+  { types: ADVENTURE_EVENT_TYPES, handlers: ADVENTURE_HANDLERS },
+];
+
+/** Presents events in order, waiting for each dialog. Battle events are played by the battle session. */
+export async function presentEvents(host: PresenterHost, events: GameEvent[]): Promise<void> {
+  for (const e of events) {
+    if (isBattleEvent(e)) continue;
+    const entry = PRESENTERS.find((p) => e.type in p.types);
+    if (entry) await entry.handlers[e.type](e as never, host);
+  }
+}

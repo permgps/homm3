@@ -7,7 +7,6 @@ import {
   canShoot,
   chooseAction,
   damageRange,
-  getUnit,
   isBattleEvent,
   isLegal,
   killsFor,
@@ -24,6 +23,7 @@ import type { BattleScene, HoverKind } from "../../render/BattleScene";
 import type { BattleHit } from "../../render/MapRenderer";
 import { audio } from "../audio";
 import { CURSORS } from "../cursors";
+import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
 import type { BattleLogLine } from "../store";
 import { setStatus, showDialog } from "../feedback";
 import { haptic } from "../haptics";
@@ -51,7 +51,7 @@ interface Plan {
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const same = (a: Hex, b: Hex) => a.x === b.x && a.y === b.y;
 
-export class BattleSession {
+export class BattleSession implements BattlePlaybackHost {
   auto = false;
   readonly log: BattleLogLine[] = [];
   private pending: ((a: BattleAction) => void) | null = null;
@@ -234,45 +234,36 @@ export class BattleSession {
 
   private async play(events: GameEvent[]): Promise<void> {
     for (const e of events) {
-      switch (e.type) {
-        case "unitMoved":
-          audio.play("step", 0.3);
-          await this.scene.animateMove(e.unitId, e.path);
-          break;
-        case "strike": {
-          const att = getUnit(this.b, e.attackerId);
-          const target = getUnit(this.b, e.targetId);
-          audio.play(e.ranged ? "click" : "battle", e.ranged ? 0.6 : 0.7);
-          await this.scene.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
-          const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
-          this.write(t.battle.strike(creatureName(att.creature), verb, creatureName(target.creature), e.damage, e.killed));
-          break;
-        }
-        case "unitDied":
-          audio.play("monster", 0.4);
-          this.write(t.battle.died(creatureName(getUnit(this.b, e.unitId).creature)));
-          await this.scene.animateDeath(e.unitId);
-          break;
-        case "unitWaited":
-          this.scene.pulse(e.unitId, 0xe9e2c8, t.battle.waitBadge);
-          this.write(t.battle.waits(creatureName(getUnit(this.b, e.unitId).creature)));
-          break;
-        case "unitDefended":
-          this.scene.pulse(e.unitId, 0x9fd0ff, t.battle.defendBadge);
-          this.write(t.battle.defends(creatureName(getUnit(this.b, e.unitId).creature)));
-          break;
-        case "roundStarted":
-          this.write(t.battle.round(e.round), true);
-          break;
-        default:
-          break;
-      }
+      if (!isBattleEvent(e)) continue;
+      await BATTLE_HANDLERS[e.type](e as never, this);
     }
     this.scene.sync(this.b);
     if (this.lastHit && this.pending) this.onHover(this.lastHit);
   }
 
-  private write(text: string, round = false): void {
+  // BattlePlaybackHost: what the battle handlers use.
+
+  get battle(): BattleState {
+    return this.b;
+  }
+
+  animateMove(unitId: number, path: Hex[]): Promise<void> {
+    return this.scene.animateMove(unitId, path);
+  }
+
+  animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void> {
+    return this.scene.animateStrike(attackerId, target, ranged, damage, killed);
+  }
+
+  animateDeath(unitId: number): Promise<void> {
+    return this.scene.animateDeath(unitId);
+  }
+
+  pulse(unitId: number, color: number, text: string): void {
+    this.scene.pulse(unitId, color, text);
+  }
+
+  write(text: string, round = false): void {
     this.log.push({ text, round });
     if (this.log.length > 60) this.log.shift();
     this.notify();

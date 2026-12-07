@@ -37,6 +37,7 @@ const FORBIDDEN_IN_CORE: [RegExp, string][] = [
   [/\bnew Date\s*\(/, "new Date()"],
   [/\b(window|document|localStorage|sessionStorage|performance)\./, "browser globals"],
   [/\bconsole\./, "console output"],
+  [/\bimport\.meta\.env\b/, "build-time env (the shell passes flags in through state)"],
 ];
 
 interface Source {

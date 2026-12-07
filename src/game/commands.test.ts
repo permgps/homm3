@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { chooseAction } from "./battle";
-import { dispatch, type Command } from "./commands";
-import type { GameState } from "./core";
-import { generateGame } from "./mapgen";
-import { createWorld, type World } from "./world";
+import {
+  COMMAND_TYPES,
+  chooseAction,
+  createWorld,
+  deserializeGame,
+  dispatch,
+  generateGame,
+  serializeGame,
+  type Command,
+  type CommandResult,
+  type CommandType,
+  type GameState,
+  type Rejection,
+  type World,
+} from "./index";
+import { addHero, addMonster, addTown, flatWorld } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame({ seed: 5 });
@@ -68,5 +79,208 @@ describe("dispatch", () => {
     const log: Command[] = [{ type: "quickBattle", heroId, monsterId }, { type: "endTurn" }, { type: "endTurn" }];
     for (const cmd of log) dispatch(world, cmd);
     expect(JSON.stringify(run(log))).toBe(JSON.stringify(world.state));
+  });
+});
+
+/** A 16×16 grass world with one hero of the current player at (3, 8). */
+function small(cheats = false): { state: GameState; heroId: number } {
+  const state = flatWorld(16, 16);
+  state.cheats = cheats;
+  const hero = addHero(state, { x: 3, y: 8 });
+  return { state, heroId: hero.id };
+}
+
+/** Dispatches a command that must be refused and checks that nothing changed. */
+function expectRefused(world: World, cmd: Command, reason: Rejection): void {
+  const before = JSON.stringify(world.state);
+  expect(dispatch(world, cmd)).toEqual({ ok: false, reason });
+  expect(JSON.stringify(world.state)).toBe(before);
+}
+
+type RefusalCase<K extends CommandType> = () => { world: World; cmd: Extract<Command, { type: K }>; reason: Rejection };
+
+/** One refused case per command type (endTurn is never refused outside a battle). */
+const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
+  planRoute: () => {
+    const { state, heroId } = small();
+    addHero(state, { x: 9, y: 8 }); // another hero stands on the target tile
+    return { world: createWorld(state), cmd: { type: "planRoute", heroId, target: { x: 9, y: 8 } }, reason: "noPath" };
+  },
+  moveStep: () => {
+    const { state } = small();
+    const heroId = addHero(state, { x: 5, y: 5, mp: 0 }).id;
+    const world = createWorld(state);
+    expect(dispatch(world, { type: "planRoute", heroId, target: { x: 6, y: 5 } }).ok).toBe(true);
+    return { world, cmd: { type: "moveStep", heroId }, reason: "noMp" };
+  },
+  setAsleep: () => {
+    const { state } = small();
+    return { world: createWorld(state), cmd: { type: "setAsleep", heroId: 12345, asleep: true }, reason: "invalid" };
+  },
+  resolveChest: () => {
+    const { state, heroId } = small();
+    const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
+    return { world: createWorld(state), cmd: { type: "resolveChest", heroId, objectId: monster.id, choice: "gold" }, reason: "invalid" };
+  },
+  startBattle: () => {
+    const { state, heroId } = small();
+    const town = addTown(state, "any", [], { x: 6, y: 6, owner: null });
+    return { world: createWorld(state), cmd: { type: "startBattle", heroId, monsterId: town.id }, reason: "invalid" };
+  },
+  battleAction: () => {
+    const { state } = small();
+    return { world: createWorld(state), cmd: { type: "battleAction", action: { type: "defend" } }, reason: "battleState" };
+  },
+  quickBattle: () => {
+    const { state, heroId } = small();
+    const town = addTown(state, "any", [], { x: 6, y: 6, owner: null });
+    return { world: createWorld(state), cmd: { type: "quickBattle", heroId, monsterId: town.id }, reason: "invalid" };
+  },
+  cheatRevealMap: () => {
+    const { state } = small(false);
+    return { world: createWorld(state), cmd: { type: "cheatRevealMap" }, reason: "invalid" };
+  },
+  cheatGrantResources: () => {
+    const { state } = small(true);
+    return { world: createWorld(state), cmd: { type: "cheatGrantResources", resources: { gold: -100 } }, reason: "invalid" };
+  },
+};
+
+describe("refusals", () => {
+  it("has a case for every command type except endTurn", () => {
+    const expected = (Object.keys(COMMAND_TYPES) as CommandType[]).filter((t) => t !== "endTurn").sort();
+    expect(Object.keys(REFUSALS).sort()).toEqual(expected);
+  });
+
+  for (const [type, make] of Object.entries(REFUSALS) as [string, RefusalCase<CommandType>][]) {
+    it(`refuses ${type} and leaves the state unchanged`, () => {
+      const { world, cmd, reason } = make();
+      expectRefused(world, cmd, reason);
+    });
+  }
+});
+
+/** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
+const ID_FIELD_COMMANDS = ["cheatGrantResources"];
+
+const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
+  cheatGrantResources: () => {
+    const { state } = small(true);
+    return { world: createWorld(state), cmd: { type: "cheatGrantResources", resources: { mana: 5 } as never } };
+  },
+};
+
+describe("unknown ids", () => {
+  it("has a case for every command with a content-id field", () => {
+    expect(Object.keys(UNKNOWN_IDS)).toEqual(ID_FIELD_COMMANDS);
+  });
+
+  for (const [type, make] of Object.entries(UNKNOWN_IDS)) {
+    it(`refuses ${type} naming an unknown id`, () => {
+      const { world, cmd } = make();
+      expectRefused(world, cmd, "invalid");
+    });
+  }
+});
+
+describe("cheats", () => {
+  it("refuses every cheat command when cheats are off", () => {
+    const world = createWorld(small(false).state);
+    expectRefused(world, { type: "cheatRevealMap" }, "invalid");
+    expectRefused(world, { type: "cheatGrantResources", resources: { gold: 500 } }, "invalid");
+  });
+
+  it("reveals the map when cheats are on", () => {
+    const world = createWorld(small(true).state);
+    // createWorld reveals everything while FOG_OF_WAR is off: start from an unexplored map.
+    world.state.players[world.state.currentPlayer].explored.fill(0);
+    const r = dispatch(world, { type: "cheatRevealMap" });
+    expect(r).toEqual({ ok: true, events: [{ type: "fogChanged" }] });
+    expect(world.state.players[world.state.currentPlayer].explored.every((v) => v === 1)).toBe(true);
+  });
+
+  it("grants resources when cheats are on", () => {
+    const world = createWorld(small(true).state);
+    const own = world.state.players[world.state.currentPlayer].resources;
+    const gold = own.gold;
+    const wood = own.wood;
+    expect(dispatch(world, { type: "cheatGrantResources", resources: { gold: 500, wood: 7 } })).toEqual({ ok: true, events: [] });
+    expect(own.gold).toBe(gold + 500);
+    expect(own.wood).toBe(wood + 7);
+  });
+
+  it("keeps the flag through a save", () => {
+    const state = generateGame({ seed: 3, cheats: true });
+    expect(deserializeGame(serializeGame(state)).cheats).toBe(true);
+  });
+});
+
+describe("replay", () => {
+  /** A hero, a stack it walks up to and fights, and a second stack next to that spot for the quick battle. */
+  function build(): { world: World; heroId: number; firstId: number; secondId: number } {
+    const state = flatWorld(16, 16);
+    const heroId = addHero(state, { x: 3, y: 8 }).id;
+    const firstId = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 4 }).id;
+    const secondId = addMonster(state, { x: 8, y: 7, creature: "bandit", count: 2 }).id;
+    return { world: createWorld(state), heroId, firstId, secondId };
+  }
+
+  it("one command log on two equal worlds gives byte-identical states", () => {
+    const a = build();
+    const b = build();
+    const log: Command[] = [];
+    const failures: string[] = [];
+    const play = (world: World, cmd: Command, name: string): CommandResult => {
+      const r = dispatch(world, cmd);
+      if (!r.ok) failures.push(`${name}: ${cmd.type} refused (${r.reason})`);
+      return r;
+    };
+    const record = (cmd: Command) => {
+      log.push(cmd);
+      play(a.world, cmd, "first world");
+    };
+
+    record({ type: "planRoute", heroId: a.heroId, target: { x: 7, y: 8 } });
+    for (let i = 0; i < 20 && (a.world.state.heroes[0]?.path.length ?? 0) > 0; i++) record({ type: "moveStep", heroId: a.heroId });
+    const walkedTo = a.world.state.heroes[0] && { x: a.world.state.heroes[0].x, y: a.world.state.heroes[0].y };
+    record({ type: "endTurn" });
+    record({ type: "endTurn" });
+    record({ type: "startBattle", heroId: a.heroId, monsterId: a.firstId });
+    for (let i = 0; i < 500 && a.world.state.battle; i++) record({ type: "battleAction", action: chooseAction(a.world.state.battle) });
+    record({ type: "quickBattle", heroId: a.heroId, monsterId: a.secondId });
+
+    for (const cmd of log) play(b.world, cmd, "second world");
+
+    expect(failures, "every-command-ok").toEqual([]);
+    expect(JSON.stringify(b.world.state), "byte-identical").toBe(JSON.stringify(a.world.state));
+    // The log did what it describes: the hero walked up to the first stack and fought both.
+    expect(walkedTo).toEqual({ x: 7, y: 8 });
+    expect(log.filter((c) => c.type === "battleAction").length).toBeGreaterThan(0);
+    expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
+  });
+});
+
+describe("pending decisions", () => {
+  it("PD-5: a battle in progress survives a save and resumes identically", () => {
+    const { state, heroId } = small();
+    const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 4 }).id;
+    const world = createWorld(state);
+    expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Blocking: a map command is refused on both while the battle waits for its next action.
+    expectRefused(world, { type: "moveStep", heroId }, "battleState");
+    expectRefused(copy, { type: "moveStep", heroId }, "battleState");
+
+    // Resolving: the same battle action gives the same result and the same state.
+    expect(world.state.battle).not.toBeNull();
+    const action = chooseAction(world.state.battle!);
+    const ra = dispatch(world, { type: "battleAction", action });
+    const rb = dispatch(copy, { type: "battleAction", action });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 });

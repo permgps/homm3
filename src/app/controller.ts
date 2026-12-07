@@ -25,6 +25,7 @@ import {
   type MapObject,
   type Point,
   type ResourceId,
+  type Resources,
   type World,
 } from "../game";
 import { creatureName, t } from "../i18n";
@@ -39,7 +40,7 @@ import { haptic } from "./haptics";
 import { isCompact, type InputMode, type Layout } from "./layout";
 import { describeTile, isTownBody, objectAt, objectName, ownerName } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
-import { presentEvents, type PresenterHost } from "./presenters/adventure";
+import { presentEvents, type PresenterHost } from "./presenters";
 import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { useUI, type SettingsPage } from "./store";
@@ -88,7 +89,8 @@ export class GameController implements PresenterHost {
   }
 
   newGame(seed = Date.now() % 1_000_000): void {
-    this.setWorld(createWorld(generateGame({ seed })));
+    // The only place the cheats flag is decided: debug commands in dev builds only.
+    this.setWorld(createWorld(generateGame({ seed, cheats: import.meta.env.DEV })));
   }
 
   save(): void {
@@ -221,6 +223,11 @@ export class GameController implements PresenterHost {
   /** Debug cheat (dev builds only): explore the whole map. */
   revealAll(): void {
     void this.run({ type: "cheatRevealMap" });
+  }
+
+  /** Debug cheat (dev builds only): add resources to the current player (__game.grant({ gold: 500 })). */
+  grant(resources: Partial<Resources>): void {
+    void this.run({ type: "cheatGrantResources", resources });
   }
 
   // ---------------------------------------------------------------------------

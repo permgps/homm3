@@ -2,47 +2,28 @@
 // (so they can be logged, replayed, sent over the network or produced by an
 // AI in a worker), dispatch validates them against the current state, applies
 // them and returns events. The shell never mutates GameState directly.
-import type { Point } from "./core";
+import { CHEAT_COMMAND_TYPES, type Command, type Rejection } from "./core";
 import {
   endTurn,
   finishBattle,
   findHero,
   getObject,
+  grantResources,
   planRoute,
   quickBattle,
   resolveChest,
+  revealMapCheat,
   setAsleep,
   startBattle,
   stepHero,
 } from "./adventure";
-import { applyAction, isLegal, type BattleAction } from "./battle";
+import { applyAction, isLegal } from "./battle";
 import type { GameEvent } from "./events";
-import { refreshWorld, revealAll, type World } from "./world";
+import { refreshWorld, type World } from "./world";
 
-export type Command =
-  | { type: "planRoute"; heroId: number; target: Point }
-  | { type: "moveStep"; heroId: number }
-  | { type: "setAsleep"; heroId: number; asleep: boolean }
-  | { type: "resolveChest"; heroId: number; objectId: number; choice: "gold" | "exp" }
-  | { type: "startBattle"; heroId: number; monsterId: number }
-  | { type: "battleAction"; action: BattleAction }
-  | { type: "quickBattle"; heroId: number; monsterId: number }
-  | { type: "endTurn" }
-  /** Debug cheat (dev builds): the current player explores the whole map. */
-  | { type: "cheatRevealMap" };
-
-export type CommandType = Command["type"];
-
-/** Why a command was refused. A refused command changes nothing. */
-export type Rejection =
-  | "noPath"
-  | "noMp"
-  /** The hero or object does not exist or does not belong to the current player. */
-  | "invalid"
-  /** Not allowed while a battle is in progress (or no battle to act in). */
-  | "battleState"
-  /** The battle action is not legal for the active unit. */
-  | "illegal";
+// The command data types live in core/commands.ts; re-exported here for the
+// root's callers. CommandResult mentions GameEvent, so it stays at the root.
+export type { BattleAction, Command, CommandOutcome, CommandType, Rejection } from "./core";
 
 export type CommandResult = { ok: true; events: GameEvent[] } | { ok: false; reason: Rejection };
 
@@ -55,8 +36,12 @@ export function dispatch(world: World, cmd: Command): CommandResult {
   return result;
 }
 
+/** Routes a command to its module function and applies the cross-cutting guards; builds no event itself. */
 function execute(world: World, cmd: Command): CommandResult {
   const { state } = world;
+
+  // Debug commands exist only in games created with cheats enabled.
+  if (CHEAT_COMMAND_TYPES[cmd.type] && !state.cheats) return reject("invalid");
 
   if (cmd.type === "battleAction") {
     const b = state.battle;
@@ -69,8 +54,8 @@ function execute(world: World, cmd: Command): CommandResult {
 
   if (state.battle) return reject("battleState");
   if (cmd.type === "endTurn") return done(endTurn(state));
-  if (cmd.type === "cheatRevealMap")
-    return done(revealAll(state.players[state.currentPlayer]) ? [{ type: "fogChanged" }] : []);
+  if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
+  if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
   // Every other command acts for one of the current player's heroes.
   const hero = findHero(state, cmd.heroId);

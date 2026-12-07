@@ -197,7 +197,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -212,4 +212,8 @@ export interface GameState {
   nextId: number;
   /** The tactical battle being fought, if any. */
   battle: BattleState | null;
+  /** RNG state for all non-battle randomness, advanced by rollState() (core/rng.ts). */
+  rngState: number;
+  /** Whether debug (cheat) commands are accepted; set at creation, saved, never changed by a command. */
+  cheats: boolean;
 }

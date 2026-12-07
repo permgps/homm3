@@ -31,3 +31,29 @@ export type AdventureEvent =
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
   | { type: "income"; resources: Resources };
+
+/** Every AdventureEvent type; the Record type makes the compiler demand new ones here. */
+export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
+  heroMoved: true,
+  routeBlocked: true,
+  objectsChanged: true,
+  fogChanged: true,
+  pickup: true,
+  campfire: true,
+  chest: true,
+  mineCaptured: true,
+  mineVisited: true,
+  townCaptured: true,
+  townVisited: true,
+  encounter: true,
+  battleStarted: true,
+  battleFinished: true,
+  battleWon: true,
+  heroDefeated: true,
+  expGained: true,
+  levelUp: true,
+  goldGained: true,
+  newDay: true,
+  newWeek: true,
+  income: true,
+};

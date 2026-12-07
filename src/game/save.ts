@@ -7,6 +7,7 @@
 //   1 → prototype → first format
 //   2 → prototype → battle in progress in the state; player color ids (migration 1 → 2)
 //   3 → stage 0   → Tile.road became RoadKind | null
+//   4 → stage 1   → GameState.rngState, GameState.cheats (tasks 06–08 add hero fields, Hero.levelUps and BattleUnit.effects under this version)
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 
 /**

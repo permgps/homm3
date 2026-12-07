@@ -1,5 +1,6 @@
 // Deterministic pseudo-random numbers. Never use Math.random() in game logic:
 // the same seed must always produce the same map and the same outcomes.
+import type { GameState } from "./types";
 
 export type Rng = () => number;
 
@@ -25,6 +26,17 @@ export function rngStep(state: number): { value: number; state: number } {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return { value: ((t ^ (t >>> 14)) >>> 0) / 4294967296, state: next };
+}
+
+/**
+ * Draws from the state's own RNG (GameState.rngState) and stores the new
+ * state. Returns [0, 1). Mutates: called only on the dispatch path or in
+ * generation.
+ */
+export function rollState(state: GameState): number {
+  const r = rngStep(state.rngState);
+  state.rngState = r.state;
+  return r.value;
 }
 
 export function randInt(rng: Rng, min: number, maxInclusive: number): number {

@@ -10,7 +10,6 @@ import {
   type AdventureEvent,
   type BattleResult,
   type Command,
-  type GameEvent,
   type World,
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
@@ -34,7 +33,7 @@ type Handlers = { [K in AdventureEvent["type"]]: Handler<K> };
 
 const ignore = () => {};
 
-const HANDLERS: Handlers = {
+export const HANDLERS: Handlers = {
   // Scene updates: handled by the controller when it syncs the renderer.
   heroMoved: ignore,
   objectsChanged: ignore,
@@ -167,14 +166,6 @@ const HANDLERS: Handlers = {
     if (parts.length) toast(t.events.income(parts), "gold");
   },
 };
-
-/** Presents adventure events in order, waiting for each dialog. Battle events are played by the battle session. */
-export async function presentEvents(host: PresenterHost, events: GameEvent[]): Promise<void> {
-  for (const e of events) {
-    const handler = (HANDLERS as Record<string, Handler<AdventureEvent["type"]> | undefined>)[e.type];
-    if (handler) await handler(e as never, host);
-  }
-}
 
 async function showBattleResult(heroName: string, r: BattleResult): Promise<void> {
   const list = (losses: Record<string, number>) =>

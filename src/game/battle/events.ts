@@ -1,13 +1,6 @@
 import type { Hex, Side } from "../core";
 
-/** What the active unit does on its turn (player input or AI choice). */
-export type BattleAction =
-  | { type: "move"; to: Hex }
-  /** Melee: walk to `from` (may be the current hex), then strike. */
-  | { type: "attack"; targetId: number; from: Hex }
-  | { type: "shoot"; targetId: number }
-  | { type: "wait" }
-  | { type: "defend" };
+export type { BattleAction } from "../core";
 
 /**
  * What happened in the battle, for playback. Type names are unique across
@@ -32,7 +25,7 @@ export type BattleEvent =
   | { type: "battleEnded"; winner: Side };
 
 /** Every BattleEvent type; the Record type makes the compiler demand new ones here. */
-const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
+export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   unitMoved: true,
   strike: true,
   unitDied: true,

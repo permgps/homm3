@@ -36,6 +36,24 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v2))?.reason).toBe("version");
   });
 
+  it("refuses a version 3 save (SAVE_VERSION − 1, the shape before stage 1) as incompatible", () => {
+    const { rngState: _rngState, cheats: _cheats, ...rest } = generateGame({ seed: 11 });
+    const v3 = { ...rest, version: SAVE_VERSION - 1 };
+    expect(SAVE_VERSION - 1).toBe(3);
+    expect(failure(JSON.stringify(v3))?.reason).toBe("version");
+  });
+
+  it("keeps rngState and cheats through a save", () => {
+    for (const cheats of [true, false]) {
+      const state = generateGame({ seed: 11, cheats });
+      state.rngState = 123456789;
+      const copy = deserializeGame(serializeGame(state));
+      expect(copy.rngState).toBe(123456789);
+      expect(copy.cheats).toBe(cheats);
+      expect(copy).toEqual(state);
+    }
+  });
+
   it("refuses a save from a newer version", () => {
     expect(failure(JSON.stringify({ ...generateGame({ seed: 11 }), version: SAVE_VERSION + 1 }))?.reason).toBe("version");
   });

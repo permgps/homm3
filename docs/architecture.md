@@ -36,7 +36,7 @@ Outside code imports the core only from `src/game/index.ts`.
 
 | Module | Contents | Depends on |
 |--------|----------|------------|
-| `core/` | State schema (`types.ts`, `SAVE_VERSION`), grid geometry, RNG | — |
+| `core/` | State schema (`types.ts`, `SAVE_VERSION`), command data types (`commands.ts`: `Command`, `BattleAction`, `Rejection`, `CommandOutcome`), grid geometry, RNG | — |
 | `content/` | Definition tables by id: creatures, terrain, relief, resources, name pools | `core` |
 | `config.ts` | Scalar balance numbers | `core` |
 | `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
@@ -44,17 +44,17 @@ Outside code imports the core only from `src/game/index.ts`.
 | `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | + `battle` |
 | `mapgen/` | Seeded generator | `core`, `content`, `config`, `world` |
 | `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen` |
-| root | `commands.ts` (`dispatch`), `events.ts`, `save.ts`, `index.ts` | all modules |
+| root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
 
 ## Data flow
 
 1. The player clicks or taps the map; `MapRenderer` recognises the gesture and reports the tile to the controller.
 2. The controller sends a command: `dispatch(world, { type: "planRoute", heroId, target })`, then `{ type: "moveStep", heroId }` step by step.
 3. `dispatch` validates the command, calls the module function (`stepHero`), refreshes the occupancy cache and returns `GameEvent[]` — or `{ ok: false, reason }` without changing anything.
-4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `app/presenters/adventure.ts`, which shows toasts and dialogs with text from `src/i18n`.
+4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `presentEvents` (`app/presenters/index.ts`), which routes each event to its module's presenter (`app/presenters/adventure.ts`); the presenter shows toasts and dialogs with text from `src/i18n`.
 5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`).
 
-Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`; the command that ends the battle also applies the result to the map.
+Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`, then plays the battle events through `BATTLE_HANDLERS` (`app/presenters/battle.ts`); the command that ends the battle also applies the result to the map.
 
 ## Screen layouts and input
 
@@ -70,7 +70,7 @@ Every UI change is checked on desktop and mobile — see [Testing → Mobile ver
 
 ## Core principles
 
-- **No browser in `src/game`:** no React, PixiJS, DOM, `Math.random()`, `Date.now()`; the core runs in tests, workers and (later) servers.
+- **No browser in `src/game`:** no React, PixiJS, DOM, `Math.random()`, `Date.now()`, `import.meta.env` (the shell passes flags such as `cheats` in through the state); the core runs in tests, workers and (later) servers.
 - **One door:** every change is a JSON command through `dispatch`, so AI, replays and multiplayer can produce the same commands.
 - **One serializable state:** saving is `serializeGame(state)`; old saves are upgraded by migrations in `save.ts`. Derived data lives in `World` and is never saved.
 - **Determinism:** same seed and same command log → same state.
