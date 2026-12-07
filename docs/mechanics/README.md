@@ -33,12 +33,12 @@ The table lists every item of the roadmap, one row each:
 | T-30 | town model, building tree | `town-buildings.md` | researched | | `Town`, `Town_screen`, SoD faction building trees | |
 | T-31 | halls, forts, income | `town-hall-fort.md` | researched | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
 | T-32 | recruitment, weekly growth | `creature-growth.md` | researched | | `Creature_growth`, `Recruit` | |
-| T-33 | marketplace, silo | `marketplace.md` | planned | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
-| T-34 | tavern | `tavern.md` | planned | | `Tavern`, `Hero` | |
-| T-35 | mage guild | `mage-guild.md` | planned | | `Mage_Guild`, `Wisdom` | |
-| T-36 | blacksmith | `blacksmith.md` | planned | | `Blacksmith`, `War_machines` | |
-| T-37 | garrison, visiting hero | `garrison.md` | planned | | `Town_screen` (garrison) | |
-| T-38 | town screen | `town-screen.md` | planned | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
+| T-33 | marketplace, silo | `marketplace.md` | researched | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
+| T-34 | tavern | `tavern.md` | researched | | `Tavern`, `Hero` | |
+| T-35 | mage guild | `mage-guild.md` | researched | | `Mage_Guild`, `Wisdom` | |
+| T-36 | blacksmith | `blacksmith.md` | researched | | `Blacksmith`, `War_machines` | |
+| T-37 | garrison, visiting hero | `garrison.md` | researched | | `Town_screen` (garrison) | |
+| T-38 | town screen | `town-screen.md` | researched | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
 | T-40 | spell book | `spell-book.md` | planned | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
 | T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | planned | | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
 | T-42 | adventure spells | `adventure-spells.md` | planned | | the pages of those spells | |

@@ -1,0 +1,178 @@
+# Town screen: layout study of the town view, the construction grid, the building dialogs, the garrison rows and the stack-upgrade card
+
+> Roadmap stage 3 · T-38 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's building pages; no image stored and no look copied · Research date: 2026-12-07
+
+This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. It is committed before the first UI commit of these screens (F-43, F-121): task 17 builds them (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
+
+## Reference layout (by function)
+
+The wiki has no page of its own for the town screen (`Town_screen`: HTTP 404). The functions below come from the original manual's interface pages copied on the wiki ([manual page 49](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49) to [manual page 54](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54)), the tutorial's town page ([tutorial page 7](https://heroes.thelazy.net/index.php/Tutorial_Manual_Page_7)) and the building pages. Their annotated pictures were looked at for what each area does; nothing of them is stored and only functions are recorded here, in our words.
+
+### 1. Town screen with its panorama
+
+- **How it opens**: when one of the player's heroes enters one of its towns, or from the town buttons on the adventure map ([manual page 49](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49)).
+- **Areas**:
+
+| Area | Shows | Player's action |
+|---|---|---|
+| Town view (panorama, most of the screen) | every building the town has, in place | pointing outlines a building and names it in a status line; secondary click: what the building gives; click: the building's own window ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)) |
+| Town info (bottom left) | town picture and name, hall level, fortification level, daily income | — |
+| Creature growth (bottom left) | the seven tiers with each one's weekly growth | — |
+| Garrison row (bottom middle) | the garrison hero's portrait or an empty banner, then seven stack slots | see 8 |
+| Visiting row (under it) | the visiting hero's portrait, then its seven stacks | see 8 |
+| Side column (bottom right) | split button, the list of the player's towns, exit | switch town; split a stack; leave |
+
+  (Areas from the annotated picture of [manual page 49](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49).)
+- **The fortification** opens a summary of what every dwelling has for hire ([manual page 52](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)); **the hall** opens the construction screen (2).
+- **What is animated**: a new building is shown being built when the player returns from the hall ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)); buildings are outlined under the pointer ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)). The pages read describe no other motion of the town view.
+
+### 2. Hall: construction grid and building card
+
+- **Grid**: a picture of every building of the town kind with its name under it; the name's frame tells the state — can be built now; cannot be built now (for any reason: a missing requirement or missing resources, marked with a cross on the picture); already built and with no further step ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)). The kingdom's resources and the date run along the bottom.
+- **Building card**: the building's picture, what it gives, the list of buildings it requires, its cost in each resource, and two buttons, build and cancel ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)). A secondary click on a grid picture shows the same information without the build button.
+- **After building**: the hall closes, the town view shows the new building; one building per town per day ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)).
+
+### 3. Recruit dialog
+
+- The creature's name and picture, the cost of one creature, how many are available, how many to recruit, the total cost, a slider, a maximum button (all available or as many as the kingdom can pay), recruit and exit; recruits go into the garrison ([manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51), [manual page 52](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)).
+- Opened by clicking a dwelling in the town view, or from the fortification's summary ([manual page 52](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)).
+
+### 4. Marketplace
+
+- Two panels: the kingdom's resources with their amounts, and the market's resources with the rate for the chosen pair under each; a line describing the current offer; the amounts to give and to receive; a slider, a maximum button, trade and exit ([manual page 53](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_53)).
+- The player picks one resource on each side, then the amount ([manual page 53](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_53)). Further buttons give resources to another player and, in two town kinds, trade artifacts or creatures ([manual page 53](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_53)).
+
+### 5. Tavern
+
+- A picture of the tavern's interior at the top, a rumour line, the two heroes for hire as portraits with an information line about the selected one, the price, hire, a button for the players' standings and exit; a secondary click on a portrait opens that hero's screen ([manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51)).
+- **What is animated**: the manual page names no motion; the picture at the top shows the tavern's interior (the annotated picture of [manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51)). Ours is a still painted picture (*Our design*).
+
+### 6. Mage guild with level shelves
+
+- One room picture whose niches and shelves hold the guild's spells, one group per level from the first to the fifth, and a close button ([manual page 52](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)); levels not built are empty places. The visiting hero without a spell book is offered one to buy ([manual page 52](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)).
+
+### 7. Blacksmith
+
+- The pages read have no picture of this window. The building lets the visiting hero buy the town's war machine ([blacksmith](https://heroes.thelazy.net/index.php/Blacksmith)); the map location that sells machines asks the visitor whether to buy ([machine factory](https://heroes.thelazy.net/index.php/War_Machine_Factory)). So by function: the machine on offer, its price, buy and cancel.
+
+### 8. Garrison rows
+
+- The two rows of 1 above: a hero place and seven stack slots each ([manual page 49](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49)). Click a stack, then a slot: move, merge or swap; split with the split button; a stack's information by a double click ([manual page 54](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54); [manual page 29](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29)). Click the visiting hero's portrait, then the empty banner of the garrison row: the hero and its army move up; the reverse moves it down; click one hero then the other: they swap ([manual page 54](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54); [tutorial page 7](https://heroes.thelazy.net/index.php/Tutorial_Manual_Page_7)).
+
+### 9. Stack-upgrade card
+
+- The stack's information window (picture, name, count, the creature's numbers) with buttons to dismiss the stack and, in a town with the upgraded dwelling, to upgrade it ([manual page 29](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29)). The upgrade button shows the cost — the price difference times the count — with confirm and cancel ([manual page 54](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54)). The window's full content is studied in `hero-screen.md`.
+
+### Sources of the study
+
+Study line of T-38: the reference town and hall screens by function (REF-4). Pages and pictures studied:
+
+- https://heroes.thelazy.net/index.php/Town_screen — no such page (HTTP 404).
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49 — the town screen's areas and its two army rows, and its annotated picture `RoE1_49.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50 — the town view, the hall's construction grid, the building card, one building a day, and its picture `RoE1_50.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51 — the tavern window and the recruit dialog, and its picture `RoE1_51.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52 — the fortification summary, the mage guild window and the spell book offer, and its picture `RoE1_52.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_53 — the marketplace window, and its picture `RoE1_53.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54 — the garrison rows, the hero moves and the stack upgrade, and its picture `RoE1_54.png`.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29 — the stack information window with dismiss and upgrade, and the stack gestures.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_17 — opening the town screen by visiting a town.
+- https://heroes.thelazy.net/index.php/Tutorial_Manual_Page_7 — the town screen walk-through: moving a hero into and out of the garrison.
+- https://heroes.thelazy.net/index.php/Tavern — the tavern's offer (two heroes, the weekly change), read for the tavern window's function.
+- https://heroes.thelazy.net/index.php/Blacksmith and https://heroes.thelazy.net/index.php/War_Machine_Factory — what the blacksmith and the machine-selling location offer.
+- Two building pictures of the wiki's town pages (a knights' town silo and a woodland town guild, `*_large.gif`), opened only to see whether the town view's buildings are animated: both are single still frames.
+
+The pictures were looked at in the session's scratchpad and deleted; none is stored in the repository.
+
+## Our design
+
+Boundary: we take the functions of the reference town screens as facts — a town view of the built buildings that opens each building's function, the town's income, levels and growth at a glance, a construction grid with the states of each building and a card with requirements and cost, one recruit dialog with a slider and a maximum, a market with give and get sides and rates, a tavern with two candidates and a price, a guild with one shelf per level, a blacksmith offering its machines, two army rows with the garrison and the visiting hero, and the upgrade from a stack's card. Their expression is not copied: no reference image is stored, and the layout proportions, frames, icons, colours, pictures and every text are our own — the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), our own painted buildings in the panorama, and all labels in `src/i18n/ru.ts`.
+
+### Opening, switching, closing
+
+- **Open**: a hero of the player entering its own town (the existing `showTown`), or a tap on a town in the town list (`TownList`, in the side panel on `desktop`, in the drawer on `compact-landscape` and `portrait`).
+- **Switch town**: ‹ › buttons next to the town name cycle through the player's towns (the reference's town list); on `desktop` the town list beside the screen stays tappable too.
+- **Close**: «Закрыть» in every layout (and `Esc` on `desktop`, same effect). While the town screen or any of its dialogs is open, the adventure hotkeys are blocked. No new hotkey is required; any hotkey added later gets its button.
+- The screen reads the town and its heroes from the state on every render, so a build, a hire or a move shows at once.
+
+### Town screen with its panorama (`TownScreen`)
+
+| Part | Shows | Touch path |
+|---|---|---|
+| `TownScene` panorama | our painted buildings of the town, each built building at its `TOWN_LAYOUT` place; unbuilt ones absent | tap a building: its function (hall → construction grid, dwelling → recruit, market, tavern, guild, blacksmith; a building without a window → its information card); long-press: its information card |
+| Town header | name, faction, hall and fort level icons, daily income | ‹ › to switch; long-press income: its breakdown |
+| Growth strip | the seven tiers: creature picture, available now, weekly growth | tap a tier: the recruit dialog of that tier |
+| `GarrisonRows` | the garrison row (hero badge + 7 slots) and the visiting row (hero badge + 7 slots) | below |
+| Quick buttons | «Строительство», «Найм», «Рынок», «Таверна», «Гильдия», «Кузница», «Разделить», «Закрыть» | tap; a button whose building is not built is shown disabled, and a tap on it opens a one-line reason and the way to build it |
+
+The quick buttons are the always-available path to every function, so nothing depends on finding a small building in the panorama.
+
+### Layouts
+
+- **`desktop`**: one screen over the map. The panorama across the top, about the upper 55–60 % of the window; under it a band with the town header and growth strip on the left, the two garrison rows in the middle, and the quick buttons in a column at the right. The construction grid and the dialogs open as windows over the town screen.
+- **`compact-landscape`**: full screen. The panorama is scaled to the screen's height and fills the left part; a side column on the right holds the town header (name, ‹ ›, income) and the quick buttons, with an «Армия» button that opens the garrison rows; the column scrolls inside if it is taller than the screen. The construction grid, every dialog and the garrison rows open full screen with «Назад» at the top.
+- **`portrait`**: full screen, one vertical scroll. A reduced panorama strip at the top (about a quarter of the height, still tappable: the same tap and long-press as on the full panorama); under it the town header; then the two garrison rows, each a horizontally scrollable row of the hero badge and 7 slots; then the quick buttons as a two-column grid; the growth strip as a list of seven rows (picture, available, growth, tap → recruit). The construction grid and the dialogs open full screen; small confirmations open as bottom sheets.
+- **Safe areas** and size: the full-screen forms keep their content inside `env(safe-area-inset-*)`; no horizontal scroll of the page in any layout (only the garrison rows scroll sideways on `portrait`, inside their own box); every part taller than its box scrolls inside it.
+
+### Construction grid and building card (`BuildGrid`)
+
+- **Grid**: one card per building of the faction's tree that is not built or is built without a later step, grouped: halls, fortifications, dwellings 1–7 with their upgrades, services (tavern, marketplace, silo, blacksmith, mage guild), the faction's own buildings. Each card: our picture of the building, its name, and its state as a badge with an icon and a word (never by colour alone):
+  - **built** — a gilt check;
+  - **available** — requirements met, resources enough, nothing built here today;
+  - **not enough resources** — requirements met, the kingdom lacks resources (the missing amounts on the card);
+  - **missing requirements** — at least one required building absent;
+  - **already built today** — the town built its one building today (`BUILDINGS_PER_DAY`), shown on every unbuilt card until the next day.
+  The reference shows the two "cannot" reasons with one mark; we split them, as the user asked (CL-121).
+- **Building card**: tap a card (or long-press it) → the card with the picture, what the building gives (our text), each requirement with a met / not met mark (a tap on an unmet one jumps to its card), the cost per resource with what the kingdom has, and «Построить» (enabled only when available; otherwise the reason line) and «Отмена». Tap «Построить» = build: the card closes, the grid closes, and the panorama shows the new building appearing.
+- `portrait`: two cards per row, the grid scrolls; the building card is a full-screen sheet with the button fixed at the bottom. `compact-landscape`: three to four cards per row; the card is a full-screen panel.
+
+### Recruit dialog (`RecruitDialog`)
+
+- The creature's picture and name, available count, cost of one creature (each resource), the amount with a slider and − / + buttons (one per tap, held to repeat) and «Макс» (all available or all the kingdom can pay), the total cost, the destination — the garrison or the visiting hero (only when a hero visits; the merge and free-slot rules of `creature-growth.md`) — and «Нанять» / «Закрыть».
+- A tier whose upgraded dwelling is built offers both forms in the same dialog, with one shared stock (`creature-growth.md`): a two-choice switch at the top.
+- «Найм» on the town screen opens a list of the seven tiers (picture, available, cost), each row opening this dialog — the reference's fortification summary.
+- Map dwellings (stage 7) reuse the dialog with the visiting hero as the only destination.
+
+### Market dialog (`MarketDialog`)
+
+- Two groups of resource cells: «Отдать» (the kingdom's seven resources with amounts) and «Получить» (the market's resources, each with the rate for the chosen pair as "N : M"), the number of marketplaces owned, the amount as lots with a slider, − / + and «Макс», a line with the resulting give and get amounts (our wording), and «Обменять» / «Закрыть». The chosen resource of «Отдать» is not offered on the other side.
+- `desktop` and `compact-landscape`: the two groups side by side; `portrait`: «Отдать» above «Получить», the amount controls and the button in a footer fixed at the bottom.
+
+### Tavern dialog (`TavernDialog`)
+
+- Our painted tavern picture at the top; two candidate cards (portrait, name, class, level, specialty icon with one line); the price; «Нанять» for the selected card; «Закрыть». A tap selects a card, «Нанять» hires; long-press a card opens the hero's information (its hero screen in a read-only form). When hiring is not possible, «Нанять» is disabled with one line of reason under it (no free visiting place, 8 heroes on the map, not enough gold). No rumour line (CL-109).
+- `portrait`: the two cards stacked; the button fixed at the bottom.
+
+### Mage guild dialog (`MageGuildDialog`)
+
+- One shelf per guild level up to the faction's maximum (4 for `order`, 5 for `forest`), level 1 at the bottom as on a bookcase (`desktop`, `compact-landscape`) and level 1 first in a vertical list (`portrait`). Each shelf holds its spell cards (icon, name, school mark); a level not built is an empty shelf with a lock and the level number. Tap or long-press a spell: its card (our description, level, school, mana cost). With a visiting hero, each spell shows whether the hero knows it, can learn it, or needs more Wisdom; «Купить книгу» (with its price) appears when the visiting hero has no spell book.
+- In stage 3 the shelves exist and are empty (spells arrive in stage 4); the dialog says so in one line.
+
+### Blacksmith dialog (`BlacksmithDialog`)
+
+- One card per machine the faction sells (`blacksmith.md`): picture, name, price, the controlling skill, and whether the visiting hero already has one; «Купить» per card, disabled with one line of reason (already has one, no visiting hero, not enough gold); long-press: the machine's information card. «Закрыть».
+- `portrait`: cards stacked; `desktop` and `compact-landscape`: side by side.
+
+### Garrison rows (`GarrisonRows`)
+
+- Two rows, each a hero badge followed by 7 slots: the garrison row (the garrison hero's portrait or an empty badge) above the visiting row (the visiting hero's portrait or an empty badge).
+- **Stacks**: tap a stack (selected, highlighted), then tap a slot in either row — empty: move; same creature: merge; other creature: swap. A second tap on the selected stack, or a tap elsewhere, clears the selection. «Разделить» with a stack selected, then a tap on an empty slot or a same-creature stack: the existing split dialog (`hero-screen.md`). Long-press a stack: the stack card (9). A refused move (a hero's last stack, a full row) shakes the slot and shows one line why.
+- **Heroes**: tap a hero badge (selected), then tap the other row's badge — the empty garrison badge: the hero moves in; the empty visiting badge: moves out; the other hero: they swap. A second tap on a selected hero badge opens its hero screen; long-press does the same.
+- Sizes: slots and badges at least 44 × 44 px; on `portrait` each row scrolls sideways inside its own box when 8 cells do not fit the width.
+
+### Stack-upgrade card
+
+- The stack card of `hero-screen.md` (picture, name, count, the creature's numbers with bonuses), with «Распустить» (not for a hero's last stack) and, for a stack in this town's rows, «Улучшить». «Улучшить» is enabled when `upgradeCheck` allows it, else disabled with its reason (no upgraded dwelling, another faction, already upgraded, resources). A tap on «Улучшить» shows the target creature and the total cost (`upgrade.md`) with «Подтвердить» and «Отмена» — the second tap confirms.
+- `portrait`: a bottom sheet that scrolls inside; elsewhere a small window.
+
+### Kingdom towns
+
+- The existing kingdom overview lists the player's towns with their built buildings and income (R53); a tap on a town opens its town screen. Its own layout study is `kingdom-overview.md` (stage 8); stage 3 adds only this list.
+
+### Touch rules for every screen above
+
+- Every action by tap: tap = act or select, a second tap = confirm (build, hire, buy, trade, upgrade each have one confirming button), long-press about 0.5 s = the information card, a move = tap the source then tap the destination, an amount = slider with − / + and «Макс».
+- Every tap target is at least **44 × 44** CSS px; nothing is reachable only by hover; no information sits only in a `title` attribute; safe areas respected; disabled actions always show their reason as visible text.
+
+### Animation
+
+- Ours, minimal in stage 3: a newly built building fades and rises into its place in the panorama; the selected stack or hero is highlighted; resource amounts change with a short count. Idle loops of the painted buildings (smoke, flags, water) are stage 9's painting work (`visual-study.md`).
