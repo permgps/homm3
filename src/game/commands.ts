@@ -10,13 +10,13 @@ import {
   endTurn,
   finishBattle,
   findHero,
-  getObject,
   grantExperience,
   grantResources,
   letFlee,
   planRoute,
   quickBattle,
   resolveChest,
+  resolveVisit,
   revealMapCheat,
   setAsleep,
   startBattle,
@@ -109,8 +109,10 @@ function execute(world: World, cmd: Command): CommandResult {
 
   // A level-up offer waits for its choice (any player's hero may resolve it).
   if (cmd.type === "chooseLevelUpSkill") return resolveLevelUp(state, cmd.heroId, cmd.choice);
-  // Pending decisions block every other command naming that hero, and the owner's end of turn.
-  if (namedHeroes(cmd).some((id) => hasPendingChoice(state, id))) return reject("pendingChoice");
+  // Pending decisions (a level-up, a visit choice) block every other command naming that hero, and the
+  // owner's end of turn; the commands that resolve a pending visit stay accepted.
+  const resolving = cmd.type === "resolveVisit" || cmd.type === "resolveChest";
+  if (!resolving && namedHeroes(cmd).some((id) => hasPendingChoice(state, id))) return reject("pendingChoice");
   if (cmd.type === "endTurn" && currentPlayerHasPendingChoice(state)) return reject("pendingChoice");
 
   if (cmd.type === "endTurn") return done(endTurn(state));
@@ -181,11 +183,10 @@ function execute(world: World, cmd: Command): CommandResult {
     case "setAsleep":
       setAsleep(state, hero.id, cmd.asleep);
       return done([]);
-    case "resolveChest": {
-      const obj = getObject(state, cmd.objectId);
-      if (obj?.kind !== "chest") return reject("invalid");
-      return done(resolveChest(state, hero.id, cmd.objectId, cmd.choice));
-    }
+    case "resolveChest":
+      return outcome(resolveChest(state, hero.id, cmd.objectId, cmd.choice));
+    case "resolveVisit":
+      return outcome(resolveVisit(state, hero.id, cmd.objectId, cmd.choice));
     case "cheatGrantExperience":
       return grantExperience(state, hero.id, cmd.amount);
     case "acceptJoin":

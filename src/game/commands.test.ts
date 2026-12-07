@@ -7,6 +7,7 @@ import {
   HERO_CLASSES,
   HERO_DEF_NAMES,
   HEROES,
+  MAP_OBJECTS,
   SPELLS,
   TOWN_BUILDINGS,
   activeUnit,
@@ -26,6 +27,7 @@ import {
   type CommandType,
   type GameEvent,
   type GameState,
+  type MapObjectDef,
   type Rejection,
   type SpellDef,
   type World,
@@ -110,6 +112,29 @@ function small(cheats = false): { state: GameState; heroId: number } {
   return { state, heroId: hero.id };
 }
 
+/** Puts a visitable object of `type` at (x, y). */
+function placeVisitable(state: GameState, type: string, x: number, y: number): { id: number } {
+  const obj = { id: state.nextId++, kind: "visitable" as const, x, y, type, visitedBy: [] };
+  state.objects.push(obj);
+  return obj;
+}
+
+/** The hero of small() walks onto an object at (4, 8) through dispatch; its choice is pending. */
+function visitWorld(type: "arena" | "chest"): { world: World; heroId: number; objectId: number } {
+  const { state, heroId } = small();
+  state.heroes[0].effects = [];
+  let objectId: number;
+  if (type === "chest") {
+    objectId = state.nextId++;
+    state.objects.push({ id: objectId, kind: "chest", x: 4, y: 8, gold: 1500, exp: 1000 });
+  } else objectId = placeVisitable(state, "arena", 4, 8).id;
+  const world = createWorld(state);
+  expect(dispatch(world, { type: "planRoute", heroId, target: { x: 4, y: 8 } }).ok).toBe(true);
+  expect(dispatch(world, { type: "moveStep", heroId }).ok).toBe(true);
+  expect(world.state.heroes[0].pendingVisit?.objectId).toBe(objectId);
+  return { world, heroId, objectId };
+}
+
 /** Dispatches a command that must be refused and checks that nothing changed. */
 function expectRefused(world: World, cmd: Command, reason: Rejection): void {
   const before = JSON.stringify(world.state);
@@ -123,7 +148,8 @@ type RefusalCase<K extends CommandType> = () => { world: World; cmd: Extract<Com
 const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   planRoute: () => {
     const { state, heroId } = small();
-    addHero(state, { x: 9, y: 8 }); // another hero stands on the target tile
+    // The target is water: no land route ends there (an own hero's tile is a meeting target since stage 7).
+    state.map.tiles[8 * state.map.width + 9].terrain = "water";
     return { world: createWorld(state), cmd: { type: "planRoute", heroId, target: { x: 9, y: 8 } }, reason: "noPath" };
   },
   moveStep: () => {
@@ -141,6 +167,12 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state, heroId } = small();
     const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
     return { world: createWorld(state), cmd: { type: "resolveChest", heroId, objectId: monster.id, choice: "gold" }, reason: "invalid" };
+  },
+  resolveVisit: () => {
+    // No visit is pending for the hero.
+    const { state, heroId } = small();
+    const arena = placeVisitable(state, "arena", 4, 8);
+    return { world: createWorld(state), cmd: { type: "resolveVisit", heroId, objectId: arena.id, choice: 0 }, reason: "invalid" };
   },
   startBattle: () => {
     const { state, heroId } = small();
@@ -700,6 +732,50 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
+  it("PD-3: an arena choice survives a save and resolves identically", () => {
+    const { world, heroId, objectId } = visitWorld("arena");
+    expect(world.state.heroes[0].pendingVisit).toEqual({ objectId, options: 2, declinable: false });
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Blocking: a move of that hero and a decline of the non-declinable choice are refused on both alike.
+    expectRefused(world, { type: "moveStep", heroId }, "pendingChoice");
+    expectRefused(copy, { type: "moveStep", heroId }, "pendingChoice");
+    expectRefused(world, { type: "resolveVisit", heroId, objectId, choice: null }, "invalid");
+    expectRefused(copy, { type: "resolveVisit", heroId, objectId, choice: null }, "invalid");
+
+    // Resolving: the same choice gives the same result and the same state.
+    const ra = dispatch(world, { type: "resolveVisit", heroId, objectId, choice: 0 });
+    const rb = dispatch(copy, { type: "resolveVisit", heroId, objectId, choice: 0 });
+    expect(ra).toEqual({ ok: true, events: [{ type: "primaryChanged", heroId, skill: "attack", amount: 2 }] });
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+    expect(world.state.heroes[0].pendingVisit).toBeNull();
+  });
+
+  it("PD-4: a chest choice survives a save and resolves identically", () => {
+    const { world, heroId, objectId } = visitWorld("chest");
+    expect(world.state.heroes[0].pendingVisit).toEqual({ objectId, options: 2, declinable: false });
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Blocking: the end of turn, and a resolveVisit on the chest, are refused on both alike.
+    expectRefused(world, { type: "endTurn" }, "pendingChoice");
+    expectRefused(copy, { type: "endTurn" }, "pendingChoice");
+    expectRefused(world, { type: "resolveVisit", heroId, objectId, choice: 0 }, "invalid");
+    expectRefused(copy, { type: "resolveVisit", heroId, objectId, choice: 0 }, "invalid");
+
+    const gold = world.state.players[0].resources.gold;
+    const ra = dispatch(world, { type: "resolveChest", heroId, objectId, choice: "gold" });
+    const rb = dispatch(copy, { type: "resolveChest", heroId, objectId, choice: "gold" });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+    expect(world.state.players[0].resources.gold).toBe(gold + 1500);
+    expect(world.state.heroes[0].pendingVisit).toBeNull();
+    expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+  });
+
   it("PD-5: a battle in progress survives a save and resumes identically", () => {
     const { state, heroId } = small();
     const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 4 }).id;
@@ -962,6 +1038,33 @@ describe("content extensibility", () => {
     expect("testCreature" in CREATURES).toBe(false);
   });
 
+  it("a map object added as data alone gives its bonus to the visiting hero through dispatch", () => {
+    // Test-only map object: a bonus until the next battle, no rule code and no text.
+    const table = MAP_OBJECTS as Record<string, MapObjectDef>;
+    table.testShrine = {
+      visitRule: "always",
+      effects: [{ kind: "bonus", bonus: { type: "luck", value: 2, mode: "add", duration: { kind: "untilNextBattle" } } }],
+      sprite: "testShrine",
+      blocksTile: false,
+    };
+    try {
+      const { state, heroId } = small();
+      state.heroes[0].effects = [];
+      const obj = placeVisitable(state, "testShrine", 4, 8);
+      const world = createWorld(state);
+      expect(dispatch(world, { type: "planRoute", heroId, target: { x: 4, y: 8 } }).ok).toBe(true);
+      const r = dispatch(world, { type: "moveStep", heroId });
+      expect(r.ok && r.events.map((e) => e.type)).toEqual(["heroMoved", "objectVisited", "heroEffectAdded"]);
+      expect(r.ok && r.events[1]).toEqual({ type: "objectVisited", heroId, objectId: obj.id, objectType: "testShrine" });
+      expect(world.state.heroes[0].effects).toEqual([
+        { type: "luck", value: 2, mode: "add", duration: { kind: "untilNextBattle" }, source: { kind: "object", id: "testShrine" } },
+      ]);
+    } finally {
+      delete table.testShrine;
+    }
+    expect("testShrine" in MAP_OBJECTS).toBe(false);
+  });
+
   it("a growth building added as data alone adds to its tier's weekly growth", () => {
     // Test-only building injected into the first faction's tree: a growthFlat row, no rule code and no text.
     const faction = FIRST_FACTION();
@@ -1113,6 +1216,30 @@ function resolveAll(world: World, heroId: number): void {
   }
   expect(hero.levelUps).toEqual([]);
 }
+
+describe("visit pending", () => {
+  it("refuses a move of the hero and its owner's end of turn until resolveVisit, then accepts them", () => {
+    const { world, heroId, objectId } = visitWorld("arena");
+    const blocked: Command[] = [
+      { type: "planRoute", heroId, target: { x: 6, y: 9 } },
+      { type: "moveStep", heroId },
+      { type: "setAsleep", heroId, asleep: true },
+      { type: "endTurn" },
+    ];
+    for (const cmd of blocked) expectRefused(world, cmd, "pendingChoice");
+    expect(dispatch(world, { type: "resolveVisit", heroId, objectId, choice: 1 }).ok).toBe(true);
+    expect(world.state.heroes[0].pendingVisit).toBeNull();
+    expect(dispatch(world, { type: "planRoute", heroId, target: { x: 6, y: 9 } }).ok).toBe(true);
+    expect(dispatch(world, { type: "moveStep", heroId }).ok).toBe(true);
+    expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+  });
+
+  it("refuses resolveVisit with a wrong object or choice, the state unchanged", () => {
+    const { world, heroId, objectId } = visitWorld("arena");
+    expectRefused(world, { type: "resolveVisit", heroId, objectId: objectId + 1, choice: 0 }, "invalid");
+    expectRefused(world, { type: "resolveVisit", heroId, objectId, choice: 2 }, "invalid");
+  });
+});
 
 describe("level-up pending", () => {
   it("refuses the hero's commands and its owner's end of turn until the last offer is resolved", () => {

@@ -34,6 +34,16 @@ export type AdventureEvent =
   /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map. */
   | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget }
   | { type: "goldGained"; heroId: number; amount: number }
+  /** Two heroes of one player met (`heroId` came to `otherId`): the exchange may begin. */
+  | { type: "heroesMet"; heroId: number; otherId: number }
+  /** The hero visited a visitable object (`objectType`: its MAP_OBJECTS key); what it gained follows as the owners' events. */
+  | { type: "objectVisited"; heroId: number; objectId: number; objectType: string }
+  /** The object's visit rule turns this visit away: nothing happens. */
+  | { type: "objectAlreadyVisited"; heroId: number; objectId: number }
+  /** The object waits for the player's choice (Hero.pendingVisit): `options` names each choice for display. */
+  | { type: "visitChoiceOffered"; heroId: number; objectId: number; options: string[] }
+  /** The prison's hero `heroId` was freed and joined the visitor's player; the prison is gone. */
+  | { type: "heroFreed"; heroId: number; objectId: number }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
   | { type: "income"; resources: Resources };
@@ -59,6 +69,11 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   battleWon: true,
   heroDefeated: true,
   goldGained: true,
+  heroesMet: true,
+  objectVisited: true,
+  objectAlreadyVisited: true,
+  visitChoiceOffered: true,
+  heroFreed: true,
   newDay: true,
   newWeek: true,
   income: true,

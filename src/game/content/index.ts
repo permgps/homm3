@@ -8,6 +8,7 @@ export * from "./creatures";
 export * from "./factions";
 export * from "./heroClasses";
 export * from "./heroes";
+export * from "./mapObjects";
 export * from "./names";
 export * from "./relief";
 export * from "./resources";

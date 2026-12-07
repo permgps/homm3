@@ -12,6 +12,7 @@ import {
   hasSpellBook,
   heroBonuses,
   isExplored,
+  mapObjectDef,
   movementModes,
   nextHeroId,
   planTurns,
@@ -36,6 +37,7 @@ import {
   type Side,
   type World,
 } from "../game";
+import { create } from "zustand";
 import { t } from "../i18n";
 import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Camera";
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
@@ -58,6 +60,9 @@ import { useUI, type SettingsPage } from "./store";
 import { TownController } from "./town/townController";
 
 const STEP_MS = 150;
+
+/** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
+export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
 
 /** The battle panel's commands besides spells (an exit is sent after its confirmation). */
 export type BattleCommandKind = "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender";
@@ -147,6 +152,7 @@ export class GameController implements PresenterHost {
     this.magic.reset();
     const first = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
     useUI.setState({ game: this.state, selectedHeroId: first?.id ?? null, dialog: null, moving: false });
+    useExchangeUI.setState({ pair: null });
     if (this.renderer) {
       this.renderer.setState(this.state);
       this.refreshScene(true);
@@ -287,6 +293,18 @@ export class GameController implements PresenterHost {
   /** Shows the hero's pending level-up dialogs one after another (PresenterHost). */
   showLevelUp(heroId: number): Promise<void> {
     return this.hero.showLevelUp(heroId);
+  }
+
+  /** Opens the exchange screen of two heroes who met (PresenterHost). */
+  showExchange(heroAId: number, heroBId: number): void {
+    useExchangeUI.setState({ pair: [heroAId, heroBId] });
+  }
+
+  /** Closes the exchange screen. */
+  closeExchange(): void {
+    if (useExchangeUI.getState().pair === null) return;
+    useExchangeUI.setState({ pair: null });
+    audio.play("close", 0.5);
   }
 
   /** The hero's terrain-penalty reduction (Pathfinding), passed to route search and step costs. */
@@ -437,10 +455,26 @@ export class GameController implements PresenterHost {
 
     const i = tileIndex(this.state.map, x, y);
     const heroId = this.world.occ.heroAt[i];
-    // An own hero is selected (or its card shown); an enemy hero's tile is a route target like a stack's.
+    // The selected hero's own tile shows its card. With a hero selected, another own hero is a meeting target:
+    // the first tap plans the route, the second walks it (docs/controls.md); an own hero no route reaches is
+    // selected instead. An enemy hero's tile is a route target like a stack's.
     if (heroId !== -1 && getHero(this.state, heroId).owner === this.state.currentPlayer) {
-      if (useUI.getState().selectedHeroId === heroId) this.showHeroInfo(heroId);
-      else this.selectHero(heroId, false);
+      const selected = this.selectedHero();
+      if (selected?.id === heroId) {
+        this.showHeroInfo(heroId);
+        return;
+      }
+      const last = selected?.path[selected.path.length - 1];
+      if (selected && last && last.x === x && last.y === y) {
+        void this.moveSelected();
+        return;
+      }
+      if (selected && this.exec({ type: "planRoute", heroId: selected.id, target: { x, y } }).ok) {
+        this.refreshPath();
+        audio.play("click", 0.4);
+        return;
+      }
+      this.selectHero(heroId, false);
       return;
     }
 
@@ -531,7 +565,10 @@ export class GameController implements PresenterHost {
   async moveSelected(): Promise<void> {
     const hero = this.selectedHero();
     if (!hero || hero.path.length === 0 || useUI.getState().moving) return;
-    if (this.planOf(hero.id, hero.path)[0].turn > 0) {
+    // A meeting with an own hero on the next tile needs no movement points (docs/mechanics/hero-meeting.md).
+    const next = hero.path[0];
+    const meeting = hero.path.length === 1 && this.state.heroes.some((h) => h.id !== hero.id && h.owner === hero.owner && h.x === next.x && h.y === next.y);
+    if (!meeting && this.planOf(hero.id, hero.path)[0].turn > 0) {
       this.refuse();
       toast(t.map.noMpToday);
       return;
@@ -542,7 +579,13 @@ export class GameController implements PresenterHost {
     // The core clears the route whenever the hero must stop.
     while (!this.stopRequested && hero.path.length > 0) {
       const r = this.exec({ type: "moveStep", heroId: hero.id });
-      if (!r.ok) break;
+      if (!r.ok) {
+        if (r.reason === "rule" && this.freesHeroAt(hero.path[0])) {
+          this.refuse();
+          toast(t.visit.prisonFull, "hero");
+        }
+        break;
+      }
       const moved = r.events.find((e) => e.type === "heroMoved");
       if (moved) {
         audio.play("step", 0.35);
@@ -556,6 +599,13 @@ export class GameController implements PresenterHost {
     useUI.setState({ moving: false });
     this.refreshScene();
     if (this.hover) this.onTileHover(this.hover);
+  }
+
+  /** Whether the object on the tile frees a hero (the step onto it is refused at the hero limit). Reads data only. */
+  private freesHeroAt(tile: Point | undefined): boolean {
+    if (!tile) return false;
+    const obj = objectAt(this.world, tileIndex(this.state.map, tile.x, tile.y));
+    return obj?.kind === "visitable" && (mapObjectDef(obj.type)?.effects.some((e) => e.kind === "freeHero") ?? false);
   }
 
   // ---------------------------------------------------------------------------

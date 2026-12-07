@@ -11,7 +11,7 @@ import { useLongPress } from "./useLongPress";
 
 const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
 
-function stackCard(stack: ArmySlot): CardSpec {
+export function stackCard(stack: ArmySlot): CardSpec {
   const def = CREATURES[stack.creature];
   const b = t.ui.battle;
   return {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAVE_VERSION } from "./core";
 import { createBattle } from "./battle";
+import { visitObject } from "./adventure";
 import { generateGame } from "./mapgen";
 import { versusMonster } from "./testing";
 import { MIGRATIONS, SaveFormatError, deserializeGame, serializeGame } from "./save";
@@ -61,15 +62,44 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v6))?.reason).toBe("version");
   });
 
-  it("refuses a version 7 save (SAVE_VERSION − 1, the shape before stage 5) as incompatible", () => {
+  it("refuses a version 7 save (the shape before stage 5) as incompatible", () => {
     const state = generateGame({ seed: 11 });
     const hero = state.heroes[0];
     // A stage-4 battle in progress: one hero id and one stack id on the battle itself, no sides or phase.
     const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
-    const v7 = { ...state, battle, version: SAVE_VERSION - 1 };
-    expect(SAVE_VERSION).toBe(8);
-    expect(SAVE_VERSION - 1).toBe(7);
+    const v7 = { ...state, battle, version: 7 };
+    expect(SAVE_VERSION).toBe(9);
     expect(failure(JSON.stringify(v7))?.reason).toBe("version");
+  });
+
+  it("refuses a version 8 save (SAVE_VERSION − 1, the shape before stage 7) as incompatible", () => {
+    const state = generateGame({ seed: 11 });
+    // A stage-5 save: no visitable objects and no pending visit on its heroes.
+    const v8 = {
+      ...state,
+      objects: state.objects.filter((o) => o.kind !== ("visitable" as string)),
+      heroes: state.heroes.map(({ pendingVisit: _pending, ...h }) => h),
+      version: SAVE_VERSION - 1,
+    };
+    expect(SAVE_VERSION - 1).toBe(8);
+    expect(failure(JSON.stringify(v8))?.reason).toBe("version");
+  });
+
+  it("keeps the full state with visitable objects and a pending visit through a save", () => {
+    const state = generateGame({ seed: 11 });
+    const [hero, other] = state.heroes;
+    // A treasure chest's choice waits as the hero's pending visit (PD-4).
+    const chest = { id: state.nextId++, kind: "chest" as const, x: hero.x, y: hero.y, gold: 1000, exp: 500 };
+    state.objects.push(chest);
+    visitObject(state, hero, chest);
+    expect(hero.pendingVisit).toEqual({ objectId: chest.id, options: 2, declinable: false });
+    // A visitable object visited by the other hero, with its stored data.
+    const shrine = { id: state.nextId++, kind: "visitable" as const, x: 1, y: 1, type: "spellShrine", visitedBy: [other.id], visitedWeek: 0, ownerPlayer: 0, level: 2 as const, spell: "haste" };
+    state.objects.push(shrine);
+    other.pendingVisit = { objectId: shrine.id, options: 1, declinable: true };
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
+    expect(copy.heroes[0].pendingVisit).toEqual({ objectId: chest.id, options: 2, declinable: false });
   });
 
   it("keeps the stage-5 battle sides, phase and unit origin through a save", () => {

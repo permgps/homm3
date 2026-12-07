@@ -3,8 +3,25 @@ import { useUI } from "../app/store";
 import { t } from "../i18n";
 import { RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { Icon } from "./Icon";
+import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
+import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 
+/**
+ * The overlays above every screen, in stacking order: the exchange screen of two
+ * heroes who met, the choice of a pending visit, then the event dialog or info
+ * card (mounted last in App, so they cover the option windows).
+ */
 export function DialogView() {
+  return (
+    <>
+      <HeroExchangeScreen />
+      <VisitChoiceDialog />
+      <EventDialog />
+    </>
+  );
+}
+
+function EventDialog() {
   const dialog = useUI((s) => s.dialog);
   if (!dialog) return null;
   return (

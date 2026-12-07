@@ -11,7 +11,7 @@ const SOURCES = import.meta.glob(
 ) as Record<string, string>;
 
 /** Files that may write a hero's primary skills (never read them). */
-const PRIMARY_WRITERS = ["hero/create.ts", "hero/experience.ts"];
+const PRIMARY_WRITERS = ["hero/create.ts", "hero/experience.ts", "hero/primary.ts"];
 
 const CREATURE_STAT = /CREATURES\[[^\]]*\]\??\.(attack|defense|speed|hp)\b/g;
 const PRIMARY = /\.primary\b/g;

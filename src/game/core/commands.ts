@@ -59,6 +59,8 @@ export type Command =
   | { type: "moveStep"; heroId: number }
   | { type: "setAsleep"; heroId: number; asleep: boolean }
   | { type: "resolveChest"; heroId: number; objectId: number; choice: "gold" | "exp" }
+  /** The choice at the visitable object the hero's pending visit waits at: an option index, or null to decline. */
+  | { type: "resolveVisit"; heroId: number; objectId: number; choice: number | null }
   | { type: "startBattle"; heroId: number; target: BattleTarget }
   | { type: "battleAction"; action: BattleAction }
   | { type: "quickBattle"; heroId: number; target: BattleTarget }
@@ -143,6 +145,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   moveStep: true,
   setAsleep: true,
   resolveChest: true,
+  resolveVisit: true,
   startBattle: true,
   battleAction: true,
   quickBattle: true,

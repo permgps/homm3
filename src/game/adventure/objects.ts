@@ -1,11 +1,12 @@
 // Map objects: lookup, removal and what happens when a hero visits one.
-import type { GameState, Hero, MapObject } from "../core";
+import type { CommandOutcome, GameState, Hero, MapObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
 import { addExperience, restoreMana, type HeroEvent } from "../hero";
 import { learnGuildSpells, type MagicEvent } from "../magic";
 import { applyVisitBonuses, dropCapitolOnCapture, hasMageGuild } from "../town";
 import type { AdventureEvent } from "./events";
-import { getHero } from "./heroes";
+import { findHero } from "./heroes";
+import { visitVisitable } from "./visitables";
 
 export function getObject(state: GameState, id: number): MapObject | undefined {
   return state.objects.find((o) => o.id === id);
@@ -48,8 +49,11 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
         { type: "objectsChanged" },
       ];
     case "chest":
-      // Resolved later by resolveChest() once the player chooses.
+      // The choice waits as the hero's pending visit (PD-4), resolved by resolveChest() once the player chooses.
+      hero.pendingVisit = { objectId: obj.id, options: 2, declinable: false };
       return [{ type: "chest", heroId: hero.id, objectId: obj.id, gold: obj.gold, exp: obj.exp }];
+    case "visitable":
+      return visitVisitable(state, hero, obj);
     case "mine":
       if (obj.owner !== hero.owner) {
         obj.owner = hero.owner;
@@ -85,21 +89,25 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
   }
 }
 
-/** The player's choice at a treasure chest: gold, or experience for the hero. */
-export function resolveChest(
-  state: GameState,
-  heroId: number,
-  objectId: number,
-  choice: "gold" | "exp",
-): (AdventureEvent | HeroEvent)[] {
-  const hero = getHero(state, heroId);
+/**
+ * The player's choice at a treasure chest the hero's pending visit waits at:
+ * gold for the player, or experience for the hero. Refused with "invalid"
+ * (state unchanged) unless the hero's pendingVisit names this object and it is
+ * a chest, and the choice is "gold" or "exp". Removes the chest and clears
+ * pendingVisit. Mutates after validating.
+ */
+export function resolveChest(state: GameState, heroId: number, objectId: number, choice: "gold" | "exp"): CommandOutcome<AdventureEvent | HeroEvent> {
+  const hero = findHero(state, heroId);
   const obj = getObject(state, objectId);
-  if (!obj || obj.kind !== "chest") return [];
+  if (!hero || hero.pendingVisit?.objectId !== objectId || obj?.kind !== "chest" || (choice !== "gold" && choice !== "exp")) {
+    return { ok: false, reason: "invalid" };
+  }
+  hero.pendingVisit = null;
   removeObject(state, objectId);
   const removed: AdventureEvent = { type: "objectsChanged" };
   if (choice === "gold") {
     state.players[hero.owner].resources.gold += obj.gold;
-    return [{ type: "goldGained", heroId, amount: obj.gold }, removed];
+    return { ok: true, events: [{ type: "goldGained", heroId, amount: obj.gold }, removed] };
   }
-  return [...addExperience(state, hero.id, obj.exp), removed];
+  return { ok: true, events: [...addExperience(state, hero.id, obj.exp), removed] };
 }

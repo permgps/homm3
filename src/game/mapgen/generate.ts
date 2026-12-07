@@ -22,18 +22,22 @@ import {
   SAVE_VERSION,
   type TerrainId,
   type Tile,
+  type VisitableObject,
 } from "../core";
-import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_BUILDINGS, TOWN_NAMES } from "../content";
+import { CREATURES, FACTIONS, HEROES, MAP_OBJECTS, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, SKILLS, SPELLS, TERRAIN, TOWN_BUILDINGS, TOWN_NAMES, spellDef, type MapObjectDef } from "../content";
 import {
   GENERATED_DISPOSITION_WEIGHTS,
   NEUTRAL_STACK_WEEKS,
   NEUTRAL_TOWN_FORT_BUILDINGS,
   NEUTRAL_TOWN_GARRISON_TIERS,
   NEUTRAL_TOWN_GARRISON_WEEKS,
+  PRISON_HERO_EXPERIENCE,
   SCOUT_RADIUS_TOWN,
+  SPELL_SHRINE_LEVELS,
   STARTING_RESOURCES,
   TIER_GROWTH,
   TOWN_ROAD_RADIUS,
+  WITCH_HUT_EXCLUDED_SKILLS,
 } from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
@@ -167,6 +171,12 @@ export function generateGame(opts: MapGenOptions): GameState {
   gen.placeDecor(salt);
   gen.ensureReachable(homeGate);
 
+  // --- Visitable map objects (stage 7): one of each type on land reachable from home, drawn from a
+  // stream of their own so the rest of the map stays as it was. Task 32 replaces this placement.
+  const objectRng = createRng((seed ^ 0x2545f491) >>> 0);
+  gen.withRng(objectRng, () => placeVisitables(gen, objectRng, homeGate));
+  gen.ensureReachable(homeGate);
+
   // --- Player and heroes -----------------------------------------------------
   const explored = new Array(width * height).fill(0);
   const player: Player = {
@@ -226,12 +236,50 @@ export function generateGame(opts: MapGenOptions): GameState {
   }
   // Every player's tavern offers its first heroes on day one, players in order (docs/mechanics/tavern.md#what-we-adopt).
   for (const p of state.players) refreshTavern(state, p.id);
+  // Each prison holds a hero of the pool that no tavern offers; it leaves the pool (docs/mechanics/map-objects.md#what-we-adopt).
+  for (const obj of state.objects) {
+    if (obj.kind !== "visitable" || obj.prisonHero !== undefined) continue;
+    const def = (MAP_OBJECTS as Record<string, MapObjectDef>)[obj.type];
+    if (!def?.effects.some((e) => e.kind === "freeHero")) continue;
+    const offered = new Set(state.players.flatMap((p) => p.tavern));
+    const free = state.heroPool.filter((e) => !e.saved && !offered.has(e.defId)).map((e) => e.defId);
+    if (free.length === 0) continue;
+    const defId = pick(objectRng, free);
+    obj.prisonHero = defId;
+    state.heroPool = state.heroPool.filter((e) => e.defId !== defId);
+  }
   // A guild level a town starts with is rolled at game creation (docs/mechanics/mage-guild.md#what-we-adopt).
   for (const obj of state.objects) {
     if (obj.kind !== "town") continue;
     for (let level = 1; level <= obj.guild.length; level++) rollGuildLevel(state, obj.id, level);
   }
   return state;
+}
+
+/**
+ * One object of each MAP_OBJECTS type near the home gate (else anywhere reachable), with the data drawn
+ * at creation (docs/mechanics/map-objects.md#what-we-adopt): a taught skill (not an excluded one), a
+ * spell shrine's level and spell, a tree's fee option, a prisoner's experience. Reads effect kinds only.
+ */
+function placeVisitables(gen: Builder, rng: Rng, home: Point): void {
+  const hutSkills = Object.keys(SKILLS).filter((id) => !WITCH_HUT_EXCLUDED_SKILLS.includes(id));
+  for (const [type, def] of Object.entries(MAP_OBJECTS as Record<string, MapObjectDef>)) {
+    const spot = gen.findFreeNear(home, 3, 14) ?? gen.findFreeAnywhere(4);
+    if (!spot) continue;
+    const obj: Omit<VisitableObject, "id"> = { kind: "visitable", x: spot.x, y: spot.y, type, visitedBy: [] };
+    for (const effect of def.effects) {
+      if (effect.kind === "learnSkill") obj.skill = pick(rng, hutSkills);
+      if (effect.kind === "learnSpell") {
+        const level = pick(rng, SPELL_SHRINE_LEVELS);
+        const spells = Object.keys(SPELLS).filter((id) => spellDef(id)?.level === level && !spellDef(id)?.tags.includes("noGuild"));
+        obj.level = level;
+        if (spells.length > 0) obj.spell = pick(rng, spells);
+      }
+      if (effect.kind === "levelUp" && effect.fee.length > 0) obj.level = randInt(rng, 1, Math.min(3, effect.fee.length)) as 1 | 2 | 3;
+      if (effect.kind === "freeHero") obj.prisonExp = pick(rng, PRISON_HERO_EXPERIENCE);
+    }
+    gen.add(obj);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +411,17 @@ class Builder {
     this.map = map;
     this.rng = rng;
     this.taken = new Uint8Array(map.width * map.height);
+  }
+
+  /** Runs `fn` with another random stream (placement that must not shift the main stream's draws). */
+  withRng(rng: Rng, fn: () => void): void {
+    const main = this.rng;
+    this.rng = rng;
+    try {
+      fn();
+    } finally {
+      this.rng = main;
+    }
   }
 
   add<T extends NewObject>(obj: T): T & { id: number } {
@@ -645,7 +704,13 @@ class Builder {
       const reach = this.walkable(from);
       const stuck = this.objects.find(
         (o) =>
-          (o.kind === "mine" || o.kind === "pile" || o.kind === "chest" || o.kind === "campfire" || o.kind === "monster" || o.kind === "town") &&
+          (o.kind === "mine" ||
+            o.kind === "pile" ||
+            o.kind === "chest" ||
+            o.kind === "campfire" ||
+            o.kind === "monster" ||
+            o.kind === "town" ||
+            o.kind === "visitable") &&
           !this.reachableTarget(reach, o),
       );
       if (!stuck) return;

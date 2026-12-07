@@ -17,11 +17,14 @@ const EPSILON = 1e-9;
  * the oldest pending level-up keeps the offers drawn here; a later one is drawn
  * again when the one before it is resolved (resolveLevelUp), so the guarantee
  * counters see only offers the player is shown. Emits expGained, then one
- * levelUp per level in order. Mutates.
+ * levelUp per level in order. With `exact` the experience bonus is not
+ * applied. Mutates.
  */
-export function addExperience(state: GameState, heroId: number, amount: number): HeroEvent[] {
+export function addExperience(state: GameState, heroId: number, amount: number, exact = false): HeroEvent[] {
   const hero = heroById(state, heroId);
-  const gained = Math.floor((amount * (100 + total(heroBonuses(state, heroId), "experiencePercent"))) / 100 + EPSILON);
+  // `exact`: the amount is added as it is (a level bought at a tree of knowledge, docs/mechanics/map-objects.md#formula).
+  const percent = exact ? 0 : total(heroBonuses(state, heroId), "experiencePercent");
+  const gained = Math.floor((amount * (100 + percent)) / 100 + EPSILON);
   hero.exp += gained;
   const events: HeroEvent[] = [{ type: "expGained", heroId, amount: gained }];
   while (hero.level + 1 < LEVEL_EXP.length && hero.exp >= LEVEL_EXP[hero.level + 1]) {

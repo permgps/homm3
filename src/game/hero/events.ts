@@ -11,6 +11,8 @@ export type HeroEvent =
   /** A level reached: the primary skill it raised and the skill offers it holds (one event per level, in order). */
   | { type: "levelUp"; heroId: number; level: number; primary: keyof PrimarySkills; skills: SkillOffer[] }
   | { type: "skillLearned"; heroId: number; skill: string; level: 1 | 2 | 3 }
+  /** The hero's own primary skill rose by `amount` (a map object). */
+  | { type: "primaryChanged"; heroId: number; skill: keyof PrimarySkills; amount: number }
   | { type: "heroEffectAdded"; heroId: number; bonusType: BonusType; duration: BonusDuration }
   | { type: "manaRestored"; heroId: number; amount: number; full: boolean }
   | { type: "creaturesRaised"; heroId: number; creature: string; count: number }
@@ -30,6 +32,7 @@ export const HERO_EVENT_TYPES: Record<HeroEvent["type"], true> = {
   expGained: true,
   levelUp: true,
   skillLearned: true,
+  primaryChanged: true,
   heroEffectAdded: true,
   manaRestored: true,
   creaturesRaised: true,

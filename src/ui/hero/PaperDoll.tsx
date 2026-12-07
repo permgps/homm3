@@ -23,7 +23,7 @@ function isPicked(picked: Picked, heroId: number, location: ArtifactLocation): b
 }
 
 /** The information card of an artifact; an assembled combination in a slot gets «Разобрать». */
-function artifactCard(hero: Hero, id: string, location: ArtifactLocation): CardSpec {
+export function artifactCard(hero: Hero, id: string, location: ArtifactLocation): CardSpec {
   const text = t.hero.screen.artifactCard;
   const def = artifactDef(id);
   const icon = <AtlasImage name={id} size={32} />;

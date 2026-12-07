@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -1255,6 +1255,63 @@ export const ru = {
     campfire: "Брошенный лагерь",
     forest: "Лес",
     rocks: "Скалы",
+  },
+
+  /** Visitable map objects: our own descriptive names and what a visit gives (docs/mechanics/map-objects.md, Boundary). */
+  mapObjects: {
+    windmill: { name: "Ветряк", effect: "Раз в неделю мельник отдаёт от 3 до 6 единиц ртути, руды, серы, кристаллов или самоцветов." },
+    waterWheel: { name: "Мельничное колесо", effect: "Раз в неделю приносит 1000 золота (в первую неделю игры — 500)." },
+    learningStone: { name: "Исписанный валун", effect: "Письмена на камне дают каждому герою 1000 опыта, один раз." },
+    treeOfKnowledge: { name: "Древо наставника", effect: "Поднимает героя на следующий уровень — даром или за плату. Каждому герою один раз." },
+    arena: { name: "Ристалище", effect: "Поединок с мастерами: +2 к атаке или +2 к защите на выбор. Каждому герою один раз." },
+    attackShrine: { name: "Тренировочный плац", effect: "+1 к атаке. Каждому герою один раз." },
+    defenseShrine: { name: "Бастион ветеранов", effect: "+1 к защите. Каждому герою один раз." },
+    powerShrine: { name: "Колдовской менгир", effect: "+1 к силе магии. Каждому герою один раз." },
+    knowledgeShrine: { name: "Хижина книжника", effect: "+1 к знаниям. Каждому герою один раз." },
+    witchHut: { name: "Изба знахарки", effect: "Знахарка учит одному вторичному навыку на начальном уровне. Каждому герою один раз." },
+    spellShrine: { name: "Алтарь заклинаний", effect: "Учит записанному на алтаре заклинанию героя с книгой заклинаний." },
+    manaWell: { name: "Колодец силы", effect: "Восполняет очки магии до максимума; не чаще раза в день." },
+    stables: { name: "Конюшня", effect: "Свежие кони: +400 очков движения по суше до конца недели." },
+    temple: { name: "Храм", effect: "Молитва: +1 к боевому духу до следующей битвы (в седьмой день недели +2)." },
+    fountain: { name: "Источник везения", effect: "Глоток из источника: +1 к удаче до следующей битвы." },
+    prison: { name: "Темница", effect: "Здесь томится герой. Освобождённый, он присоединится к вам." },
+  } satisfies Record<VisitableType, { name: string; effect: string }>,
+
+  /** Visiting map objects: the card's visited mark, the choice dialog and the messages. */
+  visit: {
+    visited: "посещено",
+    notVisited: "не посещено",
+    /** The card line with the mark for the selected hero. */
+    markLine: (hero: string, mark: string) => `${hero}: ${mark}`,
+    choiceText: "Что выберет герой?",
+    primaryOption: (skill: string, amount: number) => `+${amount} — ${skill.toLowerCase()}`,
+    levelUpFree: "Получить уровень",
+    levelUpFee: (fee: string) => `Заплатить ${fee} и получить уровень`,
+    feePart: (amount: number, resource: ResourceId) => `${amount} ${resources[resource].toLowerCase()}`,
+    learnSkill: (skill: string) => `Изучить навык «${skill}»`,
+    decline: "Отказаться",
+    alreadyVisited: (name: string) => `${name}: здесь больше нечего взять`,
+    nothing: (name: string) => `${name}: сейчас здесь нечем воспользоваться`,
+    heroFreed: (name: string) => `${name} выходит на свободу и встаёт под ваши знамёна`,
+    prisonFull: "Под вашим началом уже восемь героев: узника некуда принять",
+    primaryChanged: (hero: string, skill: string, amount: number) => `${hero}: ${skill.toLowerCase()} +${amount}`,
+  },
+
+  /** The exchange screen of two heroes who met. */
+  exchange: {
+    title: "Встреча героев",
+    close: "Закрыть",
+    switchTo: (name: string) => `Показать: ${name}`,
+    split: "Разделить",
+    splitHint: "Выберите отряд, в котором больше одного существа, и свободное место",
+    doll: "Снаряжение",
+    backpack: "Рюкзак",
+    backpackEmpty: "Пусто",
+    toBackpack: "В рюкзак",
+    army: "Армия",
+    picked: (what: string) => `Выбрано: ${what}. Коснитесь места, куда его передать.`,
+    hint: "Коснитесь отряда или артефакта, затем места у любого из героев. Долгое нажатие — сведения.",
+    pickedStack: (creature: string, count: number) => `${creature} (${count})`,
   },
 
   common: {

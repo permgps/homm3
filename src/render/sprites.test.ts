@@ -3,7 +3,7 @@
 // game's public API, so an id added later is checked without editing this
 // file; atlas-frame checks come with the painted atlases (stage 9).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
 import { BUILDING_SPRITES, FACTION_COLORS, PLACEHOLDER_FRAMES, SCHOOL_COLORS, SPRITES, TOWN_ART } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
@@ -52,6 +52,13 @@ describe("sprites", () => {
     for (const id of Object.keys(SPELLS)) {
       expect(hasFrame(id), `spell ${id}`).toBe(true);
       expect(PLACEHOLDER_FRAMES, `spell ${id}`).toContain(id);
+    }
+  });
+
+  it("every map object type resolves to a frame, still a placeholder", () => {
+    for (const [id, def] of Object.entries(MAP_OBJECTS)) {
+      expect(hasFrame(def.sprite), `map object ${id}: ${def.sprite}`).toBe(true);
+      expect(PLACEHOLDER_FRAMES, `map object ${id}`).toContain(def.sprite);
     }
   });
 

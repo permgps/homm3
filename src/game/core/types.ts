@@ -137,6 +137,28 @@ export interface DecorObject extends ObjectBase {
   sprite: string;
 }
 
+/**
+ * A map object a hero visits for a reward (docs/mechanics/map-objects.md#what-we-adopt). `type` is a key of
+ * MAP_OBJECTS (a VisitableType, validated by content). What the object keeps for its visit rule: `visitedBy`
+ * the heroes that used it (oncePerHero; the player ids for oncePerPlayer), `visitedWeek` the week index
+ * (day / days per week) it last yielded (oncePerWeek), `ownerPlayer` the last player that used it. Data
+ * rolled at creation or at the first visit: `skill` (a SkillId the object teaches), `spell` (a SpellId) and
+ * `level` (a spell shrine's spell level, or the index + 1 of a tree's fee among its fee options),
+ * `prisonHero` (a HeroDef id held prisoner) and `prisonExp` (the experience it brings).
+ */
+export interface VisitableObject extends ObjectBase {
+  kind: "visitable";
+  type: string;
+  visitedBy: number[];
+  visitedWeek?: number;
+  ownerPlayer?: number | null;
+  skill?: string;
+  spell?: string;
+  prisonHero?: string;
+  prisonExp?: number;
+  level?: 1 | 2 | 3;
+}
+
 export type MapObject =
   | TownObject
   | MineObject
@@ -145,7 +167,8 @@ export type MapObject =
   | CampfireObject
   | MonsterObject
   | ObstacleObject
-  | DecorObject;
+  | DecorObject
+  | VisitableObject;
 
 export type MapObjectKind = MapObject["kind"];
 
@@ -366,6 +389,13 @@ export interface PrimarySkills {
 /** One secondary skill a level-up offers: the skill id (a SkillId) and the level it would reach. */
 export type SkillOffer = { skill: string; level: 1 | 2 | 3 };
 
+/**
+ * A visit waiting for the player's choice (PD-3: a visitable object's option; PD-4: a treasure chest's
+ * gold or experience): the object, how many options it offers (choices 0 … options − 1) and whether it
+ * may be declined (choice null).
+ */
+export type PendingVisit = { objectId: number; options: number; declinable: boolean };
+
 /** A level-up waiting for the player's skill choice: the level reached, the primary skill it raised, the offers (0–2). */
 export type LevelUpOffer = { level: number; primary: keyof PrimarySkills; skills: SkillOffer[] };
 
@@ -442,6 +472,8 @@ export interface Hero {
   mana: number;
   /** Level-ups waiting for a skill choice, oldest first (a pending decision: the hero's other commands wait). */
   levelUps: LevelUpOffer[];
+  /** A visit waiting for the player's choice (a pending decision: the hero's other commands wait), or null. */
+  pendingVisit: PendingVisit | null;
   /** Level at which Wisdom was last offered (0: never); drives the Wisdom guarantee. */
   lastWisdomOffer: number;
   /** Level at which a school of magic was last offered (0: never); drives the magic-school guarantee. */
@@ -644,7 +676,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

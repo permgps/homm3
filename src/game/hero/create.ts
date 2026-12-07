@@ -5,7 +5,7 @@ import { MANA_PER_KNOWLEDGE, STARTING_SPELLBOOK_CLASS_KINDS } from "../config";
 
 /**
  * A new level-1 hero of definition `defId`: class, starting primary skills
- * and secondary skills from content, no effects, an empty backpack (and a spell book for a class kind that starts with one), no route, no pending
+ * and secondary skills from content, no effects, no pending visit, an empty backpack (and a spell book for a class kind that starts with one), no route, no pending
  * level-up; a hero with a book knows its definition's starting spells
  * (docs/mechanics/spell-book.md#what-we-adopt), no spell is used today; spell points are the class's starting knowledge ×
  * MANA_PER_KNOWLEDGE (the hero's bonuses are not known here). Movement points
@@ -32,6 +32,7 @@ export function createHero(spec: { id: number; defId: string; owner: number; at:
     },
     mana: knowledge * MANA_PER_KNOWLEDGE,
     levelUps: [],
+    pendingVisit: null,
     lastWisdomOffer: 0,
     lastSchoolOffer: 0,
     spells: book ? [...(def.startingSpells ?? [])] : [],

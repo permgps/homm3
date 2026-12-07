@@ -10,6 +10,9 @@ import {
   WAR_MACHINES,
   findPath,
   getHero,
+  hasVisited,
+  isVisitableType,
+  mapObjectDef,
   getObject,
   heroBonuses,
   isExplored,
@@ -23,6 +26,7 @@ import {
   type ArmyView,
   type BuildingEffect,
   type MapObject,
+  type VisitableObject,
   type Point,
   type Resources,
   type WarMachineId,
@@ -59,7 +63,58 @@ export function objectName(world: World, obj: MapObject): string {
       return t.relief[obj.sprites[0]] ?? (obj.sprites.some(isTree) ? t.objects.forest : t.objects.rocks);
     case "decor":
       return t.terrain[tileAt(world.state.map, obj.x, obj.y).terrain];
+    case "visitable":
+      return visitableName(obj.type);
   }
+}
+
+/** The Russian name of a visitable object type (the id itself for a type without text, e.g. a test-only one). */
+export function visitableName(type: string): string {
+  return isVisitableType(type) ? t.mapObjects[type].name : type;
+}
+
+/**
+ * The long-press card lines of a visitable object: what a visit gives and, for
+ * a hero of the current player, «посещено» / «не посещено» as the core's
+ * hasVisited answers it.
+ */
+export function visitableLines(world: World, obj: VisitableObject, heroId: number | null | undefined): string[] {
+  const lines = isVisitableType(obj.type) ? [t.mapObjects[obj.type].effect] : [];
+  const hero = heroId == null ? undefined : world.state.heroes.find((h) => h.id === heroId && h.owner === world.state.currentPlayer);
+  if (hero) lines.push(t.visit.markLine(hero.name, hasVisited(world.state, obj.id, hero.id) ? t.visit.visited : t.visit.notVisited));
+  return lines;
+}
+
+/** What the visit-choice dialog shows for a pending visit: a title, a sentence and one label per option. */
+export interface VisitChoiceText {
+  title: string;
+  text: string;
+  options: string[];
+}
+
+/**
+ * The labels of the choice a hero's pending visit waits for, read from the
+ * object's data (MAP_OBJECTS effects); null when the hero has none or it is
+ * not at a visitable object (a chest has its own dialog).
+ */
+export function visitChoiceText(world: World, heroId: number): VisitChoiceText | null {
+  const hero = world.state.heroes.find((h) => h.id === heroId);
+  const pending = hero?.pendingVisit ?? null;
+  const obj = pending ? getObject(world.state, pending.objectId) : undefined;
+  if (!hero || !pending || obj?.kind !== "visitable") return null;
+  const def = mapObjectDef(obj.type);
+  const options: string[] = [];
+  for (const effect of def?.effects ?? []) {
+    if (effect.kind === "primaryChoice") options.push(...effect.options.map((k) => t.visit.primaryOption(t.primary[k], effect.amount)));
+    if (effect.kind === "levelUp") {
+      const fee = effect.fee[(obj.level ?? 1) - 1] ?? {};
+      const parts = RESOURCE_IDS.filter((r) => (fee[r] ?? 0) > 0).map((r) => t.visit.feePart(fee[r] ?? 0, r));
+      options.push(parts.length > 0 ? t.visit.levelUpFee(parts.join(", ")) : t.visit.levelUpFree);
+    }
+    if (effect.kind === "learnSkill" && obj.skill) options.push(t.visit.learnSkill(t.skills[obj.skill as keyof typeof t.skills]?.name ?? obj.skill));
+  }
+  while (options.length < pending.options) options.push(String(options.length + 1));
+  return { title: visitableName(obj.type), text: isVisitableType(obj.type) ? `${t.mapObjects[obj.type].effect}\n\n${t.visit.choiceText}` : t.visit.choiceText, options: options.slice(0, pending.options) };
 }
 
 export function ownerName(world: World, owner: number | null): string {
@@ -110,6 +165,8 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   const text = parts.join(" · ");
   const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === state.currentPlayer);
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
+  // The info card of a visitable object: what it gives and whether the selected hero used it.
+  if (threatFor !== undefined && heroId === -1 && obj?.kind === "visitable") return [text, ...visitableLines(world, obj, threatFor)].join("\n");
   return text;
 }
 

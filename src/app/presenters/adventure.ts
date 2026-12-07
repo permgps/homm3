@@ -14,6 +14,7 @@ import {
   type World,
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
+import { visitableName } from "../describe";
 import { audio } from "../audio";
 import { haptic } from "../haptics";
 import { ask, toast } from "../feedback";
@@ -31,6 +32,8 @@ export interface PresenterHost {
   showHero(heroId: number): void;
   /** Shows the level-up dialogs of the hero's pending level-ups, one after another; resolves when none is left. */
   showLevelUp(heroId: number): Promise<void>;
+  /** Opens the exchange screen of two heroes who met (view state only). */
+  showExchange(heroAId: number, heroBId: number): void;
 }
 
 type Handler<K extends AdventureEvent["type"]> = (e: Extract<AdventureEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
@@ -59,19 +62,37 @@ export const HANDLERS: Handlers = {
     toast(t.events.campfire(e.gold, e.amount, e.resource), "gold");
   },
 
-  chest: async (e, host) => {
-    audio.play("chest");
-    let choice: "gold" | "exp" = "gold";
-    await ask({
-      title: t.events.chestTitle,
-      text: t.events.chestText,
-      icon: "chest",
-      buttons: [
-        { label: t.events.chestGold(e.gold), primary: true, action: () => (choice = "gold") },
-        { label: t.events.chestExp(e.exp), action: () => (choice = "exp") },
-      ],
-    });
-    await host.run({ type: "resolveChest", heroId: e.heroId, objectId: e.objectId, choice });
+  // The chest's choice is the hero's pending visit: the visit-choice dialog opens from the state (it survives a load).
+  chest: () => audio.play("chest"),
+
+  // Two heroes of a human player met: the exchange screen opens.
+  heroesMet: (e, host) => {
+    const { state } = host.world;
+    const owner = state.heroes.find((h) => h.id === e.heroId)?.owner;
+    const other = state.heroes.find((h) => h.id === e.otherId)?.owner;
+    if (owner === undefined || owner !== other || !state.players[owner]?.isHuman) return;
+    audio.play("door");
+    host.showExchange(e.heroId, e.otherId);
+  },
+
+  // The effects' own events show what the visit gave; the visit names the object.
+  objectVisited: (e) => {
+    audio.play("pickup");
+    toast(visitableName(e.objectType), "map");
+  },
+
+  objectAlreadyVisited: (e, host) => {
+    const obj = getObject(host.world.state, e.objectId);
+    audio.play("error", 0.3);
+    toast(t.visit.alreadyVisited(obj?.kind === "visitable" ? visitableName(obj.type) : ""), "map");
+  },
+
+  // The choice is the hero's pending visit: the visit-choice dialog opens from the state.
+  visitChoiceOffered: () => audio.play("magic"),
+
+  heroFreed: (e, host) => {
+    audio.play("confirm");
+    toast(t.visit.heroFreed(host.world.state.heroes.find((h) => h.id === e.heroId)?.name ?? ""), "hero");
   },
 
   mineCaptured: async (e) => {

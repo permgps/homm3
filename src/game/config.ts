@@ -717,3 +717,15 @@ export const AI_CONTROL_VALUE_PERCENT = 50; // docs/mechanics/battle-ai.md#what-
 export const AI_SUMMON_VALUE_PERCENT = 100; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** Damage that kills no whole creature counts this percent of the creature fraction it takes. */
 export const AI_WOUND_VALUE_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
+
+// --- Hero meeting and visitable map objects (docs/mechanics/hero-meeting.md, docs/mechanics/map-objects.md) ---
+// Each object's own numbers (amounts, fees, bonus values) are per-object data in content/mapObjects.ts.
+
+/** Movement points a meeting of two own heroes costs (the walk before it costs its steps). Our value. */
+export const MEETING_MOVEMENT_COST = 0; // brief: docs/mechanics/hero-meeting.md#configts-keys
+/** Skills a witch hut never teaches (leadership: the reference default; navigation: our value, no boats). Necromancy is allowed (CL-162). */
+export const WITCH_HUT_EXCLUDED_SKILLS: string[] = ["leadership", "navigation"]; // brief: docs/mechanics/map-objects.md#configts-keys
+/** The spell levels a spell shrine may hold (the generator draws one per shrine). */
+export const SPELL_SHRINE_LEVELS: (1 | 2 | 3)[] = [1, 2, 3]; // brief: docs/mechanics/map-objects.md#configts-keys
+/** The experience a prisoner may bring (the generator draws one per prison). */
+export const PRISON_HERO_EXPERIENCE = [0, 5000, 10000, 15000, 20000]; // brief: docs/mechanics/map-objects.md#configts-keys

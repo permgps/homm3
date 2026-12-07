@@ -55,6 +55,9 @@ export function footprint(obj: MapObject): Footprint {
     }
     case "decor":
       return { blocked: [], visit: null };
+    case "visitable":
+      // The hero steps onto the object's tile to visit it (MapObjectDef.blocksTile is false for every type).
+      return { blocked: [], visit: { x, y } };
   }
 }
 

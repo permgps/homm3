@@ -164,6 +164,24 @@ export const SPRITES: Record<string, string> = {
   houseSmall: str(18),
   workshop: str(20),
 
+  // Visitable map objects (MapObjectDef.sprite): placeholder frames until our own art.
+  windmill: str(7),
+  waterWheel: str(10),
+  learningStone: env(9),
+  treeOfKnowledge: env(1),
+  arena: str(11),
+  attackShrine: str(12),
+  defenseShrine: str(13),
+  powerShrine: env(11),
+  knowledgeShrine: str(14),
+  witchHut: str(15),
+  spellShrine: str(16),
+  manaWell: str(19),
+  stables: str(21),
+  temple: str(4),
+  fountain: str(22),
+  prison: str(23),
+
   unitBlueScout: unit(1),
   unitBlueMage: unit(2),
   unitBlueSoldier: unit(3),
@@ -461,6 +479,10 @@ export const SIEGE_FRAMES: Record<string, string> = {
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
 export const PLACEHOLDER_FRAMES: string[] = [
+  ...[
+    "windmill", "waterWheel", "learningStone", "treeOfKnowledge", "arena", "attackShrine", "defenseShrine", "powerShrine",
+    "knowledgeShrine", "witchHut", "spellShrine", "manaWell", "stables", "temple", "fountain", "prison",
+  ],
   "marshal",
   "chaplain",
   "hunter",

@@ -3735,3 +3735,141 @@ button.unit-card {
 [data-layout="compact-landscape"] .battle-card-stats {
   grid-template-columns: 1fr 1fr 1fr;
 }
+
+/* --- Hero exchange (src/ui/hero/HeroExchangeScreen.tsx) ------------------- */
+
+/* Two columns, one per hero; phones fill the screen (the .hs rules above); portrait stacks the panels. */
+.xs-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 14px;
+  padding: 6px 12px 12px;
+  align-content: start;
+}
+
+.xs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.xs-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.xs-hero .slot.portrait {
+  width: 52px;
+  height: 52px;
+}
+
+.xs-hero-text {
+  min-width: 0;
+}
+
+.xs-name {
+  font-size: 18px;
+}
+
+.xs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.xs-stat {
+  flex-direction: row;
+  gap: 6px;
+}
+
+.xs-army {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(var(--tap), 1fr));
+  gap: 4px;
+}
+
+.xs-army .hs-cell {
+  min-height: 64px;
+}
+
+.xs-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.xs-hint-line {
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.xs-doll,
+.xs-pack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 4px;
+}
+
+.xs-item {
+  min-height: 56px;
+}
+
+.xs-item .hs-slot-name {
+  max-width: 100%;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xs-pack-empty {
+  margin: 0;
+  grid-column: 1 / -1;
+}
+
+.xs .btn,
+.xs-drop {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.xs-switch {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 2px;
+}
+
+.xs-switch .hs-tab {
+  flex: 1;
+  min-width: 0;
+}
+
+.app[data-layout="compact-landscape"] .xs-body {
+  padding: 4px 8px 8px;
+  gap: 8px;
+}
+
+.app[data-layout="portrait"] .xs-body {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px 8px 10px;
+}
+
+/* --- Visit choice (src/ui/adventure/VisitChoiceDialog.tsx) ---------------- */
+
+.visit-options {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.visit-options .btn {
+  min-height: var(--tap);
+  white-space: normal;
+}

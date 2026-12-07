@@ -223,8 +223,9 @@ export function disassembleArtifact(state: GameState, heroId: number, slot: Slot
  * Hands an artifact from one hero's slot or backpack to another hero of the
  * same owner on an adjacent tile, or between the garrison hero and the visiting
  * hero of one town (docs/mechanics/garrison.md#what-we-adopt): to the end of the receiver's backpack, or to
- * a fitting empty slot (locks included). The spell book and war machines never
- * move. Never assembles. Emits artifactTransferred. Mutates after validating.
+ * a fitting empty slot (locks included). The spell book and the catapult never
+ * move; another war machine moves only to the receiver's empty place of that
+ * machine. Never assembles. Emits artifactTransferred. Mutates after validating.
  */
 export function transferArtifact(
   state: GameState,
@@ -238,6 +239,15 @@ export function transferArtifact(
   if (!giver || !taker || giver === taker || giver.owner !== taker.owner) return refuse();
   const adjacent = Math.max(Math.abs(giver.x - taker.x), Math.abs(giver.y - taker.y)) === HERO_MEETING_DISTANCE;
   if (!adjacent && !sameTownHeroes(state, giver, taker)) return refuse();
+  if ("slot" in from && isSlot(from.slot) && SLOT_KIND_OF[from.slot] === "warMachine") {
+    // A ballista, ammo cart or first aid tent goes to the receiver's empty place of the same machine, never to a
+    // backpack; the catapult never moves (docs/mechanics/hero-meeting.md#what-we-adopt).
+    const machine = giver.artifacts.equipped[from.slot];
+    if (machine === undefined || from.slot === "catapult" || !("slot" in to) || to.slot !== from.slot || taker.artifacts.equipped[to.slot] !== undefined) return refuse();
+    delete giver.artifacts.equipped[from.slot];
+    taker.artifacts.equipped[to.slot] = machine;
+    return { ok: true, events: [{ type: "artifactTransferred", fromHeroId, toHeroId, artifact: machine, to: { slot: to.slot } }] };
+  }
   const source = sourceOf(giver, from);
   if (!source) return refuse();
   const { id, def } = source;

@@ -1,10 +1,19 @@
 // Every content id has its Russian text. The tests iterate the tables, so an
 // id added later to a covered table is checked without editing this file.
 import { describe, expect, it } from "vitest";
-import { ABILITIES, ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, type AbilityId, type SkillId, type WarMachineId } from "../game";
+import { ABILITIES, ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, MAP_OBJECTS, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type SkillId, type WarMachineId } from "../game";
 import { ru } from "./ru";
 
 describe("i18n", () => {
+  it("every map object has a Russian name and an effect description", () => {
+    for (const id of Object.keys(MAP_OBJECTS)) {
+      expect(isVisitableType(id), `map object ${id}`).toBe(true);
+      const text = isVisitableType(id) ? ru.mapObjects[id] : undefined;
+      expect(text?.name, `map object ${id} name`).toMatch(/[а-яё]/i);
+      expect(text?.effect, `map object ${id} effect`).toMatch(/[а-яё]/i);
+    }
+  });
+
   it("factions and hero classes have names", () => {
     for (const id of Object.keys(FACTIONS)) expect(ru.factions[id], `faction ${id}`).toBeTruthy();
     for (const id of Object.keys(HERO_CLASSES)) expect(ru.heroClasses[id], `class ${id}`).toBeTruthy();

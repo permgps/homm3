@@ -9,21 +9,26 @@ import { findHero, getHero } from "./heroes";
 import { crossable, findPath, movementModes, stepCost } from "./movement";
 import * as encounter from "./encounter";
 import { getObject, leaveTowns, visitObject } from "./objects";
+import { meetHeroes } from "./meeting";
+import { visitRefused } from "./visitables";
 import { isGarrisonHero } from "../town";
 import type { HeroEvent } from "../hero";
 import type { MagicEvent } from "../magic";
 
 export type MoveRejection = "noPath" | "noMp" | "rule";
 
-/** Plans the hero's route to `target`; false if there is no way there. An enemy hero's tile may be the target (the walk ends in a battle). */
+/**
+ * Plans the hero's route to `target`; false if there is no way there. Another hero's tile may be the
+ * target: an enemy's (the walk ends in a battle) or an own hero's (the walk ends in a meeting).
+ */
 export function planRoute(world: World, heroId: number, target: Point): boolean {
   const hero = getHero(world.state, heroId);
   const pathfinding = total(heroBonuses(world.state, heroId), "terrainPenaltyReduction");
   let occ = world.occ;
   const goal = inBounds(world.state.map, target.x, target.y) ? tileIndex(world.state.map, target.x, target.y) : -1;
   const there = goal >= 0 && occ.heroAt[goal] !== -1 ? findHero(world.state, occ.heroAt[goal]) : undefined;
-  if (there && there.owner !== hero.owner) {
-    // Only the last step reaches the enemy: the tile counts as free for the route's end.
+  if (there && there.id !== hero.id) {
+    // Only the last step reaches the other hero: the tile counts as free for the route's end.
     const heroAt = occ.heroAt.slice();
     heroAt[goal] = -1;
     occ = { ...occ, heroAt };
@@ -49,6 +54,22 @@ export function stepHero(
   if (isGarrisonHero(state, heroId)) return { ok: false, reason: "rule" };
   const next = hero.path[0];
   if (!next) return { ok: false, reason: "noPath" };
+
+  // An own hero on the next tile: the two meet and nobody moves; the meeting costs MEETING_MOVEMENT_COST
+  // and works with no points left (docs/mechanics/hero-meeting.md#what-we-adopt).
+  const at = inBounds(state.map, next.x, next.y) ? tileIndex(state.map, next.x, next.y) : -1;
+  const friend = at >= 0 && occ.heroAt[at] !== -1 ? findHero(state, occ.heroAt[at]) : undefined;
+  if (friend && friend.id !== heroId && friend.owner === hero.owner) {
+    const met = meetHeroes(state, heroId, friend.id);
+    if (!met.ok) {
+      hero.path = [];
+      return { ok: true, events: [{ type: "routeBlocked", heroId }] };
+    }
+    return { ok: true, events: met.events };
+  }
+  // A prison when the player already leads the most heroes: the step is refused and the prisoner stays
+  // (docs/mechanics/map-objects.md#edge-cases).
+  if (at >= 0 && occ.cell[at] === CELL_VISIT && visitRefused(state, heroId, occ.objectAt[at])) return { ok: false, reason: "rule" };
 
   const pathfinding = total(heroBonuses(state, heroId), "terrainPenaltyReduction");
   const modes = movementModes(state, heroId);

@@ -11,7 +11,10 @@ The interface is in Russian; button names below are given in Russian with a tran
 | Plan a route | Left-click a tile |
 | Move along the route | Left-click the same tile again, the «Идти» (Move) button, or `M` |
 | Stop moving | Left-click while the hero walks |
-| Object info | Right-click |
+| Meet another own hero | With a hero selected, left-click the other hero (route), then again (go); the exchange screen opens next to it. A hero no route reaches is selected instead |
+| Exchange screen: move a stack or artifact | Click it, then a place at either hero (army cell, equipment slot, «В рюкзак»); «Разделить» splits the picked stack; right-click or hold for a card; «Закрыть» or `Esc` closes |
+| Visit choice (arena, paying tree, witch hut, chest) | Click an option button; «Отказаться» (Decline) when the object allows it; no hotkey acts while it waits |
+| Object info | Right-click (a visitable object shows «посещено» / «не посещено» for the selected hero) |
 | Scroll | Arrow keys, drag with the mouse, or move the cursor to the map edge |
 | Zoom | Mouse wheel |
 | Next hero / center on hero | `H` / `Space` |
@@ -45,7 +48,10 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 | Plan a route | Tap a tile (the status line shows what it is and how many days it takes) |
 | Move along the route | Tap the same tile again, or «Идти» (Move) |
 | Stop moving | Tap while the hero walks |
-| Object info | Long-press a tile (~0.5 s) |
+| Meet another own hero | With a hero selected, tap the other hero (route), then tap it again (go); the exchange screen opens |
+| Exchange screen | Tap a stack or artifact, then a place at either hero; «Разделить» for the picked stack; long-press for a card; in portrait the hero names switch whose equipment shows; «Закрыть» closes |
+| Visit choice | Tap an option button, or «Отказаться» (Decline) when the object allows it |
+| Object info | Long-press a tile (~0.5 s); a visitable object shows «посещено» / «не посещено» for the selected hero |
 | Scroll / zoom | Drag with one finger / pinch with two fingers (two-finger drag also scrolls) |
 | Center on hero | Tap the hero's portrait in the panel (or `Space`) |
 | Hero screen | Tap the selected hero in the list, or «Герой» in the panel; «Закрыть» closes it; tabs «Герой», «Артефакты», «Армия» |

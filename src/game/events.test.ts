@@ -2,6 +2,7 @@
 // registry there is covered here without editing this file.
 import { describe, expect, it } from "vitest";
 import { BATTLE_ACTION_TYPES, BONUS_TYPES, COMMAND_TYPES } from "./core";
+import { MAP_OBJECTS } from "./content";
 import { EVENT_REGISTRIES, GAME_EVENT_TYPES } from "./events";
 
 /** Non-test sources of src/game, keyed "./<path>". */
@@ -58,5 +59,7 @@ describe("event registries", () => {
     expect(overlap(COMMAND_TYPES, BATTLE_ACTION_TYPES)).toEqual([]);
     // Event names never share a name with a bonus type either.
     expect(overlap(GAME_EVENT_TYPES, BONUS_TYPES)).toEqual([]);
+    // Nor with a map-object type (an event carries the object's type in `objectType`, never in `type`).
+    expect(overlap(GAME_EVENT_TYPES, MAP_OBJECTS)).toEqual([]);
   });
 });

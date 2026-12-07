@@ -41,6 +41,10 @@ export const HERO_HANDLERS: Handlers = {
     await host.showLevelUp(e.heroId);
   },
 
+  primaryChanged: (e, host) => {
+    toast(t.visit.primaryChanged(heroName(host, e.heroId), t.primary[e.skill], e.amount), "hero");
+  },
+
   manaRestored: (e, host) => {
     toast(t.hero.manaRestored(heroName(host, e.heroId), e.amount), "hero");
   },

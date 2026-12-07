@@ -48,3 +48,33 @@ export function learnSpell(state: GameState, heroId: number, spell: string): Mag
   const added = addSpells(state, hero, [spell]);
   return added.length > 0 ? [{ type: "spellsLearned", heroId, spells: added }] : [];
 }
+
+/**
+ * Scholar at a meeting of two heroes (docs/mechanics/hero-meeting.md#what-we-adopt): with
+ * L = the higher scholarSpellLevel total of the two (0 when neither has the skill), each hero
+ * writes into its book the other's spells of level ≤ L that its book and Wisdom allow and it does
+ * not know yet (the other hero's book order). Emits one spellsLearned per hero that learned
+ * something, nothing otherwise. Mutates; called by adventure on the dispatch path.
+ */
+export function scholarExchange(state: GameState, heroId: number, otherId: number): MagicEvent[] {
+  const a = state.heroes.find((h) => h.id === heroId);
+  const b = state.heroes.find((h) => h.id === otherId);
+  if (!a || !b || a === b) return [];
+  const limit = Math.max(total(heroBonuses(state, a.id), "scholarSpellLevel"), total(heroBonuses(state, b.id), "scholarSpellLevel"));
+  if (limit <= 0) return [];
+  const events: MagicEvent[] = [];
+  // Both directions read the books as they were when the heroes met.
+  const books = new Map([
+    [a.id, [...a.spells]],
+    [b.id, [...b.spells]],
+  ]);
+  for (const [from, to] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const teachable = (books.get(from.id) ?? []).filter((id) => (spellDef(id)?.level ?? Infinity) <= limit);
+    const added = addSpells(state, to, teachable);
+    if (added.length > 0) events.push({ type: "spellsLearned", heroId: to.id, spells: added });
+  }
+  return events;
+}

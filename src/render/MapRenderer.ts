@@ -8,6 +8,7 @@ import {
   inBounds,
   isExplored,
   isGarrisonHero,
+  mapObjectDef,
   visibleArmy,
   visibleObjects,
   type BattleState,
@@ -502,6 +503,14 @@ export class MapRenderer {
           .stroke({ width: 1, color: 0x2a1708 });
         c.addChild(this.shadow(18, 6), g);
         this.animated.push({ node: g, kind: "pulse", phase: hash2(obj.x, obj.y, 3) * 6, baseY: 0 });
+        break;
+      }
+      case "visitable": {
+        // A visitable object: its type's frame (MapObjectDef.sprite) on a shadow; a type without a frame gets a plain marker.
+        const name = mapObjectDef(obj.type)?.sprite;
+        c.addChild(this.shadow(TILE * 0.4, 8));
+        if (name && this.sheet.textures[frame(name)]) c.addChild(this.sprite(name, 46));
+        else c.addChild(new Graphics().circle(0, -18, 14).fill(0x6a4f8a).stroke({ width: 2, color: 0x241830 }));
         break;
       }
       case "campfire": {

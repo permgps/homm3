@@ -302,12 +302,19 @@ describe("visiting and fighting", () => {
     const s = structuredClone(base);
     s.objects.push({ id: 80, kind: "chest", x: 2, y: 1, gold: 1500, exp: 1000 });
     const gold = s.players[0].resources.gold;
-    resolveChest(s, s.heroes[0].id, 80, "gold");
+    // The chest's choice waits as the hero's pending visit (PD-4).
+    s.heroes[0].pendingVisit = { objectId: 80, options: 2, declinable: false };
+    expect(resolveChest(s, s.heroes[0].id, 80, "gold").ok).toBe(true);
     expect(s.players[0].resources.gold).toBe(gold + 1500);
+    expect(s.heroes[0].pendingVisit).toBeNull();
 
     s.objects.push({ id: 81, kind: "chest", x: 2, y: 1, gold: 1500, exp: 1000 });
-    const events = resolveChest(s, s.heroes[0].id, 81, "exp");
-    expect(events.some((e) => e.type === "levelUp")).toBe(true);
+    const before = JSON.stringify(s);
+    expect(resolveChest(s, s.heroes[0].id, 81, "exp")).toEqual({ ok: false, reason: "invalid" });
+    expect(JSON.stringify(s)).toBe(before);
+    s.heroes[0].pendingVisit = { objectId: 81, options: 2, declinable: false };
+    const r = resolveChest(s, s.heroes[0].id, 81, "exp");
+    expect(r.ok && r.events.some((e) => e.type === "levelUp")).toBe(true);
   });
 
   it("neutral stacks grow every week", () => {
@@ -513,7 +520,8 @@ describe("generator: towns, players and the hero pool (stage 3)", () => {
         const own = towns.filter((t) => t.kind === "town" && t.owner === player.id);
         for (const t of own) expect(t.kind === "town" && t.faction).toBe(player.faction);
       }
-      const placed = state.heroes.map((h) => h.defId);
+      // A prison's hero (stage 7) is held out of the pool until it is freed.
+      const placed = [...state.heroes.map((h) => h.defId), ...state.objects.flatMap((o) => (o.kind === "visitable" && o.prisonHero ? [o.prisonHero] : []))];
       expect(state.heroPool.map((e) => e.defId).sort()).toEqual(Object.keys(heroes).filter((id) => !placed.includes(id)).sort());
       expect(state.heroPool.every((e) => e.saved === undefined)).toBe(true);
     }
