@@ -26,8 +26,8 @@ The table lists every item of the roadmap, one row each:
 | T-15 | artifacts (mechanics) | `artifacts.md` | implemented | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
 | T-16 | hero screen | `hero-screen.md` | implemented | | reference hero screen by function | hero screen with split dialog, dismiss confirmation and the disassemble action of a combination artifact; level-up dialog |
 | T-20 | ability library | `creature-abilities.md` | researched | rule code: stage 2 in battle/bonus abilities tests; spell, enemy-hero, machine and wall abilities in stages 4–5 (P-13) | `Creature_abilities`, `Creatures`, every SoD creature page | |
-| T-21 | two-hex creatures | `two-hex-creatures.md` | planned | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
-| T-22 | morale and luck | `morale-luck.md` | planned | | `Morale`, `Luck` | |
+| T-21 | two-hex creatures | `two-hex-creatures.md` | researched | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
+| T-22 | morale and luck | `morale-luck.md` | researched | | `Morale`, `Luck` | |
 | T-23 | upgrades | `upgrade.md` | planned | | `Upgrade` | |
 | T-24 | neutral stacks | `neutral-creatures.md` | planned | | `Neutral_creatures` / `Wandering_monsters`, `Diplomacy`; encounter / join dialog by function | neutral encounter dialog with its reactions |
 | T-30 | town model, building tree | `town-buildings.md` | planned | | `Town`, `Town_screen`, SoD faction building trees | |
