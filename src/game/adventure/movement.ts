@@ -1,7 +1,8 @@
 // Adventure-map movement: step costs, A* route search, splitting a route into days.
-import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type Hero, type Point } from "../core";
-import { TERRAIN } from "../content";
-import { DIAGONAL_FACTOR, PATHFINDING_MIN_STEP_COST, ROAD_COST } from "../config";
+import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type GameState, type Hero, type Point, type TerrainId } from "../core";
+import { TERRAIN, TERRAIN_IDS } from "../content";
+import { heroBonuses, total } from "../bonus";
+import { DIAGONAL_FACTOR, NO_PENALTY_STEP_COST, PATHFINDING_MIN_STEP_COST, ROAD_COST } from "../config";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world";
 
 /**
@@ -12,14 +13,31 @@ import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world
  * `pathfinding` is the hero's terrainPenaltyReduction total: it lowers a
  * terrain price above PATHFINDING_MIN_STEP_COST, never below it; roads are
  * unchanged. docs/mechanics/secondary-skills.md#what-reads-each-bonus
+ *
+ * `noPenalty` lists the terrains whose penalty the hero's army ignores (its
+ * terrainPenaltyRemoval bonuses, see penaltyFreeTerrains): a step off such a
+ * terrain costs as a terrain without penalty.
+ * docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows
  */
-export function stepCost(map: GameMap, from: Point, to: Point, pathfinding = 0): number {
+export function stepCost(map: GameMap, from: Point, to: Point, pathfinding = 0, noPenalty: readonly TerrainId[] = []): number {
   const a = tileAt(map, from.x, from.y);
   const b = tileAt(map, to.x, to.y);
-  const terrain = TERRAIN[a.terrain].moveCost;
+  const listed = TERRAIN[a.terrain].moveCost;
+  const terrain = noPenalty.includes(a.terrain) ? Math.min(listed, NO_PENALTY_STEP_COST) : listed;
   const reduced = terrain > PATHFINDING_MIN_STEP_COST ? Math.max(PATHFINDING_MIN_STEP_COST, terrain - pathfinding) : terrain;
   const base = a.road && b.road ? ROAD_COST[a.road] : reduced;
   return isDiagonal(from, to) ? Math.floor(base * DIAGONAL_FACTOR) : base;
+}
+
+/**
+ * The terrains whose movement penalty the hero's army ignores: every terrain
+ * with a positive terrainPenaltyRemoval total among the hero's bonuses (the
+ * creatures of its army carrying the ability). Pure.
+ * docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows
+ */
+export function penaltyFreeTerrains(state: GameState, heroId: number): TerrainId[] {
+  const bonuses = heroBonuses(state, heroId);
+  return TERRAIN_IDS.filter((t) => total(bonuses, "terrainPenaltyRemoval", t) > 0);
 }
 
 /** The cheapest straight step there is (a road of the cheapest kind): keeps the A* estimate admissible. */
@@ -48,7 +66,14 @@ const GUARD_PENALTY = 10_000;
  * avoided when possible, and entering one stops the hero for a fight.
  * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost).
  */
-export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point, pathfinding = 0): Point[] | null {
+export function findPath(
+  map: GameMap,
+  occ: Occupancy,
+  hero: Hero,
+  target: Point,
+  pathfinding = 0,
+  noPenalty: readonly TerrainId[] = [],
+): Point[] | null {
   if (!inBounds(map, target.x, target.y)) return null;
   if (target.x === hero.x && target.y === hero.y) return null;
   const w = map.width;
@@ -96,7 +121,7 @@ export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point
       if (occ.heroAt[ni] !== -1) continue;
 
       const penalty = occ.guard[ni] !== -1 && ni !== goal ? GUARD_PENALTY : 0;
-      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }, pathfinding) + penalty;
+      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }, pathfinding, noPenalty) + penalty;
       if (cost < g[ni]) {
         g[ni] = cost;
         came[ni] = cur;
@@ -119,15 +144,16 @@ export interface PlannedStep extends Point {
 
 /**
  * Annotates each step of a route with its cost and the day it will be walked.
- * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost).
+ * `pathfinding` is the hero's terrainPenaltyReduction total and `noPenalty`
+ * its penalty-free terrains (see stepCost).
  */
-export function planTurns(map: GameMap, hero: Hero, path: Point[], pathfinding = 0): PlannedStep[] {
+export function planTurns(map: GameMap, hero: Hero, path: Point[], pathfinding = 0, noPenalty: readonly TerrainId[] = []): PlannedStep[] {
   const result: PlannedStep[] = [];
   let mp = hero.mp;
   let turn = 0;
   let prev: Point = hero;
   for (const p of path) {
-    const cost = stepCost(map, prev, p, pathfinding);
+    const cost = stepCost(map, prev, p, pathfinding, noPenalty);
     if (cost > mp) {
       turn++;
       mp = hero.maxMp;

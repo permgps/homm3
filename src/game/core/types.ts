@@ -416,6 +416,12 @@ export interface BattleUnit {
   slot: number;
   /** Timed bonuses on this stack (battle spells). */
   effects: Bonus[];
+  /** Id of the unit whose binding holds this one in place (it cannot move while the binder lives and stays put). */
+  boundBy?: number;
+  /** The stack already rose again once this battle (rebirth). */
+  reborn?: boolean;
+  /** Revivals left this battle (reviveAlly); absent = the creature's `casts` parameter. */
+  revivesLeft?: number;
 }
 
 export interface BattleState {

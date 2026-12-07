@@ -1,10 +1,12 @@
 // Battle setup: deploys the hero's army and the neutral stack on the field.
 import { tileAt, type BattleState, type GameState, type Side } from "../core";
-import { CREATURES, abilityParam } from "../content";
+import { CREATURES } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { BATTLE_HEIGHT, BATTLE_WIDTH, MAX_NEUTRAL_STACKS, NEUTRAL_SPLIT } from "../config";
 import { hexIndex, occupiedHexes } from "./hex";
-import { nextTurn, random, startRound } from "./rules";
+import { castsOf, retaliationsOf } from "./abilities";
+import { random } from "./rng";
+import { nextTurn, startRound } from "./rules";
 
 /** Rows for n stacks spread over the field height. */
 function deployRows(n: number, height: number): number[] {
@@ -16,14 +18,6 @@ export function splitStack(count: number): number[] {
   const n = Math.max(1, Math.min(MAX_NEUTRAL_STACKS, Math.ceil(count / NEUTRAL_SPLIT), count));
   const base = Math.floor(count / n);
   return Array.from({ length: n }, (_, i) => base + (i < count % n ? 1 : 0));
-}
-
-/** Casts per battle of a spellcaster creature (its `casts` parameter; "unlimited" as the largest safe integer), 0 for others. */
-export function castsOf(creature: string): number {
-  const def = CREATURES[creature];
-  const casts = def ? abilityParam(def, "spellcaster", "casts") : undefined;
-  if (typeof casts === "number") return casts;
-  return casts === "unlimited" ? Number.MAX_SAFE_INTEGER : 0;
 }
 
 export function createBattle(state: GameState, heroId: number, monsterId: number): BattleState {
@@ -64,7 +58,7 @@ export function createBattle(state: GameState, heroId: number, monsterId: number
       size: def.size,
       facing: side === 0 ? 1 : 0,
       shots: def.shots,
-      retaliationsLeft: 1,
+      retaliationsLeft: retaliationsOf(creature),
       castsLeft: castsOf(creature),
       machine: null,
       summoned: false,

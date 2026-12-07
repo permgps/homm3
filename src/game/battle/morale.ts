@@ -1,9 +1,10 @@
 // Morale and luck of a battle unit: the totals the battle rules roll against
 // (docs/mechanics/morale-luck.md). Pure: reads the state, changes nothing.
 import type { ArmySlot, BattleState, BattleUnit, GameState, Side } from "../core";
-import { CREATURES, hasAbility } from "../content";
+import { CREATURES } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { LUCK_MAX, LUCK_MIN, MORALE_FACTION_MIX, MORALE_MAX, MORALE_MIN, MORALE_UNDEAD_IN_ARMY } from "../config";
+import { ignoresMorale, isNonLivingKind, isUndeadKind } from "./abilities";
 
 /** One morale source of an army's make-up (not persisted). */
 export interface ArmyMoraleSource {
@@ -34,7 +35,7 @@ export function armyMorale(state: GameState, army: ArmySlot[], heroId: number | 
   const maxKey = Math.max(...Object.keys(MORALE_FACTION_MIX).map(Number));
   const mix = MORALE_FACTION_MIX[Math.min(factions, maxKey)] ?? 0;
   if (mix !== 0) out.push({ kind: "factionMix", value: mix });
-  if (defs.some((d) => hasAbility(d, "undead"))) out.push({ kind: "undeadInArmy", value: MORALE_UNDEAD_IN_ARMY });
+  if (defs.some(isUndeadKind)) out.push({ kind: "undeadInArmy", value: MORALE_UNDEAD_IN_ARMY });
   return out;
 }
 
@@ -51,9 +52,9 @@ function sideArmy(b: BattleState, side: Side): ArmySlot[] {
  */
 export function moraleOf(state: GameState, b: BattleState, unit: BattleUnit): number {
   const def = CREATURES[unit.creature];
-  if (unit.machine !== null || !def || hasAbility(def, "undead") || hasAbility(def, "fearless")) return 0;
+  if (unit.machine !== null || !def || ignoresMorale(def)) return 0;
   const bonuses = unitBonuses(state, b, unit.id);
-  const living = !hasAbility(def, "nonLiving");
+  const living = !isNonLivingKind(def);
   const army = armyMorale(state, sideArmy(b, unit.side), heroOfSide(b, unit.side))
     .filter((s) => living || s.kind !== "undeadInArmy")
     .reduce((sum, s) => sum + s.value, 0);

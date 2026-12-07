@@ -1,11 +1,13 @@
 // Tactical battle on a hex field: setup, rules, AI and result. The battle in
 // progress is GameState.battle; adventure/ applies its result to the map.
 export type { BattleState, BattleUnit, Hex, Side } from "../core";
+export * from "./abilities";
 export * from "./ai";
 export * from "./events";
 export * from "./hex";
 export * from "./morale";
 export * from "./result";
+export * from "./rng";
 export {
   activeUnit,
   alive,
@@ -20,8 +22,9 @@ export {
   nextTurn,
   reachable,
   startRound,
+  type StrikeMods,
   turnOrder,
   unitAt,
   unitsAdjacent,
 } from "./rules";
-export { castsOf, createBattle, splitStack } from "./setup";
+export { createBattle, splitStack } from "./setup";

@@ -60,4 +60,33 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   // The scene shows the active unit itself; the result dialog follows the battle.
   turnStarted: ignore,
   battleEnded: ignore,
+
+  abilityTriggered: (e, host) => {
+    const who = creatureName(getUnit(host.battle, e.unitId).creature);
+    const whom = e.targetId === undefined ? null : creatureName(getUnit(host.battle, e.targetId).creature);
+    const ability = t.abilities[e.ability].name;
+    audio.play("confirm", 0.4);
+    host.pulse(e.targetId ?? e.unitId, 0xf2a65a, ability);
+    host.write(t.battle.abilityTriggered(who, ability, whom));
+  },
+
+  unitHealed: (e, host) => {
+    audio.play("pickup", 0.4);
+    host.pulse(e.unitId, 0x8fdc8f, t.battle.healBadge(e.hp));
+    host.write(t.battle.healed(creatureName(getUnit(host.battle, e.unitId).creature), e.hp, e.resurrected));
+  },
+
+  moraleTriggered: (e, host) => {
+    const who = creatureName(getUnit(host.battle, e.unitId).creature);
+    audio.play(e.good ? "confirm" : "error", 0.4);
+    host.pulse(e.unitId, e.good ? 0xffd76a : 0x9a8fd0, e.good ? t.battle.moraleGoodBadge : t.battle.moraleBadBadge);
+    host.write(e.good ? t.battle.moraleGood(who) : t.battle.moraleBad(who));
+  },
+
+  luckTriggered: (e, host) => {
+    const who = creatureName(getUnit(host.battle, e.unitId).creature);
+    audio.play(e.good ? "coins" : "error", 0.4);
+    host.pulse(e.unitId, e.good ? 0x7fe0c0 : 0xb07070, e.good ? t.battle.luckGoodBadge : t.battle.luckBadBadge);
+    host.write(e.good ? t.battle.luckGood(who) : t.battle.luckBad(who));
+  },
 };

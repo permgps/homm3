@@ -34,6 +34,22 @@ export function dailyIncome(state: GameState, playerId: number): Resources {
   return income;
 }
 
+/**
+ * Resources the player receives at the start of each week from its heroes'
+ * armies: each hero's resourcePerWeek total per resource (creatures carrying
+ * the ability). Pure.
+ * docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows
+ */
+export function weeklyIncome(state: GameState, playerId: number): Resources {
+  const income = emptyResources();
+  for (const hero of state.heroes) {
+    if (hero.owner !== playerId) continue;
+    const hb = heroBonuses(state, hero.id);
+    for (const r of RESOURCE_IDS) income[r] += total(hb, "resourcePerWeek", r);
+  }
+  return income;
+}
+
 /** Ends the current player's day. Single-player prototype: the next day starts at once. */
 export function endTurn(state: GameState): AdventureEvent[] {
   const events: AdventureEvent[] = [];
@@ -64,6 +80,11 @@ export function endTurn(state: GameState): AdventureEvent[] {
 
   for (const player of state.players) {
     const income = dailyIncome(state, player.id);
+    // The weekly resources of creature abilities come with the first day of a week.
+    if (newWeek) {
+      const weekly = weeklyIncome(state, player.id);
+      for (const r of RESOURCE_IDS) income[r] += weekly[r];
+    }
     for (const r of RESOURCE_IDS) player.resources[r] += income[r];
     if (player.isHuman) events.push({ type: "income", resources: income });
   }

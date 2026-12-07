@@ -708,6 +708,20 @@ export const ru = {
       return `${who} ${v}${target}: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`;
     },
     died: (who: string) => `${who} уничтожены.`,
+    /** A creature ability changed the fight: the ability's name from ru.abilities, and the unit it acted on, if any. */
+    abilityTriggered: (who: string, ability: string, whom: string | null) =>
+      whom ? `${who} пускают в ход «${ability}» против: ${whom}.` : `${who} пускают в ход «${ability}».`,
+    healed: (who: string, hp: number, raised: number) =>
+      raised > 0 ? `${who} залечивают раны (+${hp} здоровья), снова в строю: ${raised}.` : `${who} залечивают раны (+${hp} здоровья).`,
+    moraleGood: (who: string) => `${who} рвутся в бой и действуют ещё раз.`,
+    moraleBad: (who: string) => `${who} растеряны и упускают свой ход.`,
+    luckGood: (who: string) => `${who} бьют на редкость метко: урон вырос.`,
+    luckBad: (who: string) => `${who} промахиваются с досады: урон упал.`,
+    healBadge: (hp: number) => `+${hp}`,
+    moraleGoodBadge: "Порыв",
+    moraleBadBadge: "Растерян",
+    luckGoodBadge: "Удача",
+    luckBadBadge: "Неудача",
     waits: (who: string) => `${who} выжидают.`,
     defends: (who: string) => `${who} занимают оборону.`,
     waitBadge: "Ждёт",

@@ -2,7 +2,7 @@
 // *.test.ts files under src/game/, never by game code (architecture test).
 import type { BattleState, BattleUnit, GameState, Hero, MapObject, MonsterObject, Side } from "../core";
 import { rngStep } from "../core";
-import { castsOf } from "../battle";
+import { castsOf, retaliationsOf } from "../battle";
 import { CREATURES, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH } from "../config";
 import { createHero } from "../hero";
@@ -94,7 +94,7 @@ export function battleOf(
       size: def.size,
       facing: u.side === 0 ? 1 : 0,
       shots: def.shots,
-      retaliationsLeft: 1,
+      retaliationsLeft: retaliationsOf(u.creature),
       castsLeft: castsOf(u.creature),
       machine: null,
       summoned: false,

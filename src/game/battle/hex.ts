@@ -29,6 +29,21 @@ const EVEN_DIRS = [
   [0, 1],
 ];
 
+/** The hex one step from `h` in direction `dir` (0 E, 1 NE, 2 NW, 3 W, 4 SW, 5 SE), inside the field or not. */
+export function hexStep(h: Hex, dir: number): Hex {
+  const [dx, dy] = (h.y & 1 ? ODD_DIRS : EVEN_DIRS)[((dir % 6) + 6) % 6];
+  return { x: h.x + dx, y: h.y + dy };
+}
+
+/** The direction (0…5, as in hexStep) from `a` to the neighbouring hex `b`, or -1 when they are not neighbours. */
+export function hexDirection(a: Hex, b: Hex): number {
+  for (let dir = 0; dir < 6; dir++) {
+    const n = hexStep(a, dir);
+    if (n.x === b.x && n.y === b.y) return dir;
+  }
+  return -1;
+}
+
 export function hexNeighbors(b: { width: number; height: number }, h: Hex): Hex[] {
   const dirs = h.y & 1 ? ODD_DIRS : EVEN_DIRS;
   const out: Hex[] = [];
@@ -83,4 +98,10 @@ export function hexesAdjacent(a: Hex[], b: Hex[]): boolean {
 /** Twice the horizontal position of a hex's centre (odd rows sit half a hex to the right), in whole numbers. */
 export function centreX2(h: Hex): number {
   return 2 * h.x + (h.y & 1);
+}
+
+/** Twice the horizontal position of a unit's centre: the mean of its occupied hexes' centres. */
+export function unitCentreX2(unit: Footprint): number {
+  const hs = occupiedHexes(unit);
+  return hs.reduce((s, h) => s + centreX2(h), 0) / hs.length;
 }

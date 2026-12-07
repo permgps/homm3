@@ -1,8 +1,8 @@
 // Two-hex units: deployment, movement, attack and retaliation through either
 // hex, turning around. Oracle: docs/mechanics/two-hex-creatures.md. A test
 // creature of size 2 is added to CREATURES for each case and removed after it.
-// The two ability cases (attackAllAdjacent, breath from a two-hex unit) join
-// this file with the ability rules.
+// The two ability cases (attackAllAdjacent, breath from a two-hex unit) check
+// the ability rules of a two-hex attacker.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyAction, attackHexes, createBattle, isLegal, occupiedHexes, reachable, tailHex, unitAt } from ".";
 import { CREATURES } from "../content";
@@ -136,5 +136,52 @@ describe("two-hex units", () => {
     expect([...occupiedHexes(giant)].sort((p, q) => p.x - q.x)).toEqual([...hexesBefore].sort((p, q) => p.x - q.x));
     // The attacker (side 0, looking right) had the giant on its left, so it turned as well.
     expect(attacker.facing).toBe(0);
+  });
+
+  it("attackAllAdjacent hits both hexes' neighbours", () => {
+    const state = flatWorld(8, 8);
+    CREATURES[GIANT].abilities = [{ id: "attackAllAdjacent" }];
+    // The giant looks right: head (5, 5), tail (4, 5). Enemies next to the head only (6, 5) and (6, 6),
+    // next to the tail only (3, 5) and (4, 4), and one two hexes away (8, 5).
+    const b = battleOf([
+      { side: 0, creature: GIANT, count: 5, x: 5, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 6, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 6, y: 6 },
+      { side: 1, creature: "militia", count: 5, x: 3, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 4, y: 4 },
+      { side: 1, creature: "militia", count: 5, x: 8, y: 5 },
+    ]);
+    const giant = b.units[0];
+    const events = applyAction(state, b, { type: "attack", targetId: 2, from: { x: 5, y: 5 } });
+    // brief: docs/mechanics/two-hex-creatures.md#tests — every enemy next to either occupied hex is struck, once; a two-hex unit counts once
+    const struck = events.filter((e) => e.type === "strike" && e.attackerId === giant.id).map((e) => (e.type === "strike" ? e.targetId : 0));
+    expect([...struck].sort()).toEqual([2, 3, 4, 5]);
+  });
+
+  it("breath from a two-hex unit", () => {
+    const state = flatWorld(8, 8);
+    CREATURES[GIANT].abilities = [{ id: "breath" }];
+    const struckBy = (events: ReturnType<typeof applyAction>, id: number) =>
+      events.filter((e) => e.type === "strike" && e.attackerId === id).map((e) => (e.type === "strike" ? e.targetId : 0));
+
+    // Straight ahead: head (5, 5) strikes (6, 5); the unit behind it on (7, 5) is hit.
+    const ahead = battleOf([
+      { side: 0, creature: GIANT, count: 5, x: 5, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 6, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 7, y: 5 },
+    ]);
+    expect(struckBy(applyAction(state, ahead, { type: "attack", targetId: 2, from: { x: 5, y: 5 } }), 1)).toEqual([2, 3]);
+
+    // Vertically from above: head (5, 4) and tail (4, 4) both touch the target on (4, 5). It did not
+    // move (a straight vertical approach) and its army faces right, so the rear hex to the left, (4, 6),
+    // is hit and the rear hex to the right, (5, 6), is not.
+    // brief: docs/mechanics/creature-abilities.md#edge-cases — a two-hex attacker striking vertically picks the rear hex by its approach, or by its army's facing
+    const vertical = battleOf([
+      { side: 0, creature: GIANT, count: 5, x: 5, y: 4 },
+      { side: 1, creature: "militia", count: 5, x: 4, y: 5 },
+      { side: 1, creature: "militia", count: 5, x: 4, y: 6 },
+      { side: 1, creature: "militia", count: 5, x: 5, y: 6 },
+    ]);
+    expect(struckBy(applyAction(state, vertical, { type: "attack", targetId: 2, from: { x: 5, y: 4 } }), 1)).toEqual([2, 3]);
   });
 });

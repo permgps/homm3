@@ -1,0 +1,139 @@
+// Content as data (spec S-X.4): rules select content by ability id, effect
+// kind, building kind, FactionDef fields or bonus type, never by a content id.
+// A source scan over every non-test rule file of src/game/ outside content/ and
+// the test-only testing/ module. Tables are taken from the content index by
+// name, so a table that a later stage adds is scanned without editing this file.
+import { describe, expect, it } from "vitest";
+import * as content from ".";
+import type { CreatureDef } from ".";
+import { BONUS_TYPES, SLOT_IDS } from "../core";
+
+/** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
+const RULE_FILES = import.meta.glob(["../**/*.ts", "!../**/*.test.ts", "!./**", "!../testing/**"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+const table = (name: string): Record<string, unknown> | undefined => (content as Record<string, unknown>)[name] as Record<string, unknown> | undefined;
+
+/** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
+function contentIds(): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS"]) {
+    for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
+  }
+  // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
+  const buildings = table("TOWN_BUILDINGS") as Record<string, Record<string, unknown>> | undefined;
+  if (buildings) {
+    const seen = new Map<string, number>();
+    for (const tree of Object.values(buildings)) for (const id of Object.keys(tree)) seen.set(id, (seen.get(id) ?? 0) + 1);
+    for (const [id, n] of seen) if (n === 1 && !ids.has(id)) ids.set(id, "TOWN_BUILDINGS");
+  }
+  return ids;
+}
+
+/** Values of core closed vocabularies with a runtime list, which a rule may name although a content key spells the same. */
+const ALLOWED = new Set<string>([
+  ...Object.keys(BONUS_TYPES),
+  ...content.TERRAIN_IDS,
+  ...content.RESOURCE_IDS,
+  ...SLOT_IDS,
+  "neutral",
+]);
+
+/** The source with comments blanked out and the text of every string literal listed (template literals without `${}` included). */
+function scan(src: string): { code: string; literals: string[] } {
+  let code = "";
+  const literals: string[] = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    const next = src[i + 1];
+    if (c === "/" && next === "/") {
+      while (i < src.length && src[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && next === "*") {
+      const end = src.indexOf("*/", i + 2);
+      i = end < 0 ? src.length : end + 2;
+      code += " ";
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1;
+      let text = "";
+      let plain = true;
+      while (j < src.length && src[j] !== c) {
+        if (src[j] === "\\") {
+          text += src[j + 1];
+          j += 2;
+          continue;
+        }
+        if (c === "`" && src[j] === "$" && src[j + 1] === "{") plain = false;
+        if (c !== "`" && src[j] === "\n") break;
+        text += src[j];
+        j++;
+      }
+      if (plain) literals.push(text);
+      code += src.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
+    code += c;
+    i++;
+  }
+  return { code, literals };
+}
+
+const SCANNED = Object.entries(RULE_FILES).map(([file, src]) => ({ file: file.replace(/^\.\.\//, "src/game/"), ...scan(src) }));
+
+describe("no content ids", () => {
+  it("scans the rule files", () => {
+    expect(SCANNED.length).toBeGreaterThan(20);
+    expect(SCANNED.some((f) => f.file === "src/game/battle/rules.ts")).toBe(true);
+    expect(SCANNED.some((f) => f.file.startsWith("src/game/content/") || f.file.startsWith("src/game/testing/"))).toBe(false);
+  });
+
+  it("no content-id literal in rule files", () => {
+    const ids = contentIds();
+    const found: string[] = [];
+    for (const f of SCANNED) {
+      for (const lit of new Set(f.literals)) {
+        const owner = ids.get(lit);
+        if (owner && !ALLOWED.has(lit)) found.push(`${f.file}: "${lit}" is a key of ${owner}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("no faction-keyed union or Record", () => {
+    const factions = Object.keys(table("FACTIONS") ?? {}).filter((f) => f !== "neutral");
+    const found: string[] = [];
+    for (const f of SCANNED) {
+      for (const key of factions) {
+        const q = `["']${key}["']`;
+        const patterns = [new RegExp(`${q}\\s*\\|`), new RegExp(`\\|\\s*${q}`), new RegExp(`Record<\\s*${q}`)];
+        if (patterns.some((p) => p.test(f.code))) found.push(`${f.file}: a union or Record keyed by the faction id "${key}" (table FACTIONS)`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("abilities read only through the lookups", () => {
+    const found = SCANNED.filter((f) => /\.abilities\b/.test(f.code)).map(
+      (f) => `${f.file}: reads ".abilities" directly (table CREATURES; use hasAbility / abilityParam)`,
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("CreatureDef fields", () => {
+    // A field missing from CreatureDef fails `npm run typecheck` here.
+    const fields = ["faction", "tier", "upgraded", "abilities", "size", "cost", "growth", "aiValue", "fightValue"] as const satisfies readonly (keyof CreatureDef)[];
+    const missing: string[] = [];
+    for (const [id, def] of Object.entries(content.CREATURES)) {
+      for (const field of fields) if (def[field] === undefined) missing.push(`CREATURES.${id}: "${field}" is undefined`);
+    }
+    expect(missing).toEqual([]);
+  });
+});

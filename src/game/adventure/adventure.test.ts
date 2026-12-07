@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, autoResolve } from "../battle";
 import type { GameState, Hero, MapObject, RoadKind } from "../core";
-import { RELIEF } from "../content";
+import { CREATURES, RELIEF, type CreatureDef } from "../content";
 import { heroMovementPoints } from "../hero";
 import { generateGame } from "../mapgen";
 import { addHero, addMonster, flatWorld } from "../testing";
@@ -12,12 +12,14 @@ import {
   finishBattle,
   findPath,
   nextHeroId,
+  penaltyFreeTerrains,
   planTurns,
   quickBattle,
   resolveChest,
   setAsleep,
   stepCost,
   stepHero,
+  weeklyIncome,
 } from ".";
 
 function flatMap(state: GameState): GameState {
@@ -436,5 +438,50 @@ describe("neutral growth", () => {
     endTurn(s);
     // brief: docs/mechanics/core-numbers.md#tests
     expect(stacks.map((m) => m.count)).toEqual([11, 16, 20, 5, 9999, 9999]);
+  });
+});
+
+describe("ability readers", () => {
+  // Adventure abilities reach the map rules only as hero bonus totals
+  // (docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows).
+  const table = CREATURES as Record<string, CreatureDef>;
+  const withCreature = (id: string, abilities: CreatureDef["abilities"], body: () => void) => {
+    table[id] = { ...CREATURES.militia, abilities };
+    try {
+      body();
+    } finally {
+      delete table[id];
+    }
+  };
+
+  it("terrainPenaltyRemoval: a step off that terrain costs as a terrain without penalty", () => {
+    withCreature("testDuneWalker", [{ id: "terrainPenaltyRemoval", params: { terrain: "sand" } }], () => {
+      const s = flatWorld(4, 4);
+      for (const t of s.map.tiles) t.terrain = "sand";
+      const hero = addHero(s, { x: 1, y: 1, army: [{ creature: "testDuneWalker", count: 3 }] });
+      const free = penaltyFreeTerrains(s, hero.id);
+      expect(free).toEqual(["sand"]);
+      // brief: docs/mechanics/creature-abilities.md#tests — a step on sand costs as a step on terrain without penalty
+      // (brief: docs/mechanics/core-numbers.md#tests — grass 100 / 141, sand 150 / 212)
+      expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 }, 0, free)).toBe(100);
+      expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 2 }, 0, free)).toBe(141);
+      expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(150);
+      expect(planTurns(s.map, hero, [{ x: 2, y: 1 }], 0, free)[0].cost).toBe(100);
+    });
+  });
+
+  it("resourcePerWeek: the owner receives the resource on the first day of a week", () => {
+    // The brief's amount is Stopped: 2 crystal is an `example`.
+    withCreature("testMiner", [{ id: "resourcePerWeek", params: { resource: "crystal", amount: 2 } }], () => {
+      const s = flatWorld(4, 4);
+      addHero(s, { x: 1, y: 1, army: [{ creature: "testMiner", count: 3 }] });
+      const player = s.players[0];
+      expect(weeklyIncome(s, player.id).crystal).toBe(2);
+      const start = player.resources.crystal;
+      for (let day = 0; day < 6; day++) endTurn(s);
+      expect(player.resources.crystal).toBe(start);
+      endTurn(s);
+      expect(player.resources.crystal).toBe(start + 2);
+    });
   });
 });

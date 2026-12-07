@@ -164,6 +164,19 @@ export const MORALE_FACTION_MIX: Record<number, number> = { 1: 1, 2: 0, 3: -1, 4
 /** Morale of the living units of a hero's army that holds an undead unit. docs/mechanics/morale-luck.md#config-ts-keys */
 export const MORALE_UNDEAD_IN_ARMY = -1;
 
+// --- Creature abilities (docs/mechanics/creature-abilities.md) ----------------------
+
+/** Retaliations per round of a unit without the retaliations ability. docs/mechanics/creature-abilities.md#config-ts-keys */
+export const RETALIATIONS_PER_ROUND = 1;
+/** A death blow multiplies the base damage by this (bonuses stay single). docs/mechanics/creature-abilities.md#config-ts-keys */
+export const DEATH_BLOW_MULTIPLIER = 2;
+/** Charge: extra damage in percent per hex between the start and end of the move. docs/mechanics/creature-abilities.md#config-ts-keys */
+export const CHARGE_BONUS_PERCENT_PER_HEX = 5;
+/** Regeneration: health restored to the top creature at the start of the unit's turn. docs/mechanics/creature-abilities.md#config-ts-keys */
+export const REGENERATION_HP = 50;
+/** Life drain: health regained, in percent of the damage dealt. docs/mechanics/creature-abilities.md#config-ts-keys */
+export const LIFE_DRAIN_PERCENT = 100;
+
 // --- Creature balance (docs/mechanics/creature-balance.md) -------------------------
 
 /** min / median / max of each characteristic over the reference creatures of one tier and group. */
@@ -412,6 +425,12 @@ export const MAGIC_SCHOOL_GUARANTEE_LEVELS = { might: 4, magic: 3 } as const; //
 export const NECROMANCY_MAX_PERCENT = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
 /** The terrain-penalty skill never lowers a step below this cost. */
 export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/**
+ * Straight step cost of a terrain without penalty (grass, dirt): what a step on a
+ * terrain whose penalty an army ignores (terrainPenaltyRemoval) costs.
+ * docs/mechanics/core-numbers.md#step-costs-table, docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows
+ */
+export const NO_PENALTY_STEP_COST = 100;
 /** Movement points at sea before the sea-movement skill (no boats yet). */
 export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
 /** Stacks a hero's army can hold. */

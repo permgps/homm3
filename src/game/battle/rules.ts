@@ -1,7 +1,7 @@
 // Battle rules: queries over a BattleState and the actions that mutate it.
-// Pure and deterministic: the RNG state lives inside BattleState.
+// Pure and deterministic: the RNG state lives inside BattleState. Creature
+// abilities act through the hooks of ./abilities, called at fixed points.
 import type { BattleState, BattleUnit, BonusType, GameState, Hex, Side } from "../core";
-import { rngStep } from "../core";
 import { CREATURES } from "../content";
 import { tickRounds, total, unitBonuses } from "../bonus";
 import {
@@ -18,16 +18,31 @@ import {
   MORALE_CHANCE,
   SHOOTER_MELEE_FACTOR,
 } from "../config";
+import {
+  abilityReach,
+  afterBlow,
+  blowsPerAttack,
+  defenseUsed,
+  extraMeleeTargets,
+  extraShotTargets,
+  isShooter,
+  losesTurnToFear,
+  onTurnStart,
+  onUnitDied,
+  releaseBonds,
+  retaliates,
+  retaliationsOf,
+  returnsAfterAttack,
+  rollDeathBlow,
+  shotsPerAction,
+  spendRetaliation,
+  stackHealth,
+  strikeTerms,
+} from "./abilities";
 import type { BattleAction, BattleEvent } from "./events";
-import { centreX2, hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex } from "./hex";
+import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
-
-/** Next random number in [0, 1) from the battle's own RNG state. */
-export function random(b: BattleState): number {
-  const r = rngStep(b.rngState);
-  b.rngState = r.state;
-  return r.value;
-}
+import { random, roll } from "./rng";
 
 /**
  * A unit's effective attack, defense, speed or hit points: the total of the
@@ -84,6 +99,8 @@ function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
  */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
   const speed = stat(state, b, unit, "speed");
+  const byAbility = abilityReach(b, unit, speed, (head) => fits(b, unit, head));
+  if (byAbility) return byAbility;
   const start = hexIndex(b, unit.x, unit.y);
   const prev = new Map<number, number>([[start, -1]]);
   let frontier: Hex[] = [{ x: unit.x, y: unit.y }];
@@ -122,7 +139,7 @@ export function hasAdjacentEnemy(b: BattleState, unit: BattleUnit): boolean {
 }
 
 export function canShoot(b: BattleState, unit: BattleUnit): boolean {
-  return unit.shots > 0 && !hasAdjacentEnemy(b, unit);
+  return isShooter(unit) && unit.shots > 0 && !hasAdjacentEnemy(b, unit);
 }
 
 /**
@@ -164,11 +181,7 @@ export function attackHexes(
  * tail, keeping its two hexes. docs/mechanics/two-hex-creatures.md#formula
  */
 function faceToward(unit: BattleUnit, other: BattleUnit): void {
-  const centre = (u: BattleUnit) => {
-    const hs = occupiedHexes(u);
-    return hs.reduce((s, h) => s + centreX2(h), 0) / hs.length;
-  };
-  const d = centre(other) - centre(unit);
+  const d = unitCentreX2(other) - unitCentreX2(unit);
   if (unit.facing === 1 ? d >= 0 : d <= 0) return;
   const tail = tailHex(unit);
   if (tail) {
@@ -187,11 +200,21 @@ function effectiveDefense(state: GameState, b: BattleState, unit: BattleUnit): n
   return unit.defending ? d + Math.floor(d * DEFEND_BONUS + EPSILON) : d;
 }
 
+/** The situation of one strike beyond its range and luck: a retaliation, a fired death blow, the hexes charged. */
+export interface StrikeMods {
+  retaliation?: boolean;
+  deathBlow?: boolean;
+  charge?: number;
+}
+
 /**
  * Damage bounds of one strike (before the random roll):
- * base × (1 + attack bonus + luck) × (1 − defense reduction) × penalties, rounded down.
- * A lucky strike adds +100 % of the base damage to the increasers.
- * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula
+ * base × (1 + attack bonus + luck + ability increasers) × (1 − defense reduction)
+ * × Π(1 − ability reducers) × penalties, rounded down. A lucky strike adds +100 %
+ * of the base damage to the increasers; abilities may ignore part of the
+ * target's defense and lift the shooter penalties (./abilities strikeTerms).
+ * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula,
+ * docs/mechanics/creature-abilities.md#damage-terms
  */
 export function damageRange(
   state: GameState,
@@ -200,14 +223,23 @@ export function damageRange(
   target: BattleUnit,
   ranged: boolean,
   lucky = false,
+  mods: StrikeMods = {},
 ): [number, number] {
   const a = CREATURES[attacker.creature];
-  const diff = stat(state, b, attacker, "attack") - effectiveDefense(state, b, target);
-  const increase = (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0);
+  const terms = strikeTerms(attacker, target, {
+    ranged,
+    retaliation: mods.retaliation ?? false,
+    deathBlow: mods.deathBlow ?? false,
+    charge: mods.charge ?? 0,
+  });
+  const diff = stat(state, b, attacker, "attack") - defenseUsed(effectiveDefense(state, b, target), terms.defenseIgnoredPercent);
+  const increase =
+    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0) + terms.increase;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
-  if (!ranged && a.shots > 0) mult *= SHOOTER_MELEE_FACTOR;
-  if (ranged && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
+  for (const r of terms.reducers) mult *= 1 - r;
+  if (!ranged && isShooter(attacker) && terms.meleePenalty) mult *= SHOOTER_MELEE_FACTOR;
+  if (ranged && terms.rangePenalty && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
   const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult + EPSILON));
   const hi = Math.max(lo, Math.floor(attacker.count * a.maxDamage * mult + EPSILON));
   return [lo, hi];
@@ -234,7 +266,7 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
   // (docs/mechanics/bonus-system.md#durations).
   if (b.round > 1) for (const u of b.units) tickRounds(u.effects);
   for (const u of b.units) {
-    u.retaliationsLeft = 1;
+    u.retaliationsLeft = retaliationsOf(u.creature);
     u.waited = false;
     u.goodMoraleUsed = false;
   }
@@ -243,15 +275,11 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
   events.push({ type: "roundStarted", round: b.round });
 }
 
-/** A chance roll on the battle RNG; a chance of 0 draws nothing. */
-function roll(b: BattleState, chance: number): boolean {
-  return chance > 0 && random(b) < chance;
-}
-
 /**
- * Activates the next unit. A unit with negative morale rolls at the start of
- * its turn in the round (not again after waiting) and, frozen, loses the turn.
- * docs/mechanics/morale-luck.md#formula
+ * Activates the next unit. At the start of its turn in the round (not again
+ * after waiting) its turn-start abilities act, then a unit with negative morale
+ * rolls and, frozen, loses the turn; then fear may take the turn.
+ * docs/mechanics/morale-luck.md#formula, docs/mechanics/creature-abilities.md#turn-and-round-effects
  */
 export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]): void {
   for (;;) {
@@ -269,8 +297,13 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     if (u.count <= 0) continue;
     u.defending = false;
     if (fromQueue) {
+      events.push(...onTurnStart(state, b, u));
       const morale = moraleOf(state, b, u);
-      if (morale < 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) continue;
+      if (morale < 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) {
+        events.push({ type: "moraleTriggered", unitId: id, good: false });
+        continue;
+      }
+      if (losesTurnToFear(b, u, events)) continue;
     }
     b.activeId = id;
     events.push({ type: "turnStarted", unitId: id });
@@ -306,6 +339,17 @@ function checkEnd(b: BattleState, events: BattleEvent[]): boolean {
 // ---------------------------------------------------------------------------
 // Actions
 
+/** One strike's outcome: its events and the damage dealt. */
+interface StrikeOutcome {
+  events: BattleEvent[];
+  damage: number;
+}
+
+/**
+ * One strike: luck (a main strike only), the death blow, the damage roll. A
+ * secondary strike (an area or extra target of the same blow) rolls neither
+ * luck nor a death blow.
+ */
 function strike(
   state: GameState,
   b: BattleState,
@@ -313,20 +357,75 @@ function strike(
   target: BattleUnit,
   ranged: boolean,
   retaliation: boolean,
-): BattleEvent[] {
+  charge: number,
+  secondary: boolean,
+): StrikeOutcome {
+  const events: BattleEvent[] = [];
   // Luck is rolled before the damage (docs/mechanics/morale-luck.md#formula).
-  const lucky = roll(b, LUCK_CHANCE[luckOf(state, b, attacker)] ?? 0);
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky);
+  const lucky = !secondary && roll(b, LUCK_CHANCE[luckOf(state, b, attacker)] ?? 0);
+  if (lucky) events.push({ type: "luckTriggered", unitId: attacker.id, good: true });
+  const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge });
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
   const hp = stat(state, b, target, "hp");
   const before = target.count;
   const total = Math.max(0, (target.count - 1) * hp + target.hp - damage);
   target.count = Math.ceil(total / hp);
   target.hp = target.count > 0 ? total - (target.count - 1) * hp : 0;
-  const events: BattleEvent[] = [
-    { type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation },
-  ];
+  events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation });
   if (target.count === 0) events.push({ type: "unitDied", unitId: target.id });
+  return { events, damage };
+}
+
+/** One blow on one unit: the strike, then the on-hit effects, then a wiped-out target's death abilities. */
+function hit(
+  state: GameState,
+  b: BattleState,
+  attacker: BattleUnit,
+  target: BattleUnit,
+  ranged: boolean,
+  retaliation: boolean,
+  charge = 0,
+  secondary = false,
+): BattleEvent[] {
+  const healthBefore = stackHealth(state, b, target);
+  const { events, damage } = strike(state, b, attacker, target, ranged, retaliation, charge, secondary);
+  const died = target.count === 0;
+  events.push(...afterBlow(state, b, attacker, target, damage, healthBefore));
+  if (died) events.push(...onUnitDied(state, b, target));
+  return events;
+}
+
+/**
+ * A melee attack: each blow hits the target and the extra units the attacker's
+ * abilities reach; after the first blow the target may retaliate; a second blow
+ * follows only while both stand. docs/mechanics/creature-abilities.md#attack-sequence-and-retaliation
+ */
+function meleeAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, charge: number, approachX2: number): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  const blows = blowsPerAttack(attacker);
+  for (let blow = 0; blow < blows && attacker.count > 0 && target.count > 0; blow++) {
+    const others = extraMeleeTargets(b, attacker, target, approachX2);
+    events.push(...hit(state, b, attacker, target, false, false, charge));
+    for (const o of others) if (o.count > 0) events.push(...hit(state, b, attacker, o, false, false, charge, true));
+    if (blow === 0 && attacker.count > 0 && retaliates(attacker, target)) {
+      spendRetaliation(target);
+      events.push(...hit(state, b, target, attacker, false, true));
+    }
+  }
+  return events;
+}
+
+/** A ranged action: one shot, or two for a double shooter, each spending ammunition and hitting the area around the target. */
+function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  const shots = shotsPerAction(attacker);
+  for (let n = 0; n < shots && attacker.count > 0 && attacker.shots > 0 && target.count > 0; n++) {
+    attacker.shots--;
+    const others = extraShotTargets(b, attacker, target);
+    events.push(...hit(state, b, attacker, target, true, false));
+    for (const o of others) if (o.count > 0) events.push(...hit(state, b, attacker, o, true, false, 0, true));
+  }
   return events;
 }
 
@@ -375,30 +474,35 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       const path = pathTo(b, unit, reachable(state, b, unit), action.to);
       unit.x = action.to.x;
       unit.y = action.to.y;
+      releaseBonds(b, unit);
       events.push({ type: "unitMoved", unitId: unit.id, path });
       break;
     }
     case "shoot": {
-      const target = getUnit(b, action.targetId);
-      unit.shots--;
-      events.push(...strike(state, b, unit, target, true, false));
+      events.push(...rangedAttack(state, b, unit, getUnit(b, action.targetId)));
       break;
     }
     case "attack": {
       const target = getUnit(b, action.targetId);
+      const start = { x: unit.x, y: unit.y };
+      const approachX2 = unitCentreX2(unit);
       if (action.from.x !== unit.x || action.from.y !== unit.y) {
         const path = pathTo(b, unit, reachable(state, b, unit), action.from);
         unit.x = action.from.x;
         unit.y = action.from.y;
+        releaseBonds(b, unit);
         events.push({ type: "unitMoved", unitId: unit.id, path });
       }
       // A target behind the attacker, or an attacker behind the target, turns the unit around.
       faceToward(unit, target);
       faceToward(target, unit);
-      events.push(...strike(state, b, unit, target, false, false));
-      if (target.count > 0 && target.retaliationsLeft > 0) {
-        target.retaliationsLeft--;
-        events.push(...strike(state, b, target, unit, false, true));
+      events.push(...meleeAttack(state, b, unit, target, hexDistance(start, action.from), approachX2));
+      // Strike and return: back to the start hex if it is still free (else it stays).
+      if (unit.count > 0 && returnsAfterAttack(unit) && (unit.x !== start.x || unit.y !== start.y) && fits(b, unit, start)) {
+        unit.x = start.x;
+        unit.y = start.y;
+        releaseBonds(b, unit);
+        events.push({ type: "unitMoved", unitId: unit.id, path: [start] });
       }
       break;
     }
@@ -410,7 +514,7 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
     const morale = moraleOf(state, b, unit);
     if (morale > 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) {
       unit.goodMoraleUsed = true;
-      events.push({ type: "turnStarted", unitId: unit.id });
+      events.push({ type: "moraleTriggered", unitId: unit.id, good: true }, { type: "turnStarted", unitId: unit.id });
       return events;
     }
   }
