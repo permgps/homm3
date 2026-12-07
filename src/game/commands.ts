@@ -22,13 +22,15 @@ import {
   startBattle,
   stepHero,
 } from "./adventure";
-import { actionRefusal, applyAction } from "./battle";
+import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { build, buySpellBook, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { checkSession, eliminatePlayer, endTurn } from "./session";
 import { refreshWorld, type World } from "./world";
+import { nextAiCommand } from "./ai";
+import { AI_MAX_COMMANDS_PER_TURN } from "./config";
 
 // The command data types live in core/commands.ts; re-exported here for the
 // root's callers. CommandResult mentions GameEvent, so it stays at the root.
@@ -219,6 +221,81 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(castAdventureSpell(state, hero.id, cmd.spell, cmd.target ?? null, cmd.townId));
     default:
       return assertNever(cmd);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The computer's turn: the only place where the adventure AI and dispatch meet.
+
+/**
+ * One dispatched AI command and its result. `stop`: "refused" when dispatch refused it (a defect), "gameOver"
+ * when the game is now over, "humanBattle" when it started a battle with a human side (it stays in progress
+ * for the person to play), "endTurn" when it ended the turn; null when the turn goes on.
+ */
+export type AiStep = { command: Command; result: CommandResult; stop: "endTurn" | "humanBattle" | "gameOver" | "refused" | null };
+
+/**
+ * One step of computer player `playerId`: on its turn, with no battle in progress and the game playing, it
+ * dispatches nextAiCommand (or endTurn when that is null) and returns it with its result; otherwise null and
+ * nothing changes. A battle without a human side is resolved inside the command that starts it, so it never
+ * stops the turn. Deterministic: the same world gives the same command and the same resulting state.
+ */
+export function aiStep(world: World, playerId: number): AiStep | null {
+  const { state } = world;
+  if (state.currentPlayer !== playerId || state.battle !== null || state.session.phase !== "playing") return null;
+  const command: Command = nextAiCommand(world, playerId) ?? { type: "endTurn" };
+  const result = dispatch(world, command);
+  return { command, result, stop: stopAfter(world, command, result) };
+}
+
+/** Why the AI's turn stops after the command, in the order refused, game over, human battle, end of turn. */
+function stopAfter(world: World, command: Command, result: CommandResult): AiStep["stop"] {
+  const { state } = world;
+  if (!result.ok) return "refused";
+  if (state.session.phase === "over") return "gameOver";
+  const b = state.battle;
+  if (b && (sideController(state, b, 0) === "human" || sideController(state, b, 1) === "human")) return "humanBattle";
+  return command.type === "endTurn" ? "endTurn" : null;
+}
+
+/**
+ * Plays computer player `playerId`'s whole turn with aiStep and returns every command it dispatched, in
+ * order, and why it stopped. A battle with a human side stops it when `stopAtHumanBattle`; otherwise the
+ * battle is played headlessly (each side's action from chooseAction, recorded as battleAction commands),
+ * then every pending level-up of the human player's heroes is resolved with its first offer (recorded), and
+ * the turn goes on. Throws on a refused command, when it is not that player's turn, when a later step finds
+ * nothing to do before the turn ended, and past AI_MAX_COMMANDS_PER_TURN AI commands (defects). Tests only:
+ * the shell loops aiStep.
+ */
+export function runAiTurn(
+  world: World,
+  playerId: number,
+  opts: { stopAtHumanBattle: boolean },
+): { commands: Command[]; stoppedAt: "endTurn" | "humanBattle" | "gameOver" } {
+  const commands: Command[] = [];
+  const run = (command: Command) => {
+    const result = dispatch(world, command);
+    commands.push(command);
+    if (!result.ok) throw new Error(`runAiTurn: ${JSON.stringify(command)} refused (${result.reason})`);
+  };
+  for (let steps = 0; ; steps++) {
+    if (steps >= AI_MAX_COMMANDS_PER_TURN) throw new Error(`runAiTurn: player ${playerId}'s turn did not end within ${AI_MAX_COMMANDS_PER_TURN} commands`);
+    const step = aiStep(world, playerId);
+    if (!step) throw new Error(steps === 0 ? `runAiTurn: it is not player ${playerId}'s turn` : `runAiTurn: player ${playerId}'s turn stopped without an end`);
+    commands.push(step.command);
+    if (step.stop === "refused") throw new Error(`runAiTurn: ${JSON.stringify(step.command)} refused (${step.result.ok ? "" : step.result.reason})`);
+    if (step.stop === "endTurn" || step.stop === "gameOver") return { commands, stoppedAt: step.stop };
+    if (step.stop !== "humanBattle") continue;
+    if (opts.stopAtHumanBattle) return { commands, stoppedAt: "humanBattle" };
+    for (let guard = 0; world.state.battle; guard++) {
+      if (guard >= 100_000) throw new Error("runAiTurn: the battle did not end");
+      run({ type: "battleAction", action: chooseAction(world.state, world.state.battle) });
+    }
+    if (world.state.session.phase === "over") return { commands, stoppedAt: "gameOver" };
+    const humans = new Set(world.state.players.filter((p) => p.isHuman).map((p) => p.id));
+    for (const hero of world.state.heroes.filter((h) => humans.has(h.owner))) {
+      while (hero.levelUps.length > 0) run({ type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+    }
   }
 }
 

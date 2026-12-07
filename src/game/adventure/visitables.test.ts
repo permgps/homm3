@@ -491,6 +491,8 @@ describe("visiting by walking", () => {
   it("the step onto an object visits it and ends the route", () => {
     const { state, hero } = world();
     place(state, "learningStone");
+    // FOG_OF_WAR is on: the hero's player sees the whole map, so the step reveals nothing.
+    state.players[hero.owner].explored.fill(1);
     const w = createWorld(state);
     expect(planRoute(w, hero.id, { x: 3, y: 2 })).toBe(true);
     const r = stepHero(w, hero.id);

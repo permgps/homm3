@@ -36,6 +36,8 @@ describe("bypass", () => {
     expect(paths.some((p) => p.startsWith("../battle/"))).toBe(true);
     expect(paths.some((p) => p.startsWith("../hero/"))).toBe(true);
     expect(paths.some((p) => p.startsWith("../adventure/"))).toBe(true);
+    expect(paths.some((p) => p.startsWith("../ai/"))).toBe(true);
+    expect(paths.some((p) => p.startsWith("../session/"))).toBe(true);
   });
 
   it("no rule reads creature stats or primary skills around the bonus system", () => {

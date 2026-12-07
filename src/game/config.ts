@@ -142,10 +142,11 @@ export const RETREAT_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#configts
 export const WAR_MACHINE_SPECIALIST_START_PERCENT = 88; // brief: docs/mechanics/tavern.md#configts-keys
 
 /**
- * Fog of war. Off while the game is in development: every new or loaded game
- * starts with the whole map explored. Set to true to bring the fog back.
+ * Fog of war: on, so a player sees the computer's moves only within its field
+ * of view (docs/mechanics/adventure-ai.md). Set to false in development to start
+ * every new or loaded game with the whole map explored.
  */
-export const FOG_OF_WAR = false;
+export const FOG_OF_WAR = true;
 
 export const SCOUT_RADIUS_HERO = 5;
 export const SCOUT_RADIUS_TOWN = 7;
@@ -996,3 +997,146 @@ export const AI_DIFFICULTY: Record<Difficulty, AiDifficulty> = {
  * reference's seven days. brief: docs/mechanics/victory-loss.md#configts-keys
  */
 export const TOWNLESS_DAYS = 7;
+
+// --- Adventure AI (docs/mechanics/adventure-ai.md): every value is our own (the reference gives no numbers) ---
+
+/** The computer attacks an enemy hero or town only when its hero's army strength is at least this many times the other's (as seen). */
+export const AI_ATTACK_RATIO = 1.5; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** The computer fights a wandering stack or the guard of a mine, dwelling or artifact only when its hero is this many times stronger. */
+export const AI_NEUTRAL_RATIO = 1.3; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** An enemy hero that can reach an own town within this many days threatens it. */
+export const AI_THREAT_DAYS = 1; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** Goals further away than this many days are not considered. */
+export const AI_MAX_GOAL_DAYS = 3; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** Gold the computer keeps when it builds, recruits, hires or pays. */
+export const AI_GOLD_RESERVE = 1000; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** A computer turn longer than this many commands is a defect: the driver ends the turn (runAiTurn throws in tests). */
+export const AI_MAX_COMMANDS_PER_TURN = 500; // brief: docs/mechanics/adventure-ai.md#configts-keys
+
+/** A kind of goal a computer hero walks to (docs/mechanics/adventure-ai.md#goals-of-a-hero). */
+export type AiGoalKind =
+  | "defendTown"
+  | "captureTown"
+  | "attackHero"
+  | "captureMine"
+  | "captureDwelling"
+  | "pickArtifact"
+  | "visitObject"
+  | "collectChest"
+  | "collectPile"
+  | "fightStack"
+  | "explore"
+  | "recruitInTown"
+  | "learnSpells";
+
+/**
+ * The value of each goal; a hero takes the goal with the highest value ÷ (days to reach + 1). Lasting gains
+ * come before one-time gains. `learnSpells` (an own guild town with spells the hero may learn) is our addition:
+ * the brief's "learn spells by visiting an own guild town" needs a goal that brings the hero there.
+ */
+export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
+  defendTown: 1000,
+  captureTown: 800,
+  attackHero: 600,
+  captureMine: 400,
+  captureDwelling: 350,
+  pickArtifact: 300,
+  visitObject: 200,
+  collectChest: 150,
+  collectPile: 100,
+  fightStack: 50,
+  explore: 20,
+  recruitInTown: 250,
+  learnSpells: 250,
+}; // brief: docs/mechanics/adventure-ai.md#goals-of-a-hero
+
+/**
+ * One step of the computer's building order: the buildings of a town's tree with this kind and, when given, this
+ * hall/fort/guild level, dwelling tier and upgrade flag (several rows of a kind without level or tier match in
+ * tree order). Kinds and levels, never building ids, so a faction added as data is built the same way.
+ */
+export interface AiBuildStep {
+  kind: "hall" | "fort" | "tavern" | "marketplace" | "silo" | "blacksmith" | "mageGuild" | "dwelling" | "growth" | "special";
+  level?: number;
+  tier?: Tier;
+  upgraded?: boolean;
+}
+
+const hall = (level: number): AiBuildStep => ({ kind: "hall", level });
+const fortStep = (level: number): AiBuildStep => ({ kind: "fort", level });
+const guild = (level: number): AiBuildStep => ({ kind: "mageGuild", level });
+const dwelling = (tier: Tier, upgraded = false): AiBuildStep => ({ kind: "dwelling", tier, upgraded });
+
+/**
+ * The computer's building order, first to last: village hall, town hall, fort, dwellings 1–2, tavern, dwelling 3,
+ * mage guild 1, marketplace, dwelling 4, citadel, city hall, upgraded dwellings 1–2, dwelling 5, upgraded
+ * dwelling 3, mage guild 2, resource silo, dwelling 6, upgraded dwelling 4, castle, blacksmith, upgraded dwelling 5,
+ * dwelling 7, mage guild 3, upgraded dwelling 6, capitol, upgraded dwelling 7, mage guilds 4–5, then the faction's
+ * growth and special buildings in tree order.
+ */
+export const AI_BUILD_ORDER: readonly AiBuildStep[] = [
+  hall(1),
+  hall(2),
+  fortStep(1),
+  dwelling(1),
+  dwelling(2),
+  { kind: "tavern" },
+  dwelling(3),
+  guild(1),
+  { kind: "marketplace" },
+  dwelling(4),
+  fortStep(2),
+  hall(3),
+  dwelling(1, true),
+  dwelling(2, true),
+  dwelling(5),
+  dwelling(3, true),
+  guild(2),
+  { kind: "silo" },
+  dwelling(6),
+  dwelling(4, true),
+  fortStep(3),
+  { kind: "blacksmith" },
+  dwelling(5, true),
+  dwelling(7),
+  guild(3),
+  dwelling(6, true),
+  hall(4),
+  dwelling(7, true),
+  guild(4),
+  guild(5),
+  { kind: "growth" },
+  { kind: "special" },
+]; // brief: docs/mechanics/adventure-ai.md#building
+
+/** The computer's skill choice at a level-up: the first offered skill in this list; a skill not listed ranks last. */
+export const AI_SKILL_PRIORITY: readonly string[] = [
+  "offense",
+  "armorer",
+  "archery",
+  "leadership",
+  "logistics",
+  "wisdom",
+  "earthMagic",
+  "airMagic",
+  "fireMagic",
+  "waterMagic",
+  "tactics",
+  "resistance",
+  "luck",
+  "pathfinding",
+  "estates",
+  "intelligence",
+  "sorcery",
+  "mysticism",
+  "ballistics",
+  "artillery",
+  "firstAid",
+  "diplomacy",
+  "necromancy",
+  "scouting",
+  "eagleEye",
+  "learning",
+  "scholar",
+  "navigation",
+]; // brief: docs/mechanics/adventure-ai.md#skills-and-spells

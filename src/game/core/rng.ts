@@ -55,6 +55,30 @@ export function shuffle<T>(rng: Rng, items: T[]): T[] {
   return items;
 }
 
+/**
+ * A 32-bit unsigned seed mixed from integer parts (each truncated to 32 bits):
+ * it depends on every part and on their order. Pure; the adventure AI seeds its
+ * tie-breaks with hashSeed(state.seed, state.day, playerId, state.commandCount).
+ */
+export function hashSeed(...parts: number[]): number {
+  let h = 0x9747b28c;
+  for (const part of parts) {
+    let k = Math.imul(part >>> 0, 0xcc9e2d51);
+    k = (k << 15) | (k >>> 17);
+    k = Math.imul(k, 0x1b873593);
+    h ^= k;
+    h = (h << 13) | (h >>> 19);
+    h = (Math.imul(h, 5) + 0xe6546b64) | 0;
+  }
+  h ^= parts.length;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 /** Stable hash of integers, for per-tile visual jitter without consuming the main RNG. */
 export function hash2(x: number, y: number, salt = 0): number {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 2246822519);

@@ -12,6 +12,7 @@ import {
   TOWN_BUILDINGS,
   activeUnit,
   addExperience,
+  aiStep,
   attackHexes,
   chooseAction,
   createWorld,
@@ -34,6 +35,7 @@ import {
   type World,
   refreshTavern,
   refreshWorld,
+  runAiTurn,
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
@@ -1169,6 +1171,8 @@ describe("content extensibility", () => {
       const { state, heroId } = small();
       state.heroes[0].effects = [];
       const obj = placeVisitable(state, "testShrine", 4, 8);
+      // FOG_OF_WAR is on: the hero's player sees the whole map, so the step reveals nothing.
+      state.players[state.heroes[0].owner].explored.fill(1);
       const world = createWorld(state);
       expect(dispatch(world, { type: "planRoute", heroId, target: { x: 4, y: 8 } }).ok).toBe(true);
       const r = dispatch(world, { type: "moveStep", heroId });
@@ -1536,5 +1540,267 @@ describe("commandCount", () => {
     expectRefused(world, { type: "setAsleep", heroId: 12345, asleep: true }, "invalid");
     expect(world.state.commandCount).toBe(2);
     expect(deserializeGame(serializeGame(world.state)).commandCount).toBe(2);
+  });
+});
+
+/**
+ * sessionVersus() on the computer's turn: player 1 (computer, seeing the whole map) to move, its hero at
+ * (4, 8) with `foeArmy`, next to the human hero at (3, 8) with 10 militia; each player holds a town.
+ */
+function aiTurnWorld(foeArmy: GameState["heroes"][number]["army"]): { world: World; heroId: number; foeId: number } {
+  const { world, heroId, foeId } = sessionVersus();
+  const { state } = world;
+  state.players[1].explored.fill(1);
+  state.currentPlayer = 1;
+  state.heroes.find((h) => h.id === foeId)!.army = foeArmy;
+  refreshWorld(world);
+  return { world, heroId, foeId };
+}
+
+const STRONG_ARMY = () => [{ creature: "swordsman", count: 40 }];
+
+describe("aiStep", () => {
+  it("is null off the player's turn and changes nothing", () => {
+    const { world } = aiTurnWorld(STRONG_ARMY());
+    const before = JSON.stringify(world.state);
+    expect(aiStep(world, 0)).toBeNull();
+    expect(JSON.stringify(world.state)).toBe(before);
+  });
+
+  it("dispatches one command per call and ends the turn when the AI has nothing more to do", () => {
+    const { world } = aiTurnWorld([{ creature: "militia", count: 1 }]);
+    world.state.heroes.find((h) => h.owner === 1)!.mp = 0;
+    const stops: (string | null)[] = [];
+    for (let i = 0; i < 200 && world.state.currentPlayer === 1; i++) {
+      const count = world.state.commandCount;
+      const step = aiStep(world, 1);
+      expect(step).not.toBeNull();
+      if (!step) break;
+      expect(step.result.ok).toBe(true);
+      expect(world.state.commandCount).toBe(count + 1);
+      stops.push(step.stop);
+    }
+    expect(stops[stops.length - 1]).toBe("endTurn");
+    expect(stops.slice(0, -1).every((s) => s === null)).toBe(true);
+    expect(world.state.currentPlayer).toBe(0);
+  });
+
+  it("stops at a battle with a human side and leaves it in progress", () => {
+    const { world, heroId, foeId } = aiTurnWorld(STRONG_ARMY());
+    let step = aiStep(world, 1);
+    for (let i = 0; i < 50 && step?.stop === null; i++) step = aiStep(world, 1);
+    expect(step?.command).toEqual({ type: "startBattle", heroId: foeId, target: { kind: "hero", id: heroId } });
+    expect(step?.stop).toBe("humanBattle");
+    expect(world.state.battle).not.toBeNull();
+    expect(aiStep(world, 1)).toBeNull();
+  });
+
+  it("the aiStep loop equals runAiTurn: the same commands and the same state", () => {
+    const a = aiTurnWorld([{ creature: "militia", count: 12 }]).world;
+    const b = saved(a);
+    const loop = stepLoop(a, 1);
+    const run = runAiTurn(b, 1, { stopAtHumanBattle: true });
+    expect(loop.stop).toBe(run.stoppedAt);
+    expect(loop.commands).toEqual(run.commands);
+    expect(JSON.stringify(a.state)).toBe(JSON.stringify(b.state));
+  });
+});
+
+/** Loops aiStep until it stops (or finds nothing), collecting its commands; the step results must be accepted. */
+function stepLoop(world: World, playerId: number): { commands: Command[]; stop: string | null } {
+  const commands: Command[] = [];
+  for (let i = 0; i < 1000; i++) {
+    const step = aiStep(world, playerId);
+    if (!step) return { commands, stop: null };
+    expect(step.result.ok).toBe(true);
+    commands.push(step.command);
+    if (step.stop) return { commands, stop: step.stop };
+  }
+  throw new Error("aiStep loop did not stop");
+}
+
+describe("runAiTurn", () => {
+  it("throws when it is not the player's turn", () => {
+    const { world } = aiTurnWorld(STRONG_ARMY());
+    expect(() => runAiTurn(world, 0, { stopAtHumanBattle: true })).toThrow();
+  });
+
+  it("stops at a human battle when asked, with the commands so far", () => {
+    const { world } = aiTurnWorld(STRONG_ARMY());
+    const run = runAiTurn(world, 1, { stopAtHumanBattle: true });
+    expect(run.stoppedAt).toBe("humanBattle");
+    expect(run.commands[run.commands.length - 1].type).toBe("startBattle");
+    expect(world.state.battle).not.toBeNull();
+  });
+
+  it("plays a human battle headlessly, resolves the human heroes' level-ups and ends the turn", () => {
+    const { world, heroId } = aiTurnWorld(STRONG_ARMY());
+    // A second human hero far away waits on a level-up offer: resolved after the battle, recorded.
+    const waiting = addHero(world.state, { x: 14, y: 14, owner: 0 });
+    waiting.levelUps = [{ level: 2, primary: "attack", skills: [{ skill: "offense", level: 1 }] }];
+    refreshWorld(world);
+    const run = runAiTurn(world, 1, { stopAtHumanBattle: false });
+    expect(run.stoppedAt).toBe("endTurn");
+    expect(run.commands.filter((c) => c.type === "battleAction").length).toBeGreaterThan(0);
+    expect(run.commands).toContainEqual({ type: "chooseLevelUpSkill", heroId: waiting.id, choice: 0 });
+    expect(run.commands[run.commands.length - 1]).toEqual({ type: "endTurn" });
+    expect(world.state.battle).toBeNull();
+    expect(world.state.heroes.some((h) => h.id === heroId)).toBe(false);
+    expect(world.state.currentPlayer).toBe(0);
+  });
+
+  it("returns the commands it dispatched: replayed on a copy they give the identical state", () => {
+    const a = aiTurnWorld(STRONG_ARMY()).world;
+    const copy = saved(a);
+    const run = runAiTurn(a, 1, { stopAtHumanBattle: false });
+    expect(run.commands.length).toBe(a.state.commandCount - copy.state.commandCount);
+    for (const cmd of run.commands) expect(dispatch(copy, cmd).ok).toBe(true);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(a.state));
+  });
+
+  it("returns gameOver when the AI takes the last town of a player without heroes", () => {
+    const { world, heroId } = aiTurnWorld(STRONG_ARMY());
+    const { state } = world;
+    // The human has only its town, undefended, a few steps from the computer's hero.
+    state.heroes = state.heroes.filter((h) => h.id !== heroId);
+    const town = state.objects.find((o) => o.kind === "town" && o.owner === 0)!;
+    town.x = 8;
+    town.y = 8;
+    refreshWorld(world);
+    const run = runAiTurn(world, 1, { stopAtHumanBattle: true });
+    expect(run.stoppedAt).toBe("gameOver");
+    expect(state.session.phase).toBe("over");
+  });
+});
+
+describe("AI resume", () => {
+  it("a turn stopped at a human battle, saved, played by the person and resumed equals the headless turn", () => {
+    const a = aiTurnWorld(STRONG_ARMY()).world;
+    // A second human hero waits on a level-up offer: the person resolves it before the AI resumes.
+    const waiting = addHero(a.state, { x: 14, y: 14, owner: 0 });
+    waiting.levelUps = [{ level: 2, primary: "attack", skills: [{ skill: "offense", level: 1 }] }];
+    refreshWorld(a);
+    const b = saved(a);
+    const first = runAiTurn(a, 1, { stopAtHumanBattle: true });
+    expect(first.stoppedAt).toBe("humanBattle");
+    const resumed = saved(a);
+    const played: Command[] = [];
+    const play = (cmd: Command) => {
+      expect(dispatch(resumed, cmd).ok).toBe(true);
+      played.push(cmd);
+    };
+    while (resumed.state.battle) play({ type: "battleAction", action: chooseAction(resumed.state, resumed.state.battle) });
+    play({ type: "chooseLevelUpSkill", heroId: waiting.id, choice: 0 });
+    const offense = resumed.state.heroes.find((h) => h.id === waiting.id)!.skills.find((sk) => sk.id === "offense");
+    expect(offense).toBeDefined();
+    const rest = runAiTurn(saved(resumed), 1, { stopAtHumanBattle: true });
+    const again = runAiTurn(resumed, 1, { stopAtHumanBattle: true });
+    expect(again).toEqual(rest);
+    expect(rest.stoppedAt).toBe("endTurn");
+    const whole = runAiTurn(b, 1, { stopAtHumanBattle: false });
+    expect([...first.commands, ...played, ...rest.commands]).toEqual(whole.commands);
+    expect(JSON.stringify(resumed.state)).toBe(JSON.stringify(b.state));
+  });
+});
+
+describe("AI determinism", () => {
+  it("two equal games give the same commands and states turn after turn, also through a save", () => {
+    const setup = (seed: number) => createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed, cheats: false }));
+    const a = setup(7);
+    let b = setup(7);
+    let c = setup(7);
+    const replay = setup(7);
+    expect(a.state.players.every((p) => !p.isHuman)).toBe(true);
+    for (let turn = 0; turn < 12 && a.state.session.phase === "playing"; turn++) {
+      const p = a.state.currentPlayer;
+      const run = runAiTurn(a, p, { stopAtHumanBattle: false });
+      expect(runAiTurn(b, p, { stopAtHumanBattle: false })).toEqual(run);
+      const loop = stepLoop(c, p);
+      expect(loop.commands).toEqual(run.commands);
+      expect(loop.stop).toBe(run.stoppedAt);
+      for (const cmd of run.commands) expect(dispatch(replay, cmd).ok).toBe(true);
+      const json = JSON.stringify(a.state);
+      expect(JSON.stringify(b.state)).toBe(json);
+      expect(JSON.stringify(c.state)).toBe(json);
+      expect(JSON.stringify(replay.state)).toBe(json);
+      b = saved(b);
+      c = saved(c);
+    }
+  });
+});
+
+/** `count` players for newGame, `humans` of them human (the first ones), factions in turn. */
+function aiPlayers(count: number, humans: number): { color: string; faction: string; isHuman: boolean }[] {
+  const colors = ["blue", "red", "green", "orange"];
+  const factions = Object.keys(FACTIONS);
+  return Array.from({ length: count }, (_, i) => ({ color: colors[i], faction: factions[i % factions.length], isHuman: i < humans }));
+}
+
+/** Every number in the value is finite and no field is undefined (a serialize round trip would lose them). */
+function expectClean(value: unknown, path = "state"): void {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error(`${path} is ${value}`);
+  } else if (value === undefined) {
+    throw new Error(`${path} is undefined`);
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => expectClean(v, `${path}[${i}]`));
+  } else if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value)) {
+      if (v !== undefined) expectClean(v, `${path}.${k}`);
+      else if (!Object.prototype.hasOwnProperty.call(value, k)) throw new Error(`${path}.${k} is undefined`);
+    }
+  }
+}
+
+/**
+ * Plays the game until `lastDay` or its end: computer players by runAiTurn (human battles played headlessly),
+ * a human player by ending its turn; each new day the state survives a save round trip with nothing lost.
+ */
+function playGame(world: World, lastDay: number): World {
+  let day = world.state.day;
+  while (world.state.session.phase === "playing" && world.state.day < lastDay) {
+    const p = world.state.currentPlayer;
+    if (world.state.players.find((pl) => pl.id === p)!.isHuman) {
+      for (const h of world.state.heroes.filter((x) => x.owner === p)) {
+        while (h.levelUps.length > 0) expect(dispatch(world, { type: "chooseLevelUpSkill", heroId: h.id, choice: h.levelUps[0].skills.length > 0 ? 0 : null }).ok).toBe(true);
+      }
+      expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+    } else {
+      runAiTurn(world, p, { stopAtHumanBattle: false });
+    }
+    if (world.state.day !== day) {
+      day = world.state.day;
+      expectClean(world.state);
+      world = saved(world);
+    }
+  }
+  return world;
+}
+
+/** Prints a smoke report line on the test run's output (also when the test passes, unlike console output). */
+function report(line: string): void {
+  (globalThis as unknown as { process: { stdout: { write(text: string): void } } }).process.stdout.write(line);
+}
+
+describe("AI smoke", () => {
+  for (const seed of [1, 2, 3]) {
+    it(`seed ${seed}: two computer players play a small map to day 84 or the end`, { timeout: 600_000 }, () => {
+      let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed, cheats: false }));
+      world = playGame(world, 84);
+      const { state } = world;
+      const winner = state.session.winner ?? "none";
+      report(`AI smoke seed ${seed}: day ${state.day}, phase ${state.session.phase}, winner ${winner}\n`);
+      expect(state.day >= 84 || state.session.phase === "over").toBe(true);
+    });
+  }
+
+  it("AI smoke passive player: a computer player beats a human who only ends turns before day 168", { timeout: 600_000 }, () => {
+    let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 1), difficulty: 1, seed: 1, cheats: false }));
+    world = playGame(world, 168);
+    const { state } = world;
+    report(`AI smoke passive player: day ${state.day}, phase ${state.session.phase}, winner ${state.session.winner ?? "none"}\n`);
+    expect(state.session.phase).toBe("over");
+    expect(state.session.winner).toBe(1);
+    expect(state.day).toBeLessThan(168);
   });
 });

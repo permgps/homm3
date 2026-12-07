@@ -16,8 +16,9 @@ const CORE_DEPS: Record<string, string[]> = {
   town: ["core", "content", "config", "world", "bonus", "hero", "magic"],
   adventure: ["core", "content", "config", "world", "battle", "bonus", "hero", "town", "magic"],
   mapgen: ["core", "content", "config", "world", "bonus", "hero", "town"],
-  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic"],
   session: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "mapgen"],
+  ai: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "session"],
+  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic", "session", "ai"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
 const CORE_ROOT = ["commands", "events", "save", "index"];

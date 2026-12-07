@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke": "vitest run src/game/commands.test.ts -t \"AI smoke\"",
     "check:mechanics": "node scripts/check-mechanics-index.mjs",
     "atlas": "node scripts/convert-kenney-atlas.mjs",
     "paint": "node scripts/paint-terrain.mjs",
