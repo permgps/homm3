@@ -1,14 +1,20 @@
-// The mage guild, stage-3 part: guild levels per faction, one empty spell list
-// per built level, and the full mana restore in a guild town.
+// The mage guild: guild levels per faction, one rolled spell list per built
+// level (stage 4), learning the guild's spells, and the full mana restore in a
+// guild town.
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, TownObject } from "../core";
-import { FACTIONS, TOWN_BUILDINGS } from "../content";
+import { FACTION_SPELL_WEIGHTS, FACTIONS, SPELLS, TOWN_BUILDINGS, type SpellId } from "../content";
 import { endTurn, planRoute, stepHero } from "../adventure";
 import { maxMana } from "../hero";
+import { hasSpellBook, learnGuildSpells } from "../magic";
 import { generateGame } from "../mapgen";
 import { addHero, addTown, flatWorld } from "../testing";
 import { createWorld } from "../world";
 import { build, canBuild } from "./buildings";
+import { buySpellBook, rollGuildLevel } from "./guild";
+
+/** The level of a spell id. */
+const levelOf = (id: string): number => SPELLS[id as SpellId].level;
 
 const RICH = { gold: 1_000_000, wood: 1000, ore: 1000, mercury: 1000, sulfur: 1000, crystal: 1000, gems: 1000 };
 
@@ -37,33 +43,207 @@ describe("guild levels", () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it("building a guild level gives the town one empty spell list per built level, lower lists kept", () => {
+  it("building a guild level gives the town one rolled spell list per built level, lower lists kept", () => {
     const state = flatWorld(12, 12);
     state.players[0].resources = { ...RICH };
     const town = addTown(state, "forest", ["villageHall"], { x: 5, y: 5, owner: 0 });
     expect(town.guild).toEqual([]);
     for (let level = 1; level <= 5; level++) {
       town.builtToday = false;
-      expect(build(state, town.id, `mageGuild${level}`).ok, `level ${level}`).toBe(true);
-      // One list per built level; a list already on a lower shelf stays (spells arrive with stage 4).
-      expect(town.guild).toEqual(Array.from({ length: level }, (_, i) => (i === 0 && level > 1 ? ["kept"] : [])));
-      if (level === 1) town.guild[0] = ["kept"];
+      const lower = JSON.stringify(town.guild);
+      const r = build(state, town.id, `mageGuild${level}`);
+      expect(r.ok, `level ${level}`).toBe(true);
+      // One list per built level, rolled at once; the lower shelves stay as they were.
+      expect(town.guild, `level ${level}`).toHaveLength(level);
+      expect(JSON.stringify(town.guild.slice(0, level - 1))).toBe(lower);
+      expect(town.guild[level - 1].length, `level ${level}`).toBeGreaterThan(0);
+      if (r.ok) expect(r.events).toContainEqual({ type: "guildSpellsRolled", townId: town.id, level, spells: town.guild[level - 1] });
     }
-    expect(town.guild[0]).toEqual(["kept"]);
     // Another building leaves the shelves alone.
+    const shelves = JSON.stringify(town.guild);
     town.builtToday = false;
     expect(build(state, town.id, "tavern").ok).toBe(true);
-    expect(town.guild).toHaveLength(5);
+    expect(JSON.stringify(town.guild)).toBe(shelves);
   });
 
-  it("the generator gives each town one empty list per guild level among its starting buildings", () => {
+  it("the generator rolls one list per guild level among each town's starting buildings", () => {
     for (const seed of [1, 7]) {
       for (const town of generateGame({ seed }).objects) {
         if (town.kind !== "town") continue;
         const levels = town.built.filter((id) => TOWN_BUILDINGS[town.faction][id]?.effects.some((e) => e.kind === "guildLevel")).length;
-        expect(town.guild).toEqual(Array.from({ length: levels }, () => []));
+        expect(town.guild).toHaveLength(levels);
+        // brief: docs/mechanics/mage-guild.md#tests (5, 4, 3, 2, 1 spells per level)
+        town.guild.forEach((shelf, i) => expect(shelf).toHaveLength([5, 4, 3, 2, 1][i]));
       }
     }
+  });
+});
+
+/** An own forest town (guild levels 1 … 5 built) at (6, 6) on a fresh world with stored RNG `rngState`. */
+function guildTown(faction: string, rngState: number): { state: GameState; town: TownObject } {
+  const state = flatWorld(16, 16);
+  state.rngState = rngState;
+  const levels = FACTIONS[faction].mageGuildMax;
+  const town = addTown(state, faction, ["villageHall", ...Array.from({ length: levels }, (_, i) => `mageGuild${i + 1}`)], { x: 6, y: 6, owner: 0 });
+  return { state, town };
+}
+
+describe("roll", () => {
+  it("a level holds 5, 4, 3, 2, 1 distinct spells of that level, each of weight above 0 in the faction's column", () => {
+    for (const faction of ["forest", "order"]) {
+      for (const seed of [1, 2, 3]) {
+        const { state, town } = guildTown(faction, seed);
+        for (let level = 1; level <= FACTIONS[faction].mageGuildMax; level++) {
+          const events = rollGuildLevel(state, town.id, level);
+          const shelf = town.guild[level - 1] ?? [];
+          // brief: docs/mechanics/mage-guild.md#tests (Spells per level: 5, 4, 3, 2, 1)
+          expect(shelf.length, `count per level: ${faction} level ${level}`).toBe([5, 4, 3, 2, 1][level - 1]);
+          expect(new Set(shelf).size, `no repeat: ${faction} level ${level}`).toBe(shelf.length);
+          for (const id of shelf) {
+            expect(levelOf(id), `${faction} level ${level}: ${id}`).toBe(level);
+            expect(FACTION_SPELL_WEIGHTS[faction][id as SpellId] ?? 0, `${faction}: ${id}`).toBeGreaterThan(0);
+          }
+          expect(events).toEqual([{ type: "guildSpellsRolled", townId: town.id, level, spells: shelf }]);
+        }
+      }
+    }
+  });
+
+  it("the same seed gives the same lists; another seed gives another list for some level over 20 seeds", () => {
+    const roll = (seed: number) => {
+      const { state, town } = guildTown("forest", seed);
+      for (let level = 1; level <= 5; level++) rollGuildLevel(state, town.id, level);
+      return JSON.stringify(town.guild);
+    };
+    expect(roll(42)).toBe(roll(42));
+    // brief: docs/mechanics/mage-guild.md#tests (a different list over 20 seeds, example)
+    const others = Array.from({ length: 20 }, (_, i) => roll(1000 + i));
+    expect(new Set(others).size).toBeGreaterThan(1);
+    expect(others.some((g) => g !== roll(42))).toBe(true);
+  });
+
+  it("a spell of weight 0 is never drawn over many rolls; no boat spell is ever drawn", () => {
+    // brief: docs/mechanics/mage-guild.md#tests (Weights respected: order never holds bloodlust, curse, armageddon; forest never summonFireSpirit)
+    const never: Record<string, string[]> = { order: ["bloodlust", "curse", "armageddon"], forest: ["summonFireSpirit"] };
+    for (const [faction, ids] of Object.entries(never)) {
+      for (const id of ids) expect(FACTION_SPELL_WEIGHTS[faction][id as SpellId], `${faction}: ${id}`).toBe(0);
+      const { state, town } = guildTown(faction, 7);
+      const seen = new Set<string>();
+      for (let i = 0; i < 300; i++) {
+        for (let level = 1; level <= FACTIONS[faction].mageGuildMax; level++) {
+          rollGuildLevel(state, town.id, level);
+          for (const id of town.guild[level - 1]) seen.add(id);
+        }
+      }
+      for (const id of [...ids, "summonBoat", "scuttleBoat"]) expect(seen.has(id), `${faction}: ${id}`).toBe(false);
+      for (const [id, w] of Object.entries(FACTION_SPELL_WEIGHTS[faction])) if (w === 0) expect(seen.has(id), `${faction}: ${id}`).toBe(false);
+    }
+  });
+
+  it("at level 2 the heaviest spell appears in most guilds (smoke check, 2000 rolls)", () => {
+    // brief: docs/mechanics/mage-guild.md#tests (Distribution: iceBolt, weight 50 of 94 / 96)
+    for (const faction of ["order", "forest"]) {
+      const { state, town } = guildTown(faction, 99);
+      let hits = 0;
+      for (let i = 0; i < 2000; i++) {
+        rollGuildLevel(state, town.id, 2);
+        if (town.guild[1].includes("iceBolt")) hits++;
+      }
+      expect(hits, faction).toBeGreaterThan(1000);
+    }
+  });
+});
+
+describe("learn", () => {
+  /** Shelves of a forest town with all five guild levels (two spells per shelf, levels 1 … 5). */
+  const SHELVES = [["haste", "bless"], ["fortune", "iceBolt"], ["fireball", "airShield"], ["chainLightning", "prayer"], ["implosion"]];
+
+  /** A forest town with five built guild levels and SHELVES at (6, 6); a hero of player 0 on its entrance. */
+  function inTown(opts: { book: boolean; wisdom?: 1 | 2 | 3 }): { state: GameState; town: TownObject; hero: Hero } {
+    const state = flatWorld(16, 16);
+    const built = ["villageHall", "mageGuild1", "mageGuild2", "mageGuild3", "mageGuild4", "mageGuild5"];
+    const town = addTown(state, "forest", built, { x: 6, y: 6, owner: 0, guild: SHELVES });
+    const hero = addHero(state, { x: 6, y: 6, book: opts.book, spells: [] });
+    hero.skills = opts.wisdom ? [{ id: "wisdom", level: opts.wisdom }] : [];
+    town.visitingHeroId = hero.id;
+    return { state, town, hero };
+  }
+
+  it("a hero without Wisdom learns levels 1–2; each Wisdom level adds the next spell level", () => {
+    // brief: docs/mechanics/mage-guild.md#tests (Learning); docs/mechanics/secondary-skills.md (Wisdom: levels 3, 4, 5)
+    const expected: [0 | 1 | 2 | 3, number][] = [
+      [0, 2],
+      [1, 3],
+      [2, 4],
+      [3, 5],
+    ];
+    for (const [wisdom, maxLevel] of expected) {
+      const { state, town, hero } = inTown({ book: true, wisdom: wisdom || undefined });
+      const events = learnGuildSpells(state, hero.id, town.id);
+      const want = SHELVES.flat().filter((id) => levelOf(id) <= maxLevel);
+      expect(hero.spells, `Wisdom ${wisdom}`).toEqual(want);
+      expect(events).toEqual([{ type: "spellsLearned", heroId: hero.id, spells: want }]);
+    }
+  });
+
+  it("a hero without a spell book learns nothing", () => {
+    // brief: docs/mechanics/mage-guild.md#tests (a hero without a book learns nothing)
+    const { state, town, hero } = inTown({ book: false, wisdom: 3 });
+    expect(hasSpellBook(hero)).toBe(false);
+    expect(learnGuildSpells(state, hero.id, town.id)).toEqual([]);
+    expect(hero.spells).toEqual([]);
+  });
+
+  it("buying the book in a guild town learns the allowed spells at once", () => {
+    // brief: docs/mechanics/mage-guild.md#tests (learns at once after buying the book for 500 gold)
+    const { state, town, hero } = inTown({ book: false });
+    state.players[0].resources.gold = 600;
+    const r = buySpellBook(state, { townId: town.id, heroId: hero.id });
+    expect(r.ok).toBe(true);
+    expect(state.players[0].resources.gold).toBe(100);
+    expect(hasSpellBook(hero)).toBe(true);
+    const want = SHELVES.flat().filter((id) => levelOf(id) <= 2);
+    expect(hero.spells).toEqual(want);
+    if (r.ok) expect(r.events).toEqual([
+      { type: "spellBookBought", townId: town.id, heroId: hero.id },
+      { type: "spellsLearned", heroId: hero.id, spells: want },
+    ]);
+  });
+
+  it("visiting a guild town learns its new spells and emits spellsLearned; a known spell is not added twice", () => {
+    // brief: docs/mechanics/mage-guild.md#what-we-adopt (a hero visiting a guild town learns its spells)
+    const state = flatWorld(16, 16);
+    const town = addTown(state, "order", ["villageHall", "mageGuild1", "mageGuild2"], { x: 6, y: 6, owner: 0, guild: [["haste", "bless"], ["fortune"]] });
+    const hero = addHero(state, { x: 6, y: 8, book: true, spells: ["bless"] });
+    hero.skills = [];
+    const walk = (to: { x: number; y: number }) => {
+      const world = createWorld(state);
+      expect(planRoute(world, hero.id, to)).toBe(true);
+      const events = [];
+      for (let i = 0; i < 5 && hero.path.length > 0; i++) {
+        const r = stepHero(world, hero.id);
+        expect(r.ok).toBe(true);
+        if (r.ok) events.push(...r.events);
+      }
+      return events;
+    };
+    const first = walk({ x: town.x, y: town.y }).filter((e) => e.type === "spellsLearned");
+    expect(first).toEqual([{ type: "spellsLearned", heroId: hero.id, spells: ["haste", "fortune"] }]);
+    expect(hero.spells).toEqual(["bless", "haste", "fortune"]);
+    walk({ x: town.x, y: town.y + 1 });
+    expect(walk({ x: town.x, y: town.y }).filter((e) => e.type === "spellsLearned")).toEqual([]);
+    expect(hero.spells).toEqual(["bless", "haste", "fortune"]);
+  });
+
+  it("building a new guild level teaches the hero in the town its new spells", () => {
+    const { state, town, hero } = inTown({ book: true, wisdom: 3 });
+    town.built = ["villageHall"];
+    town.guild = [];
+    state.players[0].resources = { ...RICH };
+    const r = build(state, town.id, "mageGuild1");
+    expect(r.ok).toBe(true);
+    expect(hero.spells).toEqual(town.guild[0]);
+    if (r.ok) expect(r.events.filter((e) => e.type === "spellsLearned")).toEqual([{ type: "spellsLearned", heroId: hero.id, spells: town.guild[0] }]);
   });
 });
 

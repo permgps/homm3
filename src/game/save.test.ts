@@ -47,12 +47,29 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v4))?.reason).toBe("version");
   });
 
-  it("refuses a version 5 save (SAVE_VERSION − 1, the shape before stage 3) as incompatible", () => {
+  it("refuses a version 5 save (the shape before stage 3) as incompatible", () => {
     const { heroPool: _heroPool, ...rest } = generateGame({ seed: 11 });
-    const v5 = { ...rest, version: SAVE_VERSION - 1 };
-    expect(SAVE_VERSION).toBe(6);
-    expect(SAVE_VERSION - 1).toBe(5);
+    const v5 = { ...rest, version: 5 };
     expect(failure(JSON.stringify(v5))?.reason).toBe("version");
+  });
+
+  it("refuses a version 6 save (SAVE_VERSION − 1, the shape before stage 4) as incompatible", () => {
+    const state = generateGame({ seed: 11 });
+    const v6 = { ...state, heroes: state.heroes.map(({ spells: _spells, spellUsesToday: _uses, ...h }) => h), version: SAVE_VERSION - 1 };
+    expect(SAVE_VERSION).toBe(7);
+    expect(SAVE_VERSION - 1).toBe(6);
+    expect(failure(JSON.stringify(v6))?.reason).toBe("version");
+  });
+
+  it("keeps the stage-4 hero spells, daily uses and guild spell lists through a save", () => {
+    const state = generateGame({ seed: 11 });
+    const hero = state.heroes[0];
+    hero.spells = ["haste", "bless"];
+    hero.spellUsesToday = { dimensionDoor: 1 };
+    const town = state.objects.find((o) => o.kind === "town");
+    if (town?.kind === "town") town.guild = [["haste", "bless"], []];
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
   });
 
   it("keeps the stage-3 town, player and hero-pool fields through a save", () => {

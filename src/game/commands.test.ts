@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   COMMAND_TYPES,
   CREATURES,
+  FACTION_SPELL_WEIGHTS,
   FACTIONS,
   HERO_CLASSES,
   HERO_DEF_NAMES,
   HEROES,
+  SPELLS,
   TOWN_BUILDINGS,
   activeUnit,
   addExperience,
@@ -15,13 +17,16 @@ import {
   deserializeGame,
   dispatch,
   generateGame,
+  manaCost,
   serializeGame,
+  spellEffectValue,
   type Command,
   type CommandResult,
   type CommandType,
   type GameEvent,
   type GameState,
   type Rejection,
+  type SpellDef,
   type World,
   refreshTavern,
   tavernCandidates,
@@ -279,6 +284,12 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state } = small();
     const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
     return { world: createWorld(state), cmd: { type: "swapTownHeroes", townId: town.id }, reason: "rule" };
+  },
+  buySpellBook: () => {
+    // The hero is not in the town.
+    const { state, heroId } = small();
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "buySpellBook", townId: town.id, heroId }, reason: "rule" };
   },
 };
 
@@ -597,6 +608,52 @@ describe("content extensibility", () => {
       cleanup();
     }
     expect(TEST_FACTION in FACTIONS).toBe(false);
+  });
+
+  it("a spell added as data alone is rolled by its faction weight into a new guild level and learned there through dispatch", () => {
+    const cleanup = installTestFaction();
+    // Test-only spell (a damage and a timed bonus effect) and a weight row for the test faction: table data, no rule code and no text.
+    const spells = SPELLS as Record<string, SpellDef>;
+    spells.testSpell = {
+      schools: ["water"],
+      level: 1,
+      kind: "battle",
+      cost: [7, 6, 6, 6],
+      target: { side: "enemy", area: ["single", "single", "single", "single"] },
+      effects: [0, 1, 2, 3].map((l) => [
+        { kind: "damage", base: 10 * (l + 1), perPower: 3 },
+        { kind: "bonus", bonus: { type: "attack", value: -1, mode: "add", duration: { kind: "rounds", rounds: 0 } }, durationBase: 1, durationPerPower: 1 },
+      ]) as SpellDef["effects"],
+      mind: false,
+      tags: ["damage", "negative"],
+    };
+    FACTION_SPELL_WEIGHTS[TEST_FACTION] = { testSpell: 10 } as (typeof FACTION_SPELL_WEIGHTS)[string];
+    try {
+      const { state } = small();
+      state.players[0].resources = { gold: 1_000_000, wood: 100, ore: 100, mercury: 100, sulfur: 100, crystal: 100, gems: 100 };
+      const town = addTown(state, TEST_FACTION, ["villageHall", "fort"], { x: 10, y: 10, owner: 0 });
+      const hero = addHero(state, { x: 10, y: 10, book: true, spells: [] });
+      town.visitingHeroId = hero.id;
+      const world = createWorld(state);
+      const r = dispatch(world, { type: "build", townId: town.id, building: "mageGuild1" });
+      expect(r.ok && r.events.map((e) => e.type)).toEqual(["buildingBuilt", "guildSpellsRolled", "spellsLearned"]);
+      const after = world.state.objects.find((o) => o.id === town.id);
+      expect(after?.kind === "town" && after.guild).toEqual([["testSpell"]]);
+      const learned = world.state.heroes.find((h) => h.id === hero.id)!;
+      expect(learned.spells).toEqual(["testSpell"]);
+      learned.primary.power = 2;
+      learned.skills = [];
+      expect(manaCost(world.state, hero.id, "testSpell")).toBe(7);
+      expect(spellEffectValue(world.state, { kind: "hero", side: 0, heroId: hero.id }, "testSpell", 0)).toEqual([
+        { kind: "damage", amount: 16, rounds: null },
+        { kind: "bonus", amount: -1, rounds: 3 },
+      ]);
+    } finally {
+      delete spells.testSpell;
+      delete FACTION_SPELL_WEIGHTS[TEST_FACTION];
+      cleanup();
+    }
+    expect("testSpell" in SPELLS).toBe(false);
   });
 
   it("a hero of the test faction added as data alone is offered by the tavern and hired with its class through dispatch", () => {

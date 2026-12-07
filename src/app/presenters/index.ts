@@ -1,9 +1,10 @@
 // Event routing: each core module that owns events has one presenter (an
 // exhaustive handler map) registered here with its event registry. Battle
 // events are not routed here: the battle session plays them (presenters/battle.ts).
-import { ADVENTURE_EVENT_TYPES, HERO_EVENT_TYPES, TOWN_EVENT_TYPES, isBattleEvent, type GameEvent } from "../../game";
+import { ADVENTURE_EVENT_TYPES, HERO_EVENT_TYPES, MAGIC_EVENT_TYPES, TOWN_EVENT_TYPES, isBattleEvent, type GameEvent } from "../../game";
 import { HANDLERS as ADVENTURE_HANDLERS, type PresenterHost } from "./adventure";
 import { HERO_HANDLERS } from "./hero";
+import { MAGIC_HANDLERS } from "./magic";
 import { TOWN_HANDLERS } from "./town";
 
 export type { PresenterHost } from "./adventure";
@@ -15,6 +16,7 @@ const PRESENTERS: readonly { types: Record<string, true>; handlers: Record<strin
   { types: ADVENTURE_EVENT_TYPES, handlers: ADVENTURE_HANDLERS },
   { types: HERO_EVENT_TYPES, handlers: HERO_HANDLERS },
   { types: TOWN_EVENT_TYPES, handlers: TOWN_HANDLERS },
+  { types: MAGIC_EVENT_TYPES, handlers: MAGIC_HANDLERS },
 ];
 
 /** Presents events in order, waiting for each dialog. Battle events are played by the battle session. */

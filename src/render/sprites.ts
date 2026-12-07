@@ -2,7 +2,7 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
-import type { FactionId, PlayerColor, ResourceId, RoadKind, TerrainId } from "../game";
+import type { FactionId, PlayerColor, ResourceId, RoadKind, School, TerrainId } from "../game";
 
 export const TILE = 64;
 
@@ -309,6 +309,79 @@ export const SPRITES: Record<string, string> = {
   specialtySpell: unit(2),
   specialtySpeed: env(5),
   specialtyWarMachine: env(7),
+  // Spells (keyed by SpellId): one placeholder frame per school until the spell icons (stage 9).
+  // Spells of all schools.
+  magicArrow: unit(2),
+  visions: unit(2),
+  // Air spells.
+  haste: env(19),
+  disruptingRay: env(19),
+  fortune: env(19),
+  lightningBolt: env(19),
+  precision: env(19),
+  protectionFromAir: env(19),
+  airShield: env(19),
+  destroyUndead: env(19),
+  hypnotize: env(19),
+  chainLightning: env(19),
+  counterstrike: env(19),
+  magicMirror: env(19),
+  summonAirSpirit: env(19),
+  disguise: env(19),
+  viewAir: env(19),
+  fly: env(19),
+  dimensionDoor: env(19),
+  // Fire spells.
+  bloodlust: env(7),
+  curse: env(7),
+  protectionFromFire: env(7),
+  blind: env(7),
+  fireWall: env(7),
+  fireball: env(7),
+  landMine: env(7),
+  misfortune: env(7),
+  armageddon: env(7),
+  berserk: env(7),
+  fireShield: env(7),
+  frenzy: env(7),
+  fireBlast: env(7),
+  slayer: env(7),
+  sacrifice: env(7),
+  summonFireSpirit: env(7),
+  // Earth spells.
+  slow: env(11),
+  stoneSkin: env(11),
+  shield: env(11),
+  quicksand: env(11),
+  deathRipple: env(11),
+  animateDead: env(11),
+  antiMagic: env(11),
+  earthquake: env(11),
+  forceField: env(11),
+  protectionFromEarth: env(11),
+  meteorShower: env(11),
+  resurrection: env(11),
+  sorrow: env(11),
+  implosion: env(11),
+  summonEarthSpirit: env(11),
+  viewEarth: env(11),
+  townPortal: env(11),
+  // Water spells.
+  bless: env(18),
+  cure: env(18),
+  dispel: env(18),
+  protectionFromWater: env(18),
+  iceBolt: env(18),
+  removeObstacle: env(18),
+  weakness: env(18),
+  forgetfulness: env(18),
+  frostRing: env(18),
+  mirth: env(18),
+  teleport: env(18),
+  clone: env(18),
+  prayer: env(18),
+  summonWaterSpirit: env(18),
+  waterWalk: env(18),
 };
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
@@ -350,7 +423,22 @@ export const PLACEHOLDER_FRAMES: string[] = [
   "townPanoramaForest",
   "townMapOrder",
   "townMapForest",
+  ...[
+    "magicArrow", "visions",
+    "haste", "disruptingRay", "fortune", "lightningBolt", "precision", "protectionFromAir", "airShield", "destroyUndead", "hypnotize", "chainLightning", "counterstrike", "magicMirror", "summonAirSpirit", "disguise", "viewAir", "fly", "dimensionDoor",
+    "bloodlust", "curse", "protectionFromFire", "blind", "fireWall", "fireball", "landMine", "misfortune", "armageddon", "berserk", "fireShield", "frenzy", "fireBlast", "slayer", "sacrifice", "summonFireSpirit",
+    "slow", "stoneSkin", "shield", "quicksand", "deathRipple", "animateDead", "antiMagic", "earthquake", "forceField", "protectionFromEarth", "meteorShower", "resurrection", "sorrow", "implosion", "summonEarthSpirit", "viewEarth", "townPortal",
+    "bless", "cure", "dispel", "protectionFromWater", "iceBolt", "removeObstacle", "weakness", "forgetfulness", "frostRing", "mirth", "teleport", "clone", "prayer", "summonWaterSpirit", "waterWalk",
+  ],
 ];
+
+/** Color of each school of magic (book tabs, school badges). Placeholders: the stage-9 palette replaces them. */
+export const SCHOOL_COLORS: Record<School, number> = {
+  air: 0x9fd8f0,
+  earth: 0x9c7a4a,
+  fire: 0xe0553a,
+  water: 0x3a7be0,
+};
 
 /** SPRITES key of each building of the generic skeleton and of the dwellings (placeholders until the town atlases). */
 const GENERIC_BUILDING_SPRITES: Record<string, string> = {

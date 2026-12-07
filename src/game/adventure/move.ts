@@ -10,6 +10,7 @@ import * as encounter from "./encounter";
 import { getObject, leaveTowns, visitObject } from "./objects";
 import { isGarrisonHero } from "../town";
 import type { HeroEvent } from "../hero";
+import type { MagicEvent } from "../magic";
 
 export type MoveRejection = "noPath" | "noMp" | "rule";
 
@@ -30,7 +31,7 @@ export function planRoute(world: World, heroId: number, target: Point): boolean 
 export function stepHero(
   world: World,
   heroId: number,
-): { ok: true; events: (AdventureEvent | HeroEvent)[] } | { ok: false; reason: MoveRejection } {
+): { ok: true; events: (AdventureEvent | HeroEvent | MagicEvent)[] } | { ok: false; reason: MoveRejection } {
   const { state, occ } = world;
   const hero = getHero(state, heroId);
   // A garrison hero is inside its town, off the map (docs/mechanics/garrison.md#what-we-adopt).
@@ -62,7 +63,7 @@ export function stepHero(
   hero.mp -= cost;
   hero.path.shift();
 
-  const events: (AdventureEvent | HeroEvent)[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
+  const events: (AdventureEvent | HeroEvent | MagicEvent)[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
   const player = state.players[hero.owner];
   if (reveal(state.map, player, hero.x, hero.y, scoutingRadius(state, hero.id))) events.push({ type: "fogChanged" });
 

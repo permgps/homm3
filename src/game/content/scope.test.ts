@@ -1,7 +1,7 @@
 // What the content tables hold in this stage (later stages add their own
-// absences here: spells, map objects, offer sampling).
+// absences here: map objects, offer sampling).
 import { describe, expect, it } from "vitest";
-import { FACTIONS, SKILLS } from ".";
+import { FACTIONS, SKILLS, SPELLS } from ".";
 
 describe("scope", () => {
   it("FACTIONS holds the two factions of the game and no neutral one", () => {
@@ -18,6 +18,18 @@ describe("scope", () => {
         "learning", "offense", "armorer", "intelligence", "sorcery", "resistance", "firstAid",
       ].sort(),
     );
+  });
+
+  it("SPELLS holds 59 battle and 8 adventure spells, no boat spell and no creature-only spell", () => {
+    const ids = Object.keys(SPELLS) as (keyof typeof SPELLS)[];
+    expect(ids.length).toBe(67);
+    expect(ids.filter((id) => SPELLS[id].kind === "battle").length).toBe(59);
+    expect(ids.filter((id) => SPELLS[id].kind === "adventure").sort()).toEqual(
+      ["visions", "disguise", "viewAir", "viewEarth", "fly", "waterWalk", "dimensionDoor", "townPortal"].sort(),
+    );
+    for (const id of ["summonBoat", "scuttleBoat", "petrify", "poison", "paralyze", "aging", "disease", "acidBreath", "lightningStrike", "dispelBeneficial"]) {
+      expect(ids, id).not.toContain(id);
+    }
   });
 
   it("navigation is never offered on a level-up while there are no boats", () => {

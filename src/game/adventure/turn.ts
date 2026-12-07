@@ -68,6 +68,8 @@ export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEve
   // (docs/mechanics/bonus-system.md#durations).
   for (const hero of state.heroes) {
     expire(hero.effects, "dayEnd");
+    // Daily spell limits start again (docs/mechanics/spell-book.md#what-we-adopt).
+    hero.spellUsesToday = {};
     if (newWeek) expire(hero.effects, "weekEnd");
   }
 

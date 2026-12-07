@@ -203,7 +203,20 @@ export type BonusType =
   | "scholarSpellLevel"
   | "moraleMinimum"
   | "resourcePerWeek"
-  | "terrainPenaltyRemoval";
+  | "terrainPenaltyRemoval"
+  // Battle-spell types (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs,
+  // docs/mechanics/battle-spells-earth.md#what-we-change-and-why).
+  | "meleeAttack"
+  | "rangedAttack"
+  | "spellSchoolProtectionPercent"
+  | "strikeDamageReductionPercent"
+  | "retaliationsPerRound"
+  | "spellReflectChance"
+  | "meleeDamageReflectPercent"
+  | "damageRoll"
+  | "defenseToAttackPercent"
+  | "attackAgainstClass"
+  | "spellLevelImmunity";
 
 /** Every bonus type, as a registry (the type-literal check compares it with event names). */
 export const BONUS_TYPES: Record<BonusType, true> = {
@@ -251,7 +264,21 @@ export const BONUS_TYPES: Record<BonusType, true> = {
   moraleMinimum: true,
   resourcePerWeek: true,
   terrainPenaltyRemoval: true,
+  meleeAttack: true,
+  rangedAttack: true,
+  spellSchoolProtectionPercent: true,
+  strikeDamageReductionPercent: true,
+  retaliationsPerRound: true,
+  spellReflectChance: true,
+  meleeDamageReflectPercent: true,
+  damageRoll: true,
+  defenseToAttackPercent: true,
+  attackAgainstClass: true,
+  spellLevelImmunity: true,
 };
+
+/** The four schools of magic (docs/mechanics/spell-book.md#what-we-adopt). */
+export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
@@ -387,6 +414,10 @@ export interface Hero {
   lastWisdomOffer: number;
   /** Level at which a school of magic was last offered (0: never); drives the magic-school guarantee. */
   lastSchoolOffer: number;
+  /** Spells in the hero's book, in the order learned; ids are SpellId values. */
+  spells: string[];
+  /** Adventure casts of each spell today (spells with a daily limit); emptied when the hero's day starts. */
+  spellUsesToday: Record<string, number>;
   x: number;
   y: number;
   /** Movement points left today. */
@@ -501,7 +532,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

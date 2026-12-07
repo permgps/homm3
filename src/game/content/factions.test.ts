@@ -1,7 +1,7 @@
 // Cross-references between the faction, class, hero and skill tables. Each
 // stage adds its part (creature trees, spell weights, the full hero roster).
 import { describe, expect, it } from "vitest";
-import { CREATURES, FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, TOWN_BUILDINGS, isBuildingId, isSkillId } from ".";
+import { CREATURES, FACTION_SPELL_WEIGHTS, FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, TOWN_BUILDINGS, isBuildingId, isSkillId, isSpellId } from ".";
 
 describe("references", () => {
   it("classes and heroes belong to existing factions", () => {
@@ -55,6 +55,21 @@ describe("references", () => {
     }
     expect(isBuildingId("order", "noSuchBuilding")).toBe(false);
     expect(isBuildingId("noSuchFaction", "villageHall")).toBe(false);
+  });
+
+  it("every faction has a guild spell-weight row naming only spells; every row is a faction's", () => {
+    for (const faction of Object.keys(FACTIONS)) expect(FACTION_SPELL_WEIGHTS[faction], `weights of ${faction}`).toBeDefined();
+    for (const [faction, row] of Object.entries(FACTION_SPELL_WEIGHTS)) {
+      expect(Object.keys(FACTIONS), `weights row ${faction}`).toContain(faction);
+      for (const [spell, weight] of Object.entries(row)) {
+        expect(isSpellId(spell), `${faction}: ${spell}`).toBe(true);
+        expect(weight, `${faction}: ${spell}`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("every hero's starting spells are spells", () => {
+    for (const [id, def] of Object.entries(HEROES)) for (const spell of def.startingSpells ?? []) expect(isSpellId(spell), `${id}: ${spell}`).toBe(true);
   });
 
   it("every faction has 7 tiers of its own creatures, basic and upgraded", () => {

@@ -4,8 +4,10 @@
 import type { CommandOutcome, GameState, Resources, Tier, TownObject } from "../core";
 import { CREATURES, FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, isBuildingId, type BuildingDef } from "../content";
 import { MAX_CAPITOLS_PER_PLAYER } from "../config";
+import { learnGuildSpells, type MagicEvent } from "../magic";
+import { garrisonHero, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
-import { openGuildLevels } from "./guild";
+import { guildLevelsOf, openGuildLevels, rollGuildLevel } from "./guild";
 
 /** Whether a building can be ordered now, or why not (checked in this order). */
 export type BuildCheck = "ok" | "built" | "requirements" | "resources" | "builtToday" | "capitolTaken" | "notInFaction";
@@ -90,11 +92,12 @@ export function basicGrowth(faction: string, tier: Tier): number {
  * town as having built today. A new basic dwelling puts its tier's basic
  * growth in stock at once (docs/mechanics/creature-growth.md#what-we-adopt);
  * an upgraded dwelling adds nothing (one stock per tier); a guild level gives
- * the town an empty spell list for that level (docs/mechanics/mage-guild.md#what-we-adopt). Refused with
+ * the town a spell list for that level, rolled at once, and the town's heroes
+ * learn the new spells they may learn (docs/mechanics/mage-guild.md#what-we-adopt). Refused with
  * "invalid" for an unknown town or building id, "resources" when the owner
  * cannot pay, "rule" otherwise. Mutates after validating.
  */
-export function build(state: GameState, townId: number, building: string): CommandOutcome<TownEvent> {
+export function build(state: GameState, townId: number, building: string): CommandOutcome<TownEvent | MagicEvent> {
   const town = getTown(state, townId);
   const def = town && buildingDef(town, building);
   if (!town || !def) return { ok: false, reason: "invalid" };
@@ -108,5 +111,11 @@ export function build(state: GameState, townId: number, building: string): Comma
     if (effect.kind === "dwelling" && !effect.upgraded) town.available[effect.tier - 1] += basicGrowth(town.faction, effect.tier);
   }
   openGuildLevels(town);
-  return { ok: true, events: [{ type: "buildingBuilt", townId, building }] };
+  const events: (TownEvent | MagicEvent)[] = [{ type: "buildingBuilt", townId, building }];
+  const levels = guildLevelsOf(town, building);
+  for (const level of levels) events.push(...rollGuildLevel(state, townId, level));
+  if (levels.length > 0) {
+    for (const hero of [visitingHero(state, town), garrisonHero(state, town)]) if (hero) events.push(...learnGuildSpells(state, hero.id, townId));
+  }
+  return { ok: true, events };
 }

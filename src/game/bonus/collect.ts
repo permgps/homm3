@@ -50,6 +50,18 @@ const UNIT_BONUS_TYPES: ReadonlySet<BonusType> = new Set<BonusType>([
   "damageReductionPercent",
   "immunity",
   "moraleMinimum",
+  // Spell effects on a unit (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs).
+  "meleeAttack",
+  "rangedAttack",
+  "spellSchoolProtectionPercent",
+  "strikeDamageReductionPercent",
+  "retaliationsPerRound",
+  "spellReflectChance",
+  "meleeDamageReflectPercent",
+  "damageRoll",
+  "defenseToAttackPercent",
+  "attackAgainstClass",
+  "spellLevelImmunity",
 ]);
 
 // ---------------------------------------------------------------------------

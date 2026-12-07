@@ -40,7 +40,7 @@ export function flatWorld(w: number, h: number): GameState {
  */
 export function addHero(
   state: GameState,
-  opts: { x: number; y: number; owner?: number; army?: Hero["army"]; mp?: number; maxMp?: number; defId?: string },
+  opts: { x: number; y: number; owner?: number; army?: Hero["army"]; mp?: number; maxMp?: number; defId?: string; spells?: string[]; book?: boolean },
 ): Hero {
   const proto = seedOne().heroes[0];
   const hero = createHero({
@@ -52,6 +52,10 @@ export function addHero(
   });
   hero.mp = opts.mp ?? proto.mp;
   hero.maxMp = opts.maxMp ?? proto.maxMp;
+  // `book`: true fills the spell-book slot, false empties it; absent keeps what the definition's class gives.
+  if (opts.book === true) hero.artifacts.equipped.spellbook = "spellbook";
+  if (opts.book === false) delete hero.artifacts.equipped.spellbook;
+  if (opts.spells) hero.spells = [...opts.spells];
   state.heroes.push(hero);
   return hero;
 }
@@ -59,9 +63,15 @@ export function addHero(
 /**
  * Adds a town of `faction` at (x, y) with the `built` buildings (copied): each
  * built basic dwelling's starting stock, no building ordered today, an empty
- * garrison and guild, no heroes in it. An unknown faction gets an empty stock.
+ * garrison and guild (or the given guild shelves, copied), no heroes in it. An
+ * unknown faction gets an empty stock.
  */
-export function addTown(state: GameState, faction: string, built: string[], opts: { x: number; y: number; owner: number | null }): TownObject {
+export function addTown(
+  state: GameState,
+  faction: string,
+  built: string[],
+  opts: { x: number; y: number; owner: number | null; guild?: string[][] },
+): TownObject {
   const town: TownObject = {
     id: state.nextId++,
     kind: "town",
@@ -76,7 +86,7 @@ export function addTown(state: GameState, faction: string, built: string[], opts
     garrison: [],
     garrisonHeroId: null,
     visitingHeroId: null,
-    guild: [],
+    guild: (opts.guild ?? []).map((shelf) => [...shelf]),
     visitedBy: [],
   };
   state.objects.push(town);

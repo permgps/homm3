@@ -2,6 +2,7 @@
 import type { GameState, Hero, MapObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
 import { addExperience, restoreMana, type HeroEvent } from "../hero";
+import { learnGuildSpells, type MagicEvent } from "../magic";
 import { applyVisitBonuses, dropCapitolOnCapture, hasMageGuild } from "../town";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
@@ -28,7 +29,7 @@ export function leaveTowns(state: GameState, heroId: number): void {
   for (const obj of state.objects) if (obj.kind === "town" && obj.visitingHeroId === heroId) obj.visitingHeroId = null;
 }
 
-export function visitObject(state: GameState, hero: Hero, obj: MapObject): (AdventureEvent | HeroEvent)[] {
+export function visitObject(state: GameState, hero: Hero, obj: MapObject): (AdventureEvent | HeroEvent | MagicEvent)[] {
   const res = state.players[hero.owner].resources;
   switch (obj.kind) {
     case "pile":
@@ -61,7 +62,7 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
     case "town": {
       // The hero stands at the entrance: it is the town's visiting hero (when the place is free) and takes its visit bonuses.
       if (obj.visitingHeroId === null) obj.visitingHeroId = hero.id;
-      const events: (AdventureEvent | HeroEvent)[] = [];
+      const events: (AdventureEvent | HeroEvent | MagicEvent)[] = [];
       if (obj.owner !== hero.owner) {
         // A second capitol of the capturer drops to the hall below (docs/mechanics/town-hall-fort.md#edge-cases).
         dropCapitolOnCapture(state, obj, hero.owner);
@@ -72,7 +73,11 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
       }
       events.push(...applyVisitBonuses(state, obj.id, hero.id));
       // A guild town restores the visitor's mana in full on every visit (docs/mechanics/mage-guild.md#what-we-adopt).
-      if (hasMageGuild(state, obj.id)) events.push(...restoreMana(state, hero.id, "full"));
+      // It also learns the guild's spells its book and Wisdom allow (docs/mechanics/mage-guild.md#what-we-adopt).
+      if (hasMageGuild(state, obj.id)) {
+        events.push(...restoreMana(state, hero.id, "full"));
+        events.push(...learnGuildSpells(state, hero.id, obj.id));
+      }
       return events;
     }
     default:

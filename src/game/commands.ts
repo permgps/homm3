@@ -24,7 +24,7 @@ import {
 } from "./adventure";
 import { applyAction, isLegal } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
-import { build, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
+import { build, buySpellBook, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { refreshWorld, type World } from "./world";
@@ -161,6 +161,8 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(buyWarMachine(state, cmd));
     case "swapTownHeroes":
       return outcome(swapTownHeroes(state, cmd));
+    case "buySpellBook":
+      return outcome(buySpellBook(state, cmd));
     default:
       break;
   }

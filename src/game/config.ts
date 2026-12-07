@@ -593,3 +593,22 @@ export const STARTING_SPELLBOOK_CLASS_KINDS: ReadonlyArray<"might" | "magic"> = 
 export const ARTIFACT_CLASS_AI_VALUE = { treasure: 2000, minor: 5000, major: 10000, relic: 20000 } as const; // brief: docs/mechanics/artifacts.md#config-ts-keys
 /** Artifact transfer and army moves between two heroes need them this close (Chebyshev distance). Brief: docs/mechanics/artifacts.md#transfer */
 export const HERO_MEETING_DISTANCE = 1; // brief: docs/mechanics/artifacts.md#what-we-change-and-why
+
+// --- Magic: spell book, costs, power, the mage guild (docs/mechanics/spell-book.md, mage-guild.md, battle-spells.md) ---
+
+/** Gold a hero pays for a spell book in a guild town. */
+export const SPELL_BOOK_PRICE = 500; // brief: docs/mechanics/spell-book.md#config-ts-keys
+/** A spell's mana cost never drops below this after every reduction. Our value. */
+export const SPELL_COST_MIN = 0; // brief: docs/mechanics/spell-book.md#config-ts-keys
+/** Highest school level: 0 none, 1 basic, 2 advanced, 3 expert. */
+export const SCHOOL_LEVEL_MAX = 3; // brief: docs/mechanics/spell-book.md#config-ts-keys
+/** A hero's spell power counts as at least this much. */
+export const SPELL_POWER_MIN = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys (SPELL_DURATION_MIN_ROUNDS row: "derived: power ≥ 1")
+/** A power-scaled spell effect lasts at least this many rounds. */
+export const SPELL_DURATION_MIN_ROUNDS = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+/** Spells a guild level offers, by guild level 1–5. */
+export const GUILD_SPELLS_PER_LEVEL: Readonly<Record<1 | 2 | 3 | 4 | 5, number>> = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 }; // brief: docs/mechanics/mage-guild.md#config-ts-keys
+/** Highest spell level a hero without Wisdom may learn (Wisdom's learnSpellLevel raises it). */
+export const SPELL_LEVEL_WITHOUT_WISDOM = 2; // brief: docs/mechanics/mage-guild.md#config-ts-keys
+/** A magic-resistance chance never passes this percent. Our value. */
+export const MAGIC_RESISTANCE_MAX_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys

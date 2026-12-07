@@ -67,6 +67,8 @@ export type Command =
   | { type: "buyWarMachine"; townId: number; heroId: number; machine: string }
   /** Exchanges the town's garrison hero and visiting hero (either may be absent): a hero moves into or out of the garrison. */
   | { type: "swapTownHeroes"; townId: number }
+  /** Buys a spell book in the town's mage guild for its visiting or garrison hero. */
+  | { type: "buySpellBook"; townId: number; heroId: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -126,6 +128,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   hireHero: true,
   buyWarMachine: true,
   swapTownHeroes: true,
+  buySpellBook: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

@@ -27,7 +27,7 @@ import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, T
 import { GENERATED_DISPOSITION_WEIGHTS, NEUTRAL_STACK_WEEKS, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TIER_GROWTH, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
-import { guildShelves, initialStock, refreshTavern } from "../town";
+import { guildShelves, initialStock, refreshTavern, rollGuildLevel } from "../town";
 
 export interface MapGenOptions {
   seed: number;
@@ -204,6 +204,11 @@ export function generateGame(opts: MapGenOptions): GameState {
   }
   // Every player's tavern offers its first heroes on day one, players in order (docs/mechanics/tavern.md#what-we-adopt).
   for (const p of state.players) refreshTavern(state, p.id);
+  // A guild level a town starts with is rolled at game creation (docs/mechanics/mage-guild.md#what-we-adopt).
+  for (const obj of state.objects) {
+    if (obj.kind !== "town") continue;
+    for (let level = 1; level <= obj.guild.length; level++) rollGuildLevel(state, obj.id, level);
+  }
   return state;
 }
 

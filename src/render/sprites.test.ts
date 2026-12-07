@@ -3,8 +3,8 @@
 // game's public API, so an id added later is checked without editing this
 // file; atlas-frame checks come with the painted atlases (stage 9).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, TOWN_BUILDINGS, WAR_MACHINES } from "../game";
-import { BUILDING_SPRITES, FACTION_COLORS, PLACEHOLDER_FRAMES, SPRITES, TOWN_ART } from "./sprites";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
+import { BUILDING_SPRITES, FACTION_COLORS, PLACEHOLDER_FRAMES, SCHOOL_COLORS, SPRITES, TOWN_ART } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
 
@@ -46,6 +46,18 @@ describe("sprites", () => {
       expect(hasFrame(TOWN_ART[faction]?.mapFrame ?? ""), `map frame ${faction}`).toBe(true);
       expect(typeof FACTION_COLORS[faction], `color ${faction}`).toBe("number");
     }
+  });
+
+  it("every spell has a frame under its own id, still a placeholder", () => {
+    for (const id of Object.keys(SPELLS)) {
+      expect(hasFrame(id), `spell ${id}`).toBe(true);
+      expect(PLACEHOLDER_FRAMES, `spell ${id}`).toContain(id);
+    }
+  });
+
+  it("every school has a color", () => {
+    const schools: School[] = ["air", "earth", "fire", "water"];
+    for (const school of schools) expect(typeof SCHOOL_COLORS[school], `school ${school}`).toBe("number");
   });
 
   it("every placeholder is a key of SPRITES", () => {

@@ -22,7 +22,11 @@ export type TownEvent =
   /** A war machine was bought at the town's blacksmith and put in the hero's slot of that machine. */
   | { type: "warMachineBought"; townId: number; heroId: number; machine: string; price: number }
   /** The town's garrison hero and visiting hero changed places (either may be null). */
-  | { type: "townHeroesSwapped"; townId: number; garrisonHeroId: number | null; visitingHeroId: number | null };
+  | { type: "townHeroesSwapped"; townId: number; garrisonHeroId: number | null; visitingHeroId: number | null }
+  /** A guild level's spells were rolled (when it was built, or at game creation). */
+  | { type: "guildSpellsRolled"; townId: number; level: number; spells: string[] }
+  /** The hero bought a spell book in the town's guild. */
+  | { type: "spellBookBought"; townId: number; heroId: number };
 
 /** Every TownEvent type; the Record type makes the compiler demand new ones here. */
 export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
@@ -35,4 +39,6 @@ export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
   tavernRefreshed: true,
   warMachineBought: true,
   townHeroesSwapped: true,
+  guildSpellsRolled: true,
+  spellBookBought: true,
 };

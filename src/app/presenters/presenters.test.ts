@@ -1,9 +1,10 @@
 // Every presenter handles exactly the events of its owner's registry.
 import { describe, expect, it } from "vitest";
-import { ADVENTURE_EVENT_TYPES, BATTLE_EVENT_TYPES, HERO_EVENT_TYPES, TOWN_EVENT_TYPES } from "../../game";
+import { ADVENTURE_EVENT_TYPES, BATTLE_EVENT_TYPES, HERO_EVENT_TYPES, MAGIC_EVENT_TYPES, TOWN_EVENT_TYPES } from "../../game";
 import { HANDLERS } from "./adventure";
 import { BATTLE_HANDLERS } from "./battle";
 import { HERO_HANDLERS } from "./hero";
+import { MAGIC_HANDLERS } from "./magic";
 import { TOWN_HANDLERS } from "./town";
 
 const keys = (o: object) => Object.keys(o).sort();
@@ -23,5 +24,9 @@ describe("presenters", () => {
 
   it("town handler keys equal TOWN_EVENT_TYPES", () => {
     expect(keys(TOWN_HANDLERS)).toEqual(keys(TOWN_EVENT_TYPES));
+  });
+
+  it("magic handler keys equal MAGIC_EVENT_TYPES", () => {
+    expect(keys(MAGIC_HANDLERS)).toEqual(keys(MAGIC_EVENT_TYPES));
   });
 });

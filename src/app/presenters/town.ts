@@ -88,4 +88,14 @@ export const TOWN_HANDLERS: Handlers = {
     audio.play("click");
     toast(t.town.heroesSwapped(town.name), "town");
   },
+
+  // The guild shelves re-render from the state; a roll needs no line.
+  guildSpellsRolled: () => refreshTownScreen(),
+
+  spellBookBought: (e, host) => {
+    refreshTownScreen();
+    const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
+    audio.play("coins");
+    toast(t.magic.bookBought(hero?.name ?? ""), "hero");
+  },
 };

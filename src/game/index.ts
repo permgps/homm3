@@ -6,6 +6,7 @@ export * from "./config";
 export * from "./world";
 export * from "./bonus";
 export * from "./hero";
+export * from "./magic";
 export * from "./battle";
 export * from "./town";
 export * from "./adventure";

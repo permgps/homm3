@@ -28,6 +28,8 @@ export interface HeroDef {
   startingArmy: { creature: string; min: number; max: number }[];
   /** Semantic sprite name (render/sprites.ts). */
   portrait: string;
+  /** Spells (SpellId values) a new hero of this definition knows when it starts with a spell book (docs/mechanics/spell-book.md#what-we-adopt). */
+  startingSpells?: string[];
 }
 
 export const HEROES: Record<HeroDefId, HeroDef> = {
@@ -58,6 +60,7 @@ export const HEROES: Record<HeroDefId, HeroDef> = {
       { creature: "archer", min: 4, max: 7 },
     ],
     portrait: "unitBlueMage",
+    startingSpells: ["bless"], // our value: docs/mechanics/spell-book.md#what-we-adopt
   },
   forestHunterCrane: {
     faction: "forest",
@@ -83,5 +86,6 @@ export const HEROES: Record<HeroDefId, HeroDef> = {
     ],
     startingArmy: [{ creature: "bandit", min: 8, max: 14 }],
     portrait: "unitRedMage",
+    startingSpells: ["slow"], // our value: docs/mechanics/spell-book.md#what-we-adopt
   },
 };

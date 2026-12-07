@@ -2,7 +2,8 @@
 // rows are shifted half a hex to the right. A stack occupies one hex, a large
 // creature two in one row: its head and the tail behind it
 // (docs/mechanics/two-hex-creatures.md).
-import type { Hex } from "../core";
+import type { BattleState, Hex } from "../core";
+import type { HexGeometry } from "../magic";
 
 export function hexIndex(b: { width: number }, x: number, y: number): number {
   return y * b.width + x;
@@ -104,4 +105,25 @@ export function centreX2(h: Hex): number {
 export function unitCentreX2(unit: Footprint): number {
   const hs = occupiedHexes(unit);
   return hs.reduce((s, h) => s + centreX2(h), 0) / hs.length;
+}
+
+/**
+ * The battlefield geometry the magic target functions take: a unit's hexes by
+ * the two-hex rule, hex distance, and the field hexes within a radius of a
+ * centre. Pure.
+ */
+export function hexGeometry(battle: BattleState): HexGeometry {
+  return {
+    occupiedHexes: (unit) => occupiedHexes(unit),
+    distance: hexDistance,
+    hexesInRadius: (center, radius) => {
+      const out: Hex[] = [];
+      for (let y = Math.max(0, center.y - radius); y <= Math.min(battle.height - 1, center.y + radius); y++) {
+        for (let x = Math.max(0, center.x - radius - 1); x <= Math.min(battle.width - 1, center.x + radius + 1); x++) {
+          if (hexDistance(center, { x, y }) <= radius) out.push({ x, y });
+        }
+      }
+      return out;
+    },
+  };
 }
