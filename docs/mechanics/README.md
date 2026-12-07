@@ -20,7 +20,7 @@ The table lists every item of the roadmap, one row each:
 | T-02 | prototype numbers | `core-numbers.md` | implemented | | `Damage`, `Defend`, `Experience`, `Movement`, `Neutral_creatures` / `Wandering_monsters` | |
 | T-10 | bonus system | `bonus-system.md` | researched | | VCMI `Bonus_System.md` (idea only) | |
 | T-11 | primary skills, classes | `primary-skills.md` | researched | | `Primary_skill`, `Hero_class`, `Level_up` | |
-| T-12 | secondary skills | `secondary-skills.md` | planned | | `Secondary_skill`, the 28 skill pages, `Level_up` | |
+| T-12 | secondary skills | `secondary-skills.md` | researched | | `Secondary_skill`, the 28 skill pages, `Level_up` | |
 | T-13 | specialties | `specialties.md` | researched | | `Specialty` | |
 | T-14 | mana and experience | `mana-and-experience.md` | researched | | `Spell_points`, `Experience` | |
 | T-15 | artifacts (mechanics) | `artifacts.md` | researched | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
