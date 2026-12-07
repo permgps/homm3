@@ -8,7 +8,7 @@ import {
   acceptJoin,
   canEngage,
   declineJoin,
-  endTurn,
+  startNewDay,
   letFlee,
   planRoute,
   predictNeutralReaction,
@@ -158,9 +158,9 @@ describe("neutral reactions", () => {
     const fixed = addMonster(state, { x: 9, y: 2, creature: "bandit", count: 20 });
     fixed.noGrowth = true;
     state.day = 5;
-    endTurn(state); // day 6: not a new week
+    startNewDay(state); // day 6: not a new week
     expect([big.count, small.count, fixed.count]).toEqual([20, 5, 20]);
-    endTurn(state); // day 7: the first day of week 2
+    startNewDay(state); // day 7: the first day of week 2
     expect([big.count, small.count, fixed.count]).toEqual([22, 5, 20]);
   });
 
@@ -287,7 +287,7 @@ describe("neutral reactions", () => {
       refreshWorld(world);
     }
     expect({ x: hero.x, y: hero.y }).toEqual({ x: 1, y: 6 });
-    expect(endTurn(state).length).toBeGreaterThan(0);
+    expect(startNewDay(state).length).toBeGreaterThan(0);
   });
 
   it("threat bands", () => {

@@ -19,6 +19,8 @@
 //                   monsterId; BattleState.phase; BattleState.siege (task 26); BattleUnit.ownerHeroId
 //   9 → stage 7   → visitable map objects (MapObject kind "visitable": VisitableObject), Hero.pendingVisit, DwellingObject,
 //                   ArtifactObject, ChestObject.artifact, BattleSideState.guardObjectId (task 31)
+//  10 → stage 8   → GameState.session (SessionState: difficulty, size, phase, winner, turnOrder), Player.eliminated,
+//                   Player.daysWithoutTown, GameState.commandCount
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 
 /**

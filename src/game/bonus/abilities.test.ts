@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { heroBonuses, total, unitBonuses } from ".";
 import { castRefusal, castSpell, luckOf, moraleOf } from "../battle";
 import { manaCost, resistChance } from "../magic";
-import { endTurn, penaltyFreeTerrains, stepCost, weeklyIncome } from "../adventure";
+import { startNewDay, penaltyFreeTerrains, stepCost, weeklyIncome } from "../adventure";
 import { ABILITIES, ABILITY_IDS, CREATURES, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { DAYS_PER_WEEK } from "../config";
 import type { Bonus, GameState, Hero, Side } from "../core";
@@ -133,9 +133,9 @@ ability("resourcePerWeek", () => {
     // The last day of a week ends: the new week brings the crystal; an ordinary day brings none.
     state.day = DAYS_PER_WEEK - 2;
     const before = player.resources.crystal;
-    endTurn(state);
+    startNewDay(state);
     expect(player.resources.crystal).toBe(before);
-    endTurn(state);
+    startNewDay(state);
     expect(player.resources.crystal).toBe(before + 1);
   });
 });

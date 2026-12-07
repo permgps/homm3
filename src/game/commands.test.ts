@@ -20,6 +20,7 @@ import {
   dispatch,
   generateGame,
   manaCost,
+  newGame,
   serializeGame,
   spellEffectValue,
   type Command,
@@ -341,6 +342,11 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     hero.mana = 100;
     return { world: createWorld(state), cmd: { type: "castAdventureSpell", heroId, spell: "visions" }, reason: "rule" };
   },
+  cheatEliminatePlayer: () => {
+    // Cheats on, but no player has this id.
+    const { state } = small(true);
+    return { world: createWorld(state), cmd: { type: "cheatEliminatePlayer", playerId: 99 }, reason: "invalid" };
+  },
 };
 
 /** The first faction of FACTIONS (the town commands' cases use its tree). */
@@ -595,6 +601,20 @@ describe("cheats", () => {
     expect(dispatch(world, { type: "cheatGrantResources", resources: { gold: 500, wood: 7 } })).toEqual({ ok: true, events: [] });
     expect(own.gold).toBe(gold + 500);
     expect(own.wood).toBe(wood + 7);
+  });
+
+  it("refuses cheatEliminatePlayer when cheats are off and eliminates the player when they are on", () => {
+    const off = createWorld(generateGame(gameOptions(3)));
+    expectRefused(off, { type: "cheatEliminatePlayer", playerId: 1 }, "invalid");
+    const world = createWorld(generateGame(gameOptions(3, { cheats: true })));
+    const r = dispatch(world, { type: "cheatEliminatePlayer", playerId: 1 });
+    expect(r.ok && r.events).toEqual([
+      { type: "playerDefeated", playerId: 1 },
+      { type: "gameOver", winner: 0 },
+    ]);
+    expect(world.state.players[1].eliminated).toBe(true);
+    expect(world.state.heroes.some((h) => h.owner === 1)).toBe(false);
+    expect(world.state.objects.some((o) => o.kind === "town" && o.owner === 1)).toBe(false);
   });
 
   it("keeps the flag through a save", () => {
@@ -1043,7 +1063,63 @@ describe("pending decisions", () => {
     expect(rb).toEqual(ra);
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
+
+  it("PD-15: an AI player's turn with a battle against a human hero and a pending level-up survives a save and resumes alike", () => {
+    const { world, heroId, foeId } = sessionVersus();
+    // The human ends the turn: the computer player's turn starts.
+    expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+    expect(world.state.currentPlayer).toBe(1);
+    // The human hero waits on a level-up offer (gained before, not chosen yet).
+    addExperience(world.state, heroId, 3000);
+    expect(world.state.heroes.find((h) => h.id === heroId)!.levelUps.length).toBeGreaterThan(0);
+    // The computer's hero attacks the human hero: a battle the human plays.
+    expect(dispatch(world, { type: "startBattle", heroId: foeId, target: { kind: "hero", id: heroId } }).ok).toBe(true);
+    expect(world.state.battle).not.toBeNull();
+    expect(world.state.commandCount).toBeGreaterThan(0);
+
+    const copy = saved(world);
+
+    // A non-battle command is refused alike on both.
+    expectRefused(world, { type: "endTurn" }, "battleState");
+    expectRefused(copy, { type: "endTurn" }, "battleState");
+
+    // The same battle action gives the same result and the same state.
+    const action = chooseAction(world.state, world.state.battle!);
+    const ra = dispatch(world, { type: "battleAction", action });
+    const rb = dispatch(copy, { type: "battleAction", action });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-16: a finished game survives a save and refuses commands with gameOver alike", () => {
+    const { world, heroId } = sessionVersus(true);
+    const r = dispatch(world, { type: "cheatEliminatePlayer", playerId: 1 });
+    expect(r.ok && r.events.at(-1)).toEqual({ type: "gameOver", winner: 0 });
+    expect(world.state.session.phase).toBe("over");
+    const copy = saved(world);
+    expect(copy.state.session).toEqual(world.state.session);
+    for (const w of [world, copy]) {
+      expectRefused(w, { type: "setAsleep", heroId, asleep: true }, "gameOver");
+      expectRefused(w, { type: "endTurn" }, "gameOver");
+    }
+  });
 });
+
+/**
+ * versus() as a two-player session: players 0 (human) and 1 (computer) in the turn order, each holding a
+ * town, so the session rules run after every command.
+ */
+function sessionVersus(cheats = false): { world: World; heroId: number; foeId: number } {
+  const { world, heroId, foeId } = versus();
+  const { state } = world;
+  state.cheats = cheats;
+  state.session.turnOrder = [0, 1];
+  addTown(state, FIRST_FACTION(), [...FACTIONS[FIRST_FACTION()].startingBuildings], { x: 12, y: 2, owner: 0 });
+  addTown(state, FIRST_FACTION(), [...FACTIONS[FIRST_FACTION()].startingBuildings], { x: 12, y: 12, owner: 1 });
+  refreshWorld(world);
+  return { world, heroId, foeId };
+}
 
 describe("content extensibility", () => {
   it("a creature added as data alone fights with its abilities through dispatch", () => {
@@ -1266,6 +1342,39 @@ describe("content extensibility", () => {
     }
     expect("testHero" in HEROES).toBe(false);
   });
+
+  it("newGame with a player of a faction added as data alone gives it a town with its starting buildings and a hero of its classes", () => {
+    const cleanup = installTestFaction();
+    // Test-only hero definition of the injected faction: table data, no rule code and no text.
+    const heroes = HEROES as Record<string, (typeof HEROES)[keyof typeof HEROES]>;
+    const names = HERO_DEF_NAMES as Record<string, string>;
+    const proto = heroes[Object.keys(HEROES)[0]];
+    const classId = FACTIONS[TEST_FACTION].heroClasses.magic;
+    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId };
+    names.testHero = "testHero";
+    try {
+      const human = gameOptions(6).players[0];
+      const state = newGame({
+        size: "S",
+        players: [human, { color: "purple", faction: TEST_FACTION, isHuman: false }],
+        difficulty: 2,
+        seed: 6,
+        cheats: false,
+      });
+      const town = state.objects.find((o) => o.kind === "town" && o.owner === 1);
+      expect(town).toMatchObject({ faction: TEST_FACTION });
+      if (town?.kind !== "town") throw new Error("no town");
+      expect(FACTIONS[TEST_FACTION].startingBuildings.every((b) => town.built.includes(b))).toBe(true);
+      const hero = state.heroes.find((h) => h.owner === 1)!;
+      expect(hero.defId).toBe("testHero");
+      expect(Object.values(FACTIONS[TEST_FACTION].heroClasses)).toContain(hero.classId);
+    } finally {
+      delete heroes.testHero;
+      delete names.testHero;
+      cleanup();
+    }
+    expect(TEST_FACTION in FACTIONS).toBe(false);
+  });
 });
 
 /** A cheats-on world whose current player's hero holds pending level-ups (by the experience cheat). */
@@ -1359,5 +1468,73 @@ describe("level-up pending", () => {
     const r = dispatch(world, { type: "chooseLevelUpSkill", heroId: other.id, choice: 0 });
     expect(r.ok).toBe(true);
     expect(other.levelUps.length).toBe(1);
+  });
+});
+
+/** A two-player generated game with a wandering stack next to the human hero, ended by the debug elimination of player 1. */
+function finishedGame(): { world: World; heroId: number; townId: number; monsterId: number } {
+  const state = generateGame(gameOptions(5, { cheats: true }));
+  const hero = state.heroes.find((h) => h.owner === 0)!;
+  const town = state.objects.find((o) => o.kind === "town" && o.owner === 0)!;
+  state.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature: "bandit", count: 3, disposition: "aggressive", pendingReaction: null });
+  state.players[0].resources.gold = 1_000_000;
+  const world = createWorld(state);
+  const r = dispatch(world, { type: "cheatEliminatePlayer", playerId: 1 });
+  expect(r.ok && r.events).toEqual([
+    { type: "playerDefeated", playerId: 1 },
+    { type: "gameOver", winner: 0 },
+  ]);
+  expect(world.state.session).toMatchObject({ phase: "over", winner: 0 });
+  return { world, heroId: hero.id, townId: town.id, monsterId: 99000 };
+}
+
+describe("game over", () => {
+  it("refuses every module's commands, endTurn, a battle action and the cheats with gameOver, the state unchanged", () => {
+    const { world, heroId, townId, monsterId } = finishedGame();
+    const hero = world.state.heroes.find((h) => h.id === heroId)!;
+    const sample: Command[] = [
+      // adventure: movement, sleep, a neutral stack
+      { type: "planRoute", heroId, target: { x: hero.x, y: hero.y + 2 } },
+      { type: "moveStep", heroId },
+      { type: "setAsleep", heroId, asleep: true },
+      { type: "letFlee", heroId, monsterId },
+      // hero: army, artifacts, dismissal, level-up
+      { type: "moveStack", from: { kind: "hero", heroId }, fromSlot: 0, to: { kind: "hero", heroId }, toSlot: 5 },
+      { type: "unequipArtifact", heroId, slot: "spellbook" },
+      { type: "dismissHero", heroId },
+      { type: "chooseLevelUpSkill", heroId, choice: 0 },
+      // town
+      { type: "build", townId, building: "marketplace" },
+      { type: "recruit", townId, tier: 1, upgraded: false, count: 1, to: "garrison" },
+      { type: "hireHero", townId, slot: 0 },
+      // magic
+      { type: "castAdventureSpell", heroId, spell: "visions" },
+      { type: "buySpellBook", townId, heroId },
+      // battle start
+      { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } },
+      { type: "quickBattle", heroId, target: { kind: "monster", id: monsterId } },
+      // the end of turn, a battle action, the cheats
+      { type: "endTurn" },
+      { type: "battleAction", action: { type: "wait" } },
+      { type: "cheatRevealMap" },
+      { type: "cheatGrantResources", resources: { gold: 100 } },
+      { type: "cheatEliminatePlayer", playerId: 0 },
+    ];
+    for (const cmd of sample) expectRefused(world, cmd, "gameOver");
+  });
+});
+
+describe("commandCount", () => {
+  it("an accepted command raises commandCount by exactly one, a refused one leaves it, and it survives a save", () => {
+    const { state, heroId } = small();
+    expect(state.commandCount).toBe(0);
+    const world = createWorld(state);
+    expect(dispatch(world, { type: "setAsleep", heroId, asleep: true }).ok).toBe(true);
+    expect(world.state.commandCount).toBe(1);
+    expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+    expect(world.state.commandCount).toBe(2);
+    expectRefused(world, { type: "setAsleep", heroId: 12345, asleep: true }, "invalid");
+    expect(world.state.commandCount).toBe(2);
+    expect(deserializeGame(serializeGame(world.state)).commandCount).toBe(2);
   });
 });

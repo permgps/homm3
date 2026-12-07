@@ -7,8 +7,9 @@ import { generateGame } from "../mapgen";
 import { addHero, addMonster, flatWorld, gameOptions, versusMonster } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
 import {
+  aiIncome,
   dailyIncome,
-  endTurn,
+  startNewDay,
   finishBattle,
   findPath,
   nextHeroId,
@@ -224,7 +225,7 @@ describe("visiting and fighting", () => {
     walk(s, hero);
     expect(dailyIncome(s, 0).ore).toBe(2);
     const ore = s.players[0].resources.ore;
-    endTurn(s);
+    startNewDay(s);
     expect(s.players[0].resources.ore).toBe(ore + 2);
     expect(hero.mp).toBe(hero.maxMp);
   });
@@ -321,7 +322,7 @@ describe("visiting and fighting", () => {
   it("neutral stacks grow every week", () => {
     const s = structuredClone(base);
     s.objects.push({ id: 70, kind: "monster", x: 5, y: 5, creature: "bandit", count: 10, disposition: "aggressive", pendingReaction: null });
-    for (let i = 0; i < 7; i++) endTurn(s);
+    for (let i = 0; i < 7; i++) startNewDay(s);
     const m = s.objects.find((o) => o.id === 70);
     expect(m?.kind === "monster" && m.count).toBe(11);
   });
@@ -426,13 +427,42 @@ describe("hero movement points", () => {
     expect(pointsFor([])).toBe(2000);
   });
 
-  it("endTurn sets the day's points from the army", () => {
+  it("startNewDay sets the day's points from the army", () => {
     const s = flatWorld(4, 4);
     const hero = addHero(s, { x: 1, y: 1, army: [{ creature: "sentinel", count: 4 }], mp: 0, maxMp: 1700 });
-    endTurn(s);
+    startNewDay(s);
     // brief: docs/mechanics/core-numbers.md#tests
     expect(hero.maxMp).toBe(1500);
     expect(hero.mp).toBe(1500);
+  });
+});
+
+describe("computer income by difficulty", () => {
+  // brief: docs/mechanics/difficulty.md#tests — 2 wood a day over a week.
+  const wood = (n: number) => ({ gold: 0, wood: n, ore: 0, crystal: 0, gems: 0, sulfur: 0, mercury: 0 });
+  const week = (difficulty: 0 | 1 | 2 | 3 | 4) => [1, 2, 3, 4, 5, 6, 7].reduce((sum, day) => sum + aiIncome(wood(2), difficulty, day).wood, 0);
+
+  it("a level-4 computer gets 21 wood a week from 2 a day, a level-1 computer 14", () => {
+    expect(week(4)).toBe(21);
+    expect(week(1)).toBe(14);
+  });
+
+  it("startNewDay pays a level-4 computer the raised income and the human the plain one", () => {
+    const state = flatWorld(12, 12);
+    state.session.difficulty = 4;
+    const human = state.players[0];
+    human.isHuman = true;
+    const computer = { ...structuredClone(human), id: 1, color: "red" as const, isHuman: false };
+    state.players.push(computer);
+    state.objects.push(
+      { id: state.nextId++, kind: "mine", x: 1, y: 1, resource: "wood", owner: 0 },
+      { id: state.nextId++, kind: "mine", x: 3, y: 1, resource: "wood", owner: 1 },
+    );
+    const start = { human: human.resources.wood, computer: computer.resources.wood };
+    for (let i = 0; i < 7; i++) startNewDay(state);
+    const perDay = dailyIncome(state, 0).wood;
+    expect(human.resources.wood - start.human).toBe(perDay * 7);
+    expect(computer.resources.wood - start.computer).toBe(Math.floor((perDay * 7 * 153) / 100));
   });
 });
 
@@ -441,9 +471,9 @@ describe("neutral growth", () => {
     const s = flatWorld(10, 10);
     const counts = [10, 15, 19, 5, 9500, 9999];
     const stacks = counts.map((count, i) => addMonster(s, { x: i, y: 5, creature: "bandit", count }));
-    for (let day = 0; day < 6; day++) endTurn(s);
+    for (let day = 0; day < 6; day++) startNewDay(s);
     expect(stacks.map((m) => m.count)).toEqual(counts);
-    endTurn(s);
+    startNewDay(s);
     // brief: docs/mechanics/core-numbers.md#tests
     expect(stacks.map((m) => m.count)).toEqual([11, 16, 20, 5, 9999, 9999]);
   });
@@ -486,9 +516,9 @@ describe("ability readers", () => {
       const player = s.players[0];
       expect(weeklyIncome(s, player.id).crystal).toBe(2);
       const start = player.resources.crystal;
-      for (let day = 0; day < 6; day++) endTurn(s);
+      for (let day = 0; day < 6; day++) startNewDay(s);
       expect(player.resources.crystal).toBe(start);
-      endTurn(s);
+      startNewDay(s);
       expect(player.resources.crystal).toBe(start + 2);
     });
   });

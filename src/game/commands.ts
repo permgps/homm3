@@ -7,7 +7,6 @@ import {
   acceptJoin,
   castAdventureSpell,
   declineJoin,
-  endTurn,
   finishBattle,
   findHero,
   grantExperience,
@@ -28,6 +27,7 @@ import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, r
 import { build, buySpellBook, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
+import { checkSession, eliminatePlayer, endTurn } from "./session";
 import { refreshWorld, type World } from "./world";
 
 // The command data types live in core/commands.ts; re-exported here for the
@@ -40,10 +40,18 @@ const reject = (reason: Rejection): CommandResult => ({ ok: false, reason });
 const done = (events: GameEvent[]): CommandResult => ({ ok: true, events });
 const outcome = (o: CommandOutcome<GameEvent>): CommandResult => (o.ok ? done(o.events) : reject(o.reason));
 
+/**
+ * Runs a command. After an accepted one: the command count grows by one, the session rules run
+ * (defeats, the townless countdown, the end of the game; their events follow the command's), and the
+ * derived caches are rebuilt. A refused command changes nothing.
+ */
 export function dispatch(world: World, cmd: Command): CommandResult {
   const result = execute(world, cmd);
-  if (result.ok) refreshWorld(world);
-  return result;
+  if (!result.ok) return result;
+  world.state.commandCount += 1;
+  const events = [...result.events, ...checkSession(world.state)];
+  refreshWorld(world);
+  return done(events);
 }
 
 /**
@@ -93,6 +101,9 @@ function currentPlayerHasPendingChoice(state: GameState): boolean {
 function execute(world: World, cmd: Command): CommandResult {
   const { state } = world;
 
+  // A finished game accepts nothing (docs/mechanics/victory-loss.md#what-we-adopt).
+  if (state.session.phase === "over") return reject("gameOver");
+
   // Debug commands exist only in games created with cheats enabled.
   if (CHEAT_COMMAND_TYPES[cmd.type] && !state.cheats) return reject("invalid");
 
@@ -116,8 +127,9 @@ function execute(world: World, cmd: Command): CommandResult {
   if (!resolving && namedHeroes(cmd).some((id) => hasPendingChoice(state, id))) return reject("pendingChoice");
   if (cmd.type === "endTurn" && currentPlayerHasPendingChoice(state)) return reject("pendingChoice");
 
-  if (cmd.type === "endTurn") return done(endTurn(state));
+  if (cmd.type === "endTurn") return outcome(endTurn(state));
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
+  if (cmd.type === "cheatEliminatePlayer") return outcome(eliminatePlayer(state, cmd.playerId));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
   // Town commands act in a town of the current player, and so does a stack command naming a garrison row.

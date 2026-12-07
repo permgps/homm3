@@ -559,6 +559,13 @@ export interface Player {
   tavernRefill: boolean[];
   /** Reveals of the player's adventure spells still running (dropped at the day start after `until`). */
   revealed: Reveal[];
+  /** Whether the player is out of the game (docs/mechanics/victory-loss.md#what-we-adopt); false at creation. */
+  eliminated: boolean;
+  /**
+   * Day starts spent without a town since the player lost its last one: 0 at the loss, null while it holds
+   * a town; the player is defeated at TOWNLESS_DAYS (docs/mechanics/victory-loss.md#what-we-adopt).
+   */
+  daysWithoutTown: number | null;
 }
 
 /** A hero not on the map, who may be offered in a tavern: its definition, and its saved state once it has played. */
@@ -716,8 +723,21 @@ export interface BattleState {
 // ---------------------------------------------------------------------------
 // Whole game
 
+/**
+ * The game session (docs/mechanics/victory-loss.md#what-we-adopt): the setup's difficulty and map size, whether
+ * the game is still played, its winner (a player id, or null for none or for the human's defeat) and the order
+ * in which the players take their turns (player ids, setup order).
+ */
+export interface SessionState {
+  difficulty: Difficulty;
+  size: MapSize;
+  phase: "playing" | "over";
+  winner: number | null;
+  turnOrder: number[];
+}
+
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -738,4 +758,8 @@ export interface GameState {
   cheats: boolean;
   /** Heroes not on the map, from which taverns offer candidates. */
   heroPool: HeroPoolEntry[];
+  /** The game session: difficulty, size, phase, winner and turn order. */
+  session: SessionState;
+  /** Accepted commands so far: 0 when the game is created; raised only by dispatch (AI tie-break seeds read it). */
+  commandCount: number;
 }

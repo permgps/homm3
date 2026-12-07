@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Resources } from "../core";
-import { dailyIncome, endTurn, visitObject } from "../adventure";
+import { dailyIncome, startNewDay, visitObject } from "../adventure";
 import { addHero, addTown, flatWorld } from "../testing";
 import { build, canBuild } from "./buildings";
 import { townIncome } from "./income";
@@ -31,7 +31,7 @@ describe("income", () => {
         // The player's gold rises by exactly that at the next day start.
         expect(dailyIncome(state, 0).gold).toBe(expected[level - 1]);
         const before = state.players[0].resources.gold;
-        endTurn(state);
+        startNewDay(state);
         expect(state.players[0].resources.gold - before).toBe(expected[level - 1]);
       }
     }
@@ -58,7 +58,7 @@ describe("income", () => {
     const hero = addHero(state, { x: a.x, y: a.y, owner: 1 });
     visitObject(state, hero, a);
     expect(a.owner).toBe(1);
-    endTurn(state);
+    startNewDay(state);
     expect(canBuild(state, b.id, "capitol")).toBe("ok");
     expect(build(state, b.id, "capitol").ok).toBe(true);
   });
@@ -104,7 +104,7 @@ describe("silo", () => {
     expect(income.ore).toBe(1);
     expect(income.gems).toBe(0);
     const before = { ...state.players[0].resources };
-    endTurn(state);
+    startNewDay(state);
     expect(state.players[0].resources.wood - before.wood).toBe(1);
     expect(state.players[0].resources.ore - before.ore).toBe(1);
     expect(state.players[0].resources.gems - before.gems).toBe(0);
@@ -118,7 +118,7 @@ describe("silo", () => {
     expect(income.wood).toBe(0);
     expect(income.ore).toBe(0);
     const before = { ...state.players[0].resources };
-    endTurn(state);
+    startNewDay(state);
     expect(state.players[0].resources.gems - before.gems).toBe(1);
     expect(state.players[0].resources.wood - before.wood).toBe(0);
   });
@@ -129,7 +129,7 @@ describe("silo", () => {
     const town = addTown(state, "order", ["villageHall", "marketplace"], { x: 5, y: 5, owner: 0 });
     expect(build(state, town.id, "resourceSilo").ok).toBe(true);
     const paid = { ...state.players[0].resources };
-    endTurn(state);
+    startNewDay(state);
     expect(state.players[0].resources.ore - paid.ore).toBe(1);
     expect(state.players[0].resources.wood - paid.wood).toBe(1);
   });

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, TownObject } from "../core";
 import { FACTION_SPELL_WEIGHTS, FACTIONS, SPELLS, TOWN_BUILDINGS, type SpellId } from "../content";
-import { endTurn, planRoute, stepHero } from "../adventure";
+import { startNewDay, planRoute, stepHero } from "../adventure";
 import { maxMana } from "../hero";
 import { hasSpellBook, learnGuildSpells } from "../magic";
 import { generateGame } from "../mapgen";
@@ -331,7 +331,7 @@ describe("mana", () => {
     inside.mana = 0;
     visitor.mana = 2;
     hero.mana = 0;
-    const events = endTurn(state).filter((e) => e.type === "manaRestored");
+    const events = startNewDay(state).filter((e) => e.type === "manaRestored");
     expect(inside.mana).toBe(maxMana(state, inside));
     expect(visitor.mana).toBe(maxMana(state, visitor));
     expect(events.map((e) => e.type === "manaRestored" && e.heroId).sort()).toEqual([inside.id, visitor.id].sort());

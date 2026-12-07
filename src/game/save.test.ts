@@ -3,6 +3,7 @@ import { SAVE_VERSION } from "./core";
 import { createBattle } from "./battle";
 import { visitObject } from "./adventure";
 import { generateGame } from "./mapgen";
+import { newGame } from "./session";
 import { gameOptions, versusMonster } from "./testing";
 import { MIGRATIONS, SaveFormatError, deserializeGame, serializeGame } from "./save";
 
@@ -68,21 +69,48 @@ describe("save format", () => {
     // A stage-4 battle in progress: one hero id and one stack id on the battle itself, no sides or phase.
     const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
     const v7 = { ...state, battle, version: 7 };
-    expect(SAVE_VERSION).toBe(9);
+    expect(SAVE_VERSION).toBe(10);
     expect(failure(JSON.stringify(v7))?.reason).toBe("version");
   });
 
-  it("refuses a version 8 save (SAVE_VERSION − 1, the shape before stage 7) as incompatible", () => {
+  it("refuses a version 8 save (the shape before stage 7) as incompatible", () => {
     const state = generateGame(gameOptions(11));
     // A stage-5 save: no visitable objects and no pending visit on its heroes.
     const v8 = {
       ...state,
       objects: state.objects.filter((o) => o.kind !== ("visitable" as string)),
       heroes: state.heroes.map(({ pendingVisit: _pending, ...h }) => h),
+      version: 8,
+    };
+    expect(failure(JSON.stringify(v8))?.reason).toBe("version");
+  });
+
+  it("refuses a version 9 save (SAVE_VERSION − 1, the shape before stage 8) as incompatible", () => {
+    // A stage-7 save: no session, no command count, players without the defeat fields.
+    const { session: _session, commandCount: _count, ...state } = generateGame(gameOptions(11));
+    const v9 = {
+      ...state,
+      players: state.players.map(({ eliminated: _eliminated, daysWithoutTown: _days, ...p }) => p),
       version: SAVE_VERSION - 1,
     };
-    expect(SAVE_VERSION - 1).toBe(8);
-    expect(failure(JSON.stringify(v8))?.reason).toBe("version");
+    expect(SAVE_VERSION - 1).toBe(9);
+    expect(failure(JSON.stringify(v9))?.reason).toBe("version");
+  });
+
+  it("round-trips a fresh newGame state with its session and command count", () => {
+    const state = newGame({
+      size: "S",
+      players: gameOptions(12).players,
+      difficulty: 3,
+      seed: 12,
+      cheats: false,
+    });
+    state.commandCount = 17;
+    state.players[1].daysWithoutTown = 2;
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
+    expect(copy.session).toEqual({ difficulty: 3, size: "S", phase: "playing", winner: null, turnOrder: [0, 1] });
+    expect(copy.commandCount).toBe(17);
   });
 
   it("keeps the full state with visitable objects and a pending visit through a save", () => {

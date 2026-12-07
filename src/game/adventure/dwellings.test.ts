@@ -9,7 +9,7 @@ import { generateGame } from "../mapgen";
 import { weeklyGrowth } from "../town";
 import { TEST_FACTION, addHero, addTown, flatWorld, gameOptions, installTestFaction, testCreature } from "../testing";
 import { createWorld, refreshWorld } from "../world";
-import { dwellingGuard, endTurn, finishBattle, planRoute, recruitAtDwelling, startBattle, stepHero } from ".";
+import { dwellingGuard, startNewDay, finishBattle, planRoute, recruitAtDwelling, startBattle, stepHero } from ".";
 
 let cleanup: () => void = () => {};
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe("weekly stock", () => {
     for (const left of [4, 1]) {
       const { state } = world();
       const d = place(state, testCreature(4), { available: left });
-      while (state.day < 7) endTurn(state);
+      while (state.day < 7) startNewDay(state);
       expect(d.available).toBe(4);
     }
   });
@@ -64,7 +64,7 @@ describe("weekly stock", () => {
   it("does not change before the week start", () => {
     const { state } = world();
     const d = place(state, testCreature(4), { available: 2 });
-    while (state.day < 6) endTurn(state);
+    while (state.day < 6) startNewDay(state);
     expect(d.available).toBe(2);
   });
 
@@ -73,7 +73,7 @@ describe("weekly stock", () => {
     const { state } = world();
     const d = place(state, testCreature(7), { guard: [{ creature: testCreature(7), count: 1 }] });
     const weak = place(state, testCreature(4));
-    while (state.day < 7) endTurn(state);
+    while (state.day < 7) startNewDay(state);
     expect(d.guard).toEqual([{ creature: testCreature(7), count: 3 }]);
     expect(weak.guard).toBeUndefined();
   });

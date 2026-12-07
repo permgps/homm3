@@ -6,7 +6,7 @@ import type { GameState, Hero, MapObject, Point } from "../core";
 import { FACTIONS } from "../content";
 import { buildOccupancy, createWorld } from "../world";
 import { addHero, addMonster, addTown, flatWorld } from "../testing";
-import { adventureSpellCheck, castAdventureSpell, endTurn, findPath, movementModes, stepCost, stepHero, townPortalChoice, visibleArmy, visibleObjects } from ".";
+import { adventureSpellCheck, castAdventureSpell, startNewDay, findPath, movementModes, stepCost, stepHero, townPortalChoice, visibleArmy, visibleObjects } from ".";
 
 type Level = 0 | 1 | 2 | 3;
 const LEVELS: Level[] = [0, 1, 2, 3];
@@ -74,7 +74,7 @@ describe("visions", () => {
       // brief: docs/mechanics/adventure-spells.md#content-tables — mana 4 at none, 2 from basic
       expect(hero.mana).toBe(100 - [4, 2, 2, 2][level]);
       // brief: docs/mechanics/adventure-spells.md#tests — gone the next day
-      endTurn(state);
+      startNewDay(state);
       expect(state.players[0].revealed).toEqual([]);
       expect(visibleArmy(state, 0, { kind: "monster", monsterId: monster.id })[0].exact).toBe(false);
     });
@@ -120,7 +120,7 @@ describe("disguise", () => {
         { creature: "archdruid", count: 3, exact: true },
       ]);
       // brief: docs/mechanics/adventure-spells.md#tests — exact view again the next day
-      endTurn(state);
+      startNewDay(state);
       expect(visibleArmy(state, 1, { kind: "hero", heroId: hero.id })).toEqual([
         { creature: "falconer", count: 10, exact: true },
         { creature: "archdruid", count: 3, exact: true },
@@ -156,7 +156,7 @@ describe("view air", () => {
       expect(visibleObjects(state, 0).includes(town.id)).toBe(level === 3);
       // brief: docs/mechanics/adventure-spells.md#content-tables — mana 2 at none, 1 from basic
       expect(hero.mana).toBe(100 - [2, 1, 1, 1][level]);
-      endTurn(state);
+      startNewDay(state);
       expect(visibleObjects(state, 0)).not.toContain(town.id);
     });
   }
@@ -173,7 +173,7 @@ describe("view earth", () => {
       // brief: docs/mechanics/adventure-spells.md#tests — a beyond-fog pile at every level, a mine from advanced
       expect(visibleObjects(state, 0)).toContain(pile.id);
       expect(visibleObjects(state, 0).includes(mine.id)).toBe(level >= 2);
-      endTurn(state);
+      startNewDay(state);
       expect(visibleObjects(state, 0)).not.toContain(pile.id);
     });
   }
@@ -262,7 +262,7 @@ describe("water walk", () => {
       // brief: docs/mechanics/adventure-spells.md#content-tables — mana 12 at none, 8 from basic
       expect(hero.mana).toBe(100 - [12, 8, 8, 8][level]);
       // The effect ends with the day.
-      endTurn(state);
+      startNewDay(state);
       expect(movementModes(state, hero.id).waterWalk).toBe(false);
     });
   }

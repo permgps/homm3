@@ -115,7 +115,9 @@ export type Command =
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
   | { type: "cheatGrantResources"; resources: Partial<Resources> }
   /** Debug cheat (dev builds): the hero gains experience, with its level-ups. */
-  | { type: "cheatGrantExperience"; heroId: number; amount: number };
+  | { type: "cheatGrantExperience"; heroId: number; amount: number }
+  /** Debug: takes every hero, town and mine of the player away; the session then defeats it. */
+  | { type: "cheatEliminatePlayer"; playerId: number };
 
 export type CommandType = Command["type"];
 
@@ -176,6 +178,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,
+  cheatEliminatePlayer: true,
 };
 
 /** Every battle action type. */
@@ -200,4 +203,5 @@ export const CHEAT_COMMAND_TYPES: Partial<Record<CommandType, true>> = {
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,
+  cheatEliminatePlayer: true,
 };

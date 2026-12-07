@@ -1,7 +1,7 @@
 // Calendar, income and the end of a day.
-import type { GameState, Resources } from "../core";
+import type { Difficulty, GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
-import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
+import { AI_DIFFICULTY, DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
 import { applyWeeklyGrowth, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
@@ -56,8 +56,27 @@ export function weeklyIncome(state: GameState, playerId: number): Resources {
   return income;
 }
 
-/** Ends the current player's day. Single-player prototype: the next day starts at once. */
-export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEvent)[] {
+/**
+ * A computer player's income of one day after its difficulty percentage
+ * (docs/mechanics/difficulty.md#formula): per resource class, the running total
+ * of the week rounded down, so a week pays the rounded weekly bonus. Pure.
+ */
+export function aiIncome(income: Resources, difficulty: Difficulty, dayOfWeek: number): Resources {
+  const percent = AI_DIFFICULTY[difficulty].incomePercent;
+  const out = emptyResources();
+  for (const r of RESOURCE_IDS) {
+    const p = r === "gold" ? percent.gold : r === "wood" || r === "ore" ? percent.common : percent.rare;
+    out[r] = Math.floor((income[r] * p * dayOfWeek) / 100) - Math.floor((income[r] * p * (dayOfWeek - 1)) / 100);
+  }
+  return out;
+}
+
+/**
+ * Starts a new day for every player at once (docs/mechanics/victory-loss.md#what-we-adopt): the day number,
+ * the weekly processing on a new week, income, spell points, movement points. Called by the session's end of
+ * turn when the turn order wraps (and by module tests).
+ */
+export function startNewDay(state: GameState): (AdventureEvent | TownEvent | HeroEvent)[] {
   const events: (AdventureEvent | TownEvent | HeroEvent)[] = [];
   state.day++;
   events.push({ type: "newDay", day: state.day });
@@ -114,12 +133,14 @@ export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEve
   }
 
   for (const player of state.players) {
-    const income = dailyIncome(state, player.id);
+    let income = dailyIncome(state, player.id);
     // The weekly resources of creature abilities come with the first day of a week.
     if (newWeek) {
       const weekly = weeklyIncome(state, player.id);
       for (const r of RESOURCE_IDS) income[r] += weekly[r];
     }
+    // A computer player's income follows its difficulty (docs/mechanics/difficulty.md#what-we-adopt).
+    if (!player.isHuman) income = aiIncome(income, state.session.difficulty, calendar(state.day).dayOfWeek);
     for (const r of RESOURCE_IDS) player.resources[r] += income[r];
     if (player.isHuman) events.push({ type: "income", resources: income });
   }

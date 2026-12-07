@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Hero, MapObject, Point } from "../core";
 import { FACTIONS } from "../content";
 import { addHero, addMonster, addTown, flatWorld } from "../testing";
-import { castAdventureSpell, endTurn, visibleArmy, visibleObjects, type ArmyView } from ".";
+import { castAdventureSpell, startNewDay, visibleArmy, visibleObjects, type ArmyView } from ".";
 
 type Level = 0 | 1 | 2 | 3;
 
@@ -67,7 +67,7 @@ describe("visibleArmy", () => {
         { creature: "hornetSwarm", count: 20, exact: true },
         { creature: "rogueBear", count: 4, exact: true },
       ]);
-      endTurn(state);
+      startNewDay(state);
       expect(army(state, 1, hero.id)).toEqual([
         { creature: "hornetSwarm", count: 20, exact: true },
         { creature: "rogueBear", count: 4, exact: true },
@@ -92,7 +92,7 @@ describe("visibleArmy", () => {
     hero.x = 9;
     expect(view(0, far.id)[0].exact).toBe(true);
     expect(view(0, near.id)[0].exact).toBe(false);
-    endTurn(state);
+    startNewDay(state);
     expect(view(0, far.id)[0].exact).toBe(false);
     expect(pure(state, () => visibleArmy(state, 0, { kind: "monster", monsterId: 999 }))).toEqual([]);
   });
@@ -123,7 +123,7 @@ describe("visibleObjects", () => {
     // brief: docs/mechanics/adventure-spells.md#content-tables — towns → town objects beyond the fog
     expect(pure(state, () => visibleObjects(state, 0))).toEqual([town.id, home.id]);
     expect(pure(state, () => visibleObjects(state, 1))).toEqual([home.id]);
-    endTurn(state);
+    startNewDay(state);
     expect(pure(state, () => visibleObjects(state, 0))).toEqual([home.id]);
   });
 
@@ -136,7 +136,7 @@ describe("visibleObjects", () => {
       const expected = level >= 2 ? [pile.id, mine.id, home.id] : [pile.id, home.id];
       expect(pure(state, () => visibleObjects(state, 0))).toEqual(expected);
       expect(pure(state, () => visibleObjects(state, 1))).toEqual([home.id]);
-      endTurn(state);
+      startNewDay(state);
       expect(pure(state, () => visibleObjects(state, 0))).toEqual([home.id]);
     }
   });

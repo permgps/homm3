@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, School } from "../core";
 import { ARTIFACTS, type ArtifactDef } from "../content";
-import { endTurn } from "../adventure";
+import { startNewDay } from "../adventure";
 import { addHero, addTown, flatWorld } from "../testing";
 import { buySpellBook } from "../town";
 import { hasSpellBook, manaCost, schoolLevel } from ".";
@@ -158,7 +158,7 @@ describe("spell book", () => {
     // brief: docs/mechanics/spell-book.md#tests (Uses per day)
     const { state, hero } = caster();
     hero.spellUsesToday = { dimensionDoor: 2 };
-    endTurn(state);
+    startNewDay(state);
     expect(hero.spellUsesToday).toEqual({});
   });
 });

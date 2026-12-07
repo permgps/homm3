@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
+import type { Difficulty, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -34,14 +34,27 @@ export const MOVEMENT_POINTS_BY_SPEED = [1300, 1360, 1430, 1500, 1560, 1630, 170
  */
 export const MOVEMENT_POINTS_NO_ARMY = 2000;
 
-export const STARTING_RESOURCES: Resources = {
-  gold: 7500,
-  wood: 20,
-  ore: 20,
-  crystal: 5,
-  gems: 5,
-  sulfur: 5,
-  mercury: 5,
+/** One starting-resources row: gold, wood and ore each, and each of the four rare resources. */
+const startingRow = (gold: number, common: number, rare: number): Resources => ({
+  gold,
+  wood: common,
+  ore: common,
+  crystal: rare,
+  gems: rare,
+  sulfur: rare,
+  mercury: rare,
+});
+
+/**
+ * What each player starts with, by difficulty: the human player and the computer players.
+ * brief: docs/mechanics/difficulty.md#content-tables
+ */
+export const STARTING_RESOURCES_BY_DIFFICULTY: Record<Difficulty, { human: Resources; ai: Resources }> = {
+  0: { human: startingRow(30000, 30, 15), ai: startingRow(5000, 5, 2) },
+  1: { human: startingRow(20000, 20, 10), ai: startingRow(7500, 10, 4) },
+  2: { human: startingRow(15000, 15, 7), ai: startingRow(10000, 15, 7) },
+  3: { human: startingRow(10000, 10, 4), ai: startingRow(10000, 15, 7) },
+  4: { human: startingRow(0, 0, 0), ai: startingRow(10000, 15, 7) },
 };
 
 /** Daily income of an owned mine. Unchanged: docs/mechanics/core-numbers.md#content-tables */
@@ -876,3 +889,110 @@ export const DWELLING_FREQUENCY = 40; // brief: docs/mechanics/map-generator.md#
 export const DWELLING_SHARE: Record<MapSize, number> = { S: 0.25, M: 0.5, L: 1 }; // brief: docs/mechanics/map-generator.md#configts-keys
 /** Chance that a neutral town other than the first gets its fort. Our value. */
 export const NEUTRAL_TOWN_FORT_CHANCE_PERCENT = 50; // brief: docs/mechanics/map-generator.md#configts-keys
+
+// --- Session: difficulty and the end of a game (docs/mechanics/difficulty.md, docs/mechanics/victory-loss.md) ---
+
+/** The computer player's parameters on one difficulty level (docs/mechanics/difficulty.md#configts-keys). */
+export interface AiDifficulty {
+  /** The computer's daily income, in percent of the normal income, by resource class (common: wood, ore; rare: the other four). */
+  incomePercent: { gold: number; common: number; rare: number };
+  /** The computer orders a building in a town at most once in this many days. */
+  buildEveryDays: number;
+  /** The most heroes the computer keeps on the map. */
+  maxHeroes: number;
+  /** The computer hires no hero while this many heroes of all players stand on the map. */
+  mapHeroLimit: number;
+  /** Percent of an enemy hero's army strength the computer sees when it decides to attack (100 = exact). */
+  enemyStrengthPercent: number;
+  /** Whether the computer's heroes take wandering stacks that offer to join. */
+  acceptsJoiners: boolean;
+  /** The highest dwelling tier the computer builds. */
+  topDwellingTier: number;
+  /** Whether the computer builds no dwelling tier above the best one a human player has. */
+  dwellingsCappedByHuman: boolean;
+  /** Whether the computer's heroes pass armies to each other. */
+  mergesArmies: boolean;
+  /** Whether the computer's heroes keep away from tiles an enemy hero can reach. */
+  avoidsEnemyHeroes: boolean;
+  /** Chance in percent that a losing computer side considers leaving a battle (docs/mechanics/battle-ai.md). */
+  retreatChancePercent: number;
+}
+
+/**
+ * The computer player by difficulty: its income percentages and its behaviour switches, read by the day start
+ * (income) and the adventure AI (the rest). Easy's maxHeroes and the enemyStrengthPercent below 100 are our values.
+ * brief: docs/mechanics/difficulty.md#content-tables
+ */
+export const AI_DIFFICULTY: Record<Difficulty, AiDifficulty> = {
+  0: {
+    incomePercent: { gold: 75, common: 100, rare: 100 },
+    buildEveryDays: 2,
+    maxHeroes: 8,
+    mapHeroLimit: 9,
+    enemyStrengthPercent: 75,
+    acceptsJoiners: false,
+    topDwellingTier: 6,
+    dwellingsCappedByHuman: true,
+    mergesArmies: false,
+    avoidsEnemyHeroes: false,
+    retreatChancePercent: 0,
+  },
+  1: {
+    incomePercent: { gold: 100, common: 100, rare: 100 },
+    buildEveryDays: 2,
+    maxHeroes: 3,
+    mapHeroLimit: 12,
+    enemyStrengthPercent: 75,
+    acceptsJoiners: true,
+    topDwellingTier: 7,
+    dwellingsCappedByHuman: false,
+    mergesArmies: true,
+    avoidsEnemyHeroes: true,
+    retreatChancePercent: 50,
+  },
+  2: {
+    incomePercent: { gold: 100, common: 100, rare: 100 },
+    buildEveryDays: 1,
+    maxHeroes: 4,
+    mapHeroLimit: 15,
+    enemyStrengthPercent: 100,
+    acceptsJoiners: true,
+    topDwellingTier: 7,
+    dwellingsCappedByHuman: false,
+    mergesArmies: true,
+    avoidsEnemyHeroes: true,
+    retreatChancePercent: 100,
+  },
+  3: {
+    incomePercent: { gold: 125, common: 139, rare: 114 },
+    buildEveryDays: 1,
+    maxHeroes: 5,
+    mapHeroLimit: 18,
+    enemyStrengthPercent: 100,
+    acceptsJoiners: true,
+    topDwellingTier: 7,
+    dwellingsCappedByHuman: false,
+    mergesArmies: true,
+    avoidsEnemyHeroes: true,
+    retreatChancePercent: 100,
+  },
+  4: {
+    incomePercent: { gold: 150, common: 153, rare: 128 },
+    buildEveryDays: 1,
+    maxHeroes: 6,
+    mapHeroLimit: 21,
+    enemyStrengthPercent: 100,
+    acceptsJoiners: true,
+    topDwellingTier: 7,
+    dwellingsCappedByHuman: false,
+    mergesArmies: true,
+    avoidsEnemyHeroes: true,
+    retreatChancePercent: 100,
+  },
+};
+
+/**
+ * Day starts a player may spend without a town before it is defeated: fixed by the user (CL-180), the
+ * reference's seven days. brief: docs/mechanics/victory-loss.md#configts-keys
+ */
+export const TOWNLESS_DAYS = 7;

@@ -3,7 +3,7 @@ import { breakdown, expire, heroBonuses, tickRounds, total, unitBonuses, type Bo
 import type { BattleState, Bonus, BonusLimiter, BonusSource, BonusType, GameState, Hero } from "../core";
 import { CREATURES } from "../content";
 import { createBattle, startRound } from "../battle";
-import { endTurn, finishBattle } from "../adventure";
+import { startNewDay, finishBattle } from "../adventure";
 import { addHero, addMonster, battleOf, flatWorld, versusMonster } from "../testing";
 
 const PERMANENT = { kind: "permanent" } as const;
@@ -304,12 +304,12 @@ describe("duration", () => {
     s.day = 1; // the second day of week 1
     hero.effects.push(bonus("movementLand", 400, { source: { kind: "object", id: "stable" }, duration: { kind: "untilEndOfWeek" } }));
     hero.effects.push(bonus("luck", 1, { source: { kind: "object", id: "well" }, duration: { kind: "untilEndOfDay" } }));
-    endTurn(s); // day 2
+    startNewDay(s); // day 2
     expect(hero.effects.map((e) => e.source.id)).toEqual(["stable"]);
-    for (let day = 3; day < 7; day++) endTurn(s);
+    for (let day = 3; day < 7; day++) startNewDay(s);
     expect(s.day).toBe(6);
     expect(hero.effects.map((e) => e.source.id)).toEqual(["stable"]);
-    endTurn(s); // day 7: the first day of week 2
+    startNewDay(s); // day 7: the first day of week 2
     expect(hero.effects).toEqual([]);
   });
 

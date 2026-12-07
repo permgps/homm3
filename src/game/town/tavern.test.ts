@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, Resources, Tier, TownObject } from "../core";
 import { FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, type HeroDef } from "../content";
-import { endTurn } from "../adventure";
+import { startNewDay } from "../adventure";
 import { generateGame } from "../mapgen";
 import { addHero, addTown, flatWorld, gameOptions } from "../testing";
 import { heroesOnMap } from "./garrison";
@@ -155,7 +155,7 @@ describe("refreshTavern", () => {
         const seen: string[] = [];
         for (let day = 1; day <= 14; day++) {
           const before = JSON.stringify(state.players.map((p) => p.tavern));
-          const events = endTurn(state);
+          const events = startNewDay(state);
           const refreshed = events.filter((e) => e.type === "tavernRefreshed");
           if (state.day % 7 === 0) {
             expect(refreshed, `day ${state.day}`).toEqual([
@@ -372,7 +372,7 @@ describe("army of a hero who refilled a place", () => {
       refreshTavern(week.state, 0);
       hire(week.state, week.town, 0);
       freeEntrance(week.state, week.town);
-      while (week.state.day % 7 !== 0 || week.state.day === 0) endTurn(week.state);
+      while (week.state.day % 7 !== 0 || week.state.day === 0) startNewDay(week.state);
       expectDefaultArmy(hire(week.state, week.town, 0), `seed ${seed}: week start`);
     }
     // A new game's candidates (the taverns filled at creation).

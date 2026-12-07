@@ -17,7 +17,7 @@ import {
   type PlayerColor,
 } from "../core";
 import { FACTIONS, HEROES } from "../content";
-import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
+import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, STARTING_RESOURCES_BY_DIFFICULTY, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { refreshTavern, rollGuildLevel } from "../town";
@@ -43,7 +43,7 @@ export interface MapGenOptions {
   size: MapSize;
   /** 2–4 seats, at most one human; player i is seat i. */
   players: PlayerSetup[];
-  /** The game's difficulty: read only at creation, not stored (starting resources by difficulty are the session's). */
+  /** The game's difficulty: the players' starting resources by it, and stored in the session (docs/mechanics/difficulty.md). */
   difficulty: Difficulty;
 }
 
@@ -120,17 +120,23 @@ export function generateGame(options: MapGenOptions): GameState {
   gen.ensureReachable(startGate);
 
   // --- Players and their starting heroes ----------------------------------
+  // Normal difficulty when a caller leaves it out (docs/mechanics/difficulty.md#what-we-adopt).
+  const difficulty: Difficulty = options.difficulty ?? 1;
+  const starting = STARTING_RESOURCES_BY_DIFFICULTY[difficulty];
+  if (!starting) throw new Error(`generateGame: unknown difficulty ${String(options.difficulty)}`);
   const players: Player[] = options.players.map((setup, id) => ({
     id,
     color: setup.color as PlayerColor,
     isHuman: setup.isHuman,
-    resources: { ...STARTING_RESOURCES },
+    resources: { ...(setup.isHuman ? starting.human : starting.ai) },
     explored: new Array(width * height).fill(0),
     faction: setup.faction,
     // Filled by the tavern rules (docs/mechanics/tavern.md).
     tavern: [null, null],
     tavernRefill: [false, false],
     revealed: [],
+    eliminated: false,
+    daysWithoutTown: null,
   }));
   const chosen = new Set(options.players.flatMap((pl) => (pl.heroDefId ? [pl.heroDefId] : [])));
   const heroes: Hero[] = players.map((player) => {
@@ -165,6 +171,9 @@ export function generateGame(options: MapGenOptions): GameState {
     heroPool: Object.keys(HEROES)
       .filter((defId) => !chosen.has(defId))
       .map((defId) => ({ defId })),
+    // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
+    session: { difficulty, size: options.size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id) },
+    commandCount: 0,
   };
   // Movement points and sight come from the hero rules, once the state exists.
   for (const hero of state.heroes) {

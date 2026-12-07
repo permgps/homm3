@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, Resources } from "../core";
 import { FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS } from "../content";
 import { DWELLING_COST_TOLERANCE_PERCENT } from "../config";
-import { endTurn } from "../adventure";
+import { startNewDay } from "../adventure";
 import { addTown, flatWorld } from "../testing";
 import { activeBuildings, build, canBuild } from "./buildings";
 
@@ -181,7 +181,7 @@ describe("dependencies", () => {
 
     const twice = townWorld("order", ["villageHall"]);
     expect(build(twice.state, twice.townId, "tavern").ok).toBe(true);
-    endTurn(twice.state);
+    startNewDay(twice.state);
     expect(canBuild(twice.state, twice.townId, "tavern")).toBe("built");
     expectBuildRefused(twice.state, twice.townId, "tavern", "rule");
 
@@ -203,7 +203,7 @@ describe("per day", () => {
       expectBuildRefused(state, townId, "marketplace", "rule");
       // Another town of the same player still builds today.
       expect(build(state, second.id, "marketplace").ok).toBe(true);
-      endTurn(state);
+      startNewDay(state);
       expect(canBuild(state, townId, "marketplace")).toBe("ok");
       expect(build(state, townId, "marketplace").ok).toBe(true);
       expect(state.objects.find((o) => o.id === townId)).toMatchObject({ built: ["villageHall", "tavern", "marketplace"], builtToday: true });

@@ -4,7 +4,7 @@ import { rngStep, type BonusType, type GameState, type Hero, type SkillOffer } f
 import { HERO_CLASSES, SKILLS, type SkillId } from "../content";
 import { MOVEMENT_POINTS_SEA } from "../config";
 import { heroBonuses, total } from "../bonus";
-import { endTurn, finishBattle, stepCost } from "../adventure";
+import { startNewDay, finishBattle, stepCost } from "../adventure";
 import { addHero, battleOf, flatWorld } from "../testing";
 
 type Level = 1 | 2 | 3;
@@ -208,7 +208,7 @@ describe("effects", () => {
       const s = flatWorld(4, 4);
       for (const k of skills) heroWith(s, k);
       const before = s.players[0].resources.gold;
-      endTurn(s);
+      startNewDay(s);
       return s.players[0].resources.gold - before;
     };
     // brief: docs/mechanics/secondary-skills.md#mechanic-results-in-stage-1 — 125, 250, 500; basic + expert heroes 625

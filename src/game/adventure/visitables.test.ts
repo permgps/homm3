@@ -11,7 +11,7 @@ import { heroBonuses, total } from "../bonus";
 import { maxMana } from "../hero";
 import { addHero, addMonster, flatWorld } from "../testing";
 import { createWorld, refreshWorld } from "../world";
-import { endTurn, hasVisited, planRoute, quickBattle, resolveVisit, stepHero, visitObject } from ".";
+import { startNewDay, hasVisited, planRoute, quickBattle, resolveVisit, stepHero, visitObject } from ".";
 
 type Visit = ReturnType<typeof visitObject>;
 
@@ -38,7 +38,7 @@ const types = (events: Visit) => events.map((e) => e.type);
 
 /** Ends days until the start of the next week. */
 function nextWeek(state: GameState): void {
-  do endTurn(state);
+  do startNewDay(state);
   while (state.day % 7 !== 0);
 }
 
@@ -371,7 +371,7 @@ describe("manaWell", () => {
     hero.mana = 3;
     expect(types(visit(state, hero, other))).toEqual(["objectAlreadyVisited"]);
     expect(hero.mana).toBe(3);
-    endTurn(state);
+    startNewDay(state);
     hero.mana = 3;
     expect(types(visit(state, hero, well))).toContain("manaRestored");
   });
@@ -399,7 +399,7 @@ describe("stables", () => {
     const before = JSON.stringify(state);
     expect(types(visit(state, hero, other))).toEqual(["objectAlreadyVisited"]);
     expect(JSON.stringify(state)).toBe(before);
-    endTurn(state);
+    startNewDay(state);
     const base = hero.maxMp - 400;
     expect(total(heroBonuses(state, hero.id), "movementLand")).toBe(400);
     nextWeek(state);
@@ -420,7 +420,7 @@ describe("temple", () => {
     const m = addMonster(state, { x: 2, y: 3, creature: "militia", count: 1 });
     expect(quickBattle(state, hero.id, { kind: "monster", id: m.id }).ok).toBe(true);
     expect(hero.effects).toEqual([]);
-    for (let d = 0; d < 6; d++) endTurn(state);
+    for (let d = 0; d < 6; d++) startNewDay(state);
     expect(state.day % 7).toBe(6);
     visit(state, hero, temple);
     // brief: docs/mechanics/map-objects.md#configts-keys — TEMPLE_MORALE_LAST_DAY 2

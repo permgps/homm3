@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { heroMovementPoints } from ".";
 import { castSpell, createBattle } from "../battle";
 import { spellSpecialtyPercent } from "../magic";
-import { endTurn } from "../adventure";
+import { startNewDay } from "../adventure";
 import { creatureBonuses, specialtyBonuses, total, unitBonuses } from "../bonus";
 import { CREATURES, HERO_DEF_NAMES, HEROES, type CreatureDef, type HeroDef } from "../content";
 import type { GameState, Hero } from "../core";
@@ -109,11 +109,11 @@ describe("creature specialty", () => {
 });
 
 describe("resource specialty", () => {
-  /** What one endTurn adds to the player's stock of `resource`. */
+  /** What one startNewDay adds to the player's stock of `resource`. */
   function dayGain(state: GameState, resource: "gold" | "crystal"): number {
     const stock = state.players[0].resources;
     const before = stock[resource];
-    endTurn(state);
+    startNewDay(state);
     return stock[resource] - before;
   }
 

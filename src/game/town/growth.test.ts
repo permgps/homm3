@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GameState, Tier, TownObject } from "../core";
 import { CREATURES, TOWN_BUILDINGS } from "../content";
-import { endTurn } from "../adventure";
+import { startNewDay } from "../adventure";
 import { TEST_FACTION, TEST_GROWTH, addTown, flatWorld, installTestFaction, testCreature } from "../testing";
 import { build } from "./buildings";
 import { applyWeeklyGrowth, initialStock, weekEffect, weeklyGrowth } from "./growth";
@@ -26,7 +26,7 @@ const CASTLE = [...CITADEL, "castle"];
 
 /** Runs end-of-days until `day` (0-based state.day). */
 function advanceTo(state: GameState, day: number): void {
-  while (state.day < day) endTurn(state);
+  while (state.day < day) startNewDay(state);
 }
 
 describe("weekly growth", () => {
@@ -136,7 +136,7 @@ describe("stock", () => {
     advanceTo(state, 2); // day 3
     expect(build(state, town.id, "dwelling2").ok).toBe(true);
     expect(town.available[1]).toBe(8); // not 20
-    endTurn(state);
+    startNewDay(state);
     expect(build(state, town.id, TEST_GROWTH[2].id).ok).toBe(true);
     expect(town.available[1]).toBe(8);
     advanceTo(state, 7); // day 8
@@ -149,7 +149,7 @@ describe("stock", () => {
     expect(town.available[0]).toBe(14);
     const seen: number[] = [];
     for (let day = 1; day <= 14; day++) {
-      endTurn(state);
+      startNewDay(state);
       seen.push(town.available[0]);
     }
     expect(seen).toEqual([14, 14, 14, 14, 14, 14, 28, 28, 28, 28, 28, 28, 28, 42]);

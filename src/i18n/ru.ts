@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -28,6 +28,16 @@ const commonBuildings: Record<string, { name: string; description: string }> = {
   mageGuild4: { name: "Гильдия магов 4", description: "Четвёртый ярус гильдии бережёт редкие и могучие чары." },
   mageGuild5: { name: "Гильдия магов 5", description: "Вершина гильдии, где хранится самая сильная магия." },
 };
+
+/** "день", "дня" or "дней" for a count of days. */
+function daysWord(n: number): string {
+  const tens = n % 100;
+  const last = n % 10;
+  if (tens >= 11 && tens <= 14) return "дней";
+  if (last === 1) return "день";
+  if (last >= 2 && last <= 4) return "дня";
+  return "дней";
+}
 
 const resources: Record<ResourceId, string> = {
   gold: "Золото",
@@ -1348,6 +1358,29 @@ export const ru = {
     routeBlocked: "Путь преграждён",
     heroResting: (name: string) => `${name} отдыхает`,
     heroAwake: (name: string) => `${name} снова в строю`,
+  },
+
+  /** Difficulty levels of the new-game setup, easiest first (docs/mechanics/difficulty.md). */
+  difficulty: {
+    0: "лёгкая",
+    1: "нормальная",
+    2: "трудная",
+    3: "очень трудная",
+    4: "невозможная",
+  } satisfies Record<Difficulty, string>,
+
+  /** The end of a game and the townless countdown (docs/mechanics/victory-loss.md). */
+  summary: {
+    /** Toast: a player is out of the game (its colour name, plural). */
+    playerDefeated: (color: string) => `${color} выбывают из борьбы за эти земли`,
+    townlessTitle: "Нет ни одного города",
+    understood: "Понятно",
+    townlessText: (daysLeft: number) =>
+      `У вашего королевства не осталось городов. Захватите любой город — иначе через ${daysLeft} ${daysWord(daysLeft)} ваши герои сложат знамёна.`,
+    victoryTitle: "Победа",
+    victoryText: "Соперников больше не осталось: все эти земли теперь подчиняются вам.",
+    defeatTitle: "Поражение",
+    defeatText: "Ваше королевство пало. Соберитесь с силами и начните новый поход.",
   },
 
   saves: {
