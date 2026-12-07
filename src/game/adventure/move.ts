@@ -1,6 +1,7 @@
 // Hero movement commands: planning a route and walking it one step at a time.
 import { tileIndex, type Point } from "../core";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, reveal, type World } from "../world";
+import { heroBonuses, total } from "../bonus";
 import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
@@ -12,7 +13,7 @@ export type MoveRejection = "noPath" | "noMp";
 /** Plans the hero's route to `target`; false if there is no way there. */
 export function planRoute(world: World, heroId: number, target: Point): boolean {
   const hero = getHero(world.state, heroId);
-  const path = findPath(world.state.map, world.occ, hero, target);
+  const path = findPath(world.state.map, world.occ, hero, target, total(heroBonuses(world.state, heroId), "terrainPenaltyReduction"));
   if (!path) return false;
   hero.path = path;
   return true;
@@ -32,7 +33,7 @@ export function stepHero(
   const next = hero.path[0];
   if (!next) return { ok: false, reason: "noPath" };
 
-  const cost = stepCost(state.map, hero, next);
+  const cost = stepCost(state.map, hero, next, total(heroBonuses(state, heroId), "terrainPenaltyReduction"));
   if (cost > hero.mp) return { ok: false, reason: "noMp" };
 
   const i = tileIndex(state.map, next.x, next.y);

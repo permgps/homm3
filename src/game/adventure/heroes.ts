@@ -1,6 +1,4 @@
 import type { GameState, Hero } from "../core";
-import { LEVEL_EXP } from "../config";
-import type { AdventureEvent } from "./events";
 
 export function getHero(state: GameState, heroId: number): Hero {
   const hero = state.heroes.find((h) => h.id === heroId);
@@ -28,14 +26,4 @@ export function nextHeroId(state: GameState, currentId: number | null): number |
   const order = mine.map((_, k) => mine[(start + 1 + k) % mine.length]);
   const ready = order.find((h) => !h.asleep && h.mp > 0);
   return (ready ?? order.find((h) => !h.asleep))?.id ?? null;
-}
-
-export function addExp(hero: Hero, amount: number): AdventureEvent[] {
-  const events: AdventureEvent[] = [{ type: "expGained", heroId: hero.id, amount }];
-  hero.exp += amount;
-  while (hero.level + 1 < LEVEL_EXP.length && hero.exp >= LEVEL_EXP[hero.level + 1]) {
-    hero.level++;
-    events.push({ type: "levelUp", heroId: hero.id, level: hero.level });
-  }
-  return events;
 }

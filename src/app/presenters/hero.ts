@@ -1,0 +1,42 @@
+// Hero events → dialogs and toasts. Every HeroEvent type has an entry in
+// HERO_HANDLERS (the compiler enforces it).
+import { type HeroEvent } from "../../game";
+import { creatureName, t } from "../../i18n";
+import { audio } from "../audio";
+import { toast } from "../feedback";
+import type { PresenterHost } from "./adventure";
+
+type Handler<K extends HeroEvent["type"]> = (e: Extract<HeroEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
+type Handlers = { [K in HeroEvent["type"]]: Handler<K> };
+
+const ignore = () => {};
+
+/** The hero's name, or "" when the hero is gone. */
+function heroName(host: PresenterHost, heroId: number): string {
+  return host.world.state.heroes.find((h) => h.id === heroId)?.name ?? "";
+}
+
+export const HERO_HANDLERS: Handlers = {
+  // The battle result dialog already shows the experience.
+  expGained: ignore,
+  // The level-up dialog shows the choice itself.
+  skillLearned: ignore,
+  heroEffectAdded: ignore,
+
+  // One call walks every pending level of the hero, so later levelUp events of the same batch find nothing pending.
+  levelUp: async (e, host) => {
+    const { state } = host.world;
+    const hero = state.heroes.find((h) => h.id === e.heroId);
+    if (!hero || !state.players[hero.owner]?.isHuman || hero.levelUps.length === 0) return;
+    audio.play("magic");
+    await host.showLevelUp(e.heroId);
+  },
+
+  manaRestored: (e, host) => {
+    toast(t.hero.manaRestored(heroName(host, e.heroId), e.amount), "hero");
+  },
+
+  creaturesRaised: (e, host) => {
+    toast(t.hero.creaturesRaised(heroName(host, e.heroId), creatureName(e.creature), e.count), "battle");
+  },
+};

@@ -180,10 +180,64 @@ export const SPRITES: Record<string, string> = {
   chaplain: unit(2),
   hunter: unit(14),
   seer: unit(8),
+
+  // Creatures without their own art yet.
+  boneWarrior: unit(24),
+
+  // Secondary skills (keys are the skill ids): placeholder frames until their own icons.
+  pathfinding: env(5),
+  archery: unit(1),
+  logistics: str(3),
+  scouting: env(2),
+  diplomacy: str(9),
+  navigation: env(13),
+  leadership: unit(5),
+  wisdom: str(4),
+  mysticism: unit(8),
+  luck: env(19),
+  ballistics: env(7),
+  eagleEye: env(1),
+  necromancy: unit(24),
+  estates: env(18),
+  fireMagic: env(20),
+  airMagic: env(21),
+  waterMagic: env(12),
+  earthMagic: env(10),
+  scholar: str(18),
+  tactics: unit(4),
+  artillery: str(20),
+  learning: str(17),
+  offense: unit(9),
+  armorer: unit(22),
+  intelligence: env(11),
+  sorcery: unit(2),
+  resistance: env(9),
+  firstAid: str(6),
+
+  // Primary skills: "primary" + the skill name.
+  primaryAttack: unit(3),
+  primaryDefense: unit(21),
+  primaryPower: unit(2),
+  primaryKnowledge: str(4),
 };
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
-export const PLACEHOLDER_FRAMES: string[] = ["marshal", "chaplain", "hunter", "seer"];
+export const PLACEHOLDER_FRAMES: string[] = [
+  "marshal",
+  "chaplain",
+  "hunter",
+  "seer",
+  "boneWarrior",
+  ...[
+    "pathfinding", "archery", "logistics", "scouting", "diplomacy", "navigation", "leadership", "wisdom", "mysticism", "luck",
+    "ballistics", "eagleEye", "necromancy", "estates", "fireMagic", "airMagic", "waterMagic", "earthMagic", "scholar", "tactics",
+    "artillery", "learning", "offense", "armorer", "intelligence", "sorcery", "resistance", "firstAid",
+  ],
+  "primaryAttack",
+  "primaryDefense",
+  "primaryPower",
+  "primaryKnowledge",
+];
 
 export function frame(name: string): string {
   return SPRITES[name] ?? name;

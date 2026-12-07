@@ -371,3 +371,22 @@ export const NATIVE_TERRAIN_BONUS = {
   defense: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
   speed: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
 } as const;
+
+/** Spell points a hero regains each day before skills and artifacts. */
+export const MANA_REGEN_BASE = 1; // brief: docs/mechanics/mana-and-experience.md#config-ts-keys
+/** Most secondary skills a hero can hold. */
+export const MAX_SECONDARY_SKILLS = 8; // fixed by the user (CL-67)
+/** Highest level of a secondary skill (1 basic, 2 advanced, 3 expert). */
+export const SKILL_LEVEL_MAX = 3; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** Wisdom is offered at the latest this many levels after its last offer, by class kind. */
+export const WISDOM_GUARANTEE_LEVELS = { might: 6, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** A school of magic is offered at the latest this many levels after the last one, by class kind. */
+export const MAGIC_SCHOOL_GUARANTEE_LEVELS = { might: 4, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** The share of killed creatures raised from the dead never exceeds this percentage. */
+export const NECROMANCY_MAX_PERCENT = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** The terrain-penalty skill never lowers a step below this cost. */
+export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** Movement points at sea before the sea-movement skill (no boats yet). */
+export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+/** Stacks a hero's army can hold. */
+export const MAX_ARMY_SLOTS = 7; // brief: docs/mechanics/hero-screen.md#parts

@@ -3,8 +3,9 @@
 import type { BattleState, GameState } from "../core";
 import { autoResolve, battleResult, createBattle } from "../battle";
 import { expire } from "../bonus";
+import { addExperience, applyNecromancy, type HeroEvent } from "../hero";
 import type { AdventureEvent } from "./events";
-import { addExp, getHero } from "./heroes";
+import { getHero } from "./heroes";
 import { getObject, removeObject } from "./objects";
 
 /** Starts a tactical battle; it lives in state.battle until finished. */
@@ -17,8 +18,10 @@ export function startBattle(state: GameState, heroId: number, monsterId: number)
  * Applies a finished battle to the adventure map: survivors return to the
  * hero's army; the beaten side leaves the map (a defeated hero is removed,
  * a beaten neutral stack disappears, a surviving one keeps its survivors).
+ * After a victory the hero raises the dead (before the battle's experience,
+ * so the skill level held at the start counts), then gains the experience.
  */
-export function finishBattle(state: GameState, b: BattleState): AdventureEvent[] {
+export function finishBattle(state: GameState, b: BattleState): (AdventureEvent | HeroEvent)[] {
   const hero = getHero(state, b.heroId);
   const monster = getObject(state, b.monsterId);
   const result = battleResult(b);
@@ -36,11 +39,13 @@ export function finishBattle(state: GameState, b: BattleState): AdventureEvent[]
     removeObject(state, b.monsterId);
     const creature = monster?.kind === "monster" ? monster.creature : "";
     const count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.initialCount, 0);
+    const killed = b.units.filter((u) => u.side === 1).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));
     return [
       finished,
       { type: "battleWon", heroId: hero.id, creature, count, exp: result.exp },
       { type: "objectsChanged" },
-      ...addExp(hero, result.exp),
+      ...applyNecromancy(state, hero.id, killed),
+      ...addExperience(state, hero.id, result.exp),
     ];
   }
 
@@ -50,7 +55,7 @@ export function finishBattle(state: GameState, b: BattleState): AdventureEvent[]
 }
 
 /** Fights the whole battle with the AI on both sides ("quick battle"). */
-export function quickBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
+export function quickBattle(state: GameState, heroId: number, monsterId: number): (AdventureEvent | HeroEvent)[] {
   const battle = createBattle(state, heroId, monsterId);
   autoResolve(state, battle);
   return finishBattle(state, battle);

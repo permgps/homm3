@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
+import { useHeroUI } from "../app/hero/heroController";
 import { useUI } from "../app/store";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
@@ -7,6 +8,7 @@ import { KingdomDialog } from "./KingdomDialog";
 import { DialogView, StatusBar, Toasts } from "./Overlays";
 import { ResourceBar } from "./ResourceBar";
 import { SettingsDialog } from "./SettingsDialog";
+import { LevelUpDialog } from "./hero/LevelUpDialog";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
 import { SidePanel } from "./SidePanel";
@@ -20,6 +22,8 @@ export function App() {
   useLayoutWatcher();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.
+      if (useHeroUI.getState().levelUpHeroId !== null) return;
       if (useUI.getState().settingsOpen) {
         if (e.key === "Escape") controller.closeSettings();
         return;
@@ -113,6 +117,7 @@ export function App() {
       <SettingsDialog />
       <KingdomDialog />
       <BattleLogSheet />
+      <LevelUpDialog />
       {/* Last: event dialogs and info cards stack above the option windows. */}
       <DialogView />
     </div>

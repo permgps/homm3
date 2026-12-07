@@ -41,12 +41,12 @@ Outside code imports the core only from `src/game/index.ts`.
 | `config.ts` | Scalar balance numbers | `core` |
 | `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
 | `bonus/` | Bonus records: collecting them for a hero or a battle unit, totals, breakdowns, durations | `core`, `content`, `config` |
-| `hero/` | Hero construction, level-up rolls, spell points, movement points, sight | `core`, `content`, `config`, `world`, `bonus` |
+| `hero/` | Hero construction, experience and level-ups with skill offers, secondary skills, spell points, timed effects, raising the dead, movement points, sight, `HeroEvent` | `core`, `content`, `config`, `world`, `bonus` |
 | `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero` |
 | `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero` |
 | `mapgen/` | Seeded generator | `core`, `content`, `config`, `world`, `bonus`, `hero` |
 | `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero` |
-| root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
+| root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
 
 ### Heroes and bonuses
 
@@ -62,8 +62,10 @@ Rules never read a creature's base attack, defense, speed or hit points, or a he
 1. The player clicks or taps the map; `MapRenderer` recognises the gesture and reports the tile to the controller.
 2. The controller sends a command: `dispatch(world, { type: "planRoute", heroId, target })`, then `{ type: "moveStep", heroId }` step by step.
 3. `dispatch` validates the command, calls the module function (`stepHero`), refreshes the occupancy cache and returns `GameEvent[]` — or `{ ok: false, reason }` without changing anything.
-4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `presentEvents` (`app/presenters/index.ts`), which routes each event to its module's presenter (`app/presenters/adventure.ts`); the presenter shows toasts and dialogs with text from `src/i18n`.
-5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`).
+4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `presentEvents` (`app/presenters/index.ts`), which routes each event to its module's presenter (`app/presenters/adventure.ts`, `app/presenters/hero.ts`); the presenter shows toasts and dialogs with text from `src/i18n`.
+5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`, `chooseLevelUpSkill`).
+
+A decision the game waits for is part of the state, never only of the shell: a level-up waits in `Hero.levelUps` until `chooseLevelUpSkill` resolves it, and `dispatch` refuses the hero's other commands and its owner's end of turn meanwhile (`"pendingChoice"`). The level-up dialog is opened by the hero presenter through `app/hero/heroController.ts` (its own store `useHeroUI`), which rebuilds the dialogs from the state after a new game or a load.
 
 Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`, then plays the battle events through `BATTLE_HANDLERS` (`app/presenters/battle.ts`); the command that ends the battle also applies the result to the map.
 

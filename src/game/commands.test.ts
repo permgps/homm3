@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMAND_TYPES,
+  addExperience,
   chooseAction,
   createWorld,
   deserializeGame,
@@ -144,6 +145,16 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatGrantResources", resources: { gold: -100 } }, reason: "invalid" };
   },
+  chooseLevelUpSkill: () => {
+    const { state, heroId } = small(true);
+    const world = createWorld(state);
+    expect(dispatch(world, { type: "cheatGrantExperience", heroId, amount: 1000 }).ok).toBe(true);
+    return { world, cmd: { type: "chooseLevelUpSkill", heroId, choice: 2 as 0 }, reason: "invalid" };
+  },
+  cheatGrantExperience: () => {
+    const { state } = small(true);
+    return { world: createWorld(state), cmd: { type: "cheatGrantExperience", heroId: 12345, amount: 1000 }, reason: "invalid" };
+  },
 };
 
 describe("refusals", () => {
@@ -199,6 +210,19 @@ describe("cheats", () => {
     expect(world.state.players[world.state.currentPlayer].explored.every((v) => v === 1)).toBe(true);
   });
 
+  it("refuses cheatGrantExperience when cheats are off and grants experience when they are on", () => {
+    const off = small(false);
+    expectRefused(createWorld(off.state), { type: "cheatGrantExperience", heroId: off.heroId, amount: 500 }, "invalid");
+    const on = small(true);
+    const world = createWorld(on.state);
+    const hero = world.state.heroes[0];
+    const exp = hero.exp;
+    const r = dispatch(world, { type: "cheatGrantExperience", heroId: on.heroId, amount: 500 });
+    expect(r.ok && r.events.some((e) => e.type === "expGained")).toBe(true);
+    expect(hero.exp).toBeGreaterThan(exp);
+    expectRefused(world, { type: "cheatGrantExperience", heroId: on.heroId, amount: 0 }, "invalid");
+  });
+
   it("grants resources when cheats are on", () => {
     const world = createWorld(small(true).state);
     const own = world.state.players[world.state.currentPlayer].resources;
@@ -219,6 +243,7 @@ describe("replay", () => {
   /** A hero, a stack it walks up to and fights, and a second stack next to that spot for the quick battle. */
   function build(): { world: World; heroId: number; firstId: number; secondId: number } {
     const state = flatWorld(16, 16);
+    state.cheats = true;
     const heroId = addHero(state, { x: 3, y: 8 }).id;
     const firstId = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 4 }).id;
     const secondId = addMonster(state, { x: 8, y: 7, creature: "bandit", count: 2 }).id;
@@ -248,6 +273,14 @@ describe("replay", () => {
     record({ type: "startBattle", heroId: a.heroId, monsterId: a.firstId });
     for (let i = 0; i < 500 && a.world.state.battle; i++) record({ type: "battleAction", action: chooseAction(a.world.state, a.world.state.battle) });
     record({ type: "quickBattle", heroId: a.heroId, monsterId: a.secondId });
+    // Level-ups: experience by cheat, then one choice for each pending level, in order.
+    record({ type: "cheatGrantExperience", heroId: a.heroId, amount: 5000 });
+    const pending = a.world.state.heroes[0]?.levelUps.length ?? 0;
+    for (let i = 0; i < 10 && (a.world.state.heroes[0]?.levelUps.length ?? 0) > 0; i++) {
+      const offer = a.world.state.heroes[0].levelUps[0];
+      record({ type: "chooseLevelUpSkill", heroId: a.heroId, choice: offer.skills.length ? ((i % offer.skills.length) as 0 | 1) : null });
+    }
+    record({ type: "endTurn" });
 
     for (const cmd of log) play(b.world, cmd, "second world");
 
@@ -257,10 +290,29 @@ describe("replay", () => {
     expect(walkedTo).toEqual({ x: 7, y: 8 });
     expect(log.filter((c) => c.type === "battleAction").length).toBeGreaterThan(0);
     expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
+    expect(pending).toBeGreaterThanOrEqual(2);
+    expect(log.filter((c) => c.type === "chooseLevelUpSkill").length).toBe(pending);
   });
 });
 
 describe("pending decisions", () => {
+  it("PD-1: pending level-up offers survive a save and resolve identically", () => {
+    const { world, heroId } = pendingWorld();
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Blocking: a move of that hero is refused on both with the same reason.
+    expectRefused(world, { type: "moveStep", heroId }, "pendingChoice");
+    expectRefused(copy, { type: "moveStep", heroId }, "pendingChoice");
+
+    // Resolving: the same choice gives the same result and the same state, down to the next offer's draw.
+    const ra = dispatch(world, { type: "chooseLevelUpSkill", heroId, choice: 1 });
+    const rb = dispatch(copy, { type: "chooseLevelUpSkill", heroId, choice: 1 });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
   it("PD-5: a battle in progress survives a save and resumes identically", () => {
     const { state, heroId } = small();
     const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 4 }).id;
@@ -282,5 +334,73 @@ describe("pending decisions", () => {
     expect(ra.ok).toBe(true);
     expect(rb).toEqual(ra);
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+});
+
+/** A cheats-on world whose current player's hero holds pending level-ups (by the experience cheat). */
+function pendingWorld(): { world: World; heroId: number; monsterId: number } {
+  const { state, heroId } = small(true);
+  const monsterId = addMonster(state, { x: 6, y: 8, creature: "bandit", count: 3 }).id;
+  const world = createWorld(state);
+  expect(dispatch(world, { type: "cheatGrantExperience", heroId, amount: 3200 }).ok).toBe(true);
+  expect(world.state.heroes[0].levelUps.length).toBeGreaterThanOrEqual(2);
+  return { world, heroId, monsterId };
+}
+
+/** Resolves every pending level-up of the hero through dispatch, taking the first offer. */
+function resolveAll(world: World, heroId: number): void {
+  const hero = world.state.heroes.find((h) => h.id === heroId)!;
+  for (let i = 0; i < 80 && hero.levelUps.length > 0; i++) {
+    const r = dispatch(world, { type: "chooseLevelUpSkill", heroId, choice: hero.levelUps[0].skills.length ? 0 : null });
+    expect(r.ok).toBe(true);
+  }
+  expect(hero.levelUps).toEqual([]);
+}
+
+describe("level-up pending", () => {
+  it("refuses the hero's commands and its owner's end of turn until the last offer is resolved", () => {
+    const { world, heroId, monsterId } = pendingWorld();
+    const blocked: Command[] = [
+      { type: "planRoute", heroId, target: { x: 4, y: 9 } },
+      { type: "moveStep", heroId },
+      { type: "setAsleep", heroId, asleep: true },
+      { type: "startBattle", heroId, monsterId },
+      { type: "endTurn" },
+    ];
+    for (const cmd of blocked) expectRefused(world, cmd, "pendingChoice");
+
+    // One choice left pending still blocks.
+    const hero = world.state.heroes[0];
+    expect(dispatch(world, { type: "chooseLevelUpSkill", heroId, choice: hero.levelUps[0].skills.length ? 0 : null }).ok).toBe(true);
+    expect(hero.levelUps.length).toBeGreaterThan(0);
+    expectRefused(world, { type: "moveStep", heroId }, "pendingChoice");
+
+    resolveAll(world, heroId);
+    expect(dispatch(world, { type: "planRoute", heroId, target: { x: 4, y: 9 } }).ok).toBe(true);
+    expect(dispatch(world, { type: "moveStep", heroId }).ok).toBe(true);
+    expect(dispatch(world, { type: "setAsleep", heroId, asleep: true }).ok).toBe(true);
+    expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+  });
+
+  it("accepts the owner's end of turn again once every offer is resolved", () => {
+    const { world, heroId } = pendingWorld();
+    expectRefused(world, { type: "endTurn" }, "pendingChoice");
+    resolveAll(world, heroId);
+    expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
+  });
+
+  it("a hero of a player who is not current resolves its own offers", () => {
+    const { state } = small(true);
+    state.players.push({ ...state.players[0], id: 1, color: "red", isHuman: false, explored: [...state.players[0].explored] });
+    const other = addHero(state, { x: 10, y: 10, owner: 1 });
+    other.skills = [];
+    const world = createWorld(state);
+    // The experience cheat acts for the current player's heroes only.
+    expectRefused(world, { type: "cheatGrantExperience", heroId: other.id, amount: 1000 }, "invalid");
+    addExperience(world.state, other.id, 2000);
+    expect(other.levelUps.length).toBe(2);
+    const r = dispatch(world, { type: "chooseLevelUpSkill", heroId: other.id, choice: 0 });
+    expect(r.ok).toBe(true);
+    expect(other.levelUps.length).toBe(1);
   });
 });

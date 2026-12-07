@@ -7,7 +7,6 @@ import { generateGame } from "../mapgen";
 import { addHero, addMonster, flatWorld } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
 import {
-  addExp,
   dailyIncome,
   endTurn,
   finishBattle,
@@ -437,33 +436,5 @@ describe("neutral growth", () => {
     endTurn(s);
     // brief: docs/mechanics/core-numbers.md#tests
     expect(stacks.map((m) => m.count)).toEqual([11, 16, 20, 5, 9999, 9999]);
-  });
-});
-
-describe("level thresholds", () => {
-  const levelAfter = (exp: number) => {
-    const s = flatWorld(4, 4);
-    const hero = addHero(s, { x: 1, y: 1 });
-    hero.level = 1;
-    hero.exp = 0;
-    addExp(hero, exp);
-    return hero.level;
-  };
-
-  it.each([
-    // brief: docs/mechanics/core-numbers.md#tests
-    [999, 1],
-    [1000, 2],
-    [1999, 2],
-    [2000, 3],
-    [2001, 3],
-    [20600, 12],
-    [24319, 12],
-    [24320, 13],
-    [24321, 13],
-    [1508362195, 74],
-    [2000000000, 74],
-  ])("%i experience is level %i", (exp, level) => {
-    expect(levelAfter(exp)).toBe(level);
   });
 });

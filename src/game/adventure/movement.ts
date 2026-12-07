@@ -1,18 +1,24 @@
 // Adventure-map movement: step costs, A* route search, splitting a route into days.
 import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type Hero, type Point } from "../core";
 import { TERRAIN } from "../content";
-import { DIAGONAL_FACTOR, ROAD_COST } from "../config";
+import { DIAGONAL_FACTOR, PATHFINDING_MIN_STEP_COST, ROAD_COST } from "../config";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world";
 
 /**
  * Movement points for one step. The terrain being LEFT sets the price; a road
  * on both tiles overrides it with the cost of the road kind LEFT. Diagonals
  * cost √2 more (rounded down). docs/mechanics/core-numbers.md#step-cost-formula
+ *
+ * `pathfinding` is the hero's terrainPenaltyReduction total: it lowers a
+ * terrain price above PATHFINDING_MIN_STEP_COST, never below it; roads are
+ * unchanged. docs/mechanics/secondary-skills.md#what-reads-each-bonus
  */
-export function stepCost(map: GameMap, from: Point, to: Point): number {
+export function stepCost(map: GameMap, from: Point, to: Point, pathfinding = 0): number {
   const a = tileAt(map, from.x, from.y);
   const b = tileAt(map, to.x, to.y);
-  const base = a.road && b.road ? ROAD_COST[a.road] : TERRAIN[a.terrain].moveCost;
+  const terrain = TERRAIN[a.terrain].moveCost;
+  const reduced = terrain > PATHFINDING_MIN_STEP_COST ? Math.max(PATHFINDING_MIN_STEP_COST, terrain - pathfinding) : terrain;
+  const base = a.road && b.road ? ROAD_COST[a.road] : reduced;
   return isDiagonal(from, to) ? Math.floor(base * DIAGONAL_FACTOR) : base;
 }
 
@@ -40,8 +46,9 @@ const GUARD_PENALTY = 10_000;
  * can only be the last step; a monster tile can only be the target (the last
  * step is then an attack and the hero does not enter it); guarded tiles are
  * avoided when possible, and entering one stops the hero for a fight.
+ * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost).
  */
-export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point): Point[] | null {
+export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point, pathfinding = 0): Point[] | null {
   if (!inBounds(map, target.x, target.y)) return null;
   if (target.x === hero.x && target.y === hero.y) return null;
   const w = map.width;
@@ -89,7 +96,7 @@ export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point
       if (occ.heroAt[ni] !== -1) continue;
 
       const penalty = occ.guard[ni] !== -1 && ni !== goal ? GUARD_PENALTY : 0;
-      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }) + penalty;
+      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }, pathfinding) + penalty;
       if (cost < g[ni]) {
         g[ni] = cost;
         came[ni] = cur;
@@ -110,14 +117,17 @@ export interface PlannedStep extends Point {
   turn: number;
 }
 
-/** Annotates each step of a route with its cost and the day it will be walked. */
-export function planTurns(map: GameMap, hero: Hero, path: Point[]): PlannedStep[] {
+/**
+ * Annotates each step of a route with its cost and the day it will be walked.
+ * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost).
+ */
+export function planTurns(map: GameMap, hero: Hero, path: Point[], pathfinding = 0): PlannedStep[] {
   const result: PlannedStep[] = [];
   let mp = hero.mp;
   let turn = 0;
   let prev: Point = hero;
   for (const p of path) {
-    const cost = stepCost(map, prev, p);
+    const cost = stepCost(map, prev, p, pathfinding);
     if (cost > mp) {
       turn++;
       mp = hero.maxMp;

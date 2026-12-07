@@ -2,8 +2,8 @@
 import type { GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, TOWN_INCOME, WEEKS_PER_MONTH } from "../config";
-import { expire } from "../bonus";
-import { heroMovementPoints } from "../hero";
+import { expire, heroBonuses, total } from "../bonus";
+import { heroMovementPoints, regenerateMana } from "../hero";
 import type { AdventureEvent } from "./events";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
@@ -14,12 +14,22 @@ export function calendar(day: number): { month: number; week: number; dayOfWeek:
   };
 }
 
-/** Resources the player receives each day. */
+/**
+ * Resources the player receives each day: towns, mines, and each hero's
+ * goldPerDay total (Estates) and resourcePerDay total per resource
+ * (docs/mechanics/secondary-skills.md#what-reads-each-bonus). Pure.
+ */
 export function dailyIncome(state: GameState, playerId: number): Resources {
   const income = emptyResources();
   for (const obj of state.objects) {
     if (obj.kind === "town" && obj.owner === playerId) income.gold += TOWN_INCOME;
     if (obj.kind === "mine" && obj.owner === playerId) income[obj.resource] += MINE_INCOME[obj.resource];
+  }
+  for (const hero of state.heroes) {
+    if (hero.owner !== playerId) continue;
+    const hb = heroBonuses(state, hero.id);
+    income.gold += total(hb, "goldPerDay");
+    for (const r of RESOURCE_IDS) income[r] += total(hb, "resourcePerDay", r);
   }
   return income;
 }
@@ -48,6 +58,9 @@ export function endTurn(state: GameState): AdventureEvent[] {
     }
     events.push({ type: "newWeek", week: Math.floor(state.day / DAYS_PER_WEEK) + 1 });
   }
+
+  // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
+  for (const player of state.players) regenerateMana(state, player.id);
 
   for (const player of state.players) {
     const income = dailyIncome(state, player.id);

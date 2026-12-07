@@ -25,8 +25,6 @@ export type AdventureEvent =
   | { type: "battleFinished"; heroId: number; heroName: string; monsterId: number; result: BattleResult }
   | { type: "battleWon"; heroId: number; creature: string; count: number; exp: number }
   | { type: "heroDefeated"; heroId: number; name: string }
-  | { type: "expGained"; heroId: number; amount: number }
-  | { type: "levelUp"; heroId: number; level: number }
   | { type: "goldGained"; heroId: number; amount: number }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
@@ -50,8 +48,6 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   battleFinished: true,
   battleWon: true,
   heroDefeated: true,
-  expGained: true,
-  levelUp: true,
   goldGained: true,
   newDay: true,
   newWeek: true,

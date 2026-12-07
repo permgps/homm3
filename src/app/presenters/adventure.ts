@@ -5,7 +5,6 @@ import {
   MINE_INCOME,
   TOWN_INCOME,
   calendar,
-  getHero,
   getObject,
   type AdventureEvent,
   type BattleResult,
@@ -26,6 +25,8 @@ export interface PresenterHost {
   fight(heroId: number, monsterId: number, quick: boolean): Promise<void>;
   newGame(seed?: number): void;
   showTown(objectId: number): void;
+  /** Shows the level-up dialogs of the hero's pending level-ups, one after another; resolves when none is left. */
+  showLevelUp(heroId: number): Promise<void>;
 }
 
 type Handler<K extends AdventureEvent["type"]> = (e: Extract<AdventureEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
@@ -40,7 +41,6 @@ export const HANDLERS: Handlers = {
   fogChanged: ignore,
   battleStarted: ignore,
   battleWon: ignore,
-  expGained: ignore,
   mineVisited: ignore,
 
   routeBlocked: () => toast(t.map.routeBlocked),
@@ -132,17 +132,6 @@ export const HANDLERS: Handlers = {
   goldGained: (e) => {
     audio.play("coins");
     toast(t.events.goldGained(e.amount), "gold");
-  },
-
-  levelUp: async (e, host) => {
-    const hero = getHero(host.world.state, e.heroId);
-    audio.play("magic");
-    await ask({
-      title: t.events.levelUpTitle,
-      text: t.events.levelUpText(hero.name, e.level),
-      icon: "hero",
-      buttons: [{ label: t.common.continue, primary: true }],
-    });
   },
 
   newDay: (e) => {

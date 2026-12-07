@@ -10,12 +10,14 @@ import {
   generateGame,
   getHero,
   getObject,
+  heroBonuses,
   isExplored,
   nextHeroId,
   planTurns,
   SaveFormatError,
   tileAt,
   tileIndex,
+  total,
   CELL_MONSTER,
   CELL_VISIT,
   type Command,
@@ -37,6 +39,7 @@ import { armyStackDialog, unitInfoDialog } from "./battle/unitInfo";
 import { CURSORS } from "./cursors";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
+import { HeroController } from "./hero/heroController";
 import { isCompact, type InputMode, type Layout } from "./layout";
 import { describeTile, isTownBody, objectAt, objectName, ownerName } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
@@ -56,6 +59,8 @@ export class GameController implements PresenterHost {
   private battle: BattleSession | null = null;
   /** Whether the renderer is currently tuned for a phone (null: not tuned yet). */
   private compactView: boolean | null = null;
+  /** Hero screens: the level-up dialog. */
+  readonly hero = new HeroController(this);
 
   /** Canvas pixel density cap: phones trade sharpness for GPU time. */
   private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
@@ -130,6 +135,8 @@ export class GameController implements PresenterHost {
       if (first) this.renderer.centerOnTile(first.x, first.y);
     }
     this.bump();
+    // Pending level-ups are part of the state: their dialogs come back after a load.
+    this.hero.resumePending();
   }
 
   // ---------------------------------------------------------------------------
@@ -228,6 +235,21 @@ export class GameController implements PresenterHost {
   /** Debug cheat (dev builds only): add resources to the current player (__game.grant({ gold: 500 })). */
   grant(resources: Partial<Resources>): void {
     void this.run({ type: "cheatGrantResources", resources });
+  }
+
+  /** Debug cheat (dev builds only): a hero gains experience, with its level-ups (__game.giveExp(heroId, 3000)). */
+  giveExp(heroId: number, amount: number): void {
+    void this.run({ type: "cheatGrantExperience", heroId, amount });
+  }
+
+  /** Shows the hero's pending level-up dialogs one after another (PresenterHost). */
+  showLevelUp(heroId: number): Promise<void> {
+    return this.hero.showLevelUp(heroId);
+  }
+
+  /** The hero's terrain-penalty reduction (Pathfinding), passed to route search and step costs. */
+  private pathfinding(heroId: number): number {
+    return total(heroBonuses(this.state, heroId), "terrainPenaltyReduction");
   }
 
   // ---------------------------------------------------------------------------
@@ -441,7 +463,7 @@ export class GameController implements PresenterHost {
     const i = tileIndex(state.map, tile.x, tile.y);
     if (occ.heroAt[i] !== -1) return CURSORS.visit;
     if (isTownBody(objectAt(this.world, i), tile)) return CURSORS.visit;
-    if (!findPath(state.map, occ, hero, tile)) return CURSORS.default;
+    if (!findPath(state.map, occ, hero, tile, this.pathfinding(hero.id))) return CURSORS.default;
     if (occ.cell[i] === CELL_MONSTER || occ.guard[i] !== -1) return CURSORS.attack;
     if (occ.cell[i] === CELL_VISIT) return CURSORS.visit;
     return CURSORS.move;
@@ -453,7 +475,7 @@ export class GameController implements PresenterHost {
   async moveSelected(): Promise<void> {
     const hero = this.selectedHero();
     if (!hero || hero.path.length === 0 || useUI.getState().moving) return;
-    if (planTurns(this.state.map, hero, hero.path)[0].turn > 0) {
+    if (planTurns(this.state.map, hero, hero.path, this.pathfinding(hero.id))[0].turn > 0) {
       this.refuse();
       toast(t.map.noMpToday);
       return;
@@ -635,7 +657,7 @@ export class GameController implements PresenterHost {
     const last = hero.path[hero.path.length - 1];
     const cell = this.world.occ.cell[tileIndex(this.state.map, last.x, last.y)];
     const kind: PathTargetKind = cell === CELL_MONSTER ? "attack" : cell === CELL_VISIT ? "visit" : "move";
-    this.renderer.showPath(planTurns(this.state.map, hero, hero.path), kind);
+    this.renderer.showPath(planTurns(this.state.map, hero, hero.path, this.pathfinding(hero.id)), kind);
   }
 
   private bump(): void {

@@ -61,6 +61,7 @@ export const ru = {
     sentinel: "Каменные стражи",
     marauder: "Мародёры",
     warden: "Хранители рощи",
+    boneWarrior: "Костяной воин",
   } as Record<string, string>,
 
   factions: {
@@ -94,6 +95,22 @@ export const ru = {
     power: "Сила магии",
     knowledge: "Знания",
   } satisfies Record<keyof PrimarySkills, string>,
+
+  /** A hero's own messages and dialogs. */
+  hero: {
+    levelUp: {
+      title: (name: string, level: number) => `${name} — уровень ${level}`,
+      /** The primary skill a level-up raised: «+1» after its name. */
+      plusOne: "+1",
+      prompt: "Чему научиться?",
+      /** Skill level words: basic, advanced, expert. */
+      levelWords: ["базовый", "продвинутый", "эксперт"] as const,
+      newSkill: "новый навык",
+      confirm: "Продолжить путь",
+    },
+    manaRestored: (name: string, amount: number) => `${name}: магия восполнена, +${amount}`,
+    creaturesRaised: (name: string, creature: string, count: number) => `${name} поднимает павших: ${creature}, ${count}`,
+  },
 
   /** Secondary skills: a name and what each level (basic, advanced, expert) does, as short labels. */
   skills: {
@@ -396,9 +413,6 @@ export const ru = {
     newMap: "Новая карта",
     heroFell: (name: string) => `${name} пал в бою`,
     goldGained: (amount: number) => `+${amount} золота`,
-    levelUpTitle: "Новый уровень!",
-    levelUpText: (name: string, level: number) =>
-      `${name} достигает ${level}-го уровня.\n\nВыбор навыков появится вместе с системой характеристик героя.`,
     newDay: (month: number, week: number, day: number) => `Месяц ${month}, неделя ${week}, день ${day}`,
     newWeekTitle: (week: number) => `Неделя ${week}`,
     newWeekText: "Начинается новая неделя. Отряды нейтральных существ пополнились.",

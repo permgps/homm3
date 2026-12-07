@@ -258,6 +258,12 @@ export interface PrimarySkills {
   knowledge: number;
 }
 
+/** One secondary skill a level-up offers: the skill id (a SkillId) and the level it would reach. */
+export type SkillOffer = { skill: string; level: 1 | 2 | 3 };
+
+/** A level-up waiting for the player's skill choice: the level reached, the primary skill it raised, the offers (0–2). */
+export type LevelUpOffer = { level: number; primary: keyof PrimarySkills; skills: SkillOffer[] };
+
 export interface Hero {
   id: number;
   name: string;
@@ -272,6 +278,14 @@ export interface Hero {
   skills: { id: string; level: 1 | 2 | 3 }[];
   /** Timed bonuses (object visits, adventure spells). */
   effects: Bonus[];
+  /** Spell points left; may stand above the maximum after a doubling source. */
+  mana: number;
+  /** Level-ups waiting for a skill choice, oldest first (a pending decision: the hero's other commands wait). */
+  levelUps: LevelUpOffer[];
+  /** Level at which Wisdom was last offered (0: never); drives the Wisdom guarantee. */
+  lastWisdomOffer: number;
+  /** Level at which a school of magic was last offered (0: never); drives the magic-school guarantee. */
+  lastSchoolOffer: number;
   x: number;
   y: number;
   /** Movement points left today. */

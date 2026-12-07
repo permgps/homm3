@@ -1,8 +1,9 @@
 // Map objects: lookup, removal and what happens when a hero visits one.
 import type { GameState, Hero, MapObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
+import { addExperience, type HeroEvent } from "../hero";
 import type { AdventureEvent } from "./events";
-import { addExp, getHero } from "./heroes";
+import { getHero } from "./heroes";
 
 export function getObject(state: GameState, id: number): MapObject | undefined {
   return state.objects.find((o) => o.id === id);
@@ -66,7 +67,12 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): Adven
 }
 
 /** The player's choice at a treasure chest: gold, or experience for the hero. */
-export function resolveChest(state: GameState, heroId: number, objectId: number, choice: "gold" | "exp"): AdventureEvent[] {
+export function resolveChest(
+  state: GameState,
+  heroId: number,
+  objectId: number,
+  choice: "gold" | "exp",
+): (AdventureEvent | HeroEvent)[] {
   const hero = getHero(state, heroId);
   const obj = getObject(state, objectId);
   if (!obj || obj.kind !== "chest") return [];
@@ -76,5 +82,5 @@ export function resolveChest(state: GameState, heroId: number, objectId: number,
     state.players[hero.owner].resources.gold += obj.gold;
     return [{ type: "goldGained", heroId, amount: obj.gold }, removed];
   }
-  return [...addExp(hero, obj.exp), removed];
+  return [...addExperience(state, hero.id, obj.exp), removed];
 }

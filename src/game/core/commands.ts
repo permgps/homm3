@@ -21,10 +21,14 @@ export type Command =
   | { type: "battleAction"; action: BattleAction }
   | { type: "quickBattle"; heroId: number; monsterId: number }
   | { type: "endTurn" }
+  /** The skill chosen at the hero's oldest pending level-up: an offer index, or null when it has no offer. */
+  | { type: "chooseLevelUpSkill"; heroId: number; choice: 0 | 1 | null }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
-  | { type: "cheatGrantResources"; resources: Partial<Resources> };
+  | { type: "cheatGrantResources"; resources: Partial<Resources> }
+  /** Debug cheat (dev builds): the hero gains experience, with its level-ups. */
+  | { type: "cheatGrantExperience"; heroId: number; amount: number };
 
 export type CommandType = Command["type"];
 
@@ -60,8 +64,10 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   battleAction: true,
   quickBattle: true,
   endTurn: true,
+  chooseLevelUpSkill: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
+  cheatGrantExperience: true,
 };
 
 /** Every battle action type. */
@@ -77,4 +83,5 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
 export const CHEAT_COMMAND_TYPES: Partial<Record<CommandType, true>> = {
   cheatRevealMap: true,
   cheatGrantResources: true,
+  cheatGrantExperience: true,
 };

@@ -8,6 +8,7 @@ import {
   finishBattle,
   findHero,
   getObject,
+  grantExperience,
   grantResources,
   planRoute,
   quickBattle,
@@ -18,6 +19,8 @@ import {
   stepHero,
 } from "./adventure";
 import { applyAction, isLegal } from "./battle";
+import { hasPendingChoice, resolveLevelUp } from "./hero";
+import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { refreshWorld, type World } from "./world";
 
@@ -34,6 +37,20 @@ export function dispatch(world: World, cmd: Command): CommandResult {
   const result = execute(world, cmd);
   if (result.ok) refreshWorld(world);
   return result;
+}
+
+/**
+ * The heroes a command acts for or names: the one place the cross-cutting hero
+ * guards (pending choice, later pending visit) learn which heroes to check.
+ * Commands that name no hero return [].
+ */
+function namedHeroes(cmd: Command): number[] {
+  return "heroId" in cmd ? [cmd.heroId] : [];
+}
+
+/** Whether a hero of the current player waits for a decision (it blocks the end of the turn). */
+function currentPlayerHasPendingChoice(state: GameState): boolean {
+  return state.heroes.some((h) => h.owner === state.currentPlayer && hasPendingChoice(state, h.id));
 }
 
 /** Routes a command to its module function and applies the cross-cutting guards; builds no event itself. */
@@ -53,6 +70,13 @@ function execute(world: World, cmd: Command): CommandResult {
   }
 
   if (state.battle) return reject("battleState");
+
+  // A level-up offer waits for its choice (any player's hero may resolve it).
+  if (cmd.type === "chooseLevelUpSkill") return resolveLevelUp(state, cmd.heroId, cmd.choice);
+  // Pending decisions block every other command naming that hero, and the owner's end of turn.
+  if (namedHeroes(cmd).some((id) => hasPendingChoice(state, id))) return reject("pendingChoice");
+  if (cmd.type === "endTurn" && currentPlayerHasPendingChoice(state)) return reject("pendingChoice");
+
   if (cmd.type === "endTurn") return done(endTurn(state));
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
@@ -76,6 +100,8 @@ function execute(world: World, cmd: Command): CommandResult {
       if (obj?.kind !== "chest") return reject("invalid");
       return done(resolveChest(state, hero.id, cmd.objectId, cmd.choice));
     }
+    case "cheatGrantExperience":
+      return grantExperience(state, hero.id, cmd.amount);
     case "startBattle":
     case "quickBattle": {
       const monster = getObject(state, cmd.monsterId);

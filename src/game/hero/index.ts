@@ -1,6 +1,12 @@
-// Heroes: construction, level-up rolls, spell points, movement points and sight.
-// Builds on the bonus system; emits no events yet.
+// Heroes: construction, experience and level-ups, secondary skills, spell
+// points, timed effects, raising the dead, movement points and sight. Builds
+// on the bonus system; owns HeroEvent.
 export * from "./create";
+export * from "./effects";
+export * from "./events";
+export * from "./experience";
 export * from "./levelUp";
 export * from "./mana";
 export * from "./movement";
+export * from "./necromancy";
+export * from "./skills";

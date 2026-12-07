@@ -1,10 +1,13 @@
 // The single constructor of a Hero, from its definition in HEROES.
 import type { ArmySlot, Hero, Point } from "../core";
 import { HERO_CLASSES, HERO_DEF_NAMES, HEROES } from "../content";
+import { MANA_PER_KNOWLEDGE } from "../config";
 
 /**
  * A new level-1 hero of definition `defId`: class, starting primary skills
- * and secondary skills from content, no effects, no route. Movement points
+ * and secondary skills from content, no effects, no route, no pending
+ * level-up; spell points are the class's starting knowledge ×
+ * MANA_PER_KNOWLEDGE (the hero's bonuses are not known here). Movement points
  * are 0; the caller sets them. Pure.
  */
 export function createHero(spec: { id: number; defId: string; owner: number; at: Point; army: ArmySlot[] }): Hero {
@@ -20,6 +23,10 @@ export function createHero(spec: { id: number; defId: string; owner: number; at:
     primary: { attack, defense, power, knowledge },
     skills: def.startingSkills.map((s) => ({ id: s.id, level: s.level })),
     effects: [],
+    mana: knowledge * MANA_PER_KNOWLEDGE,
+    levelUps: [],
+    lastWisdomOffer: 0,
+    lastSchoolOffer: 0,
     x: spec.at.x,
     y: spec.at.y,
     mp: 0,
