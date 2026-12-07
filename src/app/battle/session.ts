@@ -11,7 +11,10 @@ import {
   isBattleEvent,
   isLegal,
   killsFor,
+  openingEvents,
   reachable,
+  sideController,
+  tacticsSide,
   unitAt,
   type BattleAction,
   type BattleState,
@@ -19,6 +22,7 @@ import {
   type GameEvent,
   type GameState,
   type Hex,
+  type Side,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { BattleScene, HoverKind } from "../../render/BattleScene";
@@ -69,16 +73,28 @@ export class BattleSession implements BattlePlaybackHost {
     private hooks: BattleHooks,
   ) {}
 
-  /** Resolves when the battle is over, with the events that followed it on the adventure map. */
+  /**
+   * Resolves when the battle is over, with the events that followed it on the
+   * adventure map. Each turn belongs to a side — the active unit's, or in the
+   * tactics phase the tactics side's; a human side (sideController) waits for
+   * the player, an AI side's action comes from chooseAction and is sent as a
+   * battle command like the player's.
+   */
   async run(): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
-    this.write(t.battle.round(this.b.round), true);
+    await this.play(openingEvents(this.b));
+    if (this.b.phase === "fight") this.write(t.battle.round(this.b.round), true);
     while (this.b.winner === null) {
-      const unit = activeUnit(this.b);
-      const playerTurn = unit.side === 0 && !this.auto;
+      const tactics = this.b.phase === "tactics";
+      const side: Side = tactics ? (tacticsSide(this.b) ?? 0) : activeUnit(this.b).side;
+      const playerTurn = sideController(game(), this.b, side) === "human" && !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
-      const reach = [...reachable(game(), this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
-      this.scene.showTurn(unit.id, reach, playerTurn);
+      if (tactics) this.scene.clearTurn();
+      else {
+        const unit = activeUnit(this.b);
+        const reach = [...reachable(game(), this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
+        this.scene.showTurn(unit.id, reach, playerTurn);
+      }
       this.taps.clear();
       this.notify();
 
@@ -176,7 +192,8 @@ export class BattleSession implements BattlePlaybackHost {
     this.scene.setSpellPreview(preview);
   }
 
-  command(kind: "wait" | "defend" | "auto"): void {
+  /** A panel button: wait, defend, the auto toggle, or the end of the tactics phase («Тактика: начать бой»). */
+  command(kind: "wait" | "defend" | "auto" | "endTactics"): void {
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
@@ -203,6 +220,12 @@ export class BattleSession implements BattlePlaybackHost {
   private plan(hit: BattleHit, touch = false): Plan {
     const none: Plan = { action: null, status: "", cursor: CURSORS.default, kind: "none" };
     if (this.b.winner !== null) return none;
+    // Before round 1 nobody is active: a stack only shows what it is (placement by tap comes with the battle screen).
+    if (this.b.phase === "tactics") {
+      const unit = unitAt(this.b, hit.hex.x, hit.hex.y);
+      const hint = touch ? t.battle.unitHintTouch : t.battle.unitHint;
+      return unit ? { ...none, kind: "info", status: hint(creatureName(unit.creature), unit.count) } : none;
+    }
     const me = activeUnit(this.b);
     const target = unitAt(this.b, hit.hex.x, hit.hex.y);
     const playerTurn = this.pending !== null;

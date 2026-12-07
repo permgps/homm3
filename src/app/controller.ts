@@ -21,6 +21,7 @@ import {
   total,
   CELL_MONSTER,
   CELL_VISIT,
+  type BattleTarget,
   type Command,
   type CommandResult,
   type GameEvent,
@@ -430,12 +431,10 @@ export class GameController implements PresenterHost {
 
     const i = tileIndex(this.state.map, x, y);
     const heroId = this.world.occ.heroAt[i];
-    if (heroId !== -1) {
-      const hero = getHero(this.state, heroId);
-      if (hero.owner === this.state.currentPlayer) {
-        if (useUI.getState().selectedHeroId === heroId) this.showHeroInfo(heroId);
-        else this.selectHero(heroId, false);
-      }
+    // An own hero is selected (or its card shown); an enemy hero's tile is a route target like a stack's.
+    if (heroId !== -1 && getHero(this.state, heroId).owner === this.state.currentPlayer) {
+      if (useUI.getState().selectedHeroId === heroId) this.showHeroInfo(heroId);
+      else this.selectHero(heroId, false);
       return;
     }
 
@@ -579,15 +578,25 @@ export class GameController implements PresenterHost {
   // ---------------------------------------------------------------------------
   // Battle (PresenterHost)
 
-  async fight(heroId: number, monsterId: number, quick: boolean): Promise<void> {
+  async fight(heroId: number, target: BattleTarget, quick: boolean): Promise<void> {
     const renderer = this.renderer;
     audio.play("battle");
     if (quick || !renderer) {
-      await this.run({ type: "quickBattle", heroId, monsterId });
+      await this.run({ type: "quickBattle", heroId, target });
       return;
     }
-    if (!this.exec({ type: "startBattle", heroId, monsterId }).ok) return;
-    const battle = this.state.battle!;
+    const start = this.exec({ type: "startBattle", heroId, target });
+    if (!start.ok) {
+      this.refuse();
+      return;
+    }
+    const battle = this.state.battle;
+    // A battle with no human side was fought out inside the command: only its result is shown.
+    if (!battle) {
+      this.syncScene(start.events);
+      await presentEvents(this, start.events);
+      return;
+    }
 
     let session: BattleSession | null = null;
     // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
@@ -633,9 +642,9 @@ export class GameController implements PresenterHost {
    * the magic controller (false when it is not the player's turn or the core
    * refuses it). Any command but a cast leaves spell targeting first.
    */
-  battleCommand(kind: "wait" | "defend" | "auto"): void;
+  battleCommand(kind: "wait" | "defend" | "auto" | "endTactics"): void;
   battleCommand(action: SpellAction): boolean;
-  battleCommand(kind: "wait" | "defend" | "auto" | SpellAction): boolean | void {
+  battleCommand(kind: "wait" | "defend" | "auto" | "endTactics" | SpellAction): boolean | void {
     if (typeof kind === "object") return this.battle?.submit(kind) ?? false;
     if (useMagicUI.getState().targeting || useMagicUI.getState().book) this.magic.reset();
     this.battle?.command(kind);

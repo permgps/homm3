@@ -132,6 +132,10 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
 
   hexObstacleRemoved: (e, host) => host.write(t.battle.obstacleRemoved(obstacleName(e.obstacle))),
 
+  tacticsStarted: (e, host) => host.write(t.battle.log.tacticsStarted(e.columns)),
+
+  tacticsEnded: (_e, host) => host.write(t.battle.log.tacticsEnded),
+
   luckTriggered: (e, host) => {
     const who = creatureName(getUnit(host.battle, e.unitId).creature);
     audio.play(e.good ? "coins" : "error", 0.4);

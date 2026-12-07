@@ -191,7 +191,7 @@ describe("neutral reactions", () => {
     };
     goTo(2);
     const first = goTo(3);
-    expect(first?.type === "encounter" && first.monsterId).toBe(monster.id);
+    expect(first?.type === "encounter" && first.target).toEqual({ kind: "monster", id: monster.id });
     const rng = state.rngState;
     const stored = monster.pendingReaction;
     expect(stored?.heroId).toBe(hero.id);
@@ -258,13 +258,13 @@ describe("neutral reactions", () => {
     // The same hero's reaction allows it, and starting the battle clears it.
     a.monster.pendingReaction = { heroId: a.hero.id, day: a.state.day, reaction: { kind: "flee" } };
     expect(canEngage(a.state, a.hero.id, a.monster.id)).toBe(true);
-    startBattle(a.state, a.hero.id, a.monster.id);
+    startBattle(a.state, a.hero.id, { kind: "monster", id: a.monster.id });
     expect(a.monster.pendingReaction).toBeNull();
 
     // A stack that survives a lost battle keeps no reaction.
     const b = scene(1);
     b.monster.pendingReaction = { heroId: b.hero.id, day: b.state.day, reaction: { kind: "fight" } };
-    quickBattle(b.state, b.hero.id, b.monster.id);
+    quickBattle(b.state, b.hero.id, { kind: "monster", id: b.monster.id });
     const left = b.state.objects.find((o) => o.id === b.monster.id);
     expect(left?.kind === "monster" && left.pendingReaction).toBeNull();
   });

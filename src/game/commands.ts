@@ -5,7 +5,6 @@
 import { CHEAT_COMMAND_TYPES, type ArmyRef, type Command, type CommandOutcome, type Rejection } from "./core";
 import {
   acceptJoin,
-  canEngage,
   castAdventureSpell,
   declineJoin,
   endTurn,
@@ -196,13 +195,10 @@ function execute(world: World, cmd: Command): CommandResult {
     case "letFlee":
       return outcome(letFlee(state, hero.id, cmd.monsterId));
     case "startBattle":
-    case "quickBattle": {
-      const monster = getObject(state, cmd.monsterId);
-      if (monster?.kind !== "monster") return reject("invalid");
-      // A stack waiting for another hero's decision today cannot be fought (PD-2).
-      if (!canEngage(state, hero.id, monster.id)) return reject("invalid");
-      return done(cmd.type === "startBattle" ? startBattle(state, hero.id, monster.id) : quickBattle(state, hero.id, monster.id));
-    }
+      // The adventure module validates the target (a wandering stack free to engage, an enemy hero or town).
+      return outcome(startBattle(state, hero.id, cmd.target));
+    case "quickBattle":
+      return outcome(quickBattle(state, hero.id, cmd.target));
     case "castAdventureSpell":
       return outcome(castAdventureSpell(state, hero.id, cmd.spell, cmd.target ?? null, cmd.townId));
     default:

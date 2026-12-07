@@ -1,8 +1,8 @@
 // Small hand-made worlds and battles for module tests. Test-only: imported by
 // *.test.ts files under src/game/, never by game code (architecture test).
-import type { BattleState, BattleUnit, GameState, Hero, MonsterObject, Side, TownObject } from "../core";
+import type { BattleSideState, BattleState, BattleUnit, GameState, Hero, MonsterObject, Side, TownObject } from "../core";
 import { rngStep } from "../core";
-import { castsOf, retaliationsOf } from "../battle";
+import { castsOf, retaliationsOf, type BattleSetup } from "../battle";
 import { CREATURES, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH, DEFAULT_NEUTRAL_DISPOSITION } from "../config";
 import { createHero } from "../hero";
@@ -145,12 +145,24 @@ export function battleOf(
       defending: false,
       waited: false,
       slot: u.side === 0 ? slot++ : -1,
+      ownerHeroId: null,
       effects: [],
     };
   });
+  const side = (): BattleSideState => ({
+    owner: null,
+    heroId: null,
+    monsterId: null,
+    townId: null,
+    castThisRound: false,
+    spellsCast: [],
+    tacticsColumns: 0,
+    bonuses: [],
+    exit: null,
+  });
   return {
-    heroId: -1,
-    monsterId: -1,
+    sides: [side(), side()],
+    phase: "fight",
     terrain: "grass",
     width: opts.width ?? BATTLE_WIDTH,
     height: opts.height ?? BATTLE_HEIGHT,
@@ -162,7 +174,6 @@ export function battleOf(
     activeId: built[0]?.id ?? -1,
     rngState: opts.rngState ?? 1,
     winner: null,
-    heroCast: [false, false],
     spellObstacles: [],
   };
 }
@@ -188,4 +199,9 @@ export function rngStateFor(...want: ((r: number) => boolean)[]): number {
     if (ok) return s;
   }
   throw new Error("rngStateFor: no RNG state up to 1 000 000 gives these draws");
+}
+
+/** The setup of a battle of the hero against the wandering stack (createBattle's most common input in tests). */
+export function versusMonster(heroId: number, monsterId: number): BattleSetup {
+  return { attacker: { heroId }, defender: { kind: "monster", monsterId } };
 }

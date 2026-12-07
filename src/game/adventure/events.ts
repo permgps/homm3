@@ -1,4 +1,4 @@
-import type { NeutralReaction, Point, ResourceId, Resources } from "../core";
+import type { BattleTarget, NeutralReaction, Point, ResourceId, Resources } from "../core";
 import type { BattleResult } from "../battle";
 
 /**
@@ -19,17 +19,20 @@ export type AdventureEvent =
   | { type: "mineVisited"; heroId: number; objectId: number; resource: ResourceId }
   | { type: "townCaptured"; heroId: number; objectId: number; name: string }
   | { type: "townVisited"; heroId: number; objectId: number; name: string }
-  /** The hero came at a wandering stack; `reaction` is what the stack does (drawn once per hero and day). */
-  | { type: "encounter"; heroId: number; monsterId: number; reaction: NeutralReaction }
+  /** The hero came at a wandering stack (`reaction`: what it does, drawn once per hero and day), an enemy hero or a defended enemy town (`reaction` null). */
+  | { type: "encounter"; heroId: number; target: BattleTarget; reaction: NeutralReaction | null }
   /** A wandering stack joined the hero's army, for `cost` gold (0 for a free join). */
   | { type: "neutralJoined"; heroId: number; monsterId: number; creature: string; count: number; cost: number }
   /** The hero let a fleeing wandering stack go; it left the map. */
   | { type: "neutralFled"; heroId: number; monsterId: number }
-  | { type: "battleStarted"; heroId: number; monsterId: number }
-  /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated). */
-  | { type: "battleFinished"; heroId: number; heroName: string; monsterId: number; result: BattleResult }
-  | { type: "battleWon"; heroId: number; creature: string; count: number; exp: number }
-  | { type: "heroDefeated"; heroId: number; name: string }
+  /** The attacking hero `heroId` started a battle against `target`. */
+  | { type: "battleStarted"; heroId: number; target: BattleTarget }
+  /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated); names: the attacking and the defending hero (null without one). */
+  | { type: "battleFinished"; heroId: number; heroName: string; defenderName: string | null; target: BattleTarget; result: BattleResult }
+  /** The winning side's hero beat the other side (`creature`: the beaten wandering stack's creature, else ""; `count`: the enemy creatures at the start). */
+  | { type: "battleWon"; heroId: number; target: BattleTarget; creature: string; count: number; exp: number }
+  /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map. */
+  | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget }
   | { type: "goldGained"; heroId: number; amount: number }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }

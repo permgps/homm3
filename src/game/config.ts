@@ -120,6 +120,11 @@ export const HERO_ARMY_STACK_COUNTS: [number, number][] = [
 ]; // brief: docs/mechanics/tavern.md#content-tables
 /** Tier-1 basic creatures a hero brings when it refilled a tavern place freed by a hire during the week. */
 export const TAVERN_REFILL_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#configts-keys
+/**
+ * Creatures of its first default stack (the faction's tier-1 basic creature) a hero brings when hired
+ * again after leaving a battle without its army — a retreat, or a defeat (docs/mechanics/battle-heroes.md#what-we-adopt).
+ */
+export const RETREAT_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#configts-keys
 /** Chance in percent that a hired war-machine specialist brings its machine. */
 export const WAR_MACHINE_SPECIALIST_START_PERCENT = 88; // brief: docs/mechanics/tavern.md#configts-keys
 
@@ -267,7 +272,7 @@ export const NEUTRAL_SPLIT = 10;
 export const MAX_NEUTRAL_STACKS = 5;
 /** Experience for a victory: this much per hit point of every enemy creature killed. docs/mechanics/core-numbers.md#battle-experience-formula */
 export const EXP_PER_KILLED_HP = 1;
-/** Extra experience for defeating an enemy hero (hero battles come in stage 5). docs/mechanics/core-numbers.md#battle-experience-formula */
+/** Extra experience for defeating an enemy hero (one that neither retreated nor surrendered). docs/mechanics/battle-heroes.md#what-we-adopt */
 export const EXP_FOR_DEFEATED_HERO = 500;
 /** Safety net: an unfinished battle after this many rounds goes to the defender. */
 export const MAX_BATTLE_ROUNDS = 100;
@@ -620,3 +625,10 @@ export const BERSERK_MAX_TURNS = 255; // brief: docs/mechanics/battle-spells.md#
 export const SPELL_VULNERABILITY_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
 /** A melee blow reflects fire damage (fire shield, damageReflect) only when the damage taken is at least this much. */
 export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battle-spells-fire.md#config-ts-keys
+
+// --- Heroes in battle (docs/mechanics/battle-heroes.md) --------------------------------
+/**
+ * Columns of the tactics strip by the tactics advantage d = own Tactics level − enemy Tactics level
+ * (0…3; a side without a hero counts 0): d = 1, 2, 3 give 3, 5, 7 columns, d ≤ 0 none.
+ */
+export const TACTICS_COLUMNS_BY_LEVEL: readonly [number, number, number, number] = [0, 3, 5, 7]; // docs/mechanics/battle-heroes.md#what-we-adopt

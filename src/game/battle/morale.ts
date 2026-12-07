@@ -14,9 +14,9 @@ export interface ArmyMoraleSource {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** The hero leading a battle side, or null (stage 2: only side 0 has one, a neutral stack has none). */
+/** The hero leading a battle side, or null (a wandering stack or an unled garrison has none). */
 function heroOfSide(b: BattleState, side: Side): number | null {
-  return side === 0 && b.heroId >= 0 ? b.heroId : null;
+  return b.sides[side].heroId;
 }
 
 /**

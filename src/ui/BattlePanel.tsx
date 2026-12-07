@@ -8,15 +8,41 @@ import {
   hasAbility,
   hasSpellBook,
   manaCost,
+  sideController,
   spellDef,
+  tacticsSide,
   turnOrder,
   type BattleState,
   type BattleUnit,
   type GameState,
+  type Side,
 } from "../game";
 import { creatureName, t } from "../i18n";
 import { AtlasImage } from "./AtlasImage";
 import { Icon } from "./Icon";
+
+/** The side the player commands: a human side of the battle (side 0 when none or both are). */
+function playerSide(game: GameState, battle: BattleState): Side {
+  return sideController(game, battle, 0) === "human" ? 0 : sideController(game, battle, 1) === "human" ? 1 : 0;
+}
+
+/** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
+function playerTactics(game: GameState, battle: BattleState): boolean {
+  const side = tacticsSide(battle);
+  return battle.phase === "tactics" && battle.winner === null && side !== null && sideController(game, battle, side) === "human";
+}
+
+/** «Тактика: начать бой»: ends the player's tactics phase (shown only while it lasts). */
+function TacticsButton({ game, battle, auto, className }: { game: GameState; battle: BattleState; auto: boolean; className: string }) {
+  if (!playerTactics(game, battle)) return null;
+  return (
+    <div className={className}>
+      <button className="btn primary wide tactics-start" disabled={auto || !controller.battlePlayerTurn} onClick={() => controller.battleCommand("endTactics")}>
+        {t.battle.tacticsStart}
+      </button>
+    </div>
+  );
+}
 
 /** Right-hand panel while a battle is on: active stack, turn order, commands, log. */
 export function BattlePanel() {
@@ -30,16 +56,19 @@ export function BattlePanel() {
   if (!battle || !game) return null;
   if (compact) return <CompactBattlePanel />;
 
-  const active = battle.winner === null ? activeUnit(battle) : null;
+  const tactics = battle.phase === "tactics";
+  const active = battle.winner === null && !tactics ? activeUnit(battle) : null;
   const order = turnOrder(game, battle, 9);
-  const canAct = controller.battlePlayerTurn && !auto;
+  // In the tactics phase only «Тактика: начать бой» acts; every other command waits for round 1.
+  const canAct = controller.battlePlayerTurn && !auto && !tactics;
 
   return (
     <aside className="side-panel">
       <div className="panel">
-        <div className="panel-title">{t.ui.battle.title(battle.round)}</div>
-        {active ? <UnitCard unit={active} /> : <div className="muted">{t.ui.battle.over}</div>}
+        <div className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</div>
+        {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
       </div>
+      <TacticsButton game={game} battle={battle} auto={auto} className="panel actions" />
 
       <div className="panel">
         <div className="panel-title">{t.ui.battle.queue}</div>
@@ -63,7 +92,7 @@ export function BattlePanel() {
         <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")} title="D">
           {t.ui.battle.defend}
         </button>
-        <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null} onClick={() => controller.battleCommand("auto")} title="A">
+        <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
           <Icon name="battle" size={16} color="#2f1d0c" />
           {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
         </button>
@@ -85,7 +114,7 @@ export function BattlePanel() {
 }
 
 /**
- * The spell buttons of the battle panel: the cast button for the side-0 hero
+ * The spell buttons of the battle panel: the cast button for the player's side's hero
  * (disabled with its reason as text: no book, no mana for any known battle
  * spell, already cast this round, not the player's turn), the creature cast button for
  * an acting creature caster with casts left, and the cancel button while a spell waits
@@ -95,14 +124,15 @@ export function BattlePanel() {
 function SpellButtons({ game, battle, active, canAct, className }: { game: GameState; battle: BattleState; active: BattleUnit | null; canAct: boolean; className: string }) {
   const targeting = useMagicUI((s) => s.targeting?.kind === "battle");
   const b = t.battle;
-  const hero = game.heroes.find((h) => h.id === battle.heroId);
-  const castDone = battle.heroCast[0];
+  const side = playerSide(game, battle);
+  const hero = game.heroes.find((h) => h.id === battle.sides[side].heroId);
+  const castDone = battle.sides[side].castThisRound;
   let reason: string | null = null;
   if (!hero || !hasSpellBook(hero)) reason = b.castBlocked.noBook;
   else if (castDone) reason = b.castBlocked.done;
   else if (!hero.spells.some((s) => spellDef(s)?.kind === "battle" && hero.mana >= manaCost(game, hero.id, s))) reason = b.castBlocked.noMana;
   else if (!canAct) reason = b.castBlocked.notTurn;
-  const caster = active && active.side === 0 && canAct && CREATURES[active.creature] && hasAbility(CREATURES[active.creature], "spellcaster") && active.castsLeft > 0 ? active : null;
+  const caster = active && active.side === side && canAct && CREATURES[active.creature] && hasAbility(CREATURES[active.creature], "spellcaster") && active.castsLeft > 0 ? active : null;
   if (targeting) {
     return (
       <div className={className}>
@@ -177,15 +207,18 @@ function CompactBattlePanel() {
   const auto = useUI((s) => s.battleAuto);
   const touch = useUI((s) => s.inputMode === "touch");
   if (!battle || !game) return null;
-  const active = battle.winner === null ? activeUnit(battle) : null;
+  const tactics = battle.phase === "tactics";
+  const active = battle.winner === null && !tactics ? activeUnit(battle) : null;
   const order = turnOrder(game, battle, 9);
-  const canAct = controller.battlePlayerTurn && !auto;
+  // In the tactics phase only «Тактика: начать бой» acts; every other command waits for round 1.
+  const canAct = controller.battlePlayerTurn && !auto && !tactics;
 
   return (
     <aside className="battle-compact">
       <div className="battle-compact-head">
-        <span className="panel-title">{t.ui.battle.title(battle.round)}</span>
+        <span className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</span>
       </div>
+      <TacticsButton game={game} battle={battle} auto={auto} className="battle-buttons" />
       {active ? (
         <button
           className={`unit-line side-${active.side}`}
@@ -197,7 +230,7 @@ function CompactBattlePanel() {
           </span>
           <span className="unit-line-hp">{t.ui.battle.hp(active.hp, CREATURES[active.creature].hp)}</span>
         </button>
-      ) : (
+      ) : tactics ? null : (
         <div className="muted">{t.ui.battle.over}</div>
       )}
       <ol className="queue-strip" aria-label={t.ui.battle.queue}>
@@ -222,7 +255,7 @@ function CompactBattlePanel() {
         <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")}>
           {t.ui.battle.defend}
         </button>
-        <button className={`btn ${auto ? "primary on" : ""}`} disabled={battle.winner !== null} onClick={() => controller.battleCommand("auto")}>
+        <button className={`btn ${auto ? "primary on" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")}>
           {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
         </button>
         <button className="btn" onClick={() => controller.setBattleLogOpen(true)} aria-label={t.ui.battle.openLog}>

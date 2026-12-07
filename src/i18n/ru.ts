@@ -1229,6 +1229,11 @@ export const ru = {
     fight: "В бой",
     quickFight: "Быстрый бой",
     retreat: "Отступить",
+    /** Encounter dialog with an enemy hero or a defended enemy town. */
+    heroEncounterTitle: "Вражеский герой",
+    heroEncounterText: (name: string) => `${name} со своей армией стоит у вас на пути. Атаковать?`,
+    townEncounterTitle: "Город под охраной",
+    townEncounterText: (name: string) => `${name}: у ворот защитники, без боя город не взять.`,
     /** Encounter dialog by the stack's reaction (join, join for gold, flee). */
     joinTitle: "Добровольцы",
     joinText: (creature: string, sizeWord: string, count: number) =>
@@ -1294,6 +1299,13 @@ export const ru = {
     loss: (creature: string, count: number) => `${creature}: ${count}`,
     toMap: "На карту",
     round: (n: number) => `Раунд ${n}`,
+    // The tactics phase before round 1 (CL-149: «Тактика: начать бой»).
+    tacticsStart: "Тактика: начать бой",
+    tacticsTitle: "Расстановка войск",
+    log: {
+      tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
+      tacticsEnded: "Войска расставлены, начинается бой.",
+    },
     strike: (who: string, verb: "retaliate" | "shoot" | "attack", whom: string, damage: number, killed: number) => {
       const v = verb === "retaliate" ? "отвечают" : verb === "shoot" ? "стреляют в" : "атакуют";
       const target = verb === "retaliate" ? "" : ` ${whom}`;

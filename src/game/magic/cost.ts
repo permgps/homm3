@@ -48,8 +48,9 @@ export function manaCost(state: GameState, heroId: number, spell: string): numbe
  */
 function battleCostChange(state: GameState, heroId: number): number {
   const b = state.battle;
-  if (!b || b.heroId !== heroId) return 0;
-  const kinds = new Set(b.units.filter((u) => u.side !== 0 && !u.summoned).map((u) => u.creature));
+  const side = b ? b.sides.findIndex((s) => s.heroId === heroId) : -1;
+  if (!b || side < 0) return 0;
+  const kinds = new Set(b.units.filter((u) => u.side !== side && !u.summoned).map((u) => u.creature));
   let change = 0;
   for (const creature of kinds) {
     const def = CREATURES[creature];

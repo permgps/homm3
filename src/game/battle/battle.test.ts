@@ -22,7 +22,7 @@ import {
 import type { GameState } from "../core";
 import { CREATURES } from "../content";
 import { generateGame } from "../mapgen";
-import { battleOf, flatWorld } from "../testing";
+import { battleOf, flatWorld, versusMonster } from "../testing";
 
 function setup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
   const s = generateGame({ seed: 5 });
@@ -66,8 +66,8 @@ describe("battle", () => {
 
   it("is deterministic and JSON-serializable", () => {
     const s = setup("bandit", 20);
-    const a = createBattle(s, 1, 99000);
-    const b: BattleState = JSON.parse(JSON.stringify(createBattle(s, 1, 99000)));
+    const a = createBattle(s, versusMonster(1, 99000));
+    const b: BattleState = JSON.parse(JSON.stringify(createBattle(s, versusMonster(1, 99000))));
     autoResolve(s, a);
     autoResolve(s, b);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
@@ -75,7 +75,7 @@ describe("battle", () => {
 
   it("deploys sides on opposite edges and orders turns by speed", () => {
     const s = setup("bandit", 20, [{ creature: "militia", count: 10 }, { creature: "archer", count: 5 }]);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     expect(b.units.filter((u) => u.side === 0).every((u) => u.x === 0)).toBe(true);
     expect(b.units.filter((u) => u.side === 1).every((u) => u.x === 14)).toBe(true);
     // Bandits (speed 6) act before militia and archers (speed 4).
@@ -85,7 +85,7 @@ describe("battle", () => {
 
   it("movement is limited by speed and blocked by obstacles and units", () => {
     const s = setup("sentinel", 1);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     arrange(b, [[1, 0, 5], [2, 14, 5]]);
     b.activeId = 1;
     const reach = reachable(s, b, getUnit(b, 1)); // militia speed 4
@@ -98,7 +98,7 @@ describe("battle", () => {
 
   it("melee strike kills creatures and the target retaliates once per round", () => {
     const s = setup("bandit", 40, [{ creature: "militia", count: 30 }, { creature: "swordsman", count: 5 }]);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     const banditId = b.units.find((u) => u.side === 1)!.id;
     arrange(b, [[1, 5, 5], [2, 5, 7], [banditId, 6, 6]]);
     for (const u of b.units) if (u.side === 1 && u.id !== banditId) u.count = 0;
@@ -119,7 +119,7 @@ describe("battle", () => {
 
   it("a shooter cannot shoot with an enemy next to it", () => {
     const s = setup("bandit", 10, [{ creature: "archer", count: 10 }]);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     const archer = b.units.find((u) => u.side === 0)!;
     const enemy = b.units.find((u) => u.side === 1)!;
     b.activeId = archer.id;
@@ -149,7 +149,7 @@ describe("battle", () => {
 
   it("AI only chooses legal actions", () => {
     const s = setup("cultist", 30, [{ creature: "militia", count: 20 }, { creature: "archer", count: 10 }]);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     for (let i = 0; i < 300 && b.winner === null; i++) {
       const a = chooseAction(s, b);
       expect(isLegal(s, b, a)).toBe(true);
@@ -160,7 +160,7 @@ describe("battle", () => {
 
   it("attack hexes include the current hex when already adjacent", () => {
     const s = setup("bandit", 5);
-    const b = createBattle(s, 1, 99000);
+    const b = createBattle(s, versusMonster(1, 99000));
     const me = b.units.find((u) => u.side === 0)!;
     const foe = b.units.find((u) => u.side === 1)!;
     arrange(b, [[me.id, 5, 5], [foe.id, 6, 5]]);
@@ -236,6 +236,11 @@ describe("damage", () => {
     ]);
     b.units[1].count = 0;
     b.winner = 0;
+    // The experience goes to the winning side's hero (docs/mechanics/battle-heroes.md#battle-experience): side 0 has one.
+    b.sides[0].heroId = 1;
     expect(battleResult(b).exp).toBe(70);
+    // brief: docs/mechanics/battle-heroes.md#battle-experience — a winner without a hero gains nothing
+    b.sides[0].heroId = null;
+    expect(battleResult(b).exp).toBe(0);
   });
 });

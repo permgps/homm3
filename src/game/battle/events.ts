@@ -48,7 +48,11 @@ export type BattleEvent =
   /** A spell put an obstacle on a hex (`side`: the caster's side). */
   | { type: "hexObstacleCreated"; hex: number; obstacle: string; side: Side }
   /** A spell obstacle left its hex (its rounds ran out, it was touched and spent, or a spell removed it). */
-  | { type: "hexObstacleRemoved"; hex: number; obstacle: string; side: Side };
+  | { type: "hexObstacleRemoved"; hex: number; obstacle: string; side: Side }
+  /** The battle opens with a tactics phase: `side` places its stacks within its first `columns` columns. */
+  | { type: "tacticsStarted"; side: Side; columns: number }
+  /** The tactics phase is over; round 1 follows. */
+  | { type: "tacticsEnded" };
 
 /** Every BattleEvent type; the Record type makes the compiler demand new ones here. */
 export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
@@ -72,6 +76,8 @@ export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   unitResurrected: true,
   hexObstacleCreated: true,
   hexObstacleRemoved: true,
+  tacticsStarted: true,
+  tacticsEnded: true,
 };
 
 export function isBattleEvent(e: { type: string }): e is BattleEvent {

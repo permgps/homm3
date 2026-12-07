@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SAVE_VERSION } from "./core";
+import { createBattle } from "./battle";
 import { generateGame } from "./mapgen";
+import { versusMonster } from "./testing";
 import { MIGRATIONS, SaveFormatError, deserializeGame, serializeGame } from "./save";
 
 /** The error deserializeGame throws for a text, or null when it loads. */
@@ -53,12 +55,36 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v5))?.reason).toBe("version");
   });
 
-  it("refuses a version 6 save (SAVE_VERSION − 1, the shape before stage 4) as incompatible", () => {
+  it("refuses a version 6 save (the shape before stage 4) as incompatible", () => {
     const state = generateGame({ seed: 11 });
-    const v6 = { ...state, heroes: state.heroes.map(({ spells: _spells, spellUsesToday: _uses, ...h }) => h), version: SAVE_VERSION - 1 };
-    expect(SAVE_VERSION).toBe(7);
-    expect(SAVE_VERSION - 1).toBe(6);
+    const v6 = { ...state, heroes: state.heroes.map(({ spells: _spells, spellUsesToday: _uses, ...h }) => h), version: 6 };
     expect(failure(JSON.stringify(v6))?.reason).toBe("version");
+  });
+
+  it("refuses a version 7 save (SAVE_VERSION − 1, the shape before stage 5) as incompatible", () => {
+    const state = generateGame({ seed: 11 });
+    const hero = state.heroes[0];
+    // A stage-4 battle in progress: one hero id and one stack id on the battle itself, no sides or phase.
+    const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
+    const v7 = { ...state, battle, version: SAVE_VERSION - 1 };
+    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION - 1).toBe(7);
+    expect(failure(JSON.stringify(v7))?.reason).toBe("version");
+  });
+
+  it("keeps the stage-5 battle sides, phase and unit origin through a save", () => {
+    const state = generateGame({ seed: 11 });
+    const hero = state.heroes[0];
+    const m = state.objects.find((o) => o.kind === "monster");
+    expect(m).toBeDefined();
+    if (!m) return;
+    state.battle = createBattle(state, versusMonster(hero.id, m.id));
+    state.battle.sides[0].castThisRound = true;
+    state.battle.sides[0].spellsCast.push("bless");
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
+    expect(copy.battle?.sides[0].heroId).toBe(hero.id);
+    expect(copy.battle?.units.find((u) => u.side === 0)?.ownerHeroId).toBe(hero.id);
   });
 
   it("keeps the stage-4 hero spells, daily uses and guild spell lists through a save", () => {

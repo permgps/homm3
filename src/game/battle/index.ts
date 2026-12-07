@@ -25,8 +25,9 @@ export {
   reachable,
   startRound,
   type StrikeMods,
+  tacticsSide,
   turnOrder,
   unitAt,
   unitsAdjacent,
 } from "./rules";
-export { createBattle, splitStack } from "./setup";
+export { createBattle, openingEvents, sideController, splitStack, type BattleSetup } from "./setup";

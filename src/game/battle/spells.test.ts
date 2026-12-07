@@ -104,9 +104,14 @@ function setup(units: UnitSpec[], opts: { spells: string[]; level?: Level; schoo
   hero.effects = [];
   hero.mana = 999;
   const b = battleOf(units, { rngState: opts.rngState });
-  b.heroId = hero.id;
+  b.sides[0].heroId = hero.id;
   state.battle = b;
   return { state, hero, b };
+}
+
+/** Both sides may cast again this round (as at a round start). */
+function resetCasts(b: BattleState): void {
+  for (const side of b.sides) side.castThisRound = false;
 }
 
 const castAction = (spell: string, target: Hex | null, to?: Hex): BattleAction =>
@@ -135,7 +140,7 @@ function refused(s: Setup, spell: string, target: Hex | null, to?: Hex): string 
 function endBattle(s: Setup, foe: BattleUnit): void {
   foe.count = 1;
   foe.hp = 1;
-  s.b.heroCast = [false, false];
+  resetCasts(s.b);
   if (!s.hero.spells.includes("magicArrow")) s.hero.spells.push("magicArrow");
   applyAction(s.state, s.b, { type: "cast", spell: "magicArrow", target: at(foe) });
   expect(s.b.winner).toBe(0);
@@ -450,7 +455,8 @@ describe("spell table", () => {
     }
     if (reach === "own") expect(refused(s, "dispel", at(s.E))).toBe("illegal");
     else cast(s, "dispel", at(s.E));
-    cast({ ...s, b: Object.assign(s.b, { heroCast: [false, false] }) }, "dispel", at(s.A));
+    resetCasts(s.b);
+    cast(s, "dispel", at(s.A));
     expect(s.A.effects).toEqual([]);
     expect(s.E.effects).toHaveLength(reach === "own" ? 1 : 0);
     expect(s.b.spellObstacles).toHaveLength(1);
@@ -470,7 +476,7 @@ describe("spell table", () => {
     ];
     const hexes: Record<string, Hex> = { natural: { x: 6, y: 5 }, fire: { x: 7, y: 5 }, force: { x: 8, y: 5 } };
     for (const kind of ["natural", "fire", "force"]) {
-      s.b.heroCast = [false, false];
+      resetCasts(s.b);
       if (kinds.includes(kind)) {
         const events = cast(s, "removeObstacle", hexes[kind]);
         expect(ofType(events, "hexObstacleRemoved")[0]).toMatchObject({ hex: hexes[kind].x + 5 * w, obstacle: kind });
@@ -596,7 +602,7 @@ describe("rules", () => {
     const events = cast(s, "fireball", at(W));
     expect(ofType(events, "spellCast")[0].affected).toEqual([E.id]);
     expect(health(s, W)).toBe(10000);
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     cast(s, "armageddon", null);
     expect(health(s, W)).toBe(10000 - 280);
   });
@@ -644,7 +650,7 @@ describe("rules", () => {
       expect(refused(s, "frenzy", at(A))).toBe("illegal");
       const events = cast(s, "berserk", at(E));
       expect(ofType(events, "spellCast")[0].affected).toEqual([]);
-      s.b.heroCast = [false, false];
+      resetCasts(s.b);
       cast(s, "haste", at(A));
       expect(stat(s, A, "speed")).toBe(8);
       delete creatureTable.tMindless;
@@ -658,14 +664,14 @@ describe("rules", () => {
     applyAction(s.state, s.b, action);
     // brief: docs/mechanics/battle-spells.md#rule-cases — the same unit is still the active unit
     expect(s.b.activeId).toBe(1);
-    expect(s.b.heroCast).toEqual([true, false]);
+    expect(s.b.sides.map((x) => x.castThisRound)).toEqual([true, false]);
     // brief: docs/mechanics/battle-spells.md#rule-cases — a second cast in round 1 is refused, state unchanged
     const before = JSON.stringify(s.state);
     expect(isLegal(s.state, s.b, action)).toBe(false);
     expect(applyAction(s.state, s.b, action)).toEqual([]);
     expect(JSON.stringify(s.state)).toBe(before);
     startRound(s.state, s.b, []);
-    expect(s.b.heroCast).toEqual([false, false]);
+    expect(s.b.sides.map((x) => x.castThisRound)).toEqual([false, false]);
     expect(isLegal(s.state, s.b, action)).toBe(true);
   });
 
@@ -726,7 +732,7 @@ describe("rules", () => {
     s.hero.effects = [{ type: "spellDuration", value: 2, mode: "add", source: { kind: "artifact", id: "testRing" }, duration: { kind: "permanent" } }];
     cast(s, "haste", at(s.b.units[0]));
     expect(roundsOf(s.b.units[0], "haste")).toBe(7);
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     cast(s, "fireWall", { x: 7, y: 2 });
     expect(s.b.spellObstacles.map((o) => o.roundsLeft)).toEqual([2, 2]);
   });
@@ -734,7 +740,7 @@ describe("rules", () => {
   it("stacking: rays add up, a second haste replaces the first, haste removes slow", () => {
     const s = setup([unit(0, creature("tOwn"), 1, 2, 5), unit(1, foeAt(), 1, 12, 5)], { spells: ["disruptingRay", "haste"], level: 1, school: "air" });
     const [A, E] = s.b.units;
-    const again = () => (s.b.heroCast = [false, false]);
+    const again = () => resetCasts(s.b);
     cast(s, "disruptingRay", at(E));
     again();
     cast(s, "disruptingRay", at(E));
@@ -772,7 +778,7 @@ describe("rules", () => {
     // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — a basic resurrection (290) brings 10 of health 29 back for the battle
     cast(s, "resurrection", at(L));
     expect(L.count).toBe(10);
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — animate (280) on health 20 that lost 14: 14 back for good
     cast(s, "animateDead", at(U));
     expect(U.count).toBe(20);
@@ -844,9 +850,9 @@ describe("rules", () => {
     });
     const [A, T, E] = s.b.units;
     cast(s, "summonAirSpirit", null);
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     cast(s, "clone", at(A));
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     T.count = 2;
     s.hero.skills = [{ id: "earthMagic", level: 1 }];
     cast(s, "resurrection", at(T));
@@ -903,7 +909,7 @@ describe("rules", () => {
     // brief: docs/mechanics/battle-spells.md#rule-cases — one summoned kind per battle
     const s = setup([unit(0, creature("tOwn"), 1, 2, 5), unit(1, foeAt(), 1, 12, 5)], { spells: ["summonAirSpirit", "summonFireSpirit"] });
     cast(s, "summonAirSpirit", null);
-    s.b.heroCast = [false, false];
+    resetCasts(s.b);
     expect(refused(s, "summonFireSpirit", null)).toBe("illegal");
     // The same kind again adds to the stack.
     cast(s, "summonAirSpirit", null);
@@ -986,7 +992,7 @@ describe("creature cast", () => {
       expect(effectShape(crowd.b.units[1], "bless")).toEqual(effectShape(hero.b.units[0], "bless"));
       // No mana and no hero cast of the round spent.
       expect(crowd.hero.mana).toBe(999);
-      expect(crowd.b.heroCast[0]).toBe(false);
+      expect(crowd.b.sides[0].castThisRound).toBe(false);
     });
   }
 

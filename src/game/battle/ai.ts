@@ -17,6 +17,8 @@ function expectedValue(state: GameState, b: BattleState, attacker: BattleUnit, t
 }
 
 export function chooseAction(state: GameState, b: BattleState): BattleAction {
+  // Tactics phase: the AI keeps its opening placement and starts the fight.
+  if (b.phase === "tactics") return { type: "endTactics" };
   const unit = activeUnit(b);
   const enemies = alive(b).filter((u) => u.side !== unit.side);
 
@@ -62,7 +64,7 @@ export function chooseAction(state: GameState, b: BattleState): BattleAction {
   return bestHex ? { type: "move", to: bestHex } : { type: "defend" };
 }
 
-/** Plays the battle to the end with both sides on AI. */
+/** Plays the battle to the end with both sides on AI (a tactics phase included). */
 export function autoResolve(state: GameState, b: BattleState): BattleEvent[] {
   const events: BattleEvent[] = [];
   for (let guard = 0; b.winner === null && guard < 100_000; guard++) events.push(...applyAction(state, b, chooseAction(state, b)));

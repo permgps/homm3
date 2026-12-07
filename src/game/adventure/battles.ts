@@ -1,12 +1,22 @@
 // Bridge between the adventure map and the battle module: starting a fight
-// with a neutral stack and applying its result to the map.
-import type { BattleState, GameState } from "../core";
-import { autoResolve, battleResult, createBattle } from "../battle";
-import { expire } from "../bonus";
-import { addExperience, applyNecromancy, type HeroEvent } from "../hero";
+// with a wandering stack, an enemy hero or an enemy town (adventure builds the
+// whole BattleSetup, the town's defenders included) and applying its result to
+// both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
+import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Side } from "../core";
+import { FACTIONS, HEROES, SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
+import { RETREAT_ARMY_COUNT } from "../config";
+import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
+import { expire, heroBonuses, total } from "../bonus";
+import { addExperience, applyNecromancy, giveArtifact, type HeroEvent } from "../hero";
+import { hasSpellBook, learnableSpellLevel, learnSpell, type MagicEvent } from "../magic";
+import { activeBuildings, dropCapitolOnCapture, getTown, isGarrisonHero, townDefenders } from "../town";
 import type { AdventureEvent } from "./events";
-import { getHero } from "./heroes";
+import { canEngage } from "./encounter";
+import { findHero } from "./heroes";
 import { getObject, leaveTowns, removeObject } from "./objects";
+
+/** Every event a battle command of the adventure map may return. */
+export type BattleCommandEvent = AdventureEvent | BattleEvent | HeroEvent | MagicEvent;
 
 /** A wandering stack's stored reaction ends when a battle with it starts. */
 function clearReaction(state: GameState, monsterId: number): void {
@@ -14,58 +24,270 @@ function clearReaction(state: GameState, monsterId: number): void {
   if (monster?.kind === "monster") monster.pendingReaction = null;
 }
 
-/** Starts a tactical battle; it lives in state.battle until finished. */
-export function startBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
-  clearReaction(state, monsterId);
-  state.battle = createBattle(state, heroId, monsterId);
-  return [{ type: "battleStarted", heroId, monsterId }];
+/**
+ * Why the hero may not attack the target ("invalid"), or null: the hero must
+ * exist; a wandering stack must exist and not wait for another hero's decision
+ * today (PD-2); an enemy hero must exist on the map (not in a garrison: the
+ * town is the target then) and have another owner; a town must exist and
+ * belong to another owner (a neutral town included). A town with nobody to
+ * defend it is taken by walking in, not by a battle ("rule").
+ */
+function targetRefusal(state: GameState, heroId: number, target: BattleTarget): "invalid" | "rule" | null {
+  const hero = findHero(state, heroId);
+  if (!hero || !target || typeof target.id !== "number") return "invalid";
+  switch (target.kind) {
+    case "monster":
+      return getObject(state, target.id)?.kind === "monster" && canEngage(state, heroId, target.id) ? null : "invalid";
+    case "hero": {
+      const foe = findHero(state, target.id);
+      return foe && foe.owner !== hero.owner && !isGarrisonHero(state, foe.id) ? null : "invalid";
+    }
+    case "town": {
+      const town = getTown(state, target.id);
+      if (!town || town.owner === hero.owner) return "invalid";
+      return isDefended(state, town.id) ? null : "rule";
+    }
+    default:
+      return "invalid";
+  }
 }
 
 /**
- * Applies a finished battle to the adventure map: survivors return to the
- * hero's army; the beaten side leaves the map (a defeated hero is removed,
- * a beaten neutral stack disappears, a surviving one keeps its survivors).
- * After a victory the hero raises the dead (before the battle's experience,
- * so the skill level held at the start counts), then gains the experience.
+ * Whether an enemy town has anybody to defend it: a defending hero or a
+ * garrison stack. Without, the first enemy hero to enter takes it with no
+ * battle (docs/mechanics/battle-heroes.md#entering-an-undefended-town). Pure.
  */
-export function finishBattle(state: GameState, b: BattleState): (AdventureEvent | HeroEvent)[] {
-  const hero = getHero(state, b.heroId);
-  const monster = getObject(state, b.monsterId);
-  const result = battleResult(b);
-  state.battle = null;
-  // Effects that last until the next battle, or to the end of this one, are over.
-  expire(hero.effects, "nextBattle");
-  expire(hero.effects, "battleEnd");
-
-  for (const u of b.units) if (u.side === 0) hero.army[u.slot].count = u.count;
-  hero.army = hero.army.filter((s) => s.count > 0);
-
-  const finished: AdventureEvent = { type: "battleFinished", heroId: hero.id, heroName: hero.name, monsterId: b.monsterId, result };
-
-  if (result.winner === 0) {
-    removeObject(state, b.monsterId);
-    const creature = monster?.kind === "monster" ? monster.creature : "";
-    const count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.initialCount, 0);
-    const killed = b.units.filter((u) => u.side === 1).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));
-    return [
-      finished,
-      { type: "battleWon", heroId: hero.id, creature, count, exp: result.exp },
-      { type: "objectsChanged" },
-      ...applyNecromancy(state, hero.id, killed),
-      ...addExperience(state, hero.id, result.exp),
-    ];
-  }
-
-  if (monster?.kind === "monster") monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
-  state.heroes = state.heroes.filter((h) => h.id !== hero.id);
-  leaveTowns(state, hero.id);
-  return [finished, { type: "heroDefeated", heroId: hero.id, name: hero.name }, { type: "objectsChanged" }];
+export function isDefended(state: GameState, townId: number): boolean {
+  const d = townDefenders(state, townId);
+  return d.heroId !== null || d.army.some((s) => s.count > 0);
 }
 
-/** Fights the whole battle with the AI on both sides ("quick battle"). */
-export function quickBattle(state: GameState, heroId: number, monsterId: number): (AdventureEvent | HeroEvent)[] {
-  clearReaction(state, monsterId);
-  const battle = createBattle(state, heroId, monsterId);
-  autoResolve(state, battle);
-  return finishBattle(state, battle);
+/**
+ * The whole setup of the hero's battle against the target (the target is
+ * valid). A town: its defenders (town.townDefenders), its fort level (the
+ * highest walls effect among its active buildings, 0 without; fort 1, citadel
+ * 2, castle 3, docs/mechanics/town-hall-fort.md) and the defenderBonus effects
+ * of its active buildings. Pure.
+ */
+export function battleSetup(state: GameState, heroId: number, target: BattleTarget): BattleSetup {
+  const attacker = { heroId };
+  if (target.kind === "monster") return { attacker, defender: { kind: "monster", monsterId: target.id } };
+  if (target.kind === "hero") return { attacker, defender: { kind: "hero", heroId: target.id } };
+  const town = getTown(state, target.id)!;
+  const tree = TOWN_BUILDINGS[town.faction] ?? {};
+  const defenders = townDefenders(state, town.id);
+  let fortLevel = 0;
+  const defenderBonuses: { building: string; bonus: BonusSpec }[] = [];
+  for (const id of activeBuildings(state, town.id)) {
+    for (const effect of tree[id]?.effects ?? []) {
+      if (effect.kind === "walls") fortLevel = Math.max(fortLevel, effect.level);
+      if (effect.kind === "defenderBonus") defenderBonuses.push({ building: id, bonus: effect.bonus });
+    }
+  }
+  return {
+    attacker,
+    defender: {
+      kind: "town",
+      townId: town.id,
+      heroId: defenders.heroId,
+      army: defenders.army,
+      fortLevel: Math.min(3, fortLevel) as 0 | 1 | 2 | 3,
+      defenderBonuses,
+    },
+  };
+}
+
+/** What the battle was fought for, seen from the attacker: the defending town, wandering stack or hero. */
+export function battleTarget(b: BattleState): BattleTarget {
+  const d = b.sides[1];
+  if (d.townId !== null) return { kind: "town", id: d.townId };
+  if (d.monsterId !== null) return { kind: "monster", id: d.monsterId };
+  return { kind: "hero", id: d.heroId ?? -1 };
+}
+
+/** Builds and stores the battle (after validation); a wandering stack's stored reaction ends. */
+function begin(state: GameState, heroId: number, target: BattleTarget): BattleState {
+  if (target.kind === "monster") clearReaction(state, target.id);
+  return createBattle(state, battleSetup(state, heroId, target));
+}
+
+/**
+ * Starts a tactical battle of the hero against the target; it lives in
+ * state.battle until finished. Refused before any change: "invalid" for a
+ * target that does not exist or is the hero's own, "rule" for an undefended
+ * town. Events: battleStarted, then the battle's opening events (a tactics
+ * phase). A battle where no side is human (sideController) is played out by
+ * the AI and applied to the map in this same command.
+ */
+export function startBattle(state: GameState, heroId: number, target: BattleTarget): CommandOutcome<BattleCommandEvent> {
+  const refusal = targetRefusal(state, heroId, target);
+  if (refusal) return { ok: false, reason: refusal };
+  const b = begin(state, heroId, target);
+  state.battle = b;
+  const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...openingEvents(b)];
+  if (sideController(state, b, 0) === "ai" && sideController(state, b, 1) === "ai") {
+    autoResolve(state, b);
+    events.push(...finishBattle(state, b));
+  }
+  return { ok: true, events };
+}
+
+/** Fights the whole battle with the AI on both sides ("quick battle"); refused like startBattle. */
+export function quickBattle(state: GameState, heroId: number, target: BattleTarget): CommandOutcome<BattleCommandEvent> {
+  const refusal = targetRefusal(state, heroId, target);
+  if (refusal) return { ok: false, reason: refusal };
+  const b = begin(state, heroId, target);
+  autoResolve(state, b);
+  return { ok: true, events: finishBattle(state, b) };
+}
+
+// ---------------------------------------------------------------------------
+// The result
+
+/** The war machines a beaten hero loses: every machine but the catapult (docs/mechanics/battle-heroes.md#what-we-adopt). */
+const LOST_MACHINES = ["ballista", "ammoCart", "firstAidTent"] as const;
+
+/**
+ * A hero who lost the battle (no retreat, no surrender) leaves the map: a
+ * winning hero takes every artifact but the spell book (equipped ones in doll
+ * order, combinations whole, then the backpack; each by giveArtifact), its war
+ * machines but the catapult are lost, and it goes back to GameState.heroPool as
+ * a saved hero with level, skills, spells, book and mana, to be hired again
+ * with RETREAT_ARMY_COUNT creatures of its first default stack.
+ */
+function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): void {
+  if (winner) {
+    // Doll order; a war machine and the spell book stay (machines are no artifacts).
+    for (const slot of SLOT_IDS) {
+      const id = loser.artifacts.equipped[slot];
+      if (!id || slot === "spellbook" || SLOT_KIND_OF[slot] === "warMachine") continue;
+      delete loser.artifacts.equipped[slot];
+      giveArtifact(state, winner.id, id);
+    }
+    loser.artifacts.locked = [];
+    for (const id of loser.artifacts.backpack.splice(0)) giveArtifact(state, winner.id, id);
+  }
+  for (const machine of LOST_MACHINES) delete loser.artifacts.equipped[machine];
+  state.heroes = state.heroes.filter((h) => h.id !== loser.id);
+  leaveTowns(state, loser.id);
+  for (const town of state.objects) if (town.kind === "town" && town.garrisonHeroId === loser.id) town.garrisonHeroId = null;
+  const first = FACTIONS[HEROES[loser.defId]?.faction ?? ""]?.creatures[1]?.base;
+  const saved: Hero = JSON.parse(JSON.stringify(loser)) as Hero;
+  saved.army = first ? [{ creature: first, count: RETREAT_ARMY_COUNT }] : [];
+  saved.path = [];
+  state.heroPool = [...state.heroPool.filter((e) => e.defId !== loser.defId), { defId: loser.defId, saved }];
+}
+
+/**
+ * Eagle Eye: the winning hero, with a spell book, rolls once for each distinct
+ * spell the losing side's hero cast in the battle (in cast order) that it does
+ * not know, whose level is within its eagleEyeSpellLevel total and its Wisdom
+ * limit; the roll (the game's RNG, rollState) succeeds under the
+ * eagleEyeChance total in percent and the spell is learned. Only the enemy
+ * side's spells count. docs/mechanics/battle-heroes.md#formula
+ */
+function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): MagicEvent[] {
+  if (!hasSpellBook(winner)) return [];
+  const hb = heroBonuses(state, winner.id);
+  const chance = total(hb, "eagleEyeChance");
+  const maxLevel = total(hb, "eagleEyeSpellLevel");
+  if (chance <= 0) return [];
+  const events: MagicEvent[] = [];
+  for (const spell of [...new Set(spells)]) {
+    const def = spellDef(spell);
+    if (!def || winner.spells.includes(spell) || def.level > maxLevel || def.level > learnableSpellLevel(state, winner.id)) continue;
+    if (rollState(state) * 100 < chance) events.push(...learnSpell(state, winner.id, spell));
+  }
+  return events;
+}
+
+/**
+ * Applies a finished battle to the map, from the battle's own context only
+ * (`sides`, each unit's ownerHeroId and slot), in the command that ended it:
+ * survivors go back to the army they came from — a hero's army[slot], the
+ * town's garrison[slot], a wandering stack's count — and armies without
+ * survivors in a stack lose it (dense lists in their old order); the losing
+ * side's hero leaves the map (defeatHero) and a beaten wandering stack too;
+ * when the attacker beats the last defenders of a town, the town changes
+ * owner (townCaptured) and its garrison is empty. The winning hero raises the
+ * dead (Necromancy, at the skill level held when the battle started), gains
+ * the battle's experience (the defeated hero's value included) and may learn
+ * enemy spells (Eagle Eye). state.battle is cleared.
+ */
+export function finishBattle(state: GameState, b: BattleState): (AdventureEvent | HeroEvent | MagicEvent)[] {
+  const result = battleResult(b);
+  state.battle = null;
+  const target = battleTarget(b);
+  const winner: Side = result.winner;
+  const loser = (1 - winner) as Side;
+  const heroOf = (side: Side): Hero | undefined => {
+    const id = b.sides[side].heroId;
+    return id === null ? undefined : findHero(state, id);
+  };
+  const heroes = [heroOf(0), heroOf(1)] as const;
+  // Effects that last until the next battle, or to the end of this one, are over.
+  for (const hero of heroes) {
+    if (!hero) continue;
+    expire(hero.effects, "nextBattle");
+    expire(hero.effects, "battleEnd");
+  }
+
+  // Survivors back where they came from.
+  const town = b.sides[1].townId === null ? undefined : getTown(state, b.sides[1].townId);
+  const touched = new Set<ArmySlot[]>();
+  for (const u of b.units) {
+    if (u.summoned || u.machine !== null || u.cloneOf !== undefined || u.slot < 0) continue;
+    const army = u.ownerHeroId !== null ? findHero(state, u.ownerHeroId)?.army : u.side === 1 ? town?.garrison : undefined;
+    if (!army?.[u.slot]) continue;
+    army[u.slot].count = u.count;
+    touched.add(army);
+  }
+  for (const hero of heroes) if (hero && touched.has(hero.army)) hero.army = hero.army.filter((s) => s.count > 0);
+  if (town && touched.has(town.garrison)) town.garrison = town.garrison.filter((s) => s.count > 0);
+
+  const attacker = heroes[0];
+  const defenderName = heroes[1]?.name ?? null;
+  const events: (AdventureEvent | HeroEvent | MagicEvent)[] = [
+    { type: "battleFinished", heroId: b.sides[0].heroId ?? -1, heroName: attacker?.name ?? "", defenderName, target, result },
+  ];
+  const victor = heroes[winner];
+  const beaten = heroes[loser];
+  const monster = b.sides[1].monsterId === null ? undefined : getObject(state, b.sides[1].monsterId);
+  if (victor) {
+    const foes = b.units.filter((u) => u.side === loser);
+    events.push({
+      type: "battleWon",
+      heroId: victor.id,
+      target,
+      creature: winner === 0 && monster?.kind === "monster" ? monster.creature : "",
+      count: foes.reduce((s, u) => s + u.initialCount, 0),
+      exp: result.exp,
+    });
+  }
+
+  // The beaten side leaves the map; a wandering stack that won keeps its survivors.
+  if (beaten && b.sides[loser].exit === null) {
+    defeatHero(state, beaten, victor);
+    events.push({ type: "heroDefeated", heroId: beaten.id, name: beaten.name, owner: beaten.owner, target });
+  }
+  if (monster?.kind === "monster") {
+    if (winner === 0) removeObject(state, monster.id);
+    else monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
+  }
+  // A town whose last defenders fell goes to the attacker (docs/mechanics/battle-heroes.md#what-we-adopt).
+  if (town && winner === 0 && attacker && !isDefended(state, town.id)) {
+    dropCapitolOnCapture(state, town, attacker.owner);
+    town.owner = attacker.owner;
+    town.garrison = [];
+    events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name });
+  }
+  events.push({ type: "objectsChanged" });
+
+  if (victor) {
+    const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));
+    events.push(...applyNecromancy(state, victor.id, killed));
+    events.push(...addExperience(state, victor.id, result.exp));
+    events.push(...eagleEye(state, victor, b.sides[loser].spellsCast));
+  }
+  return events;
 }

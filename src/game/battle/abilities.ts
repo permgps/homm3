@@ -6,7 +6,7 @@
 // read only through hasAbility and abilityParam, never by creature id; their
 // numbers come from the creature's parameters or from config.ts. Stats are bonus
 // totals (unitBonuses), as everywhere in the battle rules.
-import type { BattleState, BattleUnit, GameState, Hex } from "../core";
+import type { BattleState, BattleUnit, GameState, Hero, Hex, Side } from "../core";
 import { CREATURES, abilityParam, hasAbility, type AbilityId, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
@@ -440,6 +440,51 @@ export function losesTurnToFear(b: BattleState, unit: BattleUnit, events: Battle
   if (!roll(b, num(carrier, "fear", "chance") / 100)) return false;
   events.push({ type: "abilityTriggered", unitId: carrier.id, ability: "fear", targetId: unit.id });
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// The enemy hero's mana (docs/mechanics/creature-abilities.md#coverage: manaDrain, manaChannel)
+
+/** The hero leading a side of the battle, when it is on the map. */
+function sideHero(state: GameState, b: BattleState, side: Side): Hero | undefined {
+  const id = b.sides[side].heroId;
+  return id === null ? undefined : state.heroes.find((h) => h.id === id);
+}
+
+/**
+ * Round start: every living stack with manaDrain takes its `points` spell
+ * points from the hero of the other side, never below 0 (our value). Nothing
+ * happens without an enemy hero or with no mana left to take.
+ */
+export function drainMana(state: GameState, b: BattleState): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  for (const u of b.units) {
+    if (u.count <= 0 || !has(u, "manaDrain")) continue;
+    const enemy = sideHero(state, b, (1 - u.side) as Side);
+    const points = num(u, "manaDrain", "points");
+    if (!enemy || points <= 0 || enemy.mana <= 0) continue;
+    enemy.mana = Math.max(0, enemy.mana - points);
+    events.push({ type: "abilityTriggered", unitId: u.id, ability: "manaDrain" });
+  }
+  return events;
+}
+
+/**
+ * The hero of `casterSide` spent `cost` spell points on a cast: when a living
+ * stack of the other side has manaChannel, that side's hero gains `percent` %
+ * of the cost, rounded down — once however many carriers (the highest percent
+ * counts). Nothing without a hero on the carriers' side.
+ */
+export function channelMana(state: GameState, b: BattleState, casterSide: Side, cost: number): BattleEvent[] {
+  const side = (1 - casterSide) as Side;
+  const carriers = b.units.filter((u) => u.count > 0 && u.side === side && has(u, "manaChannel"));
+  const hero = sideHero(state, b, side);
+  if (carriers.length === 0 || !hero) return [];
+  const carrier = carriers.reduce((best, u) => (num(u, "manaChannel", "percent") > num(best, "manaChannel", "percent") ? u : best));
+  const gain = Math.floor((cost * num(carrier, "manaChannel", "percent")) / 100);
+  if (gain <= 0) return [];
+  hero.mana += gain;
+  return [{ type: "abilityTriggered", unitId: carrier.id, ability: "manaChannel" }];
 }
 
 // ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ import {
   killsFor,
   manaCost,
   schoolLevel,
+  sideController,
   spellDef,
   spellEffectValue,
   townPortalChoice,
@@ -32,6 +33,7 @@ import {
   type Point,
   type Rejection,
   type School,
+  type Side,
   type SpellDef,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
@@ -115,6 +117,11 @@ export interface MagicControllerHost {
 /** The text of a refusal of an adventure spell. */
 const adventureReason = (reason: Rejection): string => (reason === "resources" ? t.magic.reason.resources : reason === "invalid" ? t.magic.adventureCastRefused.invalid : t.magic.reason.rule);
 
+/** The side the human commands in the battle: a human side (side 0 when none or both are). */
+function humanSide(state: GameState, battle: BattleState): Side {
+  return sideController(state, battle, 0) === "human" ? 0 : sideController(state, battle, 1) === "human" ? 1 : 0;
+}
+
 /** Whether a battle spell's level moves a unit (it needs a destination hex after its target). */
 function needsDestination(def: SpellDef, level: Level): boolean {
   return def.effects[level].some((e) => e.kind === "teleport" || e.kind === "sacrifice");
@@ -175,7 +182,9 @@ export class MagicController {
     const battle = this.host.state.battle;
     if (!battle) return;
     this.clearTargeting();
-    useMagicUI.setState({ book: { heroId: battle.heroId, mode: "battle", view: "battle", school: "all", selected: null, unitId, castDone: false }, townList: null, info: null });
+    // The human side's hero (-1 when the side has none: a creature's book never reads it).
+    const heroId = battle.sides[humanSide(this.host.state, battle)].heroId ?? -1;
+    useMagicUI.setState({ book: { heroId, mode: "battle", view: "battle", school: "all", selected: null, unitId, castDone: false }, townList: null, info: null });
     audio.play("page", 0.5);
   }
 
@@ -231,8 +240,9 @@ export class MagicController {
   // ---------------------------------------------------------------------------
   // Battle targeting
 
-  private caster(targeting: { heroId: number; unitId: number | null }): CasterRef {
-    return targeting.unitId !== null ? { kind: "creature", unitId: targeting.unitId } : { kind: "hero", side: 0, heroId: targeting.heroId };
+  private caster(battle: BattleState, targeting: { heroId: number; unitId: number | null }): CasterRef {
+    if (targeting.unitId !== null) return { kind: "creature", unitId: targeting.unitId };
+    return { kind: "hero", side: humanSide(this.host.state, battle), heroId: targeting.heroId };
   }
 
   private level(battle: BattleState, caster: CasterRef, spell: string): Level {
@@ -242,7 +252,7 @@ export class MagicController {
   private startBattleTargeting(heroId: number, spell: string, unitId: number | null): void {
     const battle = this.host.state.battle;
     if (!battle) return;
-    const caster = this.caster({ heroId, unitId });
+    const caster = this.caster(battle, { heroId, unitId });
     const level = this.level(battle, caster, spell);
     const valid = validTargets(battle, hexGeometry(battle), caster, spell, level);
     const targeting: TargetingState = { spell, kind: "battle", heroId, unitId, preview: null, target: null, ok: false };
@@ -268,7 +278,7 @@ export class MagicController {
     const state = this.host.state;
     const battle = state.battle;
     if (!battle) return;
-    const caster = this.caster(targeting);
+    const caster = this.caster(battle, targeting);
     const level = this.level(battle, caster, targeting.spell);
     const geometry = hexGeometry(battle);
     const valid = targeting.target ? [] : validTargets(battle, geometry, caster, targeting.spell, level);
@@ -304,7 +314,7 @@ export class MagicController {
     if (!targeting || targeting.kind !== "battle") return;
     const battle = this.host.state.battle;
     if (!battle) return;
-    const caster = this.caster(targeting);
+    const caster = this.caster(battle, targeting);
     const level = this.level(battle, caster, targeting.spell);
     const noTarget = !targeting.target && validTargets(battle, hexGeometry(battle), caster, targeting.spell, level).length === 0;
     if (noTarget) {

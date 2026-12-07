@@ -13,7 +13,13 @@ export type ArmyRef = { kind: "hero"; heroId: number } | { kind: "garrison"; tow
 /** Where an artifact is: a doll slot, or a place in the backpack. */
 export type ArtifactLocation = { slot: SlotId } | { backpack: number };
 
-/** What the active unit does on its turn (player input or AI choice). */
+/**
+ * What a hero attacks: a wandering stack (its map object id), an enemy hero (its hero id) or an enemy
+ * town (its map object id).
+ */
+export type BattleTarget = { kind: "monster" | "hero" | "town"; id: number };
+
+/** What the active unit does on its turn (player input or AI choice), or the tactics side in the tactics phase. */
 export type BattleAction =
   | { type: "move"; to: Hex }
   /** Melee: walk to `from` (may be the current hex), then strike. */
@@ -31,16 +37,20 @@ export type BattleAction =
    * The active unit, a spellcaster creature, casts one of its spells (a SPELLS key) at `target` as its
    * action; a random caster names one of its spells and the cast draws the spell. The unit's turn ends.
    */
-  | { type: "creatureCast"; spell: string; target: Hex };
+  | { type: "creatureCast"; spell: string; target: Hex }
+  /** Tactics phase: the tactics side puts one of its stacks (its head) on `to`, inside its strip of columns. */
+  | { type: "tacticsMove"; unitId: number; to: Hex }
+  /** Tactics phase: the tactics side is done placing; round 1 starts. */
+  | { type: "endTactics" };
 
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
   | { type: "moveStep"; heroId: number }
   | { type: "setAsleep"; heroId: number; asleep: boolean }
   | { type: "resolveChest"; heroId: number; objectId: number; choice: "gold" | "exp" }
-  | { type: "startBattle"; heroId: number; monsterId: number }
+  | { type: "startBattle"; heroId: number; target: BattleTarget }
   | { type: "battleAction"; action: BattleAction }
-  | { type: "quickBattle"; heroId: number; monsterId: number }
+  | { type: "quickBattle"; heroId: number; target: BattleTarget }
   | { type: "endTurn" }
   /** The skill chosen at the hero's oldest pending level-up: an offer index, or null when it has no offer. */
   | { type: "chooseLevelUpSkill"; heroId: number; choice: 0 | 1 | null }
@@ -160,6 +170,8 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   defend: true,
   cast: true,
   creatureCast: true,
+  tacticsMove: true,
+  endTactics: true,
 };
 
 /** Debug commands: refused unless GameState.cheats is set. */

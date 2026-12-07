@@ -504,7 +504,7 @@ export type Side = 0 | 1;
 
 export interface BattleUnit {
   id: number;
-  /** 0 = the hero's army (attacker, left), 1 = the neutral stack (right). */
+  /** 0 = the attacker (left), 1 = the defender (right). */
   side: Side;
   creature: string;
   count: number;
@@ -531,8 +531,13 @@ export interface BattleUnit {
   goodMoraleUsed: boolean;
   defending: boolean;
   waited: boolean;
-  /** Index in the hero's army (side 0), to write the result back. */
+  /**
+   * Where the stack came from, to write the result back: the index in its hero's army (ownerHeroId set)
+   * or in the defending town's garrison (a garrison unit); -1 for a wandering stack's part and a summoned stack.
+   */
   slot: number;
+  /** The hero whose army[slot] the unit came from; null for a wandering stack's part, a town garrison unit, a war machine or a summoned unit. */
+  ownerHeroId: number | null;
   /** Timed bonuses on this stack (battle spells). */
   effects: Bonus[];
   /** Id of the unit whose binding holds this one in place (it cannot move while the binder lives and stays put). */
@@ -568,9 +573,36 @@ export interface SpellObstacle {
   revealed: boolean;
 }
 
+/**
+ * One side of a battle (index = Side; 0 attacks from the left, 1 defends on the right).
+ * docs/mechanics/battle-heroes.md#what-we-adopt
+ */
+export interface BattleSideState {
+  /** The side's player id; null for a wandering stack or a neutral town. */
+  owner: number | null;
+  /** The hero leading the side, or null. */
+  heroId: number | null;
+  /** The wandering stack (map object id) the side fights for, or null. */
+  monsterId: number | null;
+  /** The town (map object id) the defending side holds in a town battle, or null. */
+  townId: number | null;
+  /** The side's hero already cast this round (one hero cast per round; reset at every round start). */
+  castThisRound: boolean;
+  /** Spell ids the side's hero cast in this battle, in cast order (read by Eagle Eye after the battle). */
+  spellsCast: string[];
+  /** Columns from the side's own edge where it may place its stacks in the tactics phase; 0 without that right. */
+  tacticsColumns: number;
+  /** Side-wide bonuses for the side's units for the whole battle (a town's defence buildings), fixed at the start. */
+  bonuses: Bonus[];
+  /** How the side left the battle (retreat or surrender, task 26); null while it fights or when it fought to the end. */
+  exit: { kind: "retreat" } | { kind: "surrender"; cost: number } | null;
+}
+
 export interface BattleState {
-  heroId: number;
-  monsterId: number;
+  /** The two sides: index 0 the attacker, 1 the defender. */
+  sides: [BattleSideState, BattleSideState];
+  /** "tactics": the side with the greater tacticsColumns places its stacks before round 1; "fight": the rounds. */
+  phase: "tactics" | "fight";
   terrain: TerrainId;
   width: number;
   height: number;
@@ -585,8 +617,6 @@ export interface BattleState {
   activeId: number;
   rngState: number;
   winner: Side | null;
-  /** Whether the hero of each side has cast a spell this round (one hero cast per round; reset by startRound). */
-  heroCast: [boolean, boolean];
   /** Obstacles made by spells (fire walls, mines, force fields, pits). */
   spellObstacles: SpellObstacle[];
 }
@@ -595,7 +625,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

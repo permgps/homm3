@@ -308,7 +308,7 @@ function admitsUnit(
 /**
  * The bonuses that act on one battle unit: its creature's base stats, its own
  * side's hero bonuses (no side limiter or "own"), the other side's hero bonuses
- * limited to "enemy", its timed effects, the modifier abilities of the units on
+ * limited to "enemy", the side-wide `battle.sides[side].bonuses` likewise, its timed effects, the modifier abilities of the units on
  * the field that reach it (its own, its side's auras, the other side's auras)
  * and the native-terrain bonus, kept only when their limiter admits the unit and
  * their type acts on a unit. Pure.
@@ -319,12 +319,14 @@ export function unitBonuses(state: GameState, battle: BattleState, unitId: numbe
   const def = CREATURES[unit.creature];
   const out: Bonus[] = creatureBonuses(unit.creature);
 
-  // Stage 1: side 0 is led by battle.heroId; side 1 (a neutral stack) has no hero.
-  const heroOf = (side: number): number | null => (side === 0 && battle.heroId >= 0 ? battle.heroId : null);
-  const own = heroOf(unit.side);
-  const enemy = heroOf(1 - unit.side);
+  // Each side's hero reaches its own units; a bonus limited to "enemy" reaches the other side's units.
+  const own = battle.sides[unit.side].heroId;
+  const enemy = battle.sides[1 - unit.side].heroId;
   if (own !== null) out.push(...heroBonuses(state, own).filter((b) => b.limiter?.side !== "enemy"));
   if (enemy !== null) out.push(...heroBonuses(state, enemy).filter((b) => b.limiter?.side === "enemy"));
+  // The side-wide bonuses of the unit's side for the whole battle (a town's defence buildings); the limiter filter below applies.
+  out.push(...battle.sides[unit.side].bonuses.filter((b) => b.limiter?.side !== "enemy"));
+  out.push(...battle.sides[1 - unit.side].bonuses.filter((b) => b.limiter?.side === "enemy"));
 
   out.push(...unit.effects);
   out.push(...battleAbilityBonuses(battle, unit.id, unit.side));

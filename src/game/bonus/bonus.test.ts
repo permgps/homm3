@@ -4,7 +4,7 @@ import type { BattleState, Bonus, BonusLimiter, BonusSource, BonusType, GameStat
 import { CREATURES } from "../content";
 import { createBattle, startRound } from "../battle";
 import { endTurn, finishBattle } from "../adventure";
-import { addHero, addMonster, battleOf, flatWorld } from "../testing";
+import { addHero, addMonster, battleOf, flatWorld, versusMonster } from "../testing";
 
 const PERMANENT = { kind: "permanent" } as const;
 
@@ -39,7 +39,7 @@ function blankHero(state: GameState): Hero {
 /** A battle of side-0 units led by `hero` against side-1 units, on `terrain`. */
 function battleWith(hero: Hero | null, units: { side: 0 | 1; creature: string }[], terrain: BattleState["terrain"] = "grass"): BattleState {
   const b = battleOf(units.map((u, i) => ({ ...u, count: 10, x: u.side === 0 ? 0 : 14, y: i })));
-  b.heroId = hero ? hero.id : -1;
+  b.sides[0].heroId = hero ? hero.id : null;
   b.terrain = terrain;
   return b;
 }
@@ -288,7 +288,7 @@ describe("duration", () => {
     hero.effects.push(bonus("luck", 1, { source: { kind: "object", id: "fountain" }, duration: { kind: "untilNextBattle" } }));
     hero.effects.push(bonus("morale", 1, { source: { kind: "object", id: "shrine" } }));
     const monster = addMonster(s, { x: 3, y: 2, creature: "bandit", count: 2 });
-    const b = createBattle(s, hero.id, monster.id);
+    const b = createBattle(s, versusMonster(hero.id, monster.id));
     // Still there while the battle is fought.
     expect(heroBonuses(s, hero.id).some((e) => e.source.id === "fountain")).toBe(true);
     s.battle = b;
@@ -338,7 +338,7 @@ describe("purity", () => {
       { side: 0, creature: "militia", count: 5, x: 0, y: 0 },
       { side: 1, creature: "bandit", count: 5, x: 14, y: 0 },
     ]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     s.battle = b;
     const before = JSON.stringify(s);
     deepFreeze(s);

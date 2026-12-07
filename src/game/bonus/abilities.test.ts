@@ -94,7 +94,7 @@ ability("luckAura", () => {
     const hero = bareHero(state, [{ creature: plain, count: 5 }]);
     // The carrier fights on side 1 against the hero's army on side 0.
     const b = battleOf([unit(0, plain, 2, 3), unit(0, plain, 2, 7), unit(1, imp, 12, 5), unit(1, plain, 12, 7)]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     const luck = (id: number) => total(unitBonuses(state, b, id), "luck");
     // brief: docs/mechanics/creature-abilities.md#coverage — value = −1, side = "enemy", enemy luck 0: every enemy unit −1
     expect([1, 2].map(luck)).toEqual([-1, -1]);
@@ -183,7 +183,7 @@ ability("magicResistance", () => {
       hero.mana = 100;
       const resister = creature("testResister", [{ id: "magicResistance", params: { percent: 20 } }]);
       const b = battleOf([unit(0, creature("testPlain"), 2, 5), unit(1, resister, 12, 5)], { rngState: rng });
-      b.heroId = hero.id;
+      b.sides[0].heroId = hero.id;
       state.battle = b;
       // brief: docs/mechanics/creature-abilities.md#coverage — the bonus magicResistance += percent, to the unit itself
       expect(total(unitBonuses(state, b, 2), "magicResistance")).toBe(20);
@@ -227,13 +227,13 @@ ability("spellCostModifier", () => {
     expect(manaCost(state, own.id, "disruptingRay")).toBe(8);
     // The own hero's battle: its carriers on side 0 die; the cost stays 8 (the army is read at the battle's start).
     const mine = battleOf([unit(0, channeler, 2, 5), unit(1, plain, 12, 5)]);
-    mine.heroId = own.id;
+    mine.sides[0].heroId = own.id;
     state.battle = mine;
     mine.units[0].count = 0;
     // brief: docs/mechanics/creature-abilities.md#coverage — all carriers die mid-battle: still 8
     expect(manaCost(state, own.id, "disruptingRay")).toBe(8);
     const b = battleOf([unit(0, plain, 2, 5), unit(1, damper, 12, 5), unit(1, damper, 12, 7)]);
-    b.heroId = foe.id;
+    b.sides[0].heroId = foe.id;
     state.battle = b;
     // brief: docs/mechanics/creature-abilities.md#coverage — enemy amount = 2: the enemy's cost 10 → 12 (two stacks of one kind count once)
     expect(manaCost(state, foe.id, "disruptingRay")).toBe(12);

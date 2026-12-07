@@ -52,7 +52,7 @@ describe("creature specialty", () => {
       { side: 0, creature, count: 5, x: 1, y: 2 },
       { side: 1, creature, count: 5, x: 9, y: 2 },
     ]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     const unit = b.units.find((u) => u.creature === creature && u.side === side)!;
     const bonuses = unitBonuses(state, b, unit.id);
     return { attack: total(bonuses, "attack"), defense: total(bonuses, "defense"), speed: total(bonuses, "speed") };
@@ -72,7 +72,7 @@ describe("creature specialty", () => {
     expect(unitStats(state, hero, "tf3", 1)).toEqual({ attack: 7, defense: 7, speed: 6 });
     // The militia of the same side is not the specialty creature.
     const b = battleOf([{ side: 0, creature: "militia", count: 5, x: 1, y: 1 }]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     expect(total(unitBonuses(state, b, 1), "attack")).toBe(CREATURES.militia.attack);
   });
 
@@ -177,7 +177,7 @@ describe("speed specialty", () => {
       { side: 0, creature: "archer", count: 5, x: 1, y: 2 },
       { side: 1, creature: "militia", count: 5, x: 9, y: 2 },
     ]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     const speedOf = (id: number) => total(unitBonuses(state, b, id), "speed");
     // brief: docs/mechanics/specialties.md#speed — +2 speed to all creatures of the army
     expect(speedOf(1)).toBe(CREATURES.militia.speed + 2);
@@ -205,7 +205,7 @@ describe("spell specialty", () => {
       { side: 0, creature: "militia", count: 1, x: 2, y: 5 },
       { side: 1, creature: "specTarget", count: 1, x: 12, y: 5 },
     ]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     state.battle = b;
     castSpell(state, b, { type: "cast", spell: "magicArrow", target: { x: 12, y: 5 } });
     delete creatureTable.specTarget;

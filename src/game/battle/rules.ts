@@ -21,6 +21,7 @@ import {
 import {
   abilityReach,
   afterBlow,
+  drainMana,
   blowsPerAttack,
   defenseUsed,
   extraMeleeTargets,
@@ -262,11 +263,15 @@ export function damageRange(
   if (frenzy > 0) attack += Math.floor((Math.max(0, effectiveDefense(state, b, attacker)) * frenzy) / 100 + EPSILON);
   const defense = total(tb, "defenseToAttackPercent") > 0 ? 0 : Math.max(0, effectiveDefense(state, b, target));
   const diff = attack - defenseUsed(defense, terms.defenseIgnoredPercent);
+  // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
+  // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
+  const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
   const increase =
-    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0) + terms.increase;
+    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0) + terms.increase + skill;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
   for (const r of terms.reducers) mult *= 1 - r;
+  mult *= 1 - total(tb, "damageReductionPercent") / 100;
   // A spell shield against this kind of strike is a reducer of its own.
   mult *= 1 - total(tb, "strikeDamageReductionPercent", ranged ? "ranged" : "melee") / 100;
   const control = strikeControl(attacker, ranged);
@@ -316,6 +321,8 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
   b.queue = speedOrder(state, b, alive(b)).map((u) => u.id);
   b.waitQueue = [];
   events.push({ type: "roundStarted", round: b.round }, ...ended);
+  // Mana drainers take their points from the enemy hero every round (./abilities).
+  events.push(...drainMana(state, b));
 }
 
 /**
@@ -399,6 +406,8 @@ function berserkTurn(state: GameState, b: BattleState, unit: BattleUnit, events:
 /** The next `n` units to act, starting with the active one (rounds wrap). */
 export function turnOrder(state: GameState, b: BattleState, n: number): BattleUnit[] {
   if (b.winner !== null) return [];
+  // Before round 1 (tactics phase) nobody is active yet: the first round's order.
+  if (b.phase === "tactics") return speedOrder(state, b, alive(b)).slice(0, n);
   const ids = [b.activeId, ...b.queue, ...b.waitQueue];
   const out = ids.map((id) => getUnit(b, id)).filter((u) => u.count > 0);
   const next = speedOrder(state, b, alive(b));
@@ -532,9 +541,40 @@ function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, ta
   return events;
 }
 
-/** True if the action is legal for the active unit. */
+// ---------------------------------------------------------------------------
+// Tactics phase (docs/mechanics/battle-heroes.md#what-we-adopt)
+
+/** The side that places its stacks in the tactics phase (the greater tacticsColumns), or null when no side has the right. */
+export function tacticsSide(b: BattleState): Side | null {
+  const [a, d] = [b.sides[0].tacticsColumns, b.sides[1].tacticsColumns];
+  return a > d ? 0 : d > a ? 1 : null;
+}
+
+/**
+ * Can the tactics side put `unit` with its head on `to`: a living creature
+ * stack (not a war machine) of that side, every hex it would occupy inside the
+ * side's first tacticsColumns columns from its own edge (side 0: x <
+ * columns; side 1: x ≥ width − columns) and free of units and obstacles.
+ */
+function tacticsMoveLegal(b: BattleState, unitId: number, to: Hex): boolean {
+  const side = tacticsSide(b);
+  const unit = b.units.find((u) => u.id === unitId);
+  if (side === null || !unit || unit.count <= 0 || unit.side !== side || unit.machine !== null || !to) return false;
+  const columns = b.sides[side].tacticsColumns;
+  const inStrip = (x: number) => (side === 0 ? x < columns : x >= b.width - columns);
+  return footprintAt(unit, to).every((h) => inStrip(h.x) && isFree(b, h.x, h.y, unit));
+}
+
+/** True if the action is legal for the active unit (in the tactics phase: for the tactics side). */
 export function isLegal(state: GameState, b: BattleState, action: BattleAction): boolean {
   if (b.winner !== null) return false;
+  // In the tactics phase only placing and ending it are possible; afterwards neither is.
+  if (b.phase === "tactics") {
+    if (action.type === "endTactics") return tacticsSide(b) !== null;
+    if (action.type === "tacticsMove") return tacticsMoveLegal(b, action.unitId, action.to);
+    return false;
+  }
+  if (action.type === "tacticsMove" || action.type === "endTactics") return false;
   const unit = activeUnit(b);
   switch (action.type) {
     case "wait":
@@ -560,6 +600,7 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
 
 /** Why the action is refused, or null when it is legal: a cast (a hero's or a creature's) names its reason ("invalid" for an unknown spell id), any other action "illegal". */
 export function actionRefusal(state: GameState, b: BattleState, action: BattleAction): "invalid" | "illegal" | null {
+  if (b.phase === "tactics") return isLegal(state, b, action) ? null : "illegal";
   if ((action.type === "cast" || action.type === "creatureCast") && b.winner === null) return castRefusal(state, b, action) === "invalid" ? "invalid" : isLegal(state, b, action) ? null : "illegal";
   return isLegal(state, b, action) ? null : "illegal";
 }
@@ -606,8 +647,23 @@ function attackFrom(state: GameState, b: BattleState, unit: BattleUnit, target: 
 /** Performs the active unit's action and advances to the next turn. */
 export function applyAction(state: GameState, b: BattleState, action: BattleAction): BattleEvent[] {
   if (!isLegal(state, b, action)) return [];
-  const unit = activeUnit(b);
   const events: BattleEvent[] = [];
+  // Tactics phase: a placement moves the stack without a walk; the end starts round 1.
+  if (action.type === "tacticsMove") {
+    const placed = getUnit(b, action.unitId);
+    placed.x = action.to.x;
+    placed.y = action.to.y;
+    events.push({ type: "unitMoved", unitId: placed.id, path: [{ x: action.to.x, y: action.to.y }] });
+    return events;
+  }
+  if (action.type === "endTactics") {
+    b.phase = "fight";
+    events.push({ type: "tacticsEnded" });
+    startRound(state, b, events);
+    nextTurn(state, b, events);
+    return events;
+  }
+  const unit = activeUnit(b);
   let halted = false;
 
   switch (action.type) {

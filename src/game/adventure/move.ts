@@ -1,10 +1,11 @@
 // Hero movement commands: planning a route and walking it one step at a time.
-import { tileIndex, type Point } from "../core";
+import { inBounds, tileIndex, type BattleTarget, type Point } from "../core";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, reveal, type World } from "../world";
 import { heroBonuses, total } from "../bonus";
 import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
-import { getHero } from "./heroes";
+import { isDefended } from "./battles";
+import { findHero, getHero } from "./heroes";
 import { crossable, findPath, movementModes, stepCost } from "./movement";
 import * as encounter from "./encounter";
 import { getObject, leaveTowns, visitObject } from "./objects";
@@ -14,11 +15,20 @@ import type { MagicEvent } from "../magic";
 
 export type MoveRejection = "noPath" | "noMp" | "rule";
 
-/** Plans the hero's route to `target`; false if there is no way there. */
+/** Plans the hero's route to `target`; false if there is no way there. An enemy hero's tile may be the target (the walk ends in a battle). */
 export function planRoute(world: World, heroId: number, target: Point): boolean {
   const hero = getHero(world.state, heroId);
   const pathfinding = total(heroBonuses(world.state, heroId), "terrainPenaltyReduction");
-  const path = findPath(world.state.map, world.occ, hero, target, pathfinding, [], movementModes(world.state, heroId));
+  let occ = world.occ;
+  const goal = inBounds(world.state.map, target.x, target.y) ? tileIndex(world.state.map, target.x, target.y) : -1;
+  const there = goal >= 0 && occ.heroAt[goal] !== -1 ? findHero(world.state, occ.heroAt[goal]) : undefined;
+  if (there && there.owner !== hero.owner) {
+    // Only the last step reaches the enemy: the tile counts as free for the route's end.
+    const heroAt = occ.heroAt.slice();
+    heroAt[goal] = -1;
+    occ = { ...occ, heroAt };
+  }
+  const path = findPath(world.state.map, occ, hero, target, pathfinding, [], movementModes(world.state, heroId));
   if (!path) return false;
   hero.path = path;
   return true;
@@ -64,6 +74,22 @@ export function stepHero(
     }
     if (need > hero.mp) return { ok: false, reason: "noMp" };
   }
+  // An enemy hero on the tile, or an enemy town with defenders at its entrance: the hero spends the
+  // step, stays on its tile and the battle is offered (docs/mechanics/battle-heroes.md#entering-an-undefended-town:
+  // an enemy town with nobody to defend it is entered and taken without a battle).
+  const enemy = occ.heroAt[i] !== -1 ? findHero(state, occ.heroAt[i]) : undefined;
+  const town = occ.cell[i] === CELL_VISIT ? getObject(state, occ.objectAt[i]) : undefined;
+  const target: BattleTarget | null =
+    town?.kind === "town" && town.owner !== hero.owner && isDefended(state, town.id)
+      ? { kind: "town", id: town.id }
+      : enemy && enemy.owner !== hero.owner
+        ? { kind: "hero", id: enemy.id }
+        : null;
+  if (target) {
+    hero.mp -= cost;
+    hero.path = [];
+    return { ok: true, events: [{ type: "encounter", heroId, target, reaction: null }] };
+  }
   if ((occ.cell[i] === CELL_BLOCKED && !passing) || occ.heroAt[i] !== -1) {
     hero.path = [];
     return { ok: true, events: [{ type: "routeBlocked", heroId }] };
@@ -74,7 +100,8 @@ export function stepHero(
     hero.mp -= cost;
     hero.path = [];
     const monsterId = occ.objectAt[i];
-    return { ok: true, events: [{ type: "encounter", heroId, monsterId, reaction: encounter.rollNeutralReaction(state, heroId, monsterId) }] };
+    const reaction = encounter.rollNeutralReaction(state, heroId, monsterId);
+    return { ok: true, events: [{ type: "encounter", heroId, target: { kind: "monster", id: monsterId }, reaction }] };
   }
 
   const from = { x: hero.x, y: hero.y };
@@ -96,7 +123,8 @@ export function stepHero(
 
   if (occ.guard[i] !== -1 && getObject(state, occ.guard[i])) {
     const monsterId = occ.guard[i];
-    events.push({ type: "encounter", heroId, monsterId, reaction: encounter.rollNeutralReaction(state, heroId, monsterId) });
+    const reaction = encounter.rollNeutralReaction(state, heroId, monsterId);
+    events.push({ type: "encounter", heroId, target: { kind: "monster", id: monsterId }, reaction });
     hero.path = [];
   }
 

@@ -6,7 +6,7 @@
 // unit has no luck and no morale roll, so the draws of a strike are: the death
 // blow (only for its carrier), then the damage roll.
 import { afterEach, describe, expect, it } from "vitest";
-import { applyAction, attackHexes, canRevive, castRefusal, castSpell, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
+import { applyAction, attackHexes, canRevive, castRefusal, castSpell, channelMana, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
 import { ABILITIES, ABILITY_IDS, CREATURES, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import type { BattleAction, BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
@@ -20,8 +20,6 @@ import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 const DEFERRED_ABILITIES: AbilityId[] = [
   "noObstaclePenalty", // stage 5 — walls; spec P-13
   "wallBreaker", // stage 5 — walls; spec P-13
-  "manaDrain", // stage 5 — enemy hero; spec P-13
-  "manaChannel", // stage 5 — enemy hero; spec P-13
 ];
 
 const covered = new Set<string>();
@@ -99,16 +97,16 @@ function caster(state: GameState, b: BattleState, spells: string[], skills: Hero
   hero.skills = skills;
   hero.artifacts.equipped.spellbook = "spellbook";
   hero.mana = 999;
-  b.heroId = hero.id;
+  b.sides[0].heroId = hero.id;
   state.battle = b;
   return hero;
 }
 
 type Cast = Extract<BattleAction, { type: "cast" }>;
 /** The hero's cast of `spell` at `target`: its refusal, or its events when it is legal. */
-function heroCast(state: GameState, b: BattleState, spell: string, target: Hex | null): { refusal: string | null; events: BattleEvent[] } {
+function heroSpell(state: GameState, b: BattleState, spell: string, target: Hex | null): { refusal: string | null; events: BattleEvent[] } {
   const action: Cast = { type: "cast", spell, target };
-  b.heroCast = [false, false];
+  for (const side of b.sides) side.castThisRound = false;
   const refusal = castRefusal(state, b, action);
   return { refusal, events: refusal === null ? castSpell(state, b, action) : [] };
 }
@@ -483,7 +481,7 @@ ability("undead", () => {
       { creature: bones, count: 5 },
     ]);
     const b = battleOf([unit(0, living, 5, 2, 3), unit(0, bones, 5, 2, 7), unit(1, creature("testFoe"), 5, 12, 5)]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     const [alive, dead] = b.units;
     dead.effects.push(moraleEffect(-3));
     // brief: docs/mechanics/creature-abilities.md#coverage — living stack morale −1; undead morale 0
@@ -517,11 +515,11 @@ ability("undead", () => {
     const dead = b.units[1];
     dead.count = 6;
     // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — resurrection on an undead stack is refused
-    expect(heroCast(state, b, "resurrection", { x: 2, y: 5 }).refusal).toBe("illegal");
+    expect(heroSpell(state, b, "resurrection", { x: 2, y: 5 }).refusal).toBe("illegal");
     // brief: docs/mechanics/battle-spells.md#rule-cases — blind (a mind spell) is refused on an undead unit
-    expect(heroCast(state, b, "blind", { x: 2, y: 5 }).refusal).toBe("illegal");
+    expect(heroSpell(state, b, "blind", { x: 2, y: 5 }).refusal).toBe("illegal");
     // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — animate (280) on health 20 that lost 14: 14 back for good
-    heroCast(state, b, "animateDead", { x: 2, y: 5 });
+    heroSpell(state, b, "animateDead", { x: 2, y: 5 });
     expect(dead.count).toBe(20);
     expect(dead.lowestCount).toBeUndefined();
   });
@@ -895,9 +893,9 @@ ability("mindImmunity", () => {
     caster(state, b, ["blind", "magicArrow"]);
     const before = JSON.stringify(b);
     // brief: docs/mechanics/creature-abilities.md#coverage — stage 4: a mind spell cast on it: refused, no effect
-    expect(heroCast(state, b, "blind", { x: 12, y: 5 }).refusal).toBe("illegal");
+    expect(heroSpell(state, b, "blind", { x: 12, y: 5 }).refusal).toBe("illegal");
     expect(JSON.stringify(b)).toBe(before);
-    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
     // brief: docs/mechanics/battle-spells.md#magicarrow-at-power-5 — 60 at none
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 60);
   });
@@ -910,11 +908,11 @@ ability("spellImmunity", () => {
     const b = battleOf([unit(0, creature("testOwn", [], { hp: 10000 }), 1, 2, 5), unit(1, dragon, 1, 12, 5)]);
     caster(state, b, ["fireball", "armageddon"]);
     // brief: docs/mechanics/creature-abilities.md#coverage — maxLevel = 3: level 3: no effect
-    const ball = heroCast(state, b, "fireball", { x: 12, y: 5 });
+    const ball = heroSpell(state, b, "fireball", { x: 12, y: 5 });
     expect(ball.refusal).toBeNull();
     expect(healthOf(b.units[1], 10000)).toBe(10000);
     // brief: docs/mechanics/creature-abilities.md#coverage — level 4: applies (armageddon 280 at power 5, battle-spells-fire.md#tests)
-    heroCast(state, b, "armageddon", null);
+    heroSpell(state, b, "armageddon", null);
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 280);
   });
 
@@ -924,13 +922,13 @@ ability("spellImmunity", () => {
     const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, fireWard, 1, 12, 5)]);
     caster(state, b, ["fireBlast", "curse", "misfortune", "lightningBolt"]);
     // brief: docs/mechanics/creature-abilities.md#coverage — schools = [fire]: every fire spell refused
-    for (const spell of ["curse", "misfortune"]) expect(heroCast(state, b, spell, { x: 12, y: 5 }).refusal, spell).toBe("illegal");
+    for (const spell of ["curse", "misfortune"]) expect(heroSpell(state, b, spell, { x: 12, y: 5 }).refusal, spell).toBe("illegal");
     // An area fire spell on its hex is cast, but the unit is not in its affected list and takes nothing.
-    const blast = heroCast(state, b, "fireBlast", { x: 12, y: 5 });
+    const blast = heroSpell(state, b, "fireBlast", { x: 12, y: 5 });
     expect(blast.events.find((e) => e.type === "spellCast")).toMatchObject({ affected: [] });
     expect(healthOf(b.units[1], 10000)).toBe(10000);
     // brief: docs/mechanics/battle-spells-air.md#tests — lightningBolt 135 at none
-    expect(heroCast(state, b, "lightningBolt", { x: 12, y: 5 }).refusal).toBeNull();
+    expect(heroSpell(state, b, "lightningBolt", { x: 12, y: 5 }).refusal).toBeNull();
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 135);
   });
 });
@@ -943,7 +941,7 @@ ability("spellDamageReduction", () => {
     const hero = caster(state, b, ["magicArrow"]);
     // magicArrow at power 9 and no school: 10 + 10 × 9 = 100 (battle-spells.md#magicarrow-at-power-5).
     hero.primary.power = 9;
-    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
     // brief: docs/mechanics/creature-abilities.md#coverage — percent = 50, a spell deals 100: 50
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 50);
   });
@@ -955,10 +953,10 @@ ability("elementVulnerability", () => {
     const spirit = creature("testSpirit", [{ id: "elementVulnerability", params: { spells: ["lightningBolt"], percent: 100 } }], { hp: 10000 });
     const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, spirit, 1, 12, 5)]);
     caster(state, b, ["lightningBolt", "magicArrow"], [{ id: "airMagic", level: 1 }]);
-    heroCast(state, b, "lightningBolt", { x: 12, y: 5 });
+    heroSpell(state, b, "lightningBolt", { x: 12, y: 5 });
     // brief: docs/mechanics/battle-spells.md#rule-cases — a basic bolt 135 on a unit vulnerable to it: 270
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 270);
-    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
     // brief: docs/mechanics/battle-spells.md#magicarrow-at-power-5 — 60 at basic
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 270 - 60);
   });
@@ -970,7 +968,7 @@ ability("spellReflection", () => {
     const fairy = creature("testMirror", [{ id: "spellReflection", params: { chance: 100 } }], { hp: 10000 });
     const b = battleOf([unit(0, creature("testOwn", [], { hp: 10000 }), 1, 2, 5), unit(1, fairy, 1, 12, 5)]);
     caster(state, b, ["magicArrow", "haste"]);
-    const { events } = heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    const { events } = heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
     // brief: docs/mechanics/battle-spells-air.md#tests — the mirror sends the spell to a unit of the caster's side (magicArrow 60)
     expect(events.find((e) => e.type === "abilityTriggered")).toMatchObject({ ability: "spellReflection", unitId: 2, targetId: 1 });
     expect([healthOf(b.units[0], 10000), healthOf(b.units[1], 10000)]).toEqual([10000 - 60, 10000]);
@@ -1096,6 +1094,74 @@ ability("spellcaster", () => {
 
 // ---------------------------------------------------------------------------
 // Meta
+
+// ---------------------------------------------------------------------------
+// Abilities that need a hero on the enemy side (stage 5)
+
+ability("manaDrain", () => {
+  /** Two drainer stacks on side 0, a foe on side 1 led by a hero of `mana`; every unit defends through round 1. */
+  const drained = (mana: number, withHero = true) => {
+    const state = world();
+    const wraith = creature("testWraith", [{ id: "manaDrain", params: { points: 2 } }]);
+    const b = battleOf([unit(0, wraith, 3, 2, 3), unit(0, wraith, 3, 2, 7), unit(1, creature("testFoe"), 5, 12, 5)]);
+    const foe = bareHero(state, []);
+    foe.mana = mana;
+    b.sides[1].heroId = withHero ? foe.id : null;
+    const events: BattleEvent[] = [];
+    for (let i = 0; i < 10 && b.round === 1; i++) events.push(...applyAction(state, b, { type: "defend" }));
+    return { foe, events, b };
+  };
+
+  it("takes points from the enemy hero at each round start, per carrier stack, never below 0", () => {
+    const { foe, events, b } = drained(20);
+    // brief: docs/mechanics/creature-abilities.md#coverage — points = 2, two carrier stacks, enemy hero mana 20 → 16 after one round
+    expect(b.round).toBe(2);
+    expect(foe.mana).toBe(16);
+    expect(events.filter((e) => e.type === "abilityTriggered" && e.ability === "manaDrain")).toHaveLength(2);
+    // brief: docs/mechanics/creature-abilities.md#coverage — at 1 mana, 0
+    expect(drained(1).foe.mana).toBe(0);
+  });
+
+  it("does nothing without an enemy hero", () => {
+    const { foe, events } = drained(20, false);
+    expect(foe.mana).toBe(20);
+    expect(events.some((e) => e.type === "abilityTriggered" && e.ability === "manaDrain")).toBe(false);
+  });
+});
+
+ability("manaChannel", () => {
+  /** Two channeler stacks on side 1 led by a hero of mana 10; side 0's hero casts. */
+  const channel = () => {
+    const state = world();
+    const imp = creature("testImp", [{ id: "manaChannel", params: { percent: 20 } }]);
+    const b = battleOf([unit(0, creature("testOwn"), 5, 2, 5), unit(1, imp, 3, 12, 3), unit(1, imp, 3, 12, 7)]);
+    const caster0 = caster(state, b, ["magicArrow"]);
+    const own = bareHero(state, []);
+    own.mana = 10;
+    b.sides[1].heroId = own.id;
+    return { state, b, caster: caster0, own };
+  };
+
+  it("gives the carriers' hero a share of the enemy's spell cost, once for all stacks", () => {
+    const { state, b, own } = channel();
+    const events = channelMana(state, b, 0, 24);
+    // brief: docs/mechanics/creature-abilities.md#coverage — percent = 20, the enemy hero casts for 24, two carrier stacks: own hero +4 (floor 4.8), once
+    expect(own.mana).toBe(14);
+    expect(events).toHaveLength(1);
+  });
+
+  it("acts on a real cast of the enemy hero and stops when every carrier is dead", () => {
+    const { state, b, own } = channel();
+    const first = heroSpell(state, b, "magicArrow", { x: 12, y: 3 });
+    expect(first.refusal).toBeNull();
+    expect(first.events.some((e) => e.type === "abilityTriggered" && e.ability === "manaChannel")).toBe(true);
+    expect(own.mana).toBeGreaterThan(10);
+    for (const u of b.units) if (u.side === 1) u.count = 0;
+    const before = own.mana;
+    expect(channelMana(state, b, 0, 24)).toEqual([]);
+    expect(own.mana).toBe(before);
+  });
+});
 
 describe("meta", () => {
   it("every battle id covered", () => {

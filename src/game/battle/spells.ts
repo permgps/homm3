@@ -39,7 +39,7 @@ import {
   type CasterRef,
   type SpellEffectValue,
 } from "../magic";
-import { onUnitDied, releaseBonds, retaliationsOf } from "./abilities";
+import { channelMana, onUnitDied, releaseBonds, retaliationsOf } from "./abilities";
 import type { BattleEvent } from "./events";
 import { hexDistance, hexGeometry, hexIndex, hexesAt, inField, occupiedHexes } from "./hex";
 import { random } from "./rng";
@@ -428,6 +428,7 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     defending: false,
     waited: false,
     slot: -1,
+    ownerHeroId: null,
     effects: [],
   };
   b.units.push(unit);
@@ -708,11 +709,13 @@ const ruleOf = (e: SpellEffectSpec): AnyRule => EFFECTS[e.kind] as AnyRule;
 function castOf(state: GameState, b: BattleState, action: CastAction): Cast | null {
   const def = spellDef(action.spell);
   if (!def || def.kind !== "battle" || b.winner !== null) return null;
+  // The hero of the active unit's side casts (docs/mechanics/battle-heroes.md#what-we-adopt); no cast in the tactics phase.
+  if (b.phase !== "fight") return null;
   const active = b.units.find((u) => u.id === b.activeId);
-  // Stage 4: only side 0 has a hero, the battle's heroId (F-25).
-  if (!active || active.side !== 0 || b.heroId < 0) return null;
+  if (!active) return null;
   const side: Side = active.side;
-  const hero = state.heroes.find((h) => h.id === b.heroId);
+  const heroId = b.sides[side].heroId;
+  const hero = heroId === null ? undefined : state.heroes.find((h) => h.id === heroId);
   if (!hero) return null;
   const caster: CasterRef = { kind: "hero", side, heroId: hero.id };
   const level = schoolLevel(state, hero.id, action.spell);
@@ -849,7 +852,7 @@ export function castRefusal(state: GameState, b: BattleState, action: CastAction
   const c = castOf(state, b, action);
   if (!c) return "illegal";
   const hero = state.heroes.find((h) => h.id === c.heroId);
-  if (!hero || (b.heroCast[c.side] ? 1 : 0) >= HERO_CASTS_PER_ROUND) return "illegal";
+  if (!hero || (b.sides[c.side].castThisRound ? 1 : 0) >= HERO_CASTS_PER_ROUND) return "illegal";
   if (!hasSpellBook(hero) || !hero.spells.includes(c.spell)) return "illegal";
   const effects = c.def.effects[c.level];
   if (effects.some((e) => e.kind === "wallDamage")) return "illegal";
@@ -946,10 +949,14 @@ export function castSpell(state: GameState, b: BattleState, action: CastAction |
   }
   const c = castOf(state, b, action) as Cast;
   const hero = state.heroes.find((h) => h.id === c.heroId)!;
-  hero.mana -= manaCost(state, hero.id, c.spell);
-  b.heroCast[c.side] = true;
+  const cost = manaCost(state, hero.id, c.spell);
+  hero.mana -= cost;
+  b.sides[c.side].castThisRound = true;
+  b.sides[c.side].spellsCast.push(c.spell);
   c.affected = affectedUnits(b, hexGeometry(b), c.caster, c.spell, action.target, c.level).filter((u) => !isImmune(u, c.spell));
   applyCast(c, events);
+  // The other side's mana channelers catch a share of the spent points (./abilities).
+  events.push(...channelMana(state, b, c.side, cost));
   return events;
 }
 
@@ -990,7 +997,7 @@ export function castOnHit(state: GameState, b: BattleState, attacker: BattleUnit
  * docs/mechanics/battle-spells.md#duration
  */
 export function spellsAtRoundStart(b: BattleState, events: BattleEvent[]): void {
-  b.heroCast = [false, false];
+  for (const side of b.sides) side.castThisRound = false;
   if (b.round <= 1) return;
   for (const u of [...b.units]) {
     const removed = tickRounds(u.effects);
@@ -1076,7 +1083,8 @@ export function reflectMelee(
   const schools = param(attacker, "spellImmunity", "schools");
   if (Array.isArray(schools) && schools.includes(REFLECT_SCHOOL)) return [];
   let d = (taken * percent) / 100;
-  if (spell !== null && carrier.side === 0 && b.heroId >= 0 && state.heroes.some((h) => h.id === b.heroId)) d = raiseSpellDamage(state, b.heroId, spell, d);
+  const heroId = b.sides[carrier.side].heroId;
+  if (spell !== null && heroId !== null && state.heroes.some((h) => h.id === heroId)) d = raiseSpellDamage(state, heroId, spell, d);
   const events: BattleEvent[] = [{ type: "abilityTriggered", unitId: carrier.id, ability: "damageReflect", targetId: attacker.id }];
   dealDamage(state, b, attacker, damageOn(state, b, attacker, spell, [REFLECT_SCHOOL], d), events);
   return events;

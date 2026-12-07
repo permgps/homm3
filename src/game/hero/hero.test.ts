@@ -154,7 +154,7 @@ describe("damage", () => {
       { side: 0, creature: "swordsman", count: 10, x: 0, y: 5 },
       { side: 1, creature: "archer", count: 10, x: 1, y: 5 },
     ]);
-    b.heroId = hero.id;
+    b.sides[0].heroId = hero.id;
     return damageRange(s, b, b.units[0], b.units[1], false);
   }
 

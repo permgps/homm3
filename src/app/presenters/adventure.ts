@@ -8,7 +8,9 @@ import {
   townIncome,
   type AdventureEvent,
   type BattleResult,
+  type BattleTarget,
   type Command,
+  type GameState,
   type World,
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
@@ -21,8 +23,8 @@ export interface PresenterHost {
   readonly world: World;
   /** Runs a command chosen in a dialog, then presents its events. */
   run(cmd: Command): Promise<void>;
-  /** Plays a battle on the battle screen (or resolves it at once with `quick`). */
-  fight(heroId: number, monsterId: number, quick: boolean): Promise<void>;
+  /** Plays the hero's battle against the target on the battle screen (or resolves it at once with `quick`). */
+  fight(heroId: number, target: BattleTarget, quick: boolean): Promise<void>;
   newGame(seed?: number): void;
   showTown(objectId: number): void;
   /** Opens the hero screen of a hero. */
@@ -99,23 +101,44 @@ export const HANDLERS: Handlers = {
 
   encounter: async (e, host) => {
     const { state } = host.world;
-    const m = getObject(state, e.monsterId);
-    if (m?.kind !== "monster") return;
-    audio.play("monster");
-    const name = creatureName(m.creature);
-    const size = stackSizeWord(m.count);
-    const { heroId, monsterId } = e;
-    const fight = (quick: boolean) => () => host.fight(heroId, monsterId, quick);
-    // Turning an offer down leads straight into the battle.
-    const decline = async () => {
-      await host.run({ type: "declineJoin", heroId, monsterId });
-      await host.fight(heroId, monsterId, false);
-    };
+    const { heroId, target } = e;
+    const fight = (quick: boolean) => () => host.fight(heroId, target, quick);
     const retreat = { label: t.events.retreat };
     // The chosen action runs after the dialog has closed; «Отступить» chooses none and sends nothing.
     let next = null as (() => Promise<void>) | null;
     const choose = (action: () => Promise<void>) => () => {
       next = action;
+    };
+
+    // An enemy hero or a defended enemy town: fight, quick battle or walk away (no neutral reactions).
+    if (target.kind !== "monster" || e.reaction === null) {
+      const text = encounterText(state, target);
+      if (text === null) return;
+      audio.play("battle");
+      await ask({
+        title: target.kind === "town" ? t.events.townEncounterTitle : t.events.heroEncounterTitle,
+        text,
+        icon: target.kind === "town" ? "town" : "hero",
+        buttons: [
+          { label: t.events.fight, primary: true, action: choose(fight(false)) },
+          { label: t.events.quickFight, action: choose(fight(true)) },
+          retreat,
+        ],
+      });
+      if (next) await next();
+      return;
+    }
+
+    const m = getObject(state, target.id);
+    if (m?.kind !== "monster") return;
+    audio.play("monster");
+    const name = creatureName(m.creature);
+    const size = stackSizeWord(m.count);
+    const monsterId = m.id;
+    // Turning an offer down leads straight into the battle.
+    const decline = async () => {
+      await host.run({ type: "declineJoin", heroId, monsterId });
+      await host.fight(heroId, target, false);
     };
 
     switch (e.reaction.kind) {
@@ -187,11 +210,12 @@ export const HANDLERS: Handlers = {
     toast(t.events.neutralFled, "battle");
   },
 
-  battleFinished: (e) => showBattleResult(e.heroName, e.result),
+  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.result),
 
   heroDefeated: async (e, host) => {
     const { state } = host.world;
-    if (state.heroes.some((h) => h.owner === state.currentPlayer)) {
+    // An enemy hero (or one of ours while others remain) falls: a toast; the last of ours: the choice what next.
+    if (e.owner !== state.currentPlayer || state.heroes.some((h) => h.owner === state.currentPlayer)) {
       toast(t.events.heroFell(e.name), "hero");
       return;
     }
@@ -230,17 +254,36 @@ export const HANDLERS: Handlers = {
   },
 };
 
-async function showBattleResult(heroName: string, r: BattleResult): Promise<void> {
+/** The text of the encounter dialog with an enemy hero or town, or null when it is gone. */
+function encounterText(state: GameState, target: BattleTarget): string | null {
+  if (target.kind === "hero") {
+    const foe = state.heroes.find((h) => h.id === target.id);
+    return foe ? t.events.heroEncounterText(foe.name) : null;
+  }
+  const town = getObject(state, target.id);
+  return town?.kind === "town" ? t.events.townEncounterText(town.name) : null;
+}
+
+/**
+ * The end-of-battle dialog, from the human side's point of view: the side of
+ * a human player (the current player's first, else side 0), its hero's name,
+ * its losses and the enemy's.
+ */
+async function showBattleResult(state: GameState, attackerName: string, defenderName: string | null, r: BattleResult): Promise<void> {
   const list = (losses: Record<string, number>) =>
     Object.entries(losses)
       .map(([c, n]) => t.battle.loss(creatureName(c), n))
       .join(", ") || t.common.none;
-  const won = r.winner === 0;
+  const human = (owner: number | null) => owner !== null && state.players.some((p) => p.id === owner && p.isHuman);
+  const side = r.owners[0] === state.currentPlayer ? 0 : r.owners[1] === state.currentPlayer ? 1 : human(r.owners[1]) && !human(r.owners[0]) ? 1 : 0;
+  const other = 1 - side;
+  const heroName = (side === 0 ? attackerName : defenderName) ?? "";
+  const won = r.winner === side;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({
     title: won ? t.battle.victoryTitle : t.battle.defeatTitle,
-    text: won ? t.battle.victoryText(heroName, r.exp, list(r.losses[0]), list(r.losses[1])) : t.battle.defeatText(heroName, list(r.losses[1])),
+    text: won ? t.battle.victoryText(heroName, r.exp, list(r.losses[side]), list(r.losses[other])) : t.battle.defeatText(heroName, list(r.losses[other])),
     icon: "battle",
     buttons: [{ label: t.battle.toMap, primary: true }],
   });

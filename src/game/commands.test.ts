@@ -29,6 +29,7 @@ import {
   type SpellDef,
   type World,
   refreshTavern,
+  refreshWorld,
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
@@ -63,7 +64,7 @@ describe("dispatch", () => {
 
   it("runs a whole battle as commands: start, actions, result on the map", () => {
     const { world, heroId, monsterId } = worldWithMonster();
-    const start = dispatch(world, { type: "startBattle", heroId, monsterId });
+    const start = dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } });
     expect(start.ok).toBe(true);
     expect(world.state.battle).not.toBeNull();
     expect(dispatch(world, { type: "endTurn" })).toEqual({ ok: false, reason: "battleState" });
@@ -83,7 +84,7 @@ describe("dispatch", () => {
   it("rejects illegal battle actions", () => {
     const { world, heroId, monsterId } = worldWithMonster();
     expect(dispatch(world, { type: "battleAction", action: { type: "defend" } })).toEqual({ ok: false, reason: "battleState" });
-    dispatch(world, { type: "startBattle", heroId, monsterId });
+    dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } });
     expect(dispatch(world, { type: "battleAction", action: { type: "shoot", targetId: 777 } })).toEqual({ ok: false, reason: "illegal" });
   });
 
@@ -94,7 +95,7 @@ describe("dispatch", () => {
       return world.state;
     };
     const { world, heroId, monsterId } = worldWithMonster(12);
-    const log: Command[] = [{ type: "quickBattle", heroId, monsterId }, { type: "endTurn" }, { type: "endTurn" }];
+    const log: Command[] = [{ type: "quickBattle", heroId, target: { kind: "monster", id: monsterId } }, { type: "endTurn" }, { type: "endTurn" }];
     for (const cmd of log) dispatch(world, cmd);
     expect(JSON.stringify(run(log))).toBe(JSON.stringify(world.state));
   });
@@ -143,7 +144,7 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   startBattle: () => {
     const { state, heroId } = small();
     const town = addTown(state, "any", [], { x: 6, y: 6, owner: null });
-    return { world: createWorld(state), cmd: { type: "startBattle", heroId, monsterId: town.id }, reason: "invalid" };
+    return { world: createWorld(state), cmd: { type: "startBattle", heroId, target: { kind: "monster", id: town.id } }, reason: "invalid" };
   },
   battleAction: () => {
     const { state } = small();
@@ -152,7 +153,7 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   quickBattle: () => {
     const { state, heroId } = small();
     const town = addTown(state, "any", [], { x: 6, y: 6, owner: null });
-    return { world: createWorld(state), cmd: { type: "quickBattle", heroId, monsterId: town.id }, reason: "invalid" };
+    return { world: createWorld(state), cmd: { type: "quickBattle", heroId, target: { kind: "monster", id: town.id } }, reason: "invalid" };
   },
   cheatRevealMap: () => {
     const { state } = small(false);
@@ -319,7 +320,65 @@ describe("refusals", () => {
       expectRefused(world, cmd, reason);
     });
   }
+
+  // Battle targets (F-4): a target that does not exist, and a hero or town of the attacker's own owner.
+  for (const type of ["startBattle", "quickBattle"] as const) {
+    it(`refuses ${type} against a target that does not exist`, () => {
+      const { world, heroId } = versus();
+      expectRefused(world, { type, heroId, target: { kind: "hero", id: 12345 } }, "invalid");
+      expectRefused(world, { type, heroId, target: { kind: "monster", id: 12345 } }, "invalid");
+      expectRefused(world, { type, heroId, target: { kind: "town", id: 12345 } }, "invalid");
+    });
+
+    it(`refuses ${type} against a hero of the same owner`, () => {
+      const { world, heroId } = versus();
+      const friend = addHero(world.state, { x: 3, y: 9, owner: 0 });
+      refreshWorld(world);
+      expectRefused(world, { type, heroId, target: { kind: "hero", id: friend.id } }, "invalid");
+    });
+
+    it(`refuses ${type} against a town of the same owner`, () => {
+      const { world, heroId } = versus();
+      const town = addTown(world.state, FIRST_FACTION(), [], { x: 6, y: 6, owner: 0 });
+      town.garrison = [{ creature: "militia", count: 3 }];
+      refreshWorld(world);
+      expectRefused(world, { type, heroId, target: { kind: "town", id: town.id } }, "invalid");
+    });
+  }
 });
+
+/**
+ * Two players on the 16×16 world: player 0 (human, current) with a hero at
+ * (3, 8), player 1 (AI) with a hero at (4, 8); both armies of 10 militia.
+ */
+function versus(): { world: World; heroId: number; foeId: number } {
+  const { state, heroId } = small();
+  state.players[0].isHuman = true;
+  state.players.push({ ...structuredClone(state.players[0]), id: 1, isHuman: false });
+  state.heroes[0].army = [{ creature: "militia", count: 10 }];
+  const foe = addHero(state, { x: 4, y: 8, owner: 1, army: [{ creature: "militia", count: 10 }] });
+  return { world: createWorld(state), heroId, foeId: foe.id };
+}
+
+/** Plays the battle to its end with the same AI-chosen actions on both worlds, expecting equal results and states. */
+function playAlike(world: World, copy: World): void {
+  for (let i = 0; i < 1000 && world.state.battle; i++) {
+    const action = chooseAction(world.state, world.state.battle);
+    const ra = dispatch(world, { type: "battleAction", action });
+    const rb = dispatch(copy, { type: "battleAction", action });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+  }
+  expect(world.state.battle).toBeNull();
+  expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+}
+
+/** A save round trip of the world: the copy deep-equals the original. */
+function saved(world: World): World {
+  const copy = createWorld(deserializeGame(serializeGame(world.state)));
+  expect(copy.state).toEqual(world.state);
+  return copy;
+}
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
 const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction", "castAdventureSpell", "creatureCast"];
@@ -377,7 +436,7 @@ function spellBattle(spells: string[], count = 30): { world: World; heroId: numb
   hero.mana = 500;
   const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count }).id;
   const world = createWorld(state);
-  expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+  expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } }).ok).toBe(true);
   toOwnTurn(world);
   return { world, heroId };
 }
@@ -386,7 +445,7 @@ function spellBattle(spells: string[], count = 30): { world: World; heroId: numb
 function toOwnTurn(world: World): void {
   for (let i = 0; i < 200; i++) {
     const b = world.state.battle!;
-    if (activeUnit(b)?.side === 0 && !b.heroCast[0]) return;
+    if (activeUnit(b)?.side === 0 && !b.sides[0].castThisRound) return;
     expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, b) }).ok).toBe(true);
   }
   throw new Error("no own turn");
@@ -518,11 +577,11 @@ describe("replay", () => {
     const walkedTo = a.world.state.heroes[0] && { x: a.world.state.heroes[0].x, y: a.world.state.heroes[0].y };
     record({ type: "endTurn" });
     record({ type: "endTurn" });
-    record({ type: "startBattle", heroId: a.heroId, monsterId: a.firstId });
+    record({ type: "startBattle", heroId: a.heroId, target: { kind: "monster", id: a.firstId } });
     // The battle: on each own turn the hero casts its arrow at an enemy once per round, then the AI acts.
     for (let i = 0; i < 500 && a.world.state.battle; i++) {
       const battle = a.world.state.battle;
-      if (activeUnit(battle)?.side === 0 && !battle.heroCast[0] && a.world.state.heroes[0].mana >= 5) {
+      if (activeUnit(battle)?.side === 0 && !battle.sides[0].castThisRound && a.world.state.heroes[0].mana >= 5) {
         record({ type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(a.world) } });
         continue;
       }
@@ -534,7 +593,7 @@ describe("replay", () => {
       }
       record({ type: "battleAction", action: chooseAction(a.world.state, battle) });
     }
-    record({ type: "quickBattle", heroId: a.heroId, monsterId: a.secondId });
+    record({ type: "quickBattle", heroId: a.heroId, target: { kind: "monster", id: a.secondId } });
     // Level-ups: experience by cheat, then one choice for each pending level, in order.
     record({ type: "cheatGrantExperience", heroId: a.heroId, amount: 5000 });
     const pending = a.world.state.heroes[0]?.levelUps.length ?? 0;
@@ -590,7 +649,7 @@ describe("pending decisions", () => {
     const { state, heroId } = small();
     const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 4 }).id;
     const world = createWorld(state);
-    expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } }).ok).toBe(true);
 
     const copy = createWorld(deserializeGame(serializeGame(world.state)));
     expect(copy.state).toEqual(world.state);
@@ -612,7 +671,8 @@ describe("pending decisions", () => {
   it("PD-9: the hero's cast of the round survives a save; a second cast is refused alike on both", () => {
     const { world } = spellBattle(["magicArrow"]);
     expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(world) } }).ok).toBe(true);
-    expect(world.state.battle?.heroCast).toEqual([true, false]);
+    expect(world.state.battle?.sides.map((x) => x.castThisRound)).toEqual([true, false]);
+    expect(world.state.battle?.sides[0].spellsCast).toEqual(["magicArrow"]);
 
     const copy = createWorld(deserializeGame(serializeGame(world.state)));
     expect(copy.state).toEqual(world.state);
@@ -664,6 +724,97 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
+  it("PD-6: the battle sides' owner, hero, stack and town survive a save; the battle resolves alike", () => {
+    const { world, heroId, foeId } = versus();
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
+    const sides = world.state.battle!.sides.map((x) => [x.owner, x.heroId, x.monsterId, x.townId]);
+    expect(sides).toEqual([
+      [0, heroId, null, null],
+      [1, foeId, null, null],
+    ]);
+    const copy = saved(world);
+    expect(copy.state.battle!.sides.map((x) => [x.owner, x.heroId, x.monsterId, x.townId])).toEqual(sides);
+    // Blocking: a map command is refused alike while the battle waits.
+    expectRefused(world, { type: "moveStep", heroId }, "battleState");
+    expectRefused(copy, { type: "moveStep", heroId }, "battleState");
+    playAlike(world, copy);
+  });
+
+  it("PD-7: each unit's army of origin survives a save; survivors go back alike", () => {
+    const { world, heroId, foeId } = versus();
+    world.state.heroes[0].army = [
+      { creature: "militia", count: 30 },
+      { creature: "bandit", count: 5 },
+    ];
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
+    const origin = world.state.battle!.units.map((u) => [u.side, u.ownerHeroId, u.slot]);
+    expect(origin).toContainEqual([0, heroId, 1]);
+    expect(origin).toContainEqual([1, foeId, 0]);
+    const copy = saved(world);
+    expect(copy.state.battle!.units.map((u) => [u.side, u.ownerHeroId, u.slot])).toEqual(origin);
+    playAlike(world, copy);
+  });
+
+  it("PD-8: the tactics phase and its columns survive a save; endTactics resolves alike, other actions are refused alike", () => {
+    const { world, heroId, foeId } = versus();
+    world.state.heroes[0].skills = [{ id: "tactics", level: 2 }];
+    world.state.heroes.find((h) => h.id === foeId)!.skills = [];
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
+    const b = world.state.battle!;
+    expect([b.phase, b.sides[0].tacticsColumns, b.sides[1].tacticsColumns]).toEqual(["tactics", 5, 0]);
+    const copy = saved(world);
+    // Blocking: any other battle action waits for the end of the phase.
+    expectRefused(world, { type: "battleAction", action: { type: "defend" } }, "illegal");
+    expectRefused(copy, { type: "battleAction", action: { type: "defend" } }, "illegal");
+    const ra = dispatch(world, { type: "battleAction", action: { type: "endTactics" } });
+    const rb = dispatch(copy, { type: "battleAction", action: { type: "endTactics" } });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(world.state.battle?.phase).toBe("fight");
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-11: a town's defending side and its building bonuses survive a save; the siege resolves alike", () => {
+    const { world, heroId } = versus();
+    const faction = FIRST_FACTION();
+    TOWN_BUILDINGS[faction].testRampart = {
+      kind: "special",
+      cost: {},
+      requires: [],
+      effects: [{ kind: "defenderBonus", bonus: { type: "defense", value: 2, mode: "add", duration: { kind: "permanent" } } }],
+    };
+    try {
+      const town = addTown(world.state, faction, ["testRampart"], { x: 6, y: 6, owner: 1 });
+      town.garrison = [{ creature: "militia", count: 4 }];
+      refreshWorld(world);
+      expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "town", id: town.id } }).ok).toBe(true);
+      const defender = world.state.battle!.sides[1];
+      expect(defender.townId).toBe(town.id);
+      expect(defender.bonuses.map((x) => [x.type, x.value, x.source.kind, x.source.id])).toEqual([["defense", 2, "building", "testRampart"]]);
+      const copy = saved(world);
+      expect(copy.state.battle!.sides[1]).toEqual(defender);
+      playAlike(world, copy);
+    } finally {
+      delete TOWN_BUILDINGS[faction].testRampart;
+    }
+  });
+
+  it("PD-13: a town defended by its garrison and a hero survives a save; the battle resolves alike", () => {
+    const { world, heroId, foeId } = versus();
+    const town = addTown(world.state, FIRST_FACTION(), [], { x: 4, y: 8, owner: 1 });
+    town.garrison = [{ creature: "bandit", count: 3 }];
+    town.visitingHeroId = foeId;
+    refreshWorld(world);
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "town", id: town.id } }).ok).toBe(true);
+    const b = world.state.battle!;
+    expect([b.sides[1].townId, b.sides[1].heroId]).toEqual([town.id, foeId]);
+    expect(b.units.filter((u) => u.side === 1).map((u) => u.ownerHeroId)).toEqual([null, foeId]);
+    const copy = saved(world);
+    expectRefused(world, { type: "endTurn" }, "battleState");
+    expectRefused(copy, { type: "endTurn" }, "battleState");
+    playAlike(world, copy);
+  });
+
   it("PD-2: a stack's stored reaction survives a save and resolves identically", () => {
     const { state, heroId } = small();
     const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
@@ -700,7 +851,7 @@ describe("content extensibility", () => {
       state.heroes[0].army = [{ creature: "testCreature", count: 5 }];
       const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 30 }).id;
       const world = createWorld(state);
-      expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+      expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } }).ok).toBe(true);
 
       const b = world.state.battle!;
       const unit = activeUnit(b);
@@ -801,7 +952,7 @@ describe("content extensibility", () => {
       const monsterId = addMonster(world.state, { x: 11, y: 10, creature: "bandit", count: 30 }).id;
       world.state.heroes.find((h) => h.id === hero.id)!.mana = 100;
       const battleWorld = createWorld(world.state);
-      expect(dispatch(battleWorld, { type: "startBattle", heroId: hero.id, monsterId }).ok).toBe(true);
+      expect(dispatch(battleWorld, { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monsterId } }).ok).toBe(true);
       toOwnTurn(battleWorld);
       const b = battleWorld.state.battle!;
       const target = b.units.find((u) => u.side === 1 && u.count > 0)!;
@@ -879,7 +1030,7 @@ describe("level-up pending", () => {
       { type: "planRoute", heroId, target: { x: 4, y: 9 } },
       { type: "moveStep", heroId },
       { type: "setAsleep", heroId, asleep: true },
-      { type: "startBattle", heroId, monsterId },
+      { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } },
       { type: "equipArtifact", heroId, from: { backpack: 0 }, to: "head" },
       { type: "splitArmyStack", ref: { kind: "hero", heroId }, fromSlot: 0, toSlot: 1, count: 1 },
       { type: "endTurn" },
@@ -896,7 +1047,7 @@ describe("level-up pending", () => {
     expect(dispatch(world, { type: "planRoute", heroId, target: { x: 4, y: 9 } }).ok).toBe(true);
     expect(dispatch(world, { type: "moveStep", heroId }).ok).toBe(true);
     expect(dispatch(world, { type: "setAsleep", heroId, asleep: true }).ok).toBe(true);
-    expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } }).ok).toBe(true);
   });
 
   it("accepts the owner's end of turn again once every offer is resolved", () => {

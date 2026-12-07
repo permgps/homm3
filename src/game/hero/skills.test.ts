@@ -124,7 +124,7 @@ function wonBattle(hero: Hero, enemy: { creature: string; count: number }[]) {
     { side: 0, creature: hero.army[0].creature, count: hero.army[0].count, x: 0, y: 5 },
     ...enemy.map((e, i) => ({ side: 1 as const, creature: e.creature, count: e.count, x: 14, y: 1 + 2 * i })),
   ]);
-  b.heroId = hero.id;
+  b.sides[0].heroId = hero.id;
   for (const u of b.units) if (u.side === 1) u.count = 0;
   b.winner = 0;
   return b;

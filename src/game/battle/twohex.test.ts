@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyAction, attackHexes, createBattle, isLegal, occupiedHexes, reachable, tailHex, unitAt } from ".";
 import { CREATURES } from "../content";
 import type { BattleState, GameState } from "../core";
-import { addHero, addMonster, battleOf, flatWorld } from "../testing";
+import { addHero, addMonster, battleOf, flatWorld, versusMonster } from "../testing";
 
 const GIANT = "testGiant";
 const idx = (b: BattleState, x: number, y: number) => y * b.width + x;
@@ -24,7 +24,7 @@ describe("two-hex units", () => {
     const state: GameState = flatWorld(8, 8);
     const hero = addHero(state, { x: 2, y: 2, army: [{ creature: GIANT, count: 5 }, { creature: "militia", count: 5 }] });
     const monster = addMonster(state, { x: 3, y: 2, creature: GIANT, count: 30 });
-    const b = createBattle(state, hero.id, monster.id);
+    const b = createBattle(state, versusMonster(hero.id, monster.id));
     for (const u of b.units) {
       const hexes = occupiedHexes(u);
       expect(hexes.every((h) => h.x >= 0 && h.x < b.width && h.y >= 0 && h.y < b.height), `unit ${u.id}`).toBe(true);

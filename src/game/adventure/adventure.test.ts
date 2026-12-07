@@ -4,7 +4,7 @@ import type { GameState, Hero, MapObject, RoadKind } from "../core";
 import { CREATURES, FACTIONS, HEROES, RELIEF, type CreatureDef } from "../content";
 import { heroMovementPoints } from "../hero";
 import { generateGame } from "../mapgen";
-import { addHero, addMonster, flatWorld } from "../testing";
+import { addHero, addMonster, flatWorld, versusMonster } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
 import {
   dailyIncome,
@@ -236,8 +236,8 @@ describe("visiting and fighting", () => {
     // The route must not cross the guarded zone silently: it either detours or stops in it.
     const results = walk(s, hero);
     if (hasEncounter(results.at(-1)!)) {
-      const events = quickBattle(s, hero.id, 70);
-      expect(events.some((e) => e.type === "battleWon")).toBe(true);
+      const r = quickBattle(s, hero.id, { kind: "monster", id: 70 });
+      expect(r.ok && r.events.some((e) => e.type === "battleWon")).toBe(true);
       expect(hero.exp).toBeGreaterThan(0);
       expect(s.objects.find((o) => o.id === 70)).toBeUndefined();
     } else {
@@ -330,7 +330,7 @@ function battleSetup(creature: string, count: number, army = [{ creature: "milit
 describe("battle results on the map", () => {
   it("victory removes the stack and gives experience; defeat removes the hero", () => {
     const win = battleSetup("bandit", 5);
-    const b1 = createBattle(win, 1, 99000);
+    const b1 = createBattle(win, versusMonster(1, 99000));
     autoResolve(win, b1);
     expect(b1.winner).toBe(0);
     const ev = finishBattle(win, b1);
@@ -339,7 +339,7 @@ describe("battle results on the map", () => {
     expect(win.heroes[0].exp).toBeGreaterThan(0);
 
     const lose = battleSetup("sentinel", 60, [{ creature: "militia", count: 5 }]);
-    const b2 = createBattle(lose, 1, 99000);
+    const b2 = createBattle(lose, versusMonster(1, 99000));
     autoResolve(lose, b2);
     expect(b2.winner).toBe(1);
     expect(finishBattle(lose, b2).map((e) => e.type)).toContain("heroDefeated");

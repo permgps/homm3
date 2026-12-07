@@ -37,9 +37,9 @@ function bareHero(state: GameState, army: Hero["army"] = [{ creature: "militia",
 }
 
 type UnitSpec = { side: Side; creature: string; count: number; x: number; y: number };
-function battle(units: UnitSpec[], rngState = 1, heroId = -1): BattleState {
+function battle(units: UnitSpec[], rngState = 1, heroId: number | null = null): BattleState {
   const b = battleOf(units, { rngState });
-  b.heroId = heroId;
+  b.sides[0].heroId = heroId;
   return b;
 }
 
