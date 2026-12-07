@@ -18,13 +18,13 @@ The table lists every item of the roadmap, one row each:
 | T-00 | brief index | — | implemented | this index and `scripts/check-mechanics-index.mjs` | — | |
 | T-01 | creature corridors | `creature-balance.md` | researched | | `Creatures`, `AI_Value`, `Fight_value`, creature pages by tier | |
 | T-02 | prototype numbers | `core-numbers.md` | implemented | | `Damage`, `Defend`, `Experience`, `Movement`, `Neutral_creatures` / `Wandering_monsters` | |
-| T-10 | bonus system | `bonus-system.md` | planned | | VCMI `Bonus_System.md` (idea only) | |
-| T-11 | primary skills, classes | `primary-skills.md` | planned | | `Primary_skill`, `Hero_class`, `Level_up` | |
+| T-10 | bonus system | `bonus-system.md` | researched | | VCMI `Bonus_System.md` (idea only) | |
+| T-11 | primary skills, classes | `primary-skills.md` | researched | | `Primary_skill`, `Hero_class`, `Level_up` | |
 | T-12 | secondary skills | `secondary-skills.md` | planned | | `Secondary_skill`, the 28 skill pages, `Level_up` | |
-| T-13 | specialties | `specialties.md` | planned | | `Specialty` | |
-| T-14 | mana and experience | `mana-and-experience.md` | planned | | `Spell_points`, `Experience` | |
-| T-15 | artifacts (mechanics) | `artifacts.md` | planned | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
-| T-16 | hero screen | `hero-screen.md` | planned | | reference hero screen by function | hero screen with split dialog, dismiss confirmation and the disassemble action of a combination artifact; level-up dialog |
+| T-13 | specialties | `specialties.md` | researched | | `Specialty` | |
+| T-14 | mana and experience | `mana-and-experience.md` | researched | | `Spell_points`, `Experience` | |
+| T-15 | artifacts (mechanics) | `artifacts.md` | researched | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
+| T-16 | hero screen | `hero-screen.md` | researched | | reference hero screen by function | hero screen with split dialog, dismiss confirmation and the disassemble action of a combination artifact; level-up dialog |
 | T-20 | ability library | `creature-abilities.md` | planned | | `Creature_abilities`, `Creatures`, every SoD creature page | |
 | T-21 | two-hex creatures | `two-hex-creatures.md` | planned | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
 | T-22 | morale and luck | `morale-luck.md` | planned | | `Morale`, `Luck` | |
