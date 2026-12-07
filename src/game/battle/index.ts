@@ -8,7 +8,9 @@ export * from "./hex";
 export * from "./morale";
 export * from "./result";
 export * from "./rng";
+export * from "./spells";
 export {
+  actionRefusal,
   activeUnit,
   alive,
   applyAction,

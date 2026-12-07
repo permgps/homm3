@@ -22,7 +22,7 @@ import {
   startBattle,
   stepHero,
 } from "./adventure";
-import { applyAction, isLegal } from "./battle";
+import { actionRefusal, applyAction } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { build, buySpellBook, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
@@ -98,7 +98,8 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "battleAction") {
     const b = state.battle;
     if (!b) return reject("battleState");
-    if (!isLegal(state, b, cmd.action)) return reject("illegal");
+    const refusal = actionRefusal(state, b, cmd.action);
+    if (refusal) return reject(refusal);
     const events: GameEvent[] = applyAction(state, b, cmd.action);
     if (b.winner !== null) events.push(...finishBattle(state, b));
     return done(events);

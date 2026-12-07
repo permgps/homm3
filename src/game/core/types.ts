@@ -216,7 +216,12 @@ export type BonusType =
   | "damageRoll"
   | "defenseToAttackPercent"
   | "attackAgainstClass"
-  | "spellLevelImmunity";
+  | "spellLevelImmunity"
+  // A spell's hold on a battle unit (docs/mechanics/battle-spells.md#control): subtype = the control mode
+  // (berserk-, hypnotize-, blind-, forgetful-like; "<mode>:melee" for the forgetful melee share; "clone"
+  // for a copy's lifetime), value = the mode's number (blind: the retaliation percent, forgetful: the
+  // shot or melee percent). Read from BattleUnit.effects by battle/spells.ts, not a unit total.
+  | "control";
 
 /** Every bonus type, as a registry (the type-literal check compares it with event names). */
 export const BONUS_TYPES: Record<BonusType, true> = {
@@ -275,6 +280,7 @@ export const BONUS_TYPES: Record<BonusType, true> = {
   defenseToAttackPercent: true,
   attackAgainstClass: true,
   spellLevelImmunity: true,
+  control: true,
 };
 
 /** The four schools of magic (docs/mechanics/spell-book.md#what-we-adopt). */
@@ -507,6 +513,31 @@ export interface BattleUnit {
   reborn?: boolean;
   /** Revivals left this battle (reviveAlly); absent = the creature's `casts` parameter. */
   revivesLeft?: number;
+  /**
+   * The lowest count the stack had before a temporary raise this battle; at the battle's end the
+   * count drops to it (docs/mechanics/battle-spells-earth.md#what-we-change-and-why).
+   */
+  lowestCount?: number;
+  /** A copy made by a clone spell: the id of the unit it copies (removed at the battle's end, like a summoned stack). */
+  cloneOf?: number;
+  /** The stack was sacrificed: it left no body, so nothing raises it. */
+  noCorpse?: boolean;
+}
+
+/**
+ * An obstacle a spell put on one hex (docs/mechanics/battle-spells.md#obstacles). `obstacle` is the
+ * effect's obstacle kind, `side` the caster's side, `roundsLeft` null = no round limit; `spell` the spell
+ * that made it, `damage` the caster's raw damage per touch (0 when it deals none; the target's own factors
+ * apply when it is touched), `revealed` whether a hidden kind was touched and shown to both sides.
+ */
+export interface SpellObstacle {
+  hex: number;
+  obstacle: string;
+  side: Side;
+  roundsLeft: number | null;
+  spell: string;
+  damage: number;
+  revealed: boolean;
 }
 
 export interface BattleState {
@@ -526,6 +557,10 @@ export interface BattleState {
   activeId: number;
   rngState: number;
   winner: Side | null;
+  /** Whether the hero of each side has cast a spell this round (one hero cast per round; reset by startRound). */
+  heroCast: [boolean, boolean];
+  /** Obstacles made by spells (fire walls, mines, force fields, pits). */
+  spellObstacles: SpellObstacle[];
 }
 
 // ---------------------------------------------------------------------------

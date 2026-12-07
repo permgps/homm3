@@ -20,7 +20,13 @@ export type BattleAction =
   | { type: "attack"; targetId: number; from: Hex }
   | { type: "shoot"; targetId: number }
   | { type: "wait" }
-  | { type: "defend" };
+  | { type: "defend" }
+  /**
+   * The side's hero casts a battle spell (a SPELLS key) at `target` (null when the spell takes no
+   * target); the active unit keeps its turn. `to` is the second hex a two-step spell needs: the free
+   * hex a moved stack lands on, or the dead own stack a sacrifice raises.
+   */
+  | { type: "cast"; spell: string; target: Hex | null; to?: Hex };
 
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
@@ -141,6 +147,7 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   shoot: true,
   wait: true,
   defend: true,
+  cast: true,
 };
 
 /** Debug commands: refused unless GameState.cheats is set. */

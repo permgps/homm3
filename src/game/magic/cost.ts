@@ -1,7 +1,7 @@
 // The spell book, a hero's school level for a spell and a spell's mana cost.
 // docs/mechanics/spell-book.md#formula
 import type { GameState, Hero } from "../core";
-import { spellDef } from "../content";
+import { CREATURES, abilityParam, hasAbility, spellDef } from "../content";
 import { SCHOOL_LEVEL_MAX, SPELL_COST_MIN } from "../config";
 import { heroBonuses, total } from "../bonus";
 
@@ -27,13 +27,35 @@ export function schoolLevel(state: GameState, heroId: number, spell: string): 0 
  * The spell points the hero pays for a spell: its cost at the hero's school
  * level minus the best `spellCostReduction` total over the spell's schools (a
  * reduction without subtype counts for every school), never below
- * SPELL_COST_MIN. The battle side's cost change is added by battle/spells.ts
- * (task 21). Throws for an unknown spell. Pure.
+ * SPELL_COST_MIN; in the hero's battle, the enemy units' spellCostModifier is
+ * added (battleCostChange). Throws for an unknown spell. Pure.
  */
 export function manaCost(state: GameState, heroId: number, spell: string): number {
   const def = spellDef(spell);
   if (!def) throw new Error(`Unknown spell ${spell}`);
   const hb = heroBonuses(state, heroId);
   const reduction = Math.max(...def.schools.map((s) => total(hb, "spellCostReduction", s)));
-  return Math.max(SPELL_COST_MIN, def.cost[schoolLevel(state, heroId, spell)] - reduction);
+  return Math.max(SPELL_COST_MIN, def.cost[schoolLevel(state, heroId, spell)] - reduction + battleCostChange(state, heroId));
+}
+
+/**
+ * The cost change the enemy units of the hero's battle make: every creature
+ * kind on the other side whose spellCostModifier names the enemy side adds its
+ * `amount` once (several stacks of one kind count once), whether its stacks
+ * still live or not — the battle started with them. The own-side form reaches
+ * the hero through its army's bonuses (heroBonuses). 0 outside a battle.
+ * docs/mechanics/creature-abilities.md#coverage (spellCostModifier)
+ */
+function battleCostChange(state: GameState, heroId: number): number {
+  const b = state.battle;
+  if (!b || b.heroId !== heroId) return 0;
+  const kinds = new Set(b.units.filter((u) => u.side !== 0 && !u.summoned).map((u) => u.creature));
+  let change = 0;
+  for (const creature of kinds) {
+    const def = CREATURES[creature];
+    if (!def || !hasAbility(def, "spellCostModifier") || abilityParam(def, "spellCostModifier", "side") !== "enemy") continue;
+    const amount = abilityParam(def, "spellCostModifier", "amount");
+    if (typeof amount === "number") change += amount;
+  }
+  return change;
 }

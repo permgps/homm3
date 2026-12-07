@@ -48,10 +48,11 @@ describe("neutral content", () => {
   });
 
   it("neutral list", () => {
-    const neutral = Object.keys(CREATURES).filter((id) => CREATURES[id].faction === "neutral");
-    expect([...NEUTRAL_CREATURES]).toEqual(neutral);
+    // The neutral stacks are the prototypes and boneWarrior; a summon-only creature is never neutral (S-4.2).
+    expect([...NEUTRAL_CREATURES]).toEqual([...PROTOTYPES, "boneWarrior"]);
     expect(NEUTRAL_CREATURES).toContain("boneWarrior");
     for (const id of PROTOTYPES) expect(NEUTRAL_CREATURES).toContain(id);
+    for (const [id, def] of Object.entries(CREATURES)) if (def.summonOnly) expect(NEUTRAL_CREATURES, id).not.toContain(id);
   });
 
   it("generated dispositions", () => {

@@ -1,8 +1,8 @@
 // Spell power: the numbers of a spell's effects for a caster at a school
 // level, before anything about the target. docs/mechanics/battle-spells.md#formula
 import type { Bonus, GameState } from "../core";
-import { spellDef, type SpellEffectSpec } from "../content";
-import { SPELL_DURATION_MIN_ROUNDS, SPELL_POWER_MIN } from "../config";
+import { HEROES, spellDef, type SpellEffectSpec } from "../content";
+import { SPECIALTY_SPELL_PERCENT_PER_LEVEL, SPELL_DURATION_MIN_ROUNDS, SPELL_POWER_MIN } from "../config";
 import { heroBonuses, total } from "../bonus";
 import type { CasterRef } from "./types";
 
@@ -73,4 +73,54 @@ export function spellEffectValue(state: GameState, caster: CasterRef, spell: str
         return { kind: e.kind, amount: 0, rounds: null };
     }
   });
+}
+
+/** The spell power of a hero caster: its spellPower total, at least SPELL_POWER_MIN. Pure. */
+export function spellPower(state: GameState, caster: CasterRef): number {
+  if (caster.kind === "creature") throw new Error("creature caster power not implemented");
+  return heroPower(heroBonuses(state, caster.heroId));
+}
+
+/**
+ * Rounds of an effect with its own duration numbers (a clone's lifetime): see
+ * timedRounds — power-scaled with the hero's spellDuration total, a fixed base
+ * kept, null when neither. Pure.
+ */
+export function spellRounds(state: GameState, caster: CasterRef, durationBase: number, durationPerPower: number): number | null {
+  if (caster.kind === "creature") throw new Error("creature caster power not implemented");
+  const hb = heroBonuses(state, caster.heroId);
+  return timedRounds(durationBase, durationPerPower, heroPower(hb), hb);
+}
+
+/**
+ * A spell's damage raised by the hero's school orb and Sorcery (they multiply),
+ * not rounded: battle/spells.ts applies the specialty before it and the
+ * target's factors after it, then floors once. docs/mechanics/battle-spells.md#damage
+ */
+export function raiseSpellDamage(state: GameState, heroId: number, spell: string, amount: number): number {
+  const def = spellDef(spell);
+  if (!def) throw new Error(`Unknown spell ${spell}`);
+  return raisedDamage(amount, def.schools, heroBonuses(state, heroId));
+}
+
+/**
+ * The hero's spell specialty percent for `spell` (before the division by the
+ * target's tier): SPECIALTY_SPELL_PERCENT_PER_LEVEL × hero level when the
+ * hero's specialty is that spell, else 0. docs/mechanics/specialties.md#formula
+ */
+export function spellSpecialtyPercent(state: GameState, heroId: number, spell: string): number {
+  const hero = state.heroes.find((h) => h.id === heroId);
+  if (!hero) return 0;
+  const spec = Object.prototype.hasOwnProperty.call(HEROES, hero.defId) ? HEROES[hero.defId].specialty : undefined;
+  return spec?.kind === "spell" && spec.spell === spell ? SPECIALTY_SPELL_PERCENT_PER_LEVEL * hero.level : 0;
+}
+
+/**
+ * A spell effect raised by the specialty on a target of tier n:
+ * floor(C × (100 + percent / n) / 100); C unchanged without the specialty.
+ * docs/mechanics/specialties.md#formula
+ */
+export function specialtyEffect(amount: number, percent: number, tier: number): number {
+  if (percent <= 0) return amount;
+  return Math.floor((amount * (100 + percent / tier)) / 100 + 1e-9);
 }

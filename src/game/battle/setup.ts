@@ -39,6 +39,8 @@ export function createBattle(state: GameState, heroId: number, monsterId: number
     activeId: -1,
     rngState: (Math.imul(state.seed, 2654435761) ^ Math.imul(state.day + 1, 40503) ^ Math.imul(monsterId, 97)) >>> 0,
     winner: null,
+    heroCast: [false, false],
+    spellObstacles: [],
   };
 
   // Each side deploys in its edge column; a two-hex unit puts its head one

@@ -68,6 +68,13 @@ describe("i18n", () => {
     }
   });
 
+  it("every obstacle a spell creates has a name in the battle log", () => {
+    const names = ru.battle.obstacles as Record<string, string | undefined>;
+    for (const def of Object.values(SPELLS)) {
+      for (const row of def.effects) for (const e of row) if (e.kind === "hexObstacle") expect(names[e.obstacle], `obstacle ${e.obstacle}`).toBeTruthy();
+    }
+  });
+
   it("every school has a name", () => {
     for (const school of ["air", "earth", "fire", "water"] as const) expect(ru.schools[school], `school ${school}`).toBeTruthy();
   });

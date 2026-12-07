@@ -1,9 +1,11 @@
-// Hero specialties: one case per kind built in stage 1 (creature, resource,
-// skill, speed). The `spell` kind's case comes with the spells (stage 4) and
-// the `warMachine` kind's case with the war machines (stage 5): their
-// conversions need those tables (F-18).
+// Hero specialties: one case per kind built so far (creature, resource, skill,
+// speed, and the `spell` kind with the battle spells of stage 4). The
+// `warMachine` kind's case comes with the war machines (stage 5): its
+// conversion needs that table (F-18).
 import { afterEach, describe, expect, it } from "vitest";
 import { heroMovementPoints } from ".";
+import { castSpell } from "../battle";
+import { spellSpecialtyPercent } from "../magic";
 import { endTurn } from "../adventure";
 import { creatureBonuses, specialtyBonuses, total, unitBonuses } from "../bonus";
 import { CREATURES, HERO_DEF_NAMES, HEROES, type CreatureDef, type HeroDef } from "../content";
@@ -181,5 +183,52 @@ describe("speed specialty", () => {
     expect(speedOf(1)).toBe(CREATURES.militia.speed + 2);
     expect(speedOf(2)).toBe(CREATURES.archer.speed + 2);
     expect(speedOf(3)).toBe(CREATURES.militia.speed);
+  });
+});
+
+describe("spell specialty", () => {
+  /**
+   * The damage of the specialist's magic arrow at spell power 1 and no school
+   * (C = 10 + 10 × 1 = 20, docs/mechanics/battle-spells.md#magicarrow-at-power-5)
+   * on a unit of a creature of `tier`, at hero level `level`.
+   */
+  function arrowOn(tier: CreatureDef["tier"], level: number): number {
+    const state = flatWorld(16, 16);
+    const hero = heroAt(state, "specArrow", level);
+    hero.primary.power = 1;
+    hero.spells = ["magicArrow"];
+    hero.artifacts = { equipped: { spellbook: "spellbook" }, locked: [], backpack: [] };
+    hero.effects = [];
+    hero.mana = 100;
+    injectCreature("specTarget", { tier, hp: 1000, abilities: [] });
+    const b = battleOf([
+      { side: 0, creature: "militia", count: 1, x: 2, y: 5 },
+      { side: 1, creature: "specTarget", count: 1, x: 12, y: 5 },
+    ]);
+    b.heroId = hero.id;
+    state.battle = b;
+    castSpell(state, b, { type: "cast", spell: "magicArrow", target: { x: 12, y: 5 } });
+    delete creatureTable.specTarget;
+    return 1000 - b.units[1].hp;
+  }
+
+  it("raises its spell's effect by 3 % per hero level divided by the target's tier", () => {
+    injectHero("specArrow", { kind: "spell", spell: "magicArrow" });
+    // brief: docs/mechanics/specialties.md#tests — C = 20, hero level 10: tier 1 → 26; tier 2 → 23; tier 7 → 20
+    expect(arrowOn(1, 10)).toBe(26);
+    expect(arrowOn(2, 10)).toBe(23);
+    expect(arrowOn(7, 10)).toBe(20);
+  });
+
+  it("level 18 on a tier-4 target: 13.5 %", () => {
+    injectHero("specArrow", { kind: "spell", spell: "magicArrow" });
+    const state = flatWorld(16, 16);
+    const hero = heroAt(state, "specArrow", 18);
+    // brief: docs/mechanics/specialties.md#tests — level 18 on a tier-4 target → 3 × 18 / 4 = 13.5 %
+    expect(spellSpecialtyPercent(state, hero.id, "magicArrow") / 4).toBe(13.5);
+    // floor(20 × 113.5 / 100) = 22
+    expect(arrowOn(4, 18)).toBe(22);
+    // Another spell gets nothing.
+    expect(spellSpecialtyPercent(state, hero.id, "lightningBolt")).toBe(0);
   });
 });

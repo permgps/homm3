@@ -87,6 +87,11 @@ export const ru = {
     marauder: "Мародёры",
     warden: "Хранители рощи",
     boneWarrior: "Костяной воин",
+    // Summoned spirits (only a summon spell brings them).
+    airSpirit: "Дух воздуха",
+    fireSpirit: "Дух огня",
+    earthSpirit: "Дух земли",
+    waterSpirit: "Дух воды",
     // Order (working names).
     slinger: "Пращник",
     hurler: "Метатель",
@@ -654,6 +659,7 @@ export const ru = {
         defenseToAttackPercent: "Защита в атаку, %",
         attackAgainstClass: "Атака против сильных",
         spellLevelImmunity: "Защита от кругов чар",
+        control: "Власть чар над отрядом",
       } satisfies Record<BonusType, string>,
       skills: "Вторичные навыки",
       skillEmpty: "Свободное место",
@@ -1194,6 +1200,28 @@ export const ru = {
     defends: (who: string) => `${who} занимают оборону.`,
     waitBadge: "Ждёт",
     defendBadge: "Защита",
+    // Battle spells (log lines and badges).
+    spellCast: (spell: string, affected: number) =>
+      affected > 0 ? `Герой читает «${spell}» — чары настигают отряды: ${affected}.` : `Герой читает «${spell}».`,
+    spellResisted: (who: string) => `${who} стряхивают чары: заклинание прошло мимо.`,
+    effectApplied: (who: string, rounds: number | null) =>
+      rounds === null ? `${who} попадают под чары до самого конца боя.` : `${who} попадают под чары на ${rounds} р.`,
+    effectExpired: (who: string, spell: string) => `${who}: чары «${spell}» рассеялись.`,
+    unitSummoned: (who: string, count: number) => `Зов героя услышан: на поле выходят ${who} (${count}).`,
+    unitResurrected: (who: string, count: number) => `${who} поднимаются вновь: в строй вернулось ${count}.`,
+    obstacleCreated: (obstacle: string) => `Поле боя меняется: появляется ${obstacle}.`,
+    obstacleRemoved: (obstacle: string) => `С поля боя исчезает ${obstacle}.`,
+    /** Spell obstacles and the field's own rocks, by obstacle kind. */
+    obstacles: {
+      fire: "стена пламени",
+      mine: "скрытая мина",
+      force: "незримая преграда",
+      quicksand: "топкая яма",
+      natural: "природная преграда",
+    } as Record<string, string>,
+    resistBadge: "Мимо",
+    spellBadge: "Чары",
+    summonBadge: "Призыв",
     unitHint: (who: string, count: number) => `${who}: ${count} · ПКМ — подробнее`,
     unitHintTouch: (who: string, count: number) => `${who}: ${count} · удержание — подробнее`,
     outOfReach: (who: string) => `${who}: не дотянуться`,

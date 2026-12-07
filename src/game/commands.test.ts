@@ -313,7 +313,7 @@ describe("refusals", () => {
 });
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
-const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine"];
+const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction"];
 
 const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
   cheatGrantResources: () => {
@@ -334,6 +334,47 @@ const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
     town.visitingHeroId = heroId;
     return { world: createWorld(state), cmd: { type: "buyWarMachine", townId: town.id, heroId, machine: "noSuchMachine" } };
   },
+  battleAction: () => {
+    // A cast naming a spell id that is not a SPELLS key, on the hero's own turn with a book and mana.
+    const { world } = spellBattle(["magicArrow"]);
+    return { world, cmd: { type: "battleAction", action: { type: "cast", spell: "noSuchSpell", target: null } } };
+  },
+};
+
+/**
+ * A world in a battle of a hero with the book, `spells`, spell power 2, no
+ * skills and plenty of mana against a stack of bandits, advanced (by the
+ * battle AI) to the first turn of a unit of the hero's side.
+ */
+function spellBattle(spells: string[], count = 30): { world: World; heroId: number } {
+  const { state, heroId } = small();
+  const hero = state.heroes[0];
+  hero.spells = [...spells];
+  hero.artifacts.equipped.spellbook = "spellbook";
+  hero.primary.power = 2;
+  hero.skills = [];
+  hero.mana = 500;
+  const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count }).id;
+  const world = createWorld(state);
+  expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+  toOwnTurn(world);
+  return { world, heroId };
+}
+
+/** Plays the battle AI's actions until a unit of side 0 acts and the hero has not cast this round. */
+function toOwnTurn(world: World): void {
+  for (let i = 0; i < 200; i++) {
+    const b = world.state.battle!;
+    if (activeUnit(b)?.side === 0 && !b.heroCast[0]) return;
+    expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, b) }).ok).toBe(true);
+  }
+  throw new Error("no own turn");
+}
+
+/** The hex of the first living enemy unit. */
+const enemyHex = (world: World) => {
+  const u = world.state.battle!.units.find((x) => x.side === 1 && x.count > 0)!;
+  return { x: u.x, y: u.y };
 };
 
 describe("unknown ids", () => {
@@ -399,7 +440,9 @@ describe("replay", () => {
   function build(): { world: World; heroId: number; firstId: number; secondId: number; townId: number; serviceId: number } {
     const state = flatWorld(16, 16);
     state.cheats = true;
-    const heroId = addHero(state, { x: 3, y: 8 }).id;
+    const hero = addHero(state, { x: 3, y: 8, book: true, spells: ["magicArrow"] });
+    hero.mana = 200;
+    const heroId = hero.id;
     const firstId = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 4 }).id;
     const secondId = addMonster(state, { x: 8, y: 7, creature: "bandit", count: 2 }).id;
     const faction = FIRST_FACTION();
@@ -443,7 +486,15 @@ describe("replay", () => {
     record({ type: "endTurn" });
     record({ type: "endTurn" });
     record({ type: "startBattle", heroId: a.heroId, monsterId: a.firstId });
-    for (let i = 0; i < 500 && a.world.state.battle; i++) record({ type: "battleAction", action: chooseAction(a.world.state, a.world.state.battle) });
+    // The battle: on each own turn the hero casts its arrow at an enemy once per round, then the AI acts.
+    for (let i = 0; i < 500 && a.world.state.battle; i++) {
+      const battle = a.world.state.battle;
+      if (activeUnit(battle)?.side === 0 && !battle.heroCast[0] && a.world.state.heroes[0].mana >= 5) {
+        record({ type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(a.world) } });
+        continue;
+      }
+      record({ type: "battleAction", action: chooseAction(a.world.state, battle) });
+    }
     record({ type: "quickBattle", heroId: a.heroId, monsterId: a.secondId });
     // Level-ups: experience by cheat, then one choice for each pending level, in order.
     record({ type: "cheatGrantExperience", heroId: a.heroId, amount: 5000 });
@@ -461,6 +512,7 @@ describe("replay", () => {
     // The log did what it describes: the hero walked up to the first stack and fought both.
     expect(walkedTo).toEqual({ x: 7, y: 8 });
     expect(log.filter((c) => c.type === "battleAction").length).toBeGreaterThan(0);
+    expect(log.filter((c) => c.type === "battleAction" && c.action.type === "cast").length).toBeGreaterThan(0);
     expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
     expect(pending).toBeGreaterThanOrEqual(2);
     expect(log.filter((c) => c.type === "chooseLevelUpSkill").length).toBe(pending);
@@ -513,6 +565,61 @@ describe("pending decisions", () => {
     const rb = dispatch(copy, { type: "battleAction", action });
     expect(ra.ok).toBe(true);
     expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-9: the hero's cast of the round survives a save; a second cast is refused alike on both", () => {
+    const { world } = spellBattle(["magicArrow"]);
+    expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(world) } }).ok).toBe(true);
+    expect(world.state.battle?.heroCast).toEqual([true, false]);
+
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Blocking: the second cast of the round is refused on both with the same reason.
+    const again: Command = { type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(world) } };
+    expectRefused(world, again, "illegal");
+    expectRefused(copy, again, "illegal");
+
+    // Resolving: the same battle action gives the same result and the same state.
+    const action = chooseAction(world.state, world.state.battle!);
+    const ra = dispatch(world, { type: "battleAction", action });
+    const rb = dispatch(copy, { type: "battleAction", action });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-10: a spell obstacle and a timed spell effect survive a save; the next round start gives equal states", () => {
+    const { world } = spellBattle(["haste", "forceField"]);
+    const own = activeUnit(world.state.battle!)!;
+    expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "haste", target: { x: own.x, y: own.y } } }).ok).toBe(true);
+    // The next round (every unit defends, so nothing dies): the force field on the first free spot of the middle column.
+    const round = world.state.battle!.round;
+    for (let i = 0; i < 200 && world.state.battle && world.state.battle.round === round; i++) {
+      expect(dispatch(world, { type: "battleAction", action: { type: "defend" } }).ok).toBe(true);
+    }
+    toOwnTurn(world);
+    let placed = false;
+    for (let y = 0; y < 10 && !placed; y++) placed = dispatch(world, { type: "battleAction", action: { type: "cast", spell: "forceField", target: { x: 7, y } } }).ok;
+    expect(placed).toBe(true);
+    const b = world.state.battle!;
+    expect(b.spellObstacles.length).toBeGreaterThan(0);
+    expect(b.units.some((u) => u.effects.some((e) => e.source.kind === "spell" && e.duration.kind === "rounds"))).toBe(true);
+
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // Resolving: the same actions up to the next round start give the same results and states.
+    const next = b.round + 1;
+    for (let i = 0; i < 200 && world.state.battle && world.state.battle.round < next; i++) {
+      const action = { type: "defend" } as const;
+      const ra = dispatch(world, { type: "battleAction", action });
+      const rb = dispatch(copy, { type: "battleAction", action });
+      expect(ra.ok).toBe(true);
+      expect(rb).toEqual(ra);
+    }
+    expect(world.state.battle?.round).toBe(next);
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
@@ -647,6 +754,23 @@ describe("content extensibility", () => {
       expect(spellEffectValue(world.state, { kind: "hero", side: 0, heroId: hero.id }, "testSpell", 0)).toEqual([
         { kind: "damage", amount: 16, rounds: null },
         { kind: "bonus", amount: -1, rounds: 3 },
+      ]);
+
+      // Cast through dispatch in a battle: its damage and its timed bonus apply per its spec, no rule code added.
+      const monsterId = addMonster(world.state, { x: 11, y: 10, creature: "bandit", count: 30 }).id;
+      world.state.heroes.find((h) => h.id === hero.id)!.mana = 100;
+      const battleWorld = createWorld(world.state);
+      expect(dispatch(battleWorld, { type: "startBattle", heroId: hero.id, monsterId }).ok).toBe(true);
+      toOwnTurn(battleWorld);
+      const b = battleWorld.state.battle!;
+      const target = b.units.find((u) => u.side === 1 && u.count > 0)!;
+      const hp = CREATURES[target.creature].hp;
+      const before = (target.count - 1) * hp + target.hp;
+      const cast = dispatch(battleWorld, { type: "battleAction", action: { type: "cast", spell: "testSpell", target: { x: target.x, y: target.y } } });
+      expect(cast.ok && cast.events.map((e) => e.type)).toEqual(["spellCast", "effectApplied"]);
+      expect(before - ((target.count - 1) * hp + target.hp)).toBe(16);
+      expect(target.effects.filter((e) => e.source.kind === "spell" && e.source.id === "testSpell")).toEqual([
+        { type: "attack", value: -1, mode: "add", source: { kind: "spell", id: "testSpell" }, duration: { kind: "rounds", rounds: 3 } },
       ]);
     } finally {
       delete spells.testSpell;

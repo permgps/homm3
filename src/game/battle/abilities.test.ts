@@ -6,10 +6,10 @@
 // unit has no luck and no morale roll, so the draws of a strike are: the death
 // blow (only for its carrier), then the damage roll.
 import { afterEach, describe, expect, it } from "vitest";
-import { applyAction, attackHexes, canRevive, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
+import { applyAction, attackHexes, canRevive, castRefusal, castSpell, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
 import { ABILITIES, ABILITY_IDS, CREATURES, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
-import type { BattleState, BattleUnit, Bonus, GameState, Hero, Side } from "../core";
+import type { BattleAction, BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
 import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 
 /**
@@ -19,17 +19,11 @@ import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
  */
 const DEFERRED_ABILITIES: AbilityId[] = [
   "noObstaclePenalty", // stage 5 — walls; spec P-13
-  "mindImmunity", // stage 4 — spells; spec P-13
-  "spellImmunity", // stage 4 — spells; spec P-13
-  "spellOnHit", // stage 4 — spells; spec P-13
-  "spellcaster", // stage 4 — spells; spec P-13
+  "spellOnHit", // stage 4 — creature spells (task 22); spec P-13
+  "spellcaster", // stage 4 — creature spells (task 22); spec P-13
   "wallBreaker", // stage 5 — walls; spec P-13
-  "spellDamageReduction", // stage 4 — spells; spec P-13
-  "elementVulnerability", // stage 4 — spells; spec P-13
-  "spellReflection", // stage 4 — spells; spec P-13
   "manaDrain", // stage 5 — enemy hero; spec P-13
   "manaChannel", // stage 5 — enemy hero; spec P-13
-  "damageReflect", // stage 4 — spells; spec P-13
 ];
 
 const covered = new Set<string>();
@@ -94,6 +88,34 @@ function bareHero(state: GameState, army: Hero["army"]): Hero {
   hero.effects = [];
   return hero;
 }
+
+/**
+ * A hero of spell power 5 (the spell briefs' example) with the book, `spells`,
+ * plenty of mana and `skills`, leading side 0 of `b`; the battle becomes the
+ * world's battle so the spell rules can read it.
+ */
+function caster(state: GameState, b: BattleState, spells: string[], skills: Hero["skills"] = []): Hero {
+  const hero = bareHero(state, []);
+  hero.primary.power = 5;
+  hero.spells = spells;
+  hero.skills = skills;
+  hero.artifacts.equipped.spellbook = "spellbook";
+  hero.mana = 999;
+  b.heroId = hero.id;
+  state.battle = b;
+  return hero;
+}
+
+type Cast = Extract<BattleAction, { type: "cast" }>;
+/** The hero's cast of `spell` at `target`: its refusal, or its events when it is legal. */
+function heroCast(state: GameState, b: BattleState, spell: string, target: Hex | null): { refusal: string | null; events: BattleEvent[] } {
+  const action: Cast = { type: "cast", spell, target };
+  b.heroCast = [false, false];
+  const refusal = castRefusal(state, b, action);
+  return { refusal, events: refusal === null ? castSpell(state, b, action) : [] };
+}
+/** Health of a unit, from its count and its top creature (creatures of `hp` health). */
+const healthOf = (u: BattleUnit, hp: number) => (u.count > 0 ? (u.count - 1) * hp + u.hp : 0);
 
 const moraleEffect = (value: number): Bonus => ({
   type: "morale",
@@ -387,7 +409,7 @@ ability("breath", () => {
   it("a two-hex target spanning both hexes takes it once", () => {
     const state = world();
     const drake = creature("testDrake", [{ id: "breath" }], { hp: 1000 });
-    const giant = creature("testGiant", [], { size: 2 });
+    const giant = creature("testCalm", [], { size: 2 });
     // The giant looks left: head (7, 5), tail (8, 5) — the hex behind its head is its own tail.
     const b = battleOf([unit(0, drake, 1, 6, 5), unit(1, giant, 5, 7, 5)]);
     const events = applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
@@ -487,6 +509,23 @@ ability("undead", () => {
     // brief: docs/mechanics/creature-abilities.md#coverage — a life drain on the undead heals 0
     expect(healed(events)).toEqual([]);
     expect(b.units[0].count).toBe(7);
+  });
+
+  it("spells: resurrection is refused on it, animate dead raises it for good, a mind spell is refused", () => {
+    const state = world();
+    const bones = creature("testBones", [{ id: "undead" }], { hp: 20 });
+    const b = battleOf([unit(0, creature("testOwn"), 1, 2, 7), unit(0, bones, 20, 2, 5), unit(1, creature("testFoe"), 1, 12, 5)]);
+    caster(state, b, ["resurrection", "animateDead", "blind"]);
+    const dead = b.units[1];
+    dead.count = 6;
+    // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — resurrection on an undead stack is refused
+    expect(heroCast(state, b, "resurrection", { x: 2, y: 5 }).refusal).toBe("illegal");
+    // brief: docs/mechanics/battle-spells.md#rule-cases — blind (a mind spell) is refused on an undead unit
+    expect(heroCast(state, b, "blind", { x: 2, y: 5 }).refusal).toBe("illegal");
+    // brief: docs/mechanics/battle-spells-earth.md#rule-cases-of-the-earth-school — animate (280) on health 20 that lost 14: 14 back for good
+    heroCast(state, b, "animateDead", { x: 2, y: 5 });
+    expect(dead.count).toBe(20);
+    expect(dead.lowestCount).toBeUndefined();
   });
 });
 
@@ -844,6 +883,118 @@ ability("reviveAlly", () => {
     b.units[2].count = 5;
     expect(reviveAlly(state, b, 1, 2)).toBeNull();
     expect(reviveAlly(state, b, 1, 3)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Spell abilities (stage 4)
+
+ability("mindImmunity", () => {
+  it("a mind spell cast on it is refused, with no effect; a spell that is not of the mind still takes it", () => {
+    const state = world();
+    const giant = creature("testCalm", [{ id: "mindImmunity" }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, giant, 1, 12, 5)]);
+    caster(state, b, ["blind", "magicArrow"]);
+    const before = JSON.stringify(b);
+    // brief: docs/mechanics/creature-abilities.md#coverage — stage 4: a mind spell cast on it: refused, no effect
+    expect(heroCast(state, b, "blind", { x: 12, y: 5 }).refusal).toBe("illegal");
+    expect(JSON.stringify(b)).toBe(before);
+    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    // brief: docs/mechanics/battle-spells.md#magicarrow-at-power-5 — 60 at none
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 60);
+  });
+});
+
+ability("spellImmunity", () => {
+  it("maxLevel 3: a level-3 spell has no effect, a level-4 spell applies", () => {
+    const state = world();
+    const dragon = creature("testWarded", [{ id: "spellImmunity", params: { maxLevel: 3 } }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn", [], { hp: 10000 }), 1, 2, 5), unit(1, dragon, 1, 12, 5)]);
+    caster(state, b, ["fireball", "armageddon"]);
+    // brief: docs/mechanics/creature-abilities.md#coverage — maxLevel = 3: level 3: no effect
+    const ball = heroCast(state, b, "fireball", { x: 12, y: 5 });
+    expect(ball.refusal).toBeNull();
+    expect(healthOf(b.units[1], 10000)).toBe(10000);
+    // brief: docs/mechanics/creature-abilities.md#coverage — level 4: applies (armageddon 280 at power 5, battle-spells-fire.md#tests)
+    heroCast(state, b, "armageddon", null);
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 280);
+  });
+
+  it("schools [fire]: every fire spell refused, an air spell applies", () => {
+    const state = world();
+    const fireWard = creature("testFireWard", [{ id: "spellImmunity", params: { schools: ["fire"] } }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, fireWard, 1, 12, 5)]);
+    caster(state, b, ["fireBlast", "curse", "misfortune", "lightningBolt"]);
+    // brief: docs/mechanics/creature-abilities.md#coverage — schools = [fire]: every fire spell refused
+    for (const spell of ["curse", "misfortune"]) expect(heroCast(state, b, spell, { x: 12, y: 5 }).refusal, spell).toBe("illegal");
+    // An area fire spell on its hex is cast, but the unit is not in its affected list and takes nothing.
+    const blast = heroCast(state, b, "fireBlast", { x: 12, y: 5 });
+    expect(blast.events.find((e) => e.type === "spellCast")).toMatchObject({ affected: [] });
+    expect(healthOf(b.units[1], 10000)).toBe(10000);
+    // brief: docs/mechanics/battle-spells-air.md#tests — lightningBolt 135 at none
+    expect(heroCast(state, b, "lightningBolt", { x: 12, y: 5 }).refusal).toBeNull();
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 135);
+  });
+});
+
+ability("spellDamageReduction", () => {
+  it("percent 50: a spell of 100 deals 50", () => {
+    const state = world();
+    const dampened = creature("testDampened", [{ id: "spellDamageReduction", params: { percent: 50 } }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, dampened, 1, 12, 5)]);
+    const hero = caster(state, b, ["magicArrow"]);
+    // magicArrow at power 9 and no school: 10 + 10 × 9 = 100 (battle-spells.md#magicarrow-at-power-5).
+    hero.primary.power = 9;
+    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    // brief: docs/mechanics/creature-abilities.md#coverage — percent = 50, a spell deals 100: 50
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 50);
+  });
+});
+
+ability("elementVulnerability", () => {
+  it("a listed spell deals double; another spell does not", () => {
+    const state = world();
+    const spirit = creature("testSpirit", [{ id: "elementVulnerability", params: { spells: ["lightningBolt"], percent: 100 } }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, spirit, 1, 12, 5)]);
+    caster(state, b, ["lightningBolt", "magicArrow"], [{ id: "airMagic", level: 1 }]);
+    heroCast(state, b, "lightningBolt", { x: 12, y: 5 });
+    // brief: docs/mechanics/battle-spells.md#rule-cases — a basic bolt 135 on a unit vulnerable to it: 270
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 270);
+    heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    // brief: docs/mechanics/battle-spells.md#magicarrow-at-power-5 — 60 at basic
+    expect(healthOf(b.units[1], 10000)).toBe(10000 - 270 - 60);
+  });
+});
+
+ability("spellReflection", () => {
+  it("chance 100: a hostile one-unit spell goes back to the caster's side; a bonus spell is not reflected", () => {
+    const state = world();
+    const fairy = creature("testMirror", [{ id: "spellReflection", params: { chance: 100 } }], { hp: 10000 });
+    const b = battleOf([unit(0, creature("testOwn", [], { hp: 10000 }), 1, 2, 5), unit(1, fairy, 1, 12, 5)]);
+    caster(state, b, ["magicArrow", "haste"]);
+    const { events } = heroCast(state, b, "magicArrow", { x: 12, y: 5 });
+    // brief: docs/mechanics/battle-spells-air.md#tests — the mirror sends the spell to a unit of the caster's side (magicArrow 60)
+    expect(events.find((e) => e.type === "abilityTriggered")).toMatchObject({ ability: "spellReflection", unitId: 2, targetId: 1 });
+    expect([healthOf(b.units[0], 10000), healthOf(b.units[1], 10000)]).toEqual([10000 - 60, 10000]);
+  });
+});
+
+ability("damageReflect", () => {
+  it("percent 20: a melee hit of 100 on the carrier sends 20 back; a fire-immune attacker takes none", () => {
+    const state = world();
+    const flameShell = creature("testFlameShell", [{ id: "damageReflect", params: { percent: 20 } }]);
+    const attack = (attackerAbilities: AbilitySpec[]) => {
+      const hitter = creature("testHitter", [{ id: "noRetaliation" }, ...attackerAbilities], { hp: 10000 });
+      const b = battleOf([unit(0, hitter, 5, 6, 5), unit(1, flameShell, 10, 7, 5)]);
+      const before = healthOf(b.units[0], 10000);
+      applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
+      delete creatureTable.testHitter;
+      return before - healthOf(b.units[0], 10000);
+    };
+    // brief: docs/mechanics/battle-spells-fire.md#tests — melee damage taken 100 → the attacker takes 20 (the fire shield's number at none)
+    expect(attack([])).toBe(20);
+    // brief: docs/mechanics/creature-abilities.md#coverage — fire-immune attackers take none
+    expect(attack([{ id: "spellImmunity", params: { schools: ["fire"] } }])).toBe(0);
   });
 });
 

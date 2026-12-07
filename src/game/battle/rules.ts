@@ -3,7 +3,7 @@
 // abilities act through the hooks of ./abilities, called at fixed points.
 import type { BattleState, BattleUnit, BonusType, GameState, Hex, Side } from "../core";
 import { CREATURES } from "../content";
-import { tickRounds, total, unitBonuses } from "../bonus";
+import { total, unitBonuses } from "../bonus";
 import {
   ATTACK_BONUS_CAP,
   ATTACK_BONUS_PER_POINT,
@@ -43,6 +43,24 @@ import type { BattleAction, BattleEvent } from "./events";
 import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
 import { random, roll } from "./rng";
+import {
+  attacksNearest,
+  blockedBySpell,
+  castRefusal,
+  castSpell,
+  endAttackControl,
+  freeOnAttack,
+  mayShoot,
+  onUnitDamaged,
+  onUnitKilled,
+  ownerSide,
+  reflectMelee,
+  skipsTurn,
+  spellsAtBattleEnd,
+  spellsAtRoundStart,
+  strikeControl,
+  walk,
+} from "./spells";
 
 /**
  * A unit's effective attack, defense, speed or hit points: the total of the
@@ -74,9 +92,9 @@ export function unitAt(b: BattleState, x: number, y: number): BattleUnit | undef
   return b.units.find((u) => u.count > 0 && occupiedHexes(u).some((h) => h.x === x && h.y === y));
 }
 
-/** Inside the field, no obstacle and no living unit other than `self`. */
+/** Inside the field, no obstacle (natural, or a blocking spell obstacle) and no living unit other than `self`. */
 function isFree(b: BattleState, x: number, y: number, self?: BattleUnit): boolean {
-  if (!inField(b, x, y) || b.obstacles.includes(hexIndex(b, x, y))) return false;
+  if (!inField(b, x, y) || b.obstacles.includes(hexIndex(b, x, y)) || blockedBySpell(b, x, y)) return false;
   const u = unitAt(b, x, y);
   return !u || u === self;
 }
@@ -139,7 +157,7 @@ export function hasAdjacentEnemy(b: BattleState, unit: BattleUnit): boolean {
 }
 
 export function canShoot(b: BattleState, unit: BattleUnit): boolean {
-  return isShooter(unit) && unit.shots > 0 && !hasAdjacentEnemy(b, unit);
+  return isShooter(unit) && unit.shots > 0 && mayShoot(unit) && !hasAdjacentEnemy(b, unit);
 }
 
 /**
@@ -205,6 +223,8 @@ export interface StrikeMods {
   retaliation?: boolean;
   deathBlow?: boolean;
   charge?: number;
+  /** A factor on the whole strike (a freed blind unit's retaliation); 1 by default. */
+  factor?: number;
 }
 
 /**
@@ -226,20 +246,42 @@ export function damageRange(
   mods: StrikeMods = {},
 ): [number, number] {
   const a = CREATURES[attacker.creature];
+  const ab = unitBonuses(state, b, attacker.id);
+  const tb = unitBonuses(state, b, target.id);
   const terms = strikeTerms(attacker, target, {
     ranged,
     retaliation: mods.retaliation ?? false,
     deathBlow: mods.deathBlow ?? false,
     charge: mods.charge ?? 0,
   });
-  const diff = stat(state, b, attacker, "attack") - defenseUsed(effectiveDefense(state, b, target), terms.defenseIgnoredPercent);
+  // Spell terms (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs): attack only in
+  // melee or only at range; a frenzied unit turns its defense into attack and defends with 0; defense below
+  // zero counts as 0.
+  let attack = total(ab, "attack") + total(ab, ranged ? "rangedAttack" : "meleeAttack");
+  const frenzy = total(ab, "defenseToAttackPercent");
+  if (frenzy > 0) attack += Math.floor((Math.max(0, effectiveDefense(state, b, attacker)) * frenzy) / 100 + EPSILON);
+  const defense = total(tb, "defenseToAttackPercent") > 0 ? 0 : Math.max(0, effectiveDefense(state, b, target));
+  const diff = attack - defenseUsed(defense, terms.defenseIgnoredPercent);
   const increase =
     (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0) + terms.increase;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
   for (const r of terms.reducers) mult *= 1 - r;
-  if (!ranged && isShooter(attacker) && terms.meleePenalty) mult *= SHOOTER_MELEE_FACTOR;
+  // A spell shield against this kind of strike is a reducer of its own.
+  mult *= 1 - total(tb, "strikeDamageReductionPercent", ranged ? "ranged" : "melee") / 100;
+  const control = strikeControl(attacker, ranged);
+  if (!ranged && control.melee !== null) mult *= control.melee;
+  else if (!ranged && isShooter(attacker) && terms.meleePenalty) mult *= SHOOTER_MELEE_FACTOR;
   if (ranged && terms.rangePenalty && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
+  mult *= control.factor * (mods.factor ?? 1);
+  // A fixed damage roll (curse-like at the low end, bless-like at the high end), never below 1 per creature.
+  const fixed = ab.find((x) => x.type === "damageRoll" && (x.subtype === "min" || x.subtype === "max"));
+  if (fixed) {
+    const end = fixed.subtype === "min" ? a.minDamage : a.maxDamage;
+    const perCreature = Math.max(1, end + total(ab, "damageRoll", fixed.subtype));
+    const d = Math.max(1, Math.floor(attacker.count * perCreature * mult + EPSILON));
+    return [d, d];
+  }
   const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult + EPSILON));
   const hi = Math.max(lo, Math.floor(attacker.count * a.maxDamage * mult + EPSILON));
   return [lo, hi];
@@ -262,17 +304,18 @@ function speedOrder(state: GameState, b: BattleState, units: BattleUnit[]): Batt
 
 export function startRound(state: GameState, b: BattleState, events: BattleEvent[]): void {
   b.round++;
-  // Round-counted effects run down at the start of every round from the second
-  // (docs/mechanics/bonus-system.md#durations).
-  if (b.round > 1) for (const u of b.units) tickRounds(u.effects);
+  // Round-counted effects and spell obstacles run down at the start of every round from the second
+  // (docs/mechanics/bonus-system.md#durations); the hero-cast flags reset (./spells).
+  const ended: BattleEvent[] = [];
+  spellsAtRoundStart(b, ended);
   for (const u of b.units) {
-    u.retaliationsLeft = retaliationsOf(u.creature);
+    u.retaliationsLeft = retaliationsOf(u.creature) + (u.count > 0 ? stat(state, b, u, "retaliationsPerRound") : 0);
     u.waited = false;
     u.goodMoraleUsed = false;
   }
   b.queue = speedOrder(state, b, alive(b)).map((u) => u.id);
   b.waitQueue = [];
-  events.push({ type: "roundStarted", round: b.round });
+  events.push({ type: "roundStarted", round: b.round }, ...ended);
 }
 
 /**
@@ -305,8 +348,50 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
       }
       if (losesTurnToFear(b, u, events)) continue;
     }
+    // Spell control: a blind-like unit loses its turn; a berserk-like one attacks on its own (./spells).
+    if (skipsTurn(u)) continue;
+    if (attacksNearest(u)) {
+      b.activeId = id;
+      events.push({ type: "turnStarted", unitId: id });
+      berserkTurn(state, b, u, events);
+      if (checkEnd(b, events)) return;
+      continue;
+    }
     b.activeId = id;
     events.push({ type: "turnStarted", unitId: id });
+    return;
+  }
+}
+
+/** The hexes between two units: the least distance between their occupied hexes. */
+function gapBetween(a: BattleUnit, b: BattleUnit): number {
+  return Math.min(...occupiedHexes(a).flatMap((p) => occupiedHexes(b).map((q) => hexDistance(p, q))));
+}
+
+/**
+ * A berserk-like unit's turn: it shoots the nearest unit of either side when it
+ * can shoot with no unit next to it, else it attacks the nearest unit it can
+ * reach (ties: the lower id; from the nearest attack hex); the effect then
+ * ends. If it can reach nobody it waits. docs/mechanics/battle-spells.md#control
+ */
+function berserkTurn(state: GameState, b: BattleState, unit: BattleUnit, events: BattleEvent[]): void {
+  const others = alive(b)
+    .filter((u) => u.id !== unit.id)
+    .sort((p, q) => gapBetween(unit, p) - gapBetween(unit, q) || p.id - q.id);
+  if (others.length === 0) return;
+  if (isShooter(unit) && unit.shots > 0 && mayShoot(unit) && !others.some((u) => unitsAdjacent(u, unit))) {
+    events.push(...rangedAttack(state, b, unit, others[0]));
+    endAttackControl(b, unit, events);
+    return;
+  }
+  const reach = reachable(state, b, unit);
+  for (const target of others) {
+    const hexes = attackHexes(state, b, unit, target, reach).sort(
+      (p, q) => hexDistance(unit, p) - hexDistance(unit, q) || hexIndex(b, p.x, p.y) - hexIndex(b, q.x, q.y),
+    );
+    if (hexes.length === 0) continue;
+    attackFrom(state, b, unit, target, hexes[0], events);
+    endAttackControl(b, unit, events);
     return;
   }
 }
@@ -326,11 +411,14 @@ function finish(b: BattleState, winner: Side, events: BattleEvent[]): void {
   b.activeId = -1;
   b.queue = [];
   b.waitQueue = [];
+  // What spells left on the field goes before control returns (summons, copies, temporary raises).
+  spellsAtBattleEnd(b);
   events.push({ type: "battleEnded", winner });
 }
 
+/** The battle ends when the living units belong to one side (a hypnotized unit still belongs to its own). */
 function checkEnd(b: BattleState, events: BattleEvent[]): boolean {
-  const sides = new Set(alive(b).map((u) => u.side));
+  const sides = new Set(alive(b).map((u) => ownerSide(u)));
   if (sides.size === 2) return false;
   finish(b, sides.has(0) ? 0 : 1, events);
   return true;
@@ -359,14 +447,21 @@ function strike(
   retaliation: boolean,
   charge: number,
   secondary: boolean,
+  factor = 1,
 ): StrikeOutcome {
   const events: BattleEvent[] = [];
   // Luck is rolled before the damage (docs/mechanics/morale-luck.md#formula).
   const lucky = !secondary && roll(b, LUCK_CHANCE[luckOf(state, b, attacker)] ?? 0);
   if (lucky) events.push({ type: "luckTriggered", unitId: attacker.id, good: true });
   const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge });
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor });
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
+  // A copy vanishes at the first damage (./spells).
+  if (target.cloneOf !== undefined) {
+    events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: target.count, ranged, retaliation });
+    onUnitDamaged(b, target, events);
+    return { events, damage };
+  }
   const hp = stat(state, b, target, "hp");
   const before = target.count;
   const total = Math.max(0, (target.count - 1) * hp + target.hp - damage);
@@ -387,12 +482,17 @@ function hit(
   retaliation: boolean,
   charge = 0,
   secondary = false,
+  factor = 1,
 ): BattleEvent[] {
   const healthBefore = stackHealth(state, b, target);
-  const { events, damage } = strike(state, b, attacker, target, ranged, retaliation, charge, secondary);
+  const copy = target.cloneOf !== undefined;
+  const { events, damage } = strike(state, b, attacker, target, ranged, retaliation, charge, secondary, factor);
+  if (copy) return events;
   const died = target.count === 0;
   events.push(...afterBlow(state, b, attacker, target, damage, healthBefore));
-  if (died) events.push(...onUnitDied(state, b, target));
+  if (died) events.push(...onUnitDied(state, b, target), ...onUnitKilled(b, target));
+  // Melee damage on a fire-shielded unit strikes back (./spells).
+  if (!ranged) events.push(...reflectMelee(state, b, attacker, target, damage, healthBefore));
   return events;
 }
 
@@ -403,14 +503,16 @@ function hit(
  */
 function meleeAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, charge: number, approachX2: number): BattleEvent[] {
   const events: BattleEvent[] = [];
+  // The first attack frees a blind-like target; its retaliation deals the effect's share (0: none).
+  const freed = freeOnAttack(b, target, events);
   const blows = blowsPerAttack(attacker);
   for (let blow = 0; blow < blows && attacker.count > 0 && target.count > 0; blow++) {
     const others = extraMeleeTargets(b, attacker, target, approachX2);
     events.push(...hit(state, b, attacker, target, false, false, charge));
     for (const o of others) if (o.count > 0) events.push(...hit(state, b, attacker, o, false, false, charge, true));
-    if (blow === 0 && attacker.count > 0 && retaliates(attacker, target)) {
+    if (blow === 0 && attacker.count > 0 && freed !== 0 && retaliates(attacker, target)) {
       spendRetaliation(target);
-      events.push(...hit(state, b, target, attacker, false, true));
+      events.push(...hit(state, b, target, attacker, false, true, 0, false, freed ?? 1));
     }
   }
   return events;
@@ -419,6 +521,7 @@ function meleeAttack(state: GameState, b: BattleState, attacker: BattleUnit, tar
 /** A ranged action: one shot, or two for a double shooter, each spending ammunition and hitting the area around the target. */
 function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
   const events: BattleEvent[] = [];
+  freeOnAttack(b, target, events);
   const shots = shotsPerAction(attacker);
   for (let n = 0; n < shots && attacker.count > 0 && attacker.shots > 0 && target.count > 0; n++) {
     attacker.shots--;
@@ -449,7 +552,54 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
       if (!t || t.count <= 0 || t.side === unit.side) return false;
       return attackHexes(state, b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
     }
+    case "cast":
+      return castRefusal(state, b, action) === null;
   }
+}
+
+/** Why the action is refused, or null when it is legal: a cast names its reason ("invalid" for an unknown spell id), any other action "illegal". */
+export function actionRefusal(state: GameState, b: BattleState, action: BattleAction): "invalid" | "illegal" | null {
+  if (action.type === "cast" && b.winner === null) return castRefusal(state, b, action) === "invalid" ? "invalid" : isLegal(state, b, action) ? null : "illegal";
+  return isLegal(state, b, action) ? null : "illegal";
+}
+
+/**
+ * The unit moves along `path` (spell obstacles act on the way, ./spells walk);
+ * true when the walk was cut short (stopped or killed): the action ends there.
+ */
+function moveAlong(state: GameState, b: BattleState, unit: BattleUnit, path: Hex[], events: BattleEvent[]): boolean {
+  if (path.length === 0) return false;
+  const w = walk(state, b, unit, path);
+  unit.x = path[w.end].x;
+  unit.y = path[w.end].y;
+  releaseBonds(b, unit);
+  events.push({ type: "unitMoved", unitId: unit.id, path: path.slice(0, w.end + 1) }, ...w.events);
+  return w.halted;
+}
+
+/**
+ * A melee attack from the head hex `from`: the walk there, the turn toward the
+ * target, the blows, and the return of a strike-and-return unit. True when
+ * the walk was cut short (no attack follows).
+ */
+function attackFrom(state: GameState, b: BattleState, unit: BattleUnit, target: BattleUnit, from: Hex, events: BattleEvent[]): boolean {
+  const start = { x: unit.x, y: unit.y };
+  const approachX2 = unitCentreX2(unit);
+  if (from.x !== unit.x || from.y !== unit.y) {
+    if (moveAlong(state, b, unit, pathTo(b, unit, reachable(state, b, unit), from), events)) return true;
+  }
+  // A target behind the attacker, or an attacker behind the target, turns the unit around.
+  faceToward(unit, target);
+  faceToward(target, unit);
+  events.push(...meleeAttack(state, b, unit, target, hexDistance(start, from), approachX2));
+  // Strike and return: back to the start hex if it is still free (else it stays).
+  if (unit.count > 0 && returnsAfterAttack(unit) && (unit.x !== start.x || unit.y !== start.y) && fits(b, unit, start)) {
+    unit.x = start.x;
+    unit.y = start.y;
+    releaseBonds(b, unit);
+    events.push({ type: "unitMoved", unitId: unit.id, path: [start] });
+  }
+  return false;
 }
 
 /** Performs the active unit's action and advances to the next turn. */
@@ -457,6 +607,7 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
   if (!isLegal(state, b, action)) return [];
   const unit = activeUnit(b);
   const events: BattleEvent[] = [];
+  let halted = false;
 
   switch (action.type) {
     case "wait":
@@ -470,12 +621,15 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       events.push({ type: "unitDefended", unitId: unit.id });
       nextTurn(state, b, events);
       return events;
+    case "cast": {
+      // The hero's spell: the active unit keeps its turn unless the cast took it out of play (./spells).
+      events.push(...castSpell(state, b, action));
+      if (checkEnd(b, events)) return events;
+      if (unit.count <= 0 || !b.units.includes(unit) || skipsTurn(unit) || attacksNearest(unit)) nextTurn(state, b, events);
+      return events;
+    }
     case "move": {
-      const path = pathTo(b, unit, reachable(state, b, unit), action.to);
-      unit.x = action.to.x;
-      unit.y = action.to.y;
-      releaseBonds(b, unit);
-      events.push({ type: "unitMoved", unitId: unit.id, path });
+      halted = moveAlong(state, b, unit, pathTo(b, unit, reachable(state, b, unit), action.to), events);
       break;
     }
     case "shoot": {
@@ -483,32 +637,17 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       break;
     }
     case "attack": {
-      const target = getUnit(b, action.targetId);
-      const start = { x: unit.x, y: unit.y };
-      const approachX2 = unitCentreX2(unit);
-      if (action.from.x !== unit.x || action.from.y !== unit.y) {
-        const path = pathTo(b, unit, reachable(state, b, unit), action.from);
-        unit.x = action.from.x;
-        unit.y = action.from.y;
-        releaseBonds(b, unit);
-        events.push({ type: "unitMoved", unitId: unit.id, path });
-      }
-      // A target behind the attacker, or an attacker behind the target, turns the unit around.
-      faceToward(unit, target);
-      faceToward(target, unit);
-      events.push(...meleeAttack(state, b, unit, target, hexDistance(start, action.from), approachX2));
-      // Strike and return: back to the start hex if it is still free (else it stays).
-      if (unit.count > 0 && returnsAfterAttack(unit) && (unit.x !== start.x || unit.y !== start.y) && fits(b, unit, start)) {
-        unit.x = start.x;
-        unit.y = start.y;
-        releaseBonds(b, unit);
-        events.push({ type: "unitMoved", unitId: unit.id, path: [start] });
-      }
+      halted = attackFrom(state, b, unit, getUnit(b, action.targetId), action.from, events);
       break;
     }
   }
 
   if (checkEnd(b, events)) return events;
+  // A walk stopped by a spell obstacle ends the turn with no extra action (docs/mechanics/battle-spells.md#obstacles).
+  if (halted) {
+    nextTurn(state, b, events);
+    return events;
+  }
   // Good morale: one more action right after this one, once per round (docs/mechanics/morale-luck.md#formula).
   if (unit.count > 0 && !unit.goodMoraleUsed) {
     const morale = moraleOf(state, b, unit);

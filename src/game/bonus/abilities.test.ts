@@ -5,19 +5,16 @@
 // Test creatures are added to CREATURES and removed after each case.
 import { afterEach, describe, expect, it } from "vitest";
 import { heroBonuses, total, unitBonuses } from ".";
-import { luckOf, moraleOf } from "../battle";
+import { castRefusal, castSpell, luckOf, moraleOf } from "../battle";
+import { manaCost, resistChance } from "../magic";
 import { endTurn, penaltyFreeTerrains, stepCost, weeklyIncome } from "../adventure";
 import { ABILITIES, ABILITY_IDS, CREATURES, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { DAYS_PER_WEEK } from "../config";
 import type { Bonus, GameState, Hero, Side } from "../core";
-import { addHero, battleOf, flatWorld } from "../testing";
+import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 
 /** Modifier and adventure ids whose rule needs a later stage (placement P-13); each is a coverage row with Needs 4 or 5. */
-const DEFERRED_ABILITIES: AbilityId[] = [
-  "magicResistance", // stage 4 — spells; spec P-13
-  "magicResistanceAura", // stage 4 — spells; spec P-13
-  "spellCostModifier", // stage 4 — spells (the enemy form needs an enemy hero, stage 5); spec P-13
-];
+const DEFERRED_ABILITIES: AbilityId[] = [];
 
 const covered = new Set<string>();
 /** A describe block named by the ability id it covers (recorded for the meta-test). */
@@ -170,6 +167,79 @@ ability("spying", () => {
     const without = bareHero(state, [{ creature: plain, count: 3 }]);
     const strip = (bs: Bonus[]) => bs.map((x) => ({ type: x.type, value: x.value, subtype: x.subtype }));
     expect(strip(heroBonuses(state, withIt.id))).toEqual(strip(heroBonuses(state, without.id)));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Spell modifiers (stage 4)
+
+ability("magicResistance", () => {
+  it("percent 20: a roll of 0.19 resists a hostile spell, a roll of 0.20 does not", () => {
+    const run = (rng: number) => {
+      const state = flatWorld(8, 8);
+      const hero = bareHero(state, []);
+      hero.spells = ["lightningBolt"];
+      hero.artifacts.equipped.spellbook = "spellbook";
+      hero.mana = 100;
+      const resister = creature("testResister", [{ id: "magicResistance", params: { percent: 20 } }]);
+      const b = battleOf([unit(0, creature("testPlain"), 2, 5), unit(1, resister, 12, 5)], { rngState: rng });
+      b.heroId = hero.id;
+      state.battle = b;
+      // brief: docs/mechanics/creature-abilities.md#coverage — the bonus magicResistance += percent, to the unit itself
+      expect(total(unitBonuses(state, b, 2), "magicResistance")).toBe(20);
+      const action = { type: "cast" as const, spell: "lightningBolt", target: { x: 12, y: 5 } };
+      expect(castRefusal(state, b, action)).toBeNull();
+      return castSpell(state, b, action).some((e) => e.type === "spellResisted");
+    };
+    // brief: docs/mechanics/creature-abilities.md#coverage — percent = 20; roll 0.19, then 0.20: first resisted, second applies
+    expect(run(rngStateFor((r) => r >= 0.19 && r < 0.2))).toBe(true);
+    expect(run(rngStateFor((r) => r >= 0.2 && r < 0.21))).toBe(false);
+  });
+});
+
+ability("magicResistanceAura", () => {
+  it("the neighbour gets 20, the carrier 0, and two carriers still 20", () => {
+    const state = flatWorld(8, 8);
+    const bearer = creature("testWardBearer", [{ id: "magicResistanceAura", params: { percent: 20 } }]);
+    const plain = creature("testPlain");
+    // A carrier at (5, 5) next to the plain unit at (6, 5); the enemy next to the carrier gets nothing.
+    const b = battleOf([unit(0, bearer, 5, 5), unit(0, plain, 6, 5), unit(1, plain, 4, 5)]);
+    const resist = (id: number) => resistChance(state, b, b.units.find((u) => u.id === id)!, "lightningBolt") * 100;
+    // brief: docs/mechanics/creature-abilities.md#coverage — the neighbour has magicResistance 20, the carrier 0
+    expect([resist(1), resist(2), resist(3)]).toEqual([0, 20, 0]);
+    // brief: docs/mechanics/creature-abilities.md#coverage — with two carriers still 20
+    const two = battleOf([unit(0, bearer, 5, 5), unit(0, plain, 6, 5), unit(0, bearer, 7, 5), unit(1, plain, 12, 5)]);
+    expect(resistChance(state, two, two.units[1], "lightningBolt") * 100).toBe(20);
+  });
+});
+
+ability("spellCostModifier", () => {
+  it("own −2: cost 10 → 8; enemy +2: cost 10 → 12; both still so after the carriers die", () => {
+    const state = flatWorld(8, 8);
+    const channeler = creature("testChanneler", [{ id: "spellCostModifier", params: { amount: -2, side: "own" } }]);
+    const damper = creature("testDamper", [{ id: "spellCostModifier", params: { amount: 2, side: "enemy" } }]);
+    const plain = creature("testPlain");
+    const own = bareHero(state, [{ creature: channeler, count: 5 }]);
+    const foe = bareHero(state, [{ creature: plain, count: 5 }]);
+    // disruptingRay costs 10 with no school (spells.ts row).
+    expect(manaCost(state, foe.id, "disruptingRay")).toBe(10);
+    // brief: docs/mechanics/creature-abilities.md#coverage — own amount = −2: spell cost 10 → 8
+    expect(manaCost(state, own.id, "disruptingRay")).toBe(8);
+    // The own hero's battle: its carriers on side 0 die; the cost stays 8 (the army is read at the battle's start).
+    const mine = battleOf([unit(0, channeler, 2, 5), unit(1, plain, 12, 5)]);
+    mine.heroId = own.id;
+    state.battle = mine;
+    mine.units[0].count = 0;
+    // brief: docs/mechanics/creature-abilities.md#coverage — all carriers die mid-battle: still 8
+    expect(manaCost(state, own.id, "disruptingRay")).toBe(8);
+    const b = battleOf([unit(0, plain, 2, 5), unit(1, damper, 12, 5), unit(1, damper, 12, 7)]);
+    b.heroId = foe.id;
+    state.battle = b;
+    // brief: docs/mechanics/creature-abilities.md#coverage — enemy amount = 2: the enemy's cost 10 → 12 (two stacks of one kind count once)
+    expect(manaCost(state, foe.id, "disruptingRay")).toBe(12);
+    // brief: docs/mechanics/creature-abilities.md#coverage — all carriers die mid-battle: still 12
+    for (const u of b.units) if (u.side === 1) u.count = 0;
+    expect(manaCost(state, foe.id, "disruptingRay")).toBe(12);
   });
 });
 

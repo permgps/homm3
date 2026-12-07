@@ -24,6 +24,22 @@ export type BattleHandler<K extends BattleEvent["type"]> = (
 
 const ignore = () => {};
 
+/** A unit's creature name; a unit that already left the field (a summon after the battle) reads as its id. */
+function nameOf(host: BattlePlaybackHost, unitId: number): string {
+  const unit = host.battle.units.find((u) => u.id === unitId);
+  return unit ? creatureName(unit.creature) : `#${unitId}`;
+}
+
+/** A spell's Russian name (its id when the text is missing). */
+function spellName(id: string): string {
+  return (t.spells as Record<string, { name: string } | undefined>)[id]?.name ?? id;
+}
+
+/** An obstacle kind's Russian name. */
+function obstacleName(kind: string): string {
+  return t.battle.obstacles[kind] ?? kind;
+}
+
 export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } = {
   unitMoved: async (e, host) => {
     audio.play("step", 0.3);
@@ -82,6 +98,39 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     host.pulse(e.unitId, e.good ? 0xffd76a : 0x9a8fd0, e.good ? t.battle.moraleGoodBadge : t.battle.moraleBadBadge);
     host.write(e.good ? t.battle.moraleGood(who) : t.battle.moraleBad(who));
   },
+
+  spellCast: (e, host) => {
+    audio.play("confirm", 0.5);
+    for (const id of e.affected) host.pulse(id, 0xb48cff, t.battle.spellBadge);
+    host.write(t.battle.spellCast(spellName(e.spell), e.affected.length));
+  },
+
+  spellResisted: (e, host) => {
+    audio.play("error", 0.4);
+    host.pulse(e.unitId, 0xd0d0d0, t.battle.resistBadge);
+    host.write(t.battle.spellResisted(nameOf(host, e.unitId)));
+  },
+
+  effectApplied: (e, host) => host.write(t.battle.effectApplied(nameOf(host, e.unitId), e.rounds)),
+
+  effectExpired: (e, host) => host.write(t.battle.effectExpired(nameOf(host, e.unitId), spellName(e.spell))),
+
+  unitSummoned: (e, host) => {
+    const unit = host.battle.units.find((u) => u.id === e.unitId);
+    audio.play("pickup", 0.5);
+    host.pulse(e.unitId, 0x8fd0ff, t.battle.summonBadge);
+    host.write(t.battle.unitSummoned(nameOf(host, e.unitId), unit?.count ?? 0));
+  },
+
+  unitResurrected: (e, host) => {
+    audio.play("pickup", 0.4);
+    host.pulse(e.unitId, 0x8fdc8f, `+${e.count}`);
+    host.write(t.battle.unitResurrected(nameOf(host, e.unitId), e.count));
+  },
+
+  hexObstacleCreated: (e, host) => host.write(t.battle.obstacleCreated(obstacleName(e.obstacle))),
+
+  hexObstacleRemoved: (e, host) => host.write(t.battle.obstacleRemoved(obstacleName(e.obstacle))),
 
   luckTriggered: (e, host) => {
     const who = creatureName(getUnit(host.battle, e.unitId).creature);

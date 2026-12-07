@@ -162,6 +162,8 @@ export function battleOf(
     activeId: built[0]?.id ?? -1,
     rngState: opts.rngState ?? 1,
     winner: null,
+    heroCast: [false, false],
+    spellObstacles: [],
   };
 }
 

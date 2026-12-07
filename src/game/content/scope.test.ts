@@ -32,6 +32,12 @@ describe("scope", () => {
     }
   });
 
+  it("no creature-only spell is a SPELLS key", () => {
+    // brief: docs/mechanics/battle-spells.md#creature-only-spells
+    const CREATURE_ONLY_SPELLS = ["petrify", "poison", "paralyze", "aging", "disease", "acidBreath", "lightningStrike", "dispelBeneficial"];
+    expect(CREATURE_ONLY_SPELLS.filter((id) => id in SPELLS)).toEqual([]);
+  });
+
   it("navigation is never offered on a level-up while there are no boats", () => {
     expect(SKILLS.navigation.offeredOnLevelUp).toBe(false);
   });

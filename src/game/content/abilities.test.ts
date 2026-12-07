@@ -138,6 +138,7 @@ describe("ability library", () => {
   });
 
   it("neutral creatures are the creatures of no faction", () => {
-    expect(NEUTRAL_CREATURES).toEqual(Object.keys(CREATURES).filter((id) => CREATURES[id].faction === "neutral"));
+    for (const id of NEUTRAL_CREATURES) expect(CREATURES[id].faction, id).toBe("neutral");
+    for (const [id, def] of Object.entries(CREATURES)) if (def.summonOnly) expect(NEUTRAL_CREATURES, id).not.toContain(id);
   });
 });

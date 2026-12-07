@@ -183,6 +183,10 @@ export const SPRITES: Record<string, string> = {
 
   // Creatures without their own art yet.
   boneWarrior: unit(24),
+  airSpirit: unit(14),
+  fireSpirit: unit(8),
+  earthSpirit: unit(22),
+  waterSpirit: unit(2),
   // Provisional faction creatures (keys are the creature ids): placeholder unit frames.
   slinger: unit(1),
   hurler: unit(1),
@@ -391,6 +395,10 @@ export const PLACEHOLDER_FRAMES: string[] = [
   "hunter",
   "seer",
   "boneWarrior",
+  "airSpirit",
+  "fireSpirit",
+  "earthSpirit",
+  "waterSpirit",
   ...[
     "pathfinding", "archery", "logistics", "scouting", "diplomacy", "navigation", "leadership", "wisdom", "mysticism", "luck",
     "ballistics", "eagleEye", "necromancy", "estates", "fireMagic", "airMagic", "waterMagic", "earthMagic", "scholar", "tactics",

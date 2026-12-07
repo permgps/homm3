@@ -31,6 +31,8 @@ export interface CreatureDef {
   size: 1 | 2;
   /** For an upgraded creature: the id of its base creature. */
   upgradeOf?: string;
+  /** Only a summon spell brings it into a battle: never recruited, never a neutral stack, never in a starting army. */
+  summonOnly?: true;
 }
 
 /**
@@ -55,6 +57,14 @@ export const CREATURES: Record<string, CreatureDef> = {
   // Raised by the raising skill after a won battle (SKILLS.necromancy.raises); of no faction, so also a neutral stack.
   // Tier-1 base corridor; aiValue / fightValue by the weighted method; cost = 75 × 0.6909 ≈ 52.
   boneWarrior: { faction: "neutral", tier: 1, upgraded: false, attack: 5, defense: 4, minDamage: 1, maxDamage: 3, hp: 7, speed: 4, shots: 0, cost: { gold: 52 }, growth: 14, aiValue: 75, fightValue: 82, sprite: "boneWarrior", abilities: [{ id: "undead" }], size: 1 },
+
+  // Summoned spirits (docs/mechanics/battle-spells-air.md, -fire.md, -earth.md, -water.md, "Our creature"):
+  // summon-only, tiers from the school files, stats in the tier's base corridor, aiValue / fightValue by the
+  // weighted method, gold = the tier's gold per AI value × aiValue (rounded to 5), growth = TIER_GROWTH.
+  airSpirit: { faction: "neutral", tier: 2, upgraded: false, attack: 8, defense: 8, minDamage: 2, maxDamage: 6, hp: 22, speed: 7, shots: 0, cost: { gold: 225 }, growth: 8, aiValue: 287, fightValue: 271, sprite: "airSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { spells: ["meteorShower"] } }, { id: "elementVulnerability", params: { spells: ["armageddon", "lightningBolt", "chainLightning"], percent: 100 } }, { id: "hatred", params: { creatures: ["earthSpirit"], percent: 100 } }], size: 1, summonOnly: true },
+  fireSpirit: { faction: "neutral", tier: 4, upgraded: false, attack: 11, defense: 8, minDamage: 4, maxDamage: 7, hp: 32, speed: 6, shots: 0, cost: { gold: 255 }, growth: 4, aiValue: 415, fightValue: 412, sprite: "fireSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { schools: ["fire"] } }, { id: "elementVulnerability", params: { spells: ["iceBolt", "frostRing"], percent: 100 } }, { id: "hatred", params: { creatures: ["waterSpirit"], percent: 100 } }], size: 1, summonOnly: true },
+  earthSpirit: { faction: "neutral", tier: 5, upgraded: false, attack: 11, defense: 11, minDamage: 5, maxDamage: 9, hp: 45, speed: 4, shots: 0, cost: { gold: 285 }, growth: 3, aiValue: 467, fightValue: 529, sprite: "earthSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { spells: ["armageddon", "lightningBolt", "chainLightning"] } }, { id: "elementVulnerability", params: { spells: ["meteorShower"], percent: 100 } }, { id: "hatred", params: { creatures: ["airSpirit"], percent: 100 } }], size: 1, summonOnly: true },
+  waterSpirit: { faction: "neutral", tier: 3, upgraded: false, attack: 8, defense: 9, minDamage: 3, maxDamage: 6, hp: 28, speed: 5, shots: 0, cost: { gold: 220 }, growth: 7, aiValue: 297, fightValue: 312, sprite: "waterSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { spells: ["iceBolt", "frostRing"] } }, { id: "elementVulnerability", params: { spells: ["armageddon", "fireball", "fireBlast"], percent: 100 } }, { id: "hatred", params: { creatures: ["fireSpirit"], percent: 100 } }], size: 2, summonOnly: true },
 
   // Provisional faction creatures (placement P-16; final numbers in stage 6). Designed by
   // docs/mechanics/creature-balance.md#design-method-for-our-creatures: stats in the tier
@@ -95,4 +105,4 @@ export const CREATURES: Record<string, CreatureDef> = {
 };
 
 /** Creatures of no faction: the generator places them as neutral stacks. */
-export const NEUTRAL_CREATURES = Object.keys(CREATURES).filter((id) => CREATURES[id].faction === "neutral");
+export const NEUTRAL_CREATURES = Object.keys(CREATURES).filter((id) => CREATURES[id].faction === "neutral" && !CREATURES[id].summonOnly);

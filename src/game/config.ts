@@ -612,3 +612,11 @@ export const GUILD_SPELLS_PER_LEVEL: Readonly<Record<1 | 2 | 3 | 4 | 5, number>>
 export const SPELL_LEVEL_WITHOUT_WISDOM = 2; // brief: docs/mechanics/mage-guild.md#config-ts-keys
 /** A magic-resistance chance never passes this percent. Our value. */
 export const MAGIC_RESISTANCE_MAX_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+/** Spells a side's hero may cast per battle round. Fixed by the user (CL-127). */
+export const HERO_CASTS_PER_ROUND = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+/** Turns a berserk unit stays berserk at most (the effect usually ends after its first attack). */
+export const BERSERK_MAX_TURNS = 255; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+/** Extra spell damage, in percent, a unit takes from a spell its elementVulnerability lists (the default of the ability's percent). */
+export const SPELL_VULNERABILITY_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+/** A melee blow reflects fire damage (fire shield, damageReflect) only when the damage taken is at least this much. */
+export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battle-spells-fire.md#config-ts-keys

@@ -1,5 +1,6 @@
-import type { Hex, Side } from "../core";
+import type { BonusType, Hex, Side } from "../core";
 import type { AbilityId } from "../content";
+import type { CasterRef } from "../magic";
 
 export type { BattleAction } from "../core";
 
@@ -31,7 +32,23 @@ export type BattleEvent =
   /** Morale acted: an extra action (good) or a lost turn (bad). */
   | { type: "moraleTriggered"; unitId: number; good: boolean }
   /** Luck acted on a strike: a lucky (good) or unlucky (bad) blow. */
-  | { type: "luckTriggered"; unitId: number; good: boolean };
+  | { type: "luckTriggered"; unitId: number; good: boolean }
+  /** A spell was cast at `target` (null: no target); `affected` lists the units it reached, in order (immune ones left out). */
+  | { type: "spellCast"; side: Side; caster: CasterRef; spell: string; target: Hex | null; affected: number[] }
+  /** The unit shrugged off the spell (magic resistance): nothing else of the cast reaches it. */
+  | { type: "spellResisted"; unitId: number }
+  /** A spell put a bonus of `bonusType` on the unit for `rounds` rounds (null: until the battle ends). */
+  | { type: "effectApplied"; unitId: number; bonusType: BonusType; rounds: number | null }
+  /** A spell's effect on the unit ended (its rounds ran out, a dispel or a counter removed it). */
+  | { type: "effectExpired"; unitId: number; spell: string }
+  /** A summon spell brought a new stack (or more creatures into its stack) onto the field. */
+  | { type: "unitSummoned"; unitId: number }
+  /** A raising spell brought `count` fallen creatures of the stack back. */
+  | { type: "unitResurrected"; unitId: number; count: number }
+  /** A spell put an obstacle on a hex (`side`: the caster's side). */
+  | { type: "hexObstacleCreated"; hex: number; obstacle: string; side: Side }
+  /** A spell obstacle left its hex (its rounds ran out, it was touched and spent, or a spell removed it). */
+  | { type: "hexObstacleRemoved"; hex: number; obstacle: string; side: Side };
 
 /** Every BattleEvent type; the Record type makes the compiler demand new ones here. */
 export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
@@ -47,6 +64,14 @@ export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   unitHealed: true,
   moraleTriggered: true,
   luckTriggered: true,
+  spellCast: true,
+  spellResisted: true,
+  effectApplied: true,
+  effectExpired: true,
+  unitSummoned: true,
+  unitResurrected: true,
+  hexObstacleCreated: true,
+  hexObstacleRemoved: true,
 };
 
 export function isBattleEvent(e: { type: string }): e is BattleEvent {
