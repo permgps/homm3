@@ -417,6 +417,12 @@ export interface Player {
   faction: string;
   /** The heroes offered in the player's tavern: a HeroDef id per place, or null for an empty place. */
   tavern: (string | null)[];
+  /**
+   * Per tavern place, parallel to `tavern`: true when the place was refilled
+   * after a hire during the week (its hero brings a one-creature army), false
+   * for a week-start or new-game candidate. docs/mechanics/tavern.md#content-tables
+   */
+  tavernRefill: boolean[];
 }
 
 /** A hero not on the map, who may be offered in a tavern: its definition, and its saved state once it has played. */

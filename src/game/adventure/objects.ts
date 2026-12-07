@@ -1,8 +1,8 @@
 // Map objects: lookup, removal and what happens when a hero visits one.
 import type { GameState, Hero, MapObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
-import { addExperience, type HeroEvent } from "../hero";
-import { applyVisitBonuses, dropCapitolOnCapture } from "../town";
+import { addExperience, restoreMana, type HeroEvent } from "../hero";
+import { applyVisitBonuses, dropCapitolOnCapture, hasMageGuild } from "../town";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 
@@ -59,19 +59,21 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
       }
       return [{ type: "mineVisited", heroId: hero.id, objectId: obj.id, resource: obj.resource }];
     case "town": {
-      // The hero stands at the entrance: it is the town's visiting hero and takes its visit bonuses.
-      obj.visitingHeroId = hero.id;
+      // The hero stands at the entrance: it is the town's visiting hero (when the place is free) and takes its visit bonuses.
+      if (obj.visitingHeroId === null) obj.visitingHeroId = hero.id;
+      const events: (AdventureEvent | HeroEvent)[] = [];
       if (obj.owner !== hero.owner) {
         // A second capitol of the capturer drops to the hall below (docs/mechanics/town-hall-fort.md#edge-cases).
         dropCapitolOnCapture(state, obj, hero.owner);
         obj.owner = hero.owner;
-        return [
-          { type: "townCaptured", heroId: hero.id, objectId: obj.id, name: obj.name },
-          { type: "objectsChanged" },
-          ...applyVisitBonuses(state, obj.id, hero.id),
-        ];
+        events.push({ type: "townCaptured", heroId: hero.id, objectId: obj.id, name: obj.name }, { type: "objectsChanged" });
+      } else {
+        events.push({ type: "townVisited", heroId: hero.id, objectId: obj.id, name: obj.name });
       }
-      return [{ type: "townVisited", heroId: hero.id, objectId: obj.id, name: obj.name }, ...applyVisitBonuses(state, obj.id, hero.id)];
+      events.push(...applyVisitBonuses(state, obj.id, hero.id));
+      // A guild town restores the visitor's mana in full on every visit (docs/mechanics/mage-guild.md#what-we-adopt).
+      if (hasMageGuild(state, obj.id)) events.push(...restoreMana(state, hero.id, "full"));
+      return events;
     }
     default:
       return [];

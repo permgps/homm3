@@ -487,7 +487,7 @@ describe("ability readers", () => {
 });
 
 describe("generator: towns, players and the hero pool (stage 3)", () => {
-  it("gives every town a faction and its starting buildings, every player a faction and an empty tavern, and pools the other heroes", () => {
+  it("gives every town a faction and its starting buildings, every player a faction and a filled tavern, and pools the other heroes", () => {
     const factions = FACTIONS;
     const heroes = HEROES;
     for (const seed of [1, 7, 42]) {
@@ -503,7 +503,9 @@ describe("generator: towns, players and the hero pool (stage 3)", () => {
       }
       for (const player of state.players) {
         expect(Object.keys(factions)).toContain(player.faction);
-        expect(player.tavern).toEqual([null, null]);
+        // The taverns are drawn at creation (docs/mechanics/tavern.md#what-we-adopt; the draw itself is tested in town/tavern.test.ts).
+        expect(player.tavern).toHaveLength(2);
+        for (const id of player.tavern) if (id !== null) expect(Object.keys(heroes)).toContain(id);
         const own = towns.filter((t) => t.kind === "town" && t.owner === player.id);
         for (const t of own) expect(t.kind === "town" && t.faction).toBe(player.faction);
       }

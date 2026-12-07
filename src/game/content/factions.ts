@@ -3,6 +3,7 @@
 import type { ArmySlot, TerrainId, Tier } from "../core";
 import { TOWN_BUILDINGS, type BuildingId } from "./buildings";
 import type { HeroClassId } from "./heroClasses";
+import type { WarMachineId } from "./warMachines";
 
 /** A key of FACTIONS. */
 export type FactionId = string;
@@ -18,8 +19,8 @@ export interface FactionDef {
   creatures: Record<Tier, { base: string; upgraded: string }>;
   /** The highest mage guild level the faction's town can build. */
   mageGuildMax: 4 | 5;
-  /** War machines the faction's blacksmith sells. */
-  blacksmithMachines: string[];
+  /** War machines the faction's blacksmith sells. docs/mechanics/blacksmith.md#content-tables */
+  blacksmithMachines: WarMachineId[];
   /** Every building of the faction's tree (the keys of TOWN_BUILDINGS[faction]). */
   buildings: BuildingId[];
   /** Buildings a new town of the faction has. docs/mechanics/town-buildings.md#what-we-adopt */
@@ -55,7 +56,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
       7: { base: "sunLion", upgraded: "giantLion" },
     },
     mageGuildMax: 4,
-    blacksmithMachines: [],
+    blacksmithMachines: ["ballista", "ammoCart"],
     buildings: Object.keys(TOWN_BUILDINGS.order),
     startingBuildings: [...STARTING_BUILDINGS],
   },
@@ -75,7 +76,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
       7: { base: "emeraldSerpent", upgraded: "ancientSerpent" },
     },
     mageGuildMax: 5,
-    blacksmithMachines: [],
+    blacksmithMachines: ["firstAidTent", "ammoCart"],
     buildings: Object.keys(TOWN_BUILDINGS.forest),
     startingBuildings: [...STARTING_BUILDINGS],
   },

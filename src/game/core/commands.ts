@@ -1,7 +1,7 @@
 // Command data types: what the shell, the AI or a replay may ask the core to
 // do. Plain JSON, no behaviour; root game/commands.ts routes them (dispatch).
 // Content ids in payloads are `string` here and are validated at dispatch.
-import type { Hex, Point, Resources, SlotId, Tier } from "./types";
+import type { Hex, Point, ResourceId, Resources, SlotId, Tier } from "./types";
 
 /**
  * An army a stack command names: a hero's army, or a town's garrison row. A
@@ -59,6 +59,14 @@ export type Command =
   | { type: "recruit"; townId: number; tier: Tier; upgraded: boolean; count: number; to: "garrison" | "visiting" }
   /** Upgrades the stack in `slot` of a garrison or of a hero in the town to its upgraded creature, for the price difference. */
   | { type: "upgradeStack"; townId: number; ref: ArmyRef; slot: number; count: number }
+  /** Trades `amount` lots at the town's marketplace: gives `amount × rate.give` of `give`, gets `amount × rate.take` of `take`. */
+  | { type: "trade"; townId: number; give: ResourceId; take: ResourceId; amount: number }
+  /** Hires the hero offered in tavern place `slot`; it appears as the town's visiting hero. */
+  | { type: "hireHero"; townId: number; slot: 0 | 1 }
+  /** Buys a war machine (a WarMachineId) at the town's blacksmith for the town's visiting or garrison hero. */
+  | { type: "buyWarMachine"; townId: number; heroId: number; machine: string }
+  /** Exchanges the town's garrison hero and visiting hero (either may be absent): a hero moves into or out of the garrison. */
+  | { type: "swapTownHeroes"; townId: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -114,6 +122,10 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   build: true,
   recruit: true,
   upgradeStack: true,
+  trade: true,
+  hireHero: true,
+  buyWarMachine: true,
+  swapTownHeroes: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

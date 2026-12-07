@@ -8,9 +8,10 @@ import { getHero } from "./heroes";
 import { findPath, stepCost } from "./movement";
 import * as encounter from "./encounter";
 import { getObject, leaveTowns, visitObject } from "./objects";
+import { isGarrisonHero } from "../town";
 import type { HeroEvent } from "../hero";
 
-export type MoveRejection = "noPath" | "noMp";
+export type MoveRejection = "noPath" | "noMp" | "rule";
 
 /** Plans the hero's route to `target`; false if there is no way there. */
 export function planRoute(world: World, heroId: number, target: Point): boolean {
@@ -24,7 +25,7 @@ export function planRoute(world: World, heroId: number, target: Point): boolean 
 /**
  * Walks one step of the hero's planned route. The route is cleared whenever
  * the hero must stop (visit, guard, attack, blocked), so callers keep going
- * while `hero.path` is not empty.
+ * while `hero.path` is not empty. A garrison hero does not move ("rule").
  */
 export function stepHero(
   world: World,
@@ -32,6 +33,8 @@ export function stepHero(
 ): { ok: true; events: (AdventureEvent | HeroEvent)[] } | { ok: false; reason: MoveRejection } {
   const { state, occ } = world;
   const hero = getHero(state, heroId);
+  // A garrison hero is inside its town, off the map (docs/mechanics/garrison.md#what-we-adopt).
+  if (isGarrisonHero(state, heroId)) return { ok: false, reason: "rule" };
   const next = hero.path[0];
   if (!next) return { ok: false, reason: "noPath" };
 

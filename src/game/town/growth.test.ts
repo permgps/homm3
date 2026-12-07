@@ -172,12 +172,13 @@ describe("week effect", () => {
   it("is null in every week, changes nothing and draws no random number", () => {
     // brief: docs/mechanics/creature-growth.md#tests (week effect); the task's shape: WeekEffect | null, always null
     const { state, town } = testTown([...FORT, "dwelling1"]);
-    const rng = state.rngState;
     for (let week = 1; week <= 8; week++) {
+      // The week start draws for the taverns (docs/mechanics/tavern.md), never for the week effect.
+      const rng = state.rngState;
       expect(weekEffect(state)).toBeNull();
+      expect(state.rngState).toBe(rng);
       advanceTo(state, week * 7);
     }
-    expect(state.rngState).toBe(rng);
     expect(town.available[0]).toBe(14 + 8 * 14);
   });
 });

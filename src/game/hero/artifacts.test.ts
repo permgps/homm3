@@ -5,7 +5,7 @@ import { disassembleArtifact, equip, giveArtifact, transferArtifact, unequip } f
 import { SLOT_IDS, type GameState, type Hero, type SlotId } from "../core";
 import { ARTIFACTS, SLOT_KIND_OF, type ArtifactDef } from "../content";
 import { heroBonuses, total } from "../bonus";
-import { addHero, flatWorld } from "../testing";
+import { addHero, addTown, flatWorld } from "../testing";
 
 const table = ARTIFACTS as Record<string, ArtifactDef>;
 const injected: string[] = [];
@@ -279,6 +279,35 @@ describe("transfer", () => {
     const r = transferArtifact(state, hero.id, other.id, { backpack: 0 }, { slot: "neck" });
     expect(r.ok && r.events.map((e) => e.type)).toEqual(["artifactTransferred"]);
     expect(other.artifacts.equipped).toEqual({ head: "helmA", neck: "amuletB" });
+  });
+
+  it("moves an artifact between the garrison hero and the visiting hero of one town, both ways", () => {
+    // brief: docs/mechanics/garrison.md#what-we-adopt (artifacts between the two heroes of one town)
+    injectExamples();
+    const state = flatWorld(16, 16);
+    const town = addTown(state, "order", ["villageHall"], { x: 6, y: 6, owner: 0 });
+    const inside = addHero(state, { x: town.x, y: town.y });
+    const visitor = addHero(state, { x: town.x, y: town.y });
+    town.garrisonHeroId = inside.id;
+    town.visitingHeroId = visitor.id;
+    inside.artifacts.equipped = { ring1: "ringD" };
+    expect(transferArtifact(state, inside.id, visitor.id, { slot: "ring1" }, { slot: "ring2" })).toEqual({
+      ok: true,
+      events: [{ type: "artifactTransferred", fromHeroId: inside.id, toHeroId: visitor.id, artifact: "ringD", to: { slot: "ring2" } }],
+    });
+    expect(visitor.artifacts.equipped).toEqual({ ring2: "ringD" });
+    expect(attack(state, visitor)).toBe(attack(state, inside));
+    expect(transferArtifact(state, visitor.id, inside.id, { slot: "ring2" }, { backpack: 0 }).ok).toBe(true);
+    expect(inside.artifacts.backpack).toEqual(["ringD"]);
+  });
+
+  it("is refused between two heroes on one tile who are not the two heroes of a town", () => {
+    const { state, hero } = world();
+    const same = addHero(state, { x: hero.x, y: hero.y });
+    hero.artifacts.backpack = ["charmE"];
+    const before = JSON.stringify(state);
+    expect(transferArtifact(state, hero.id, same.id, { backpack: 0 }, { backpack: 0 })).toEqual({ ok: false, reason: "invalid" });
+    expect(JSON.stringify(state)).toBe(before);
   });
 
   it("is refused at distance 2, for another owner's hero and for the spell book, leaving the state unchanged", () => {

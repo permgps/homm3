@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, ResourceId, SkillId, SlotId, TerrainId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, ResourceId, SkillId, SlotId, TerrainId, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -226,6 +226,11 @@ export const ru = {
     grew: (town: string) => `${town}: в жилищах прибавилось существ`,
     recruited: (creature: string, count: number) => `${creature}: ${count} — в строю`,
     upgraded: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
+    traded: (gave: number, give: string, got: number, take: string) => `Обмен на рынке: отдано ${gave} (${give}), получено ${got} (${take})`,
+    heroHired: (hero: string, town: string) => `${hero} поступает на службу и ждёт приказов у ворот города ${town}`,
+    tavernRefreshed: "В тавернах появились новые герои, готовые к найму",
+    machineBought: (machine: string, hero: string) => `${hero}: в обозе теперь есть ${machine}`,
+    heroesSwapped: (town: string) => `${town}: герои сменили места в гарнизоне и у ворот`,
     buildCheck: {
       ok: "Можно строить",
       built: "Уже построено",
@@ -271,6 +276,14 @@ export const ru = {
       description: "Без неё герой не может творить заклинания. Её нельзя передать другому герою или убрать в рюкзак.",
     },
   } as Record<string, { name: string; description: string }>,
+
+  /** War machines: a name and what the machine does for its army. */
+  warMachines: {
+    ballista: { name: "Баллиста", description: "Тяжёлый станковый самострел. Бьёт по вражеским отрядам издалека каждый раунд боя." },
+    ammoCart: { name: "Повозка с боеприпасами", description: "Возит запас стрел и болтов: пока она цела, стрелки армии не остаются без выстрелов." },
+    firstAidTent: { name: "Палатка лекаря", description: "Лекари перевязывают раненых и возвращают силы одному из отрядов в каждом раунде." },
+    catapult: { name: "Катапульта", description: "Мечет камни в стены и башни при штурме города. Есть у каждого героя, купить её нельзя." },
+  } satisfies Record<WarMachineId, { name: string; description: string }>,
 
   /** The places of a hero's paper doll. */
   slots: {

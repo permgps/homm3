@@ -87,3 +87,50 @@ describe("income", () => {
     expect(townIncome(state, c.id).gold).toBe(4000);
   });
 });
+
+describe("silo", () => {
+  /** A rich player-0 town of the faction with its silo and everything below it built, ordered on an earlier day. */
+  function siloTown(faction: string): { state: GameState; townId: number } {
+    const state = twoPlayers();
+    const town = addTown(state, faction, ["villageHall", "marketplace", "resourceSilo"], { x: 5, y: 5, owner: 0 });
+    return { state, townId: town.id };
+  }
+
+  it("an order town with its silo gives +1 ore and +1 wood a day", () => {
+    // brief: docs/mechanics/marketplace.md#content-tables (silo rows: 1 wood and 1 ore, fixed by the user CL-213; assumption A7)
+    const { state, townId } = siloTown("order");
+    const income = townIncome(state, townId);
+    expect(income.wood).toBe(1);
+    expect(income.ore).toBe(1);
+    expect(income.gems).toBe(0);
+    const before = { ...state.players[0].resources };
+    endTurn(state);
+    expect(state.players[0].resources.wood - before.wood).toBe(1);
+    expect(state.players[0].resources.ore - before.ore).toBe(1);
+    expect(state.players[0].resources.gems - before.gems).toBe(0);
+  });
+
+  it("a forest town with its silo gives +1 gem a day", () => {
+    // brief: docs/mechanics/marketplace.md#content-tables (silo row: 1 gems, fixed by the user CL-216; assumption A7)
+    const { state, townId } = siloTown("forest");
+    const income = townIncome(state, townId);
+    expect(income.gems).toBe(1);
+    expect(income.wood).toBe(0);
+    expect(income.ore).toBe(0);
+    const before = { ...state.players[0].resources };
+    endTurn(state);
+    expect(state.players[0].resources.gems - before.gems).toBe(1);
+    expect(state.players[0].resources.wood - before.wood).toBe(0);
+  });
+
+  it("a silo built today pays from the next day start, not at once", () => {
+    // brief: docs/mechanics/marketplace.md#what-we-change-and-why (the silo pays from the next day start)
+    const state = twoPlayers();
+    const town = addTown(state, "order", ["villageHall", "marketplace"], { x: 5, y: 5, owner: 0 });
+    expect(build(state, town.id, "resourceSilo").ok).toBe(true);
+    const paid = { ...state.players[0].resources };
+    endTurn(state);
+    expect(state.players[0].resources.ore - paid.ore).toBe(1);
+    expect(state.players[0].resources.wood - paid.wood).toBe(1);
+  });
+});

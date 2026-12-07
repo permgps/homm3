@@ -3,8 +3,8 @@ import type { GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, total } from "../bonus";
-import { heroMovementPoints, regenerateMana } from "../hero";
-import { applyWeeklyGrowth, townIncome, type TownEvent } from "../town";
+import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
+import { applyWeeklyGrowth, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
 import type { AdventureEvent } from "./events";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
@@ -56,8 +56,8 @@ export function weeklyIncome(state: GameState, playerId: number): Resources {
 }
 
 /** Ends the current player's day. Single-player prototype: the next day starts at once. */
-export function endTurn(state: GameState): (AdventureEvent | TownEvent)[] {
-  const events: (AdventureEvent | TownEvent)[] = [];
+export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEvent)[] {
+  const events: (AdventureEvent | TownEvent | HeroEvent)[] = [];
   state.day++;
   events.push({ type: "newDay", day: state.day });
   // Every town may order a building again (docs/mechanics/town-buildings.md#what-we-adopt).
@@ -82,10 +82,20 @@ export function endTurn(state: GameState): (AdventureEvent | TownEvent)[] {
     events.push({ type: "newWeek", week: Math.floor(state.day / DAYS_PER_WEEK) + 1 });
     // Town dwellings grow at the start of each week (docs/mechanics/creature-growth.md#what-we-adopt).
     events.push(...applyWeeklyGrowth(state));
+    // Every player's tavern offers two new heroes, players in order (docs/mechanics/tavern.md#what-we-adopt).
+    for (const player of state.players) events.push(...refreshTavern(state, player.id));
   }
 
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
   for (const player of state.players) regenerateMana(state, player.id);
+  // A hero starting the day in an own guild town, at its entrance or in its garrison, has its mana restored in full
+  // (docs/mechanics/mage-guild.md#what-we-adopt).
+  for (const obj of state.objects) {
+    if (obj.kind !== "town" || obj.owner === null || !hasMageGuild(state, obj.id)) continue;
+    for (const hero of [visitingHero(state, obj), garrisonHero(state, obj)]) {
+      if (hero && hero.owner === obj.owner) events.push(...restoreMana(state, hero.id, "full"));
+    }
+  }
 
   for (const player of state.players) {
     const income = dailyIncome(state, player.id);

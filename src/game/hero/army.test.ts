@@ -104,6 +104,74 @@ describe("moveStack", () => {
   });
 });
 
+describe("garrison row", () => {
+  /** An own town with a garrison of bandits (4) whose visiting hero is `a` (militia 10, archer 6, bandit 4). */
+  function townWorld(): { state: GameState; a: Hero; b: Hero; g: ArmyRef; town: ReturnType<typeof addTown> } {
+    const { state, a, b } = world();
+    const town = addTown(state, "order", ["villageHall"], { x: a.x, y: a.y, owner: a.owner });
+    if (town.kind === "town") {
+      town.visitingHeroId = a.id;
+      town.garrison = [{ creature: "bandit", count: 4 }];
+    }
+    return { state, a, b, g: { kind: "garrison", townId: town.id }, town };
+  }
+
+  it("moves, merges and swaps stacks both ways between the visiting hero and the garrison", () => {
+    const { state, a, g, town } = townWorld();
+    const garrison = () => (town.kind === "town" ? town.garrison : []);
+    // Merge: the hero's bandits join the garrison's.
+    expect(moveStack(state, ref(a), 2, g, 0)).toEqual({ ok: true, events: [{ type: "stackMoved", from: ref(a), fromSlot: 2, to: g, toSlot: 0 }] });
+    expect(garrison()).toEqual([{ creature: "bandit", count: 8 }]);
+    // Move to an empty garrison cell, and back.
+    expect(moveStack(state, ref(a), 1, g, 5).ok).toBe(true);
+    expect(garrison()).toEqual([{ creature: "bandit", count: 8 }, { creature: "archer", count: 6 }]);
+    expect(moveStack(state, g, 1, ref(a), 3).ok).toBe(true);
+    expect(a.army).toEqual([{ creature: "militia", count: 10 }, { creature: "archer", count: 6 }]);
+    // Swap: the garrison's bandits for the hero's militia.
+    expect(moveStack(state, g, 0, ref(a), 0).ok).toBe(true);
+    expect(a.army[0]).toEqual({ creature: "bandit", count: 8 });
+    expect(garrison()).toEqual([{ creature: "militia", count: 10 }]);
+  });
+
+  it("keeps one stack with the hero and lets the garrison row empty", () => {
+    const { state, a, g, town } = townWorld();
+    a.army = [{ creature: "militia", count: 10 }];
+    expectRefused(state, () => moveStack(state, ref(a), 0, g, 3));
+    expect(moveStack(state, ref(a), 0, g, 3)).toEqual({ ok: false, reason: "rule" });
+    expect(moveStack(state, g, 0, ref(a), 4).ok).toBe(true);
+    expect(town.kind === "town" && town.garrison).toEqual([]);
+  });
+
+  it("splits a garrison stack within the row", () => {
+    const { state, g, town } = townWorld();
+    expect(splitArmyStack(state, g, 0, 1, 1).ok).toBe(true);
+    expect(town.kind === "town" && town.garrison).toEqual([{ creature: "bandit", count: 3 }, { creature: "bandit", count: 1 }]);
+    expectRefused(state, () => splitArmyStack(state, g, 0, 0, 1));
+  });
+
+  it("refuses moves with a hero who is not one of the town's heroes", () => {
+    const { state, b, g } = townWorld();
+    // b stands next to the town's entrance but is not its visiting hero.
+    expectRefused(state, () => moveStack(state, ref(b), 0, g, 1));
+    expectRefused(state, () => moveStack(state, g, 0, ref(b), 1));
+  });
+
+  it("uses the garrison hero's army as the garrison row", () => {
+    const { state, a, b, g, town } = townWorld();
+    if (town.kind !== "town") return;
+    town.garrison = [];
+    town.visitingHeroId = null;
+    town.garrisonHeroId = a.id;
+    b.x = a.x;
+    b.y = a.y;
+    town.visitingHeroId = b.id;
+    expect(moveStack(state, ref(b), 0, g, 3).ok).toBe(false); // b's only stack
+    expect(moveStack(state, g, 2, ref(b), 0).ok).toBe(true); // a's bandits swap with b's militia
+    expect(a.army.map((s) => s.creature)).toEqual(["militia", "archer", "militia"]);
+    expect(b.army).toEqual([{ creature: "bandit", count: 4 }]);
+  });
+});
+
 describe("splitArmyStack", () => {
   it("splits creatures off a stack into an empty slot, the new stack appended", () => {
     const { state, a } = world();

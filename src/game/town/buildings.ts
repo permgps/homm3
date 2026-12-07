@@ -5,6 +5,7 @@ import type { CommandOutcome, GameState, Resources, Tier, TownObject } from "../
 import { CREATURES, FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, isBuildingId, type BuildingDef } from "../content";
 import { MAX_CAPITOLS_PER_PLAYER } from "../config";
 import type { TownEvent } from "./events";
+import { openGuildLevels } from "./guild";
 
 /** Whether a building can be ordered now, or why not (checked in this order). */
 export type BuildCheck = "ok" | "built" | "requirements" | "resources" | "builtToday" | "capitolTaken" | "notInFaction";
@@ -88,7 +89,8 @@ export function basicGrowth(faction: string, tier: Tier): number {
  * Orders a building: pays its cost, adds it to the built list and marks the
  * town as having built today. A new basic dwelling puts its tier's basic
  * growth in stock at once (docs/mechanics/creature-growth.md#what-we-adopt);
- * an upgraded dwelling adds nothing (one stock per tier). Refused with
+ * an upgraded dwelling adds nothing (one stock per tier); a guild level gives
+ * the town an empty spell list for that level (docs/mechanics/mage-guild.md#what-we-adopt). Refused with
  * "invalid" for an unknown town or building id, "resources" when the owner
  * cannot pay, "rule" otherwise. Mutates after validating.
  */
@@ -105,5 +107,6 @@ export function build(state: GameState, townId: number, building: string): Comma
   for (const effect of def.effects) {
     if (effect.kind === "dwelling" && !effect.upgraded) town.available[effect.tier - 1] += basicGrowth(town.faction, effect.tier);
   }
+  openGuildLevels(town);
   return { ok: true, events: [{ type: "buildingBuilt", townId, building }] };
 }

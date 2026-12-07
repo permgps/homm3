@@ -1,4 +1,4 @@
-import type { ArmyRef, Resources } from "../core";
+import type { ArmyRef, ResourceId, Resources } from "../core";
 
 /**
  * What happened in a town. Type names are unique across all core events
@@ -12,7 +12,17 @@ export type TownEvent =
   /** Creatures were hired from the town's stock into the garrison or the visiting hero's army. */
   | { type: "creaturesRecruited"; townId: number; creature: string; count: number; to: "garrison" | "visiting"; cost: Partial<Resources> }
   /** A stack became its upgraded creature, for `cost`. */
-  | { type: "stackUpgraded"; townId: number; ref: ArmyRef; slot: number; from: string; to: string; count: number; cost: Partial<Resources> };
+  | { type: "stackUpgraded"; townId: number; ref: ArmyRef; slot: number; from: string; to: string; count: number; cost: Partial<Resources> }
+  /** A marketplace trade: the player paid `gave` of `give` and received `got` of `take`. */
+  | { type: "resourcesTraded"; playerId: number; give: ResourceId; take: ResourceId; gave: number; got: number }
+  /** A hero was hired in the town's tavern; it stands at the town's entrance as the visiting hero. */
+  | { type: "heroHired"; townId: number; heroId: number }
+  /** The player's tavern places were drawn anew (at a week start, at the game's start, or a place after a hire). */
+  | { type: "tavernRefreshed"; playerId: number }
+  /** A war machine was bought at the town's blacksmith and put in the hero's slot of that machine. */
+  | { type: "warMachineBought"; townId: number; heroId: number; machine: string; price: number }
+  /** The town's garrison hero and visiting hero changed places (either may be null). */
+  | { type: "townHeroesSwapped"; townId: number; garrisonHeroId: number | null; visitingHeroId: number | null };
 
 /** Every TownEvent type; the Record type makes the compiler demand new ones here. */
 export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
@@ -20,4 +30,9 @@ export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
   townGrowth: true,
   creaturesRecruited: true,
   stackUpgraded: true,
+  resourcesTraded: true,
+  heroHired: true,
+  tavernRefreshed: true,
+  warMachineBought: true,
+  townHeroesSwapped: true,
 };

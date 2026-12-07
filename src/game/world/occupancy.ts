@@ -107,7 +107,11 @@ export function buildOccupancy(state: GameState): Occupancy {
     }
   }
 
+  // A garrison hero is inside its town, off the map: it keeps the entrance as its
+  // coordinates but leaves the tile free for a visiting hero (docs/mechanics/garrison.md#what-we-adopt).
+  const inGarrison = new Set(state.objects.map((o) => (o.kind === "town" ? o.garrisonHeroId : null)));
   for (const hero of state.heroes) {
+    if (inGarrison.has(hero.id)) continue;
     occ.heroAt[tileIndex(map, hero.x, hero.y)] = hero.id;
   }
   return occ;

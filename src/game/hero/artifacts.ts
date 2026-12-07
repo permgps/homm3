@@ -6,6 +6,7 @@ import type { ArtifactLocation, CommandOutcome, GameState, Hero, SlotId } from "
 import { SLOT_IDS } from "../core";
 import { ARTIFACTS, SLOT_KIND_OF, artifactDef, type ArtifactDef } from "../content";
 import { HERO_MEETING_DISTANCE } from "../config";
+import { sameTownHeroes } from "./army";
 import type { HeroEvent } from "./events";
 
 type Outcome = CommandOutcome<HeroEvent>;
@@ -220,7 +221,8 @@ export function disassembleArtifact(state: GameState, heroId: number, slot: Slot
 
 /**
  * Hands an artifact from one hero's slot or backpack to another hero of the
- * same owner on an adjacent tile: to the end of the receiver's backpack, or to
+ * same owner on an adjacent tile, or between the garrison hero and the visiting
+ * hero of one town (docs/mechanics/garrison.md#what-we-adopt): to the end of the receiver's backpack, or to
  * a fitting empty slot (locks included). The spell book and war machines never
  * move. Never assembles. Emits artifactTransferred. Mutates after validating.
  */
@@ -234,7 +236,8 @@ export function transferArtifact(
   const giver = state.heroes.find((h) => h.id === fromHeroId);
   const taker = state.heroes.find((h) => h.id === toHeroId);
   if (!giver || !taker || giver === taker || giver.owner !== taker.owner) return refuse();
-  if (Math.max(Math.abs(giver.x - taker.x), Math.abs(giver.y - taker.y)) !== HERO_MEETING_DISTANCE) return refuse();
+  const adjacent = Math.max(Math.abs(giver.x - taker.x), Math.abs(giver.y - taker.y)) === HERO_MEETING_DISTANCE;
+  if (!adjacent && !sameTownHeroes(state, giver, taker)) return refuse();
   const source = sourceOf(giver, from);
   if (!source) return refuse();
   const { id, def } = source;

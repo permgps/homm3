@@ -24,7 +24,7 @@ import {
 } from "./adventure";
 import { applyAction, isLegal } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
-import { build, getTown, recruit, upgradeStack } from "./town";
+import { build, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { refreshWorld, type World } from "./world";
@@ -67,6 +67,22 @@ function namedHeroes(cmd: Command): number[] {
   }
 }
 
+/** The towns whose garrison row a stack command names (their owner must be the current player). */
+function namedGarrisons(cmd: Command): number[] {
+  const ofRef = (ref: ArmyRef | undefined): number[] => (ref?.kind === "garrison" ? [ref.townId] : []);
+  switch (cmd.type) {
+    case "moveStack":
+      return [...ofRef(cmd.from), ...ofRef(cmd.to)];
+    case "splitArmyStack":
+      return ofRef(cmd.ref);
+    default:
+      return [];
+  }
+}
+
+/** Commands that move a hero on the map or make it attack: refused for a garrison hero. */
+const MOVEMENT_COMMANDS: ReadonlySet<Command["type"]> = new Set<Command["type"]>(["planRoute", "moveStep", "startBattle", "quickBattle"]);
+
 /** Whether a hero of the current player waits for a decision (it blocks the end of the turn). */
 function currentPlayerHasPendingChoice(state: GameState): boolean {
   return state.heroes.some((h) => h.owner === state.currentPlayer && hasPendingChoice(state, h.id));
@@ -100,9 +116,10 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
-  // Town commands act in a town of the current player.
-  if (cmd.type === "build" || cmd.type === "recruit" || cmd.type === "upgradeStack") {
-    if (getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");
+  // Town commands act in a town of the current player, and so does a stack command naming a garrison row.
+  if ("townId" in cmd && getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");
+  for (const townId of namedGarrisons(cmd)) {
+    if (getTown(state, townId)?.owner !== state.currentPlayer) return reject("invalid");
   }
 
   // Every other command acts for the current player's heroes: all the heroes it names must be theirs.
@@ -111,7 +128,10 @@ function execute(world: World, cmd: Command): CommandResult {
     if (!named || named.owner !== state.currentPlayer) return reject("invalid");
   }
 
-  // Hero management: artifacts, armies, dismissal.
+  // A garrison hero is off the map: it cannot walk or attack until it steps out of the garrison.
+  if (MOVEMENT_COMMANDS.has(cmd.type) && "heroId" in cmd && isGarrisonHero(state, cmd.heroId)) return reject("rule");
+
+  // Hero management: artifacts, armies, dismissal; town commands.
   switch (cmd.type) {
     case "equipArtifact":
       return outcome(equip(state, cmd.heroId, cmd.from, cmd.to));
@@ -133,6 +153,14 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(recruit(state, cmd));
     case "upgradeStack":
       return outcome(upgradeStack(state, cmd));
+    case "trade":
+      return outcome(trade(state, cmd));
+    case "hireHero":
+      return outcome(hireHero(state, cmd));
+    case "buyWarMachine":
+      return outcome(buyWarMachine(state, cmd));
+    case "swapTownHeroes":
+      return outcome(swapTownHeroes(state, cmd));
     default:
       break;
   }

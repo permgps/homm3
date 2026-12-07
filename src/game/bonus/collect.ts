@@ -10,6 +10,7 @@ import {
   FACTIONS,
   HEROES,
   SKILLS,
+  TOWN_BUILDINGS,
   abilityParam,
   artifactDef,
   hasAbility,
@@ -215,10 +216,32 @@ export function specialtyBonuses(_state: GameState, hero: Hero): Bonus[] {
 }
 
 /**
+ * The heroBonus effects of the active buildings (built and not replaced) of
+ * every town of the player, each with its building as the source
+ * (docs/mechanics/bonus-system.md#propagation).
+ */
+function ownerBuildingBonuses(state: GameState, playerId: number): Bonus[] {
+  const out: Bonus[] = [];
+  for (const town of state.objects) {
+    if (town.kind !== "town" || town.owner !== playerId) continue;
+    const tree = TOWN_BUILDINGS[town.faction] ?? {};
+    const replaced = new Set(town.built.map((id) => tree[id]?.replaces));
+    for (const id of town.built) {
+      if (replaced.has(id)) continue;
+      for (const effect of tree[id]?.effects ?? []) {
+        if (effect.kind === "heroBonus") out.push({ ...effect.bonus, source: { kind: "building", id } });
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Every bonus of a hero: its primary skills (attack and defense limited to its
  * own side, so they reach its army), its secondary skills at the level held,
  * its equipped artifacts, its specialty, its timed effects and the hero-wide
- * abilities of the creatures in its army. Pure; an unknown hero has none.
+ * abilities of the creatures in its army, and the
+ * owner-wide bonuses of the buildings in its owner's towns. Pure; an unknown hero has none.
  */
 export function heroBonuses(state: GameState, heroId: number): Bonus[] {
   const hero = state.heroes.find((h) => h.id === heroId);
@@ -247,6 +270,8 @@ export function heroBonuses(state: GameState, heroId: number): Bonus[] {
   }
   out.push(...specialtyBonuses(state, hero));
   out.push(...hero.effects);
+  // Buildings of the owner's towns that strengthen every hero of that player.
+  out.push(...ownerBuildingBonuses(state, hero.owner));
   // Hero-wide abilities of the creatures in its army (the enemy-hero form needs an enemy army: stage 5).
   for (const creature of new Set(hero.army.filter((s) => s.count > 0).map((s) => s.creature))) {
     for (const { reach, bonus } of abilityBonuses(creature)) if (reach === "ownHero") out.push(bonus);

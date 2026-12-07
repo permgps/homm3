@@ -298,6 +298,11 @@ export const SPRITES: Record<string, string> = {
   slotCatapult: str(20),
   slotSpellbook: str(4),
   spellbook: str(4),
+  // War machines (keyed by WarMachineId): placeholders until the own art.
+  ballista: env(7),
+  ammoCart: str(3),
+  firstAidTent: str(6),
+  catapult: str(20),
   specialtyCreature: unit(3),
   specialtyResource: env(18),
   specialtySkill: unit(5),
@@ -327,6 +332,10 @@ export const PLACEHOLDER_FRAMES: string[] = [
     "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
   ].map((slot) => `slot${slot}`),
   "spellbook",
+  "ballista",
+  "ammoCart",
+  "firstAidTent",
+  "catapult",
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
   ...[
     "slinger", "hurler", "shieldbearer", "ironclad", "wolfhound", "warhound", "crossbowman", "heavyCrossbowman", "standardBearer", "guardCaptain",

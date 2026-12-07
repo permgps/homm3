@@ -71,6 +71,65 @@ export const MAX_CAPITOLS_PER_PLAYER = 1;
 /** A dwelling's cost lies within this percent of its tier's reference median (fixed by the user, CL-219). docs/mechanics/town-buildings.md#configts-keys */
 export const DWELLING_COST_TOLERANCE_PERCENT = 10;
 
+// --- Town services: marketplace, tavern (docs/mechanics/marketplace.md, tavern.md) --
+
+/** What a marketplace trade swaps, by the classes of the two resources: gold, common (wood, ore), rare (the other four). */
+export type MarketPairClass =
+  | "goldToCommon"
+  | "goldToRare"
+  | "commonToGold"
+  | "commonToCommon"
+  | "commonToRare"
+  | "rareToGold"
+  | "rareToCommon"
+  | "rareToRare";
+
+/** The rate count above which trading gets no better. */
+export const MARKET_MAX_COUNT = 9; // brief: docs/mechanics/marketplace.md#configts-keys
+
+/**
+ * Marketplace rates by the number of the player's marketplaces (1 … MARKET_MAX_COUNT,
+ * the last row for that many or more): one lot gives `give` units of one
+ * resource and takes `take` units of the other.
+ */
+export const MARKET_RATES: Record<number, Record<MarketPairClass, { give: number; take: number }>> = {
+  // brief: docs/mechanics/marketplace.md#content-tables
+  1: rates([2500, 1], [5000, 1], [1, 25], [10, 1], [20, 1], [1, 50], [5, 1], [10, 1]),
+  2: rates([1667, 1], [3333, 1], [1, 37], [7, 1], [13, 1], [1, 75], [3, 1], [7, 1]),
+  3: rates([1250, 1], [2500, 1], [1, 50], [5, 1], [10, 1], [1, 100], [3, 1], [5, 1]),
+  4: rates([1000, 1], [2000, 1], [1, 62], [4, 1], [8, 1], [1, 125], [2, 1], [4, 1]),
+  5: rates([833, 1], [1667, 1], [1, 75], [3, 1], [7, 1], [1, 150], [2, 1], [3, 1]),
+  6: rates([714, 1], [1429, 1], [1, 88], [3, 1], [6, 1], [1, 175], [1, 1], [3, 1]),
+  7: rates([625, 1], [1250, 1], [1, 100], [3, 1], [5, 1], [1, 200], [1, 1], [3, 1]),
+  8: rates([556, 1], [1111, 1], [1, 112], [2, 1], [4, 1], [1, 225], [1, 1], [2, 1]),
+  9: rates([500, 1], [1000, 1], [1, 125], [2, 1], [4, 1], [1, 250], [1, 1], [2, 1]),
+};
+
+/** One row of MARKET_RATES from its cells in the column order of the brief's table. */
+function rates(...cells: [number, number][]): Record<MarketPairClass, { give: number; take: number }> {
+  const order: MarketPairClass[] = ["goldToCommon", "goldToRare", "commonToGold", "commonToCommon", "commonToRare", "rareToGold", "rareToCommon", "rareToRare"];
+  return Object.fromEntries(order.map((c, i) => [c, { give: cells[i][0], take: cells[i][1] }])) as Record<MarketPairClass, { give: number; take: number }>;
+}
+
+/** Gold a tavern hire costs. */
+export const HERO_HIRE_COST = 2500; // brief: docs/mechanics/tavern.md#configts-keys
+/** Hero places of each player's tavern. */
+export const TAVERN_SLOTS = 2; // fixed by the user (CL-109); brief: docs/mechanics/tavern.md#configts-keys
+/** Heroes a player may have on the map (garrison heroes are not counted). */
+export const MAX_HEROES_PER_PLAYER = 8; // fixed by the user (CL-109); brief: docs/mechanics/tavern.md#configts-keys
+/** Chance in percent that a hired hero brings its first, second and third stack (tiers 1, 2, 3). */
+export const HERO_ARMY_STACK_CHANCE_PERCENT = [100, 88, 25]; // brief: docs/mechanics/tavern.md#configts-keys
+/** Creature counts [min, max] of a hired hero's first, second and third stack (the faction's tier 1, 2, 3 basic creature). */
+export const HERO_ARMY_STACK_COUNTS: [number, number][] = [
+  [10, 20],
+  [4, 7],
+  [2, 3],
+]; // brief: docs/mechanics/tavern.md#content-tables
+/** Tier-1 basic creatures a hero brings when it refilled a tavern place freed by a hire during the week. */
+export const TAVERN_REFILL_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#configts-keys
+/** Chance in percent that a hired war-machine specialist brings its machine. */
+export const WAR_MACHINE_SPECIALIST_START_PERCENT = 88; // brief: docs/mechanics/tavern.md#configts-keys
+
 /**
  * Fog of war. Off while the game is in development: every new or loaded game
  * starts with the whole map explored. Set to true to bring the fog back.

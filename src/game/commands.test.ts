@@ -3,6 +3,9 @@ import {
   COMMAND_TYPES,
   CREATURES,
   FACTIONS,
+  HERO_CLASSES,
+  HERO_DEF_NAMES,
+  HEROES,
   TOWN_BUILDINGS,
   activeUnit,
   addExperience,
@@ -20,6 +23,8 @@ import {
   type GameState,
   type Rejection,
   type World,
+  refreshTavern,
+  tavernCandidates,
   weeklyGrowth,
 } from "./index";
 import { TEST_FACTION, addHero, addMonster, addTown, flatWorld, installTestFaction, testCreature } from "./testing";
@@ -248,6 +253,33 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     town.garrison = [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: 6 }];
     return { world: createWorld(state), cmd: { type: "upgradeStack", townId: town.id, ref: { kind: "garrison", townId: town.id }, slot: 0, count: 3 }, reason: "rule" };
   },
+  trade: () => {
+    // An own town without a marketplace.
+    const { state } = small();
+    state.players[0].resources.gold = 1_000_000;
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "trade", townId: town.id, give: "gold", take: "wood", amount: 1 }, reason: "rule" };
+  },
+  hireHero: () => {
+    // An own town without a tavern.
+    const { state } = small();
+    state.players[0].resources.gold = 1_000_000;
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "hireHero", townId: town.id, slot: 0 }, reason: "rule" };
+  },
+  buyWarMachine: () => {
+    // The hero stands away from the town: it is neither its visiting nor its garrison hero.
+    const { state, heroId } = small();
+    state.players[0].resources.gold = 1_000_000;
+    const town = addTown(state, FIRST_FACTION(), ["villageHall", "blacksmith"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "buyWarMachine", townId: town.id, heroId, machine: FACTIONS[FIRST_FACTION()].blacksmithMachines[0] }, reason: "rule" };
+  },
+  swapTownHeroes: () => {
+    // No hero in the town.
+    const { state } = small();
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "swapTownHeroes", townId: town.id }, reason: "rule" };
+  },
 };
 
 /** The first faction of FACTIONS (the town commands' cases use its tree). */
@@ -270,7 +302,7 @@ describe("refusals", () => {
 });
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
-const ID_FIELD_COMMANDS = ["cheatGrantResources", "build"];
+const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine"];
 
 const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
   cheatGrantResources: () => {
@@ -282,6 +314,14 @@ const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
     state.players[0].resources.gold = 1_000_000;
     const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
     return { world: createWorld(state), cmd: { type: "build", townId: town.id, building: "noSuchBuilding" } };
+  },
+  buyWarMachine: () => {
+    const { state } = small();
+    state.players[0].resources.gold = 1_000_000;
+    const town = addTown(state, FIRST_FACTION(), ["villageHall", "blacksmith"], { x: 10, y: 10, owner: 0 });
+    const heroId = addHero(state, { x: town.x, y: town.y }).id;
+    town.visitingHeroId = heroId;
+    return { world: createWorld(state), cmd: { type: "buyWarMachine", townId: town.id, heroId, machine: "noSuchMachine" } };
   },
 };
 
@@ -345,7 +385,7 @@ describe("cheats", () => {
 
 describe("replay", () => {
   /** A hero, a stack it walks up to and fights, and a second stack next to that spot for the quick battle. */
-  function build(): { world: World; heroId: number; firstId: number; secondId: number; townId: number } {
+  function build(): { world: World; heroId: number; firstId: number; secondId: number; townId: number; serviceId: number } {
     const state = flatWorld(16, 16);
     state.cheats = true;
     const heroId = addHero(state, { x: 3, y: 8 }).id;
@@ -353,7 +393,9 @@ describe("replay", () => {
     const secondId = addMonster(state, { x: 8, y: 7, creature: "bandit", count: 2 }).id;
     const faction = FIRST_FACTION();
     const townId = addTown(state, faction, [...FACTIONS[faction].startingBuildings, "upgradedDwelling1"], { x: 12, y: 12, owner: 0 }).id;
-    return { world: createWorld(state), heroId, firstId, secondId, townId };
+    // A second own town with a tavern and a blacksmith for the town-service commands.
+    const serviceId = addTown(state, faction, [...FACTIONS[faction].startingBuildings, "blacksmith"], { x: 4, y: 13, owner: 0 }).id;
+    return { world: createWorld(state), heroId, firstId, secondId, townId, serviceId };
   }
 
   it("one command log on two equal worlds gives byte-identical states", () => {
@@ -376,6 +418,14 @@ describe("replay", () => {
     record({ type: "build", townId: a.townId, building: "marketplace" });
     record({ type: "recruit", townId: a.townId, tier: 1, upgraded: false, count: 5, to: "garrison" });
     record({ type: "upgradeStack", townId: a.townId, ref: { kind: "garrison", townId: a.townId }, slot: 0, count: 5 });
+    // Town services: a trade at the new marketplace, a hire, a war machine for the hired hero, and the hero into the garrison.
+    record({ type: "trade", townId: a.townId, give: "gold", take: "ore", amount: 2 });
+    record({ type: "hireHero", townId: a.serviceId, slot: 0 });
+    const service = () => a.world.state.objects.find((o) => o.id === a.serviceId);
+    const svc = service();
+    const hiredId = svc?.kind === "town" ? svc.visitingHeroId : null;
+    record({ type: "buyWarMachine", townId: a.serviceId, heroId: hiredId ?? -1, machine: FACTIONS[FIRST_FACTION()].blacksmithMachines[0] });
+    record({ type: "swapTownHeroes", townId: a.serviceId });
     record({ type: "planRoute", heroId: a.heroId, target: { x: 7, y: 8 } });
     for (let i = 0; i < 20 && (a.world.state.heroes[0]?.path.length ?? 0) > 0; i++) record({ type: "moveStep", heroId: a.heroId });
     const walkedTo = a.world.state.heroes[0] && { x: a.world.state.heroes[0].x, y: a.world.state.heroes[0].y };
@@ -406,6 +456,11 @@ describe("replay", () => {
     const town = a.world.state.objects.find((o) => o.id === a.townId);
     expect(town).toMatchObject({ garrison: [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].upgraded, count: 5 }] });
     expect(town?.kind === "town" && town.built).toContain("marketplace");
+    // The town services ran: the hired hero holds its machine and now leads the second town's garrison.
+    expect(hiredId).not.toBeNull();
+    expect(service()).toMatchObject({ garrisonHeroId: hiredId, visitingHeroId: null });
+    const machine = FACTIONS[FIRST_FACTION()].blacksmithMachines[0];
+    expect(a.world.state.heroes.find((h) => h.id === hiredId)?.artifacts.equipped[machine]).toBe(machine);
   });
 });
 
@@ -542,6 +597,36 @@ describe("content extensibility", () => {
       cleanup();
     }
     expect(TEST_FACTION in FACTIONS).toBe(false);
+  });
+
+  it("a hero of the test faction added as data alone is offered by the tavern and hired with its class through dispatch", () => {
+    const cleanup = installTestFaction();
+    // Test-only class and hero: table rows and a generated-name entry, no rule code and no text.
+    HERO_CLASSES.testClass = { ...HERO_CLASSES[FACTIONS[TEST_FACTION].heroClasses.might], faction: TEST_FACTION };
+    HEROES.testHero = { ...HEROES[Object.keys(HEROES)[0]], faction: TEST_FACTION, classId: "testClass", specialty: { kind: "speed", value: 1 } };
+    HERO_DEF_NAMES.testHero = HERO_DEF_NAMES[Object.keys(HEROES)[0]];
+    try {
+      const { state } = small();
+      state.players[0].faction = TEST_FACTION;
+      state.players[0].resources.gold = 1_000_000;
+      const town = addTown(state, TEST_FACTION, ["villageHall", "fort", "tavern"], { x: 10, y: 10, owner: 0 });
+      expect(tavernCandidates(state, 0).map((c) => c.defId)).toContain("testHero");
+      refreshTavern(state, 0);
+      // The faction place offers the only hero of the player's faction.
+      expect(state.players[0].tavern[0]).toBe("testHero");
+      const world = createWorld(state);
+      const r = dispatch(world, { type: "hireHero", townId: town.id, slot: 0 });
+      expect(r.ok && r.events.map((e) => e.type)).toEqual(["heroHired", "tavernRefreshed"]);
+      const hired = world.state.heroes.find((h) => h.defId === "testHero");
+      expect(hired).toMatchObject({ classId: "testClass", owner: 0, x: town.x, y: town.y });
+      expect(hired?.army[0]).toMatchObject({ creature: testCreature(1) });
+    } finally {
+      delete HEROES.testHero;
+      delete HERO_CLASSES.testClass;
+      delete HERO_DEF_NAMES.testHero;
+      cleanup();
+    }
+    expect("testHero" in HEROES).toBe(false);
   });
 });
 

@@ -27,7 +27,7 @@ import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, T
 import { GENERATED_DISPOSITION_WEIGHTS, NEUTRAL_STACK_WEEKS, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TIER_GROWTH, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
-import { initialStock } from "../town";
+import { guildShelves, initialStock, refreshTavern } from "../town";
 
 export interface MapGenOptions {
   seed: number;
@@ -68,7 +68,8 @@ export function generateGame(opts: MapGenOptions): GameState {
       garrison: [],
       garrisonHeroId: null,
       visitingHeroId: null,
-      guild: [],
+      // One empty spell list per built guild level (docs/mechanics/mage-guild.md#what-we-adopt).
+      guild: guildShelves(faction, built),
       visitedBy: [],
     };
   };
@@ -156,6 +157,7 @@ export function generateGame(opts: MapGenOptions): GameState {
     faction: home.faction,
     // Filled by the tavern rules (docs/mechanics/tavern.md).
     tavern: [null, null],
+    tavernRefill: [false, false],
   };
 
   // Starting heroes from content: the player's faction (the first one until
@@ -200,6 +202,8 @@ export function generateGame(opts: MapGenOptions): GameState {
     hero.mp = hero.maxMp;
     reveal(map, player, hero.x, hero.y, scoutingRadius(state, hero.id));
   }
+  // Every player's tavern offers its first heroes on day one, players in order (docs/mechanics/tavern.md#what-we-adopt).
+  for (const p of state.players) refreshTavern(state, p.id);
   return state;
 }
 

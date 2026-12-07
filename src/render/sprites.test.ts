@@ -3,7 +3,7 @@
 // game's public API, so an id added later is checked without editing this
 // file; atlas-frame checks come with the painted atlases (stage 9).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, TOWN_BUILDINGS } from "../game";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, TOWN_BUILDINGS, WAR_MACHINES } from "../game";
 import { BUILDING_SPRITES, FACTION_COLORS, PLACEHOLDER_FRAMES, SPRITES, TOWN_ART } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
@@ -21,6 +21,10 @@ describe("sprites", () => {
     for (const id of Object.keys(HERO_CLASSES)) expect(hasFrame(id), `hero class ${id}`).toBe(true);
     for (const id of Object.keys(SKILLS)) expect(hasFrame(id), `skill ${id}`).toBe(true);
     for (const id of Object.keys(ARTIFACTS)) expect(hasFrame(id), `artifact ${id}`).toBe(true);
+  });
+
+  it("every war machine has a frame under its own id", () => {
+    for (const id of Object.keys(WAR_MACHINES)) expect(hasFrame(id), `war machine ${id}`).toBe(true);
   });
 
   it("every paper-doll slot has a frame", () => {
