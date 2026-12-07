@@ -1,0 +1,139 @@
+# Battle interface: layout study of the battle panel and queue, the stack and hero cards, the exit dialogs, the tactics phase, the siege view and machine targeting
+
+> Roadmap stage 5 · T-55 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
+
+This study covers the battle screen of stage 5 (index row T-55, *UI studied*): the battle panel with the turn queue, the stack information card with its active effects, morale and luck, the hero card, the retreat and surrender confirmations, the tactics phase and its placement, the siege view with catapult targeting, the machine targeting of the tent and the ballista, the cast button in its final place, and the battle log's new lines. It is committed before the first UI commit of these screens (F-43, F-121): task 27 builds them in `src/ui/BattlePanel.tsx`, `src/ui/battle/**`, `src/app/battle/**` and `src/render/BattleScene.ts`. The rules it shows come from `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, `battle-ai.md` and the spell briefs; the spell book and the spell aiming of stage 4 are studied in `spell-book.md`.
+
+## Reference layout (by function)
+
+The reference battle screen is described in the original manual's combat chapter, copied on the wiki ([manual page 40](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_40) to [manual page 48](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_48)), and in the wiki's combat and cursor pages ([combat](https://heroes.thelazy.net/index.php/Combat), [cursors](https://heroes.thelazy.net/index.php/Cursors)). Only functions are recorded here, in our words.
+
+### Areas and what each shows
+
+| Area | Shows | Player's action |
+|---|---|---|
+| Battlefield | a picture of the terrain where the fight happens, a grid of 11 rows of 15 hexes (grid lines optional), obstacles, every stack as one figure with its count | the main input: move, attack, shoot, cast, aim machines ([manual page 40](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_40), [manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41), [combat](https://heroes.thelazy.net/index.php/Combat)) |
+| Sides | the attacker's army on the left, the defender's on the right; in a siege the defender behind the walls ([manual page 40](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_40)) | — |
+| Heroes | each side's hero as a figure in the top corner beyond its edge of the field ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41)) | a hero cursor over it ([cursors](https://heroes.thelazy.net/index.php/Cursors)) |
+| War machines | the ammo cart, ballista and first aid tent beside their side's army ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41)) | aimed by cursor when the hero controls them ([cursors](https://heroes.thelazy.net/index.php/Cursors)) |
+| Control bar | buttons for combat options, surrender, retreat, auto combat, cast spell, wait, defend, and a message window with scroll arrows ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41)) | click a button; scroll the messages |
+| Message window | one line per event of the battle, scrollable ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41)) | scroll |
+
+The pages read show no turn-order strip on this screen: the acting stack is highlighted on the field and the order follows from the speeds ([manual page 42](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42), [combat](https://heroes.thelazy.net/index.php/Combat)).
+
+### Acting by cursor
+
+- The cursor tells what a click will do over each hex: walk, fly, attack in melee (the cursor points from the hex where the attacker will stand, eight directions), shoot, shoot with a penalty (range or wall), cast at a target, a sacrifice target, a teleport destination, a catapult target, a first aid target, information on a stack, a hero, or "not possible" ([cursors](https://heroes.thelazy.net/index.php/Cursors)).
+- Moving: click a hex in range; attacking: click an enemy in range; shooting: click the enemy to shoot; a shooter fights in melee only next to an enemy ([manual page 42](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42)). Wait and defend are buttons ([manual page 43](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_43)).
+
+### Information on a stack
+
+- A secondary click on a stack shows its information; an option chooses whether the full statistics or only the spells acting on it appear while the cursor rests over a stack ([manual page 48](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_48)). The stack card of the hero screen lists attack and defense with their modified values, shots, damage, health and remaining health, speed, morale, luck and the spells acting on the stack ([manual page 28](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_28), studied in `hero-screen.md`).
+- Morale and luck show on the field when they trigger (an extra action, a frozen turn, a lucky strike) and in the message window ([manual page 44](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_44)).
+
+### Hero and spells
+
+- The hero casts by the cast-spell button: the book opens, a spell is chosen, then a target is clicked with the spell cursor; once per round ([manual page 43](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_43), [combat](https://heroes.thelazy.net/index.php/Combat); `spell-book.md`).
+
+### Retreat and surrender
+
+- Two buttons on the control bar ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41)). The surrender offer names its gold price, and the other side may decline it ([combat: surrender](https://heroes.thelazy.net/index.php/Combat)); the computer may itself prompt a player to retreat, and follow with the surrender price ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)). Each outcome — win, loss, retreat, surrender, a town held or lost — ends with its own short animated scene and tune ([combat: videos and audio](https://heroes.thelazy.net/index.php/Combat)).
+
+### Tactics phase
+
+- Before round one, the side with the tactics advantage moves the highlighted stack anywhere in its allowed columns; a "next creature" button highlights another stack, a "start combat" button begins the battle ([manual page 42](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42)). Spells cannot be cast in the phase ([combat: tactics phase](https://heroes.thelazy.net/index.php/Combat)).
+
+### Siege view
+
+- The siege field shows the walls with the gate (a drawbridge), the moat, the arrow towers, the attacking hero and its catapult ([manual page 46](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_46)). With ballistics the player aims the catapult by clicking a wall part or tower under the catapult cursor ([cursors](https://heroes.thelazy.net/index.php/Cursors), [fortifications](https://heroes.thelazy.net/index.php/Fortifications)); otherwise it fires on its own.
+
+### Machine targeting and automatic play
+
+- With first aid the player picks the tent's stack with the first aid cursor; with artillery the ballista is aimed like a shooter ([cursors](https://heroes.thelazy.net/index.php/Cursors), [war machines](https://heroes.thelazy.net/index.php/War_Machine)). The combat options choose what auto combat runs: creatures, spells, catapult, ballista, tent; they also set animation speed, the hex grid, the movement shadow and the cursor shadow ([manual page 48](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_48)).
+
+### What is animated
+
+- Creatures move, strike, shoot and die as figures on the field; morale and luck flash on the stack; spells play on their targets; the outcome scenes above. The pages read give no further detail of the animations.
+
+### Sources of the study
+
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_40 — sides, heroes' role, machines, round and actions, the end of a battle.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41 — the labelled combat screen: field, sides, hero, machines, control bar, message window.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42 — the tactics phase and its buttons; moving, melee, shooting.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_43 — casting, wait, defend, counterattacks.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_44 — morale and luck in battle.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_46 — the siege screen's parts.
+- https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_48 — combat options, auto combat parts, stack information on hover.
+- https://heroes.thelazy.net/index.php/Cursors — the combat cursors.
+- https://heroes.thelazy.net/index.php/Combat — the field size, the phases of a round, tactics phase, retreat and surrender, outcome scenes.
+- https://heroes.thelazy.net/index.php/War_Machine and https://heroes.thelazy.net/index.php/Fortifications — machine and catapult control.
+
+## Our design
+
+Boundary: we take the functions of the reference battle screen as facts — a field of 11 × 15 hexes with both sides, their heroes and machines; a bar of actions with cast, wait, defend, auto, retreat and surrender; a message log; information on a stack with its active spells, morale and luck; a tactics phase with a start button; a siege view with walls, gate and tower and an aimed catapult; aimed tent and ballista. Its expression is not copied: no reference image is stored, and the layout, proportions, frames, icons, colours, animations and every text are our own, in the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), with all labels in `src/i18n/ru.ts`.
+
+### Battle panel and queue
+
+- **`desktop`** (the existing side panel, width as today): from the top — the round title; the **hero row** (own hero's portrait, name, mana `current / max`; a tap opens the hero card); the active stack's card (existing `UnitCard`, with effects added, below); the **turn queue** (existing list, `our value`: 9 entries as today); the **action group**: «Колдовать» first, then «Ждать», «Защита», «Автобой»; the **exit row**: «Бежать» and «Сдаться — N» (N the price in gold, from `exitCheck`); the **log** (the last lines; scrollable inside its box). In the tactics phase the action group and the exit row are replaced by «Тактика: начать бой» and the line «Тактика: расставьте отряды в подсвеченных колонках».
+- **`compact-landscape`** (the existing right column `battle-compact`): round title; the active-unit line (tap: stack card); the queue strip (icons at least **44 × 44** CSS px, `our value` — today's 38 px icons are raised); a vertical button column: «Колдовать», «Ждать», «Защита», «Бежать», «…». The «…» button opens a sheet with «Сдаться — N», «Автобой», «Журнал» and the hero card. When the column has room for all (viewport height ≥ **400** CSS px, `our value`), «Сдаться» and «Автобой» stand in the column and «…» holds only the rest.
+- **`portrait`** (the existing bar under the field): the active-unit line and queue strip above; a **bottom action bar** of four buttons: «Колдовать», «Бежать», «Сдаться», «…» — the four new battle actions of the user's list («Колдовать», «Бежать», «Сдаться», «Тактика: начать бой», `fixed by the user (CL-149)`), with «Тактика: начать бой» replacing the bar in the tactics phase. «…» opens a bottom sheet with «Ждать», «Защита», «Автобой», «Журнал», the hero card. When the bar is narrower than 4 × 44 CSS px plus gaps (`our value`), «Сдаться» moves into «…». Cards, the hero card and the spell book open full screen; the rotate hint stays.
+- Every disabled button shows its reason as visible text beside or under it (not in a `title`): «Нет героя», «Против нейтралов нельзя», «Не хватает золота», «Сейчас нельзя» (exact wording in `src/i18n/ru.ts`, task 27), from `exitCheck`'s reasons; «Колдовать» keeps its stage-4 reasons.
+
+### Stack card with active effects
+
+- Opens by a long-press on a stack, a tap on the active-unit line or a queue icon, or a right-click on desktop; closes with «Понятно» or ✕ (and `Esc`).
+- Shows: creature picture, name, count; attack and defense as `modified (base)`; damage range; health of the top creature `hp / max`; speed; shots left (∞ with an ammo cart standing); morale and luck values, each with its list of sources (the bonus `breakdown`); its abilities as short lines; **active effects**: one row per effect — the spell's icon, its name, and the rounds left (from the unit's timed bonuses, «ещё N р.»), or «до конца боя» for an effect without rounds; a war machine shows its action («стреляет», «лечит», «подвозит стрелы», «бьёт по стенам») and who controls it (the hero or «сам»).
+- On `portrait` it is a full-screen sheet that scrolls inside; on the others a dialog that fits the viewport and scrolls inside.
+
+### Morale and luck on the field
+
+- When morale or luck triggers, an icon pops over the stack for about **0.8** s (`our value`) and the log gets a line; a frozen turn shows a grey icon. The values are on the stack card.
+
+### Hero card
+
+- Opens by a tap on a hero figure in its corner of the field (a tap target of at least **44 × 44** CSS px around it, `our value`), on the hero row of the desktop panel, or from the «…» sheet. Shows: portrait, name, class and level; the four primary skills (totals); mana `current / max`; whether it has cast this round; the spells it has cast in this battle (`sides[s].spellsCast`, icon and name, in order); for the own hero the battle skills that act here (tactics, artillery, ballistics, first aid levels). The enemy hero's card shows the same read-only. A hero with no book shows «Нет книги заклинаний». Closes with «Понятно» or ✕.
+
+### Retreat confirmation («Бежать»)
+
+- «Бежать» (button; desktop hotkey `R`) opens a confirmation dialog: title «Бежать с поля боя?»; body: the army is lost, the hero keeps level, skills, artifacts and spells and returns to the tavern of its kingdom; buttons «Бежать» (primary) and «Остаться». The panel button is «Бежать», not «Отступить» (`fixed by the user (CL-149)`); the adventure encounter dialog's «Отступить» is a different control and keeps its label.
+- Confirm sends the `retreat` action; the battle ends with the retreat result window (our wording) and the map returns.
+
+### Surrender confirmation («Сдаться»)
+
+- «Сдаться — N» opens a confirmation dialog: title «Сдаться?»; body: the price «Цена: N золота», the gold on hand «В казне: M», and what is kept (the surviving army and the hero, who returns to the tavern); buttons «Сдаться» (primary) and «Остаться». No answer from the other side is awaited (`retreat-surrender.md`, deviation (a)).
+- Disabled with its reason when `exitCheck` refuses: against a side without a hero, without the gold, as a town's defender, in the tactics phase, on the enemy's turn.
+
+### Tactics phase («Тактика: начать бой»)
+
+- On entering the phase the allowed columns are tinted on the field; the side's stacks have a thin outline. Tap a stack: it is selected; tap a tinted free hex: it moves there (`tacticsMove`); tap another stack to switch (the reference's "next creature" is the tap itself); a long-press still opens its card. Hexes outside the strip or on a wall show the "not possible" mark and the status line says why.
+- «Тактика: начать бой» ends the phase (`endTactics`); every other battle button is hidden in the phase. A side without the strip sees the line «Противник расставляет войска» while the computer ends its phase.
+
+### Siege view and catapult targeting
+
+- The field draws the wall hexes of `SIEGE_LAYOUTS.standard` as wall pieces with three looks — whole, damaged (hit points below full), destroyed (rubble, walkable); the gate as a closed gate or a broken one; the tower beyond the right edge next to row **3** (`siege.md`), drawn with its hit points; the moat hexes are not drawn (not built). Each part's hit points show as small pips (`our value`).
+- When a controlled catapult acts (attacker with ballistics), the targets are outlined and each shows its hit chance in percent (`catapultHitChance`). **First tap** on a part aims: it is highlighted and the status line reads the part, its hit points, the chance and the shots left this turn; **second tap** on the same part fires (`catapultShot`). An uncontrolled catapult fires by itself; its shot plays as an arc and a hit or miss mark, and the log names the part.
+- The tower's shot plays as an arrow from the tower to its target at the start of the round, with a log line.
+
+### Machine targeting
+
+- **Ballista** (controlled): enemy stacks are outlined as shot targets; first tap previews the damage range and expected kills in the status line, second tap shoots, exactly as for a shooting creature.
+- **First aid tent** (controlled): own hurt stacks are outlined; first tap previews «лечение до N» from `healPreview`, second tap heals; a full-health stack shows «здоров» and is not a target.
+- **Defending hero's tower** (artillery): aimed like the ballista when the hero is the player's.
+- An uncontrolled machine acts by itself; the log says what it did.
+
+### Cast button in its final place
+
+- «Колдовать» is the first button of the action group in every layout (desktop panel, compact column, portrait bar); for an acting creature caster «Колдовать (N)» stands next to it. Disabled with its reason when the hero already cast this round, has no book or no mana, or in the tactics phase. Desktop hotkey `C` presses it (the button shows «C» in its corner while the input mode is mouse).
+
+### Battle log
+
+- New lines (our wording, `ru.battle`): hero casts a spell (by side and hero name), a stack resists, an effect starts and ends, a creature casts, an ability triggers (named), good or bad morale, luck, a ballista shot (damage, kills), a tent heal (hit points), a catapult shot (part, hit or miss, points), a part destroyed, the gate destroyed, the tower's shot, the tactics phase ended, a retreat, a surrender with its price. Round lines stay. On phones the full log opens from «Журнал» (in «…» on `portrait`).
+
+### Touch and keys
+
+- Every action has a tap path; first tap aims and previews, a second tap on the same target acts (the existing scheme, CL-149); long-press opens a card; nothing needs hover or keys. Tap targets are at least **44 × 44** CSS px (`fixed by the user (CL-43)`: «цели касания от 44 px»); safe areas are respected (`env(safe-area-inset-*)`) in the portrait bar and sheets; no page scrolls sideways.
+- Desktop hotkeys: `C` — «Колдовать», `R` — «Бежать» (opens its confirmation); each has its visible button. While a card, a sheet or a confirmation is open the battle hotkeys do nothing; `Esc` closes the top one and `Enter` presses its primary button. The existing `W`, `D`, `A` keep their meaning.
+
+### Animation
+
+- Ours, minimal in stage 5: the catapult's stone arc and a dust puff on a hit; a crack overlay on a damaged part and rubble on a destroyed one; the tower's arrow; a short green glow on a stack healed by the tent; the morale and luck icon pop; the retreat result window slides in. Painted animation work is stage 9's (`visual-study.md`).

@@ -1,0 +1,179 @@
+# Battle AI: scoring actions with abilities, choosing a hero spell, machines, sieges, and leaving a hopeless battle
+
+> Roadmap stage 5 · T-54 · Rules studied: the reference edition (and the VCMI battle AI document, for ideas only); later-edition differences are recorded, not adopted · Research date: 2026-12-07
+
+This brief fixes how the battle AI (`battle/ai.ts`, `chooseAction(state, b)`) picks one action for the active unit of a side it plays: how it scores melee, shooting, moving, waiting and defending with the creature abilities that change the outcome, when and which hero spell it casts by expected value, when it retreats or surrenders, how it plays war machines, and how it besieges and defends a town. The same function plays neutral stacks, computer heroes, a human's side in auto-battle and quick battle (`autoResolve`), and every war machine whose hero lacks the controlling skill (F-19, `war-machines.md`). Task 27 extends `chooseAction` by this brief and transcribes the keys of *config.ts keys*. It reads the rules of `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, the spell briefs (`battle-spells.md` and the four school files) and the one army estimate `armyStrength` of `neutral-creatures.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+
+## How the reference game does it
+
+### What the reference pages say
+
+- **Target value.** The reference AI rates a target stack by a stack value built from the creature's fight value, scaled by the stack's remaining health and by its attack and defense bonuses (each point **5 %**) and by spells on it (shield, air shield, bless/curse, double shot, stone gaze, armorer) ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). Army strength — the sum of AI values with a hero factor — is a different number, used for diplomacy and the neutral stacks ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value); `neutral-creatures.md`).
+- **Machines.** The AI treats the ballista and the catapult as ranged units ([war machines](https://heroes.thelazy.net/index.php/War_Machine)). The automatic catapult aims by fixed rules, one for a hero without ballistics and one for a computer hero with it ([fortifications: targeting](https://heroes.thelazy.net/index.php/Fortifications); `siege.md`).
+- **Arrow towers** under the computer choose a target by its class (can strike now, next turn, later) and its AI value per hit point ([arrow tower](https://heroes.thelazy.net/index.php/Arrow_tower); `siege.md`).
+- **Retreat.** During a battle, quick battle included, the computer retreats when it judges the battle lost from its estimate of the fight and the hero's value; it may also prompt a human player to retreat. Computer heroes never surrender. It never retreats on the easiest difficulty, considers it only half the time on the next one, never with a hero whose loss loses the scenario, and never when its player has no town with a tavern (or the besieged town is its last one with a tavern). It always retreats from a failed siege: it attacks a town with a fort, the gate is up and no wall segment is down, it has no flyers, shooters or catapult, and every defender is inside the walls ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)).
+
+### Ideas from an open engine's battle AI document
+
+Read for ideas only; no code or data taken ([VCMI AI document](https://raw.githubusercontent.com/vcmi/vcmi/develop/docs/developers/AI.md)):
+
+- Every way to attack is one "attack possibility" scored by how much value the enemy loses, with effects (two-hex breath, blocked shooters) folded into that score.
+- A short exchange — units hitting each other for a few turns in queue order, with retaliation — refines the score; an exchange may also be "waited" (the unit delays for a better moment).
+- A top layer adds spell casts and moves toward targets out of reach; a hypothetical copy of the battle evaluates an action without changing the real state.
+- A simpler AI exists for neutral stacks, deliberately easy to outplay.
+
+## Edge cases
+
+- **Sides without a hero** (neutral stacks, an unled garrison) never retreat or surrender and never cast hero spells ([combat](https://heroes.thelazy.net/index.php/Combat)).
+- **A town's defenders** never exit ([combat](https://heroes.thelazy.net/index.php/Combat); `retreat-surrender.md`).
+- **A human player's side** played by the AI (auto-battle, quick battle) never exits: leaving is the player's decision (`our value`; the reference only offers a prompt, [combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)).
+- **No tavern town**: a computer player with no town that has a tavern never exits ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)); its hero would have nowhere to be hired again.
+- **Surrender without the gold**: the AI retreats instead (derived from `retreat-surrender.md`'s `gold` refusal).
+- **Units under a control spell** (berserk, blind, hypnotize, forgetfulness) act by the spell's rule in `battle/spells.ts` (`skipsTurn`, `attacksNearest`, `mayShoot`), not by this scoring.
+- **A shooter blocked by an adjacent enemy** cannot shoot ([damage](https://heroes.thelazy.net/index.php/Damage): a blocked ranged unit fights in melee at half damage); the AI scores its melee options only.
+- **Ties** between equal scores go to the first candidate in a fixed order (lower target id, then lower hex index), so the same state always gives the same action (`our value`).
+- **Tactics phase**: the AI side with the strip ends it at once (`our value`, *What we change and why*).
+- **Creature spellcasters** (`creatureCast`) are not chosen by the AI in stage 5 (`our value`; the stage-4 limit stays).
+- **Earthquake and other spells with no value rule here** (dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall) score **0** and are not cast (`our value`).
+- **The tent with nothing to heal** ends its turn with `defend` (`our value`; `war-machines.md`).
+
+## Reference edition vs later edition
+
+- No known differences on the pages read for the AI's target value, retreat rules, tower targeting or automatic catapult aim; the later edition's ban on retreating after a first-round cast ([combat](https://heroes.thelazy.net/index.php/Combat)) is not adopted (`retreat-surrender.md`).
+
+## What we adopt
+
+Boundary: the reference AI's rules that are facts — machines treated as ranged units, the automatic catapult aim and the tower's class weights of `siege.md`, retreat only for a side with a hero, never for a town's defender or without a tavern town, the failed-siege retreat — are adopted; the scoring method is our own design on ideas from the VCMI document (value an enemy loses, retaliation counted, spells valued by expected gain), and no code, data file or text of the reference game or of VCMI is copied.
+
+### Value unit
+
+- Every score is in AI value (`CreatureDef.aiValue`, the reference's AI value ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value))): killing a creature is worth its `aiValue`; damage that kills no whole creature is worth `AI_WOUND_VALUE_PERCENT` % of the fraction of a creature it takes; losing own creatures costs their `aiValue`. Damage estimates are the mean of `damageRange` (with every bonus, penalty and ability the rules apply), converted to kills by `killsFor`.
+
+### Order of decisions for the active unit's side
+
+1. **Tactics phase**: `endTactics`.
+2. **Leave?** Only for a computer player's side with a hero, not defending a town, whose player owns a town with a tavern, and only when `exitCheck` allows: if r = `armyStrength`(own living creature units, own hero) / `armyStrength`(enemy living creature units, enemy hero) is below `AI_RETREAT_STRENGTH_PERCENT` %, or the failed-siege rule holds, the AI surrenders when `exitCheck(…, "surrender")` is ok and the price is at most `AI_SURRENDER_MAX_GOLD_PERCENT` % of its player's gold; otherwise it retreats. Units are counted as armies of `{ creature, count }`; war machines are not counted; summoned stacks are. The one estimate is `armyStrength` (`hero/strength.ts`, the formula of `neutral-creatures.md`); no second sum.
+3. **Hero spell**: if the side has a hero with a spell book, has not cast this round (`castThisRound`) and can pay, the AI evaluates every castable battle spell at every valid target (`validTargets`, `affectedUnits`, `spellEffectValue`, `resistChance`, `isImmune` of the magic API) and casts the best one when its value is at least max(`AI_CAST_MIN_VALUE`, mana cost × `AI_CAST_VALUE_PER_MANA`). A cast does not end the unit's turn (stage 4 rule); the next call chooses the unit's action.
+4. **War machine turn**: ballista — the shot with the highest shot score; tent — the own creature stack with the highest restorable value (*Formula*), else `defend`; catapult — the automatic aim of `siege.md` for the hero's ballistics level (level 0 rule without the skill, the "with ballistics" rule otherwise).
+5. **Creature turn**: the highest-scoring of its candidate actions (*Formula*): shoot each target; melee each target from each reachable attack hex; wait; move; defend.
+
+### Abilities in the score
+
+- **No retaliation** (`noRetaliation`): no retaliation loss in its melee score, so it goes for the target whose killed value is highest.
+- **Double strike** (`doubleStrike`) and **double shot** (`doubleShot`): two blows; the second is scored on the target as the first leaves it, after the retaliation the first draws.
+- **Breath** (`breath`): adds the value hit in the hex behind the target — positive for an enemy, negative for an own unit.
+- **Attack all adjacent** (`attackAllAdjacent`): adds the value of each other enemy adjacent to the attack hex (only the chosen target retaliates, `creature-abilities.md`).
+- **Area shot** (`areaShot`): the sum over every unit in the area — enemies positive, own units negative at full value; a shot whose own losses exceed the enemy's is scored below zero and not taken.
+- **Auras** (`magicResistanceAura`, `moraleAura`, `luckAura`): no separate term; their effect is already in the bonus totals the damage and resistance estimates read (`unitBonuses`), and the AI makes no move to keep an aura in place (`our value`).
+
+### Siege play
+
+- **Attacker**: the catapult by `siege.md`'s automatic aim; shooters shoot (the wall penalty is in their damage estimate); flyers act as on an open field; a walker with no path to any defender moves to the reachable hex nearest the gate hex or a destroyed segment's hex, whichever is closer, and defends there when it cannot get closer.
+- **Defender**: shooters shoot; a melee unit attacks only from an attack hex inside the walls or on the gate hex, otherwise it defends — it does not walk out; the tower shoots by `siege.md`'s target rule (the defending hero's artillery does not change the computer's choice).
+- **Failed siege**: the attacking computer side leaves (step 2) when the town has a fort, the gate stands, no segment is down, it has no flyer, no shooter with shots and no catapult, and every defender stands inside ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)).
+
+## What we change and why
+
+- **Surrender is allowed to the computer** (CL-147: «бегство и капитуляцию при безнадёжном раскладе»). The reference computer never surrenders ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)); the user's acceptance asks for both. It surrenders when it can pay at most `AI_SURRENDER_MAX_GOLD_PERCENT` % of its gold, else retreats.
+- **Hopeless means a strength ratio** below `AI_RETREAT_STRENGTH_PERCENT` = **25** % (`our value`). Reason: the reference's estimate is not documented; a side under a quarter of its enemy's strength cannot expect to win by trading blows, and the threshold leaves balanced fights (ratio near 1) alone. The ratio uses the one estimate `armyStrength` (F-89 of the run: no second estimate).
+- **Surrender gold share** `AI_SURRENDER_MAX_GOLD_PERCENT` = **50** % (`our value`). Reason: paying more than half the treasury to keep an army that is losing starves the kingdom; below it the army is worth more than the gold.
+- **Difficulty rules** (never on the easiest, half the time on normal) wait for stage 8, where difficulty exists; until then the AI considers leaving at every level.
+- **The human side never leaves under the AI** (*Edge cases*, `our value`).
+- **Spell value by expected gain** (`our value`): damage spells by the AI value they kill; a timed bonus by `AI_BUFF_VALUE_PERCENT` = **10** % of each affected stack's AI value per round, for at most `AI_SPELL_HORIZON_ROUNDS` = **3** rounds; a control effect by `AI_CONTROL_VALUE_PERCENT` = **50** % of the target stack's AI value; a summon by `AI_SUMMON_VALUE_PERCENT` = **100** % of the summoned stack's AI value; a heal or raise by the AI value of the creatures and hit points restored. Reason: the reference AI's spell choice is not documented; these weights make a spell that kills now worth more than a bonus whose gain is spread over rounds the battle may not last, which is what the user's acceptance tests (CL-148).
+- **Casting threshold** `AI_CAST_MIN_VALUE` = **100** and `AI_CAST_VALUE_PER_MANA` = **10** (`our value`). Reason: a cast must be worth at least a low-tier creature, and mana spent today is missing tomorrow; 10 value per point keeps cheap spells usable and expensive ones for big gains.
+- **Wound weight** `AI_WOUND_VALUE_PERCENT` = **25** (`our value`, the factor 0.25 already in `battle/ai.ts`). Reason: damage that kills nothing is undone by healing and counts less than a kill.
+- **Tactics phase ends at once** (`our value`). Reason: no rule in the sources; the existing formation is a fair start, and a placement planner can come later without changing the battle rules.
+- **Waiting**: a creature waits only when it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
+- **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, a later task's work.
+- **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
+- **Ties go to a fixed order** — lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
+- **A human side under the AI never leaves** (`our value`, *Edge cases*). Reason: leaving gives up the army, and only the player decides that.
+- **Spells with no value rule score 0** and are not cast (`our value`, *Edge cases*): dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall, earthquake. Reason: their gain depends on positions this scoring does not model; casting them at random would waste mana.
+- **Auras get no move of their own** (`our value`). Reason: their effect is already in the bonus totals the estimates read, and placing units for an aura is a planner's work.
+- **The tent with nothing to heal defends** (`our value`, after `war-machines.md`). Reason: a turn must end with an action.
+
+No part of this brief was stopped. The study line names VCMI `AI.md` (read at the address in *Sources*) and "skill and spell pages as needed" (the pages listed there).
+
+## Formula
+
+```
+value(unit, killed, damageLeft) = killed × aiValue(unit) + (damageLeft / hpPerCreature(unit)) × aiValue(unit) × AI_WOUND_VALUE_PERCENT / 100
+
+meleeScore(a, t, from):
+    d = mean(damageRange(state, b, a, t, false)); k = killsFor(state, b, t, d)
+    s = value(t, k, d − k × hp(t) left over)
+    if t survives and retaliates(t) and !hasAbility(a, "noRetaliation"):
+        dr = mean(damageRange(state, b, t', a, false)) for t' = t after the blow; s −= value(a, killsFor(a, dr), …)
+    if doubleStrike: s += second blow on t' (after the retaliation)
+    + breath / attackAllAdjacent extra targets (enemy +, own −)
+shootScore(a, t) = value(t, …) of mean(damageRange(…, true)) (+ doubleShot second shot, + areaShot area: enemy +, own −)
+creature candidates: shoot (canShoot), melee (attackHexes), wait (rule above), move (nearest-enemy distance, siege rules), defend
+pick max score; ties → lower target id, then lower hex index; move scored below every attack with score > 0
+
+spellValue(spell, target):
+    damage:   Σ enemy u in area (1 − resistChance) × value(u, kills of spellEffectValue) − Σ own u … (full)
+    bonus:    ± Σ affected (count × aiValue) × AI_BUFF_VALUE_PERCENT / 100 × min(rounds, AI_SPELL_HORIZON_ROUNDS)
+    control:  (1 − resistChance) × count × aiValue(target) × AI_CONTROL_VALUE_PERCENT / 100
+    summon:   count summoned × aiValue × AI_SUMMON_VALUE_PERCENT / 100
+    heal:     restored hp / hpPerCreature × aiValue, whole creatures raised × aiValue
+    other:    0
+cast best if value ≥ max(AI_CAST_MIN_VALUE, manaCost(hero, spell) × AI_CAST_VALUE_PER_MANA)
+
+shouldLeave(side):                                    // computer player, hero, not a town defender, owns a tavern town
+    r = armyStrength(state, ownUnits, ownHero) / max(1, armyStrength(state, enemyUnits, enemyHero))
+    if r × 100 < AI_RETREAT_STRENGTH_PERCENT or failedSiege(side):
+        c = exitCheck(state, b, side, "surrender")
+        if c.ok and c.cost × 100 ≤ gold × AI_SURRENDER_MAX_GOLD_PERCENT: surrender
+        else if exitCheck(state, b, side, "retreat").ok: retreat
+
+tentTarget = argmax over own creature stacks u of min((1 + H) / 2, missing hp of u's top creature) / hpPerCreature(u) × aiValue(u)
+             (0 for all → defend)
+```
+
+## config.ts keys
+
+All `our value`, listed with their reasons under *What we change and why*; task 27 transcribes them by these names.
+
+- `AI_RETREAT_STRENGTH_PERCENT = 25`
+- `AI_SURRENDER_MAX_GOLD_PERCENT = 50`
+- `AI_CAST_MIN_VALUE = 100`
+- `AI_CAST_VALUE_PER_MANA = 10`
+- `AI_SPELL_HORIZON_ROUNDS = 3`
+- `AI_BUFF_VALUE_PERCENT = 10`
+- `AI_CONTROL_VALUE_PERCENT = 50`
+- `AI_SUMMON_VALUE_PERCENT = 100`
+- `AI_WOUND_VALUE_PERCENT = 25`
+
+## Content tables
+
+None. The AI reads `CREATURES[*].aiValue`, `ABILITIES` (`creature-abilities.md`), `SPELLS` (the spell briefs), `WAR_MACHINES` (`war-machines.md`) and `SIEGE_LAYOUTS` (`siege.md`).
+
+## Tests
+
+For task 27, `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in typical positions, and quick battle uses the same AI, CL-148). Each case is a hand-made battle with test-defined creatures; numbers are `example`; expected decisions are literals with `// brief: docs/mechanics/battle-ai.md#tests`.
+
+1. **Damage spell over a weaker buff.** The AI hero (spell book, mana for both) knows a damage spell dealing **100** (resistance 0) and a buff lasting **3** rounds. Enemy stack W: **10** creatures of health **10**, AI value **50** (whole stack killed: value **500**); enemy stack V: **4** creatures of health **25**, AI value **300** (all killed: **1200**). The buff on the own stack of total AI value **2000** is worth 2000 × 10 % × 3 = **600**. Decision: `cast` of the damage spell at V's hex.
+2. **No-retaliation attacker picks the strongest target.** Own stack: **10** creatures, damage 10–10, health **30**, AI value **200**, attack = the targets' defense, both targets reachable. Target W: **10** creatures of health **10**, AI value **50** (a blow of 100 kills all: **500**). Target S: **5** creatures of health **50**, AI value **400**, damage 30–30 (the blow kills **2**: **800**; the **3** survivors retaliate for 90, killing **3** own creatures: −**600**; score **200**). Decision without the ability: attack W. With `noRetaliation`: attack S.
+3. **Blocked shooter.** An own shooter with shots left has an enemy stack adjacent: the decision is a melee `attack` on that adjacent stack, not `shoot` and not `move`.
+4. **Hopeless and balanced.** A computer hero side of strength **100** against **1000** (r = 10 % < 25 %): with gold **10 000** and a surrender price of **300**, it surrenders; with gold **400** (300 > 50 % of 400), it retreats; its player without a tavern town fights on. Strength **900** against **1000**: it fights (an attack or a move). A neutral stack in the hopeless position fights. A human side under auto-battle in the hopeless position fights.
+5. **Catapult in a siege.** Attacking computer hero with ballistics: gate standing → `catapultShot` at `"gate"`; gate down, all segments whole → a segment; gate down and `upper` down → `"keep"`. Without ballistics, segments 2, 1, 2, 2 → `upperMiddle`.
+6. **Failed siege.** Attacker with only walkers and its catapult destroyed, gate standing, no segment down, every defender inside → it retreats.
+7. **Siege defender stays inside.** A defending melee stack with no attacker reachable from inside → `defend`, never a `move` through the gate.
+8. **Tent.** Two own stacks hurt: top creature of health 40 missing **30**, AI value **100**; top creature of health 10 missing **5**, AI value **20**; uncontrolled tent (H = **25**): values min(13, 30)/40 × 100 = **32.5** and min(13, 5)/10 × 20 = **10** → heals the first.
+9. **Tactics.** The AI side holding the tactics strip → `endTactics`.
+10. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
+
+## Sources
+
+Study line of T-54: VCMI `AI.md` (ideas), skill and spell pages as needed.
+
+- https://raw.githubusercontent.com/vcmi/vcmi/develop/docs/developers/AI.md — the VCMI battle AI's structure: attack possibilities, exchanges, waited actions, spell and move layer (ideas only).
+- https://heroes.thelazy.net/index.php/Combat — the computer's retreat, its refusal to surrender, its limits and the failed-siege rule.
+- https://heroes.thelazy.net/index.php/AI/Fight_Value (also via https://heroes.thelazy.net/index.php/Army_strength) — AI value, fight value, the reference's stack value for targets.
+- https://heroes.thelazy.net/index.php/War_Machine — machines treated as ranged units.
+- https://heroes.thelazy.net/index.php/Arrow_tower — the tower's target classes under the computer.
+- https://heroes.thelazy.net/index.php/Fortifications — the automatic catapult aim with and without ballistics.
+- https://heroes.thelazy.net/index.php/Damage — the blocked shooter's melee penalty.
+- Tried without a page: `AI` and `Quick_combat` (HTTP 404).
+
+Project files read: `src/game/battle/ai.ts` (the current scoring), `docs/mechanics/neutral-creatures.md` (`armyStrength`), `docs/mechanics/creature-abilities.md` (ability ids), `docs/mechanics/battle-heroes.md`, `docs/mechanics/retreat-surrender.md`, `docs/mechanics/war-machines.md`, `docs/mechanics/siege.md`.
