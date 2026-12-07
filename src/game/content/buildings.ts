@@ -147,7 +147,8 @@ function dwellings(requires: Record<Tier, BuildingId[]>, upgradeRequires: Partia
 }
 
 /**
- * Every faction's tree. Growth buildings add half the basic growth of their
+ * Every faction's tree: the generic skeleton, 7 + 7 dwellings, the growth
+ * building(s) and the faction's special building. Growth buildings add half the basic growth of their
  * tier's basic creature, rounded up (docs/mechanics/creature-growth.md#what-we-adopt),
  * and cost 1000 gold, needing their basic dwelling
  * (docs/mechanics/town-buildings.md#what-we-adopt); a content test keeps the
@@ -170,6 +171,17 @@ export const TOWN_BUILDINGS: Record<FactionId, Record<BuildingId, BuildingDef>> 
       7: ["dwelling5"],
     }),
     drillYard: { kind: "growth", tier: 2, cost: { gold: 1000 }, requires: ["dwelling2"], effects: [{ kind: "growthFlat", tier: 2, amount: 4 }] },
+    // Special building: cost and requirement of the reference knights' siege-morale building
+    // (docs/mechanics/town-buildings.md#what-we-adopt, special buildings cost rule); effects fixed by the user (CL-213).
+    knightsCourt: {
+      kind: "special",
+      cost: { gold: 500, wood: 5 },
+      requires: ["tavern"],
+      effects: [
+        { kind: "defenderBonus", bonus: { type: "morale", value: 1, mode: "add", duration: { kind: "permanent" }, limiter: { siegeDefender: true } } },
+        { kind: "visitBonus", bonus: { type: "attack", value: 1, mode: "add", duration: { kind: "permanent" } }, once: true },
+      ],
+    },
   },
   // Shape of the reference woodland town (docs/mechanics/town-buildings.md#forest-tree-shape-of-the-woodland-town); guild 1–5.
   forest: {
@@ -187,6 +199,17 @@ export const TOWN_BUILDINGS: Record<FactionId, Record<BuildingId, BuildingDef>> 
       { 7: ["mageGuild3"] },
     ),
     sanctuaryOfGrowth: { kind: "growth", tier: 1, cost: { gold: 1000 }, requires: ["dwelling1"], effects: [{ kind: "growthFlat", tier: 1, amount: 7 }] },
+    // Special building: cost of the reference woodland siege-luck building, requiring the village hall
+    // (docs/mechanics/town-buildings.md#what-we-adopt, #what-we-change-and-why); effects fixed by the user (CL-216).
+    springOfLuck: {
+      kind: "special",
+      cost: { gold: 1500, crystal: 10 },
+      requires: ["villageHall"],
+      effects: [
+        { kind: "defenderBonus", bonus: { type: "luck", value: 1, mode: "add", duration: { kind: "permanent" }, limiter: { siegeDefender: true } } },
+        { kind: "visitBonus", bonus: { type: "luck", value: 1, mode: "add", duration: { kind: "untilNextBattle" } }, once: false },
+      ],
+    },
   },
 };
 

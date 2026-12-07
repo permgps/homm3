@@ -83,3 +83,51 @@ describe("i18n", () => {
     for (const slot of SLOT_IDS) expect(ru.slots[slot], `slot ${slot}`).toBeTruthy();
   });
 });
+
+/** Every creature, building, hero class and the faction itself of `faction` has Russian text. */
+function factionTexts(faction: string): void {
+  it("the faction has a name and a description", () => {
+    expect(ru.factions[faction], faction).toBeTruthy();
+    expect(ru.factionDescriptions?.[faction], faction).toBeTruthy();
+  });
+
+  it("every creature of the faction has a name", () => {
+    const own = Object.entries(CREATURES).filter(([, d]) => d.faction === faction);
+    expect(own).toHaveLength(14);
+    for (const [id] of own) expect(ru.creatures[id], `creature ${id}`).toBeTruthy();
+  });
+
+  it("every building of the faction's tree has a name and a description", () => {
+    for (const id of Object.keys(TOWN_BUILDINGS[faction])) {
+      expect(ru.buildings[faction]?.[id]?.name, `building ${id}`).toBeTruthy();
+      expect(ru.buildings[faction]?.[id]?.description, `building ${id}`).toBeTruthy();
+    }
+  });
+
+  it("both hero classes of the faction have names", () => {
+    const { might, magic } = FACTIONS[faction].heroClasses;
+    expect(ru.heroClasses[might], might).toBeTruthy();
+    expect(ru.heroClasses[magic], magic).toBeTruthy();
+  });
+}
+
+describe("order", () => factionTexts("order"));
+
+describe("forest", () => factionTexts("forest"));
+
+describe("hero bios", () => {
+  it("every hero has a biography", () => {
+    expect(Object.keys(HEROES)).toHaveLength(16);
+    for (const id of Object.keys(HEROES)) expect(ru.heroes.bio[id]?.trim(), `hero ${id}`).toBeTruthy();
+  });
+});
+
+describe("artifact texts", () => {
+  it("every artifact has a name and a description", () => {
+    expect(Object.keys(ARTIFACTS)).toHaveLength(38);
+    for (const id of Object.keys(ARTIFACTS)) {
+      expect(ru.artifacts[id]?.name?.trim(), `artifact ${id}`).toBeTruthy();
+      expect(ru.artifacts[id]?.description?.trim(), `artifact ${id}`).toBeTruthy();
+    }
+  });
+});

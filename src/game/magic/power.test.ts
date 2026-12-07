@@ -2,7 +2,7 @@
 // (docs/mechanics/battle-spells.md#tests, power 5 example).
 import { describe, expect, it } from "vitest";
 import type { BonusSpec, GameState, Hero } from "../core";
-import { ARTIFACTS, type ArtifactDef } from "../content";
+import { ARTIFACTS, CREATURES, type ArtifactDef, type CreatureDef } from "../content";
 import { heroBonuses, total } from "../bonus";
 import { addHero, battleOf, flatWorld } from "../testing";
 import { spellEffectValue, spellPower, spellRounds, type CasterRef } from ".";
@@ -114,15 +114,22 @@ describe("spell effect values", () => {
   it("a creature caster's power is its spellcaster power, at least the minimum; no hero bonuses", () => {
     // brief: docs/mechanics/creature-abilities.md#formula (power = caster.power × (powerPerCreature ? count : 1))
     const { state } = caster(20);
-    const b = battleOf([
-      { side: 0, creature: "archdruid", count: 7, x: 1, y: 1 },
-      { side: 0, creature: "royalSwarm", count: 3, x: 1, y: 3 },
-    ]);
-    const druid: CasterRef = { kind: "creature", unitId: 1 };
-    const swarm: CasterRef = { kind: "creature", unitId: 2 };
-    expect(spellPower(state, druid, b)).toBe(3); // the archdruid row's power 3, no per-creature scaling
-    expect(spellPower(state, swarm, b)).toBe(1); // no power parameter → SPELL_POWER_MIN
-    expect(spellEffectValue(state, druid, "magicArrow", 1, b)[0].amount).toBe(10 + 10 * 3);
-    expect(spellRounds(state, druid, 0, 1, b)).toBe(3);
+    // A test-local on-hit caster without a power parameter (the content swarm now names its power).
+    const table = CREATURES as Record<string, CreatureDef>;
+    table.tOnHitNoPower = { ...CREATURES.royalSwarm, abilities: [{ id: "spellOnHit", params: { spell: ["weakness"], chance: 20, schoolLevel: 1 } }] };
+    try {
+      const b = battleOf([
+        { side: 0, creature: "archdruid", count: 7, x: 1, y: 1 },
+        { side: 0, creature: "tOnHitNoPower", count: 3, x: 1, y: 3 },
+      ]);
+      const druid: CasterRef = { kind: "creature", unitId: 1 };
+      const swarm: CasterRef = { kind: "creature", unitId: 2 };
+      expect(spellPower(state, druid, b)).toBe(6); // the archdruid row's power 6, no per-creature scaling
+      expect(spellPower(state, swarm, b)).toBe(1); // no power parameter → SPELL_POWER_MIN
+      expect(spellEffectValue(state, druid, "magicArrow", 1, b)[0].amount).toBe(10 + 10 * 6);
+      expect(spellRounds(state, druid, 0, 1, b)).toBe(6);
+    } finally {
+      delete table.tOnHitNoPower;
+    }
   });
 });

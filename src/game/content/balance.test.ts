@@ -1,14 +1,13 @@
 // Balance conditions of docs/mechanics/creature-balance.md over every creature,
 // and the config's balance numbers recomputed from the reference rows.
 import { describe, expect, it } from "vitest";
-import { CREATURES, type CreatureDef } from ".";
+import { CREATURES, FACTIONS, type CreatureDef } from ".";
 import { ABILITY_IDS, STRONG_ABILITIES, hasAbility } from "./abilities";
 import {
   COST_PER_AI_VALUE,
   COST_TOLERANCE,
   CREATURE_CORRIDORS,
   FACTION_STRENGTH_AVERAGE,
-  FACTION_STRENGTH_TOLERANCE,
   PURE_FIGHTER_MEDIANS,
   STAT_TOLERANCE,
   TIER_GROWTH,
@@ -29,8 +28,8 @@ const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.upgrad
 /** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
 const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
-/** Factions whose strength is checked; filled with the keys of FACTIONS in stage 6 (P-14). */
-const R96_FACTIONS: string[] = [];
+/** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (37). */
+const RECRUITABLE = creatures.filter(([, def]) => !def.summonOnly);
 
 describe("corridors", () => {
   it("reference rows: 141 rows, 14 per town, 15 neutrals", () => {
@@ -132,21 +131,28 @@ describe("R95", () => {
 });
 
 describe("R96", () => {
-  it("R96 faction strength within tolerance", () => {
-    for (const faction of R96_FACTIONS) {
-      const rows = Object.values(CREATURES).filter((d) => d.faction === faction);
-      const s = factionStrength(rows);
-      for (const group of ["base", "upgraded"] as const) {
-        const avg = FACTION_STRENGTH_AVERAGE[group];
-        expect(Math.abs(s[group] - avg) <= avg * FACTION_STRENGTH_TOLERANCE, `${faction}: ${group} strength ${s[group]}, average ${avg}`).toBe(true);
-      }
+  // brief: docs/mechanics/creature-balance.md#faction-strength — the average of towns 1–8
+  const AVERAGE = { base: 16024, upgraded: 21956.375 };
+  // brief: docs/mechanics/creature-balance.md#what-we-change-and-why — FACTION_STRENGTH_TOLERANCE 0.10, fixed by the user (CL-482)
+  const TOLERANCE = 0.1;
+  it.each(Object.keys(FACTIONS))("R96 faction strength within tolerance: %s", (faction) => {
+    const rows = Object.values(CREATURES).filter((d) => d.faction === faction);
+    expect(rows, `${faction}: 7 basic and 7 upgraded creatures`).toHaveLength(14);
+    const s = factionStrength(rows);
+    for (const group of ["base", "upgraded"] as const) {
+      const avg = AVERAGE[group];
+      expect(Math.abs(s[group] - avg) <= avg * TOLERANCE, `${faction}: ${group} strength ${s[group]}, average ${avg}`).toBe(true);
     }
   });
 });
 
+it("the stat-row check covers the 28 faction creatures and the 9 neutral stacks", () => {
+  expect(RECRUITABLE).toHaveLength(37);
+});
+
 describe("R97", () => {
   const KEYS = ["attack", "defense", "minDamage", "maxDamage", "hp", "speed", "shots"] as const;
-  it.each(creatures)("%s: stat row equals no reference row", (id, def) => {
+  it.each(RECRUITABLE)("%s: stat row equals no reference row", (id, def) => {
     const same = REFERENCE_CREATURES.filter((r) => KEYS.every((k) => r[k] === def[k]));
     expect(same.map((r) => `${r.town}/${r.tier}/${r.upgraded}/${r.n}`), `${id}: stat row equals a reference row`).toEqual([]);
   });

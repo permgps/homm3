@@ -175,6 +175,24 @@ export const SPRITES: Record<string, string> = {
   unitGreySoldier: unit(21),
   unitGreySentinel: unit(22),
 
+  // Hero portraits (HeroDef.portrait): placeholder unit frames until their own art.
+  heroOrderMarshalVane: unit(5),
+  heroOrderChaplainCrane: unit(2),
+  heroOrderMarshalBrand: unit(4),
+  heroOrderMarshalHolt: unit(1),
+  heroOrderMarshalCole: unit(5),
+  heroOrderChaplainLark: unit(2),
+  heroOrderChaplainReed: unit(2),
+  heroOrderChaplainHale: unit(2),
+  heroForestHunterCrane: unit(14),
+  heroForestSeerVane: unit(8),
+  heroForestHunterThorn: unit(14),
+  heroForestHunterFen: unit(9),
+  heroForestHunterBriar: unit(14),
+  heroForestSeerMoss: unit(8),
+  heroForestSeerRowan: unit(8),
+  heroForestSeerWren: unit(8),
+
   // Hero classes: placeholders until their own art (keys are the class ids).
   marshal: unit(5),
   chaplain: unit(2),
@@ -238,6 +256,8 @@ export const SPRITES: Record<string, string> = {
   buildingUpgradedDwelling: str(18),
   buildingDrillYard: str(20),
   buildingSanctuaryOfGrowth: str(4),
+  buildingKnightsCourt: str(9),
+  buildingSpringOfLuck: str(17),
 
   // Towns: the panorama backdrop and the adventure-map frame per faction (placeholders).
   townPanoramaOrder: str(2),
@@ -302,6 +322,44 @@ export const SPRITES: Record<string, string> = {
   slotCatapult: str(20),
   slotSpellbook: str(4),
   spellbook: str(4),
+  // Artifacts (keyed by artifact id): placeholders, the frame of the paper-doll slot they fit.
+  oakCudgel: unit(9),
+  wickerShield: unit(9),
+  scholarCap: unit(4),
+  embroideredVest: unit(22),
+  campPennant: env(19),
+  luckyHorseshoe: env(19),
+  amberBead: env(19),
+  sandglassPendant: env(11),
+  watchmanLantern: env(19),
+  marchingBoots: env(5),
+  apprenticeRing: env(18),
+  fletcherMantle: str(18),
+  steelMace: unit(9),
+  kiteShield: unit(9),
+  sageHood: unit(4),
+  starRobe: unit(22),
+  courierBoots: env(5),
+  minerRing: env(18),
+  dawnAmulet: env(11),
+  mossCloak: str(18),
+  windRing: env(18),
+  heartstone: env(19),
+  owlFeather: env(19),
+  scaleCoat: unit(22),
+  sunBlade: unit(9),
+  towerShield: unit(9),
+  oracleCirclet: unit(4),
+  stormVestment: unit(22),
+  frostCharm: env(19),
+  wardingTorc: env(11),
+  truceCape: str(18),
+  tollCasket: env(19),
+  stagGreaves: env(5),
+  ravagerAxe: unit(9),
+  dawnPlate: unit(22),
+  kingsCoffer: env(19),
+  stargazerRegalia: unit(22),
   // War machines (keyed by WarMachineId): placeholders until the own art.
   ballista: env(7),
   ammoCart: str(3),
@@ -443,7 +501,10 @@ export const PLACEHOLDER_FRAMES: string[] = [
   ...[
     "VillageHall", "TownHall", "CityHall", "Capitol", "Fort", "Citadel", "Castle", "Tavern", "Marketplace", "ResourceSilo", "Blacksmith",
     "MageGuild1", "MageGuild2", "MageGuild3", "MageGuild4", "MageGuild5", "Dwelling", "UpgradedDwelling", "DrillYard", "SanctuaryOfGrowth",
+    "KnightsCourt", "SpringOfLuck",
   ].map((id) => `building${id}`),
+  ...["heroOrderMarshalVane", "heroOrderChaplainCrane", "heroOrderMarshalBrand", "heroOrderMarshalHolt", "heroOrderMarshalCole", "heroOrderChaplainLark", "heroOrderChaplainReed", "heroOrderChaplainHale", "heroForestHunterCrane", "heroForestSeerVane", "heroForestHunterThorn", "heroForestHunterFen", "heroForestHunterBriar", "heroForestSeerMoss", "heroForestSeerRowan", "heroForestSeerWren"],
+  ...["oakCudgel", "wickerShield", "scholarCap", "embroideredVest", "campPennant", "luckyHorseshoe", "amberBead", "sandglassPendant", "watchmanLantern", "marchingBoots", "apprenticeRing", "fletcherMantle", "steelMace", "kiteShield", "sageHood", "starRobe", "courierBoots", "minerRing", "dawnAmulet", "mossCloak", "windRing", "heartstone", "owlFeather", "scaleCoat", "sunBlade", "towerShield", "oracleCirclet", "stormVestment", "frostCharm", "wardingTorc", "truceCape", "tollCasket", "stagGreaves", "ravagerAxe", "dawnPlate", "kingsCoffer", "stargazerRegalia"],
   "townPanoramaOrder",
   "townPanoramaForest",
   "townMapOrder",
@@ -503,8 +564,8 @@ function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
 
 /** Building id → SPRITES key of its frame, per faction (placeholders; task 41 replaces them with painted building sprites). */
 export const BUILDING_SPRITES: Record<FactionId, Record<string, string>> = {
-  order: { ...withoutGuild5(GENERIC_BUILDING_SPRITES), drillYard: "buildingDrillYard" },
-  forest: { ...GENERIC_BUILDING_SPRITES, sanctuaryOfGrowth: "buildingSanctuaryOfGrowth" },
+  order: { ...withoutGuild5(GENERIC_BUILDING_SPRITES), drillYard: "buildingDrillYard", knightsCourt: "buildingKnightsCourt" },
+  forest: { ...GENERIC_BUILDING_SPRITES, sanctuaryOfGrowth: "buildingSanctuaryOfGrowth", springOfLuck: "buildingSpringOfLuck" },
 };
 
 /** Town art per faction: the town screen's backdrop and the adventure-map frame (SPRITES keys; placeholders). */
@@ -542,6 +603,9 @@ const TOWN_POSITIONS: Record<string, { x: number; y: number }> = {
   blacksmith: { x: 790, y: 410 },
   drillYard: { x: 910, y: 410 },
   sanctuaryOfGrowth: { x: 910, y: 410 },
+  // The faction's special building, on the back row beside the silo.
+  knightsCourt: { x: 920, y: 105 },
+  springOfLuck: { x: 920, y: 105 },
 };
 
 /** Building id → its place in the panorama, per faction: one entry for every building of the faction's tree. */

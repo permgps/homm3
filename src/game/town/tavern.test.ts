@@ -82,6 +82,22 @@ describe("tavernCandidates", () => {
   });
 });
 
+describe("every hero", () => {
+  it("every hero can be offered in some tavern: the candidates over all factions cover HEROES, each with weight > 0", () => {
+    const state = flatWorld(10, 10);
+    expect(state.heroes).toEqual([]);
+    const offered = new Set<string>();
+    for (const faction of Object.keys(FACTIONS)) {
+      state.players[0].faction = faction;
+      for (const c of tavernCandidates(state, state.players[0].id)) {
+        expect(c.weight, `${faction}: ${c.defId}`).toBeGreaterThan(0);
+        offered.add(c.defId);
+      }
+    }
+    expect([...offered].sort()).toEqual(Object.keys(HEROES).sort());
+  });
+});
+
 describe("refreshTavern", () => {
   it("draws two different heroes not on the map and not in another player's tavern", () => {
     // brief: docs/mechanics/tavern.md#what-we-adopt (two places per player)

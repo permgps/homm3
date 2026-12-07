@@ -49,11 +49,11 @@ The table lists every item of the roadmap, one row each:
 | T-53 | siege (minimal) | `siege.md` | implemented | | `Siege`, `Ballistics`, `Town_walls` | |
 | T-54 | battle AI | `battle-ai.md` | implemented | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
 | T-55 | battle interface | `battle-interface.md` | implemented | | reference battle screen by function | battle panel and queue, stack card with active effects, hero card, retreat and surrender confirmations, tactics phase, siege view and catapult targeting |
-| T-60 | faction `order` | — | planned | | — | |
-| T-61 | faction `forest` | — | planned | | — | |
-| T-62 | heroes | — | planned | | — | |
-| T-63 | artifacts (content) | — | planned | | — | |
-| T-64 | neutrals | — | planned | | — | |
+| T-60 | faction `order` | `creature-balance.md` | implemented | line-up, numbers and buildings by the method of `creature-balance.md` (corridors, cost per AI value, tier growth, faction strength); special building `knightsCourt` by the cost rule of `town-buildings.md` | — | |
+| T-61 | faction `forest` | `creature-balance.md` | implemented | line-up, numbers and buildings by the method of `creature-balance.md` (corridors, cost per AI value, tier growth, faction strength); special building `springOfLuck` by the cost rule of `town-buildings.md` | — | |
+| T-62 | heroes | `specialties.md` | implemented | 16 heroes by the rules of `specialties.md` (specialty kinds), `primary-skills.md` (classes) and `tavern.md` (starting armies, the pool) | — | |
+| T-63 | artifacts (content) | `artifacts.md` | implemented | 36 artifacts and one combination inside the value corridors of `artifacts.md` (class corridor, value per bonus type) | — | |
+| T-64 | neutrals | `neutral-creatures.md` | implemented | nine neutral stacks by the corridors of `creature-balance.md` (neutral section) and the rules of `neutral-creatures.md` | — | |
 | T-70 | hero meeting, exchange | `hero-meeting.md` | planned | | `Hero_meeting` / `Trade` screen | hero exchange screen |
 | T-71 | visitable objects | `map-objects.md` | planned | | pages of the 16 objects (`Adventure_Map_objects`); visit-choice dialogs and object info by function | visit-choice dialog (arena, tree of knowledge, witch hut) and the object information card |
 | T-72 | map dwellings | `creature-dwellings.md` | planned | | `Creature_generator` | |

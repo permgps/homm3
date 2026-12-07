@@ -219,6 +219,9 @@ describe("per day", () => {
 });
 
 describe("skeleton", () => {
+  /** The special rows each faction's final tree may hold beyond the skeleton and its growth rows (task 28, U6/U7). */
+  const SPECIAL_ROWS: Record<string, string[]> = { order: ["knightsCourt"], forest: ["springOfLuck"] };
+
   for (const faction of FACTION_IDS) {
     it(`${faction} has the generic skeleton, 7 + 7 dwellings and its growth building`, () => {
       // brief: docs/mechanics/town-buildings.md#generic-rows-the-same-in-both-trees
@@ -245,7 +248,10 @@ describe("skeleton", () => {
       const growth = Object.entries(tree).filter(([, row]) => row.kind === "growth");
       expect(growth.length).toBeGreaterThanOrEqual(1);
       expect(growth.length).toBeLessThanOrEqual(2);
-      expect(Object.keys(tree).sort()).toEqual([...expected, ...growth.map(([id]) => id)].sort());
+      const special = SPECIAL_ROWS[faction];
+      expect(special, "listed special rows").toBeDefined();
+      for (const id of special) expect(tree[id]?.kind, `special row ${id}`).toBe("special");
+      expect(Object.keys(tree).sort(), "tree keys").toEqual([...expected, ...growth.map(([id]) => id), ...special].sort());
       expect(FACTIONS[faction].buildings.sort()).toEqual(Object.keys(tree).sort());
     });
   }

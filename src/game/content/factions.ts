@@ -46,7 +46,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
         { creature: "archer", count: 6 },
       ],
     ],
-    // Provisional line-up (placement P-16; final in stage 6).
+    // The order's line-up (S-6.1).
     creatures: {
       1: { base: "slinger", upgraded: "hurler" },
       2: { base: "shieldbearer", upgraded: "ironclad" },
@@ -64,9 +64,19 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   forest: {
     heroClasses: { might: "hunter", magic: "seer" },
     nativeTerrain: "swamp",
-    // Empty until the faction has its own creatures.
-    startingArmy: [],
-    // Provisional line-up (placement P-16; final in stage 6).
+    // The same shape as the order's two armies (tiers 1–3, then tiers 1–2), with the faction's own creatures.
+    startingArmy: [
+      [
+        { creature: "hornetSwarm", count: 30 },
+        { creature: "falconer", count: 12 },
+        { creature: "boar", count: 6 },
+      ],
+      [
+        { creature: "hornetSwarm", count: 16 },
+        { creature: "falconer", count: 6 },
+      ],
+    ],
+    // The forest's line-up (S-6.2).
     creatures: {
       1: { base: "hornetSwarm", upgraded: "royalSwarm" },
       2: { base: "falconer", upgraded: "masterFalconer" },

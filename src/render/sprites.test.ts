@@ -64,3 +64,25 @@ describe("sprites", () => {
     for (const name of PLACEHOLDER_FRAMES) expect(hasFrame(name), `placeholder ${name}`).toBe(true);
   });
 });
+
+describe("factions", () => {
+  it("every faction has its town art, a frame for each building of its tree and a color", () => {
+    for (const faction of Object.keys(FACTIONS)) {
+      expect(hasFrame(TOWN_ART[faction]?.panorama ?? ""), `panorama ${faction}`).toBe(true);
+      expect(hasFrame(TOWN_ART[faction]?.mapFrame ?? ""), `map frame ${faction}`).toBe(true);
+      expect(typeof FACTION_COLORS[faction], `color ${faction}`).toBe("number");
+      for (const id of Object.keys(TOWN_BUILDINGS[faction])) {
+        const name = BUILDING_SPRITES[faction]?.[id];
+        expect(name !== undefined && hasFrame(name), `building ${faction} ${id}: ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it("every creature, hero, class, artifact, spell, skill and war-machine id resolves to a frame", () => {
+    for (const [id, def] of Object.entries(CREATURES)) expect(hasFrame(def.sprite), `creature ${id}`).toBe(true);
+    for (const [id, def] of Object.entries(HEROES)) expect(hasFrame(def.portrait), `hero ${id}`).toBe(true);
+    for (const table of [HERO_CLASSES, ARTIFACTS, SPELLS, SKILLS, WAR_MACHINES]) {
+      for (const id of Object.keys(table)) expect(hasFrame(id), id).toBe(true);
+    }
+  });
+});

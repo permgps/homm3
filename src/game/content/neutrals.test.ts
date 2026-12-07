@@ -43,6 +43,19 @@ describe("neutral content", () => {
     }
   });
 
+  it("nine neutral creatures, each with a tier and 1–2 abilities; boneWarrior is an undead of tier 1", () => {
+    const neutrals = Object.entries(CREATURES).filter(([, d]) => d.faction === "neutral" && !d.summonOnly);
+    expect(neutrals.map(([id]) => id).sort()).toEqual([...PROTOTYPES, "boneWarrior"].sort());
+    expect(neutrals).toHaveLength(9);
+    for (const [id, def] of neutrals) {
+      expect([1, 2, 3, 4, 5, 6, 7], id).toContain(def.tier);
+      expect(def.abilities.length, `${id} abilities`).toBeGreaterThanOrEqual(1);
+      expect(def.abilities.length, `${id} abilities`).toBeLessThanOrEqual(2);
+    }
+    expect(CREATURES.boneWarrior.tier).toBe(1);
+    expect(hasAbility(CREATURES.boneWarrior, "undead")).toBe(true);
+  });
+
   it("no neutral field", () => {
     for (const [id, def] of Object.entries(CREATURES)) expect("neutral" in def, id).toBe(false);
   });

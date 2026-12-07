@@ -36,8 +36,10 @@ export interface CreatureDef {
 }
 
 /**
- * Prototype creatures, all neutral (docs/mechanics/neutral-creatures.md#content-tables):
- * our own ids and numbers, designed by the method of
+ * Creature definitions: the neutral line-up (the eight prototype creatures and
+ * the bone warrior, docs/mechanics/neutral-creatures.md#content-tables), the
+ * summoned spirits and the 28 creatures of the two factions. Our own ids and
+ * numbers, designed by the method of
  * docs/mechanics/creature-balance.md#design-method-for-our-creatures (stats in
  * their tier corridor, values by the weighted method, cost by the tier's gold
  * per AI value, growth by tier). Names are in i18n.
@@ -66,12 +68,17 @@ export const CREATURES: Record<string, CreatureDef> = {
   earthSpirit: { faction: "neutral", tier: 5, upgraded: false, attack: 11, defense: 11, minDamage: 5, maxDamage: 9, hp: 45, speed: 4, shots: 0, cost: { gold: 285 }, growth: 3, aiValue: 467, fightValue: 529, sprite: "earthSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { spells: ["armageddon", "lightningBolt", "chainLightning"] } }, { id: "elementVulnerability", params: { spells: ["meteorShower"], percent: 100 } }, { id: "hatred", params: { creatures: ["airSpirit"], percent: 100 } }], size: 1, summonOnly: true },
   waterSpirit: { faction: "neutral", tier: 3, upgraded: false, attack: 8, defense: 9, minDamage: 3, maxDamage: 6, hp: 28, speed: 5, shots: 0, cost: { gold: 220 }, growth: 7, aiValue: 297, fightValue: 312, sprite: "waterSpirit", abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "spellImmunity", params: { spells: ["iceBolt", "frostRing"] } }, { id: "elementVulnerability", params: { spells: ["armageddon", "fireball", "fireBlast"], percent: 100 } }, { id: "hatred", params: { creatures: ["fireSpirit"], percent: 100 } }], size: 2, summonOnly: true },
 
-  // Provisional faction creatures (placement P-16; final numbers in stage 6). Designed by
+  // Faction creatures (S-6.1, S-6.2; line-ups of the two factions as approved). Designed by
   // docs/mechanics/creature-balance.md#design-method-for-our-creatures: stats in the tier
   // corridor, aiValue / fightValue by the weighted method, gold = the tier's gold per AI
-  // value × aiValue (rounded to 5), growth = TIER_GROWTH. Upgraded creatures keep their
-  // base abilities. The chance and school level of the swarm's on-hit spell and the
-  // druid's blessing casts are provisional (spell ids are plain strings until stage 4).
+  // value × aiValue (rounded to 5), growth = TIER_GROWTH; each faction's weekly strength lies
+  // within the tolerance of the reference average (creature-balance.md#faction-strength).
+  // Upgraded creatures keep their base abilities. Spell abilities follow the library rows of
+  // docs/mechanics/creature-abilities.md#coverage: the swarm's weakness on a hit is cast at
+  // the reference weakness-on-hit school level 2 and power 3, with 20 % (the reference chance
+  // of a single on-hit spell: blind, curse, lightning strike); the archdruid blesses like the
+  // reference fixed-spell ally casters, school level 2 and power 6, 2 casts a battle (the user's
+  // line-up).
   // Order.
   slinger: { faction: "order", tier: 1, upgraded: false, attack: 4, defense: 2, minDamage: 1, maxDamage: 2, hp: 5, speed: 4, shots: 8, cost: { gold: 45 }, growth: 14, aiValue: 65, fightValue: 56, sprite: "slinger", abilities: [{ id: "shooter" }], size: 1 },
   hurler: { faction: "order", tier: 1, upgraded: true, upgradeOf: "slinger", attack: 5, defense: 3, minDamage: 1, maxDamage: 3, hp: 5, speed: 6, shots: 12, cost: { gold: 65 }, growth: 14, aiValue: 91, fightValue: 69, sprite: "hurler", abilities: [{ id: "shooter" }], size: 1 },
@@ -89,7 +96,7 @@ export const CREATURES: Record<string, CreatureDef> = {
   giantLion: { faction: "order", tier: 7, upgraded: true, upgradeOf: "sunLion", attack: 24, defense: 22, minDamage: 35, maxDamage: 50, hp: 260, speed: 12, shots: 0, cost: { gold: 3890 }, growth: 1, aiValue: 7338, fightValue: 6025, sprite: "giantLion", abilities: [{ id: "attackAllAdjacent" }, { id: "moraleAura", params: { value: -1, side: "enemy" } }], size: 2 },
   // Forest.
   hornetSwarm: { faction: "forest", tier: 1, upgraded: false, attack: 3, defense: 2, minDamage: 1, maxDamage: 3, hp: 4, speed: 7, shots: 0, cost: { gold: 45 }, growth: 14, aiValue: 67, fightValue: 56, sprite: "hornetSwarm", abilities: [{ id: "flying" }], size: 1 },
-  royalSwarm: { faction: "forest", tier: 1, upgraded: true, upgradeOf: "hornetSwarm", attack: 4, defense: 3, minDamage: 1, maxDamage: 3, hp: 4, speed: 9, shots: 0, cost: { gold: 55 }, growth: 14, aiValue: 78, fightValue: 61, sprite: "royalSwarm", abilities: [{ id: "flying" }, { id: "spellOnHit", params: { spell: ["weakness"], chance: 20, schoolLevel: 1 } }], size: 1 },
+  royalSwarm: { faction: "forest", tier: 1, upgraded: true, upgradeOf: "hornetSwarm", attack: 4, defense: 3, minDamage: 1, maxDamage: 3, hp: 4, speed: 9, shots: 0, cost: { gold: 55 }, growth: 14, aiValue: 78, fightValue: 61, sprite: "royalSwarm", abilities: [{ id: "flying" }, { id: "spellOnHit", params: { spell: ["weakness"], chance: 20, schoolLevel: 2, power: 3 } }], size: 1 },
   falconer: { faction: "forest", tier: 2, upgraded: false, attack: 6, defense: 4, minDamage: 2, maxDamage: 4, hp: 10, speed: 5, shots: 10, cost: { gold: 120 }, growth: 8, aiValue: 154, fightValue: 124, sprite: "falconer", abilities: [{ id: "shooter" }], size: 1 },
   masterFalconer: { faction: "forest", tier: 2, upgraded: true, upgradeOf: "falconer", attack: 7, defense: 5, minDamage: 2, maxDamage: 5, hp: 12, speed: 6, shots: 16, cost: { gold: 165 }, growth: 8, aiValue: 207, fightValue: 158, sprite: "masterFalconer", abilities: [{ id: "shooter" }, { id: "noRangePenalty" }], size: 1 },
   boar: { faction: "forest", tier: 3, upgraded: false, attack: 9, defense: 6, minDamage: 3, maxDamage: 6, hp: 26, speed: 6, shots: 0, cost: { gold: 230 }, growth: 7, aiValue: 315, fightValue: 312, sprite: "boar", abilities: [{ id: "defenseReduction", params: { percent: 20 } }], size: 2 },
@@ -97,7 +104,7 @@ export const CREATURES: Record<string, CreatureDef> = {
   brownBear: { faction: "forest", tier: 4, upgraded: false, attack: 12, defense: 10, minDamage: 6, maxDamage: 9, hp: 36, speed: 5, shots: 0, cost: { gold: 295 }, growth: 4, aiValue: 480, fightValue: 501, sprite: "brownBear", abilities: [{ id: "fearless" }], size: 2 },
   rogueBear: { faction: "forest", tier: 4, upgraded: true, upgradeOf: "brownBear", attack: 13, defense: 9, minDamage: 5, maxDamage: 8, hp: 40, speed: 6, shots: 0, cost: { gold: 330 }, growth: 4, aiValue: 541, fightValue: 541, sprite: "rogueBear", abilities: [{ id: "fearless" }, { id: "doubleStrike" }], size: 2 },
   druid: { faction: "forest", tier: 5, upgraded: false, attack: 10, defense: 9, minDamage: 9, maxDamage: 13, hp: 35, speed: 5, shots: 8, cost: { gold: 385 }, growth: 3, aiValue: 632, fightValue: 509, sprite: "druid", abilities: [{ id: "shooter" }], size: 1 },
-  archdruid: { faction: "forest", tier: 5, upgraded: true, upgradeOf: "druid", attack: 11, defense: 11, minDamage: 10, maxDamage: 14, hp: 40, speed: 6, shots: 12, cost: { gold: 495 }, growth: 3, aiValue: 807, fightValue: 618, sprite: "archdruid", abilities: [{ id: "shooter" }, { id: "spellcaster", params: { spells: ["bless"], casts: 2, schoolLevel: 1, power: 3, target: "ally", choice: "fixed" } }], size: 1 },
+  archdruid: { faction: "forest", tier: 5, upgraded: true, upgradeOf: "druid", attack: 11, defense: 11, minDamage: 10, maxDamage: 14, hp: 40, speed: 6, shots: 12, cost: { gold: 495 }, growth: 3, aiValue: 807, fightValue: 618, sprite: "archdruid", abilities: [{ id: "shooter" }, { id: "spellcaster", params: { spells: ["bless"], casts: 2, schoolLevel: 2, power: 6, target: "ally", choice: "fixed" } }], size: 1 },
   werewolf: { faction: "forest", tier: 6, upgraded: false, attack: 16, defense: 13, minDamage: 15, maxDamage: 22, hp: 85, speed: 8, shots: 0, cost: { gold: 950 }, growth: 2, aiValue: 1655, fightValue: 1494, sprite: "werewolf", abilities: [{ id: "regeneration" }], size: 1 },
   packLeader: { faction: "forest", tier: 6, upgraded: true, upgradeOf: "werewolf", attack: 17, defense: 15, minDamage: 18, maxDamage: 26, hp: 90, speed: 10, shots: 0, cost: { gold: 1545 }, growth: 2, aiValue: 2694, fightValue: 2201, sprite: "packLeader", abilities: [{ id: "regeneration" }, { id: "noRetaliation" }], size: 1 },
   emeraldSerpent: { faction: "forest", tier: 7, upgraded: false, attack: 18, defense: 17, minDamage: 35, maxDamage: 50, hp: 170, speed: 11, shots: 0, cost: { gold: 2340 }, growth: 1, aiValue: 4413, fightValue: 3587, sprite: "emeraldSerpent", abilities: [{ id: "breath" }], size: 2 },
