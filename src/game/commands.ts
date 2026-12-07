@@ -2,7 +2,7 @@
 // (so they can be logged, replayed, sent over the network or produced by an
 // AI in a worker), dispatch validates them against the current state, applies
 // them and returns events. The shell never mutates GameState directly.
-import { CHEAT_COMMAND_TYPES, type Command, type CommandOutcome, type Rejection } from "./core";
+import { CHEAT_COMMAND_TYPES, type ArmyRef, type Command, type CommandOutcome, type Rejection } from "./core";
 import {
   acceptJoin,
   canEngage,
@@ -24,6 +24,7 @@ import {
 } from "./adventure";
 import { applyAction, isLegal } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
+import { build, getTown, recruit, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { refreshWorld, type World } from "./world";
@@ -50,13 +51,17 @@ export function dispatch(world: World, cmd: Command): CommandResult {
  * Commands that name no hero return [].
  */
 function namedHeroes(cmd: Command): number[] {
+  // A garrison reference names no hero; any other army reference names its hero (undefined when malformed).
+  const ofRef = (ref: ArmyRef | undefined): number[] => (ref?.kind === "garrison" ? [] : [ref?.heroId as number]);
   switch (cmd.type) {
     case "transferArtifact":
       return [cmd.fromHeroId, cmd.toHeroId];
     case "moveStack":
-      return [cmd.from?.heroId, cmd.to?.heroId];
+      return [...ofRef(cmd.from), ...ofRef(cmd.to)];
     case "splitArmyStack":
-      return [cmd.ref?.heroId];
+      return ofRef(cmd.ref);
+    case "upgradeStack":
+      return ofRef(cmd.ref);
     default:
       return "heroId" in cmd ? [cmd.heroId] : [];
   }
@@ -95,6 +100,11 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
+  // Town commands act in a town of the current player.
+  if (cmd.type === "build" || cmd.type === "recruit" || cmd.type === "upgradeStack") {
+    if (getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");
+  }
+
   // Every other command acts for the current player's heroes: all the heroes it names must be theirs.
   for (const id of namedHeroes(cmd)) {
     const named = findHero(state, id);
@@ -117,6 +127,12 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(splitArmyStack(state, cmd.ref, cmd.fromSlot, cmd.toSlot, cmd.count));
     case "dismissHero":
       return outcome(dismissHero(state, cmd.heroId));
+    case "build":
+      return outcome(build(state, cmd.townId, cmd.building));
+    case "recruit":
+      return outcome(recruit(state, cmd));
+    case "upgradeStack":
+      return outcome(upgradeStack(state, cmd));
     default:
       break;
   }

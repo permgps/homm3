@@ -2,6 +2,7 @@
 import type { GameState, Hero, MapObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
 import { addExperience, type HeroEvent } from "../hero";
+import { applyVisitBonuses, dropCapitolOnCapture } from "../town";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 
@@ -22,7 +23,12 @@ export function stackSizeTier(count: number): number {
   return tier;
 }
 
-export function visitObject(state: GameState, hero: Hero, obj: MapObject): AdventureEvent[] {
+/** The hero no longer stands at any town's entrance (it moved away or left the map). Mutates. */
+export function leaveTowns(state: GameState, heroId: number): void {
+  for (const obj of state.objects) if (obj.kind === "town" && obj.visitingHeroId === heroId) obj.visitingHeroId = null;
+}
+
+export function visitObject(state: GameState, hero: Hero, obj: MapObject): (AdventureEvent | HeroEvent)[] {
   const res = state.players[hero.owner].resources;
   switch (obj.kind) {
     case "pile":
@@ -52,15 +58,21 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): Adven
         ];
       }
       return [{ type: "mineVisited", heroId: hero.id, objectId: obj.id, resource: obj.resource }];
-    case "town":
+    case "town": {
+      // The hero stands at the entrance: it is the town's visiting hero and takes its visit bonuses.
+      obj.visitingHeroId = hero.id;
       if (obj.owner !== hero.owner) {
+        // A second capitol of the capturer drops to the hall below (docs/mechanics/town-hall-fort.md#edge-cases).
+        dropCapitolOnCapture(state, obj, hero.owner);
         obj.owner = hero.owner;
         return [
           { type: "townCaptured", heroId: hero.id, objectId: obj.id, name: obj.name },
           { type: "objectsChanged" },
+          ...applyVisitBonuses(state, obj.id, hero.id),
         ];
       }
-      return [{ type: "townVisited", heroId: hero.id, objectId: obj.id, name: obj.name }];
+      return [{ type: "townVisited", heroId: hero.id, objectId: obj.id, name: obj.name }, ...applyVisitBonuses(state, obj.id, hero.id)];
+    }
     default:
       return [];
   }

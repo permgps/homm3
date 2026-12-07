@@ -4,3 +4,4 @@
 export * from "./balanceMethod";
 export * from "./fixtures";
 export * from "./referenceCreatures";
+export * from "./town";

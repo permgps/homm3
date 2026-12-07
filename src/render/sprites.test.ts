@@ -3,8 +3,8 @@
 // game's public API, so an id added later is checked without editing this
 // file; atlas-frame checks come with the painted atlases (stage 9).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS } from "../game";
-import { PLACEHOLDER_FRAMES, SPRITES } from "./sprites";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, SKILLS, SLOT_IDS, TOWN_BUILDINGS } from "../game";
+import { BUILDING_SPRITES, FACTION_COLORS, PLACEHOLDER_FRAMES, SPRITES, TOWN_ART } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
 
@@ -25,6 +25,23 @@ describe("sprites", () => {
 
   it("every paper-doll slot has a frame", () => {
     for (const slot of SLOT_IDS) expect(hasFrame(`slot${slot[0].toUpperCase()}${slot.slice(1)}`), `slot ${slot}`).toBe(true);
+  });
+
+  it("every building of every faction's tree has a frame", () => {
+    for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
+      for (const id of Object.keys(tree)) {
+        const name = BUILDING_SPRITES[faction]?.[id];
+        expect(name !== undefined && hasFrame(name), `building ${faction} ${id}: ${name}`).toBe(true);
+      }
+    }
+  });
+
+  it("every faction has town art and a color", () => {
+    for (const faction of Object.keys(FACTIONS)) {
+      expect(hasFrame(TOWN_ART[faction]?.panorama ?? ""), `panorama ${faction}`).toBe(true);
+      expect(hasFrame(TOWN_ART[faction]?.mapFrame ?? ""), `map frame ${faction}`).toBe(true);
+      expect(typeof FACTION_COLORS[faction], `color ${faction}`).toBe("number");
+    }
   });
 
   it("every placeholder is a key of SPRITES", () => {

@@ -2,7 +2,7 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
-import type { PlayerColor, ResourceId, RoadKind, TerrainId } from "../game";
+import type { FactionId, PlayerColor, ResourceId, RoadKind, TerrainId } from "../game";
 
 export const TILE = 64;
 
@@ -183,6 +183,63 @@ export const SPRITES: Record<string, string> = {
 
   // Creatures without their own art yet.
   boneWarrior: unit(24),
+  // Provisional faction creatures (keys are the creature ids): placeholder unit frames.
+  slinger: unit(1),
+  hurler: unit(1),
+  shieldbearer: unit(3),
+  ironclad: unit(21),
+  wolfhound: unit(9),
+  warhound: unit(9),
+  crossbowman: unit(1),
+  heavyCrossbowman: unit(1),
+  standardBearer: unit(4),
+  guardCaptain: unit(4),
+  templar: unit(4),
+  paladin: unit(5),
+  sunLion: unit(22),
+  giantLion: unit(22),
+  hornetSwarm: unit(14),
+  royalSwarm: unit(14),
+  falconer: unit(14),
+  masterFalconer: unit(14),
+  boar: unit(21),
+  tusker: unit(21),
+  brownBear: unit(22),
+  rogueBear: unit(22),
+  druid: unit(8),
+  archdruid: unit(2),
+  werewolf: unit(9),
+  packLeader: unit(9),
+  emeraldSerpent: unit(22),
+  ancientSerpent: unit(22),
+
+  // Town buildings: "building" + the building id with a capital letter; placeholder structure frames.
+  buildingVillageHall: str(18),
+  buildingTownHall: str(17),
+  buildingCityHall: str(5),
+  buildingCapitol: str(6),
+  buildingFort: str(1),
+  buildingCitadel: str(5),
+  buildingCastle: str(2),
+  buildingTavern: str(9),
+  buildingMarketplace: str(20),
+  buildingResourceSilo: str(3),
+  buildingBlacksmith: str(20),
+  buildingMageGuild1: str(4),
+  buildingMageGuild2: str(4),
+  buildingMageGuild3: str(4),
+  buildingMageGuild4: str(4),
+  buildingMageGuild5: str(4),
+  buildingDwelling: str(17),
+  buildingUpgradedDwelling: str(18),
+  buildingDrillYard: str(20),
+  buildingSanctuaryOfGrowth: str(4),
+
+  // Towns: the panorama backdrop and the adventure-map frame per faction (placeholders).
+  townPanoramaOrder: str(2),
+  townPanoramaForest: str(6),
+  townMapOrder: str(2),
+  townMapForest: str(6),
 
   // Secondary skills (keys are the skill ids): placeholder frames until their own icons.
   pathfinding: env(5),
@@ -271,7 +328,65 @@ export const PLACEHOLDER_FRAMES: string[] = [
   ].map((slot) => `slot${slot}`),
   "spellbook",
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
+  ...[
+    "slinger", "hurler", "shieldbearer", "ironclad", "wolfhound", "warhound", "crossbowman", "heavyCrossbowman", "standardBearer", "guardCaptain",
+    "templar", "paladin", "sunLion", "giantLion", "hornetSwarm", "royalSwarm", "falconer", "masterFalconer", "boar", "tusker", "brownBear",
+    "rogueBear", "druid", "archdruid", "werewolf", "packLeader", "emeraldSerpent", "ancientSerpent",
+  ],
+  ...[
+    "VillageHall", "TownHall", "CityHall", "Capitol", "Fort", "Citadel", "Castle", "Tavern", "Marketplace", "ResourceSilo", "Blacksmith",
+    "MageGuild1", "MageGuild2", "MageGuild3", "MageGuild4", "MageGuild5", "Dwelling", "UpgradedDwelling", "DrillYard", "SanctuaryOfGrowth",
+  ].map((id) => `building${id}`),
+  "townPanoramaOrder",
+  "townPanoramaForest",
+  "townMapOrder",
+  "townMapForest",
 ];
+
+/** SPRITES key of each building of the generic skeleton and of the dwellings (placeholders until the town atlases). */
+const GENERIC_BUILDING_SPRITES: Record<string, string> = {
+  villageHall: "buildingVillageHall",
+  townHall: "buildingTownHall",
+  cityHall: "buildingCityHall",
+  capitol: "buildingCapitol",
+  fort: "buildingFort",
+  citadel: "buildingCitadel",
+  castle: "buildingCastle",
+  tavern: "buildingTavern",
+  marketplace: "buildingMarketplace",
+  resourceSilo: "buildingResourceSilo",
+  blacksmith: "buildingBlacksmith",
+  mageGuild1: "buildingMageGuild1",
+  mageGuild2: "buildingMageGuild2",
+  mageGuild3: "buildingMageGuild3",
+  mageGuild4: "buildingMageGuild4",
+  mageGuild5: "buildingMageGuild5",
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((t) => [[`dwelling${t}`, "buildingDwelling"], [`upgradedDwelling${t}`, "buildingUpgradedDwelling"]])),
+};
+
+/** The rows without the fifth guild level (a tree whose guild stops at level 4). */
+function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
+  const { mageGuild5: _guild5, ...rest } = rows;
+  return rest;
+}
+
+/** Building id → SPRITES key of its frame, per faction (placeholders; task 41 replaces them with painted building sprites). */
+export const BUILDING_SPRITES: Record<FactionId, Record<string, string>> = {
+  order: { ...withoutGuild5(GENERIC_BUILDING_SPRITES), drillYard: "buildingDrillYard" },
+  forest: { ...GENERIC_BUILDING_SPRITES, sanctuaryOfGrowth: "buildingSanctuaryOfGrowth" },
+};
+
+/** Town art per faction: the town screen's backdrop and the adventure-map frame (SPRITES keys; placeholders). */
+export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string }> = {
+  order: { panorama: "townPanoramaOrder", mapFrame: "townMapOrder" },
+  forest: { panorama: "townPanoramaForest", mapFrame: "townMapForest" },
+};
+
+/** Banner color of each faction (town screen, faction badges). */
+export const FACTION_COLORS: Record<FactionId, number> = {
+  order: 0xd8b04a,
+  forest: 0x4f8f3a,
+};
 
 export function frame(name: string): string {
   return SPRITES[name] ?? name;

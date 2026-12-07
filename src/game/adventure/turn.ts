@@ -1,9 +1,10 @@
 // Calendar, income and the end of a day.
 import type { GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
-import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, TOWN_INCOME, WEEKS_PER_MONTH } from "../config";
+import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, total } from "../bonus";
 import { heroMovementPoints, regenerateMana } from "../hero";
+import { applyWeeklyGrowth, townIncome, type TownEvent } from "../town";
 import type { AdventureEvent } from "./events";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
@@ -15,14 +16,18 @@ export function calendar(day: number): { month: number; week: number; dayOfWeek:
 }
 
 /**
- * Resources the player receives each day: towns, mines, and each hero's
+ * Resources the player receives each day: towns (their halls and resource
+ * buildings, town/income.ts), mines, and each hero's
  * goldPerDay total (Estates) and resourcePerDay total per resource
  * (docs/mechanics/secondary-skills.md#what-reads-each-bonus). Pure.
  */
 export function dailyIncome(state: GameState, playerId: number): Resources {
   const income = emptyResources();
   for (const obj of state.objects) {
-    if (obj.kind === "town" && obj.owner === playerId) income.gold += TOWN_INCOME;
+    if (obj.kind === "town" && obj.owner === playerId) {
+      const town = townIncome(state, obj.id);
+      for (const r of RESOURCE_IDS) income[r] += town[r];
+    }
     if (obj.kind === "mine" && obj.owner === playerId) income[obj.resource] += MINE_INCOME[obj.resource];
   }
   for (const hero of state.heroes) {
@@ -51,10 +56,12 @@ export function weeklyIncome(state: GameState, playerId: number): Resources {
 }
 
 /** Ends the current player's day. Single-player prototype: the next day starts at once. */
-export function endTurn(state: GameState): AdventureEvent[] {
-  const events: AdventureEvent[] = [];
+export function endTurn(state: GameState): (AdventureEvent | TownEvent)[] {
+  const events: (AdventureEvent | TownEvent)[] = [];
   state.day++;
   events.push({ type: "newDay", day: state.day });
+  // Every town may order a building again (docs/mechanics/town-buildings.md#what-we-adopt).
+  for (const obj of state.objects) if (obj.kind === "town") obj.builtToday = false;
 
   const newWeek = state.day % DAYS_PER_WEEK === 0;
   // Timed hero effects that end with the day, and with the week on a new week
@@ -73,6 +80,8 @@ export function endTurn(state: GameState): AdventureEvent[] {
       }
     }
     events.push({ type: "newWeek", week: Math.floor(state.day / DAYS_PER_WEEK) + 1 });
+    // Town dwellings grow at the start of each week (docs/mechanics/creature-growth.md#what-we-adopt).
+    events.push(...applyWeeklyGrowth(state));
   }
 
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).

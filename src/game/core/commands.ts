@@ -1,10 +1,14 @@
 // Command data types: what the shell, the AI or a replay may ask the core to
 // do. Plain JSON, no behaviour; root game/commands.ts routes them (dispatch).
 // Content ids in payloads are `string` here and are validated at dispatch.
-import type { Hex, Point, Resources, SlotId } from "./types";
+import type { Hex, Point, Resources, SlotId, Tier } from "./types";
 
-/** An army a stack command names. Stage 1: a hero's army only (garrisons come with towns). */
-export type ArmyRef = { kind: "hero"; heroId: number };
+/**
+ * An army a stack command names: a hero's army, or a town's garrison row. A
+ * garrison reference names no hero (`heroId` is never set on it; declared so
+ * that code reading `ref.heroId` gets undefined for a garrison).
+ */
+export type ArmyRef = { kind: "hero"; heroId: number } | { kind: "garrison"; townId: number; heroId?: undefined };
 
 /** Where an artifact is: a doll slot, or a place in the backpack. */
 export type ArtifactLocation = { slot: SlotId } | { backpack: number };
@@ -49,6 +53,12 @@ export type Command =
   | { type: "declineJoin"; heroId: number; monsterId: number }
   /** Lets a fleeing wandering stack go: it leaves the map without a battle. */
   | { type: "letFlee"; heroId: number; monsterId: number }
+  /** Orders a building in a town (a key of TOWN_BUILDINGS[town.faction]); at most one a day per town. */
+  | { type: "build"; townId: number; building: string }
+  /** Hires `count` creatures of a tier from the town's stock (the upgraded creature when `upgraded`) into the garrison or the visiting hero's army. */
+  | { type: "recruit"; townId: number; tier: Tier; upgraded: boolean; count: number; to: "garrison" | "visiting" }
+  /** Upgrades the stack in `slot` of a garrison or of a hero in the town to its upgraded creature, for the price difference. */
+  | { type: "upgradeStack"; townId: number; ref: ArmyRef; slot: number; count: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -101,6 +111,9 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   acceptJoin: true,
   declineJoin: true,
   letFlee: true,
+  build: true,
+  recruit: true,
+  upgradeStack: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

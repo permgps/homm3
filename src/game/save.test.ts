@@ -42,10 +42,30 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v3))?.reason).toBe("version");
   });
 
-  it("refuses a version 4 save (SAVE_VERSION − 1, the shape before stage 2) as incompatible", () => {
-    const v4 = { ...generateGame({ seed: 11 }), version: SAVE_VERSION - 1 };
-    expect(SAVE_VERSION - 1).toBe(4);
+  it("refuses a version 4 save (the shape before stage 2) as incompatible", () => {
+    const v4 = { ...generateGame({ seed: 11 }), version: 4 };
     expect(failure(JSON.stringify(v4))?.reason).toBe("version");
+  });
+
+  it("refuses a version 5 save (SAVE_VERSION − 1, the shape before stage 3) as incompatible", () => {
+    const { heroPool: _heroPool, ...rest } = generateGame({ seed: 11 });
+    const v5 = { ...rest, version: SAVE_VERSION - 1 };
+    expect(SAVE_VERSION).toBe(6);
+    expect(SAVE_VERSION - 1).toBe(5);
+    expect(failure(JSON.stringify(v5))?.reason).toBe("version");
+  });
+
+  it("keeps the stage-3 town, player and hero-pool fields through a save", () => {
+    const state = generateGame({ seed: 11 });
+    const town = state.objects.find((o) => o.kind === "town" && o.owner === 0);
+    expect(town?.kind).toBe("town");
+    if (town?.kind !== "town") return;
+    town.garrison = [{ creature: "militia", count: 4 }];
+    town.available[0] = 9;
+    town.visitedBy = [1];
+    state.players[0].tavern = ["x", null];
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
   });
 
   it("keeps rngState and cheats through a save", () => {

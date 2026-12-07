@@ -37,16 +37,17 @@ Outside code imports the core only from `src/game/index.ts`.
 | Module | Contents | Depends on |
 |--------|----------|------------|
 | `core/` | State schema (`types.ts`, `SAVE_VERSION`), command data types (`commands.ts`: `Command`, `BattleAction`, `Rejection`, `CommandOutcome`), grid geometry, RNG | — |
-| `content/` | Definition tables by id: creatures, factions, hero classes, heroes, secondary skills, terrain, relief, resources, name pools | `core` |
+| `content/` | Definition tables by id: creatures, factions, town building trees, hero classes, heroes, secondary skills, terrain, relief, resources, name pools | `core` |
 | `config.ts` | Scalar balance numbers | `core` |
 | `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
 | `bonus/` | Bonus records: collecting them for a hero or a battle unit, totals, breakdowns, durations | `core`, `content`, `config` |
 | `hero/` | Hero construction, experience and level-ups with skill offers, secondary skills, spell points, timed effects, raising the dead, movement points, sight, `HeroEvent` | `core`, `content`, `config`, `world`, `bonus` |
 | `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero` |
-| `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero` |
-| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world`, `bonus`, `hero` |
-| `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero` |
-| root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
+| `town/` | Building tree and `build`, hall income, weekly growth, recruitment, stack upgrades, visit bonuses, town defenders, `TownEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero` |
+| `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero`, `town` |
+| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world`, `bonus`, `hero`, `town` |
+| `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero`, `town` |
+| root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent \| TownEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
 
 ### Heroes and bonuses
 
@@ -62,7 +63,7 @@ Rules never read a creature's base attack, defense, speed or hit points, or a he
 1. The player clicks or taps the map; `MapRenderer` recognises the gesture and reports the tile to the controller.
 2. The controller sends a command: `dispatch(world, { type: "planRoute", heroId, target })`, then `{ type: "moveStep", heroId }` step by step.
 3. `dispatch` validates the command, calls the module function (`stepHero`), refreshes the occupancy cache and returns `GameEvent[]` — or `{ ok: false, reason }` without changing anything.
-4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `presentEvents` (`app/presenters/index.ts`), which routes each event to its module's presenter (`app/presenters/adventure.ts`, `app/presenters/hero.ts`); the presenter shows toasts and dialogs with text from `src/i18n`.
+4. The controller syncs the scene (`heroMoved` → animation, `fogChanged`, `objectsChanged`) and passes the events to `presentEvents` (`app/presenters/index.ts`), which routes each event to its module's presenter (`app/presenters/adventure.ts`, `app/presenters/hero.ts`, `app/presenters/town.ts`); the presenter shows toasts and dialogs with text from `src/i18n`.
 5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`, `chooseLevelUpSkill`).
 
 A decision the game waits for is part of the state, never only of the shell: a level-up waits in `Hero.levelUps` until `chooseLevelUpSkill` resolves it, and `dispatch` refuses the hero's other commands and its owner's end of turn meanwhile (`"pendingChoice"`). The level-up dialog is opened by the hero presenter through `app/hero/heroController.ts` (its own store `useHeroUI`), which rebuilds the dialogs from the state after a new game or a load.

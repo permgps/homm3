@@ -23,6 +23,8 @@ const heroOf = (state: GameState, ref: ArmyRef): Hero | undefined =>
  * stackMoved. Mutates after validating.
  */
 export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): Outcome {
+  // Garrison rows are not handled here yet: refused before any other check.
+  if (from?.kind === "garrison" || to?.kind === "garrison") return refuse();
   const source = heroOf(state, from);
   const target = heroOf(state, to);
   if (!source || !target || source.owner !== target.owner) return refuse();
@@ -55,6 +57,8 @@ export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to:
  * splits across hexes at deployment and is unrelated.)
  */
 export function splitArmyStack(state: GameState, ref: ArmyRef, fromSlot: number, toSlot: number, count: number): Outcome {
+  // Garrison rows are not handled here yet: refused before any other check.
+  if (ref?.kind === "garrison") return refuse();
   const hero = heroOf(state, ref);
   if (!hero || !isIndex(fromSlot, hero.army.length) || !isIndex(toSlot, MAX_ARMY_SLOTS)) return refuse();
   const stack = hero.army[fromSlot];

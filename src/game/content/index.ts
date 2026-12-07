@@ -3,6 +3,7 @@
 // move to JSON for mods and the map editor.
 export * from "./abilities";
 export * from "./artifacts";
+export * from "./buildings";
 export * from "./creatures";
 export * from "./factions";
 export * from "./heroClasses";

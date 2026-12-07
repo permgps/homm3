@@ -6,7 +6,7 @@ import { expire } from "../bonus";
 import { addExperience, applyNecromancy, type HeroEvent } from "../hero";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
-import { getObject, removeObject } from "./objects";
+import { getObject, leaveTowns, removeObject } from "./objects";
 
 /** A wandering stack's stored reaction ends when a battle with it starts. */
 function clearReaction(state: GameState, monsterId: number): void {
@@ -58,6 +58,7 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
 
   if (monster?.kind === "monster") monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
   state.heroes = state.heroes.filter((h) => h.id !== hero.id);
+  leaveTowns(state, hero.id);
   return [finished, { type: "heroDefeated", heroId: hero.id, name: hero.name }, { type: "objectsChanged" }];
 }
 

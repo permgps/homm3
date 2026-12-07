@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, autoResolve } from "../battle";
 import type { GameState, Hero, MapObject, RoadKind } from "../core";
-import { CREATURES, RELIEF, type CreatureDef } from "../content";
+import { CREATURES, FACTIONS, HEROES, RELIEF, type CreatureDef } from "../content";
 import { heroMovementPoints } from "../hero";
 import { generateGame } from "../mapgen";
 import { addHero, addMonster, flatWorld } from "../testing";
@@ -483,5 +483,33 @@ describe("ability readers", () => {
       endTurn(s);
       expect(player.resources.crystal).toBe(start + 2);
     });
+  });
+});
+
+describe("generator: towns, players and the hero pool (stage 3)", () => {
+  it("gives every town a faction and its starting buildings, every player a faction and an empty tavern, and pools the other heroes", () => {
+    const factions = FACTIONS;
+    const heroes = HEROES;
+    for (const seed of [1, 7, 42]) {
+      const state = generateGame({ seed });
+      const towns = state.objects.filter((o) => o.kind === "town");
+      expect(towns.length).toBeGreaterThan(0);
+      for (const town of towns) {
+        if (town.kind !== "town") continue;
+        expect(Object.keys(factions), `seed ${seed} town ${town.id}`).toContain(town.faction);
+        expect(town.built).toEqual(factions[town.faction].startingBuildings);
+        expect(town).toMatchObject({ builtToday: false, garrison: [], garrisonHeroId: null, visitingHeroId: null, guild: [], visitedBy: [] });
+        expect(town.available).toHaveLength(7);
+      }
+      for (const player of state.players) {
+        expect(Object.keys(factions)).toContain(player.faction);
+        expect(player.tavern).toEqual([null, null]);
+        const own = towns.filter((t) => t.kind === "town" && t.owner === player.id);
+        for (const t of own) expect(t.kind === "town" && t.faction).toBe(player.faction);
+      }
+      const placed = state.heroes.map((h) => h.defId);
+      expect(state.heroPool.map((e) => e.defId).sort()).toEqual(Object.keys(heroes).filter((id) => !placed.includes(id)).sort());
+      expect(state.heroPool.every((e) => e.saved === undefined)).toBe(true);
+    }
   });
 });

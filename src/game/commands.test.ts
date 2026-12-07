@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   COMMAND_TYPES,
   CREATURES,
+  FACTIONS,
+  TOWN_BUILDINGS,
   activeUnit,
   addExperience,
   attackHexes,
@@ -18,8 +20,9 @@ import {
   type GameState,
   type Rejection,
   type World,
+  weeklyGrowth,
 } from "./index";
-import { addHero, addMonster, addTown, flatWorld } from "./testing";
+import { TEST_FACTION, addHero, addMonster, addTown, flatWorld, installTestFaction, testCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame({ seed: 5 });
@@ -222,7 +225,35 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     monster.pendingReaction = { heroId, day: 2, reaction: { kind: "flee" } };
     return { world: createWorld(state), cmd: { type: "letFlee", heroId, monsterId: monster.id }, reason: "invalid" };
   },
+  build: () => {
+    // A town of another player.
+    const { state } = small();
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 1 });
+    return { world: createWorld(state), cmd: { type: "build", townId: town.id, building: "tavern" }, reason: "invalid" };
+  },
+  recruit: () => {
+    // More creatures than the stock holds.
+    const { state } = small();
+    const town = addTown(state, FIRST_FACTION(), FACTIONS[FIRST_FACTION()].startingBuildings, { x: 10, y: 10, owner: 0 });
+    return {
+      world: createWorld(state),
+      cmd: { type: "recruit", townId: town.id, tier: 1, upgraded: false, count: town.available[0] + 1, to: "garrison" },
+      reason: "rule",
+    };
+  },
+  upgradeStack: () => {
+    // Only part of the garrison stack.
+    const { state } = small();
+    const town = addTown(state, FIRST_FACTION(), [...FACTIONS[FIRST_FACTION()].startingBuildings, "upgradedDwelling1"], { x: 10, y: 10, owner: 0 });
+    town.garrison = [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: 6 }];
+    return { world: createWorld(state), cmd: { type: "upgradeStack", townId: town.id, ref: { kind: "garrison", townId: town.id }, slot: 0, count: 3 }, reason: "rule" };
+  },
 };
+
+/** The first faction of FACTIONS (the town commands' cases use its tree). */
+function FIRST_FACTION(): string {
+  return Object.keys(FACTIONS)[0];
+}
 
 describe("refusals", () => {
   it("has a case for every command type except endTurn", () => {
@@ -239,12 +270,18 @@ describe("refusals", () => {
 });
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
-const ID_FIELD_COMMANDS = ["cheatGrantResources"];
+const ID_FIELD_COMMANDS = ["cheatGrantResources", "build"];
 
 const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
   cheatGrantResources: () => {
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatGrantResources", resources: { mana: 5 } as never } };
+  },
+  build: () => {
+    const { state } = small();
+    state.players[0].resources.gold = 1_000_000;
+    const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "build", townId: town.id, building: "noSuchBuilding" } };
   },
 };
 
@@ -308,13 +345,15 @@ describe("cheats", () => {
 
 describe("replay", () => {
   /** A hero, a stack it walks up to and fights, and a second stack next to that spot for the quick battle. */
-  function build(): { world: World; heroId: number; firstId: number; secondId: number } {
+  function build(): { world: World; heroId: number; firstId: number; secondId: number; townId: number } {
     const state = flatWorld(16, 16);
     state.cheats = true;
     const heroId = addHero(state, { x: 3, y: 8 }).id;
     const firstId = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 4 }).id;
     const secondId = addMonster(state, { x: 8, y: 7, creature: "bandit", count: 2 }).id;
-    return { world: createWorld(state), heroId, firstId, secondId };
+    const faction = FIRST_FACTION();
+    const townId = addTown(state, faction, [...FACTIONS[faction].startingBuildings, "upgradedDwelling1"], { x: 12, y: 12, owner: 0 }).id;
+    return { world: createWorld(state), heroId, firstId, secondId, townId };
   }
 
   it("one command log on two equal worlds gives byte-identical states", () => {
@@ -332,6 +371,11 @@ describe("replay", () => {
       play(a.world, cmd, "first world");
     };
 
+    // Town: gold by cheat, a building, a hire into the garrison and its upgrade.
+    record({ type: "cheatGrantResources", resources: { gold: 50000, wood: 50, ore: 50 } });
+    record({ type: "build", townId: a.townId, building: "marketplace" });
+    record({ type: "recruit", townId: a.townId, tier: 1, upgraded: false, count: 5, to: "garrison" });
+    record({ type: "upgradeStack", townId: a.townId, ref: { kind: "garrison", townId: a.townId }, slot: 0, count: 5 });
     record({ type: "planRoute", heroId: a.heroId, target: { x: 7, y: 8 } });
     for (let i = 0; i < 20 && (a.world.state.heroes[0]?.path.length ?? 0) > 0; i++) record({ type: "moveStep", heroId: a.heroId });
     const walkedTo = a.world.state.heroes[0] && { x: a.world.state.heroes[0].x, y: a.world.state.heroes[0].y };
@@ -359,6 +403,9 @@ describe("replay", () => {
     expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
     expect(pending).toBeGreaterThanOrEqual(2);
     expect(log.filter((c) => c.type === "chooseLevelUpSkill").length).toBe(pending);
+    const town = a.world.state.objects.find((o) => o.id === a.townId);
+    expect(town).toMatchObject({ garrison: [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].upgraded, count: 5 }] });
+    expect(town?.kind === "town" && town.built).toContain("marketplace");
   });
 });
 
@@ -457,6 +504,44 @@ describe("content extensibility", () => {
       delete CREATURES.testCreature;
     }
     expect("testCreature" in CREATURES).toBe(false);
+  });
+
+  it("a growth building added as data alone adds to its tier's weekly growth", () => {
+    // Test-only building injected into the first faction's tree: a growthFlat row, no rule code and no text.
+    const faction = FIRST_FACTION();
+    TOWN_BUILDINGS[faction].testGrowth = { kind: "growth", tier: 3, cost: { gold: 100 }, requires: ["dwelling1"], effects: [{ kind: "growthFlat", tier: 3, amount: 5 }] };
+    try {
+      const { state } = small();
+      state.players[0].resources.gold = 1_000_000;
+      const town = addTown(state, faction, [...FACTIONS[faction].startingBuildings, "dwelling3"], { x: 10, y: 10, owner: 0 });
+      const base = weeklyGrowth(state, town.id, 3);
+      const world = createWorld(state);
+      expect(dispatch(world, { type: "build", townId: town.id, building: "testGrowth" }).ok).toBe(true);
+      expect(weeklyGrowth(world.state, town.id, 3)).toBe(base + 5);
+      expect(weeklyGrowth(world.state, town.id, 1)).toBe(CREATURES[FACTIONS[faction].creatures[1].base].growth);
+    } finally {
+      delete TOWN_BUILDINGS[faction].testGrowth;
+    }
+    expect("testGrowth" in TOWN_BUILDINGS[FIRST_FACTION()]).toBe(false);
+  });
+
+  it("a faction added as data alone builds its first dwelling and hires its tier-1 creature through dispatch", () => {
+    const cleanup = installTestFaction();
+    try {
+      const { state } = small();
+      state.players[0].resources.gold = 1_000_000;
+      state.players[0].resources.wood = 100;
+      state.players[0].resources.ore = 100;
+      const town = addTown(state, TEST_FACTION, ["villageHall", "fort"], { x: 10, y: 10, owner: 0 });
+      const world = createWorld(state);
+      expect(dispatch(world, { type: "build", townId: town.id, building: "dwelling1" }).ok).toBe(true);
+      const r = dispatch(world, { type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 3, to: "garrison" });
+      expect(r.ok && r.events.map((e) => e.type)).toEqual(["creaturesRecruited"]);
+      expect(world.state.objects.find((o) => o.id === town.id)).toMatchObject({ garrison: [{ creature: testCreature(1), count: 3 }] });
+    } finally {
+      cleanup();
+    }
+    expect(TEST_FACTION in FACTIONS).toBe(false);
   });
 });
 

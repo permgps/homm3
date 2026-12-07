@@ -27,6 +27,7 @@ import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, T
 import { GENERATED_DISPOSITION_WEIGHTS, NEUTRAL_STACK_WEEKS, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TIER_GROWTH, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
+import { initialStock } from "../town";
 
 export interface MapGenOptions {
   seed: number;
@@ -51,8 +52,28 @@ export function generateGame(opts: MapGenOptions): GameState {
   const farSpot = gen.findTownSpot({ x: width - 12, y: 11 });
   gen.prepareTownGround(homeSpot);
   gen.prepareTownGround(farSpot);
-  const home = gen.add({ kind: "town", x: homeSpot.x, y: homeSpot.y, name: TOWN_NAMES.home, owner: 0 });
-  const far = gen.add({ kind: "town", x: farSpot.x, y: farSpot.y, name: TOWN_NAMES.far, owner: null });
+  // Factions: a player's towns by the player's index over the keys of FACTIONS
+  // (until the game setup chooses them), neutral towns alternating over the keys.
+  const factionIds = Object.keys(FACTIONS);
+  const playerFaction = (playerIndex: number) => factionIds[playerIndex % factionIds.length];
+  let neutralTowns = 0;
+  const townFields = (owner: number | null) => {
+    const faction = owner === null ? factionIds[neutralTowns++ % factionIds.length] : playerFaction(owner);
+    const built = [...FACTIONS[faction].startingBuildings];
+    return {
+      faction,
+      built,
+      builtToday: false,
+      available: initialStock(faction, built),
+      garrison: [],
+      garrisonHeroId: null,
+      visitingHeroId: null,
+      guild: [],
+      visitedBy: [],
+    };
+  };
+  const home = gen.add({ kind: "town", x: homeSpot.x, y: homeSpot.y, name: TOWN_NAMES.home, owner: 0, ...townFields(0) });
+  const far = gen.add({ kind: "town", x: farSpot.x, y: farSpot.y, name: TOWN_NAMES.far, owner: null, ...townFields(null) });
 
   const homeGate = { x: home.x, y: home.y + 1 };
   const farGate = { x: far.x, y: far.y + 1 };
@@ -132,12 +153,15 @@ export function generateGame(opts: MapGenOptions): GameState {
     isHuman: true,
     resources: { ...STARTING_RESOURCES },
     explored,
+    faction: home.faction,
+    // Filled by the tavern rules (docs/mechanics/tavern.md).
+    tavern: [null, null],
   };
 
   // Starting heroes from content: the player's faction (the first one until
   // the game setup chooses it) gives one army per starting hero, and its first
   // heroes in table order lead them. They stand side by side at the town gate.
-  const faction = Object.keys(FACTIONS)[0];
+  const faction = player.faction;
   const armies = FACTIONS[faction].startingArmy;
   const defIds = Object.keys(HEROES)
     .filter((id) => HEROES[id].faction === faction)
@@ -165,6 +189,10 @@ export function generateGame(opts: MapGenOptions): GameState {
     // Golden-ratio multiply and xor mix, so the state stream differs from createRng(seed).
     rngState: (Math.imul(seed, 0x9e3779b1) ^ 0x85ebca6b) >>> 0,
     cheats: opts.cheats ?? false,
+    // Every hero definition not placed on the map waits in the pool.
+    heroPool: Object.keys(HEROES)
+      .filter((defId) => !defIds.includes(defId))
+      .map((defId) => ({ defId })),
   };
   // Movement points and sight come from the hero rules, once the state exists.
   for (const hero of state.heroes) {

@@ -46,6 +46,24 @@ export interface TownObject extends ObjectBase {
   kind: "town";
   name: string;
   owner: number | null;
+  /** The town's faction (a key of FACTIONS). */
+  faction: string;
+  /** Building ids (keys of TOWN_BUILDINGS[faction]) in the order they were built; replaced chain steps stay listed. */
+  built: string[];
+  /** A building was ordered in this town today (one per day; cleared at the next day start). */
+  builtToday: boolean;
+  /** Creatures for hire per tier (index tier − 1), one stock shared by the basic and the upgraded creature. */
+  available: number[];
+  /** The garrison row (at most MAX_ARMY_SLOTS stacks); empty while a garrison hero holds it. */
+  garrison: ArmySlot[];
+  /** The hero inside the town leading the garrison, or null. */
+  garrisonHeroId: number | null;
+  /** The hero standing at the town's entrance, or null. */
+  visitingHeroId: number | null;
+  /** Mage guild: one spell list per built guild level. */
+  guild: string[][];
+  /** Heroes that took this town's once-only visit bonuses. */
+  visitedBy: number[];
 }
 
 export interface MineObject extends ObjectBase {
@@ -395,6 +413,16 @@ export interface Player {
   resources: Resources;
   /** Fog of war, row-major like tiles: 1 = explored. */
   explored: number[];
+  /** The player's faction (a key of FACTIONS). */
+  faction: string;
+  /** The heroes offered in the player's tavern: a HeroDef id per place, or null for an empty place. */
+  tavern: (string | null)[];
+}
+
+/** A hero not on the map, who may be offered in a tavern: its definition, and its saved state once it has played. */
+export interface HeroPoolEntry {
+  defId: string;
+  saved?: Hero;
 }
 
 // ---------------------------------------------------------------------------
@@ -467,7 +495,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -486,4 +514,6 @@ export interface GameState {
   rngState: number;
   /** Whether debug (cheat) commands are accepted; set at creation, saved, never changed by a command. */
   cheats: boolean;
+  /** Heroes not on the map, from which taverns offer candidates. */
+  heroPool: HeroPoolEntry[];
 }

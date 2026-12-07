@@ -1,0 +1,109 @@
+// The building tree of a town: what may be built, what is active, and the
+// `build` command. docs/mechanics/town-buildings.md#formula,
+// docs/mechanics/town-hall-fort.md#formula (the single capitol).
+import type { CommandOutcome, GameState, Resources, Tier, TownObject } from "../core";
+import { CREATURES, FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, isBuildingId, type BuildingDef } from "../content";
+import { MAX_CAPITOLS_PER_PLAYER } from "../config";
+import type { TownEvent } from "./events";
+
+/** Whether a building can be ordered now, or why not (checked in this order). */
+export type BuildCheck = "ok" | "built" | "requirements" | "resources" | "builtToday" | "capitolTaken" | "notInFaction";
+
+/** The town with this object id, or undefined. */
+export function getTown(state: GameState, townId: number): TownObject | undefined {
+  const obj = state.objects.find((o) => o.id === townId);
+  return obj?.kind === "town" ? obj : undefined;
+}
+
+/** The row of a building of the town's tree, or undefined. */
+export function buildingDef(town: Pick<TownObject, "faction">, building: string): BuildingDef | undefined {
+  return isBuildingId(town.faction, building) ? TOWN_BUILDINGS[town.faction][building] : undefined;
+}
+
+/** The town's built buildings that no other built building replaces, in built order. */
+function activeOf(town: TownObject): string[] {
+  const replaced = new Set(town.built.map((id) => buildingDef(town, id)?.replaces).filter((id): id is string => id !== undefined));
+  return town.built.filter((id) => !replaced.has(id));
+}
+
+/** The active buildings of a town (built and not replaced), in built order; [] for an unknown town. Pure. */
+export function activeBuildings(state: GameState, townId: number): string[] {
+  const town = getTown(state, townId);
+  return town ? activeOf(town) : [];
+}
+
+/** Whether the row is the top step of its faction's hall chain (the capitol). */
+function isTopHall(faction: string, def: BuildingDef | undefined): boolean {
+  if (def?.kind !== "hall") return false;
+  const levels = Object.values(TOWN_BUILDINGS[faction] ?? {}).filter((d) => d.kind === "hall").map((d) => d.level ?? 0);
+  return (def.level ?? 0) === Math.max(...levels);
+}
+
+/** Whether the town has an active top hall (a capitol). */
+export function hasCapitol(town: TownObject): boolean {
+  return activeOf(town).some((id) => isTopHall(town.faction, buildingDef(town, id)));
+}
+
+/** The player's towns other than `exceptTownId` that hold a capitol. */
+function capitolsOf(state: GameState, playerId: number, exceptTownId: number): number {
+  return state.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === playerId && o.id !== exceptTownId && hasCapitol(o)).length;
+}
+
+/** Whether `have` covers `cost` in every resource. */
+export function canAfford(have: Resources, cost: Partial<Resources>): boolean {
+  return RESOURCE_IDS.every((r) => have[r] >= (cost[r] ?? 0));
+}
+
+/** Takes `cost` from `have`. */
+export function payCost(have: Resources, cost: Partial<Resources>): void {
+  for (const r of RESOURCE_IDS) have[r] -= cost[r] ?? 0;
+}
+
+/**
+ * Whether the building can be ordered in the town now: not in the faction's
+ * tree, already built, a building already ordered today, a missing
+ * requirement, a second capitol of the owner, too few resources — in this
+ * order. Pure.
+ */
+export function canBuild(state: GameState, townId: number, building: string): BuildCheck {
+  const town = getTown(state, townId);
+  const def = town && buildingDef(town, building);
+  if (!town || !def) return "notInFaction";
+  if (town.built.includes(building)) return "built";
+  if (town.builtToday) return "builtToday";
+  if (def.requires.some((id) => !town.built.includes(id))) return "requirements";
+  if (town.owner !== null && isTopHall(town.faction, def) && capitolsOf(state, town.owner, town.id) >= MAX_CAPITOLS_PER_PLAYER) return "capitolTaken";
+  const owner = town.owner === null ? undefined : state.players[town.owner];
+  if (!owner || !canAfford(owner.resources, def.cost)) return "resources";
+  return "ok";
+}
+
+/** The basic weekly growth of the faction's basic creature of a tier (0 when the faction has none). */
+export function basicGrowth(faction: string, tier: Tier): number {
+  const line = FACTIONS[faction]?.creatures[tier];
+  return line ? (CREATURES[line.base]?.growth ?? 0) : 0;
+}
+
+/**
+ * Orders a building: pays its cost, adds it to the built list and marks the
+ * town as having built today. A new basic dwelling puts its tier's basic
+ * growth in stock at once (docs/mechanics/creature-growth.md#what-we-adopt);
+ * an upgraded dwelling adds nothing (one stock per tier). Refused with
+ * "invalid" for an unknown town or building id, "resources" when the owner
+ * cannot pay, "rule" otherwise. Mutates after validating.
+ */
+export function build(state: GameState, townId: number, building: string): CommandOutcome<TownEvent> {
+  const town = getTown(state, townId);
+  const def = town && buildingDef(town, building);
+  if (!town || !def) return { ok: false, reason: "invalid" };
+  const check = canBuild(state, townId, building);
+  if (check !== "ok") return { ok: false, reason: check === "resources" ? "resources" : "rule" };
+
+  payCost(state.players[town.owner!].resources, def.cost);
+  town.built.push(building);
+  town.builtToday = true;
+  for (const effect of def.effects) {
+    if (effect.kind === "dwelling" && !effect.upgraded) town.available[effect.tier - 1] += basicGrowth(town.faction, effect.tier);
+  }
+  return { ok: true, events: [{ type: "buildingBuilt", townId, building }] };
+}

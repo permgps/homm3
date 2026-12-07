@@ -1,12 +1,13 @@
 // Small hand-made worlds and battles for module tests. Test-only: imported by
 // *.test.ts files under src/game/, never by game code (architecture test).
-import type { BattleState, BattleUnit, GameState, Hero, MapObject, MonsterObject, Side } from "../core";
+import type { BattleState, BattleUnit, GameState, Hero, MonsterObject, Side, TownObject } from "../core";
 import { rngStep } from "../core";
 import { castsOf, retaliationsOf } from "../battle";
 import { CREATURES, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH, DEFAULT_NEUTRAL_DISPOSITION } from "../config";
 import { createHero } from "../hero";
 import { generateGame } from "../mapgen";
+import { initialStock } from "../town";
 
 let template: GameState | null = null;
 
@@ -55,9 +56,29 @@ export function addHero(
   return hero;
 }
 
-/** Adds a town at (x, y). Faction and buildings are stored once towns have them (stage 3). */
-export function addTown(state: GameState, _faction: string, _built: string[], opts: { x: number; y: number; owner: number | null }): MapObject {
-  const town: MapObject = { id: state.nextId++, kind: "town", x: opts.x, y: opts.y, name: TOWN_NAMES.home, owner: opts.owner };
+/**
+ * Adds a town of `faction` at (x, y) with the `built` buildings (copied): each
+ * built basic dwelling's starting stock, no building ordered today, an empty
+ * garrison and guild, no heroes in it. An unknown faction gets an empty stock.
+ */
+export function addTown(state: GameState, faction: string, built: string[], opts: { x: number; y: number; owner: number | null }): TownObject {
+  const town: TownObject = {
+    id: state.nextId++,
+    kind: "town",
+    x: opts.x,
+    y: opts.y,
+    name: TOWN_NAMES.home,
+    owner: opts.owner,
+    faction,
+    built: [...built],
+    builtToday: false,
+    available: initialStock(faction, built),
+    garrison: [],
+    garrisonHeroId: null,
+    visitingHeroId: null,
+    guild: [],
+    visitedBy: [],
+  };
   state.objects.push(town);
   return town;
 }

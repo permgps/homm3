@@ -7,7 +7,8 @@ import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 import { findPath, stepCost } from "./movement";
 import * as encounter from "./encounter";
-import { getObject, visitObject } from "./objects";
+import { getObject, leaveTowns, visitObject } from "./objects";
+import type { HeroEvent } from "../hero";
 
 export type MoveRejection = "noPath" | "noMp";
 
@@ -28,7 +29,7 @@ export function planRoute(world: World, heroId: number, target: Point): boolean 
 export function stepHero(
   world: World,
   heroId: number,
-): { ok: true; events: AdventureEvent[] } | { ok: false; reason: MoveRejection } {
+): { ok: true; events: (AdventureEvent | HeroEvent)[] } | { ok: false; reason: MoveRejection } {
   const { state, occ } = world;
   const hero = getHero(state, heroId);
   const next = hero.path[0];
@@ -52,12 +53,13 @@ export function stepHero(
   }
 
   const from = { x: hero.x, y: hero.y };
+  leaveTowns(state, heroId);
   hero.x = next.x;
   hero.y = next.y;
   hero.mp -= cost;
   hero.path.shift();
 
-  const events: AdventureEvent[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
+  const events: (AdventureEvent | HeroEvent)[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
   const player = state.players[hero.owner];
   if (reveal(state.map, player, hero.x, hero.y, scoutingRadius(state, hero.id))) events.push({ type: "fogChanged" });
 
