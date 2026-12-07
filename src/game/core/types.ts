@@ -116,10 +116,162 @@ export interface ArmySlot {
   count: number;
 }
 
+// ---------------------------------------------------------------------------
+// Bonuses: every modifier of a hero or a battle unit (docs/mechanics/bonus-system.md).
+// Timed bonuses are stored on heroes and battle units, so the shapes are persisted.
+
+/** What a bonus changes. A subtype narrows some types (a school, a resource, a spell, a skill). */
+export type BonusType =
+  | "attack"
+  | "defense"
+  | "spellPower"
+  | "knowledge"
+  | "speed"
+  | "hp"
+  | "morale"
+  | "luck"
+  | "manaMax"
+  | "manaMaxPercent"
+  | "manaRegen"
+  | "movementLand"
+  | "movementLandPercent"
+  | "movementSea"
+  | "magicResistance"
+  | "spellDamagePercent"
+  | "meleeDamagePercent"
+  | "rangedDamagePercent"
+  | "damageReductionPercent"
+  | "schoolLevel"
+  | "spellCostReduction"
+  | "spellDuration"
+  | "scoutingRadius"
+  | "experiencePercent"
+  | "goldPerDay"
+  | "resourcePerDay"
+  | "necromancyPercent"
+  | "eagleEyeChance"
+  | "surrenderCostPercent"
+  | "neutralJoin"
+  | "terrainPenaltyReduction"
+  | "tacticsColumns"
+  | "firstAidHeal"
+  | "artilleryControl"
+  | "ballisticsControl"
+  | "immunity"
+  | "skillEffectPercent"
+  | "spellSpecialtyPercent"
+  | "learnSpellLevel"
+  | "eagleEyeSpellLevel"
+  | "scholarSpellLevel";
+
+/** Every bonus type, as a registry (the type-literal check compares it with event names). */
+export const BONUS_TYPES: Record<BonusType, true> = {
+  attack: true,
+  defense: true,
+  spellPower: true,
+  knowledge: true,
+  speed: true,
+  hp: true,
+  morale: true,
+  luck: true,
+  manaMax: true,
+  manaMaxPercent: true,
+  manaRegen: true,
+  movementLand: true,
+  movementLandPercent: true,
+  movementSea: true,
+  magicResistance: true,
+  spellDamagePercent: true,
+  meleeDamagePercent: true,
+  rangedDamagePercent: true,
+  damageReductionPercent: true,
+  schoolLevel: true,
+  spellCostReduction: true,
+  spellDuration: true,
+  scoutingRadius: true,
+  experiencePercent: true,
+  goldPerDay: true,
+  resourcePerDay: true,
+  necromancyPercent: true,
+  eagleEyeChance: true,
+  surrenderCostPercent: true,
+  neutralJoin: true,
+  terrainPenaltyReduction: true,
+  tacticsColumns: true,
+  firstAidHeal: true,
+  artilleryControl: true,
+  ballisticsControl: true,
+  immunity: true,
+  skillEffectPercent: true,
+  spellSpecialtyPercent: true,
+  learnSpellLevel: true,
+  eagleEyeSpellLevel: true,
+  scholarSpellLevel: true,
+};
+
+/** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
+export interface BonusSource {
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction";
+  id: string;
+}
+
+export type BonusDuration =
+  | { kind: "permanent" }
+  | { kind: "rounds"; rounds: number }
+  | { kind: "untilNextBattle" }
+  | { kind: "untilEndOfBattle" }
+  | { kind: "untilEndOfDay" }
+  | { kind: "untilEndOfWeek" };
+
+/** Who a bonus reaches; every field that is set must match. Content ids are plain strings here. */
+export interface BonusLimiter {
+  side?: "own" | "enemy";
+  tier?: Tier[];
+  creature?: string[];
+  faction?: string[];
+  terrain?: TerrainId[];
+  ranged?: boolean;
+  living?: boolean;
+  siegeDefender?: boolean;
+}
+
+/** A bonus as content tables write it; the collector adds the source. */
+export interface BonusSpec {
+  type: BonusType;
+  subtype?: string;
+  value: number;
+  /** base: a starting value; percent: points of the base; add: a flat amount after the percent step. */
+  mode: "add" | "percent" | "base";
+  duration: BonusDuration;
+  limiter?: BonusLimiter;
+}
+
+export interface Bonus extends BonusSpec {
+  source: BonusSource;
+}
+
+/** A hero's four primary skills. */
+export interface PrimarySkills {
+  attack: number;
+  defense: number;
+  power: number;
+  knowledge: number;
+}
+
 export interface Hero {
   id: number;
   name: string;
   owner: number;
+  /** Key of HERO_CLASSES. */
+  classId: string;
+  /** Key of HEROES. */
+  defId: string;
+  /** The hero's own primary skills (bonuses come on top, through the bonus system). */
+  primary: PrimarySkills;
+  /** Secondary skills in the order learnt; ids are SkillId values. */
+  skills: { id: string; level: 1 | 2 | 3 }[];
+  /** Timed bonuses (object visits, adventure spells). */
+  effects: Bonus[];
   x: number;
   y: number;
   /** Movement points left today. */
@@ -172,6 +324,8 @@ export interface BattleUnit {
   waited: boolean;
   /** Index in the hero's army (side 0), to write the result back. */
   slot: number;
+  /** Timed bonuses on this stack (battle spells). */
+  effects: Bonus[];
 }
 
 export interface BattleState {

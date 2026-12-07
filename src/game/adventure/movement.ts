@@ -1,7 +1,7 @@
 // Adventure-map movement: step costs, A* route search, splitting a route into days.
-import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type GameState, type Hero, type Point } from "../core";
-import { CREATURES, TERRAIN } from "../content";
-import { DIAGONAL_FACTOR, MOVEMENT_POINTS_BY_SPEED, MOVEMENT_POINTS_NO_ARMY, ROAD_COST } from "../config";
+import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type Hero, type Point } from "../core";
+import { TERRAIN } from "../content";
+import { DIAGONAL_FACTOR, ROAD_COST } from "../config";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world";
 
 /**
@@ -18,18 +18,6 @@ export function stepCost(map: GameMap, from: Point, to: Point): number {
 
 /** The cheapest straight step there is (a road of the cheapest kind): keeps the A* estimate admissible. */
 const CHEAPEST_STEP = Math.min(...Object.values(ROAD_COST));
-
-/**
- * Movement points a hero gets at the start of a day: looked up by the speed of
- * the slowest creature among the hero's non-empty stacks.
- * docs/mechanics/core-numbers.md#movement-points-formula
- */
-export function heroMovementPoints(_state: GameState, hero: Hero): number {
-  const speeds = hero.army.filter((s) => s.count > 0 && CREATURES[s.creature]).map((s) => CREATURES[s.creature].speed);
-  if (speeds.length === 0) return MOVEMENT_POINTS_NO_ARMY;
-  const slowest = Math.min(...speeds);
-  return MOVEMENT_POINTS_BY_SPEED[Math.min(slowest, MOVEMENT_POINTS_BY_SPEED.length - 1)];
-}
 
 /** Visitable objects and monsters end a route: it cannot continue past them. */
 function isTerminal(occ: Occupancy, i: number): boolean {

@@ -1,8 +1,9 @@
 // Battle rules: queries over a BattleState and the actions that mutate it.
 // Pure and deterministic: the RNG state lives inside BattleState.
-import type { BattleState, BattleUnit, Hex, Side } from "../core";
+import type { BattleState, BattleUnit, BonusType, GameState, Hex, Side } from "../core";
 import { rngStep } from "../core";
-import { CREATURES, type CreatureDef } from "../content";
+import { CREATURES } from "../content";
+import { tickRounds, total, unitBonuses } from "../bonus";
 import {
   ATTACK_BONUS_CAP,
   ATTACK_BONUS_PER_POINT,
@@ -22,6 +23,14 @@ export function random(b: BattleState): number {
   const r = rngStep(b.rngState);
   b.rngState = r.state;
   return r.value;
+}
+
+/**
+ * A unit's effective attack, defense, speed or hit points: the total of the
+ * bonuses acting on it (its creature, its hero, effects, terrain).
+ */
+function stat(state: GameState, b: BattleState, unit: BattleUnit, type: BonusType): number {
+  return total(unitBonuses(state, b, unit.id), type);
 }
 
 // ---------------------------------------------------------------------------
@@ -50,8 +59,8 @@ function isFree(b: BattleState, x: number, y: number): boolean {
 }
 
 /** Hexes the unit can walk to this turn: index → previous index (for paths). */
-export function reachable(b: BattleState, unit: BattleUnit): Map<number, number> {
-  const speed = CREATURES[unit.creature].speed;
+export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
+  const speed = stat(state, b, unit, "speed");
   const start = hexIndex(b, unit.x, unit.y);
   const prev = new Map<number, number>([[start, -1]]);
   let frontier: Hex[] = [{ x: unit.x, y: unit.y }];
@@ -89,7 +98,13 @@ export function canShoot(b: BattleState, unit: BattleUnit): boolean {
 }
 
 /** Hexes from which `unit` can strike `target` in melee this turn. */
-export function attackHexes(b: BattleState, unit: BattleUnit, target: BattleUnit, reach = reachable(b, unit)): Hex[] {
+export function attackHexes(
+  state: GameState,
+  b: BattleState,
+  unit: BattleUnit,
+  target: BattleUnit,
+  reach = reachable(state, b, unit),
+): Hex[] {
   return hexNeighbors(b, target).filter(
     (h) => (h.x === unit.x && h.y === unit.y) || reach.has(hexIndex(b, h.x, h.y)),
   );
@@ -99,8 +114,8 @@ export function attackHexes(b: BattleState, unit: BattleUnit, target: BattleUnit
 const EPSILON = 1e-9;
 
 /** Defense of a stack, with the Defend bonus (rounded down) while it is defending. */
-function effectiveDefense(unit: BattleUnit): number {
-  const d = CREATURES[unit.creature].defense;
+function effectiveDefense(state: GameState, b: BattleState, unit: BattleUnit): number {
+  const d = stat(state, b, unit, "defense");
   return unit.defending ? d + Math.floor(d * DEFEND_BONUS + EPSILON) : d;
 }
 
@@ -109,9 +124,9 @@ function effectiveDefense(unit: BattleUnit): number {
  * base × (1 + attack bonus) × (1 − defense reduction) × penalties, rounded down.
  * docs/mechanics/core-numbers.md#damage-formula
  */
-export function damageRange(attacker: BattleUnit, target: BattleUnit, ranged: boolean): [number, number] {
-  const a: CreatureDef = CREATURES[attacker.creature];
-  const diff = a.attack - effectiveDefense(target);
+export function damageRange(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean): [number, number] {
+  const a = CREATURES[attacker.creature];
+  const diff = stat(state, b, attacker, "attack") - effectiveDefense(state, b, target);
   let mult =
     diff >= 0
       ? 1 + Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT)
@@ -124,8 +139,8 @@ export function damageRange(attacker: BattleUnit, target: BattleUnit, ranged: bo
 }
 
 /** How many creatures `damage` would kill in `target`. */
-export function killsFor(target: BattleUnit, damage: number): number {
-  const hp = CREATURES[target.creature].hp;
+export function killsFor(state: GameState, b: BattleState, target: BattleUnit, damage: number): number {
+  const hp = stat(state, b, target, "hp");
   if (damage < target.hp) return 0;
   return Math.min(target.count, 1 + Math.floor((damage - target.hp) / hp));
 }
@@ -133,24 +148,26 @@ export function killsFor(target: BattleUnit, damage: number): number {
 // ---------------------------------------------------------------------------
 // Turn order
 
-function speedOrder(units: BattleUnit[]): BattleUnit[] {
-  return [...units].sort(
-    (a, b) => CREATURES[b.creature].speed - CREATURES[a.creature].speed || a.side - b.side || a.id - b.id,
-  );
+function speedOrder(state: GameState, b: BattleState, units: BattleUnit[]): BattleUnit[] {
+  const speed = new Map(units.map((u) => [u.id, stat(state, b, u, "speed")]));
+  return [...units].sort((x, y) => speed.get(y.id)! - speed.get(x.id)! || x.side - y.side || x.id - y.id);
 }
 
-export function startRound(b: BattleState, events: BattleEvent[]): void {
+export function startRound(state: GameState, b: BattleState, events: BattleEvent[]): void {
   b.round++;
+  // Round-counted effects run down at the start of every round from the second
+  // (docs/mechanics/bonus-system.md#durations).
+  if (b.round > 1) for (const u of b.units) tickRounds(u.effects);
   for (const u of b.units) {
     u.retaliations = 1;
     u.waited = false;
   }
-  b.queue = speedOrder(alive(b)).map((u) => u.id);
+  b.queue = speedOrder(state, b, alive(b)).map((u) => u.id);
   b.waitQueue = [];
   events.push({ type: "roundStarted", round: b.round });
 }
 
-export function nextTurn(b: BattleState, events: BattleEvent[]): void {
+export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]): void {
   for (;;) {
     const id = b.queue.shift() ?? b.waitQueue.shift();
     if (id === undefined) {
@@ -158,7 +175,7 @@ export function nextTurn(b: BattleState, events: BattleEvent[]): void {
         finish(b, 1, events);
         return;
       }
-      startRound(b, events);
+      startRound(state, b, events);
       continue;
     }
     const u = getUnit(b, id);
@@ -171,11 +188,11 @@ export function nextTurn(b: BattleState, events: BattleEvent[]): void {
 }
 
 /** The next `n` units to act, starting with the active one (rounds wrap). */
-export function turnOrder(b: BattleState, n: number): BattleUnit[] {
+export function turnOrder(state: GameState, b: BattleState, n: number): BattleUnit[] {
   if (b.winner !== null) return [];
   const ids = [b.activeId, ...b.queue, ...b.waitQueue];
   const out = ids.map((id) => getUnit(b, id)).filter((u) => u.count > 0);
-  const next = speedOrder(alive(b));
+  const next = speedOrder(state, b, alive(b));
   while (out.length < n && next.length > 0) out.push(...next);
   return out.slice(0, n);
 }
@@ -198,10 +215,17 @@ function checkEnd(b: BattleState, events: BattleEvent[]): boolean {
 // ---------------------------------------------------------------------------
 // Actions
 
-function strike(b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, retaliation: boolean): BattleEvent[] {
-  const [lo, hi] = damageRange(attacker, target, ranged);
+function strike(
+  state: GameState,
+  b: BattleState,
+  attacker: BattleUnit,
+  target: BattleUnit,
+  ranged: boolean,
+  retaliation: boolean,
+): BattleEvent[] {
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged);
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
-  const hp = CREATURES[target.creature].hp;
+  const hp = stat(state, b, target, "hp");
   const before = target.count;
   const total = Math.max(0, (target.count - 1) * hp + target.hp - damage);
   target.count = Math.ceil(total / hp);
@@ -214,7 +238,7 @@ function strike(b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged
 }
 
 /** True if the action is legal for the active unit. */
-export function isLegal(b: BattleState, action: BattleAction): boolean {
+export function isLegal(state: GameState, b: BattleState, action: BattleAction): boolean {
   if (b.winner !== null) return false;
   const unit = activeUnit(b);
   switch (action.type) {
@@ -223,7 +247,7 @@ export function isLegal(b: BattleState, action: BattleAction): boolean {
     case "defend":
       return true;
     case "move":
-      return reachable(b, unit).has(hexIndex(b, action.to.x, action.to.y));
+      return reachable(state, b, unit).has(hexIndex(b, action.to.x, action.to.y));
     case "shoot": {
       const t = b.units.find((u) => u.id === action.targetId);
       return !!t && t.count > 0 && t.side !== unit.side && canShoot(b, unit);
@@ -231,14 +255,14 @@ export function isLegal(b: BattleState, action: BattleAction): boolean {
     case "attack": {
       const t = b.units.find((u) => u.id === action.targetId);
       if (!t || t.count <= 0 || t.side === unit.side) return false;
-      return attackHexes(b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
+      return attackHexes(state, b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
     }
   }
 }
 
 /** Performs the active unit's action and advances to the next turn. */
-export function applyAction(b: BattleState, action: BattleAction): BattleEvent[] {
-  if (!isLegal(b, action)) return [];
+export function applyAction(state: GameState, b: BattleState, action: BattleAction): BattleEvent[] {
+  if (!isLegal(state, b, action)) return [];
   const unit = activeUnit(b);
   const events: BattleEvent[] = [];
 
@@ -247,15 +271,15 @@ export function applyAction(b: BattleState, action: BattleAction): BattleEvent[]
       unit.waited = true;
       b.waitQueue.push(unit.id);
       events.push({ type: "unitWaited", unitId: unit.id });
-      nextTurn(b, events);
+      nextTurn(state, b, events);
       return events;
     case "defend":
       unit.defending = true; // until the unit's next turn
       events.push({ type: "unitDefended", unitId: unit.id });
-      nextTurn(b, events);
+      nextTurn(state, b, events);
       return events;
     case "move": {
-      const path = pathTo(b, unit, reachable(b, unit), action.to);
+      const path = pathTo(b, unit, reachable(state, b, unit), action.to);
       unit.x = action.to.x;
       unit.y = action.to.y;
       events.push({ type: "unitMoved", unitId: unit.id, path });
@@ -264,26 +288,26 @@ export function applyAction(b: BattleState, action: BattleAction): BattleEvent[]
     case "shoot": {
       const target = getUnit(b, action.targetId);
       unit.shots--;
-      events.push(...strike(b, unit, target, true, false));
+      events.push(...strike(state, b, unit, target, true, false));
       break;
     }
     case "attack": {
       const target = getUnit(b, action.targetId);
       if (action.from.x !== unit.x || action.from.y !== unit.y) {
-        const path = pathTo(b, unit, reachable(b, unit), action.from);
+        const path = pathTo(b, unit, reachable(state, b, unit), action.from);
         unit.x = action.from.x;
         unit.y = action.from.y;
         events.push({ type: "unitMoved", unitId: unit.id, path });
       }
-      events.push(...strike(b, unit, target, false, false));
+      events.push(...strike(state, b, unit, target, false, false));
       if (target.count > 0 && target.retaliations > 0) {
         target.retaliations--;
-        events.push(...strike(b, target, unit, false, true));
+        events.push(...strike(state, b, target, unit, false, true));
       }
       break;
     }
   }
 
-  if (!checkEnd(b, events)) nextTurn(b, events);
+  if (!checkEnd(b, events)) nextTurn(state, b, events);
   return events;
 }

@@ -2,8 +2,9 @@
 import type { GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, TOWN_INCOME, WEEKS_PER_MONTH } from "../config";
+import { expire } from "../bonus";
+import { heroMovementPoints } from "../hero";
 import type { AdventureEvent } from "./events";
-import { heroMovementPoints } from "./movement";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
   return {
@@ -29,7 +30,15 @@ export function endTurn(state: GameState): AdventureEvent[] {
   state.day++;
   events.push({ type: "newDay", day: state.day });
 
-  if (state.day % DAYS_PER_WEEK === 0) {
+  const newWeek = state.day % DAYS_PER_WEEK === 0;
+  // Timed hero effects that end with the day, and with the week on a new week
+  // (docs/mechanics/bonus-system.md#durations).
+  for (const hero of state.heroes) {
+    expire(hero.effects, "dayEnd");
+    if (newWeek) expire(hero.effects, "weekEnd");
+  }
+
+  if (newWeek) {
     // Neutral stacks grow by a share, rounded down, up to a cap
     // (docs/mechanics/core-numbers.md#neutral-growth-formula).
     for (const obj of state.objects) {

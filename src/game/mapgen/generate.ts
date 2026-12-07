@@ -22,9 +22,10 @@ import {
   type TerrainId,
   type Tile,
 } from "../core";
-import { CREATURES, HERO_NAMES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
-import { NEUTRAL_BUDGET_SCALE, SCOUT_RADIUS_HERO, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TOWN_ROAD_RADIUS } from "../config";
+import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
+import { NEUTRAL_BUDGET_SCALE, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
+import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 
 export interface MapGenOptions {
   seed: number;
@@ -132,29 +133,24 @@ export function generateGame(opts: MapGenOptions): GameState {
     explored,
   };
 
-  const heroes: Hero[] = [
-    makeHero(1, HERO_NAMES[0], homeGate, 1700, "unitBlueKing", [
-      { creature: "militia", count: 30 },
-      { creature: "archer", count: 12 },
-      { creature: "swordsman", count: 6 },
-    ]),
-    makeHero(2, HERO_NAMES[1], { x: homeGate.x + 1, y: homeGate.y }, 1500, "unitBlueMage", [
-      { creature: "militia", count: 16 },
-      { creature: "archer", count: 6 },
-    ]),
-  ];
-  // The second hero must stand on free land.
-  const h2 = heroes[1];
-  if (!gen.isFree(h2.x, h2.y)) {
-    const alt = gen.findFreeNear(homeGate, 1, 3, true) ?? homeGate;
-    h2.x = alt.x;
-    h2.y = alt.y;
-  }
+  // Starting heroes from content: the player's faction (the first one until
+  // the game setup chooses it) gives one army per starting hero, and its first
+  // heroes in table order lead them. They stand side by side at the town gate.
+  const faction = Object.keys(FACTIONS)[0];
+  const armies = FACTIONS[faction].startingArmy;
+  const defIds = Object.keys(HEROES)
+    .filter((id) => HEROES[id].faction === faction)
+    .slice(0, armies.length);
+  const heroes: Hero[] = defIds.map((defId, i) => {
+    let at = { x: homeGate.x + i, y: homeGate.y };
+    // Every hero but the first must stand on free land.
+    if (i > 0 && !gen.isFree(at.x, at.y)) at = gen.findFreeNear(homeGate, 1, 3, true) ?? homeGate;
+    return createHero({ id: i + 1, defId, owner: player.id, at, army: armies[i] });
+  });
 
   reveal(map, player, home.x, home.y, SCOUT_RADIUS_TOWN);
-  for (const h of heroes) reveal(map, player, h.x, h.y, SCOUT_RADIUS_HERO);
 
-  return {
+  const state: GameState = {
     version: SAVE_VERSION,
     seed,
     map,
@@ -169,17 +165,13 @@ export function generateGame(opts: MapGenOptions): GameState {
     rngState: (Math.imul(seed, 0x9e3779b1) ^ 0x85ebca6b) >>> 0,
     cheats: opts.cheats ?? false,
   };
-}
-
-function makeHero(
-  id: number,
-  name: string,
-  at: Point,
-  maxMp: number,
-  sprite: string,
-  army: Hero["army"],
-): Hero {
-  return { id, name, owner: 0, x: at.x, y: at.y, mp: maxMp, maxMp, level: 1, exp: 0, sprite, army, path: [] };
+  // Movement points and sight come from the hero rules, once the state exists.
+  for (const hero of state.heroes) {
+    hero.maxMp = heroMovementPoints(state, hero);
+    hero.mp = hero.maxMp;
+    reveal(map, player, hero.x, hero.y, scoutingRadius(state, hero.id));
+  }
+  return state;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 // Hero movement commands: planning a route and walking it one step at a time.
 import { tileIndex, type Point } from "../core";
-import { SCOUT_RADIUS_HERO } from "../config";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, reveal, type World } from "../world";
+import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 import { findPath, stepCost } from "./movement";
@@ -56,7 +56,7 @@ export function stepHero(
 
   const events: AdventureEvent[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
   const player = state.players[hero.owner];
-  if (reveal(state.map, player, hero.x, hero.y, SCOUT_RADIUS_HERO)) events.push({ type: "fogChanged" });
+  if (reveal(state.map, player, hero.x, hero.y, scoutingRadius(state, hero.id))) events.push({ type: "fogChanged" });
 
   if (occ.cell[i] === CELL_VISIT) {
     const obj = getObject(state, occ.objectAt[i]);

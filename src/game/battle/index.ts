@@ -16,7 +16,9 @@ export {
   hasAdjacentEnemy,
   isLegal,
   killsFor,
+  nextTurn,
   reachable,
+  startRound,
   turnOrder,
   unitAt,
 } from "./rules";

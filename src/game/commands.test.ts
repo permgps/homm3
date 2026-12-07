@@ -52,7 +52,7 @@ describe("dispatch", () => {
 
     const types: string[] = [];
     for (let i = 0; i < 500 && world.state.battle; i++) {
-      const r = dispatch(world, { type: "battleAction", action: chooseAction(world.state.battle) });
+      const r = dispatch(world, { type: "battleAction", action: chooseAction(world.state, world.state.battle) });
       expect(r.ok).toBe(true);
       if (r.ok) types.push(...r.events.map((e) => e.type));
     }
@@ -246,7 +246,7 @@ describe("replay", () => {
     record({ type: "endTurn" });
     record({ type: "endTurn" });
     record({ type: "startBattle", heroId: a.heroId, monsterId: a.firstId });
-    for (let i = 0; i < 500 && a.world.state.battle; i++) record({ type: "battleAction", action: chooseAction(a.world.state.battle) });
+    for (let i = 0; i < 500 && a.world.state.battle; i++) record({ type: "battleAction", action: chooseAction(a.world.state, a.world.state.battle) });
     record({ type: "quickBattle", heroId: a.heroId, monsterId: a.secondId });
 
     for (const cmd of log) play(b.world, cmd, "second world");
@@ -276,7 +276,7 @@ describe("pending decisions", () => {
 
     // Resolving: the same battle action gives the same result and the same state.
     expect(world.state.battle).not.toBeNull();
-    const action = chooseAction(world.state.battle!);
+    const action = chooseAction(world.state, world.state.battle!);
     const ra = dispatch(world, { type: "battleAction", action });
     const rb = dispatch(copy, { type: "battleAction", action });
     expect(ra.ok).toBe(true);

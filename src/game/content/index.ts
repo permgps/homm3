@@ -2,7 +2,11 @@
 // Pure data (no text, no visuals beyond semantic sprite names); later these
 // move to JSON for mods and the map editor.
 export * from "./creatures";
+export * from "./factions";
+export * from "./heroClasses";
+export * from "./heroes";
 export * from "./names";
 export * from "./relief";
 export * from "./resources";
+export * from "./skills";
 export * from "./terrain";

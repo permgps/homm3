@@ -174,7 +174,16 @@ export const SPRITES: Record<string, string> = {
   unitGreenWarden: unit(14),
   unitGreySoldier: unit(21),
   unitGreySentinel: unit(22),
+
+  // Hero classes: placeholders until their own art (keys are the class ids).
+  marshal: unit(5),
+  chaplain: unit(2),
+  hunter: unit(14),
+  seer: unit(8),
 };
+
+/** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
+export const PLACEHOLDER_FRAMES: string[] = ["marshal", "chaplain", "hunter", "seer"];
 
 export function frame(name: string): string {
   return SPRITES[name] ?? name;

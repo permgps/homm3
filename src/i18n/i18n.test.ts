@@ -1,0 +1,32 @@
+// Every content id has its Russian text. The tests iterate the tables, so an
+// id added later to a covered table is checked without editing this file.
+import { describe, expect, it } from "vitest";
+import { CREATURES, FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, SKILLS, type SkillId } from "../game";
+import { ru } from "./ru";
+
+describe("i18n", () => {
+  it("factions and hero classes have names", () => {
+    for (const id of Object.keys(FACTIONS)) expect(ru.factions[id], `faction ${id}`).toBeTruthy();
+    for (const id of Object.keys(HERO_CLASSES)) expect(ru.heroClasses[id], `class ${id}`).toBeTruthy();
+  });
+
+  it("heroes have names and biographies", () => {
+    for (const id of Object.keys(HEROES)) {
+      expect(HERO_DEF_NAMES[id], `hero ${id}`).toBeTruthy();
+      expect(ru.heroes.bio[id], `hero ${id}`).toBeTruthy();
+    }
+  });
+
+  it("skills have a name and a description of each level", () => {
+    for (const id of Object.keys(SKILLS) as SkillId[]) {
+      const text = ru.skills[id];
+      expect(text?.name, `skill ${id}`).toBeTruthy();
+      expect(text.levels, `skill ${id}`).toHaveLength(3);
+      for (const level of text.levels) expect(level, `skill ${id}`).toBeTruthy();
+    }
+  });
+
+  it("creatures have names", () => {
+    for (const id of Object.keys(CREATURES)) expect(ru.creatures[id], `creature ${id}`).toBeTruthy();
+  });
+});

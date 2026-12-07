@@ -9,10 +9,12 @@ const CORE_DEPS: Record<string, string[]> = {
   content: ["core"],
   config: ["core"],
   world: ["core", "content", "config"],
-  battle: ["core", "content", "config", "world"],
-  adventure: ["core", "content", "config", "world", "battle"],
-  mapgen: ["core", "content", "config", "world"],
-  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen"],
+  bonus: ["core", "content", "config"],
+  hero: ["core", "content", "config", "world", "bonus"],
+  battle: ["core", "content", "config", "world", "bonus", "hero"],
+  adventure: ["core", "content", "config", "world", "battle", "bonus", "hero"],
+  mapgen: ["core", "content", "config", "world", "bonus", "hero"],
+  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
 const CORE_ROOT = ["commands", "events", "save", "index"];

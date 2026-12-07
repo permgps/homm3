@@ -1,6 +1,7 @@
 // Battle setup: deploys the hero's army and the neutral stack on the field.
 import { tileAt, type BattleState, type GameState, type Side } from "../core";
 import { CREATURES } from "../content";
+import { total, unitBonuses } from "../bonus";
 import { BATTLE_HEIGHT, BATTLE_WIDTH, MAX_NEUTRAL_STACKS, NEUTRAL_SPLIT } from "../config";
 import { hexIndex } from "./hex";
 import { nextTurn, random, startRound } from "./rules";
@@ -39,21 +40,21 @@ export function createBattle(state: GameState, heroId: number, monsterId: number
   };
 
   const addUnit = (side: Side, creature: string, count: number, x: number, y: number, slot: number) => {
-    const def = CREATURES[creature];
     b.units.push({
       id: b.units.length + 1,
       side,
       creature,
       count,
       initialCount: count,
-      hp: def.hp,
+      hp: 0, // set below, once the unit's bonuses can be collected
       x,
       y,
-      shots: def.shots,
+      shots: CREATURES[creature].shots,
       retaliations: 1,
       defending: false,
       waited: false,
       slot,
+      effects: [],
     });
   };
 
@@ -61,6 +62,8 @@ export function createBattle(state: GameState, heroId: number, monsterId: number
   deployRows(army.length, b.height).forEach((y, i) => addUnit(0, army[i].creature, army[i].count, 0, y, army[i].slot));
   const parts = splitStack(monster.count);
   deployRows(parts.length, b.height).forEach((y, i) => addUnit(1, monster.creature, parts[i], b.width - 1, y, -1));
+  // The top creature of every stack starts with full hit points.
+  for (const u of b.units) u.hp = total(unitBonuses(state, b, u.id), "hp");
 
   // A few obstacles in the middle of the field.
   const taken = new Set(b.units.map((u) => hexIndex(b, u.x, u.y)));
@@ -75,7 +78,7 @@ export function createBattle(state: GameState, heroId: number, monsterId: number
     }
   }
 
-  startRound(b, []);
-  nextTurn(b, []);
+  startRound(state, b, []);
+  nextTurn(state, b, []);
   return b;
 }

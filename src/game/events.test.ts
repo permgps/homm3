@@ -1,7 +1,7 @@
 // Event ownership, driven by EVENT_REGISTRIES: a module that adds its event
 // registry there is covered here without editing this file.
 import { describe, expect, it } from "vitest";
-import { BATTLE_ACTION_TYPES, COMMAND_TYPES } from "./core";
+import { BATTLE_ACTION_TYPES, BONUS_TYPES, COMMAND_TYPES } from "./core";
 import { EVENT_REGISTRIES, GAME_EVENT_TYPES } from "./events";
 
 /** Non-test sources of src/game, keyed "./<path>". */
@@ -56,5 +56,7 @@ describe("event registries", () => {
     expect(overlap(GAME_EVENT_TYPES, COMMAND_TYPES)).toEqual([]);
     expect(overlap(GAME_EVENT_TYPES, BATTLE_ACTION_TYPES)).toEqual([]);
     expect(overlap(COMMAND_TYPES, BATTLE_ACTION_TYPES)).toEqual([]);
+    // Event names never share a name with a bonus type either.
+    expect(overlap(GAME_EVENT_TYPES, BONUS_TYPES)).toEqual([]);
   });
 });

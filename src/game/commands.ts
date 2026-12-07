@@ -46,8 +46,8 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "battleAction") {
     const b = state.battle;
     if (!b) return reject("battleState");
-    if (!isLegal(b, cmd.action)) return reject("illegal");
-    const events: GameEvent[] = applyAction(b, cmd.action);
+    if (!isLegal(state, b, cmd.action)) return reject("illegal");
+    const events: GameEvent[] = applyAction(state, b, cmd.action);
     if (b.winner !== null) events.push(...finishBattle(state, b));
     return done(events);
   }

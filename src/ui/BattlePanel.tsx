@@ -8,16 +8,17 @@ import { Icon } from "./Icon";
 /** Right-hand panel while a battle is on: active stack, turn order, commands, log. */
 export function BattlePanel() {
   useUI((s) => s.version);
+  const game = useUI((s) => s.game);
   const battle = useUI((s) => s.battle);
   const log = useUI((s) => s.battleLog);
   const auto = useUI((s) => s.battleAuto);
   const compact = useUI((s) => s.layout !== "desktop");
   const touch = useUI((s) => s.inputMode === "touch");
-  if (!battle) return null;
+  if (!battle || !game) return null;
   if (compact) return <CompactBattlePanel />;
 
   const active = battle.winner === null ? activeUnit(battle) : null;
-  const order = turnOrder(battle, 9);
+  const order = turnOrder(game, battle, 9);
   const canAct = controller.battlePlayerTurn && !auto;
 
   return (
@@ -109,12 +110,13 @@ function UnitCard({ unit }: { unit: BattleUnit }) {
  */
 function CompactBattlePanel() {
   useUI((s) => s.version);
+  const game = useUI((s) => s.game);
   const battle = useUI((s) => s.battle);
   const auto = useUI((s) => s.battleAuto);
   const touch = useUI((s) => s.inputMode === "touch");
-  if (!battle) return null;
+  if (!battle || !game) return null;
   const active = battle.winner === null ? activeUnit(battle) : null;
-  const order = turnOrder(battle, 9);
+  const order = turnOrder(game, battle, 9);
   const canAct = controller.battlePlayerTurn && !auto;
 
   return (

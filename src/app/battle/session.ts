@@ -16,6 +16,7 @@ import {
   type BattleState,
   type BattleUnit,
   type GameEvent,
+  type GameState,
   type Hex,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
@@ -24,7 +25,7 @@ import type { BattleHit } from "../../render/MapRenderer";
 import { audio } from "../audio";
 import { CURSORS } from "../cursors";
 import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
-import type { BattleLogLine } from "../store";
+import { useUI, type BattleLogLine } from "../store";
 import { setStatus, showDialog } from "../feedback";
 import { haptic } from "../haptics";
 import { TapConfirm } from "./touch";
@@ -50,6 +51,8 @@ interface Plan {
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const same = (a: Hex, b: Hex) => a.x === b.x && a.y === b.y;
+/** The live game state (the controller's world state) that battle rules read. */
+const game = (): GameState => useUI.getState().game!;
 
 export class BattleSession implements BattlePlaybackHost {
   auto = false;
@@ -73,7 +76,7 @@ export class BattleSession implements BattlePlaybackHost {
       const unit = activeUnit(this.b);
       const playerTurn = unit.side === 0 && !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
-      const reach = [...reachable(this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
+      const reach = [...reachable(game(), this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
       this.scene.showTurn(unit.id, reach, playerTurn);
       this.taps.clear();
       this.notify();
@@ -84,7 +87,7 @@ export class BattleSession implements BattlePlaybackHost {
         this.pending = null;
       } else {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
-        action = chooseAction(this.b);
+        action = chooseAction(game(), this.b);
       }
       this.scene.setHover(null, "none");
       this.taps.clear();
@@ -160,13 +163,13 @@ export class BattleSession implements BattlePlaybackHost {
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
-      if (this.auto && this.pending) this.pending(chooseAction(this.b));
+      if (this.auto && this.pending) this.pending(chooseAction(game(), this.b));
       this.notify();
       return;
     }
     if (!this.pending) return;
     const action: BattleAction = { type: kind };
-    if (isLegal(this.b, action)) this.pending(action);
+    if (isLegal(game(), this.b, action)) this.pending(action);
     else this.refuse();
   }
 
@@ -202,7 +205,7 @@ export class BattleSession implements BattlePlaybackHost {
           kind: "shoot",
         };
       }
-      const options = attackHexes(this.b, me, target);
+      const options = attackHexes(game(), this.b, me, target);
       const from = hit.byPointer.find((h) => options.some((o) => same(o, h))) ?? options[0];
       if (!from) return { ...none, kind: "info", status: t.battle.outOfReach(creatureName(target.creature)) };
       return {
@@ -214,7 +217,7 @@ export class BattleSession implements BattlePlaybackHost {
       };
     }
 
-    const reach = reachable(this.b, me);
+    const reach = reachable(game(), this.b, me);
     if (reach.has(hit.hex.y * this.b.width + hit.hex.x)) {
       return { action: { type: "move", to: hit.hex }, status: t.battle.moveHere, cursor: CURSORS.move, kind: "move" };
     }
@@ -222,9 +225,9 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   private preview(me: BattleUnit, target: BattleUnit, ranged: boolean): string {
-    const [lo, hi] = damageRange(me, target, ranged);
-    const k1 = killsFor(target, lo);
-    const k2 = killsFor(target, hi);
+    const [lo, hi] = damageRange(game(), this.b, me, target, ranged);
+    const k1 = killsFor(game(), this.b, target, lo);
+    const k2 = killsFor(game(), this.b, target, hi);
     const kills = k1 === k2 ? `${k1}` : `${k1}–${k2}`;
     return t.battle.preview(creatureName(target.creature), lo, hi, kills);
   }

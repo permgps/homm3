@@ -358,3 +358,16 @@ export const STAT_TOLERANCE = 0.15;
 export const COST_TOLERANCE = 0.1;
 /** Allowed deviation of a faction's strength from the average. Fixed by the user (CL-482): docs/mechanics/creature-balance.md#what-we-change-and-why */
 export const FACTION_STRENGTH_TOLERANCE = 0.1;
+
+// --- Heroes and bonuses ------------------------------------------------------------
+
+/** A level-up to this level or higher rolls its primary skill with the class's high band. */
+export const PRIMARY_CHANCE_HIGH_FROM_LEVEL = 10; // fixed by the user (CL-64)
+/** Maximum spell points per point of knowledge. */
+export const MANA_PER_KNOWLEDGE = 10; // fixed by the user (CL-64)
+/** Creatures of a faction fighting on its native terrain get these additions. */
+export const NATIVE_TERRAIN_BONUS = {
+  attack: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
+  defense: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
+  speed: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
+} as const;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBattle, autoResolve } from "../battle";
 import type { GameState, Hero, MapObject, RoadKind } from "../core";
 import { RELIEF } from "../content";
+import { heroMovementPoints } from "../hero";
 import { generateGame } from "../mapgen";
 import { addHero, addMonster, flatWorld } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
@@ -11,7 +12,6 @@ import {
   endTurn,
   finishBattle,
   findPath,
-  heroMovementPoints,
   nextHeroId,
   planTurns,
   quickBattle,
@@ -330,7 +330,7 @@ describe("battle results on the map", () => {
   it("victory removes the stack and gives experience; defeat removes the hero", () => {
     const win = battleSetup("bandit", 5);
     const b1 = createBattle(win, 1, 99000);
-    autoResolve(b1);
+    autoResolve(win, b1);
     expect(b1.winner).toBe(0);
     const ev = finishBattle(win, b1);
     expect(ev.map((e) => e.type).slice(0, 2)).toEqual(["battleFinished", "battleWon"]);
@@ -339,7 +339,7 @@ describe("battle results on the map", () => {
 
     const lose = battleSetup("sentinel", 60, [{ creature: "militia", count: 5 }]);
     const b2 = createBattle(lose, 1, 99000);
-    autoResolve(b2);
+    autoResolve(lose, b2);
     expect(b2.winner).toBe(1);
     expect(finishBattle(lose, b2).map((e) => e.type)).toContain("heroDefeated");
     expect(lose.heroes.find((h) => h.id === 1)).toBeUndefined();

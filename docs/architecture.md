@@ -37,14 +37,25 @@ Outside code imports the core only from `src/game/index.ts`.
 | Module | Contents | Depends on |
 |--------|----------|------------|
 | `core/` | State schema (`types.ts`, `SAVE_VERSION`), command data types (`commands.ts`: `Command`, `BattleAction`, `Rejection`, `CommandOutcome`), grid geometry, RNG | — |
-| `content/` | Definition tables by id: creatures, terrain, relief, resources, name pools | `core` |
+| `content/` | Definition tables by id: creatures, factions, hero classes, heroes, secondary skills, terrain, relief, resources, name pools | `core` |
 | `config.ts` | Scalar balance numbers | `core` |
 | `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
-| `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | + `world` |
-| `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | + `battle` |
-| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world` |
-| `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen` |
+| `bonus/` | Bonus records: collecting them for a hero or a battle unit, totals, breakdowns, durations | `core`, `content`, `config` |
+| `hero/` | Hero construction, level-up rolls, spell points, movement points, sight | `core`, `content`, `config`, `world`, `bonus` |
+| `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero` |
+| `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero` |
+| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world`, `bonus`, `hero` |
+| `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero` |
 | root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
+
+### Heroes and bonuses
+
+Every modifier of a hero or a creature stack is a bonus: a record with a type, a value, a mode, its source, a duration and an optional limiter. Two modules hold this, one below the other, and both sit below `battle` and `adventure`:
+
+- `bonus` collects the bonuses that apply (`heroBonuses(state, heroId)`, `unitBonuses(state, battle, unitId)`, `creatureBonuses(creature)`), adds them up (`total`, `breakdown`) and ends timed ones (`tickRounds`, `expire`). It holds no rule of its own beyond stacking and limiters.
+- `hero` builds on it: hero construction, skills, level-up, specialties, spell points, experience, artifacts and the army.
+
+Rules never read a creature's base attack, defense, speed or hit points, or a hero's primary skills, directly: they ask for a total (`src/game/bonus/bypass.test.ts` checks this).
 
 ## Data flow
 

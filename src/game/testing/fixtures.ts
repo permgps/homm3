@@ -1,8 +1,9 @@
 // Small hand-made worlds and battles for module tests. Test-only: imported by
 // *.test.ts files under src/game/, never by game code (architecture test).
 import type { BattleState, BattleUnit, GameState, Hero, MapObject, MonsterObject, Side } from "../core";
-import { CREATURES, TOWN_NAMES } from "../content";
+import { CREATURES, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH } from "../config";
+import { createHero } from "../hero";
 import { generateGame } from "../mapgen";
 
 let template: GameState | null = null;
@@ -29,26 +30,25 @@ export function flatWorld(w: number, h: number): GameState {
 }
 
 /**
- * Adds a hero at (x, y). Defaults: the first player's hero, one stack of 10 of
- * the first creature; every other field (mp and maxMp included) is copied from
- * the first hero of the seed-1 game.
+ * Adds a hero at (x, y), built by createHero from definition `defId` (default:
+ * the first of HEROES). Defaults: the first player's hero, one stack of 10 of
+ * the first creature; mp and maxMp are copied from the first hero of the
+ * seed-1 game.
  */
 export function addHero(
   state: GameState,
-  opts: { x: number; y: number; owner?: number; army?: Hero["army"]; mp?: number; maxMp?: number },
+  opts: { x: number; y: number; owner?: number; army?: Hero["army"]; mp?: number; maxMp?: number; defId?: string },
 ): Hero {
   const proto = seedOne().heroes[0];
-  const hero: Hero = {
-    ...proto,
+  const hero = createHero({
     id: state.nextId++,
+    defId: opts.defId ?? Object.keys(HEROES)[0],
     owner: opts.owner ?? state.players[0].id,
-    x: opts.x,
-    y: opts.y,
+    at: { x: opts.x, y: opts.y },
     army: opts.army ?? [{ creature: Object.keys(CREATURES)[0], count: 10 }],
-    mp: opts.mp ?? proto.mp,
-    maxMp: opts.maxMp ?? proto.maxMp,
-    path: [],
-  };
+  });
+  hero.mp = opts.mp ?? proto.mp;
+  hero.maxMp = opts.maxMp ?? proto.maxMp;
   state.heroes.push(hero);
   return hero;
 }
@@ -92,6 +92,7 @@ export function battleOf(
       defending: false,
       waited: false,
       slot: u.side === 0 ? slot++ : -1,
+      effects: [],
     };
   });
   return {

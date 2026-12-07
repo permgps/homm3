@@ -2,6 +2,7 @@
 // with a neutral stack and applying its result to the map.
 import type { BattleState, GameState } from "../core";
 import { autoResolve, battleResult, createBattle } from "../battle";
+import { expire } from "../bonus";
 import type { AdventureEvent } from "./events";
 import { addExp, getHero } from "./heroes";
 import { getObject, removeObject } from "./objects";
@@ -22,6 +23,9 @@ export function finishBattle(state: GameState, b: BattleState): AdventureEvent[]
   const monster = getObject(state, b.monsterId);
   const result = battleResult(b);
   state.battle = null;
+  // Effects that last until the next battle, or to the end of this one, are over.
+  expire(hero.effects, "nextBattle");
+  expire(hero.effects, "battleEnd");
 
   for (const u of b.units) if (u.side === 0) hero.army[u.slot].count = u.count;
   hero.army = hero.army.filter((s) => s.count > 0);
@@ -48,6 +52,6 @@ export function finishBattle(state: GameState, b: BattleState): AdventureEvent[]
 /** Fights the whole battle with the AI on both sides ("quick battle"). */
 export function quickBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
   const battle = createBattle(state, heroId, monsterId);
-  autoResolve(battle);
+  autoResolve(state, battle);
   return finishBattle(state, battle);
 }
