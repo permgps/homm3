@@ -13,6 +13,8 @@ import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT
 import type { BattleEvent } from "./events";
 import { hexDirection, hexDistance, hexIndex, hexStep, hexesAdjacent, inField, isAdjacent, occupiedHexes, unitCentreX2 } from "./hex";
 import { roll } from "./rng";
+// A function-level cycle (spells.ts imports this module's hooks too): only called at run time.
+import { castOnHit } from "./spells";
 
 // ---------------------------------------------------------------------------
 // Reading abilities
@@ -353,6 +355,7 @@ export function afterBlow(
   target: BattleUnit,
   damage: number,
   healthBefore: number,
+  retaliation = false,
 ): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (attacker.count <= 0) return events;
@@ -372,6 +375,11 @@ export function afterBlow(
       target.hp = target.count > 0 ? maxHp(state, b, target) : 0;
       if (target.count === 0) events.push({ type: "unitDied", unitId: target.id }, ...onUnitDied(state, b, target));
     }
+  }
+  // spellOnHit: after a damaging blow on a standing unit, `chance` % to cast its spells on it (not on a
+  // retaliation unless `onRetaliation`) — docs/mechanics/creature-abilities.md#formula.
+  if (has(attacker, "spellOnHit") && damage > 0 && target.count > 0 && (!retaliation || param(attacker, "spellOnHit", "onRetaliation") === true)) {
+    if (roll(b, num(attacker, "spellOnHit", "chance") / 100)) events.push(...castOnHit(state, b, attacker, target));
   }
   if (has(attacker, "binding") && target.count > 0 && target.boundBy !== attacker.id) {
     target.boundBy = attacker.id;

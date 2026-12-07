@@ -1,7 +1,7 @@
 // Spell power: the numbers of a spell's effects for a caster at a school
 // level, before anything about the target. docs/mechanics/battle-spells.md#formula
-import type { Bonus, GameState } from "../core";
-import { HEROES, spellDef, type SpellEffectSpec } from "../content";
+import type { BattleState, Bonus, GameState } from "../core";
+import { CREATURES, HEROES, abilityParam, hasAbility, spellDef, type SpellEffectSpec } from "../content";
 import { SPECIALTY_SPELL_PERCENT_PER_LEVEL, SPELL_DURATION_MIN_ROUNDS, SPELL_POWER_MIN } from "../config";
 import { heroBonuses, total } from "../bonus";
 import type { CasterRef } from "./types";
@@ -38,6 +38,32 @@ function raisedDamage(amount: number, schools: readonly string[], hb: Bonus[]): 
 }
 
 /**
+ * A creature caster's power and bonuses (docs/mechanics/creature-abilities.md#formula, spellcaster):
+ * its spellcaster `power`, times its stack count with `powerPerCreature`; for a creature that only
+ * casts on a hit, its spellOnHit `power`; at least SPELL_POWER_MIN. A creature has no hero bonuses
+ * (no Sorcery, school orb or duration artifact). The unit is looked up in `battle` (default: the
+ * state's battle).
+ */
+function casterPower(state: GameState, caster: CasterRef, battle: BattleState | null = state.battle): { power: number; hb: Bonus[] } {
+  if (caster.kind === "hero") {
+    const hb = heroBonuses(state, caster.heroId);
+    return { power: heroPower(hb), hb };
+  }
+  const unit = battle?.units.find((u) => u.id === caster.unitId);
+  const def = unit ? CREATURES[unit.creature] : undefined;
+  if (!unit || !def) throw new Error(`No caster unit ${caster.unitId}`);
+  let power = 0;
+  if (hasAbility(def, "spellcaster")) {
+    const p = abilityParam(def, "spellcaster", "power");
+    power = (typeof p === "number" ? p : 0) * (abilityParam(def, "spellcaster", "powerPerCreature") === true ? unit.count : 1);
+  } else {
+    const p = abilityParam(def, "spellOnHit", "power");
+    power = typeof p === "number" ? p : 0;
+  }
+  return { power: Math.max(SPELL_POWER_MIN, power), hb: [] };
+}
+
+/**
  * The numbers of each effect of `spell` at `schoolLevel`, in the order of
  * SPELLS[spell].effects[schoolLevel]. `amount`: damage, heal and resurrect —
  * base + perPower × power (damage then raised by the hero's damage percents);
@@ -46,18 +72,23 @@ function raisedDamage(amount: number, schools: readonly string[], hb: Bonus[]): 
  * and control — see timedRounds; hexObstacle — its durationBase (null = no
  * round limit); every other kind null. Target-dependent factors (resistance,
  * protection, vulnerability, a specialty by target tier) are task 21's. Power
- * of a hero caster: its spellPower total, at least SPELL_POWER_MIN. Pure.
+ * of a hero caster: its spellPower total, at least SPELL_POWER_MIN; of a
+ * creature: see casterPower (looked up in `battle`, default the state's). Pure.
  */
-export function spellEffectValue(state: GameState, caster: CasterRef, spell: string, schoolLevel: 0 | 1 | 2 | 3): SpellEffectValue[] {
+export function spellEffectValue(
+  state: GameState,
+  caster: CasterRef,
+  spell: string,
+  schoolLevel: 0 | 1 | 2 | 3,
+  battle: BattleState | null = state.battle,
+): SpellEffectValue[] {
   const def = spellDef(spell);
   if (!def) throw new Error(`Unknown spell ${spell}`);
-  if (caster.kind === "creature") throw new Error("creature caster power not implemented");
-  const hb = heroBonuses(state, caster.heroId);
-  const power = heroPower(hb);
+  const { power, hb } = casterPower(state, caster, battle);
   return def.effects[schoolLevel].map((e): SpellEffectValue => {
     switch (e.kind) {
       case "damage":
-        return { kind: e.kind, amount: raisedDamage(e.base + e.perPower * power, def.schools, hb), rounds: null };
+        return { kind: e.kind, amount: caster.kind === "hero" ? raisedDamage(e.base + e.perPower * power, def.schools, hb) : e.base + e.perPower * power, rounds: null };
       case "heal":
       case "resurrect":
         return { kind: e.kind, amount: e.base + e.perPower * power, rounds: null };
@@ -75,10 +106,9 @@ export function spellEffectValue(state: GameState, caster: CasterRef, spell: str
   });
 }
 
-/** The spell power of a hero caster: its spellPower total, at least SPELL_POWER_MIN. Pure. */
-export function spellPower(state: GameState, caster: CasterRef): number {
-  if (caster.kind === "creature") throw new Error("creature caster power not implemented");
-  return heroPower(heroBonuses(state, caster.heroId));
+/** The spell power of a caster: a hero's spellPower total, a creature's by casterPower; at least SPELL_POWER_MIN. Pure. */
+export function spellPower(state: GameState, caster: CasterRef, battle: BattleState | null = state.battle): number {
+  return casterPower(state, caster, battle).power;
 }
 
 /**
@@ -86,10 +116,15 @@ export function spellPower(state: GameState, caster: CasterRef): number {
  * timedRounds — power-scaled with the hero's spellDuration total, a fixed base
  * kept, null when neither. Pure.
  */
-export function spellRounds(state: GameState, caster: CasterRef, durationBase: number, durationPerPower: number): number | null {
-  if (caster.kind === "creature") throw new Error("creature caster power not implemented");
-  const hb = heroBonuses(state, caster.heroId);
-  return timedRounds(durationBase, durationPerPower, heroPower(hb), hb);
+export function spellRounds(
+  state: GameState,
+  caster: CasterRef,
+  durationBase: number,
+  durationPerPower: number,
+  battle: BattleState | null = state.battle,
+): number | null {
+  const { power, hb } = casterPower(state, caster, battle);
+  return timedRounds(durationBase, durationPerPower, power, hb);
 }
 
 /**

@@ -3,11 +3,11 @@
 // docs/mechanics/spell-book.md#content-tables (costs, kinds),
 // docs/mechanics/battle-spells.md#content-tables and the four school files
 // (battle-spells-air.md, -fire.md, -earth.md, -water.md; targets and effects).
-// The eight adventure spells carry no effects yet: task 22 fills them from
-// adventure-spells.md. No boat spell (fixed by the user, CL-12) and no
+// The eight adventure spells' effects and per-level limits come from
+// docs/mechanics/adventure-spells.md#content-tables. No boat spell (fixed by the user, CL-12) and no
 // creature-only spell (battle-spells.md#creature-only-spells). Names and
 // descriptions are in src/i18n/ru.ts (ru.spells).
-import type { BonusSpec, BonusType, School } from "../core";
+import type { BonusSpec, BonusType, RevealKind, School } from "../core";
 
 /** Who a spell may be aimed at, relative to the caster's side; "none" = no unit (a hex, the field, the hero itself). */
 export type SpellSide = "ally" | "enemy" | "any" | "none";
@@ -82,7 +82,29 @@ export type SpellEffectSpec =
   | { kind: "wallDamage"; segments: number }
   | { kind: "chain"; jumps: number; falloffPercent: number }
   | { kind: "clone"; maxTier: number; durationBase: number; durationPerPower: number }
-  | { kind: "removeObstacle"; kinds: ("natural" | SpellObstacleKind)[]; all?: boolean };
+  | { kind: "removeObstacle"; kinds: ("natural" | SpellObstacleKind)[]; all?: boolean }
+  // Adventure kinds (docs/mechanics/adventure-spells.md#content-tables), applied by adventure/spells.ts.
+  /**
+   * The caster's player sees `reveal` for `days` days (1 = until the day ends); a stack-size reveal
+   * surrounds the hero with radius max(radiusMin, radiusPerPower × spell power).
+   */
+  | { kind: "reveal"; reveal: RevealKind; radiusMin?: number; radiusPerPower?: number; days: number }
+  /** A timed bonus on the casting hero (its duration in the spec). */
+  | { kind: "heroEffect"; bonus: BonusSpec }
+  /** The hero jumps to a free tile at most `rangeUp` rows up and `rangeOther` tiles in every other direction. */
+  | { kind: "mapTeleport"; rangeUp: number; rangeOther: number }
+  /** The hero jumps to an own town with a free entrance: one it chooses (`choose`), else the nearest. */
+  | { kind: "townTeleport"; choose: boolean };
+
+/**
+ * Per-school-level limits of an adventure spell: casts per day (null = no limit), movement points
+ * spent, and whether the hero must keep more points than it spends (else at least as many).
+ */
+export interface AdventureLimits {
+  usesPerDay: [number | null, number | null, number | null, number | null];
+  movementCost: [number, number, number, number];
+  keepsMovement: boolean;
+}
 
 /** One spell. Tuples are indexed by the caster's school level: 0 none, 1 basic, 2 advanced, 3 expert. */
 export interface SpellDef {
@@ -102,6 +124,8 @@ export interface SpellDef {
   mindAffectsUndead?: boolean;
   /** Creature immunities do not block it; an `immunity` bonus naming it still does. */
   piercesImmunity?: boolean;
+  /** An adventure spell's limits per school level (absent: none). */
+  adventure?: AdventureLimits;
 }
 
 type Four<T> = [T, T, T, T];
@@ -136,9 +160,29 @@ function radius(r: Four<number>, excludeCenter = false): SpellTarget {
   return { side: "any", area: r.map((x) => (excludeCenter ? { radius: x, excludeCenter } : { radius: x })) as Four<SpellArea> };
 }
 
-/** An adventure spell: no unit target, the area it needs, effects filled by task 22. */
-function adventure(schools: School[], level: SpellDef["level"], cost: Four<number>, area: SpellArea): SpellDef {
-  return { schools, level, kind: "adventure", cost, target: { side: "none", area: four(area) }, effects: [[], [], [], []], mind: false, tags: [] };
+/** No daily limit and no movement cost (docs/mechanics/adventure-spells.md#what-we-adopt). */
+const FREE_CAST: AdventureLimits = { usesPerDay: [null, null, null, null], movementCost: [0, 0, 0, 0], keepsMovement: false };
+
+/** An adventure spell: no unit target, the area it needs, its effects and limits per school level. */
+function adventure(
+  schools: School[],
+  level: SpellDef["level"],
+  cost: Four<number>,
+  area: SpellArea,
+  effects: Four<SpellEffectSpec[]>,
+  limits: AdventureLimits = FREE_CAST,
+): SpellDef {
+  return { schools, level, kind: "adventure", cost, target: { side: "none", area: four(area) }, effects, mind: false, tags: [], adventure: limits };
+}
+
+/** Reveals of these kinds for one day, one list per school level. */
+function reveals(kinds: Four<RevealKind[]>): Four<SpellEffectSpec[]> {
+  return kinds.map((row) => row.map((reveal): SpellEffectSpec => ({ kind: "reveal", reveal, days: 1 }))) as Four<SpellEffectSpec[]>;
+}
+
+/** A hero effect of `type` until the end of the day, one value per school level. */
+function heroEffect(type: BonusType, values: Four<number>): Four<SpellEffectSpec[]> {
+  return values.map((value) => [{ kind: "heroEffect", bonus: { type, value, mode: "add", duration: { kind: "untilEndOfDay" } } }]) as Four<SpellEffectSpec[]>;
 }
 
 /** `damage(b + f×P)` per school level. */
@@ -826,15 +870,35 @@ export const SPELLS = {
     tags: ["summon", "positive"],
   },
 
-  // --- Adventure spells (docs/mechanics/spell-book.md#content-tables; effects: task 22) ---
-  visions: adventure(ALL_SCHOOLS, 2, [4, 2, 2, 2], "self"),
-  disguise: adventure(["air"], 2, [4, 2, 2, 2], "self"),
-  viewAir: adventure(["air"], 1, [2, 1, 1, 1], "self"),
-  viewEarth: adventure(["earth"], 1, [2, 1, 1, 1], "self"),
-  fly: adventure(["air"], 5, [20, 15, 15, 15], "self"),
-  waterWalk: adventure(["water"], 4, [12, 8, 8, 8], "self"),
-  dimensionDoor: adventure(["air"], 5, [25, 20, 20, 20], "tile"),
-  townPortal: adventure(["earth"], 4, [16, 12, 12, 12], "town"),
+  // --- Adventure spells (costs: docs/mechanics/spell-book.md#content-tables; effects and limits:
+  // docs/mechanics/adventure-spells.md#content-tables) ---
+  visions: adventure(
+    ALL_SCHOOLS,
+    2,
+    [4, 2, 2, 2],
+    "self",
+    ([1, 1, 2, 3] as Four<number>).map((perPower) => [{ kind: "reveal", reveal: "stackCounts", radiusMin: 3, radiusPerPower: perPower, days: 1 }]) as Four<
+      SpellEffectSpec[]
+    >,
+  ),
+  disguise: adventure(["air"], 2, [4, 2, 2, 2], "self", heroEffect("disguised", [1, 1, 2, 3])),
+  viewAir: adventure(["air"], 1, [2, 1, 1, 1], "self", reveals([["artifacts"], ["artifacts"], ["artifacts", "heroes"], ["artifacts", "heroes", "towns"]])),
+  viewEarth: adventure(["earth"], 1, [2, 1, 1, 1], "self", reveals([["resources"], ["resources"], ["resources", "mines"], ["resources", "mines", "terrain"]])),
+  fly: adventure(["air"], 5, [20, 15, 15, 15], "self", heroEffect("flight", [140, 140, 120, 100])),
+  waterWalk: adventure(["water"], 4, [12, 8, 8, 8], "self", heroEffect("waterWalking", [140, 140, 120, 100])),
+  dimensionDoor: adventure(["air"], 5, [25, 20, 20, 20], "tile", four<SpellEffectSpec[]>([{ kind: "mapTeleport", rangeUp: 8, rangeOther: 9 }]), {
+    usesPerDay: [2, 2, 3, 4],
+    movementCost: [300, 300, 300, 200],
+    keepsMovement: true,
+  }),
+  townPortal: adventure(
+    ["earth"],
+    4,
+    [16, 12, 12, 12],
+    "town",
+    ([false, false, true, true] as Four<boolean>).map((choose) => [{ kind: "townTeleport", choose }]) as Four<SpellEffectSpec[]>,
+    { usesPerDay: [null, null, null, null], movementCost: [300, 300, 300, 200], keepsMovement: false },
+  ),
 } satisfies Record<string, SpellDef>;
 
 /** A key of SPELLS. */

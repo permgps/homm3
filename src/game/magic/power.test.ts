@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { BonusSpec, GameState, Hero } from "../core";
 import { ARTIFACTS, type ArtifactDef } from "../content";
 import { heroBonuses, total } from "../bonus";
-import { addHero, flatWorld } from "../testing";
-import { spellEffectValue, type CasterRef } from ".";
+import { addHero, battleOf, flatWorld } from "../testing";
+import { spellEffectValue, spellPower, spellRounds, type CasterRef } from ".";
 
 /** A hero of player 0 with spell power `power`, no secondary skill and no specialty bonus on the numbers checked. */
 function caster(power = 5, skills: Hero["skills"] = []): { state: GameState; hero: Hero; ref: CasterRef } {
@@ -103,11 +103,26 @@ describe("spell effect values", () => {
     expect(spellEffectValue(state, ref, "teleport", 3)).toEqual([{ kind: "teleport", amount: 0, rounds: null }]);
   });
 
-  it("reads the state without changing it; a creature caster is not supported yet", () => {
+  it("reads the state without changing it; a creature caster needs its unit in the battle", () => {
     const { state, ref } = caster();
     const before = JSON.stringify(state);
     for (const l of LEVELS) spellEffectValue(state, ref, "chainLightning", l);
     expect(JSON.stringify(state)).toBe(before);
-    expect(() => spellEffectValue(state, { kind: "creature", unitId: 1 }, "magicArrow", 1)).toThrow("creature caster power not implemented");
+    expect(() => spellEffectValue(state, { kind: "creature", unitId: 1 }, "magicArrow", 1)).toThrow("No caster unit 1");
+  });
+
+  it("a creature caster's power is its spellcaster power, at least the minimum; no hero bonuses", () => {
+    // brief: docs/mechanics/creature-abilities.md#formula (power = caster.power × (powerPerCreature ? count : 1))
+    const { state } = caster(20);
+    const b = battleOf([
+      { side: 0, creature: "archdruid", count: 7, x: 1, y: 1 },
+      { side: 0, creature: "royalSwarm", count: 3, x: 1, y: 3 },
+    ]);
+    const druid: CasterRef = { kind: "creature", unitId: 1 };
+    const swarm: CasterRef = { kind: "creature", unitId: 2 };
+    expect(spellPower(state, druid, b)).toBe(3); // the archdruid row's power 3, no per-creature scaling
+    expect(spellPower(state, swarm, b)).toBe(1); // no power parameter → SPELL_POWER_MIN
+    expect(spellEffectValue(state, druid, "magicArrow", 1, b)[0].amount).toBe(10 + 10 * 3);
+    expect(spellRounds(state, druid, 0, 1, b)).toBe(3);
   });
 });

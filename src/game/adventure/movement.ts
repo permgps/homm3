@@ -6,6 +6,48 @@ import { DIAGONAL_FACTOR, NO_PENALTY_STEP_COST, PATHFINDING_MIN_STEP_COST, ROAD_
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world";
 
 /**
+ * How a hero may move beyond walking (docs/mechanics/adventure-spells.md#what-we-adopt): `fly` crosses
+ * water and every blocked tile, `waterWalk` crosses water; neither may end a route there. The percents
+ * are the step price over such a tile in points of NO_PENALTY_STEP_COST (absent: 100, no penalty).
+ */
+export interface MovementModes {
+  fly: boolean;
+  waterWalk: boolean;
+  flyPercent?: number;
+  waterWalkPercent?: number;
+}
+
+/** Plain walking. */
+const WALKING: MovementModes = { fly: false, waterWalk: false };
+
+/**
+ * The hero's movement modes from its bonuses: flight on while its flight total
+ * is positive (the total is the step percent), water walking likewise. Pure.
+ */
+export function movementModes(state: GameState, heroId: number): MovementModes {
+  const bonuses = heroBonuses(state, heroId);
+  const fly = total(bonuses, "flight");
+  const water = total(bonuses, "waterWalking");
+  return { fly: fly > 0, waterWalk: water > 0, flyPercent: fly > 0 ? fly : 100, waterWalkPercent: water > 0 ? water : 100 };
+}
+
+/** The tile cannot be walked: impassable terrain, or (with the occupancy) an object's blocked tile. */
+function isBlockedTile(map: GameMap, i: number, occ?: Occupancy): boolean {
+  return !TERRAIN[map.tiles[i].terrain].passable || occ?.cell[i] === CELL_BLOCKED;
+}
+
+/**
+ * The hero may pass over the tile without stopping on it: water under water
+ * walking (when no object stands on it), any blocked tile under flight. Such a
+ * tile never ends a route.
+ */
+export function crossable(map: GameMap, occ: Occupancy, i: number, modes: MovementModes = WALKING): boolean {
+  if (occ.cell[i] !== CELL_BLOCKED) return false;
+  if (modes.fly) return true;
+  return modes.waterWalk && map.tiles[i].terrain === "water" && occ.objectAt[i] === -1;
+}
+
+/**
  * Movement points for one step. The terrain being LEFT sets the price; a road
  * on both tiles overrides it with the cost of the road kind LEFT. Diagonals
  * cost √2 more (rounded down). docs/mechanics/core-numbers.md#step-cost-formula
@@ -18,14 +60,39 @@ import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world
  * terrainPenaltyRemoval bonuses, see penaltyFreeTerrains): a step off such a
  * terrain costs as a terrain without penalty.
  * docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows
+ *
+ * `modes` are the hero's flight and water walking (movementModes); `occ`, when
+ * given, tells an object's blocked tile from open land (without it only the
+ * terrain decides what is an obstacle).
  */
-export function stepCost(map: GameMap, from: Point, to: Point, pathfinding = 0, noPenalty: readonly TerrainId[] = []): number {
+export function stepCost(
+  map: GameMap,
+  from: Point,
+  to: Point,
+  pathfinding = 0,
+  noPenalty: readonly TerrainId[] = [],
+  modes: MovementModes = WALKING,
+  occ?: Occupancy,
+): number {
   const a = tileAt(map, from.x, from.y);
   const b = tileAt(map, to.x, to.y);
   const listed = TERRAIN[a.terrain].moveCost;
   const terrain = noPenalty.includes(a.terrain) ? Math.min(listed, NO_PENALTY_STEP_COST) : listed;
   const reduced = terrain > PATHFINDING_MIN_STEP_COST ? Math.max(PATHFINDING_MIN_STEP_COST, terrain - pathfinding) : terrain;
-  const base = a.road && b.road ? ROAD_COST[a.road] : reduced;
+  let base = a.road && b.road ? ROAD_COST[a.road] : reduced;
+  // Flight and water walking (docs/mechanics/adventure-spells.md#formula): over water or an obstacle the
+  // spell's price; over land flight takes the lower of the two prices.
+  const flyPrice = Math.floor((NO_PENALTY_STEP_COST * (modes.flyPercent ?? 100)) / 100);
+  const waterPrice = Math.floor((NO_PENALTY_STEP_COST * (modes.waterWalkPercent ?? 100)) / 100);
+  const over = isBlockedTile(map, tileIndex(map, from.x, from.y), occ);
+  if (over) {
+    const prices: number[] = [];
+    if (modes.fly) prices.push(flyPrice);
+    if (modes.waterWalk && a.terrain === "water") prices.push(waterPrice);
+    if (prices.length > 0) base = Math.min(...prices);
+  } else if (modes.fly) {
+    base = Math.min(base, flyPrice);
+  }
   return isDiagonal(from, to) ? Math.floor(base * DIAGONAL_FACTOR) : base;
 }
 
@@ -64,7 +131,9 @@ const GUARD_PENALTY = 10_000;
  * can only be the last step; a monster tile can only be the target (the last
  * step is then an attack and the hero does not enter it); guarded tiles are
  * avoided when possible, and entering one stops the hero for a fight.
- * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost).
+ * `pathfinding` is the hero's terrainPenaltyReduction total (see stepCost);
+ * with `modes` (movementModes) the route may pass over water or blocked tiles
+ * it may cross, but never ends on one.
  */
 export function findPath(
   map: GameMap,
@@ -73,6 +142,7 @@ export function findPath(
   target: Point,
   pathfinding = 0,
   noPenalty: readonly TerrainId[] = [],
+  modes: MovementModes = WALKING,
 ): Point[] | null {
   if (!inBounds(map, target.x, target.y)) return null;
   if (target.x === hero.x && target.y === hero.y) return null;
@@ -116,12 +186,13 @@ export function findPath(
       const ni = ny * w + nx;
       if (closed[ni]) continue;
       const cell = occ.cell[ni];
-      if (cell === CELL_BLOCKED) continue;
+      // A blocked tile is entered only to pass over it (flight, water walking); never as the target.
+      if (cell === CELL_BLOCKED && (ni === goal || !crossable(map, occ, ni, modes))) continue;
       if (cell === CELL_MONSTER && ni !== goal) continue;
       if (occ.heroAt[ni] !== -1) continue;
 
       const penalty = occ.guard[ni] !== -1 && ni !== goal ? GUARD_PENALTY : 0;
-      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }, pathfinding, noPenalty) + penalty;
+      const cost = g[cur] + stepCost(map, { x: cx, y: cy }, { x: nx, y: ny }, pathfinding, noPenalty, modes, occ) + penalty;
       if (cost < g[ni]) {
         g[ni] = cost;
         came[ni] = cur;
@@ -144,16 +215,25 @@ export interface PlannedStep extends Point {
 
 /**
  * Annotates each step of a route with its cost and the day it will be walked.
- * `pathfinding` is the hero's terrainPenaltyReduction total and `noPenalty`
- * its penalty-free terrains (see stepCost).
+ * `pathfinding` is the hero's terrainPenaltyReduction total, `noPenalty`
+ * its penalty-free terrains, `modes` and `occ` its flight and water walking
+ * (see stepCost).
  */
-export function planTurns(map: GameMap, hero: Hero, path: Point[], pathfinding = 0, noPenalty: readonly TerrainId[] = []): PlannedStep[] {
+export function planTurns(
+  map: GameMap,
+  hero: Hero,
+  path: Point[],
+  pathfinding = 0,
+  noPenalty: readonly TerrainId[] = [],
+  modes: MovementModes = WALKING,
+  occ?: Occupancy,
+): PlannedStep[] {
   const result: PlannedStep[] = [];
   let mp = hero.mp;
   let turn = 0;
   let prev: Point = hero;
   for (const p of path) {
-    const cost = stepCost(map, prev, p, pathfinding, noPenalty);
+    const cost = stepCost(map, prev, p, pathfinding, noPenalty, modes, occ);
     if (cost > mp) {
       turn++;
       mp = hero.maxMp;

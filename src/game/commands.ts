@@ -6,6 +6,7 @@ import { CHEAT_COMMAND_TYPES, type ArmyRef, type Command, type CommandOutcome, t
 import {
   acceptJoin,
   canEngage,
+  castAdventureSpell,
   declineJoin,
   endTurn,
   finishBattle,
@@ -118,7 +119,7 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
   // Town commands act in a town of the current player, and so does a stack command naming a garrison row.
-  if ("townId" in cmd && getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");
+  if ("townId" in cmd && cmd.townId !== undefined && getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");
   for (const townId of namedGarrisons(cmd)) {
     if (getTown(state, townId)?.owner !== state.currentPlayer) return reject("invalid");
   }
@@ -202,6 +203,8 @@ function execute(world: World, cmd: Command): CommandResult {
       if (!canEngage(state, hero.id, monster.id)) return reject("invalid");
       return done(cmd.type === "startBattle" ? startBattle(state, hero.id, monster.id) : quickBattle(state, hero.id, monster.id));
     }
+    case "castAdventureSpell":
+      return outcome(castAdventureSpell(state, hero.id, cmd.spell, cmd.target ?? null, cmd.townId));
     default:
       return assertNever(cmd);
   }

@@ -489,7 +489,7 @@ function hit(
   const { events, damage } = strike(state, b, attacker, target, ranged, retaliation, charge, secondary, factor);
   if (copy) return events;
   const died = target.count === 0;
-  events.push(...afterBlow(state, b, attacker, target, damage, healthBefore));
+  events.push(...afterBlow(state, b, attacker, target, damage, healthBefore, retaliation));
   if (died) events.push(...onUnitDied(state, b, target), ...onUnitKilled(b, target));
   // Melee damage on a fire-shielded unit strikes back (./spells).
   if (!ranged) events.push(...reflectMelee(state, b, attacker, target, damage, healthBefore));
@@ -553,13 +553,14 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
       return attackHexes(state, b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
     }
     case "cast":
+    case "creatureCast":
       return castRefusal(state, b, action) === null;
   }
 }
 
-/** Why the action is refused, or null when it is legal: a cast names its reason ("invalid" for an unknown spell id), any other action "illegal". */
+/** Why the action is refused, or null when it is legal: a cast (a hero's or a creature's) names its reason ("invalid" for an unknown spell id), any other action "illegal". */
 export function actionRefusal(state: GameState, b: BattleState, action: BattleAction): "invalid" | "illegal" | null {
-  if (action.type === "cast" && b.winner === null) return castRefusal(state, b, action) === "invalid" ? "invalid" : isLegal(state, b, action) ? null : "illegal";
+  if ((action.type === "cast" || action.type === "creatureCast") && b.winner === null) return castRefusal(state, b, action) === "invalid" ? "invalid" : isLegal(state, b, action) ? null : "illegal";
   return isLegal(state, b, action) ? null : "illegal";
 }
 
@@ -626,6 +627,13 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       events.push(...castSpell(state, b, action));
       if (checkEnd(b, events)) return events;
       if (unit.count <= 0 || !b.units.includes(unit) || skipsTurn(unit) || attacksNearest(unit)) nextTurn(state, b, events);
+      return events;
+    }
+    case "creatureCast": {
+      // A creature's spell is its action: one cast spent, the turn ends (docs/mechanics/creature-abilities.md#formula).
+      events.push(...castSpell(state, b, action));
+      if (checkEnd(b, events)) return events;
+      nextTurn(state, b, events);
       return events;
     }
     case "move": {

@@ -26,7 +26,12 @@ export type BattleAction =
    * target); the active unit keeps its turn. `to` is the second hex a two-step spell needs: the free
    * hex a moved stack lands on, or the dead own stack a sacrifice raises.
    */
-  | { type: "cast"; spell: string; target: Hex | null; to?: Hex };
+  | { type: "cast"; spell: string; target: Hex | null; to?: Hex }
+  /**
+   * The active unit, a spellcaster creature, casts one of its spells (a SPELLS key) at `target` as its
+   * action; a random caster names one of its spells and the cast draws the spell. The unit's turn ends.
+   */
+  | { type: "creatureCast"; spell: string; target: Hex };
 
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
@@ -75,6 +80,11 @@ export type Command =
   | { type: "swapTownHeroes"; townId: number }
   /** Buys a spell book in the town's mage guild for its visiting or garrison hero. */
   | { type: "buySpellBook"; townId: number; heroId: number }
+  /**
+   * The hero casts an adventure spell (a SPELLS key): `target` is the tile of a map jump, `townId` the
+   * own town of a town jump (the shell always sends it; omitted, the rule's single town is used).
+   */
+  | { type: "castAdventureSpell"; heroId: number; spell: string; target?: Point; townId?: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -135,6 +145,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   buyWarMachine: true,
   swapTownHeroes: true,
   buySpellBook: true,
+  castAdventureSpell: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,
@@ -148,6 +159,7 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   wait: true,
   defend: true,
   cast: true,
+  creatureCast: true,
 };
 
 /** Debug commands: refused unless GameState.cheats is set. */

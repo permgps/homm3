@@ -5,7 +5,7 @@ import { heroBonuses, total } from "../bonus";
 import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
-import { findPath, stepCost } from "./movement";
+import { crossable, findPath, movementModes, stepCost } from "./movement";
 import * as encounter from "./encounter";
 import { getObject, leaveTowns, visitObject } from "./objects";
 import { isGarrisonHero } from "../town";
@@ -17,7 +17,8 @@ export type MoveRejection = "noPath" | "noMp" | "rule";
 /** Plans the hero's route to `target`; false if there is no way there. */
 export function planRoute(world: World, heroId: number, target: Point): boolean {
   const hero = getHero(world.state, heroId);
-  const path = findPath(world.state.map, world.occ, hero, target, total(heroBonuses(world.state, heroId), "terrainPenaltyReduction"));
+  const pathfinding = total(heroBonuses(world.state, heroId), "terrainPenaltyReduction");
+  const path = findPath(world.state.map, world.occ, hero, target, pathfinding, [], movementModes(world.state, heroId));
   if (!path) return false;
   hero.path = path;
   return true;
@@ -39,11 +40,31 @@ export function stepHero(
   const next = hero.path[0];
   if (!next) return { ok: false, reason: "noPath" };
 
-  const cost = stepCost(state.map, hero, next, total(heroBonuses(state, heroId), "terrainPenaltyReduction"));
+  const pathfinding = total(heroBonuses(state, heroId), "terrainPenaltyReduction");
+  const modes = movementModes(state, heroId);
+  const cost = stepCost(state.map, hero, next, pathfinding, [], modes, occ);
   if (cost > hero.mp) return { ok: false, reason: "noMp" };
 
   const i = tileIndex(state.map, next.x, next.y);
-  if (occ.cell[i] === CELL_BLOCKED || occ.heroAt[i] !== -1) {
+  const passing = crossable(state.map, occ, i, modes);
+  if (passing) {
+    // Over water or an obstacle the hero never stops: the step is taken only when the rest of the
+    // crossing to the next landing tile of the route fits in today's points (our value,
+    // docs/mechanics/adventure-spells.md#what-we-change-and-why).
+    let need = cost;
+    let prev: Point = next;
+    let k = 1;
+    for (; k < hero.path.length && crossable(state.map, occ, tileIndex(state.map, prev.x, prev.y), modes); k++) {
+      need += stepCost(state.map, prev, hero.path[k], pathfinding, [], modes, occ);
+      prev = hero.path[k];
+    }
+    if (crossable(state.map, occ, tileIndex(state.map, prev.x, prev.y), modes)) {
+      hero.path = [];
+      return { ok: true, events: [{ type: "routeBlocked", heroId }] };
+    }
+    if (need > hero.mp) return { ok: false, reason: "noMp" };
+  }
+  if ((occ.cell[i] === CELL_BLOCKED && !passing) || occ.heroAt[i] !== -1) {
     hero.path = [];
     return { ok: true, events: [{ type: "routeBlocked", heroId }] };
   }

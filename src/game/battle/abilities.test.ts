@@ -19,8 +19,6 @@ import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
  */
 const DEFERRED_ABILITIES: AbilityId[] = [
   "noObstaclePenalty", // stage 5 — walls; spec P-13
-  "spellOnHit", // stage 4 — creature spells (task 22); spec P-13
-  "spellcaster", // stage 4 — creature spells (task 22); spec P-13
   "wallBreaker", // stage 5 — walls; spec P-13
   "manaDrain", // stage 5 — enemy hero; spec P-13
   "manaChannel", // stage 5 — enemy hero; spec P-13
@@ -995,6 +993,104 @@ ability("damageReflect", () => {
     expect(attack([])).toBe(20);
     // brief: docs/mechanics/creature-abilities.md#coverage — fire-immune attackers take none
     expect(attack([{ id: "spellImmunity", params: { schools: ["fire"] } }])).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Creature spells (docs/mechanics/creature-abilities.md#formula)
+
+/** The attack total of a unit (its effects included). */
+const attackOf = (state: GameState, b: BattleState, u: BattleUnit) => total(unitBonuses(state, b, u.id), "attack");
+
+ability("spellOnHit", () => {
+  const weakening = (chance: number, extra: Record<string, unknown> = {}): AbilitySpec => ({ id: "spellOnHit", params: { spell: ["weakness"], chance, schoolLevel: 1, ...extra } });
+
+  it("a damaging blow casts its spell on the unit hit", () => {
+    const state = world();
+    const b = battleOf([unit(0, creature("testHexer", [weakening(100)]), 1, 6, 5), unit(1, creature("testFoe", [], { hp: 1000 }), 5, 7, 5)]);
+    const foe = b.units[1];
+    const before = attackOf(state, b, foe);
+    const events = applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
+    // brief: docs/mechanics/creature-abilities.md#coverage (spellOnHit, chance 100) and battle-spells-earth.md#content-tables (weakness −3 at basic)
+    expect(events).toContainEqual({ type: "spellCast", side: 0, caster: { kind: "creature", unitId: 1 }, spell: "weakness", target: { x: 7, y: 5 }, affected: [2] });
+    expect(attackOf(state, b, foe)).toBe(before - 3);
+  });
+
+  it("chance 0 never casts; a retaliation casts only with onRetaliation", () => {
+    const state = world();
+    const b = battleOf([unit(0, creature("testHexer", [weakening(0)]), 1, 6, 5), unit(1, creature("testFoe", [], { hp: 1000 }), 5, 7, 5)]);
+    expect(applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } }).some((e) => e.type === "spellCast")).toBe(false);
+    // The foe hexes on its retaliation only with the parameter.
+    const retaliating = (extra: Record<string, unknown>) => {
+      const r = battleOf([unit(0, creature("testFoe2", [], { hp: 1000 }), 5, 6, 5), unit(1, creature("testHexer2", [weakening(100, extra)], { hp: 1000 }), 1, 7, 5)]);
+      const events = applyAction(state, r, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
+      delete creatureTable.testFoe2;
+      delete creatureTable.testHexer2;
+      return events.some((e) => e.type === "spellCast");
+    };
+    expect(retaliating({})).toBe(false);
+    expect(retaliating({ onRetaliation: true })).toBe(true);
+  });
+
+  it("an immune target is left alone", () => {
+    const state = world();
+    const b = battleOf([
+      unit(0, creature("testHexer", [weakening(100)]), 1, 6, 5),
+      unit(1, creature("testWard", [{ id: "spellImmunity", params: { spells: ["weakness"] } }], { hp: 1000 }), 5, 7, 5),
+    ]);
+    const before = attackOf(state, b, b.units[1]);
+    const events = applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
+    expect(events.some((e) => e.type === "spellCast")).toBe(false);
+    expect(attackOf(state, b, b.units[1])).toBe(before);
+  });
+});
+
+ability("spellcaster", () => {
+  const blesser = (extra: Record<string, unknown> = {}): AbilitySpec => ({
+    id: "spellcaster",
+    params: { spells: ["bless"], casts: 2, schoolLevel: 1, power: 3, target: "ally", choice: "fixed", ...extra },
+  });
+  type CreatureCast = Extract<BattleAction, { type: "creatureCast" }>;
+  const cast = (spell: string, target: Hex): CreatureCast => ({ type: "creatureCast", spell, target });
+
+  it("casts on an ally as its action: one cast spent, the turn ends", () => {
+    const state = world();
+    const b = battleOf([unit(0, creature("testDruid", [blesser()], { speed: 9 }), 3, 2, 5), unit(0, creature("testAlly"), 5, 2, 3), unit(1, creature("testFoe"), 5, 12, 5)]);
+    const druid = b.units[0];
+    expect(b.activeId).toBe(druid.id);
+    // brief: docs/mechanics/creature-abilities.md#coverage — spellcaster casts 2: bless on an ally, castsLeft 2 → 1, the next unit acts
+    const events = applyAction(state, b, cast("bless", { x: 2, y: 3 }));
+    expect(events[0]).toEqual({ type: "spellCast", side: 0, caster: { kind: "creature", unitId: druid.id }, spell: "bless", target: { x: 2, y: 3 }, affected: [2] });
+    expect(druid.castsLeft).toBe(1);
+    expect(b.activeId).not.toBe(druid.id);
+    expect(b.units[1].effects.some((e) => e.source.kind === "spell" && e.source.id === "bless")).toBe(true);
+  });
+
+  it("refuses an enemy target, a spell it does not have, an unknown spell, and a caster with no casts left", () => {
+    const state = world();
+    const b = battleOf([unit(0, creature("testDruid", [blesser()], { speed: 9 }), 3, 2, 5), unit(1, creature("testFoe"), 5, 12, 5)]);
+    expect(castRefusal(state, b, cast("bless", { x: 12, y: 5 }))).toBe("illegal");
+    expect(castRefusal(state, b, cast("haste", { x: 2, y: 5 }))).toBe("illegal");
+    expect(castRefusal(state, b, cast("noSuchSpell", { x: 2, y: 5 }))).toBe("invalid");
+    expect(castRefusal(state, b, cast("bless", { x: 2, y: 5 }))).toBeNull();
+    b.units[0].castsLeft = 0;
+    expect(castRefusal(state, b, cast("bless", { x: 2, y: 5 }))).toBe("illegal");
+    // A creature without the ability casts nothing.
+    const plain = battleOf([unit(0, creature("testPlain", [], { speed: 9 }), 3, 2, 5), unit(1, creature("testFoe"), 5, 12, 5)]);
+    expect(castRefusal(state, plain, cast("bless", { x: 2, y: 5 }))).toBe("illegal");
+  });
+
+  it("a random caster draws one of its spells valid on the target", () => {
+    const state = world();
+    const b = battleOf([
+      unit(0, creature("testShaman", [blesser({ spells: ["bless", "haste", "weakness"], choice: "random", casts: 1 })], { speed: 9 }), 3, 2, 5),
+      unit(1, creature("testFoe"), 5, 12, 5),
+    ]);
+    const events = applyAction(state, b, cast("bless", { x: 2, y: 5 }));
+    const cast0 = events.find((e) => e.type === "spellCast");
+    // brief: docs/mechanics/creature-abilities.md#formula — weakness (an enemy spell) is never drawn on an ally
+    expect(cast0 && cast0.type === "spellCast" && ["bless", "haste"].includes(cast0.spell)).toBe(true);
+    expect(b.units[0].castsLeft).toBe(0);
   });
 });
 

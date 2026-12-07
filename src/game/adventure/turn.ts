@@ -72,6 +72,17 @@ export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEve
     hero.spellUsesToday = {};
     if (newWeek) expire(hero.effects, "weekEnd");
   }
+  // Adventure-spell reveals past their last day end (docs/mechanics/adventure-spells.md#formula): what
+  // they showed beyond the fog is hidden again.
+  let revealsEnded = false;
+  for (const player of state.players) {
+    const kept = player.revealed.filter((r) => r.until >= state.day);
+    if (kept.length !== player.revealed.length) {
+      player.revealed = kept;
+      revealsEnded = true;
+    }
+  }
+  if (revealsEnded) events.push({ type: "objectsChanged" }, { type: "fogChanged" });
 
   if (newWeek) {
     // Neutral stacks grow by a share, rounded down, up to a cap; a stack

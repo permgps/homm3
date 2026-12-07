@@ -953,3 +953,77 @@ describe("summon", () => {
     expect(refused(s, "summonAirSpirit", null)).toBe("illegal");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Creature casters (docs/mechanics/creature-abilities.md#formula): the same effect code as the hero's cast.
+
+describe("creature cast", () => {
+  type CreatureCast = Extract<BattleAction, { type: "creatureCast" }>;
+  const creatureCast = (spell: string, target: Hex): CreatureCast => ({ type: "creatureCast", spell, target });
+  /** The spellcaster ability of the case: bless on an ally, 2 casts, at `level` and `power`. */
+  const blesser = (level: Level, power: number): AbilitySpec => ({
+    id: "spellcaster",
+    params: { spells: ["bless"], casts: 2, schoolLevel: level, power, target: "ally", choice: "fixed" },
+  });
+  /** An effect without its source, for comparing a hero's and a creature's cast. */
+  const effectShape = (u: BattleUnit, spell: string) => {
+    const e = effectOf(u, spell);
+    return e && { type: e.type, subtype: e.subtype, value: e.value, mode: e.mode, duration: e.duration, source: e.source };
+  };
+
+  for (const level of [1, 2] as Level[]) {
+    it(`a creature's bless equals the hero's bless at the same level and power (${LEVEL_NAMES[level]})`, () => {
+      // brief: docs/mechanics/creature-abilities.md#formula (a creature casts through the library at its schoolLevel and power); power 5 example
+      const foe = creature("testFoe", [], BIG);
+      const ally = creature("testAlly", [], { minDamage: 2, maxDamage: 8 });
+      const hero = setup([unit(0, ally, 10, 2, 5), unit(1, foe, 10, 12, 5)], { spells: ["bless"], level, school: "water", power: 5 });
+      cast(hero, "bless", at(hero.b.units[0]));
+      const druid = creature("testDruid", [blesser(level, 5)], { speed: 9 });
+      const crowd = setup([unit(0, druid, 3, 2, 3), unit(0, ally, 10, 2, 5), unit(1, foe, 10, 12, 5)], { spells: [] });
+      const events = castSpell(crowd.state, crowd.b, creatureCast("bless", at(crowd.b.units[1])));
+      expect(ofType(events, "spellCast")).toEqual([{ type: "spellCast", side: 0, caster: { kind: "creature", unitId: 1 }, spell: "bless", target: { x: 2, y: 5 }, affected: [2] }]);
+      expect(effectOf(hero.b.units[0], "bless")).toBeDefined();
+      expect(effectShape(crowd.b.units[1], "bless")).toEqual(effectShape(hero.b.units[0], "bless"));
+      // No mana and no hero cast of the round spent.
+      expect(crowd.hero.mana).toBe(999);
+      expect(crowd.b.heroCast[0]).toBe(false);
+    });
+  }
+
+  it("two casts spend castsLeft to 0; a third is illegal", () => {
+    const druid = creature("testDruid", [blesser(1, 3)], { speed: 9 });
+    const s = setup([unit(0, druid, 3, 2, 3), unit(0, creature("testAlly"), 10, 2, 5), unit(1, creature("testFoe"), 10, 12, 5)], { spells: [] });
+    const target = at(s.b.units[1]);
+    // brief: docs/mechanics/creature-abilities.md#coverage — casts 2
+    expect(castSpell(s.state, s.b, creatureCast("bless", target)).length).toBeGreaterThan(0);
+    expect(s.b.units[0].castsLeft).toBe(1);
+    expect(castSpell(s.state, s.b, creatureCast("bless", target)).length).toBeGreaterThan(0);
+    expect(s.b.units[0].castsLeft).toBe(0);
+    expect(castRefusal(s.state, s.b, creatureCast("bless", target))).toBe("illegal");
+    const before = JSON.stringify(s.state);
+    expect(castSpell(s.state, s.b, creatureCast("bless", target))).toEqual([]);
+    expect(JSON.stringify(s.state)).toBe(before);
+  });
+
+  it("the cast action ends the caster's turn", () => {
+    const druid = creature("testDruid", [blesser(1, 3)], { speed: 9 });
+    const s = setup([unit(0, druid, 3, 2, 3), unit(0, creature("testAlly"), 10, 2, 5), unit(1, creature("testFoe"), 10, 12, 5)], { spells: [] });
+    expect(s.b.activeId).toBe(1);
+    expect(isLegal(s.state, s.b, creatureCast("bless", at(s.b.units[1])))).toBe(true);
+    applyAction(s.state, s.b, creatureCast("bless", at(s.b.units[1])));
+    expect(s.b.activeId).not.toBe(1);
+  });
+
+  it("spellOnHit applies weakness like the library's weakness", () => {
+    // brief: docs/mechanics/creature-abilities.md#formula (spellOnHit casts its spell at schoolLevel and power on the unit hit); power 5 example
+    const foe = creature("testFoe", [], BIG);
+    const hero = setup([unit(0, creature("testAlly"), 10, 2, 5), unit(1, foe, 10, 12, 5)], { spells: ["weakness"], level: 1, school: "water", power: 5 });
+    cast(hero, "weakness", at(hero.b.units[1]));
+    const hexer = creature("testHexer", [{ id: "spellOnHit", params: { spell: ["weakness"], chance: 100, schoolLevel: 1, power: 5 } }], { speed: 9 });
+    const s = setup([unit(0, hexer, 1, 6, 5), unit(1, foe, 10, 7, 5)], { spells: [] });
+    const events = applyAction(s.state, s.b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
+    expect(ofType(events, "spellCast")).toEqual([{ type: "spellCast", side: 0, caster: { kind: "creature", unitId: 1 }, spell: "weakness", target: { x: 7, y: 5 }, affected: [2] }]);
+    expect(effectOf(hero.b.units[1], "weakness")).toBeDefined();
+    expect(effectShape(s.b.units[1], "weakness")).toEqual(effectShape(hero.b.units[1], "weakness"));
+  });
+});

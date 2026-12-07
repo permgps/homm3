@@ -1,5 +1,5 @@
-// Battle spells: the hero's cast (legality and effects), spell effects on
-// units, spell obstacles, summoned and copied stacks, and the battle-end
+// Battle spells: the hero's cast and a creature's cast (legality and effects),
+// the spell a creature casts on a hit, spell effects on units, spell obstacles, summoned and copied stacks, and the battle-end
 // clean-up of what spells left. The only home of battle-spell effect logic:
 // battle/rules.ts calls these hooks at fixed points (the cast action, round
 // start, movement, a strike, a unit's turn, the battle's end) and holds no
@@ -46,6 +46,9 @@ import { random } from "./rng";
 
 type Level = 0 | 1 | 2 | 3;
 type CastAction = Extract<BattleAction, { type: "cast" }>;
+type CreatureCastAction = Extract<BattleAction, { type: "creatureCast" }>;
+/** Where a cast is aimed: the hex, and the second hex of a two-step spell. */
+type Aim = { target: Hex | null; to?: Hex };
 
 /** Absorbs floating-point noise before rounding down. */
 const EPSILON = 1e-9;
@@ -439,11 +442,12 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
 interface Cast {
   state: GameState;
   b: BattleState;
-  action: CastAction;
+  action: Aim;
   spell: string;
   def: SpellDef;
   level: Level;
   side: Side;
+  /** The casting hero, or −1 for a creature caster (no hero bonuses then). */
   heroId: number;
   caster: CasterRef;
   power: number;
@@ -500,8 +504,11 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
     unit: (c, u, e, _v, index, events) => {
       const chain = c.def.effects[c.level].find((x) => x.kind === "chain");
       let d = e.base + e.perPower * c.power;
-      d = specialtyEffect(d, spellSpecialtyPercent(c.state, c.heroId, c.spell), CREATURES[u.creature]?.tier ?? 7);
-      d = raiseSpellDamage(c.state, c.heroId, c.spell, d);
+      // A hero's specialty and damage percents; a creature caster has neither.
+      if (c.caster.kind === "hero") {
+        d = specialtyEffect(d, spellSpecialtyPercent(c.state, c.heroId, c.spell), CREATURES[u.creature]?.tier ?? 7);
+        d = raiseSpellDamage(c.state, c.heroId, c.spell, d);
+      }
       if (chain?.kind === "chain") d = d * ((100 - chain.falloffPercent) / 100) ** index;
       dealDamage(c.state, c.b, u, damageOn(c.state, c.b, u, c.spell, c.def.schools, d), events);
     },
@@ -613,7 +620,7 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
         for (let i = 0; i < e.hexes && pool.length > 0; i++) hexes.push(pool.splice(Math.floor(random(c.b) * pool.length), 1)[0]);
       }
       const raw = e.damageBase !== undefined ? e.damageBase + (e.damagePerPower ?? 0) * c.power : 0;
-      const damage = raw > 0 ? raiseSpellDamage(c.state, c.heroId, c.spell, raw) : 0;
+      const damage = raw > 0 ? (c.caster.kind === "hero" ? raiseSpellDamage(c.state, c.heroId, c.spell, raw) : raw) : 0;
       for (const hex of hexes) {
         const o: SpellObstacle = { hex, obstacle: e.obstacle, side: c.side, roundsLeft: v.rounds, spell: c.spell, damage, revealed: !OBSTACLE_RULES[e.obstacle].hidden };
         c.b.spellObstacles.push(o);
@@ -660,7 +667,7 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
       if (!head) return;
       const copy = addUnit(c.state, c.b, u.side, u.creature, u.count, head);
       copy.cloneOf = u.id;
-      const rounds = spellRounds(c.state, c.caster, e.durationBase, e.durationPerPower) ?? 1;
+      const rounds = spellRounds(c.state, c.caster, e.durationBase, e.durationPerPower, c.b) ?? 1;
       copy.effects.push({ type: "control", subtype: LIFETIME, value: 0, mode: "add", source: { kind: "spell", id: c.spell }, duration: { kind: "rounds", rounds } });
       events.push({ type: "unitSummoned", unitId: copy.id });
     },
@@ -678,6 +685,11 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
       for (const o of gone) removeObstacle(c.b, o, events);
     },
   },
+  // Adventure kinds: never in a battle spell's row; adventure/spells.ts applies them on the map.
+  reveal: {},
+  heroEffect: {},
+  mapTeleport: {},
+  townTeleport: {},
 };
 
 function removeObstacle(b: BattleState, o: SpellObstacle, events: BattleEvent[]): void {
@@ -704,8 +716,121 @@ function castOf(state: GameState, b: BattleState, action: CastAction): Cast | nu
   if (!hero) return null;
   const caster: CasterRef = { kind: "hero", side, heroId: hero.id };
   const level = schoolLevel(state, hero.id, action.spell);
-  return { state, b, action, spell: action.spell, def, level, side, heroId: hero.id, caster, power: spellPower(state, caster), affected: [] };
+  return { state, b, action, spell: action.spell, def, level, side, heroId: hero.id, caster, power: spellPower(state, caster, b), affected: [] };
 }
+
+// ---------------------------------------------------------------------------
+// Creature casters (docs/mechanics/creature-abilities.md#formula, spellcaster and spellOnHit)
+
+/** A creature parameter as a school level, 0 … 3 (0 when absent). */
+function levelParam(unit: BattleUnit, id: AbilityId): Level {
+  const v = param(unit, id, "schoolLevel");
+  return (typeof v === "number" ? Math.max(0, Math.min(3, Math.floor(v))) : 0) as Level;
+}
+
+/**
+ * The school level a caster casts `spell` at — the `schoolLevel` argument of
+ * validTargets and affectedUnits for any caster: a hero side's schoolLevel; a
+ * creature's spellcaster `schoolLevel` parameter (or its spellOnHit one), 0
+ * when it has none. Pure.
+ */
+export function casterSchoolLevel(state: GameState, battle: BattleState, caster: CasterRef, spell: string): number {
+  if (caster.kind === "hero") return schoolLevel(state, caster.heroId, spell);
+  const unit = battle.units.find((u) => u.id === caster.unitId);
+  if (!unit) return 0;
+  return levelParam(unit, has(unit, "spellcaster") ? "spellcaster" : "spellOnHit");
+}
+
+/** The spells a spellcaster creature may cast (its `spells` parameter). */
+function casterSpells(unit: BattleUnit): string[] {
+  const v = param(unit, "spellcaster", "spells");
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** A unit-aimed spell's target hexes for a creature caster: validTargets (every eligible unit's hexes for a mass level), kept to the ability's side. */
+function creatureTargets(b: BattleState, caster: BattleUnit, spell: string, level: Level): Hex[] {
+  const def = spellDef(spell);
+  if (!def) return [];
+  const geometry = hexGeometry(b);
+  const ref: CasterRef = { kind: "creature", unitId: caster.id };
+  const area = def.target.area[level];
+  const hexes = area === "all" ? affectedUnits(b, geometry, ref, spell, null, level).flatMap((u) => occupiedHexes(u)) : validTargets(b, geometry, ref, spell, level);
+  const side = param(caster, "spellcaster", "target");
+  if (side !== "ally" && side !== "enemy") return hexes;
+  if (area !== "single" && area !== "all") return hexes;
+  return hexes.filter((h) => {
+    const u = unitOn(b, h);
+    return !!u && (u.side === caster.side) === (side === "ally");
+  });
+}
+
+/** Whether `h` is among `hexes`. */
+const hexIn = (hexes: Hex[], h: Hex): boolean => hexes.some((x) => x.x === h.x && x.y === h.y);
+
+/**
+ * The spells a creature's cast at `target` may be: the named one for a fixed
+ * caster; for a random one, every spell of its list (a SPELLS battle spell)
+ * whose targets hold `target`, in list order.
+ */
+function castChoices(b: BattleState, unit: BattleUnit, action: CreatureCastAction): string[] {
+  const level = levelParam(unit, "spellcaster");
+  const valid = (spell: string) => spellDef(spell)?.kind === "battle" && hexIn(creatureTargets(b, unit, spell, level), action.target);
+  if (param(unit, "spellcaster", "choice") !== "random") return valid(action.spell) ? [action.spell] : [];
+  return casterSpells(unit).filter(valid);
+}
+
+/** The cast of a spellcaster creature (the active unit) with `spell`, when its ability allows one at all; null otherwise. */
+function creatureCastOf(state: GameState, b: BattleState, action: CreatureCastAction, spell: string): Cast | null {
+  const def = spellDef(spell);
+  if (!def || def.kind !== "battle" || b.winner !== null) return null;
+  const unit = b.units.find((u) => u.id === b.activeId);
+  if (!unit || unit.count <= 0 || !has(unit, "spellcaster") || unit.castsLeft <= 0 || !casterSpells(unit).includes(spell)) return null;
+  const caster: CasterRef = { kind: "creature", unitId: unit.id };
+  const level = levelParam(unit, "spellcaster");
+  return { state, b, action, spell, def, level, side: unit.side, heroId: -1, caster, power: spellPower(state, caster, b), affected: [] };
+}
+
+/** The units a creature's cast reaches: every unit of its targets for a mass caster or a mass level, else affectedUnits; immune ones left out. */
+function creatureAffected(c: Cast, unit: BattleUnit, target: Hex): BattleUnit[] {
+  const area = c.def.target.area[c.level];
+  const hexes = creatureTargets(c.b, unit, c.spell, c.level);
+  if (param(unit, "spellcaster", "mass") === true || area === "all") {
+    return c.b.units.filter((u) => u.count > 0 && occupiedHexes(u).some((h) => hexIn(hexes, h)) && !isImmune(u, c.spell));
+  }
+  const reached = affectedUnits(c.b, hexGeometry(c.b), c.caster, c.spell, target, c.level).filter((u) => !isImmune(u, c.spell));
+  return area === "single" ? reached.filter((u) => occupiedHexes(u).some((h) => hexIn(hexes, h))) : reached;
+}
+
+/**
+ * Why the battle refuses a creature's cast: "invalid" for a spell id that is
+ * not a SPELLS key; "illegal" when the active unit is no spellcaster, has no
+ * casts left, does not list the spell, the target is not among the spell's
+ * targets on the ability's side (for a random caster: no spell of its list
+ * holds the target), the cast reaches nobody where it must, or an effect
+ * refuses. Pure.
+ */
+function creatureCastRefusal(state: GameState, b: BattleState, action: CreatureCastAction): Rejection | null {
+  if (typeof action.spell !== "string" || !isSpellId(action.spell)) return "invalid";
+  const c = creatureCastOf(state, b, action, action.spell);
+  if (!c || !action.target) return "illegal";
+  const unit = b.units.find((u) => u.id === b.activeId)!;
+  const choices = castChoices(b, unit, action);
+  if (!choices.includes(action.spell)) return "illegal";
+  // Every spell the draw may give must be castable here.
+  for (const spell of choices) {
+    const k = spell === c.spell ? c : creatureCastOf(state, b, action, spell);
+    if (!k) return "illegal";
+    const effects = k.def.effects[k.level];
+    if (effects.some((e) => e.kind === "wallDamage")) return "illegal";
+    k.affected = creatureAffected(k, unit, action.target);
+    if (k.affected.length === 0 && k.def.target.side !== "none") return "illegal";
+    if (effects.some((e) => ruleOf(e).refuse?.(k, e))) return "illegal";
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// The cast
 
 /**
  * Why the battle refuses this cast, or null when it is legal: "invalid" for a
@@ -715,9 +840,11 @@ function castOf(state: GameState, b: BattleState, action: CastAction): Cast | nu
  * mana, a target outside validTargets (null exactly when that list is empty),
  * or an effect's own refusal (a take-over over its limit, a second summoned
  * kind or no hex for it, a copy above its tier, a mine field against native
- * troops, …). Pure. docs/mechanics/battle-spells.md#formula
+ * troops, …). A creature's cast: see creatureCastRefusal. Pure.
+ * docs/mechanics/battle-spells.md#formula
  */
-export function castRefusal(state: GameState, b: BattleState, action: CastAction): Rejection | null {
+export function castRefusal(state: GameState, b: BattleState, action: CastAction | CreatureCastAction): Rejection | null {
+  if (action.type === "creatureCast") return creatureCastRefusal(state, b, action);
   if (typeof action.spell !== "string" || !isSpellId(action.spell)) return "invalid";
   const c = castOf(state, b, action);
   if (!c) return "illegal";
@@ -743,28 +870,15 @@ function reflectChance(state: GameState, b: BattleState, unit: BattleUnit): numb
 }
 
 /**
- * Casts the hero's spell (the action must be legal: castRefusal is null; else
- * nothing happens). The hero pays the mana and spends its cast of the round;
- * the active unit keeps its turn. A hostile spell aimed at one enemy unit may
- * be reflected to a random unit of the caster's side (mirror). Events:
- * `spellCast` first (its `affected` are the reached units, immune ones left
- * out), then per affected unit in order — `spellResisted` for a unit that
- * resists (one roll per stack of the other side, hostile spells only) or the
- * effects of the school level by kind — then the field effects (summons,
- * obstacles). docs/mechanics/battle-spells.md#formula
+ * The effects of a cast whose affected units are set: the mirror, `spellCast`,
+ * then per affected unit the resistance roll or the level's unit effects, then
+ * the field effects. Shared by the hero's, a creature's and an on-hit cast.
  */
-export function castSpell(state: GameState, b: BattleState, action: CastAction): BattleEvent[] {
-  if (castRefusal(state, b, action) !== null) return [];
-  const c = castOf(state, b, action) as Cast;
-  const hero = state.heroes.find((h) => h.id === c.heroId)!;
-  const geometry = hexGeometry(b);
-  hero.mana -= manaCost(state, hero.id, c.spell);
-  b.heroCast[c.side] = true;
-  const values = spellEffectValue(state, c.caster, c.spell, c.level);
-  c.affected = affectedUnits(b, geometry, c.caster, c.spell, action.target, c.level).filter((u) => !isImmune(u, c.spell));
+function applyCast(c: Cast, events: BattleEvent[]): void {
+  const { state, b } = c;
+  const values = spellEffectValue(state, c.caster, c.spell, c.level, b);
   const effects = c.def.effects[c.level];
   const hostile = isHostile(c.def);
-  const events: BattleEvent[] = [];
 
   // The mirror: only a hostile spell aimed at one unit (never an area, a mass or a chain cast).
   let reflected: { from: BattleUnit; to: BattleUnit } | null = null;
@@ -781,7 +895,7 @@ export function castSpell(state: GameState, b: BattleState, action: CastAction):
     }
   }
 
-  events.push({ type: "spellCast", side: c.side, caster: c.caster, spell: c.spell, target: action.target, affected: c.affected.map((u) => u.id) });
+  events.push({ type: "spellCast", side: c.side, caster: c.caster, spell: c.spell, target: c.action.target, affected: c.affected.map((u) => u.id) });
   if (reflected) events.push({ type: "abilityTriggered", unitId: reflected.from.id, ability: "spellReflection", targetId: reflected.to.id });
 
   c.affected.forEach((u, index) => {
@@ -800,6 +914,68 @@ export function castSpell(state: GameState, b: BattleState, action: CastAction):
     effects.forEach((e, j) => ruleOf(e).unit?.(c, u, e, values[j], index, events));
   });
   effects.forEach((e, j) => ruleOf(e).field?.(c, e, values[j], events));
+}
+
+/**
+ * Casts a spell (the action must be legal: castRefusal is null; else nothing
+ * happens). The hero's cast: the hero pays the mana and spends its cast of the
+ * round; the active unit keeps its turn. A creature's cast: the unit spends one
+ * of its casts (no mana, no hero cast of the round); a random caster's spell is
+ * drawn uniformly with the battle RNG among the spells of its list whose
+ * targets hold the target, and `spellCast.spell` names the drawn one; the
+ * rules then end the unit's turn. A hostile spell aimed at one enemy unit may
+ * be reflected to a random unit of the caster's side (mirror). Events:
+ * `spellCast` first (its `affected` are the reached units, immune ones left
+ * out), then per affected unit in order — `spellResisted` for a unit that
+ * resists (one roll per stack of the other side, hostile spells only) or the
+ * effects of the school level by kind — then the field effects (summons,
+ * obstacles). docs/mechanics/battle-spells.md#formula, creature-abilities.md#formula
+ */
+export function castSpell(state: GameState, b: BattleState, action: CastAction | CreatureCastAction): BattleEvent[] {
+  if (castRefusal(state, b, action) !== null) return [];
+  const events: BattleEvent[] = [];
+  if (action.type === "creatureCast") {
+    const unit = b.units.find((u) => u.id === b.activeId)!;
+    const choices = castChoices(b, unit, action);
+    const spell = choices.length > 1 ? choices[Math.floor(random(b) * choices.length)] : choices[0];
+    const c = creatureCastOf(state, b, action, spell) as Cast;
+    if (unit.castsLeft !== Number.MAX_SAFE_INTEGER) unit.castsLeft--;
+    c.affected = creatureAffected(c, unit, action.target);
+    applyCast(c, events);
+    return events;
+  }
+  const c = castOf(state, b, action) as Cast;
+  const hero = state.heroes.find((h) => h.id === c.heroId)!;
+  hero.mana -= manaCost(state, hero.id, c.spell);
+  b.heroCast[c.side] = true;
+  c.affected = affectedUnits(b, hexGeometry(b), c.caster, c.spell, action.target, c.level).filter((u) => !isImmune(u, c.spell));
+  applyCast(c, events);
+  return events;
+}
+
+/**
+ * The spells a creature casts on the unit it hit (spellOnHit; the chance is
+ * rolled by battle/abilities.ts): each spell of its list that is a SPELLS
+ * battle spell, at the ability's school level and the caster's power, on the
+ * hit unit through the same effect code as any cast — an immune target is
+ * left out, a hostile spell may be resisted, a refused effect is skipped.
+ */
+export function castOnHit(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  // One spell id or a list of them.
+  const v = param(attacker, "spellOnHit", "spell");
+  const spells = (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === "string");
+  const level = levelParam(attacker, "spellOnHit");
+  const caster: CasterRef = { kind: "creature", unitId: attacker.id };
+  for (const spell of spells) {
+    const def = spellDef(spell);
+    if (!def || def.kind !== "battle" || target.count <= 0 || isImmune(target, spell)) continue;
+    const at: Hex = { x: target.x, y: target.y };
+    const c: Cast = { state, b, action: { target: at }, spell, def, level, side: attacker.side, heroId: -1, caster, power: spellPower(state, caster, b), affected: [target] };
+    const effects = def.effects[level];
+    if (effects.some((e) => e.kind === "wallDamage" || ruleOf(e).refuse?.(c, e))) continue;
+    applyCast(c, events);
+  }
   return events;
 }
 

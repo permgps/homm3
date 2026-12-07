@@ -218,10 +218,16 @@ export type BonusType =
   | "attackAgainstClass"
   | "spellLevelImmunity"
   // A spell's hold on a battle unit (docs/mechanics/battle-spells.md#control): subtype = the control mode
-  // (berserk-, hypnotize-, blind-, forgetful-like; "<mode>:melee" for the forgetful melee share; "clone"
+  // (berserk-, hypnotize-, blind-, forgetful-like; "<mode>:melee" for the forgetful melee share; "lifetime"
   // for a copy's lifetime), value = the mode's number (blind: the retaliation percent, forgetful: the
   // shot or melee percent). Read from BattleUnit.effects by battle/spells.ts, not a unit total.
-  | "control";
+  | "control"
+  // Adventure-spell states of a hero (docs/mechanics/adventure-spells.md#content-tables): `disguised` —
+  // value 1–3, what an enemy view of the army shows; `flight` and `waterWalking` — value = the step price
+  // percent over water and obstacles (flight) or water (waterWalking); a positive total means the mode is on.
+  | "disguised"
+  | "flight"
+  | "waterWalking";
 
 /** Every bonus type, as a registry (the type-literal check compares it with event names). */
 export const BONUS_TYPES: Record<BonusType, true> = {
@@ -281,7 +287,27 @@ export const BONUS_TYPES: Record<BonusType, true> = {
   attackAgainstClass: true,
   spellLevelImmunity: true,
   control: true,
+  disguised: true,
+  flight: true,
+  waterWalking: true,
 };
+
+/**
+ * What an adventure reveal shows its player (docs/mechanics/adventure-spells.md#content-tables):
+ * exact sizes of wandering stacks near a hero, or map things of one kind beyond the fog.
+ */
+export type RevealKind = "stackCounts" | "artifacts" | "heroes" | "towns" | "resources" | "mines" | "terrain";
+
+/**
+ * One reveal a player holds: its kind and the last day it lasts; a stack-size reveal also names the
+ * hero it surrounds and its radius in tiles (docs/mechanics/adventure-spells.md#what-we-adopt).
+ */
+export interface Reveal {
+  kind: RevealKind;
+  until: number;
+  heroId?: number;
+  radius?: number;
+}
 
 /** The four schools of magic (docs/mechanics/spell-book.md#what-we-adopt). */
 export type School = "air" | "earth" | "fire" | "water";
@@ -460,6 +486,8 @@ export interface Player {
    * for a week-start or new-game candidate. docs/mechanics/tavern.md#content-tables
    */
   tavernRefill: boolean[];
+  /** Reveals of the player's adventure spells still running (dropped at the day start after `until`). */
+  revealed: Reveal[];
 }
 
 /** A hero not on the map, who may be offered in a tavern: its definition, and its saved state once it has played. */

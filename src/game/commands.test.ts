@@ -291,6 +291,15 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const town = addTown(state, FIRST_FACTION(), ["villageHall"], { x: 10, y: 10, owner: 0 });
     return { world: createWorld(state), cmd: { type: "buySpellBook", townId: town.id, heroId }, reason: "rule" };
   },
+  castAdventureSpell: () => {
+    // The hero knows the spell but has no spell book.
+    const { state, heroId } = small();
+    const hero = state.heroes[0];
+    delete hero.artifacts.equipped.spellbook;
+    hero.spells = ["visions"];
+    hero.mana = 100;
+    return { world: createWorld(state), cmd: { type: "castAdventureSpell", heroId, spell: "visions" }, reason: "rule" };
+  },
 };
 
 /** The first faction of FACTIONS (the town commands' cases use its tree). */
@@ -313,7 +322,7 @@ describe("refusals", () => {
 });
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
-const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction"];
+const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction", "castAdventureSpell", "creatureCast"];
 
 const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
   cheatGrantResources: () => {
@@ -338,6 +347,18 @@ const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
     // A cast naming a spell id that is not a SPELLS key, on the hero's own turn with a book and mana.
     const { world } = spellBattle(["magicArrow"]);
     return { world, cmd: { type: "battleAction", action: { type: "cast", spell: "noSuchSpell", target: null } } };
+  },
+  castAdventureSpell: () => {
+    // A hero with a book and mana names a spell id that is not a SPELLS key.
+    const { state, heroId } = small();
+    state.heroes[0].artifacts.equipped.spellbook = "spellbook";
+    state.heroes[0].mana = 100;
+    return { world: createWorld(state), cmd: { type: "castAdventureSpell", heroId, spell: "noSuchSpell" } };
+  },
+  creatureCast: () => {
+    // A creature's cast (battle action) naming a spell id that is not a SPELLS key.
+    const { world } = spellBattle([]);
+    return { world, cmd: { type: "battleAction", action: { type: "creatureCast", spell: "noSuchSpell", target: enemyHex(world) } } };
   },
 };
 
@@ -440,7 +461,17 @@ describe("replay", () => {
   function build(): { world: World; heroId: number; firstId: number; secondId: number; townId: number; serviceId: number } {
     const state = flatWorld(16, 16);
     state.cheats = true;
-    const hero = addHero(state, { x: 3, y: 8, book: true, spells: ["magicArrow"] });
+    // A spellcaster stack (archdruid: bless on an ally) for a creature's cast in the battle.
+    const hero = addHero(state, {
+      x: 3,
+      y: 8,
+      book: true,
+      spells: ["magicArrow", "visions"],
+      army: [
+        { creature: Object.keys(CREATURES)[0], count: 10 },
+        { creature: "archdruid", count: 2 },
+      ],
+    });
     hero.mana = 200;
     const heroId = hero.id;
     const firstId = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 4 }).id;
@@ -480,6 +511,8 @@ describe("replay", () => {
     const hiredId = svc?.kind === "town" ? svc.visitingHeroId : null;
     record({ type: "buyWarMachine", townId: a.serviceId, heroId: hiredId ?? -1, machine: FACTIONS[FIRST_FACTION()].blacksmithMachines[0] });
     record({ type: "swapTownHeroes", townId: a.serviceId });
+    // An adventure spell on the map.
+    record({ type: "castAdventureSpell", heroId: a.heroId, spell: "visions" });
     record({ type: "planRoute", heroId: a.heroId, target: { x: 7, y: 8 } });
     for (let i = 0; i < 20 && (a.world.state.heroes[0]?.path.length ?? 0) > 0; i++) record({ type: "moveStep", heroId: a.heroId });
     const walkedTo = a.world.state.heroes[0] && { x: a.world.state.heroes[0].x, y: a.world.state.heroes[0].y };
@@ -491,6 +524,12 @@ describe("replay", () => {
       const battle = a.world.state.battle;
       if (activeUnit(battle)?.side === 0 && !battle.heroCast[0] && a.world.state.heroes[0].mana >= 5) {
         record({ type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(a.world) } });
+        continue;
+      }
+      // A spellcaster on its turn blesses itself while it has casts left.
+      const active = activeUnit(battle);
+      if (active?.creature === "archdruid" && active.castsLeft > 0) {
+        record({ type: "battleAction", action: { type: "creatureCast", spell: "bless", target: { x: active.x, y: active.y } } });
         continue;
       }
       record({ type: "battleAction", action: chooseAction(a.world.state, battle) });
@@ -513,6 +552,8 @@ describe("replay", () => {
     expect(walkedTo).toEqual({ x: 7, y: 8 });
     expect(log.filter((c) => c.type === "battleAction").length).toBeGreaterThan(0);
     expect(log.filter((c) => c.type === "battleAction" && c.action.type === "cast").length).toBeGreaterThan(0);
+    expect(log.filter((c) => c.type === "battleAction" && c.action.type === "creatureCast").length).toBeGreaterThan(0);
+    expect(log.filter((c) => c.type === "castAdventureSpell").length).toBe(1);
     expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
     expect(pending).toBeGreaterThanOrEqual(2);
     expect(log.filter((c) => c.type === "chooseLevelUpSkill").length).toBe(pending);

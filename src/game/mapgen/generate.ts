@@ -158,6 +158,7 @@ export function generateGame(opts: MapGenOptions): GameState {
     // Filled by the tavern rules (docs/mechanics/tavern.md).
     tavern: [null, null],
     tavernRefill: [false, false],
+    revealed: [],
   };
 
   // Starting heroes from content: the player's faction (the first one until
