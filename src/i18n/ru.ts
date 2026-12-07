@@ -1303,6 +1303,30 @@ export const ru = {
     tacticsStart: "Тактика: начать бой",
     tacticsTitle: "Расстановка войск",
     log: {
+      // Spells, abilities, morale and luck (stage 4); a hero's cast names its side and hero, a creature's its stack.
+      heroCast: (hero: string, spell: string, affected: number) =>
+        affected > 0 ? `${hero} читает «${spell}» — чары настигают отряды: ${affected}.` : `${hero} читает «${spell}».`,
+      creatureCast: (who: string, spell: string, affected: number) =>
+        affected > 0 ? `${who} творят «${spell}» — чары настигают отряды: ${affected}.` : `${who} творят «${spell}».`,
+      spellResisted: (who: string) => `${who} стряхивают чары: заклинание прошло мимо.`,
+      effectApplied: (who: string, rounds: number | null) =>
+        rounds === null ? `${who} попадают под чары до самого конца боя.` : `${who} попадают под чары на ${rounds} р.`,
+      effectExpired: (who: string, spell: string) => `${who}: чары «${spell}» рассеялись.`,
+      unitSummoned: (who: string, count: number) => `Зов героя услышан: на поле выходят ${who} (${count}).`,
+      unitResurrected: (who: string, count: number) => `${who} поднимаются вновь: в строй вернулось ${count}.`,
+      obstacleCreated: (obstacle: string) => `Поле боя меняется: появляется ${obstacle}.`,
+      obstacleRemoved: (obstacle: string) => `С поля боя исчезает ${obstacle}.`,
+      /** A creature ability changed the fight: the ability's name from ru.abilities, and the unit it acted on, if any. */
+      abilityTriggered: (who: string, ability: string, whom: string | null) =>
+        whom ? `${who} пускают в ход «${ability}» против: ${whom}.` : `${who} пускают в ход «${ability}».`,
+      healed: (who: string, hp: number, raised: number) =>
+        raised > 0 ? `${who} залечивают раны (+${hp} здоровья), снова в строю: ${raised}.` : `${who} залечивают раны (+${hp} здоровья).`,
+      moraleGood: (who: string) => `${who} рвутся в бой и действуют ещё раз.`,
+      moraleBad: (who: string) => `${who} растеряны и упускают свой ход.`,
+      luckGood: (who: string) => `${who} бьют на редкость метко: урон вырос.`,
+      luckBad: (who: string) => `${who} промахиваются с досады: урон упал.`,
+      partDestroyed: (part: string) => `Обломки осыпаются: ${part} разрушена до основания.`,
+      gateDestroyed: "Створки ворот разбиты в щепки: путь в город открыт.",
       tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
       tacticsEnded: "Войска расставлены, начинается бой.",
       // Leaving a battle (side 0 attacks, side 1 defends).
@@ -1336,15 +1360,6 @@ export const ru = {
       return `${who} ${v}${target}: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`;
     },
     died: (who: string) => `${who} уничтожены.`,
-    /** A creature ability changed the fight: the ability's name from ru.abilities, and the unit it acted on, if any. */
-    abilityTriggered: (who: string, ability: string, whom: string | null) =>
-      whom ? `${who} пускают в ход «${ability}» против: ${whom}.` : `${who} пускают в ход «${ability}».`,
-    healed: (who: string, hp: number, raised: number) =>
-      raised > 0 ? `${who} залечивают раны (+${hp} здоровья), снова в строю: ${raised}.` : `${who} залечивают раны (+${hp} здоровья).`,
-    moraleGood: (who: string) => `${who} рвутся в бой и действуют ещё раз.`,
-    moraleBad: (who: string) => `${who} растеряны и упускают свой ход.`,
-    luckGood: (who: string) => `${who} бьют на редкость метко: урон вырос.`,
-    luckBad: (who: string) => `${who} промахиваются с досады: урон упал.`,
     healBadge: (hp: number) => `+${hp}`,
     moraleGoodBadge: "Порыв",
     moraleBadBadge: "Растерян",
@@ -1364,17 +1379,6 @@ export const ru = {
       done: "Герой уже колдовал в этом раунде",
       notTurn: "Сейчас ход противника",
     },
-    // Battle spells (log lines and badges).
-    spellCast: (spell: string, affected: number) =>
-      affected > 0 ? `Герой читает «${spell}» — чары настигают отряды: ${affected}.` : `Герой читает «${spell}».`,
-    spellResisted: (who: string) => `${who} стряхивают чары: заклинание прошло мимо.`,
-    effectApplied: (who: string, rounds: number | null) =>
-      rounds === null ? `${who} попадают под чары до самого конца боя.` : `${who} попадают под чары на ${rounds} р.`,
-    effectExpired: (who: string, spell: string) => `${who}: чары «${spell}» рассеялись.`,
-    unitSummoned: (who: string, count: number) => `Зов героя услышан: на поле выходят ${who} (${count}).`,
-    unitResurrected: (who: string, count: number) => `${who} поднимаются вновь: в строй вернулось ${count}.`,
-    obstacleCreated: (obstacle: string) => `Поле боя меняется: появляется ${obstacle}.`,
-    obstacleRemoved: (obstacle: string) => `С поля боя исчезает ${obstacle}.`,
     /** Spell obstacles and the field's own rocks, by obstacle kind. */
     obstacles: {
       fire: "стена пламени",
@@ -1383,13 +1387,92 @@ export const ru = {
       quicksand: "топкая яма",
       natural: "природная преграда",
     } as Record<string, string>,
+    // The battle panel's exits (CL-149: «Бежать», «Сдаться»); the adventure encounter dialog keeps its own «Отступить».
+    retreat: "Бежать",
+    surrender: "Сдаться",
+    surrenderPrice: (gold: number) => `Сдаться — ${gold}`,
+    stay: "Остаться",
+    /** Why «Бежать» or «Сдаться» cannot be pressed now (exitCheck's reasons). */
+    exitBlocked: {
+      noHero: "Нет героя",
+      neutralEnemy: "Против нейтралов нельзя",
+      gold: "Не хватает золота",
+      notNow: "Сейчас нельзя",
+    },
+    retreatConfirm: {
+      title: "Бежать с поля боя?",
+      text: "Войско останется на поле и будет потеряно. Герой сохранит уровень, навыки, артефакты и заклинания и вернётся в таверну своего королевства — его можно будет нанять снова.",
+    },
+    surrenderConfirm: {
+      title: "Сдаться?",
+      price: (gold: number) => `Цена: ${gold} золота`,
+      treasury: (gold: number) => `В казне: ${gold}`,
+      text: "Противник получит золото, а герой уведёт с поля всех уцелевших и вернётся в таверну своего королевства.",
+    },
+    /** The «…» button and its sheet of the remaining battle commands. */
+    more: "…",
+    moreTitle: "Ещё команды",
+    moreLabel: "Другие команды боя",
+    tacticsHint: "Тактика: расставьте отряды в подсвеченных колонках",
+    tacticsEnemy: "Противник расставляет войска",
+    tacticsPick: (who: string) => `${who}: коснитесь клетки в подсвеченных колонках`,
+    tacticsPickMouse: (who: string) => `${who}: щёлкните клетку в подсвеченных колонках`,
+    tacticsPlace: (who: string) => `Поставить сюда: ${who}`,
+    tacticsOutside: "Сюда нельзя: только подсвеченные колонки",
+    tacticsSelect: "Сначала выберите свой отряд",
+    /** The first aid tent's aim: the heal the next action would give. */
+    tentPreview: (who: string, hp: number) => `Лечение: ${who}, +${hp} здоровья`,
+    tentHealthy: (who: string) => `${who}: здоров`,
+    /** The catapult's aim: the part, its strength, the hit chance and the shots of this turn. */
+    catapultAim: (part: string, hp: number, max: number, percent: number, shots: number) =>
+      `Катапульта: ${part} (прочность ${hp}/${max}) · шанс попасть ${percent}% · выстрелов: ${shots}`,
+    catapultNoTarget: "Катапульта бьёт только по стенам, воротам и башне",
+    heroHint: (name: string) => `${name} · касание — сведения о герое`,
+    /** The stack card (long-press, a queue icon, the active-unit line). */
+    card: {
+      close: "Понятно",
+      closeLabel: "Закрыть",
+      count: (n: number) => `Численность: ${n}`,
+      stat: (now: number, base: number) => (now === base ? `${now}` : `${now} (${base})`),
+      health: (hp: number, max: number) => `${hp} / ${max}`,
+      shotsLeft: (left: number, max: number) => `${left} / ${max}`,
+      shotsSupplied: "∞",
+      morale: "Боевой дух",
+      luck: "Удача",
+      effects: "Действующие чары",
+      noEffects: "Чар на отряде нет",
+      roundsLeft: (n: number) => `ещё ${n} р.`,
+      untilEnd: "до конца боя",
+      abilities: "Особенности",
+      machine: "Боевая машина",
+      machineActs: { ballista: "стреляет", ammoCart: "подвозит стрелы", firstAidTent: "лечит", catapult: "бьёт по стенам" } as Record<string, string>,
+      controlledBy: (hero: string) => `Управляет: ${hero}`,
+      selfControlled: "Действует сама",
+      retaliate: "Может ответить на удар в этом раунде",
+      retaliated: "Ответный удар уже использован",
+    },
+    /** The hero card (a tap on a hero figure, the hero row, the «…» sheet). */
+    heroCard: {
+      title: (name: string) => `Герой: ${name}`,
+      classLevel: (cls: string, level: number) => `${cls}, уровень ${level}`,
+      mana: (mana: number, max: number) => `Магия: ${mana} / ${max}`,
+      castThisRound: "В этом раунде уже колдовал",
+      canCast: "В этом раунде ещё не колдовал",
+      spellsCast: "Заклинания этого боя",
+      noSpellsCast: "Пока ни одного",
+      noBook: "Нет книги заклинаний",
+      battleSkills: "Навыки, что работают в бою",
+      skillLine: (skill: string, level: string) => `${skill}: ${level}`,
+      open: "Герой",
+      noHero: "Без героя",
+    },
     resistBadge: "Мимо",
     spellBadge: "Чары",
     summonBadge: "Призыв",
     unitHint: (who: string, count: number) => `${who}: ${count} · ПКМ — подробнее`,
     unitHintTouch: (who: string, count: number) => `${who}: ${count} · удержание — подробнее`,
     outOfReach: (who: string) => `${who}: не дотянуться`,
-    shoot: (preview: string, shots: number) => `Выстрел: ${preview} · стрел: ${shots}`,
+    shoot: (preview: string, shots: number | string) => `Выстрел: ${preview} · стрел: ${shots}`,
     attack: (preview: string) => `Атаковать: ${preview}`,
     moveHere: "Переместиться сюда",
     preview: (who: string, lo: number, hi: number, kills: string) => `${who} (урон ${lo}–${hi}, погибнет ${kills})`,

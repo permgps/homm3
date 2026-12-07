@@ -3,8 +3,8 @@
 // it is told to, plays animations for battle events and reports the hex under
 // the pointer.
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from "pixi.js";
-import { CREATURES, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex } from "../game";
-import { GROUND_TEXTURE_TILES, SPELL_OBSTACLE_COLORS, SPELL_TARGET_COLORS, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
+import { CREATURES, SIEGE_LAYOUTS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side } from "../game";
+import { GROUND_TEXTURE_TILES, SIEGE_FRAMES, SPELL_OBSTACLE_COLORS, SPELL_TARGET_COLORS, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
 import type { GroundTextures } from "./TerrainLayer";
 
 /** Hex radius (centre to corner) in field pixels. */
@@ -12,6 +12,8 @@ const R = 32;
 const HEX_W = Math.sqrt(3) * R;
 const ROW_H = 1.5 * R;
 const MARGIN = 28;
+/** The strip beside each side's edge where its hero stands (outside the hexes, as the heroes stand off the field). */
+const HERO_STRIP = 46;
 /** Margin kept around the hexes on phones, where every pixel counts. */
 const COMPACT_MARGIN = 6;
 
@@ -20,7 +22,19 @@ export type BattleFit = "desktop" | "compact" | "portrait";
 const SIDE_COLORS = [0x3b82f6, 0xc0392b];
 const FONT = ["Alegreya", "Georgia", "serif"];
 
-export type HoverKind = "move" | "attack" | "shoot" | "info" | "none";
+export type HoverKind = "move" | "attack" | "shoot" | "heal" | "info" | "none";
+
+/** A hero drawn beside its side's edge: the sprite name and the hero's name. */
+export interface BattleHeroView {
+  sprite: string;
+  name: string;
+}
+
+/** The pseudo hex a pointer on a hero's strip reports: x −1 for side 0, x −2 for side 1 (never a field hex). */
+const HERO_HEX: [Hex, Hex] = [
+  { x: -1, y: -1 },
+  { x: -2, y: -1 },
+];
 
 interface Tween {
   step(deltaMS: number): boolean;
@@ -40,6 +54,13 @@ export class BattleScene {
   private gridG = new Graphics();
   private zoneG = new Graphics();
   private hoverG = new Graphics();
+  /** Outlined targets of a controlled machine (the tent's hurt stacks, the catapult's parts), with labels. */
+  private targetLayer = new Container();
+  /** The fortification of a siege: walls, gate, tower (rebuilt on sync). */
+  private siegeLayer = new Container();
+  /** The two heroes beside the edges. */
+  private heroLayer = new Container();
+  private heroViews: (Container | null)[] = [null, null];
   /** Spell obstacles the player's side sees (its own, or revealed ones). */
   private obstacleG = new Graphics();
   /** Spell targeting: valid hexes, the previewed hex, the units a cast reaches. */
@@ -60,11 +81,12 @@ export class BattleScene {
     battle: BattleState,
   ) {
     this.battle = battle;
-    this.field.addChild(this.groundLayer, this.gridG, this.obstacleG, this.zoneG, this.spellG, this.hoverG, this.unitLayer, this.fxLayer);
+    this.field.addChild(this.groundLayer, this.gridG, this.obstacleG, this.zoneG, this.spellG, this.hoverG, this.siegeLayer, this.targetLayer, this.heroLayer, this.unitLayer, this.fxLayer);
     this.root.addChild(this.field);
     this.buildGround();
     this.drawGrid();
     this.drawSpellObstacles();
+    this.drawSiege();
     for (const u of battle.units) if (u.count > 0) this.addUnit(u);
   }
 
@@ -72,7 +94,7 @@ export class BattleScene {
   // Geometry
 
   static center(h: Hex): { x: number; y: number } {
-    return { x: MARGIN + HEX_W / 2 + h.x * HEX_W + (h.y & 1 ? HEX_W / 2 : 0), y: MARGIN + R + h.y * ROW_H };
+    return { x: MARGIN + HERO_STRIP + HEX_W / 2 + h.x * HEX_W + (h.y & 1 ? HEX_W / 2 : 0), y: MARGIN + R + h.y * ROW_H };
   }
 
   /** Centre of a set of hexes: a one-hex unit's hex, or the middle between a two-hex unit's head and tail. */
@@ -82,7 +104,7 @@ export class BattleScene {
   }
 
   private get fieldW(): number {
-    return MARGIN * 2 + HEX_W * (this.battle.width + 0.5);
+    return MARGIN * 2 + HERO_STRIP * 2 + HEX_W * (this.battle.width + 0.5);
   }
 
   private get fieldH(): number {
@@ -117,6 +139,11 @@ export class BattleScene {
    */
   hexAt(sx: number, sy: number): { hex: Hex; byPointer: Hex[] } | null {
     const p = this.field.toLocal({ x: sx, y: sy });
+    // A hero's strip beside the edge reports the hero (its card opens on a tap or a long-press).
+    if (p.y >= 0 && p.y <= this.fieldH) {
+      if (p.x >= 0 && p.x < MARGIN + HERO_STRIP && this.heroViews[0]) return { hex: HERO_HEX[0], byPointer: [] };
+      if (p.x > this.fieldW - MARGIN - HERO_STRIP && p.x <= this.fieldW && this.heroViews[1]) return { hex: HERO_HEX[1], byPointer: [] };
+    }
     let best: Hex | null = null;
     let bestD = Infinity;
     for (let y = 0; y < this.battle.height; y++) {
@@ -142,6 +169,11 @@ export class BattleScene {
     };
     around.sort((a, b) => dist(a) - dist(b));
     return { hex: best, byPointer: around };
+  }
+
+  /** The side whose hero a hit reports (hexAt's pseudo hex of a hero strip), or null for a field hex. */
+  heroSide(h: Hex): Side | null {
+    return h.x === HERO_HEX[0].x && h.y === HERO_HEX[0].y ? 0 : h.x === HERO_HEX[1].x && h.y === HERO_HEX[1].y ? 1 : null;
   }
 
   // ---------------------------------------------------------------------------
@@ -216,14 +248,15 @@ export class BattleScene {
   private addUnit(u: BattleUnit): void {
     const root = new Container();
     const body = new Container();
-    const def = CREATURES[u.creature];
+    // A war machine has no CREATURES row: its frame is keyed by its machine id.
+    const sprite = u.machine ?? CREATURES[u.creature]?.sprite ?? "";
     const color = SIDE_COLORS[u.side];
 
     const base = new Graphics().ellipse(0, 0, R * 0.62, R * 0.3).fill({ color: 0x000000, alpha: 0.3 });
     base.ellipse(0, 0, R * 0.62, R * 0.3).stroke({ width: 3, color, alpha: 0.9 });
     root.addChild(base);
 
-    const s = new Sprite(this.tex(def.sprite));
+    const s = new Sprite(this.tex(sprite));
     s.anchor.set(0.5, 0.92);
     s.scale.set(44 / s.texture.height);
     body.addChild(s);
@@ -283,6 +316,178 @@ export class BattleScene {
       this.refreshBadge(u);
     }
     this.drawSpellObstacles();
+    this.drawSiege();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Heroes and the siege
+
+  /** Draws each side's hero on the strip beside its edge (null: a side without a hero). */
+  setHeroes(heroes: (BattleHeroView | null)[]): void {
+    for (const side of [0, 1] as const) {
+      this.heroViews[side]?.destroy({ children: true });
+      this.heroViews[side] = null;
+      const h = heroes[side];
+      if (!h) continue;
+      const view = new Container();
+      const x = side === 0 ? MARGIN * 0.5 + HERO_STRIP / 2 : this.fieldW - MARGIN * 0.5 - HERO_STRIP / 2;
+      const y = MARGIN + R + ROW_H * 1.2;
+      const plate = new Graphics().ellipse(0, 0, HERO_STRIP * 0.5, HERO_STRIP * 0.2).fill({ color: 0x000000, alpha: 0.35 });
+      plate.ellipse(0, 0, HERO_STRIP * 0.5, HERO_STRIP * 0.2).stroke({ width: 3, color: SIDE_COLORS[side], alpha: 0.95 });
+      const s = new Sprite(this.tex(h.sprite));
+      s.anchor.set(0.5, 0.92);
+      s.scale.set(62 / s.texture.height);
+      if (side === 1) s.scale.x *= -1;
+      const flag = new Graphics().rect(-2, -84, 3, 30).fill(0x3a2412).rect(side === 0 ? 1 : -15, -84, 14, 10).fill(SIDE_COLORS[side]);
+      view.addChild(plate, flag, s);
+      view.position.set(x, y);
+      this.heroLayer.addChild(view);
+      this.heroViews[side] = view;
+    }
+  }
+
+  /** The hero leaves the field (a retreat or a surrender): it fades out toward its edge. */
+  async animateHeroLeaves(side: Side): Promise<void> {
+    const v = this.heroViews[side];
+    if (!v) return;
+    const x0 = v.x;
+    await this.tween(600, (t) => {
+      v.x = x0 + (side === 0 ? -1 : 1) * t * HERO_STRIP * 0.6;
+      v.alpha = 1 - t;
+    });
+    v.visible = false;
+  }
+
+  /**
+   * The fortification from SiegeState and its layout: wall segments intact,
+   * damaged (fewer hp) or in rubble, the gate (shut or broken), the fixed wall
+   * pieces, the tower and any moat hexes; small pips show each part's hp.
+   */
+  private drawSiege(): void {
+    for (const c of this.siegeLayer.removeChildren()) c.destroy({ children: true });
+    const siege = this.battle.siege;
+    if (!siege) return;
+    const layout = SIEGE_LAYOUTS.standard;
+    const at = (i: number): Hex => ({ x: i % this.battle.width, y: Math.floor(i / this.battle.width) });
+    // Plinths, moat and rubble under the sprites; hp pips and cracks over them.
+    const g = new Graphics();
+    const top = new Graphics();
+    this.siegeLayer.addChild(g);
+    for (const i of siege.moat) this.hexPath(g, at(i), 2).fill({ color: 0x2b4a6b, alpha: 0.55 });
+    const stone = (h: Hex, color: number, alpha = 1) => this.hexPath(g, h, 3).fill({ color, alpha }).stroke({ width: 2, color: 0x2a2219, alpha: 0.9 });
+    for (const i of layout.fixed ?? []) stone(at(i), 0x8a8172);
+    const pips = (h: Hex, hp: number, max: number) => {
+      const c = BattleScene.center(h);
+      for (let k = 0; k < max; k++) {
+        top.circle(c.x - ((max - 1) * 7) / 2 + k * 7, c.y + R * 0.62, 2.6).fill(k < hp ? 0xe9c46a : 0x3a2f24).stroke({ width: 1, color: 0x1a120a });
+      }
+    };
+    const part = (h: Hex, frame: string, hp: number, max: number, scale = 1) => {
+      const c = BattleScene.center(h);
+      if (hp <= 0) {
+        // Rubble: a low heap of stones where the part stood.
+        for (let k = 0; k < 6; k++) {
+          g.circle(c.x + (hash2(h.x, h.y, k) - 0.5) * R * 1.2, c.y + (hash2(h.y, h.x, k) - 0.3) * R * 0.6, 4 + hash2(k, h.x, h.y) * 4).fill(0x6d655a);
+        }
+        return;
+      }
+      stone(h, 0x9b9282);
+      const s = new Sprite(this.tex(SIEGE_FRAMES[frame]));
+      s.anchor.set(0.5, 0.85);
+      s.scale.set((54 * scale) / s.texture.height);
+      s.position.set(c.x, c.y + R * 0.3);
+      // A damaged part is darker, with cracks drawn over it.
+      if (hp < max) {
+        s.tint = 0xb8a890;
+        top.moveTo(c.x - 8, c.y - 14).lineTo(c.x - 2, c.y - 4).lineTo(c.x - 6, c.y + 6).stroke({ width: 2, color: 0x1a120a, alpha: 0.9 });
+      }
+      this.siegeLayer.addChild(s);
+      pips(h, hp, max);
+    };
+    for (const w of siege.walls) for (const i of w.hexes) part(at(i), w.hp <= 0 ? "wall" : w.hp < w.maxHp ? "wallDamaged" : "wall", w.hp, w.maxHp);
+    for (const i of siege.gate.hexes) part(at(i), "gate", siege.gate.hp, siege.gate.maxHp);
+    for (const tw of layout.towers) {
+      const tower = siege.towers.find((x) => x.id === tw.id);
+      if (tower) part(at(tw.hex), "tower", tower.alive ? tower.hp : 0, TOWER_HP, 1.3);
+    }
+    this.siegeLayer.addChild(top);
+  }
+
+  /** Outlines the targets of a controlled machine; a label (the catapult's hit chance) is drawn under the hex. */
+  markTargets(targets: { hex: Hex; label?: string }[]): void {
+    for (const c of this.targetLayer.removeChildren()) c.destroy({ children: true });
+    if (targets.length === 0) return;
+    const g = new Graphics();
+    this.targetLayer.addChild(g);
+    for (const tg of targets) {
+      this.hexPath(g, tg.hex, 4).stroke({ width: 2.5, color: 0x8fdc8f, alpha: 0.9 });
+      if (!tg.label) continue;
+      const c = BattleScene.center(tg.hex);
+      const label = new Text({
+        text: tg.label,
+        style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0xfff6dc, stroke: { color: 0x1a0d0a, width: 4 }, padding: 4 },
+        anchor: 0.5,
+        resolution: 2,
+      });
+      label.position.set(c.x, c.y - R * 0.95);
+      this.targetLayer.addChild(label);
+    }
+  }
+
+  /** Tactics phase: the strip of allowed columns of the side, and the picked stack. */
+  showTactics(side: Side, columns: number, picked: number | null): void {
+    const g = this.zoneG;
+    g.clear();
+    this.activeId = -1;
+    const w = this.battle.width;
+    for (let y = 0; y < this.battle.height; y++)
+      for (let x = 0; x < w; x++) {
+        const inStrip = side === 0 ? x < columns : x >= w - columns;
+        if (inStrip) this.hexPath(g, { x, y }, 2).fill({ color: 0x8fdc8f, alpha: 0.16 }).stroke({ width: 1.5, color: 0x8fdc8f, alpha: 0.55 });
+      }
+    const u = picked === null ? undefined : this.battle.units.find((x) => x.id === picked);
+    if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
+    if (u) this.activeId = u.id;
+  }
+
+  /** The field point of a siege part (its first hex, or the tower's layout hex). */
+  private partPoint(id: string): { x: number; y: number } | null {
+    const siege = this.battle.siege;
+    if (!siege) return null;
+    const w = this.battle.width;
+    const i = id === "gate" ? siege.gate.hexes[0] : (siege.walls.find((x) => x.id === id)?.hexes[0] ?? SIEGE_LAYOUTS.standard.towers.find((x) => x.id === id)?.hex);
+    return i === undefined ? null : BattleScene.center({ x: i % w, y: Math.floor(i / w) });
+  }
+
+  /** A catapult stone arcs from the attackers' edge to the struck part; a miss lands beside its aim. */
+  async animateCatapult(aim: string, struck: string, hit: boolean): Promise<void> {
+    const to = this.partPoint(struck) ?? this.partPoint(aim);
+    if (!to) return;
+    const catapult = this.battle.units.find((u) => u.machine === "catapult" && u.count > 0);
+    const fromHex = catapult ? { x: catapult.x, y: catapult.y } : { x: 0, y: 5 };
+    const from = BattleScene.center(fromHex);
+    const stoneG = new Graphics().circle(0, 0, 6).fill(0x8a8172).stroke({ width: 1.5, color: 0x2a2219 });
+    this.fxLayer.addChild(stoneG);
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    await this.tween(300 + dist * 0.5, (t) => stoneG.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * dist * 0.35));
+    stoneG.destroy();
+    this.floatText(to.x, to.y - 20, hit ? "✦" : "·", hit ? 0xffd0c0 : 0xbfb6a0);
+    await this.tween(200, () => {});
+  }
+
+  /** An arrow flies from the town's tower to the unit. */
+  async animateTowerShot(tower: string, targetId: number): Promise<void> {
+    const from = this.partPoint(tower);
+    const v = this.views.get(targetId);
+    if (!from || !v) return;
+    const to = { x: v.root.x, y: v.root.y - 22 };
+    const arrow = new Graphics().moveTo(-9, 0).lineTo(9, 0).stroke({ width: 2.5, color: 0x3a2412 });
+    arrow.poly([9, -4, 15, 0, 9, 4]).fill(0xd8d8d8);
+    arrow.rotation = Math.atan2(to.y - from.y, to.x - from.x);
+    this.fxLayer.addChild(arrow);
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    await this.tween(120 + dist * 0.6, (t) => arrow.position.set(from.x + (to.x - from.x) * t, from.y - 30 + (to.y - from.y + 30) * t));
+    arrow.destroy();
   }
 
   /** The spell obstacles side 0 sees: its own and the revealed ones of the enemy. */
@@ -327,6 +532,7 @@ export class BattleScene {
   clearTurn(): void {
     this.activeId = -1;
     this.zoneG.clear();
+    this.markTargets([]);
     this.hoverG.clear();
     this.spellG.clear();
   }
@@ -335,7 +541,7 @@ export class BattleScene {
     const g = this.hoverG;
     g.clear();
     if (!hex) return;
-    const color = kind === "attack" || kind === "shoot" ? 0xff5a3c : kind === "move" ? 0xfff3c4 : 0xbfb6a0;
+    const color = kind === "attack" || kind === "shoot" ? 0xff5a3c : kind === "move" ? 0xfff3c4 : kind === "heal" ? 0x8fdc8f : 0xbfb6a0;
     if (from) this.hexPath(g, from, 3).fill({ color: 0xfff3c4, alpha: 0.25 }).stroke({ width: 2, color: 0xfff3c4, alpha: 0.8 });
     this.hexPath(g, hex, 3).stroke({ width: 2.5, color, alpha: kind === "none" ? 0.35 : 0.9 });
   }

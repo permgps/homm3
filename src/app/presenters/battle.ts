@@ -1,7 +1,7 @@
 // Battle events → animations, sounds and log lines. Every BattleEvent type
 // must have an entry in BATTLE_HANDLERS (the compiler enforces it); the battle
 // session plays them in order through BattlePlaybackHost.
-import { getUnit, type BattleEvent, type BattleState, type BattleUnit, type Hex } from "../../game";
+import { getUnit, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
 
@@ -15,6 +15,14 @@ export interface BattlePlaybackHost {
   pulse(unitId: number, color: number, text: string): void;
   /** Adds a line to the battle log (`round` marks a round header). */
   write(text: string, round?: boolean): void;
+  /** The name of the hero leading the side, or null for a side without one. */
+  heroName(side: Side): string | null;
+  /** A catapult stone flies at the fortification part `aim` and lands on `struck` (a hit or a miss mark). */
+  animateCatapult(aim: string, struck: string, hit: boolean): Promise<void>;
+  /** An arrow flies from the town's tower `tower` to the unit. */
+  animateTowerShot(tower: string, targetId: number): Promise<void>;
+  /** The side's hero leaves the field (a retreat or a surrender). */
+  animateHeroLeaves(side: Side): Promise<void>;
 }
 
 export type BattleHandler<K extends BattleEvent["type"]> = (
@@ -94,54 +102,56 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     const ability = t.abilities[e.ability].name;
     audio.play("confirm", 0.4);
     host.pulse(e.targetId ?? e.unitId, 0xf2a65a, ability);
-    host.write(t.battle.abilityTriggered(who, ability, whom));
+    host.write(t.battle.log.abilityTriggered(who, ability, whom));
   },
 
   unitHealed: (e, host) => {
     audio.play("pickup", 0.4);
     host.pulse(e.unitId, 0x8fdc8f, t.battle.healBadge(e.hp));
-    host.write(t.battle.healed(unitName(getUnit(host.battle, e.unitId)), e.hp, e.resurrected));
+    host.write(t.battle.log.healed(unitName(getUnit(host.battle, e.unitId)), e.hp, e.resurrected));
   },
 
   moraleTriggered: (e, host) => {
     const who = unitName(getUnit(host.battle, e.unitId));
     audio.play(e.good ? "confirm" : "error", 0.4);
     host.pulse(e.unitId, e.good ? 0xffd76a : 0x9a8fd0, e.good ? t.battle.moraleGoodBadge : t.battle.moraleBadBadge);
-    host.write(e.good ? t.battle.moraleGood(who) : t.battle.moraleBad(who));
+    host.write(e.good ? t.battle.log.moraleGood(who) : t.battle.log.moraleBad(who));
   },
 
   spellCast: (e, host) => {
     audio.play("confirm", 0.5);
     for (const id of e.affected) host.pulse(id, 0xb48cff, t.battle.spellBadge);
-    host.write(t.battle.spellCast(spellName(e.spell), e.affected.length));
+    // A hero's cast names its hero (or its side), a creature's cast its stack.
+    if (e.caster.kind === "creature") host.write(t.battle.log.creatureCast(nameOf(host, e.caster.unitId), spellName(e.spell), e.affected.length));
+    else host.write(t.battle.log.heroCast(host.heroName(e.side) ?? t.battle.heroCard.noHero, spellName(e.spell), e.affected.length));
   },
 
   spellResisted: (e, host) => {
     audio.play("error", 0.4);
     host.pulse(e.unitId, 0xd0d0d0, t.battle.resistBadge);
-    host.write(t.battle.spellResisted(nameOf(host, e.unitId)));
+    host.write(t.battle.log.spellResisted(nameOf(host, e.unitId)));
   },
 
-  effectApplied: (e, host) => host.write(t.battle.effectApplied(nameOf(host, e.unitId), e.rounds)),
+  effectApplied: (e, host) => host.write(t.battle.log.effectApplied(nameOf(host, e.unitId), e.rounds)),
 
-  effectExpired: (e, host) => host.write(t.battle.effectExpired(nameOf(host, e.unitId), spellName(e.spell))),
+  effectExpired: (e, host) => host.write(t.battle.log.effectExpired(nameOf(host, e.unitId), spellName(e.spell))),
 
   unitSummoned: (e, host) => {
     const unit = host.battle.units.find((u) => u.id === e.unitId);
     audio.play("pickup", 0.5);
     host.pulse(e.unitId, 0x8fd0ff, t.battle.summonBadge);
-    host.write(t.battle.unitSummoned(nameOf(host, e.unitId), unit?.count ?? 0));
+    host.write(t.battle.log.unitSummoned(nameOf(host, e.unitId), unit?.count ?? 0));
   },
 
   unitResurrected: (e, host) => {
     audio.play("pickup", 0.4);
     host.pulse(e.unitId, 0x8fdc8f, `+${e.count}`);
-    host.write(t.battle.unitResurrected(nameOf(host, e.unitId), e.count));
+    host.write(t.battle.log.unitResurrected(nameOf(host, e.unitId), e.count));
   },
 
-  hexObstacleCreated: (e, host) => host.write(t.battle.obstacleCreated(obstacleName(e.obstacle))),
+  hexObstacleCreated: (e, host) => host.write(t.battle.log.obstacleCreated(obstacleName(e.obstacle))),
 
-  hexObstacleRemoved: (e, host) => host.write(t.battle.obstacleRemoved(obstacleName(e.obstacle))),
+  hexObstacleRemoved: (e, host) => host.write(t.battle.log.obstacleRemoved(obstacleName(e.obstacle))),
 
   tacticsStarted: (e, host) => host.write(t.battle.log.tacticsStarted(e.columns)),
 
@@ -151,17 +161,19 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     const who = unitName(getUnit(host.battle, e.unitId));
     audio.play(e.good ? "coins" : "error", 0.4);
     host.pulse(e.unitId, e.good ? 0x7fe0c0 : 0xb07070, e.good ? t.battle.luckGoodBadge : t.battle.luckBadBadge);
-    host.write(e.good ? t.battle.luckGood(who) : t.battle.luckBad(who));
+    host.write(e.good ? t.battle.log.luckGood(who) : t.battle.log.luckBad(who));
   },
 
-  heroRetreated: (e, host) => {
+  heroRetreated: async (e, host) => {
     audio.play("error", 0.5);
     host.write(t.battle.log.heroRetreated(e.side));
+    await host.animateHeroLeaves(e.side);
   },
 
-  heroSurrendered: (e, host) => {
+  heroSurrendered: async (e, host) => {
     audio.play("coins", 0.5);
     host.write(t.battle.log.heroSurrendered(e.side, e.cost));
+    await host.animateHeroLeaves(e.side);
   },
 
   unitHealedByTent: (e, host) => {
@@ -170,14 +182,23 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     host.write(t.battle.log.tentHealed(nameOf(host, e.unitId), e.healed));
   },
 
-  catapultFired: (e, host) => {
+  catapultFired: async (e, host) => {
     audio.play("battle", 0.5);
+    await host.animateCatapult(e.segment, e.struck, e.hit);
     host.write(t.battle.log.catapultFired(siegePartName(e.segment), e.hit, siegePartName(e.struck), e.damage));
+    // A part that is down now gets its own line (the state already holds the result of the whole action).
+    const siege = host.battle.siege;
+    if (e.damage > 0 && siege) {
+      if (e.struck === "gate" && siege.gate.hp <= 0) host.write(t.battle.log.gateDestroyed);
+      else if (siege.walls.some((w) => w.id === e.struck && w.hp <= 0) || siege.towers.some((w) => w.id === e.struck && w.hp <= 0))
+        host.write(t.battle.log.partDestroyed(siegePartName(e.struck)));
+    }
   },
 
-  towerShot: (e, host) => {
+  towerShot: async (e, host) => {
     const target = host.battle.units.find((u) => u.id === e.targetId);
     audio.play("click", 0.6);
+    await host.animateTowerShot(e.tower, e.targetId);
     if (target) host.pulse(target.id, 0xe0a060, `−${e.damage}`);
     host.write(t.battle.log.towerShot(nameOf(host, e.targetId), e.damage, e.killed));
   },

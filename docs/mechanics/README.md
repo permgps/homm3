@@ -43,12 +43,12 @@ The table lists every item of the roadmap, one row each:
 | T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | implemented | wall-damaging spells: stage 5 | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
 | T-42 | adventure spells | `adventure-spells.md` | implemented | | the pages of those spells | |
 | T-43 | creature spells | — | not needed | covered by `creature-abilities.md` (spellcaster parameters) and `battle-spells.md` (effects) | — | |
-| T-50 | heroes in battle | `battle-heroes.md` | researched | | `Battle`, `Tactics`, the skill pages | |
-| T-51 | retreat, surrender | `retreat-surrender.md` | researched | | `Retreat`, `Surrender` | |
-| T-52 | war machines | `war-machines.md` | researched | | `War_machines` | |
-| T-53 | siege (minimal) | `siege.md` | researched | | `Siege`, `Ballistics`, `Town_walls` | |
-| T-54 | battle AI | `battle-ai.md` | researched | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
-| T-55 | battle interface | `battle-interface.md` | researched | | reference battle screen by function | battle panel and queue, stack card with active effects, hero card, retreat and surrender confirmations, tactics phase, siege view and catapult targeting |
+| T-50 | heroes in battle | `battle-heroes.md` | implemented | | `Battle`, `Tactics`, the skill pages | |
+| T-51 | retreat, surrender | `retreat-surrender.md` | implemented | | `Retreat`, `Surrender` | |
+| T-52 | war machines | `war-machines.md` | implemented | | `War_machines` | |
+| T-53 | siege (minimal) | `siege.md` | implemented | | `Siege`, `Ballistics`, `Town_walls` | |
+| T-54 | battle AI | `battle-ai.md` | implemented | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
+| T-55 | battle interface | `battle-interface.md` | implemented | | reference battle screen by function | battle panel and queue, stack card with active effects, hero card, retreat and surrender confirmations, tactics phase, siege view and catapult targeting |
 | T-60 | faction `order` | — | planned | | — | |
 | T-61 | faction `forest` | — | planned | | — | |
 | T-62 | heroes | — | planned | | — | |

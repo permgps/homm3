@@ -1,30 +1,32 @@
 import { controller } from "../app/controller";
+import { useBattleUI } from "../app/battle/battleUI";
+import { playerSide } from "../app/battle/session";
+import { unitBase, unitLabel } from "../app/battle/unitInfo";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
 import {
   CREATURES,
   DEFEND_BONUS,
   activeUnit,
+  exitCheck,
   hasAbility,
   hasSpellBook,
   manaCost,
   sideController,
   spellDef,
+  surrenderCost,
   tacticsSide,
   turnOrder,
   type BattleState,
   type BattleUnit,
+  type ExitRefusal,
   type GameState,
   type Side,
 } from "../game";
-import { creatureName, t } from "../i18n";
+import { t } from "../i18n";
 import { AtlasImage } from "./AtlasImage";
+import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { Icon } from "./Icon";
-
-/** The side the player commands: a human side of the battle (side 0 when none or both are). */
-function playerSide(game: GameState, battle: BattleState): Side {
-  return sideController(game, battle, 0) === "human" ? 0 : sideController(game, battle, 1) === "human" ? 1 : 0;
-}
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
 function playerTactics(game: GameState, battle: BattleState): boolean {
@@ -32,99 +34,99 @@ function playerTactics(game: GameState, battle: BattleState): boolean {
   return battle.phase === "tactics" && battle.winner === null && side !== null && sideController(game, battle, side) === "human";
 }
 
-/** «Тактика: начать бой»: ends the player's tactics phase (shown only while it lasts). */
+/** «Тактика: начать бой» and the tactics hint: ends the player's tactics phase (shown only while it lasts). */
 function TacticsButton({ game, battle, auto, className }: { game: GameState; battle: BattleState; auto: boolean; className: string }) {
-  if (!playerTactics(game, battle)) return null;
+  if (battle.phase !== "tactics" || battle.winner !== null) return null;
+  if (!playerTactics(game, battle)) return <div className={`${className} muted tactics-hint`}>{t.battle.tacticsEnemy}</div>;
   return (
     <div className={className}>
       <button className="btn primary wide tactics-start" disabled={auto || !controller.battlePlayerTurn} onClick={() => controller.battleCommand("endTactics")}>
         {t.battle.tacticsStart}
       </button>
+      <span className="muted tactics-hint">{t.battle.tacticsHint}</span>
     </div>
   );
 }
 
-/** Right-hand panel while a battle is on: active stack, turn order, commands, log. */
-export function BattlePanel() {
+/** What the panel's commands know about the moment. */
+interface BattleView {
+  game: GameState;
+  battle: BattleState;
+  side: Side;
+  active: BattleUnit | null;
+  /** The player may act now with a fight command (their turn, not auto, not the tactics phase). */
+  canAct: boolean;
+  auto: boolean;
+}
+
+function useBattleView(): BattleView | null {
   useUI((s) => s.version);
   const game = useUI((s) => s.game);
   const battle = useUI((s) => s.battle);
-  const log = useUI((s) => s.battleLog);
   const auto = useUI((s) => s.battleAuto);
-  const compact = useUI((s) => s.layout !== "desktop");
-  const touch = useUI((s) => s.inputMode === "touch");
   if (!battle || !game) return null;
-  if (compact) return <CompactBattlePanel />;
-
   const tactics = battle.phase === "tactics";
   const active = battle.winner === null && !tactics ? activeUnit(battle) : null;
-  const order = turnOrder(game, battle, 9);
   // In the tactics phase only «Тактика: начать бой» acts; every other command waits for round 1.
   const canAct = controller.battlePlayerTurn && !auto && !tactics;
+  return { game, battle, side: playerSide(game, battle), active, canAct, auto };
+}
 
+const reasonText = (r: ExitRefusal) => t.battle.exitBlocked[r];
+
+/** The state of «Бежать» and «Сдаться» for the player's side: exitCheck decides; the label carries the price. */
+function exitState(v: BattleView) {
+  const retreat = exitCheck(v.game, v.battle, v.side, "retreat");
+  const surrender = exitCheck(v.game, v.battle, v.side, "surrender");
+  const sides = v.battle.sides;
+  const priced = sides[v.side].heroId !== null && sides[v.side === 0 ? 1 : 0].heroId !== null;
+  const cost = surrender.ok ? surrender.cost : priced ? surrenderCost(v.game, v.battle, v.side) : null;
+  // A command needs the player's turn too (exitCheck answers «not now» for the other side's unit; auto mode is not the player's).
+  const blockedNow = !controller.battlePlayerTurn || v.auto;
+  return {
+    retreat: retreat.ok && !blockedNow ? null : reasonText(retreat.ok ? "notNow" : retreat.reason),
+    surrender: surrender.ok && !blockedNow ? null : reasonText(surrender.ok ? "notNow" : surrender.reason),
+    surrenderLabel: cost !== null ? t.battle.surrenderPrice(cost) : t.battle.surrender,
+  };
+}
+
+/** «Бежать» with its reason when it cannot be pressed now (visible text, not a tooltip). */
+function RetreatButton({ v, className = "" }: { v: BattleView; className?: string }) {
+  const reason = exitState(v).retreat;
   return (
-    <aside className="side-panel">
-      <div className="panel">
-        <div className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</div>
-        {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
-      </div>
-      <TacticsButton game={game} battle={battle} auto={auto} className="panel actions" />
+    <div className={`exit-action ${className}`}>
+      <button className="btn exit-retreat" disabled={reason !== null} onClick={() => controller.battleAskExit("retreat")} title="R">
+        {t.battle.retreat}
+      </button>
+      {reason ? <span className="muted exit-reason">{reason}</span> : null}
+    </div>
+  );
+}
 
-      <div className="panel">
-        <div className="panel-title">{t.ui.battle.queue}</div>
-        <ol className="turn-queue">
-          {order.map((u, i) => (
-            <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
-              <span className="dot" />
-              <span className="name">{creatureName(u.creature)}</span>
-              <span className="count">{u.count}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      <SpellButtons game={game} battle={battle} active={active} canAct={canAct} className="panel actions spell-actions" />
-
-      <div className="panel actions">
-        <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")} title="W">
-          {t.ui.battle.wait}
-        </button>
-        <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")} title="D">
-          {t.ui.battle.defend}
-        </button>
-        <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
-          <Icon name="battle" size={16} color="#2f1d0c" />
-          {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
-        </button>
-      </div>
-
-      <div className="panel">
-        <div className="panel-title">{t.ui.battle.log}</div>
-        <div className="battle-log">
-          {log.slice(-7).map((line, i) => (
-            <div key={log.length - 7 + i} className={line.round ? "round" : ""}>
-              {line.text}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
-    </aside>
+/** «Сдаться — N» with its reason when it cannot be pressed now. */
+function SurrenderButton({ v, className = "" }: { v: BattleView; className?: string }) {
+  const s = exitState(v);
+  return (
+    <div className={`exit-action ${className}`}>
+      <button className="btn exit-surrender" disabled={s.surrender !== null} onClick={() => controller.battleAskExit("surrender")}>
+        {s.surrenderLabel}
+      </button>
+      {s.surrender ? <span className="muted exit-reason">{s.surrender}</span> : null}
+    </div>
   );
 }
 
 /**
- * The spell buttons of the battle panel: the cast button for the player's side's hero
+ * The spell buttons of the battle panel: «Колдовать» for the player's side's hero
  * (disabled with its reason as text: no book, no mana for any known battle
  * spell, already cast this round, not the player's turn), the creature cast button for
  * an acting creature caster with casts left, and the cancel button while a spell waits
- * for its target. The hero's cast of the round is read here only and passed to
- * the spell book.
+ * for its target.
  */
-function SpellButtons({ game, battle, active, canAct, className }: { game: GameState; battle: BattleState; active: BattleUnit | null; canAct: boolean; className: string }) {
+function SpellButtons({ v, className }: { v: BattleView; className: string }) {
   const targeting = useMagicUI((s) => s.targeting?.kind === "battle");
+  const { game, battle, side, active, canAct } = v;
   const b = t.battle;
-  const side = playerSide(game, battle);
   const hero = game.heroes.find((h) => h.id === battle.sides[side].heroId);
   const castDone = battle.sides[side].castThisRound;
   let reason: string | null = null;
@@ -132,7 +134,8 @@ function SpellButtons({ game, battle, active, canAct, className }: { game: GameS
   else if (castDone) reason = b.castBlocked.done;
   else if (!hero.spells.some((s) => spellDef(s)?.kind === "battle" && hero.mana >= manaCost(game, hero.id, s))) reason = b.castBlocked.noMana;
   else if (!canAct) reason = b.castBlocked.notTurn;
-  const caster = active && active.side === side && canAct && CREATURES[active.creature] && hasAbility(CREATURES[active.creature], "spellcaster") && active.castsLeft > 0 ? active : null;
+  const def = active ? CREATURES[active.creature] : undefined;
+  const caster = active && active.side === side && canAct && active.machine === null && def && hasAbility(def, "spellcaster") && active.castsLeft > 0 ? active : null;
   if (targeting) {
     return (
       <div className={className}>
@@ -145,7 +148,7 @@ function SpellButtons({ game, battle, active, canAct, className }: { game: GameS
   return (
     <div className={className}>
       <div className="spell-action">
-        <button className="btn spell-cast" disabled={reason !== null || !hero} onClick={() => hero && controller.magic.openBook(hero.id, "battle", castDone)}>
+        <button className="btn spell-cast" disabled={reason !== null || !hero} onClick={() => controller.battleOpenBook()} title="C">
           {b.cast}
         </button>
         {reason ? <span className="muted spell-reason">{reason}</span> : null}
@@ -161,13 +164,108 @@ function SpellButtons({ game, battle, active, canAct, className }: { game: GameS
   );
 }
 
+/** The two heroes of the battle: a tap opens the hero card. */
+function HeroRow({ v }: { v: BattleView }) {
+  return (
+    <div className="battle-heroes">
+      {([0, 1] as const).map((side) => {
+        const hero = v.game.heroes.find((h) => h.id === v.battle.sides[side].heroId);
+        return hero ? (
+          <button key={side} className={`battle-hero side-${side}`} onClick={() => controller.showBattleHero(side)} aria-label={t.battle.heroCard.title(hero.name)}>
+            <AtlasImage name={hero.sprite} size={30} />
+            <span>{hero.name}</span>
+          </button>
+        ) : (
+          <span key={side} className={`battle-hero none side-${side} muted`}>
+            {t.battle.heroCard.noHero}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Right-hand panel while a battle is on: heroes, active stack, turn order, commands, log. */
+export function BattlePanel() {
+  const v = useBattleView();
+  const log = useUI((s) => s.battleLog);
+  const compact = useUI((s) => s.layout !== "desktop");
+  const touch = useUI((s) => s.inputMode === "touch");
+  if (!v) return null;
+  if (compact) return <CompactBattlePanel v={v} />;
+  const { game, battle, active, canAct, auto } = v;
+  const tactics = battle.phase === "tactics";
+  const order = turnOrder(game, battle, 9);
+
+  return (
+    <>
+      <aside className="side-panel">
+        <div className="panel">
+          <div className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</div>
+          <HeroRow v={v} />
+          {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
+        </div>
+        <TacticsButton game={game} battle={battle} auto={auto} className="panel actions" />
+
+        <div className="panel">
+          <div className="panel-title">{t.ui.battle.queue}</div>
+          <ol className="turn-queue">
+            {order.map((u, i) => (
+              <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
+                <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}>
+                  <span className="dot" />
+                  <span className="name">{unitLabel(u)}</span>
+                  <span className="count">{u.count}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <SpellButtons v={v} className="panel actions spell-actions" />
+
+        <div className="panel actions">
+          <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")} title="W">
+            {t.ui.battle.wait}
+          </button>
+          <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")} title="D">
+            {t.ui.battle.defend}
+          </button>
+          <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
+            <Icon name="battle" size={16} color="#2f1d0c" />
+            {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
+          </button>
+        </div>
+
+        <div className="panel actions exit-actions">
+          <RetreatButton v={v} />
+          <SurrenderButton v={v} />
+        </div>
+
+        <div className="panel">
+          <div className="panel-title">{t.ui.battle.log}</div>
+          <div className="battle-log">
+            {log.slice(-7).map((line, i) => (
+              <div key={log.length - 7 + i} className={line.round ? "round" : ""}>
+                {line.text}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+      </aside>
+      <BattleOverlays side={v.side} />
+    </>
+  );
+}
+
 function UnitCard({ unit }: { unit: BattleUnit }) {
-  const d = CREATURES[unit.creature];
+  const d = unitBase(unit);
   const def = unit.defending ? `${d.defense}+${Math.floor(d.defense * DEFEND_BONUS + 1e-9)}` : d.defense;
   return (
-    <div className={`unit-card side-${unit.side}`}>
+    <button className={`unit-card side-${unit.side}`} onClick={() => controller.showBattleUnit(unit.id)} aria-label={t.ui.battle.unitCard(unitLabel(unit), unit.count)}>
       <div className="unit-name">
-        {creatureName(unit.creature)} <span className="count">× {unit.count}</span>
+        {unitLabel(unit)} <span className="count">× {unit.count}</span>
       </div>
       <dl className="stats">
         <dt>{t.ui.battle.attack}</dt>
@@ -182,88 +280,154 @@ function UnitCard({ unit }: { unit: BattleUnit }) {
         <dd>
           {unit.hp}/{d.hp}
         </dd>
-        <dt>{t.ui.battle.speed}</dt>
-        <dd>{d.speed}</dd>
-        {d.shots > 0 && (
+        {unit.machine === null ? (
+          <>
+            <dt>{t.ui.battle.speed}</dt>
+            <dd>{d.speed}</dd>
+          </>
+        ) : null}
+        {d.shots > 0 && unit.machine === null ? (
           <>
             <dt>{t.ui.battle.shots}</dt>
             <dd>{unit.shots}</dd>
           </>
-        )}
+        ) : null}
       </dl>
-    </div>
+    </button>
+  );
+}
+
+/** The «…» button: opens the sheet of the commands that are not on the bar. */
+function MoreButton() {
+  return (
+    <button className="btn battle-more" onClick={() => controller.setBattleSheet(true)} aria-label={t.battle.moreLabel}>
+      {t.battle.more}
+    </button>
+  );
+}
+
+/** The own hero card from the sheet (the hero figure on the field opens it too). */
+function HeroCardButton({ v }: { v: BattleView }) {
+  const hero = v.game.heroes.find((h) => h.id === v.battle.sides[v.side].heroId);
+  if (!hero) return null;
+  return (
+    <button className="btn sheet-hero" onClick={() => controller.showBattleHero(v.side)}>
+      <AtlasImage name={hero.sprite} size={24} />
+      {t.battle.heroCard.open}: {hero.name}
+    </button>
+  );
+}
+
+function EnemyHeroCardButton({ v }: { v: BattleView }) {
+  const other: Side = v.side === 0 ? 1 : 0;
+  const hero = v.game.heroes.find((h) => h.id === v.battle.sides[other].heroId);
+  if (!hero) return null;
+  return (
+    <button className="btn sheet-hero" onClick={() => controller.showBattleHero(other)}>
+      <AtlasImage name={hero.sprite} size={24} />
+      {t.battle.heroCard.open}: {hero.name}
+    </button>
   );
 }
 
 /**
  * Phones: a slim panel — the active stack in one line (tap for its card), the
- * turn queue as a strip of icons, big command buttons and a "log" sheet.
- * compact-landscape: a column on the right; portrait: a bar under the field.
+ * turn queue as a strip of icons and the command buttons. compact-landscape:
+ * a column on the right («Колдовать», «Ждать», «Защита», «Бежать», «…»);
+ * portrait: a bar under the field («Колдовать», «Бежать», «Сдаться», «…»).
+ * The rest is in the «…» sheet.
  */
-function CompactBattlePanel() {
-  useUI((s) => s.version);
-  const game = useUI((s) => s.game);
-  const battle = useUI((s) => s.battle);
-  const auto = useUI((s) => s.battleAuto);
+function CompactBattlePanel({ v }: { v: BattleView }) {
+  const portrait = useUI((s) => s.layout === "portrait");
   const touch = useUI((s) => s.inputMode === "touch");
-  if (!battle || !game) return null;
+  useBattleUI((s) => s.sheet);
+  const { game, battle, active, canAct, auto } = v;
   const tactics = battle.phase === "tactics";
-  const active = battle.winner === null && !tactics ? activeUnit(battle) : null;
   const order = turnOrder(game, battle, 9);
-  // In the tactics phase only «Тактика: начать бой» acts; every other command waits for round 1.
-  const canAct = controller.battlePlayerTurn && !auto && !tactics;
+  const autoButton = (
+    <button className={`btn ${auto ? "primary on" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")}>
+      {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
+    </button>
+  );
+  const logButton = (
+    <button className="btn" onClick={() => controller.setBattleLogOpen(true)} aria-label={t.ui.battle.openLog}>
+      {t.ui.battle.log}
+    </button>
+  );
+  const waitButton = (
+    <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")}>
+      {t.ui.battle.wait}
+    </button>
+  );
+  const defendButton = (
+    <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")}>
+      {t.ui.battle.defend}
+    </button>
+  );
 
   return (
-    <aside className="battle-compact">
-      <div className="battle-compact-head">
-        <span className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</span>
-      </div>
-      <TacticsButton game={game} battle={battle} auto={auto} className="battle-buttons" />
-      {active ? (
-        <button
-          className={`unit-line side-${active.side}`}
-          onClick={() => controller.showBattleUnit(active.id)}
-          aria-label={t.ui.battle.unitCard(creatureName(active.creature), active.count)}
-        >
-          <span className="unit-line-name">
-            {creatureName(active.creature)} <span className="count">× {active.count}</span>
-          </span>
-          <span className="unit-line-hp">{t.ui.battle.hp(active.hp, CREATURES[active.creature].hp)}</span>
-        </button>
-      ) : tactics ? null : (
-        <div className="muted">{t.ui.battle.over}</div>
-      )}
-      <ol className="queue-strip" aria-label={t.ui.battle.queue}>
-        {order.map((u, i) => (
-          <li key={i}>
-            <button
-              className={`queue-icon side-${u.side} ${i === 0 ? "current" : ""}`}
-              onClick={() => controller.showBattleUnit(u.id)}
-              aria-label={t.ui.battle.unitCard(creatureName(u.creature), u.count)}
-            >
-              <AtlasImage name={CREATURES[u.creature]?.sprite ?? ""} size={26} />
-              <b>{u.count}</b>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <SpellButtons game={game} battle={battle} active={active} canAct={canAct} className="battle-spell-buttons" />
-      <div className="battle-buttons">
-        <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")}>
-          {t.ui.battle.wait}
-        </button>
-        <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")}>
-          {t.ui.battle.defend}
-        </button>
-        <button className={`btn ${auto ? "primary on" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")}>
-          {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
-        </button>
-        <button className="btn" onClick={() => controller.setBattleLogOpen(true)} aria-label={t.ui.battle.openLog}>
-          {t.ui.battle.log}
-        </button>
-      </div>
-      <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
-    </aside>
+    <>
+      <aside className="battle-compact">
+        <div className="battle-compact-head">
+          <span className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</span>
+        </div>
+        {active ? (
+          <button
+            className={`unit-line side-${active.side}`}
+            onClick={() => controller.showBattleUnit(active.id)}
+            aria-label={t.ui.battle.unitCard(unitLabel(active), active.count)}
+          >
+            <span className="unit-line-name">
+              {unitLabel(active)} <span className="count">× {active.count}</span>
+            </span>
+            <span className="unit-line-hp">{t.ui.battle.hp(active.hp, unitBase(active).hp)}</span>
+          </button>
+        ) : tactics ? null : (
+          <div className="muted">{t.ui.battle.over}</div>
+        )}
+        <ol className="queue-strip" aria-label={t.ui.battle.queue}>
+          {order.map((u, i) => (
+            <li key={i}>
+              <button
+                className={`queue-icon side-${u.side} ${i === 0 ? "current" : ""}`}
+                onClick={() => controller.showBattleUnit(u.id)}
+                aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}
+              >
+                <AtlasImage name={unitBase(u).sprite} size={32} />
+                <b>{u.count}</b>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {tactics ? (
+          // The tactics phase: «Тактика: начать бой» (or the enemy's placing) replaces the bar.
+          <div className="battle-bar bar-tactics">
+            <TacticsButton game={game} battle={battle} auto={auto} className="tactics-bar" />
+            <MoreButton />
+          </div>
+        ) : (
+          <div className={`battle-bar ${portrait ? "bar-portrait" : "bar-column"}`}>
+            <SpellButtons v={v} className="battle-spell-buttons" />
+            {portrait ? null : waitButton}
+            {portrait ? null : defendButton}
+            <RetreatButton v={v} />
+            {portrait ? <SurrenderButton v={v} /> : null}
+            <MoreButton />
+          </div>
+        )}
+        <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+      </aside>
+      <BattleSheet>
+        {portrait ? waitButton : null}
+        {portrait ? defendButton : null}
+        {portrait ? null : <SurrenderButton v={v} />}
+        {autoButton}
+        {logButton}
+        <HeroCardButton v={v} />
+        <EnemyHeroCardButton v={v} />
+      </BattleSheet>
+      <BattleOverlays side={v.side} />
+    </>
   );
 }
 

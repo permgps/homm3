@@ -4,6 +4,7 @@ import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
 import { useUI } from "../app/store";
+import { battleUI } from "../app/battle/battleUI";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
 import { KingdomDialog } from "./KingdomDialog";
@@ -93,9 +94,13 @@ export function App() {
       }
       // Physical keys (e.code), so hotkeys work in any keyboard layout.
       if (useUI.getState().battle) {
+        // A battle card, an exit confirmation or the «…» sheet is open: its own buttons answer.
+        if (battleUI.modalOpen()) return;
         if (e.code === "KeyW") controller.battleCommand("wait");
         else if (e.code === "KeyD") controller.battleCommand("defend");
         else if (e.code === "KeyA") controller.battleCommand("auto");
+        else if (e.code === "KeyC") controller.battleOpenBook();
+        else if (e.code === "KeyR") controller.battleAskExit("retreat");
         return;
       }
       switch (e.code) {

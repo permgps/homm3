@@ -85,6 +85,12 @@ Entering a monster's zone of control or attacking it opens a choice: «В бой
 | Wait (act at the end of the round) | `W` |
 | Defend (+30% defense until the unit's next turn) | `D` |
 | Toggle auto-battle | `A` |
+| Open the spell book (hero) | `C` — same as the «Колдовать» button |
+| Retreat | `R` — same as the «Бежать» button: a confirmation («Бежать» / «Остаться»); the army stays on the field, the hero goes to the tavern |
+| Surrender | «Сдаться — N» (N = the price in gold): a confirmation with the price and your treasury. Only against a hero; a disabled exit button shows its reason under it |
+| Hero card | Click a hero beside the field or in the panel's hero row |
+| Tactics phase | Click your stack, then a hex in the highlighted columns; «Тактика: начать бой» starts round 1 |
+| War machines | First aid tent: click an ally (the status line shows the heal). Ballista: click an enemy. Catapult: click a wall, the gate or the tower (the status line shows the hit chance) |
 | Cast a spell (hero) | «Колдовать» opens the spell book; choose a spell, then «Колдовать» (or click the selected card again). Click a highlighted hex to preview the affected units and the damage in the status line; click the same hex again to cast. A spell without a target is previewed at once and cast with the next click on the field. One hero cast per round |
 | Cast a spell (creature) | «Колдовать (N)» for an acting creature that casts spells (N = casts left): choose its spell, then aim the same way |
 | Leave spell targeting | «Отмена» or `Esc` |
@@ -97,8 +103,14 @@ The status line previews damage and expected kills; the right panel shows the lo
 |--------|-------|
 | Move / attack / shoot | Tap a hex to aim: it is highlighted and the status line shows the action and damage. Tap the same hex again to act. For a melee attack, the side is taken from where you tap inside the target hex; tapping another side re-aims |
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
-| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons |
-| Battle log | «Журнал» (Log) opens the full log |
+| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
+| Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
+| Open the spell book (`C`) | «Колдовать» button (the first button of the bar or column) |
+| Retreat (`R`) | «Бежать» button → confirm with «Бежать» |
+| Surrender | «Сдаться — N» (in the bar on a phone held upright, in the «…» sheet when held sideways) → confirm with «Сдаться» |
+| Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet |
+| Tactics phase | Tap your stack, tap a hex in the highlighted columns to aim, tap it again to place; «Тактика: начать бой» starts round 1 |
+| War machines | Tent: tap an ally to see the heal, tap again to heal. Ballista: tap an enemy to see the damage, tap again to shoot. Catapult: tap a wall, the gate or the tower to see the hit chance, tap again to throw |
 | Cast a spell | «Колдовать» → choose a spell → «Колдовать» (or tap the selected card again) → tap a hex to aim (affected units are outlined, the status line shows the damage) → tap the same hex again to cast. «Колдовать (N)» does the same for an acting creature caster; «Отмена» leaves aiming |
 
 On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed).

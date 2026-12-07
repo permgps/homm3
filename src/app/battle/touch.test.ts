@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TapConfirm, resolveBattleTap, type TapPlan } from "./touch";
+import { TapConfirm, resolveBattleTap, type TapKind, type TapPlan } from "./touch";
 
 const plan = (x: number, y: number, from: [number, number] | null = null, legal = true): TapPlan => ({
   hex: { x, y },
@@ -61,5 +61,38 @@ describe("TapConfirm", () => {
     taps.tap(plan(4, 4, [3, 4]));
     expect(taps.tap(plan(4, 4, [5, 4]))).toBe("preview");
     expect(taps.tap(plan(4, 4, [5, 4]))).toBe("act");
+  });
+});
+
+describe("every battle action by two taps", () => {
+  // CL-149: «первое касание — прицел, второе — действие» for cast, heal, catapult and tactics placement.
+  const cases: { kind: TapKind; first: TapPlan; other: TapPlan }[] = [
+    { kind: "cast", first: { hex: { x: 6, y: 4 }, from: null, legal: true, kind: "cast", key: "magicArrow" }, other: { hex: { x: 7, y: 4 }, from: null, legal: true, kind: "cast", key: "magicArrow" } },
+    { kind: "heal", first: { hex: { x: 2, y: 5 }, from: null, legal: true, kind: "heal", key: "4" }, other: { hex: { x: 2, y: 7 }, from: null, legal: true, kind: "heal", key: "5" } },
+    { kind: "catapult", first: { hex: { x: 9, y: 5 }, from: null, legal: true, kind: "catapult", key: "gate" }, other: { hex: { x: 9, y: 3 }, from: null, legal: true, kind: "catapult", key: "upperMiddle" } },
+    { kind: "tactics", first: { hex: { x: 1, y: 4 }, from: null, legal: true, kind: "tactics", key: "2" }, other: { hex: { x: 2, y: 6 }, from: null, legal: true, kind: "tactics", key: "2" } },
+  ];
+  for (const c of cases) {
+    it(`${c.kind}-first-preview`, () => {
+      expect(new TapConfirm().tap(c.first)).toBe("preview");
+    });
+    it(`${c.kind}-second-act`, () => {
+      const taps = new TapConfirm();
+      taps.tap(c.first);
+      expect(taps.tap({ ...c.first })).toBe("act");
+    });
+    it(`${c.kind}-other-preview`, () => {
+      const taps = new TapConfirm();
+      taps.tap(c.first);
+      expect(taps.tap(c.other)).toBe("preview");
+      expect(taps.tap({ ...c.other })).toBe("act");
+    });
+  }
+
+  it("the same hex aimed by another kind or key previews again", () => {
+    const taps = new TapConfirm();
+    taps.tap({ hex: { x: 1, y: 4 }, from: null, legal: true, kind: "tactics", key: "2" });
+    expect(taps.tap({ hex: { x: 1, y: 4 }, from: null, legal: true, kind: "tactics", key: "3" })).toBe("preview");
+    expect(taps.tap({ hex: { x: 1, y: 4 }, from: null, legal: true, kind: "move" })).toBe("preview");
   });
 });

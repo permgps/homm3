@@ -7,7 +7,7 @@
 // under the selected card (src/ui/styles.css, `.app[data-layout]`).
 // docs/mechanics/spell-book.md#our-design
 import { controller } from "../../app/controller";
-import { cardRefusal, creatureSpells, useMagicUI, type BookMode, type BookState } from "../../app/magic/magicController";
+import { cardRefusal, creatureSpells, humanSide, useMagicUI, type BookMode, type BookState } from "../../app/magic/magicController";
 import { useUI } from "../../app/store";
 import {
   casterSchoolLevel,
@@ -42,8 +42,10 @@ interface CardModel {
   refusal: string | null;
 }
 
-function casterOf(book: BookState): CasterRef {
-  return book.unitId !== null ? { kind: "creature", unitId: book.unitId } : { kind: "hero", side: 0, heroId: book.heroId };
+/** Who casts from the open book: the creature, or the hero on the human's side of the battle (side 0 outside a battle). */
+function casterOf(book: BookState, game: GameState): CasterRef {
+  const side = game.battle ? humanSide(game, game.battle) : 0;
+  return book.unitId !== null ? { kind: "creature", unitId: book.unitId } : { kind: "hero", side, heroId: book.heroId };
 }
 
 /** The cards of the open book: the hero's (or the creature's) spells of the school tab and the toggle's kind, by level then name. */
@@ -51,7 +53,7 @@ function cardsOf(game: GameState, book: BookState, playerTurn: boolean): CardMod
   const hero = game.heroes.find((h) => h.id === book.heroId);
   const unit = book.unitId !== null ? game.battle?.units.find((u) => u.id === book.unitId) : undefined;
   const known = unit ? creatureSpells(unit.creature) : (hero?.spells ?? []);
-  const caster = casterOf(book);
+  const caster = casterOf(book, game);
   return known
     .filter((spell) => {
       const def = spellDef(spell);

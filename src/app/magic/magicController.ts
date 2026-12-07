@@ -118,7 +118,7 @@ export interface MagicControllerHost {
 const adventureReason = (reason: Rejection): string => (reason === "resources" ? t.magic.reason.resources : reason === "invalid" ? t.magic.adventureCastRefused.invalid : t.magic.reason.rule);
 
 /** The side the human commands in the battle: a human side (side 0 when none or both are). */
-function humanSide(state: GameState, battle: BattleState): Side {
+export function humanSide(state: GameState, battle: BattleState): Side {
   return sideController(state, battle, 0) === "human" ? 0 : sideController(state, battle, 1) === "human" ? 1 : 0;
 }
 

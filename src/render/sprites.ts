@@ -307,6 +307,11 @@ export const SPRITES: Record<string, string> = {
   ammoCart: str(3),
   firstAidTent: str(6),
   catapult: str(20),
+  // The siege's fortification: wall segments, the gate, the tower (placeholders until the own art).
+  siegeWall: str(5),
+  siegeWallDamaged: str(5),
+  siegeGate: str(9),
+  siegeTower: str(1),
   specialtyCreature: unit(3),
   specialtyResource: env(18),
   specialtySkill: unit(5),
@@ -388,6 +393,14 @@ export const SPRITES: Record<string, string> = {
   waterWalk: env(18),
 };
 
+/** SPRITES key of each look of a siege part the battle scene draws. */
+export const SIEGE_FRAMES: Record<string, string> = {
+  wall: "siegeWall",
+  wallDamaged: "siegeWallDamaged",
+  gate: "siegeGate",
+  tower: "siegeTower",
+};
+
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
 export const PLACEHOLDER_FRAMES: string[] = [
   "marshal",
@@ -417,6 +430,10 @@ export const PLACEHOLDER_FRAMES: string[] = [
   "ammoCart",
   "firstAidTent",
   "catapult",
+  "siegeWall",
+  "siegeWallDamaged",
+  "siegeGate",
+  "siegeTower",
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
   ...[
     "slinger", "hurler", "shieldbearer", "ironclad", "wolfhound", "warhound", "crossbowman", "heavyCrossbowman", "standardBearer", "guardCaptain",

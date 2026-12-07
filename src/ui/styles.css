@@ -656,11 +656,22 @@ label {
 }
 
 .turn-queue li {
+  border-radius: 3px;
+}
+
+/* A queue row is a button: a click opens the stack card. */
+.turn-queue .queue-row {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 2px 6px;
-  border-radius: 3px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 .turn-queue li.current {
@@ -1421,8 +1432,8 @@ label {
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
   background: rgba(0, 0, 0, 0.35);
   border: 2px solid #3b82f6;
@@ -3474,4 +3485,253 @@ label {
 .gd-mark.on {
   color: #8fe07b;
   font-weight: 700;
+}
+
+/* --- Battle: heroes, exits, cards and the phone bars (stage 5) ----------- */
+
+/* The active stack's card on the desktop panel is a button (opens the full card). */
+button.unit-card {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.battle-heroes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.battle-hero {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  min-width: 0;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  text-align: left;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid #5a4028;
+  border-left: 4px solid #3b82f6;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.battle-hero span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.battle-hero.side-1 {
+  border-left-color: #c0392b;
+}
+
+.battle-hero.none {
+  cursor: default;
+  justify-content: center;
+}
+
+.exit-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.exit-action {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exit-action .btn {
+  min-height: var(--tap);
+  white-space: nowrap;
+}
+
+.exit-reason {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.tactics-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Phones: the command column (compact-landscape), the bottom bar (portrait), the tactics bar. */
+.battle-bar {
+  display: grid;
+  gap: 4px;
+}
+
+/* The column keeps its parts at their own height (the queue strip, a scroll box, would shrink to nothing). */
+.battle-compact > * {
+  flex: none;
+}
+
+.battle-bar.bar-column {
+  grid-template-columns: 1fr 1fr;
+}
+
+.battle-bar.bar-column .battle-spell-buttons {
+  grid-column: 1 / -1;
+}
+
+.battle-bar.bar-portrait {
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) var(--tap);
+  align-items: start;
+}
+
+.battle-bar.bar-tactics {
+  grid-template-columns: minmax(0, 1fr) var(--tap);
+  align-items: start;
+}
+
+.battle-bar .btn,
+.battle-sheet-buttons .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 4px;
+  border-width: 8px;
+  border-image-width: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.battle-bar .battle-spell-buttons {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.battle-bar .spell-action {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.battle-bar .exit-reason,
+.battle-bar .spell-reason {
+  font-size: 11px;
+  text-align: center;
+}
+
+.battle-bar .tactics-bar .btn {
+  width: 100%;
+}
+
+.battle-more {
+  font-weight: 700;
+}
+
+/* Battle windows: the stack card, the hero card, the exit confirmations, the «…» sheet. */
+.battle-window {
+  width: min(400px, 94vw);
+}
+
+.battle-card-count,
+.battle-card-machine,
+.battle-card-mana {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.battle-card-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+}
+
+.battle-card-stats .stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.battle-card-section {
+  margin: 10px 0 4px;
+  font: 700 15px "Alegreya SC", serif;
+  color: var(--gold);
+}
+
+.battle-card-effects {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.battle-card-effects li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+}
+
+.battle-card-effects .effect-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.battle-card-effects .effect-rounds {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.battle-card-abilities,
+.battle-card-retaliation {
+  font-size: 14px;
+}
+
+.surrender-price {
+  color: var(--gold);
+}
+
+.battle-sheet-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.battle-sheet-buttons .sheet-hero {
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+
+.battle-sheet-buttons .exit-action {
+  grid-column: 1 / -1;
+}
+
+/* Portrait: cards, confirmations and the sheet fill the screen inside the safe area. */
+[data-layout="portrait"] .battle-window {
+  width: calc(100vw - var(--safe-left) - var(--safe-right));
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  border-width: 14px;
+  border-image-width: 14px;
+  padding: 14px 12px;
+}
+
+[data-layout="compact-landscape"] .battle-window {
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 8px);
+  padding: 10px 14px;
+}
+
+[data-layout="compact-landscape"] .battle-card-stats {
+  grid-template-columns: 1fr 1fr 1fr;
 }

@@ -9,6 +9,7 @@ import {
   footprint,
   generateGame,
   getHero,
+  hasSpellBook,
   heroBonuses,
   isExplored,
   movementModes,
@@ -32,6 +33,7 @@ import {
   type Point,
   type ResourceId,
   type Resources,
+  type Side,
   type World,
 } from "../game";
 import { t } from "../i18n";
@@ -39,13 +41,14 @@ import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Came
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
 import { audio } from "./audio";
 import { BattleSession } from "./battle/session";
-import { armyStackDialog, unitInfoDialog } from "./battle/unitInfo";
+import { armyStackDialog } from "./battle/unitInfo";
+import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
 import { HeroController } from "./hero/heroController";
 import { isCompact, type InputMode, type Layout } from "./layout";
-import { MagicController, useMagicUI, type SpellAction } from "./magic/magicController";
+import { MagicController, humanSide, useMagicUI, type SpellAction } from "./magic/magicController";
 import { describeTile, heroInfoText, isTownBody, objectAt, objectName } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
@@ -55,6 +58,9 @@ import { useUI, type SettingsPage } from "./store";
 import { TownController } from "./town/townController";
 
 const STEP_MS = 150;
+
+/** The battle panel's commands besides spells (an exit is sent after its confirmation). */
+export type BattleCommandKind = "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender";
 
 export class GameController implements PresenterHost {
   world!: World;
@@ -600,11 +606,12 @@ export class GameController implements PresenterHost {
 
     let session: BattleSession | null = null;
     // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
-    const spellTargeting = () => useMagicUI.getState().targeting?.kind === "battle";
+    // A hero strip reports a pseudo hex (x < 0): it always goes to the session (the hero card).
+    const spellTargeting = (hit?: { hex: Hex }) => useMagicUI.getState().targeting?.kind === "battle" && !(hit && hit.hex.x < 0);
     const scene = renderer.enterBattle(battle, {
       onHover: (hit) => (spellTargeting() ? undefined : session?.onHover(hit)),
-      onClick: (hit, button) => (spellTargeting() && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
-      onTap: (hit) => (spellTargeting() ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
+      onClick: (hit, button) => (spellTargeting(hit) && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
+      onTap: (hit) => (spellTargeting(hit) ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
       onLongPress: (hit) => session?.onLongPress(hit),
     });
     session = new BattleSession(battle, scene, {
@@ -638,16 +645,47 @@ export class GameController implements PresenterHost {
   }
 
   /**
-   * A battle command of the player: wait, defend, auto, or a spell action of
+   * A battle command of the player: wait, defend, auto, the end of tactics, a confirmed exit, or a spell action of
    * the magic controller (false when it is not the player's turn or the core
    * refuses it). Any command but a cast leaves spell targeting first.
    */
-  battleCommand(kind: "wait" | "defend" | "auto" | "endTactics"): void;
+  battleCommand(kind: BattleCommandKind): void;
   battleCommand(action: SpellAction): boolean;
-  battleCommand(kind: "wait" | "defend" | "auto" | "endTactics" | SpellAction): boolean | void {
+  battleCommand(kind: BattleCommandKind | SpellAction): boolean | void {
     if (typeof kind === "object") return this.battle?.submit(kind) ?? false;
     if (useMagicUI.getState().targeting || useMagicUI.getState().book) this.magic.reset();
+    // A command picked in the «…» sheet closes it.
+    battleUI.setSheet(false);
     this.battle?.command(kind);
+  }
+
+  /** «Бежать» / «Сдаться»: asks for the confirmation first (the dialog's button sends the exit). */
+  battleAskExit(kind: "retreat" | "surrender"): void {
+    if (!this.battle?.playerTurn) return;
+    if (useMagicUI.getState().targeting || useMagicUI.getState().book) this.magic.reset();
+    audio.play("open", 0.5);
+    battleUI.ask(kind);
+  }
+
+  /** The confirmation dialog's answer: sends the exit, or stays in the fight. */
+  battleConfirmExit(confirmed: boolean): void {
+    const kind = useBattleUI.getState().confirm;
+    battleUI.closeConfirm();
+    if (confirmed && kind) this.battleCommand(kind);
+    else audio.play("close", 0.4);
+  }
+
+  /** «Колдовать» (and its hotkey C): opens the spell book of the player's hero when a cast is possible now. */
+  battleOpenBook(): void {
+    const battle = this.state.battle;
+    if (!battle || !this.battle?.playerTurn || battle.phase !== "fight" || this.battle.auto) return;
+    const side = humanSide(this.state, battle);
+    const hero = this.state.heroes.find((h) => h.id === battle.sides[side].heroId);
+    if (!hero || !hasSpellBook(hero) || battle.sides[side].castThisRound) {
+      this.refuse();
+      return;
+    }
+    this.magic.openBook(hero.id, "battle", battle.sides[side].castThisRound);
   }
 
   /** Battle spell targeting highlights (MagicControllerHost). */
@@ -665,15 +703,38 @@ export class GameController implements PresenterHost {
     this.renderer?.showSpellTarget(tile, ok);
   }
 
-  /** Stack card of a battle unit (tap on the unit line or the turn queue). */
+  /** Stack card of a battle unit (tap on the unit line or the turn queue, long-press or right click on the field). */
   showBattleUnit(unitId: number): void {
     const unit = this.state.battle?.units.find((u) => u.id === unitId);
-    if (unit) showDialog(unitInfoDialog(unit));
+    if (!unit) return;
+    audio.play("open", 0.4);
+    battleUI.openUnit(unitId);
+  }
+
+  /** Hero card of a battle side (a tap on the hero figure, the hero row, the «…» sheet). */
+  showBattleHero(side: Side): void {
+    const battle = this.state.battle;
+    if (!battle || battle.sides[side].heroId === null) return;
+    audio.play("open", 0.4);
+    battleUI.openHero(side);
+  }
+
+  closeBattleCard(): void {
+    battleUI.closeCard();
+    audio.play("close", 0.4);
+  }
+
+  /** The «…» sheet of the compact battle layouts. */
+  setBattleSheet(open: boolean): void {
+    if (useBattleUI.getState().sheet === open) return;
+    battleUI.setSheet(open);
+    audio.play(open ? "open" : "close", 0.4);
   }
 
   /** Phone layouts: the full battle log as a sheet. */
   setBattleLogOpen(open: boolean): void {
     if (useUI.getState().battleLogOpen === open) return;
+    if (open) battleUI.setSheet(false);
     useUI.setState({ battleLogOpen: open });
     audio.play(open ? "open" : "close", 0.4);
   }

@@ -697,3 +697,23 @@ export const NEUTRAL_TOWN_FORT_BUILDINGS: readonly string[] = ["fort", "citadel"
 /** The generator's neutral town's garrison: the faction's basic creature of each tier, its weekly growth × weeks. Our value. */
 export const NEUTRAL_TOWN_GARRISON_TIERS: readonly (1 | 2 | 3)[] = [1, 2, 3]; // docs/mechanics/siege.md#config-ts-keys
 export const NEUTRAL_TOWN_GARRISON_WEEKS = 1; // docs/mechanics/siege.md#config-ts-keys
+
+// Battle AI (T-54): every value is our own, with its reason in the brief.
+/** A computer side leaves (surrender or retreat) when its army strength is below this percent of the enemy's. */
+export const AI_RETREAT_STRENGTH_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** The computer surrenders only when the price is at most this percent of its player's gold; else it retreats. */
+export const AI_SURRENDER_MAX_GOLD_PERCENT = 50; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** The least value (AI value) a hero spell must be worth for the computer to cast it. */
+export const AI_CAST_MIN_VALUE = 100; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A cast must also be worth this much AI value per point of mana it costs. */
+export const AI_CAST_VALUE_PER_MANA = 10; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** Rounds a timed bonus is valued over at most. */
+export const AI_SPELL_HORIZON_ROUNDS = 3; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A timed bonus is worth this percent of each affected stack's AI value per round. */
+export const AI_BUFF_VALUE_PERCENT = 10; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A control effect is worth this percent of the target stack's AI value. */
+export const AI_CONTROL_VALUE_PERCENT = 50; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A summon is worth this percent of the summoned stack's AI value. */
+export const AI_SUMMON_VALUE_PERCENT = 100; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** Damage that kills no whole creature counts this percent of the creature fraction it takes. */
+export const AI_WOUND_VALUE_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
