@@ -25,7 +25,7 @@ The table lists every item of the roadmap, one row each:
 | T-14 | mana and experience | `mana-and-experience.md` | implemented | | `Spell_points`, `Experience` | |
 | T-15 | artifacts (mechanics) | `artifacts.md` | implemented | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
 | T-16 | hero screen | `hero-screen.md` | implemented | | reference hero screen by function | hero screen with split dialog, dismiss confirmation and the disassemble action of a combination artifact; level-up dialog |
-| T-20 | ability library | `creature-abilities.md` | planned | | `Creature_abilities`, `Creatures`, every SoD creature page | |
+| T-20 | ability library | `creature-abilities.md` | researched | rule code: stage 2 in battle/bonus abilities tests; spell, enemy-hero, machine and wall abilities in stages 4–5 (P-13) | `Creature_abilities`, `Creatures`, every SoD creature page | |
 | T-21 | two-hex creatures | `two-hex-creatures.md` | planned | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
 | T-22 | morale and luck | `morale-luck.md` | planned | | `Morale`, `Luck` | |
 | T-23 | upgrades | `upgrade.md` | planned | | `Upgrade` | |
