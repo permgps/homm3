@@ -1,6 +1,13 @@
 // Player-facing names and descriptions of what is on the map (hover status,
 // right-click info). Reads the world, never changes it.
 import {
+  CREATURES,
+  HERO_CLASSES,
+  HERO_DEF_NAMES,
+  HEROES,
+  RESOURCE_IDS,
+  TOWN_BUILDINGS,
+  WAR_MACHINES,
   findPath,
   getHero,
   getObject,
@@ -9,8 +16,11 @@ import {
   threatLevel,
   tileAt,
   tileIndex,
+  type BuildingEffect,
   type MapObject,
   type Point,
+  type Resources,
+  type WarMachineId,
   type World,
 } from "../game";
 import { creatureName, stackSizeWord, t } from "../i18n";
@@ -91,4 +101,126 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === state.currentPlayer);
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
   return text;
+}
+
+// ---------------------------------------------------------------------------
+// Long-press cards of the town screens: plain text from ru.ts, no markup.
+
+/** What a card says: a title, a sentence, label/value rows and lines. */
+export interface CardText {
+  title: string;
+  text?: string;
+  rows?: { label: string; value: string }[];
+  lines?: string[];
+}
+
+/** A cost as "Золото 2500, Руда 5" (resources it does not need are left out); "" for a free one. */
+export function costText(cost: Partial<Resources>): string {
+  return RESOURCE_IDS.filter((r) => (cost[r] ?? 0) > 0)
+    .map((r) => `${t.resources[r]} ${cost[r]}`)
+    .join(", ");
+}
+
+/** What one building effect does, in words. */
+export function effectLine(effect: BuildingEffect): string {
+  const e = t.town.effect;
+  switch (effect.kind) {
+    case "income":
+      return e.income(effect.gold);
+    case "growthPercent":
+      return e.growthPercent(effect.percent);
+    case "growthFlat":
+      return e.growthFlat(effect.tier, effect.amount);
+    case "resourcePerDay":
+      return e.resourcePerDay(t.resources[effect.resource], effect.amount);
+    case "marketplace":
+      return e.marketplace;
+    case "tavern":
+      return e.tavern;
+    case "guildLevel":
+      return e.guildLevel(effect.level);
+    case "blacksmith":
+      return e.blacksmith;
+    case "dwelling":
+      return e.dwelling(effect.tier, effect.upgraded);
+    case "defenderBonus":
+      return e.defenderBonus;
+    case "visitBonus":
+      return e.visitBonus;
+    case "walls":
+      return e.walls(effect.level);
+    case "heroBonus":
+      return e.heroBonus;
+  }
+}
+
+/** The effects of a building as lines ("Налог: 500 золота в день"); one line saying there are none otherwise. */
+export function effectLines(faction: string, building: string): string[] {
+  const effects = TOWN_BUILDINGS[faction]?.[building]?.effects ?? [];
+  return effects.length === 0 ? [t.town.grid.noEffects] : effects.map(effectLine);
+}
+
+/** Card of a building: name, description and what it does. */
+export function buildingCard(faction: string, building: string): CardText {
+  const text = t.buildings[faction]?.[building];
+  return { title: text?.name ?? building, text: text?.description, lines: effectLines(faction, building) };
+}
+
+/** Card of a creature: name and its numbers. */
+export function creatureCard(id: string, count?: number): CardText {
+  const def = CREATURES[id];
+  const b = t.ui.battle;
+  return {
+    title: creatureName(id),
+    text: count === undefined ? undefined : t.town.rows.stackLabel(creatureName(id), count),
+    rows: def
+      ? [
+          { label: b.attack, value: String(def.attack) },
+          { label: b.defense, value: String(def.defense) },
+          { label: b.damage, value: `${def.minDamage}–${def.maxDamage}` },
+          { label: b.health, value: String(def.hp) },
+          { label: b.speed, value: String(def.speed) },
+          ...(def.shots > 0 ? [{ label: b.shots, value: String(def.shots) }] : []),
+        ]
+      : undefined,
+  };
+}
+
+/** Card of a hero offered in a tavern: name, class, faction and skills. */
+export function tavernHeroCard(defId: string): CardText {
+  const def = HEROES[defId];
+  if (!def) return { title: defId };
+  const cls = HERO_CLASSES[def.classId];
+  const p = t.primary;
+  return {
+    title: HERO_DEF_NAMES[defId] ?? defId,
+    text: t.heroes.bio[defId],
+    rows: [
+      { label: t.town.tavern.info, value: `${t.heroClasses[def.classId] ?? def.classId}, ${t.factions[def.faction] ?? def.faction}` },
+      ...(cls
+        ? [
+            { label: p.attack, value: String(cls.startPrimary.attack) },
+            { label: p.defense, value: String(cls.startPrimary.defense) },
+            { label: p.power, value: String(cls.startPrimary.power) },
+            { label: p.knowledge, value: String(cls.startPrimary.knowledge) },
+          ]
+        : []),
+    ],
+    lines: def.startingSkills.map((s) => `${t.skills[s.id]?.name ?? s.id}: ${t.hero.levelUp.levelWords[s.level - 1]}`),
+  };
+}
+
+/** Card of a war machine: name, what it does, price and the skill that controls it. */
+export function warMachineCard(machine: string): CardText {
+  const text = t.warMachines[machine as WarMachineId];
+  const def = WAR_MACHINES[machine as WarMachineId];
+  const skill = def?.controlledBy ? t.skills[def.controlledBy]?.name : undefined;
+  return {
+    title: text?.name ?? machine,
+    text: text?.description,
+    lines: [
+      ...(def && def.price > 0 ? [t.town.smith.price(def.price)] : []),
+      skill ? t.town.smith.control(skill) : t.town.smith.noControl,
+    ],
+  };
 }

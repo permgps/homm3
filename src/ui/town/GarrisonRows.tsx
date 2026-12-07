@@ -1,0 +1,94 @@
+// The two rows of a town: the garrison (its hero's portrait, or the town's
+// banner) and the visiting hero, seven stack slots each. Tap a stack to pick
+// it, tap a slot of either row to move it there (empty: move, same creature:
+// merge, another: swap); a second tap on the picked stack opens its card.
+import { controller } from "../../app/controller";
+import { creatureCard } from "../../app/describe";
+import { useTown } from "../../app/town/townController";
+import { CREATURES, MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
+import { creatureName, t } from "../../i18n";
+import { TOWN_ART } from "../../render/sprites";
+import { AtlasImage } from "../AtlasImage";
+import { useLongPress } from "../hero/useLongPress";
+
+const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
+
+function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean }) {
+  const selected = useTown((s) => s.selected);
+  const picked = refTo !== null && selected !== null && selected.slot === index && (selected.ref.kind === "garrison" ? refTo.kind === "garrison" : refTo.kind === "hero" && selected.ref.heroId === refTo.heroId);
+  const press = useLongPress(
+    () => stack && controller.town.openCard(creatureCard(stack.creature, stack.count)),
+    () => refTo && void controller.town.selectSlot(refTo, index),
+  );
+  const label = stack ? t.town.rows.stackLabel(creatureName(stack.creature), stack.count) : t.town.rows.emptySlot;
+  return (
+    <button type="button" className={`slot ts-slot ${stack ? "full" : ""} ${picked ? "selected" : ""}`} data-row={row} data-slot={index} data-creature={stack?.creature} data-count={stack?.count} aria-pressed={picked} aria-label={label} disabled={disabled} {...press}>
+      {stack ? (
+        <>
+          <AtlasImage name={CREATURES[stack.creature]?.sprite ?? ""} size={32} />
+          <b className="ts-slot-count">{stack.count}</b>
+        </>
+      ) : null}
+    </button>
+  );
+}
+
+function Badge({ hero, town, label }: { hero: Hero | undefined; town: TownObject | null; label: string }) {
+  if (hero) {
+    return (
+      <button type="button" className="slot portrait ts-badge-hero" data-hero={hero.id} aria-label={t.town.rows.heroOpen(hero.name)} onClick={() => controller.hero.showHero(hero.id)}>
+        <AtlasImage name={hero.sprite} size={40} />
+      </button>
+    );
+  }
+  return (
+    <span className="slot portrait ts-badge-empty" aria-label={label}>
+      {town ? <AtlasImage name={TOWN_ART[town.faction]?.mapFrame ?? ""} size={36} /> : null}
+    </span>
+  );
+}
+
+export function GarrisonRows({ game, town }: { game: GameState; town: TownObject }) {
+  const r = t.town.rows;
+  const selected = useTown((s) => s.selected);
+  const dialog = useTown((s) => s.dialog);
+  const error = useTown((s) => s.error);
+  const inside = garrisonHero(game, town);
+  const visitor = visitingHero(game, town);
+  const garrisonArmy = garrisonRow(game, town);
+  const garrisonRef: ArmyRef = { kind: "garrison", townId: town.id };
+  const visitorRef: ArmyRef | null = visitor ? { kind: "hero", heroId: visitor.id } : null;
+  const pickedStack = selected ? (selected.ref.kind === "garrison" ? garrisonArmy : visitor?.army ?? [])[selected.slot] : undefined;
+  return (
+    <section className="ts-rows" aria-label={`${r.garrison}, ${r.visiting}`}>
+      <div className="ts-row-line" data-line="garrison">
+        <Badge hero={inside} town={town} label={r.banner} />
+        <div className="ts-slots" role="list" aria-label={r.garrison}>
+          {CELLS.map((i) => (
+            <Slot key={i} row="garrison" index={i} stack={garrisonArmy[i]} refTo={garrisonRef} disabled={false} />
+          ))}
+        </div>
+      </div>
+      <div className="ts-row-line" data-line="visiting">
+        <Badge hero={visitor} town={null} label={r.noHero} />
+        <div className="ts-slots" role="list" aria-label={r.visiting}>
+          {CELLS.map((i) => (
+            <Slot key={i} row="visiting" index={i} stack={visitor?.army[i]} refTo={visitorRef} disabled={!visitor} />
+          ))}
+        </div>
+      </div>
+      <p className="muted ts-rows-hint" data-hint>
+        {pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint}
+      </p>
+      {error && dialog === null ? (
+        <p className="ts-reason" role="alert" data-reason>
+          {error}
+        </p>
+      ) : null}
+      <button type="button" className="btn ts-swap" disabled={!inside && !visitor} onClick={() => void controller.town.swapTownHeroes()}>
+        {r.swap}
+      </button>
+      {!inside && !visitor ? <span className="muted ts-hint-line">{r.swapBlocked}</span> : null}
+    </section>
+  );
+}

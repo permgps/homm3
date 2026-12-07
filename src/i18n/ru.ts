@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, ResourceId, SkillId, SlotId, TerrainId, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, SkillId, SlotId, TerrainId, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -240,6 +240,220 @@ export const ru = {
       capitolTaken: "Капитолий у вас уже есть в другом городе",
       notInFaction: "В этом городе такую постройку не возвести",
     } satisfies Record<BuildCheck, string>,
+
+    /** Why a town command was refused (the reason line of the dialog it came from). */
+    rejection: {
+      noPath: "Туда не пройти",
+      noMp: "Не хватает очков хода",
+      invalid: "Так сделать нельзя",
+      battleState: "Сейчас идёт бой",
+      illegal: "Это действие недопустимо",
+      resources: "Не хватает ресурсов",
+      rule: "Правила этого не позволяют",
+      pendingChoice: "Сначала герою нужно сделать выбор",
+      gameOver: "Партия окончена",
+    } satisfies Record<Rejection, string>,
+
+    /** The town screen: header, quick buttons, panorama. */
+    screen: {
+      label: (name: string) => `Город ${name}`,
+      faction: (name: string) => `Фракция: ${name}`,
+      incomeLine: (parts: string) => `Доход: ${parts}`,
+      incomePart: (amount: number, resource: string) => `${resource} +${amount}`,
+      noIncome: "Доход: нет",
+      exit: "Выйти",
+      back: "Назад",
+      grid: "Строительство",
+      recruit: "Найм",
+      market: "Рынок",
+      tavern: "Таверна",
+      guild: "Гильдия магов",
+      blacksmith: "Кузница",
+      army: "Армия",
+      notBuilt: "не построено",
+      panorama: "Вид города",
+      panoramaHint: "Коснитесь здания, чтобы открыть его; удерживайте, чтобы прочитать о нём",
+      dayBuilt: "Сегодня здесь уже строили",
+    },
+
+    /** Garrison and visiting rows. */
+    rows: {
+      garrison: "Гарнизон",
+      visiting: "Гостящий герой",
+      banner: "Знамя города",
+      noHero: "Героя нет",
+      emptySlot: "Свободное место",
+      swap: "Поменять героев",
+      swapBlocked: "В городе нет героев",
+      selected: (creature: string, count: number) => `Выбрано: ${creature}, ${count}. Коснитесь места назначения; ещё раз коснитесь отряда, чтобы открыть его карточку.`,
+      pickHint: "Коснитесь отряда, затем места, куда его переставить",
+      heroOpen: (name: string) => `Открыть героя: ${name}`,
+      stackLabel: (creature: string, count: number) => `${creature}: ${count}`,
+    },
+
+    /** The construction grid and its cards. */
+    grid: {
+      title: "Строительство",
+      hint: "Коснитесь постройки, чтобы увидеть, что она даёт и во что обойдётся",
+      states: {
+        built: "Построено",
+        available: "Можно строить",
+        resources: "Мало ресурсов",
+        requirements: "Нет требований",
+        today: "Уже строили сегодня",
+      },
+      cost: "Цена",
+      free: "бесплатно",
+      requires: "Требуется",
+      requiresNone: "ничего",
+      reqMet: "есть",
+      reqMissing: "нет",
+      effects: "Что даёт",
+      build: "Построить",
+      close: "Закрыть",
+      have: (have: number) => `есть ${have}`,
+      fortLevel: (level: number) => `Укрепление города: уровень ${level}`,
+      wallsLevel: (level: number) => `Стены: уровень ${level}`,
+      noEffects: "Особых свойств нет",
+    },
+
+    /** Lines that say what a building does, from its effect rows. */
+    effect: {
+      income: (gold: number) => `Налог: ${gold} золота в день`,
+      growthPercent: (percent: number) => `Прирост жилищ: ещё ${percent}% от основного`,
+      growthFlat: (tier: number, amount: number) => `Жилище ${tier}-го яруса: +${amount} к приросту в неделю`,
+      resourcePerDay: (resource: string, amount: number) => `${resource}: +${amount} в день`,
+      marketplace: "Обмен ресурсов",
+      tavern: "Найм героев",
+      guildLevel: (level: number) => `Заклинания ${level}-го уровня`,
+      blacksmith: "Продажа боевых машин",
+      dwelling: (tier: number, upgraded: boolean) => `Найм существ ${tier}-го яруса${upgraded ? " (улучшенных)" : ""}`,
+      defenderBonus: "Бонус защитникам при осаде",
+      visitBonus: "Бонус герою, зашедшему в город",
+      walls: (level: number) => `Стены: уровень ${level}`,
+      heroBonus: "Бонус всем героям владельца",
+    },
+
+    /** The recruit dialog. */
+    recruit: {
+      title: "Найм",
+      listTitle: "Жилища города",
+      tier: (tier: number) => `Ярус ${tier}`,
+      available: (count: number) => `Доступно: ${count}`,
+      count: "Сколько нанять",
+      costOne: "Цена за одного",
+      total: "Итого",
+      to: "Куда",
+      toGarrison: "В гарнизон",
+      toVisiting: "Герою",
+      noVisiting: "В городе нет гостящего героя",
+      noStock: "Сейчас некого нанимать",
+      hire: "Нанять",
+      max: "Макс",
+      minus: "Меньше",
+      plus: "Больше",
+      slider: "Сколько существ нанять",
+      form: "Вид существа",
+      noDwellings: "В городе нет жилищ",
+      growth: (n: number) => `Прирост в неделю: ${n}`,
+      noRoom: "В армии нет места для нового отряда",
+      pick: "Открыть жилище",
+    },
+
+    /** The marketplace dialog. */
+    market: {
+      title: "Рынок",
+      give: "Отдать",
+      take: "Получить",
+      owned: (n: number) => `есть ${n}`,
+      markets: (n: number) => `Рынков в державе: ${n}`,
+      rate: (give: number, take: number) => `Курс: ${give} : ${take}`,
+      pickRate: "Выберите ресурс слева и справа",
+      lots: "Сколько обменов",
+      result: (gave: number, giveName: string, got: number, takeName: string) => `Отдаёте ${gave} (${giveName}) и получаете ${got} (${takeName})`,
+      trade: "Обменять",
+      same: "Выберите разные ресурсы",
+      noMarket: "В городе нет рынка",
+      nothing: "Нечего менять: не хватает ресурса",
+      max: "Макс",
+      minus: "Меньше",
+      plus: "Больше",
+      slider: "Сколько обменов совершить",
+    },
+
+    /** The tavern dialog. */
+    tavern: {
+      title: "Таверна",
+      hire: (cost: number) => `Нанять за ${cost}`,
+      empty: "Здесь никого нет",
+      level: (n: number) => `Уровень ${n}`,
+      skills: "Навыки",
+      noSkills: "нет",
+      blockedPlace: "У ворот уже стоит другой герой",
+      blockedHeroes: "У вас уже восемь героев",
+      blockedGold: "Не хватает золота",
+      blockedEmpty: "Место в таверне пусто",
+      blockedNoTavern: "В городе нет таверны",
+      info: "Сведения о герое",
+    },
+
+    /** The mage guild dialog. */
+    guild: {
+      title: "Гильдия магов",
+      shelf: (level: number) => `Полка ${level}-го уровня`,
+      shelfEmpty: "Заклинаний здесь пока нет",
+      notBuilt: (level: number) => `Уровень ${level}: не построен`,
+      none: "В городе нет гильдии магов",
+    },
+
+    /** The blacksmith dialog. */
+    smith: {
+      title: "Кузница",
+      price: (gold: number) => `Цена: ${gold} золота`,
+      buy: "Купить",
+      control: (skill: string) => `Управляется навыком «${skill}»`,
+      noControl: "Навык не нужен",
+      forHero: (name: string) => `Для героя: ${name}`,
+      noHero: "В городе нет героя, которому её можно отдать",
+      has: "У героя уже есть такая машина",
+      gold: "Не хватает золота",
+      none: "Кузница ничего не продаёт",
+      noSmith: "В городе нет кузницы",
+    },
+
+    /** The stack-upgrade card. */
+    upgrade: {
+      title: "Улучшение отряда",
+      from: "Сейчас",
+      to: "Станет",
+      count: (n: number) => `Существ: ${n}`,
+      cost: "Цена",
+      free: "бесплатно",
+      go: "Улучшить",
+      split: "Разделить",
+      close: "Закрыть",
+      blocked: "Улучшить нельзя",
+      confirmTitle: "Улучшить отряд?",
+      yes: "Да",
+      no: "Нет",
+      confirmText: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
+      notHere: "Здесь улучшить нельзя: нет города, жилища или подходящего существа",
+      stats: "Сравнение",
+    },
+
+    /** The town row of the kingdom overview and the town list. */
+    kingdom: {
+      buildings: "Постройки",
+      open: (name: string) => `Открыть город ${name}`,
+      none: "Построек нет",
+      openAgain: "Коснитесь ещё раз, чтобы открыть город",
+    },
+
+    /** The war machines the hero screen shows. */
+    machines: {
+      title: "Боевые машины",
+      empty: "нет",
+    },
   },
 
   heroClasses: {

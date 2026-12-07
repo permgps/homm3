@@ -391,6 +391,43 @@ export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string }>
   forest: { panorama: "townPanoramaForest", mapFrame: "townMapForest" },
 };
 
+/** Size of the town panorama's drawing space; TOWN_LAYOUT positions are in it (the scene fits it to its box). */
+export const TOWN_VIEW = { width: 1000, height: 430 } as const;
+
+/**
+ * Where each building stands in the panorama: the bottom centre of its sprite
+ * in TOWN_VIEW units. Four rows from the back: the hall chain, the fort chain
+ * and the silo; the seven dwellings; their upgrades; the services and guild
+ * levels. Placeholder layout (task 41 folds it into the painted building sprites).
+ */
+const TOWN_POSITIONS: Record<string, { x: number; y: number }> = {
+  fort: { x: 250, y: 105 },
+  citadel: { x: 250, y: 105 },
+  castle: { x: 250, y: 105 },
+  villageHall: { x: 500, y: 105 },
+  townHall: { x: 500, y: 105 },
+  cityHall: { x: 500, y: 105 },
+  capitol: { x: 500, y: 105 },
+  resourceSilo: { x: 750, y: 105 },
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((t) => [[`dwelling${t}`, { x: 70 + 135 * (t - 1), y: 218 }], [`upgradedDwelling${t}`, { x: 70 + 135 * (t - 1), y: 308 }]])),
+  mageGuild1: { x: 60, y: 410 },
+  mageGuild2: { x: 165, y: 410 },
+  mageGuild3: { x: 270, y: 410 },
+  mageGuild4: { x: 375, y: 410 },
+  mageGuild5: { x: 480, y: 410 },
+  tavern: { x: 590, y: 410 },
+  marketplace: { x: 690, y: 410 },
+  blacksmith: { x: 790, y: 410 },
+  drillYard: { x: 910, y: 410 },
+  sanctuaryOfGrowth: { x: 910, y: 410 },
+};
+
+/** Building id → its place in the panorama, per faction: one entry for every building of the faction's tree. */
+export const TOWN_LAYOUT: Record<FactionId, Record<string, { x: number; y: number }>> = {
+  order: Object.fromEntries(Object.keys(BUILDING_SPRITES.order).map((id) => [id, TOWN_POSITIONS[id]])),
+  forest: Object.fromEntries(Object.keys(BUILDING_SPRITES.forest).map((id) => [id, TOWN_POSITIONS[id]])),
+};
+
 /** Banner color of each faction (town screen, faction badges). */
 export const FACTION_COLORS: Record<FactionId, number> = {
   order: 0xd8b04a,

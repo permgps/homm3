@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { useHeroUI } from "../../app/hero/heroController";
+import { warMachineCard } from "../../app/describe";
 import { useUI } from "../../app/store";
 import {
   LEVEL_EXP,
@@ -15,6 +16,8 @@ import {
   MAX_SECONDARY_SKILLS,
   MORALE_MAX,
   MORALE_MIN,
+  SLOT_IDS,
+  SLOT_KIND_OF,
   armyMorale,
   breakdown,
   canDismissHero,
@@ -26,12 +29,14 @@ import {
   type Hero,
   type PrimarySkills,
   type SkillId,
+  type SlotId,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { StackUpgradeCard } from "../town/StackUpgradeCard";
 import { ArmyRow } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
-import { PaperDoll } from "./PaperDoll";
+import { PaperDoll, slotSprite } from "./PaperDoll";
 import { SplitDialog } from "./SplitDialog";
 import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
 import { useLongPress } from "./useLongPress";
@@ -221,7 +226,7 @@ function Specialty({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void
   );
 }
 
-function Army({ game, hero, onCard, onSplit, onDismiss }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void; onSplit: () => void; onDismiss: () => void }) {
+function Army({ game, hero, onCard, onSplit, onDismiss, onUpgrade }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void; onSplit: () => void; onDismiss: () => void; onUpgrade: () => void }) {
   const s = t.hero.screen;
   const picked = useHeroUI((st) => st.picked);
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
@@ -230,6 +235,8 @@ function Army({ game, hero, onCard, onSplit, onDismiss }: { game: GameState; her
   const canSplit = stack !== undefined && stack.count > 1 && !full;
   const canDismiss = canDismissHero(game, hero.id);
   const splitHint = full ? s.splitFull : s.splitHint;
+  // «Улучшить» is offered to a hero standing in a town of the player (its visiting or garrison hero).
+  const inTown = controller.town.townOfHero({ kind: "hero", heroId: hero.id }) !== undefined;
   return (
     <section className="hs-section hs-army-section" aria-label={s.army}>
       <h3 className="hs-h">{s.army}</h3>
@@ -242,6 +249,12 @@ function Army({ game, hero, onCard, onSplit, onDismiss }: { game: GameState; her
           {canSplit ? null : <span className="muted hs-hint-line">{splitHint}</span>}
         </div>
         <div className="hs-action">
+          <button type="button" className="btn hs-upgrade-btn" disabled={!inTown || stack === undefined} onClick={onUpgrade}>
+            {t.town.upgrade.go}
+          </button>
+          {inTown ? null : <span className="muted hs-hint-line">{t.town.upgrade.notHere}</span>}
+        </div>
+        <div className="hs-action">
           <button type="button" className="btn hs-dismiss-btn" disabled={!canDismiss} onClick={onDismiss}>
             {s.dismiss}
           </button>
@@ -249,6 +262,44 @@ function Army({ game, hero, onCard, onSplit, onDismiss }: { game: GameState; her
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The hero's four war-machine places, each showing the machine it holds (its
+ * frame and name; long-press for its card) or that it is empty. The doll's own
+ * drawing of these places is hidden in styles.css while this strip stands in.
+ */
+function WarMachines({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  return (
+    <section className="hs-section hs-machines-section" aria-label={t.town.machines.title}>
+      <h3 className="hs-h">{t.town.machines.title}</h3>
+      <div className="hs-machines">
+        {SLOT_IDS.filter((slot) => SLOT_KIND_OF[slot] === "warMachine").map((slot) => (
+          <MachineCell key={slot} hero={hero} slot={slot} onCard={onCard} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard: (c: CardSpec) => void }) {
+  const held = hero.artifacts.equipped[slot];
+  const name = held ? (t.warMachines[held as keyof typeof t.warMachines]?.name ?? held) : t.slots[slot];
+  const open = () => {
+    if (!held) return onCard({ title: t.slots[slot], text: t.hero.screen.machineEmpty });
+    const card = warMachineCard(held);
+    onCard({ ...card, icon: <AtlasImage name={held} size={32} /> });
+  };
+  const press = useLongPress(open, open);
+  return (
+    <button type="button" className={`slot hs-slot machine ${held ? "full" : ""}`} data-slot={slot} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
+      <span className="hs-slot-icon">
+        <AtlasImage name={held ?? slotSprite(slot)} size={26} />
+      </span>
+      <span className="hs-slot-name">{name}</span>
+      {held ? null : <span className="hs-slot-sub">{t.town.machines.empty}</span>}
+    </button>
   );
 }
 
@@ -271,8 +322,9 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
   const [card, setCard] = useState<CardSpec | null>(null);
   const [splitting, setSplitting] = useState(false);
   const [dismissing, setDismissing] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
   const picked = useHeroUI((st) => st.picked);
-  const subOpen = card !== null || splitting || dismissing;
+  const subOpen = card !== null || splitting || dismissing || upgrading;
 
   // Esc closes the open card or dialog first; with none open it reaches the hotkey handler, which closes the screen.
   useEffect(() => {
@@ -283,6 +335,7 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
       setCard(null);
       setSplitting(false);
       setDismissing(false);
+      setUpgrading(false);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -330,9 +383,10 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
           </div>
           <div className="hs-pane hs-pane-artifacts" data-pane="artifacts">
             <PaperDoll hero={hero} onCard={setCard} />
+            <WarMachines hero={hero} onCard={setCard} />
           </div>
           <div className="hs-pane hs-pane-army" data-pane="army">
-            <Army game={game} hero={hero} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} />
+            <Army game={game} hero={hero} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} onUpgrade={() => setUpgrading(true)} />
           </div>
         </div>
       </section>
@@ -346,6 +400,9 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
             void controller.hero.split({ kind: "hero", heroId: hero.id }, pickedSlot, hero.army.length, count);
           }}
         />
+      ) : null}
+      {upgrading && hero.army[pickedSlot] ? (
+        <StackUpgradeCard game={game} armyRef={{ kind: "hero", heroId: hero.id }} slot={pickedSlot} onClose={() => setUpgrading(false)} withSplit={false} />
       ) : null}
       {dismissing ? (
         <div className="hs-modal-backdrop">

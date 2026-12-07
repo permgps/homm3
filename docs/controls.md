@@ -25,6 +25,10 @@ The interface is in Russian; button names below are given in Russian with a tran
 | Hero screen | Click the selected hero in the list, or «Герой» in the hero panel; `Esc` closes it (a card or dialog on top first) |
 | Hero screen: move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) |
 | Hero screen: information card | Right-click, or hold the button down ~0.5 s |
+| Town screen | Enter your own town with a hero, or click its tiles on the map, or click a town of the list twice (first click selects, second opens); the kingdom overview opens a town by a click on its row |
+| Town screen: functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница»); «Выйти» or `Esc` leaves (a card or dialog on top first); other hotkeys are blocked while it is open |
+| Town: building or creature information | Right-click, or hold ~0.5 s |
+| Town: move a stack | Click the stack, then a slot of either row (empty: move, same creature: merge, other: swap); click the picked stack again for its card with «Улучшить» and «Разделить»; «Поменять героев» swaps the two heroes |
 
 Hotkeys use physical keys, so they work in any keyboard layout (Russian included).
 
@@ -48,6 +52,11 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 | Hero screen: move a stack or artifact | Tap it, then tap the destination; tap the picked one again to cancel |
 | Hero screen: information card (value sources, artifact, stack) | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
 | Split a stack | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
+| Town screen | Tap the town on the map (or enter it with a hero); in the town list tap a town twice (first tap selects, second opens), or tap its row in the kingdom overview; «Выйти» leaves |
+| Town: functions | Quick buttons («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница», on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip, the buttons and lists are the main path; a tap on a building opens its function, a long-press its information card |
+| Town: build | «Строительство», tap a cell (state: built / can build / not enough resources / missing requirements / already built today), «Построить» |
+| Town: recruit, trade, hire, buy | «Найм» / «Рынок» / «Таверна» / «Кузница»; amounts by the slider, − / + and «Макс» |
+| Town: move a stack, swap heroes, upgrade | Tap the stack, tap the destination slot; tap the picked stack again for the card («Улучшить» asks to confirm, «Разделить»); «Поменять героев»; a tap on a hero portrait opens its hero screen |
 | Dismiss a hero | «Уволить» in the «Армия» tab, then confirm |
 | Adventure panel (minimap, heroes, towns, commands, hero) | «Панель» (Panel); close with a tap outside, a swipe on its header or ✕ |
 | Next hero / end turn / system options | «Герой» / «Конец хода» / «Меню» in the action bar |

@@ -28,17 +28,17 @@ The table lists every item of the roadmap, one row each:
 | T-20 | ability library | `creature-abilities.md` | implemented | rule code: stage 2 in battle/bonus abilities tests; spell, enemy-hero, machine and wall abilities in stages 4–5 (P-13) | `Creature_abilities`, `Creatures`, every SoD creature page | |
 | T-21 | two-hex creatures | `two-hex-creatures.md` | implemented | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
 | T-22 | morale and luck | `morale-luck.md` | implemented | | `Morale`, `Luck` | |
-| T-23 | upgrades | `upgrade.md` | researched | code in stage 3 after the town model (P-1) | `Upgrade` | |
+| T-23 | upgrades | `upgrade.md` | implemented | code in stage 3 after the town model (P-1) | `Upgrade` | |
 | T-24 | neutral stacks | `neutral-creatures.md` | implemented | | `Neutral_creatures` / `Wandering_monsters`, `Diplomacy`; encounter / join dialog by function | neutral encounter dialog with its reactions |
-| T-30 | town model, building tree | `town-buildings.md` | researched | | `Town`, `Town_screen`, SoD faction building trees | |
-| T-31 | halls, forts, income | `town-hall-fort.md` | researched | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
-| T-32 | recruitment, weekly growth | `creature-growth.md` | researched | | `Creature_growth`, `Recruit` | |
-| T-33 | marketplace, silo | `marketplace.md` | researched | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
-| T-34 | tavern | `tavern.md` | researched | | `Tavern`, `Hero` | |
+| T-30 | town model, building tree | `town-buildings.md` | implemented | | `Town`, `Town_screen`, SoD faction building trees | |
+| T-31 | halls, forts, income | `town-hall-fort.md` | implemented | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
+| T-32 | recruitment, weekly growth | `creature-growth.md` | implemented | | `Creature_growth`, `Recruit` | |
+| T-33 | marketplace, silo | `marketplace.md` | implemented | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
+| T-34 | tavern | `tavern.md` | implemented | | `Tavern`, `Hero` | |
 | T-35 | mage guild | `mage-guild.md` | researched | | `Mage_Guild`, `Wisdom` | |
-| T-36 | blacksmith | `blacksmith.md` | researched | | `Blacksmith`, `War_machines` | |
-| T-37 | garrison, visiting hero | `garrison.md` | researched | | `Town_screen` (garrison) | |
-| T-38 | town screen | `town-screen.md` | researched | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
+| T-36 | blacksmith | `blacksmith.md` | implemented | | `Blacksmith`, `War_machines` | |
+| T-37 | garrison, visiting hero | `garrison.md` | implemented | | `Town_screen` (garrison) | |
+| T-38 | town screen | `town-screen.md` | implemented | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
 | T-40 | spell book | `spell-book.md` | planned | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
 | T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | planned | | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
 | T-42 | adventure spells | `adventure-spells.md` | planned | | the pages of those spells | |

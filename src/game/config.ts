@@ -55,13 +55,6 @@ export const MINE_INCOME: Record<ResourceId, number> = {
   mercury: 1,
 };
 
-/**
- * Prototype flat town income. No rule reads it any more: a town pays its hall's
- * income (town/income.ts, docs/mechanics/town-hall-fort.md#what-we-change-and-why);
- * kept only while the shell's capture message still names it.
- */
-export const TOWN_INCOME = 1000;
-
 // --- Towns -------------------------------------------------------------------------
 
 /** Buildings a town may order per day; the mark clears at the next day start. docs/mechanics/town-buildings.md#configts-keys */

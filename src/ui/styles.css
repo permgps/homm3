@@ -2249,3 +2249,737 @@ label {
 .app[data-layout="portrait"] .hs-name {
   font-size: 19px;
 }
+
+/* --- Town screen (src/ui/town) --------------------------------------------- */
+
+/* The screen covers the map and the side panel, never the resource bar: it sits in the app grid cells they use. */
+.town-screen {
+  position: relative;
+  z-index: 5;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head head"
+    "pano pano"
+    "army side";
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 6px calc(8px + var(--safe-right)) 6px calc(8px + var(--safe-left));
+  color: var(--text);
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+}
+
+.app[data-layout="compact-landscape"] .town-screen {
+  grid-row: 2;
+  grid-template-columns: minmax(0, 1fr) 252px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "pano head"
+    "pano side";
+  gap: 6px;
+}
+
+.app[data-layout="portrait"] .town-screen {
+  grid-column: 1;
+  grid-row: 2 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto clamp(120px, 24dvh, 190px) auto auto;
+  grid-template-areas:
+    "head"
+    "pano"
+    "army"
+    "side";
+  align-content: start;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(10px + var(--safe-bottom));
+}
+
+.town-screen .btn,
+.ts-dialog .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.ts-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ts-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ts-name {
+  margin: 0;
+  font: 700 22px "Alegreya SC", serif;
+  color: var(--gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-faction,
+.ts-income {
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.ts-income {
+  color: #fff3c8;
+}
+
+.ts-pano {
+  grid-area: pano;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid #7a5a28;
+  box-shadow: inset 0 0 0 1px #e2c784;
+  background: #0b0906;
+}
+
+.ts-pano canvas {
+  display: block;
+}
+
+.ts-army {
+  grid-area: army;
+  min-width: 0;
+}
+
+.app[data-layout="compact-landscape"] .ts-army {
+  display: none;
+}
+
+.ts-side {
+  grid-area: side;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+
+.app[data-layout="compact-landscape"] .ts-side {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app[data-layout="portrait"] .ts-side {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ts-quick {
+  flex-direction: column;
+  gap: 0;
+  padding: 0 4px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.ts-quick small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ts-army-btn {
+  display: none;
+}
+
+.app[data-layout="compact-landscape"] .ts-army-btn {
+  display: inline-flex;
+}
+
+.app[data-layout="compact-landscape"] .ts-name {
+  font-size: 18px;
+}
+
+/* Garrison rows */
+
+.ts-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ts-row-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.ts-row-line::-webkit-scrollbar {
+  display: none;
+}
+
+.ts-row-line > .slot.portrait {
+  width: 54px;
+  height: 54px;
+  flex: none;
+  cursor: pointer;
+  color: inherit;
+}
+
+.ts-slots {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.ts-slot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 54px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.app:not([data-layout="desktop"]) .ts-slot {
+  width: 48px;
+  height: 52px;
+}
+
+.ts-slot:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ts-slot.selected,
+.ts-res.selected {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+  filter: brightness(1.2);
+}
+
+.ts-slot-count {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+.ts-rows-hint {
+  margin: 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.ts-hint-line {
+  font-size: 12px;
+}
+
+.ts-reason,
+.ts-error {
+  margin: 4px 0 0;
+  padding: 3px 8px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #ffd9c9;
+  background: rgba(120, 40, 20, 0.45);
+  border-left: 3px solid #d0402f;
+}
+
+.ts-swap {
+  align-self: flex-start;
+}
+
+/* Dialogs */
+
+.ts-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog.ts-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  overflow: hidden;
+}
+
+.dialog.ts-recruit-dialog,
+.dialog.ts-tavern-dialog,
+.dialog.ts-smith-dialog,
+.dialog.ts-building-card,
+.dialog.ts-upgrade-card {
+  width: min(560px, 100%);
+}
+
+.app:not([data-layout="desktop"]) .dialog.ts-dialog {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.ts-dialog-title {
+  margin: -6px 0 8px;
+  flex: none;
+}
+
+.ts-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ts-dialog-buttons {
+  flex: none;
+  margin-top: 10px;
+}
+
+.ts-hint {
+  margin: 0 0 6px;
+}
+
+.ts-line {
+  margin: 6px 0;
+  font-size: 16px;
+}
+
+.ts-lines {
+  margin: 0 0 6px;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+}
+
+.ts-reqs {
+  list-style: none;
+  padding: 0;
+}
+
+.ts-reqs li[data-met] {
+  color: #b9e6a0;
+}
+
+.ts-cost {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 15px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid #5a4028;
+}
+
+.ts-chip.short {
+  color: #ffb4a0;
+  border-color: #d0402f;
+}
+
+.ts-have {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ts-amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-amount .hs-slider {
+  flex: 1;
+}
+
+.ts-amount-value {
+  min-width: 2.5ch;
+  font-size: 22px;
+  color: var(--gold);
+  text-align: right;
+}
+
+.ts-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+/* Construction grid */
+
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.ts-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 112px;
+  padding: 4px;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-cell-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ts-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  font-size: 12px;
+  line-height: 1.3;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.ts-cell-built {
+  outline: 2px solid #6aa84f;
+  outline-offset: -3px;
+}
+.ts-cell-built .ts-badge,
+.ts-state-built {
+  color: #b9e6a0;
+}
+.ts-cell-available {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.ts-cell-available .ts-badge,
+.ts-state-available {
+  color: #ffe08a;
+}
+.ts-cell-resources {
+  outline: 2px dashed #e08a2c;
+  outline-offset: -3px;
+}
+.ts-cell-resources .ts-badge,
+.ts-state-resources {
+  color: #ffbf7a;
+}
+.ts-cell-requirements {
+  outline: 2px dotted #c46a5a;
+  outline-offset: -3px;
+  opacity: 0.85;
+}
+.ts-cell-requirements .ts-badge,
+.ts-state-requirements {
+  color: #f0a79a;
+}
+.ts-cell-today {
+  outline: 2px double #7aa6d8;
+  outline-offset: -3px;
+  opacity: 0.9;
+}
+.ts-cell-today .ts-badge,
+.ts-state-today {
+  color: #a9c8ee;
+}
+
+.ts-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 4px 8px;
+  font-size: 16px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.ts-state-icon {
+  font-size: 20px;
+}
+
+.ts-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ts-card-pic {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  flex: none;
+}
+
+.ts-card-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+/* Lists (recruit), market, tavern, guild, blacksmith, upgrade */
+
+.ts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ts-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-row-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ts-row-side {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.ts-creature {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 72px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-creature-stats,
+.ts-up-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 14px;
+}
+
+.ts-market-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.app[data-layout="portrait"] .ts-market-cols {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ts-market-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ts-res {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 2px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-res-name {
+  flex: 1;
+}
+
+.ts-rate {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.ts-heroes,
+.ts-machines,
+.ts-shelves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.app[data-layout="portrait"] .ts-heroes,
+.app[data-layout="portrait"] .ts-machines,
+.app[data-layout="portrait"] .ts-shelves {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ts-hero,
+.ts-machine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ts-hero-card,
+.ts-machine-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 84px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-hero-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.ts-shelf {
+  padding: 6px 8px;
+  min-height: 64px;
+}
+
+.ts-up-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ts-up-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.ts-up-arrow {
+  font-size: 28px;
+  color: var(--gold);
+}
+
+.ts-confirm {
+  width: min(380px, 100%);
+}
+
+.ts-confirm-backdrop {
+  z-index: 9;
+}
+
+/* Hero screen additions: the war-machine places. */
+
+.hs-doll > .hs-slot.machine {
+  display: none;
+}
+
+.hs-machines {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.app[data-layout="compact-landscape"] .hs-machines-section {
+  grid-column: 1 / -1;
+}
+
+/* Kingdom overview: a town row with its buildings. */
+
+.kingdom-town {
+  min-height: var(--tap);
+  padding: 0 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.kingdom-town-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kingdom-buildings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 280px;
+}
+
+@media (hover: hover) {
+  .ts-cell:hover,
+  .ts-row:hover,
+  .ts-slot:hover:not(:disabled),
+  .ts-res:hover {
+    filter: brightness(1.15);
+  }
+}

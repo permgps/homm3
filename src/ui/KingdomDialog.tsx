@@ -2,11 +2,48 @@
 // mines with what they bring per day.
 import { controller } from "../app/controller";
 import { useUI } from "../app/store";
-import { CREATURES, RESOURCE_IDS, type MineObject, type TownObject } from "../game";
+import { CREATURES, RESOURCE_IDS, activeBuildings, type GameState, type MineObject, type TownObject } from "../game";
 import { creatureName, t } from "../i18n";
-import { RESOURCE_COLORS, cssColor } from "../render/sprites";
+import { BUILDING_SPRITES, RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { AtlasImage } from "./AtlasImage";
+import { showDialog } from "../app/feedback";
 import { Icon } from "./Icon";
+import { useLongPress } from "./hero/useLongPress";
+
+/** One town of the overview: its picture, name and active buildings as small icons; a tap opens the town, a long press names the buildings. */
+function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
+  const built = activeBuildings(game, town.id);
+  const names = built.map((id) => t.buildings[town.faction]?.[id]?.name ?? id);
+  const open = () => {
+    controller.closeKingdom();
+    controller.town.open(town.id);
+  };
+  const press = useLongPress(
+    () =>
+      showDialog({
+        title: town.name,
+        text: names.length > 0 ? names.join("\n") : t.town.kingdom.none,
+        icon: "town",
+        buttons: [{ label: t.common.close, primary: true }],
+      }),
+    open,
+  );
+  return (
+    <button type="button" className="kingdom-town" data-town={town.id} aria-label={t.town.kingdom.open(town.name)} {...press}>
+      <span className="slot portrait">
+        <AtlasImage name={town.owner === 0 ? "castleGrey" : "castleRed"} size={36} />
+      </span>
+      <span className="kingdom-town-body">
+        <b>{town.name}</b>
+        <span className="kingdom-buildings" aria-label={t.town.kingdom.buildings}>
+          {built.map((id) => (
+            <AtlasImage key={id} name={BUILDING_SPRITES[town.faction]?.[id] ?? ""} size={22} />
+          ))}
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export function KingdomDialog() {
   const open = useUI((s) => s.kingdomOpen);
@@ -59,12 +96,7 @@ export function KingdomDialog() {
         <div className="kingdom-section">{t.ui.kingdom.towns}</div>
         <div className="kingdom-towns">
           {towns.map((town) => (
-            <span key={town.id} className="kingdom-town">
-              <span className="slot portrait">
-                <AtlasImage name={town.owner === 0 ? "castleGrey" : "castleRed"} size={36} />
-              </span>
-              {town.name}
-            </span>
+            <KingdomTown key={town.id} game={game} town={town} />
           ))}
           {towns.length === 0 ? <span className="muted">{t.ui.kingdom.noTowns}</span> : null}
         </div>

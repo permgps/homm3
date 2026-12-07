@@ -6,6 +6,7 @@ import {
   RESOURCE_IDS,
   hash2,
   inBounds,
+  isGarrisonHero,
   type BattleState,
   type GameState,
   type Hero,
@@ -535,6 +536,8 @@ export class MapRenderer {
   syncHeroes(state: GameState, selectedId: number | null): void {
     const alive = new Set<number>();
     for (const hero of state.heroes) {
+      // A hero leading a town's garrison is inside the town: not drawn on the map.
+      if (isGarrisonHero(state, hero.id)) continue;
       alive.add(hero.id);
       let view = this.heroViews.get(hero.id);
       if (!view) {

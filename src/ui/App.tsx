@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
 import { useHeroUI } from "../app/hero/heroController";
+import { useTown } from "../app/town/townController";
 import { useUI } from "../app/store";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
@@ -10,6 +11,7 @@ import { ResourceBar } from "./ResourceBar";
 import { SettingsDialog } from "./SettingsDialog";
 import { HeroScreen } from "./hero/HeroScreen";
 import { LevelUpDialog } from "./hero/LevelUpDialog";
+import { TownScreen } from "./town/TownScreen";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
 import { SidePanel } from "./SidePanel";
@@ -49,6 +51,16 @@ export function App() {
           const btn = e.key === "Enter" ? dialog.buttons.find((b) => b.primary) : dialog.buttons[dialog.buttons.length - 1];
           controller.closeDialog(btn);
           e.preventDefault();
+        }
+        return;
+      }
+      // The town screen is modal: Esc closes its card, then its dialog, then the screen (the «Выйти» button does the same); no other hotkey acts while it is open.
+      if (useTown.getState().townId !== null) {
+        if (e.key === "Escape") {
+          const town = useTown.getState();
+          if (town.card) controller.town.closeCard();
+          else if (town.dialog) controller.town.closeDialog();
+          else controller.town.close();
         }
         return;
       }
@@ -120,6 +132,7 @@ export function App() {
       {inBattle ? <BattlePanel /> : compact ? <ActionBar /> : <SidePanel />}
       <ResourceBar />
       {compact && !inBattle ? <Drawer /> : null}
+      <TownScreen />
       <SettingsDialog />
       <KingdomDialog />
       <BattleLogSheet />

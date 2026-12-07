@@ -1,10 +1,11 @@
 // Town events → toasts and sounds. Every TownEvent type has an entry in
 // TOWN_HANDLERS (the compiler enforces it). The map, the panels and the town
-// screen re-render from the state after each command.
+// screen re-render from the state after each command; the handlers also tell the open town screen to redraw.
 import { DAYS_PER_WEEK, type TownEvent, type WarMachineId, type World } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
 import { toast } from "../feedback";
+import { refreshTownScreen } from "../town/townController";
 import type { PresenterHost } from "./adventure";
 
 type Handler<K extends TownEvent["type"]> = (e: Extract<TownEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
@@ -25,6 +26,7 @@ function isOwnTown(world: World, townId: number): boolean {
 export const TOWN_HANDLERS: Handlers = {
   buildingBuilt: (e, host) => {
     const town = townOf(host.world, e.townId);
+    refreshTownScreen({ townId: e.townId, building: e.building });
     if (!town) return;
     audio.play("confirm");
     toast(t.town.built(town.name, t.buildings[town.faction]?.[e.building]?.name ?? e.building), "town");
@@ -32,26 +34,31 @@ export const TOWN_HANDLERS: Handlers = {
 
   // Growth comes with the new week: a line per own town.
   townGrowth: (e, host) => {
+    refreshTownScreen();
     if (!isOwnTown(host.world, e.townId)) return;
     toast(t.town.grew(townOf(host.world, e.townId)!.name), "town");
   },
 
   creaturesRecruited: (e) => {
+    refreshTownScreen();
     audio.play("coins");
     toast(t.town.recruited(creatureName(e.creature), e.count), "town");
   },
 
   stackUpgraded: (e) => {
+    refreshTownScreen();
     audio.play("magic");
     toast(t.town.upgraded(creatureName(e.from), creatureName(e.to), e.count), "town");
   },
 
   resourcesTraded: (e) => {
+    refreshTownScreen();
     audio.play("coins");
     toast(t.town.traded(e.gave, t.resources[e.give], e.got, t.resources[e.take]), "town");
   },
 
   heroHired: (e, host) => {
+    refreshTownScreen();
     const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
     const town = townOf(host.world, e.townId);
     if (!hero || !town) return;
@@ -61,18 +68,21 @@ export const TOWN_HANDLERS: Handlers = {
 
   // A weekly redraw is told once, to the human player; a place refilled after a hire needs no line.
   tavernRefreshed: (e, host) => {
+    refreshTownScreen();
     const { state } = host.world;
     if (!state.players.find((p) => p.id === e.playerId)?.isHuman || state.day % DAYS_PER_WEEK !== 0) return;
     toast(t.town.tavernRefreshed, "town");
   },
 
   warMachineBought: (e, host) => {
+    refreshTownScreen();
     const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
     audio.play("coins");
     toast(t.town.machineBought(t.warMachines[e.machine as WarMachineId]?.name ?? e.machine, hero?.name ?? ""), "town");
   },
 
   townHeroesSwapped: (e, host) => {
+    refreshTownScreen();
     const town = townOf(host.world, e.townId);
     if (!town) return;
     audio.play("click");

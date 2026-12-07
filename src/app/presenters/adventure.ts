@@ -3,9 +3,9 @@
 // always gets an explicit presentation decision, even if it is "nothing".
 import {
   MINE_INCOME,
-  TOWN_INCOME,
   calendar,
   getObject,
+  townIncome,
   type AdventureEvent,
   type BattleResult,
   type Command,
@@ -82,11 +82,11 @@ export const HANDLERS: Handlers = {
     });
   },
 
-  townCaptured: async (e) => {
+  townCaptured: async (e, host) => {
     audio.play("confirm");
     await ask({
       title: e.name,
-      text: t.events.townCaptured(TOWN_INCOME),
+      text: t.events.townCaptured(townIncome(host.world.state, e.objectId).gold),
       icon: "town",
       buttons: [{ label: t.common.great, primary: true }],
     });

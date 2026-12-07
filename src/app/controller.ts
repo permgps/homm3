@@ -9,7 +9,6 @@ import {
   footprint,
   generateGame,
   getHero,
-  getObject,
   heroBonuses,
   isExplored,
   nextHeroId,
@@ -43,12 +42,13 @@ import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
 import { HeroController } from "./hero/heroController";
 import { isCompact, type InputMode, type Layout } from "./layout";
-import { describeTile, isTownBody, objectAt, objectName, ownerName } from "./describe";
+import { describeTile, isTownBody, objectAt, objectName } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
 import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { useUI, type SettingsPage } from "./store";
+import { TownController } from "./town/townController";
 
 const STEP_MS = 150;
 
@@ -63,6 +63,8 @@ export class GameController implements PresenterHost {
   private compactView: boolean | null = null;
   /** Hero screens: the level-up dialog and the hero screen. */
   readonly hero = new HeroController(this);
+  /** The town screen: the open town, its dialogs and the picked stack. */
+  readonly town = new TownController(this);
 
   /** Canvas pixel density cap: phones trade sharpness for GPU time. */
   private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
@@ -153,13 +155,19 @@ export class GameController implements PresenterHost {
 
   /** Runs a command, updates the scene and presents its events (PresenterHost). */
   async run(cmd: Command): Promise<void> {
+    await this.runResult(cmd);
+  }
+
+  /** Like `run`, and returns the outcome so a screen can show the reason of a refusal. */
+  async runResult(cmd: Command): Promise<CommandResult> {
     const result = this.exec(cmd);
     if (!result.ok) {
       this.refuse();
-      return;
+      return result;
     }
     this.syncScene(result.events);
     await presentEvents(this, result.events);
+    return result;
   }
 
   /** Brings the renderer and the selection in line with the state after events. */
@@ -640,16 +648,9 @@ export class GameController implements PresenterHost {
     audio.play("open", 0.4);
   }
 
+  /** Opens the screen of one of the current player's towns (PresenterHost); another player's town opens nothing. */
   showTown(objectId: number): void {
-    const town = getObject(this.state, objectId);
-    if (town?.kind !== "town") return;
-    const owner = town.owner === null ? t.info.neutralTown : ownerName(this.world, town.owner).toLowerCase();
-    showDialog({
-      title: town.name,
-      text: t.info.town(owner),
-      icon: "town",
-      buttons: [{ label: t.common.close, primary: true }],
-    });
+    this.town.open(objectId);
   }
 
   // ---------------------------------------------------------------------------

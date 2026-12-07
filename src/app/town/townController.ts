@@ -1,0 +1,256 @@
+// The town screen of the shell: which town is open, which dialog is over it
+// and which stack is picked. Everything shown is read from the game state on
+// every render; every change is a command sent through the game controller
+// (the same path the map uses), so the screens decide no rule. A refused
+// command leaves its reason as text for the dialog it came from.
+import { create } from "zustand";
+import {
+  garrisonRow,
+  type ArmyRef,
+  type Command,
+  type CommandResult,
+  type GameState,
+  type ResourceId,
+  type Tier,
+  type TownObject,
+} from "../../game";
+import { t } from "../../i18n";
+import type { CardText } from "../describe";
+
+export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
+
+/** What a dialog was opened for. */
+export interface DialogArg {
+  /** The building of a card. */
+  building?: string;
+  /** The card was opened from the construction grid: closing it returns there. */
+  fromGrid?: boolean;
+  /** The tier a recruit dialog opens on (none: the list of dwellings). */
+  tier?: number;
+  /** The stack card was opened from the army dialog (phone landscape): closing it returns there. */
+  fromArmy?: boolean;
+  /** The stack a stack-upgrade card is about. */
+  ref?: ArmyRef;
+  slot?: number;
+}
+
+/** A picked stack of the garrison rows. */
+export interface PickedSlot {
+  ref: ArmyRef;
+  slot: number;
+}
+
+export interface TownUIState {
+  /** The town whose screen is open, or null. */
+  townId: number | null;
+  dialog: TownDialog | null;
+  arg: DialogArg | null;
+  selected: PickedSlot | null;
+  /** The reason text of the last refused command, shown in the dialog or row it came from. */
+  error: string | null;
+  /** Bumped by the presenters after town events, so the screen redraws. */
+  rev: number;
+  /** The building the last `buildingBuilt` event added (the panorama lets it appear). */
+  justBuilt: { townId: number; building: string; seq: number } | null;
+  /** The town a first tap selected in the town list; a second tap opens it. */
+  listSelected: number | null;
+  /** An information card over the town screen (a long press), or null. */
+  card: CardText | null;
+}
+
+export const useTown = create<TownUIState>(() => ({
+  townId: null,
+  dialog: null,
+  arg: null,
+  selected: null,
+  error: null,
+  rev: 0,
+  justBuilt: null,
+  listSelected: null,
+  card: null,
+}));
+
+/** What the town controller needs from the game controller. */
+export interface TownControllerHost {
+  readonly state: GameState;
+  /** Dispatches a command, presents its events and returns the outcome. */
+  runResult(cmd: Command): Promise<CommandResult>;
+}
+
+const sameRef = (a: ArmyRef, b: ArmyRef): boolean =>
+  a.kind === "garrison" ? b.kind === "garrison" && a.townId === b.townId : b.kind === "hero" && a.heroId === b.heroId;
+
+/** The presenters call this after town events: the open town screen redraws (the panorama lets a new building appear). */
+export function refreshTownScreen(built?: { townId: number; building: string }): void {
+  useTown.setState((s) => ({ rev: s.rev + 1, ...(built ? { justBuilt: { ...built, seq: (s.justBuilt?.seq ?? 0) + 1 } } : {}) }));
+}
+
+export class TownController {
+  constructor(private readonly host: TownControllerHost) {}
+
+  private get townObject(): TownObject | undefined {
+    const id = useTown.getState().townId;
+    const obj = id === null ? undefined : this.host.state.objects.find((o) => o.id === id);
+    return obj?.kind === "town" ? obj : undefined;
+  }
+
+  /** The stacks of a row: the garrison's (its hero's army when one leads it) or a hero's army. */
+  private army(ref: ArmyRef) {
+    const { state } = this.host;
+    if (ref.kind === "garrison") {
+      const town = state.objects.find((o) => o.id === ref.townId);
+      return town?.kind === "town" ? garrisonRow(state, town) : [];
+    }
+    return state.heroes.find((h) => h.id === ref.heroId)?.army ?? [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Opening and closing
+
+  /** Opens the screen of one of the current player's towns; false when it is not one. */
+  open(townId: number): boolean {
+    const { state } = this.host;
+    const obj = state.objects.find((o) => o.id === townId);
+    if (obj?.kind !== "town" || obj.owner !== state.currentPlayer) return false;
+    useTown.setState({ townId, dialog: null, arg: null, selected: null, error: null, card: null });
+    return true;
+  }
+
+  close(): void {
+    useTown.setState({ townId: null, dialog: null, arg: null, selected: null, error: null, card: null });
+  }
+
+  openCard(card: CardText): void {
+    useTown.setState({ card });
+  }
+
+  closeCard(): void {
+    useTown.setState({ card: null });
+  }
+
+  openDialog(kind: TownDialog, arg: DialogArg | null = null): void {
+    useTown.setState({ dialog: kind, arg, error: null });
+  }
+
+  /** Closes the dialog; a card opened from the grid returns to the grid, a stack card to the army dialog it came from. */
+  closeDialog(): void {
+    const { dialog, arg } = useTown.getState();
+    if (dialog === "building" && arg?.fromGrid) {
+      useTown.setState({ dialog: "grid", arg: null, error: null });
+      return;
+    }
+    if (dialog === "stack" && arg?.fromArmy) {
+      useTown.setState({ dialog: "army", arg: null, error: null });
+      return;
+    }
+    useTown.setState({ dialog: null, arg: null, error: null });
+  }
+
+  /** Clears the reason line. */
+  clearError(): void {
+    if (useTown.getState().error !== null) useTown.setState({ error: null });
+  }
+
+  /** The town list: a first tap selects, a second tap on the selected town opens it (true when it opened). */
+  tapListTown(townId: number): boolean {
+    if (useTown.getState().listSelected === townId) {
+      useTown.setState({ listSelected: null });
+      return this.open(townId);
+    }
+    useTown.setState({ listSelected: townId });
+    return false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Commands (each: send, then show the reason when refused)
+
+  private async send(cmd: Command): Promise<boolean> {
+    const result = await this.host.runResult(cmd);
+    useTown.setState({ error: result.ok ? null : t.town.rejection[result.reason] });
+    return result.ok;
+  }
+
+  build(building: string): Promise<boolean> {
+    const town = this.townObject;
+    return town ? this.send({ type: "build", townId: town.id, building }) : Promise.resolve(false);
+  }
+
+  recruit(tier: Tier, upgraded: boolean, count: number, to: "garrison" | "visiting"): Promise<boolean> {
+    const town = this.townObject;
+    return town ? this.send({ type: "recruit", townId: town.id, tier, upgraded, count, to }) : Promise.resolve(false);
+  }
+
+  trade(give: ResourceId, take: ResourceId, amount: number): Promise<boolean> {
+    const town = this.townObject;
+    return town ? this.send({ type: "trade", townId: town.id, give, take, amount }) : Promise.resolve(false);
+  }
+
+  hireHero(slot: 0 | 1): Promise<boolean> {
+    const town = this.townObject;
+    return town ? this.send({ type: "hireHero", townId: town.id, slot }) : Promise.resolve(false);
+  }
+
+  buyWarMachine(heroId: number, machine: string): Promise<boolean> {
+    const town = this.townObject;
+    return town ? this.send({ type: "buyWarMachine", townId: town.id, heroId, machine }) : Promise.resolve(false);
+  }
+
+  swapTownHeroes(): Promise<boolean> {
+    const town = this.townObject;
+    useTown.setState({ selected: null });
+    return town ? this.send({ type: "swapTownHeroes", townId: town.id }) : Promise.resolve(false);
+  }
+
+  moveStack(from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): Promise<boolean> {
+    return this.send({ type: "moveStack", from, fromSlot, to, toSlot });
+  }
+
+  splitArmyStack(ref: ArmyRef, fromSlot: number, toSlot: number, count: number): Promise<boolean> {
+    return this.send({ type: "splitArmyStack", ref, fromSlot, toSlot, count });
+  }
+
+  upgradeStack(ref: ArmyRef, slot: number, count: number): Promise<boolean> {
+    const town = this.townObject ?? this.townOfHero(ref);
+    return town ? this.send({ type: "upgradeStack", townId: town.id, ref, slot, count }) : Promise.resolve(false);
+  }
+
+  /** The town a hero stands in as its visiting or garrison hero (the hero screen's upgrade card). */
+  townOfHero(ref: ArmyRef): TownObject | undefined {
+    const { state } = this.host;
+    if (ref.kind === "garrison") {
+      const obj = state.objects.find((o) => o.id === ref.townId);
+      return obj?.kind === "town" ? obj : undefined;
+    }
+    return state.objects.find((o): o is TownObject => o.kind === "town" && (o.visitingHeroId === ref.heroId || o.garrisonHeroId === ref.heroId));
+  }
+
+  // ---------------------------------------------------------------------------
+  // The garrison rows
+
+  /**
+   * A tap on a slot of a row. Nothing picked: a stack is picked (an empty slot
+   * does nothing). The picked stack tapped again opens its card. Otherwise the
+   * picked stack moves to the slot (an empty slot passes the row's length: the
+   * stack is appended; the core merges or swaps on a stack).
+   */
+  async selectSlot(ref: ArmyRef, slot: number): Promise<void> {
+    const { selected, dialog } = useTown.getState();
+    const army = this.army(ref);
+    if (!selected) {
+      useTown.setState({ error: null, selected: slot < army.length ? { ref, slot } : null });
+      return;
+    }
+    if (sameRef(selected.ref, ref) && selected.slot === slot) {
+      useTown.setState({ selected: null });
+      this.openDialog("stack", { ref, slot, fromArmy: dialog === "army" });
+      return;
+    }
+    useTown.setState({ selected: null });
+    await this.moveStack(selected.ref, selected.slot, ref, Math.min(slot, army.length));
+  }
+
+  /** Puts down the picked stack without a move. */
+  clearSelection(): void {
+    useTown.setState({ selected: null });
+  }
+}
