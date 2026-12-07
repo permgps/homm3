@@ -15,6 +15,7 @@ import {
   letFlee,
   planRoute,
   quickBattle,
+  recruitAtDwelling,
   resolveChest,
   resolveVisit,
   revealMapCheat,
@@ -200,6 +201,8 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(startBattle(state, hero.id, cmd.target));
     case "quickBattle":
       return outcome(quickBattle(state, hero.id, cmd.target));
+    case "recruitAtDwelling":
+      return outcome(recruitAtDwelling(state, hero.id, cmd.objectId, cmd.count));
     case "castAdventureSpell":
       return outcome(castAdventureSpell(state, hero.id, cmd.spell, cmd.target ?? null, cmd.townId));
     default:

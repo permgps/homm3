@@ -5,7 +5,9 @@ import { addExperience, restoreMana, type HeroEvent } from "../hero";
 import { learnGuildSpells, type MagicEvent } from "../magic";
 import { applyVisitBonuses, dropCapitolOnCapture, hasMageGuild } from "../town";
 import type { AdventureEvent } from "./events";
+import { visitDwelling } from "./dwellings";
 import { findHero } from "./heroes";
+import { pickUpArtifact, takeChestArtifact } from "./mapArtifacts";
 import { visitVisitable } from "./visitables";
 
 export function getObject(state: GameState, id: number): MapObject | undefined {
@@ -49,11 +51,17 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
         { type: "objectsChanged" },
       ];
     case "chest":
+      // A chest holding an artifact gives it at once: no choice, no pending visit (docs/mechanics/map-artifacts.md#what-we-adopt).
+      if (obj.artifact !== undefined) return takeChestArtifact(state, hero, { ...obj, artifact: obj.artifact });
       // The choice waits as the hero's pending visit (PD-4), resolved by resolveChest() once the player chooses.
       hero.pendingVisit = { objectId: obj.id, options: 2, declinable: false };
       return [{ type: "chest", heroId: hero.id, objectId: obj.id, gold: obj.gold, exp: obj.exp }];
     case "visitable":
       return visitVisitable(state, hero, obj);
+    case "dwelling":
+      return visitDwelling(hero, obj);
+    case "artifact":
+      return pickUpArtifact(state, hero, obj);
     case "mine":
       if (obj.owner !== hero.owner) {
         obj.owner = hero.owner;

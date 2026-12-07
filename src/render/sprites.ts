@@ -182,6 +182,10 @@ export const SPRITES: Record<string, string> = {
   fountain: str(22),
   prison: str(23),
 
+  // Map dwellings and artifacts lying on the map: one generic placeholder frame each until our own art.
+  dwelling: str(18),
+  mapArtifact: env(18),
+
   unitBlueScout: unit(1),
   unitBlueMage: unit(2),
   unitBlueSoldier: unit(3),
@@ -479,6 +483,8 @@ export const SIEGE_FRAMES: Record<string, string> = {
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
 export const PLACEHOLDER_FRAMES: string[] = [
+  "dwelling",
+  "mapArtifact",
   ...[
     "windmill", "waterWheel", "learningStone", "treeOfKnowledge", "arena", "attackShrine", "defenseShrine", "powerShrine",
     "knowledgeShrine", "witchHut", "spellShrine", "manaWell", "stables", "temple", "fountain", "prison",

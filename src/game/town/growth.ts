@@ -1,6 +1,7 @@
 // Weekly creature growth of town dwellings. docs/mechanics/creature-growth.md#formula
 import type { GameState, Tier, TownObject } from "../core";
 import { FACTIONS } from "../content";
+import { EXTERNAL_DWELLING_GROWTH } from "../config";
 import { activeBuildings, basicGrowth, buildingDef, getTown } from "./buildings";
 import type { TownEvent } from "./events";
 
@@ -28,7 +29,8 @@ function anyDwelling(town: TownObject, tier: Tier): boolean {
  * that tier; otherwise the basic creature's growth, plus the active fort
  * share of that basic growth (rounded down), plus the active growth
  * buildings of that tier, times the week effect's multiplier (1 without one).
- * Map dwellings are added in stage 7. Pure.
+ * Each map dwelling its owner holds whose creature is that basic creature adds
+ * EXTERNAL_DWELLING_GROWTH more (docs/mechanics/creature-dwellings.md#what-we-adopt). Pure.
  */
 export function weeklyGrowth(state: GameState, townId: number, tier: Tier): number {
   const town = getTown(state, townId);
@@ -42,7 +44,9 @@ export function weeklyGrowth(state: GameState, townId: number, tier: Tier): numb
       if (effect.kind === "growthFlat" && effect.tier === tier) flat += effect.amount;
     }
   }
-  const growth = base + Math.floor((base * percent) / 100) + flat;
+  const basic = FACTIONS[town.faction]?.creatures[tier]?.base;
+  const external = state.objects.filter((o) => o.kind === "dwelling" && o.owner !== null && o.owner === town.owner && o.creature === basic).length;
+  const growth = base + Math.floor((base * percent) / 100) + flat + EXTERNAL_DWELLING_GROWTH * external;
   const effect = weekEffect(state);
   return effect ? Math.floor(growth * effect.multiplier) : growth;
 }

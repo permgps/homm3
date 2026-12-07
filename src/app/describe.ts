@@ -14,6 +14,7 @@ import {
   isVisitableType,
   mapObjectDef,
   getObject,
+  guardStrength,
   heroBonuses,
   isExplored,
   movementModes,
@@ -65,6 +66,10 @@ export function objectName(world: World, obj: MapObject): string {
       return t.terrain[tileAt(world.state.map, obj.x, obj.y).terrain];
     case "visitable":
       return visitableName(obj.type);
+    case "dwelling":
+      return t.objects.dwelling(creatureName(obj.creature));
+    case "artifact":
+      return t.artifacts[obj.artifact as keyof typeof t.artifacts]?.name ?? obj.artifact;
   }
 }
 
@@ -140,12 +145,14 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
     parts.push(t.map.heroLevelShort(h.name, h.level));
   } else if (obj) {
     let name = objectName(world, obj);
-    if (obj.kind === "mine" || obj.kind === "town") name += ` (${ownerName(world, obj.owner)})`;
+    if (obj.kind === "mine" || obj.kind === "town" || obj.kind === "dwelling") name += ` (${ownerName(world, obj.owner)})`;
     if (obj.kind === "monster") {
       const view = visibleArmy(state, state.currentPlayer, { kind: "monster", monsterId: obj.id })[0];
       if (view) name += ` — ${armyCountText(view)}`;
     }
     parts.push(name);
+    // A guard that still stands, by its size word like a wandering stack's.
+    if ((obj.kind === "dwelling" || obj.kind === "artifact") && guardStrength(obj) > 0) parts.push(t.objects.guarded(stackSizeWord(guardStrength(obj))));
   } else {
     parts.push(t.terrain[tile.terrain] + (tile.road ? `, ${t.map.road}` : ""));
   }
@@ -167,6 +174,8 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
   // The info card of a visitable object: what it gives and whether the selected hero used it.
   if (threatFor !== undefined && heroId === -1 && obj?.kind === "visitable") return [text, ...visitableLines(world, obj, threatFor)].join("\n");
+  // The info card of a dwelling: this week's stock.
+  if (threatFor !== undefined && heroId === -1 && obj?.kind === "dwelling") return `${text}\n${t.objects.dwellingStock(obj.available)}`;
   return text;
 }
 

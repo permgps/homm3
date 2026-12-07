@@ -56,6 +56,8 @@ export interface TownUIState {
   listSelected: number | null;
   /** An information card over the town screen (a long press), or null. */
   card: CardText | null;
+  /** The map dwelling whose hire dialog is open (outside the town screen), or null. */
+  dwellingId: number | null;
 }
 
 export const useTown = create<TownUIState>(() => ({
@@ -68,6 +70,7 @@ export const useTown = create<TownUIState>(() => ({
   justBuilt: null,
   listSelected: null,
   card: null,
+  dwellingId: null,
 }));
 
 /** What the town controller needs from the game controller. */
@@ -118,6 +121,23 @@ export class TownController {
 
   close(): void {
     useTown.setState({ townId: null, dialog: null, arg: null, selected: null, error: null, card: null });
+  }
+
+  /**
+   * Opens the hire dialog of a map dwelling of the current player that one of its heroes stands at; false
+   * otherwise. View state only: the hero that hires is the one standing there.
+   */
+  openDwelling(objectId: number): boolean {
+    const { state } = this.host;
+    const obj = state.objects.find((o) => o.id === objectId);
+    if (obj?.kind !== "dwelling" || obj.owner !== state.currentPlayer) return false;
+    if (!state.heroes.some((h) => h.owner === obj.owner && h.x === obj.x && h.y === obj.y)) return false;
+    useTown.setState({ dwellingId: objectId, error: null });
+    return true;
+  }
+
+  closeDwelling(): void {
+    useTown.setState({ dwellingId: null, error: null, card: null });
   }
 
   openCard(card: CardText): void {
@@ -178,6 +198,16 @@ export class TownController {
   recruit(tier: Tier, upgraded: boolean, count: number, to: "garrison" | "visiting"): Promise<boolean> {
     const town = this.townObject;
     return town ? this.send({ type: "recruit", townId: town.id, tier, upgraded, count, to }) : Promise.resolve(false);
+  }
+
+  /** Hires `count` creatures at the open dwelling for the hero standing at it. */
+  recruitAtDwelling(count: number): Promise<boolean> {
+    const { state } = this.host;
+    const id = useTown.getState().dwellingId;
+    const dwelling = id === null ? undefined : state.objects.find((o) => o.id === id);
+    if (dwelling?.kind !== "dwelling") return Promise.resolve(false);
+    const hero = state.heroes.find((h) => h.owner === dwelling.owner && h.x === dwelling.x && h.y === dwelling.y);
+    return hero ? this.send({ type: "recruitAtDwelling", heroId: hero.id, objectId: dwelling.id, count }) : Promise.resolve(false);
   }
 
   trade(give: ResourceId, take: ResourceId, amount: number): Promise<boolean> {

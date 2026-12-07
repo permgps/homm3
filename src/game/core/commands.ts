@@ -14,10 +14,10 @@ export type ArmyRef = { kind: "hero"; heroId: number } | { kind: "garrison"; tow
 export type ArtifactLocation = { slot: SlotId } | { backpack: number };
 
 /**
- * What a hero attacks: a wandering stack (its map object id), an enemy hero (its hero id) or an enemy
- * town (its map object id).
+ * What a hero attacks: a wandering stack (its map object id), an enemy hero (its hero id), an enemy
+ * town (its map object id) or the guard of a dwelling or map artifact (the object's id).
  */
-export type BattleTarget = { kind: "monster" | "hero" | "town"; id: number };
+export type BattleTarget = { kind: "monster" | "hero" | "town" | "guard"; id: number };
 
 /** What the active unit does on its turn (player input or AI choice), or the tactics side in the tactics phase. */
 export type BattleAction =
@@ -108,6 +108,8 @@ export type Command =
    * own town of a town jump (the shell always sends it; omitted, the rule's single town is used).
    */
   | { type: "castAdventureSpell"; heroId: number; spell: string; target?: Point; townId?: number }
+  /** Hires `count` creatures of a map dwelling the hero stands at (its player's own) into the hero's army. */
+  | { type: "recruitAtDwelling"; heroId: number; objectId: number; count: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -170,6 +172,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   swapTownHeroes: true,
   buySpellBook: true,
   castAdventureSpell: true,
+  recruitAtDwelling: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

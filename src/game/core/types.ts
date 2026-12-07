@@ -79,11 +79,15 @@ export interface PileObject extends ObjectBase {
   amount: number;
 }
 
-/** Treasure chest: the hero chooses gold or experience. */
+/**
+ * Treasure chest: the hero chooses gold or experience, or, when `artifact` (an ARTIFACTS id) is set, takes
+ * that artifact without a choice (docs/mechanics/map-artifacts.md#what-we-adopt).
+ */
 export interface ChestObject extends ObjectBase {
   kind: "chest";
   gold: number;
   exp: number;
+  artifact?: string;
 }
 
 export interface CampfireObject extends ObjectBase {
@@ -159,6 +163,30 @@ export interface VisitableObject extends ObjectBase {
   level?: 1 | 2 | 3;
 }
 
+/**
+ * A creature dwelling outside a town (docs/mechanics/creature-dwellings.md#what-we-adopt): `creature` is the one
+ * basic creature id it houses, `owner` the player that flagged it, `available` the creatures for hire this week
+ * (reset to the creature's weekly growth at every week start, never accumulated), `guard` the stack that must be
+ * beaten before a hero of another player may take it (absent or empty: none).
+ */
+export interface DwellingObject extends ObjectBase {
+  kind: "dwelling";
+  creature: string;
+  owner: number | null;
+  available: number;
+  guard?: ArmySlot[];
+}
+
+/**
+ * An artifact lying on the map (an ARTIFACTS id); a hero that steps on it takes it. `guard` is the stack that
+ * must be beaten first (absent or empty: none) (docs/mechanics/map-artifacts.md#what-we-adopt).
+ */
+export interface ArtifactObject extends ObjectBase {
+  kind: "artifact";
+  artifact: string;
+  guard?: ArmySlot[];
+}
+
 export type MapObject =
   | TownObject
   | MineObject
@@ -168,7 +196,9 @@ export type MapObject =
   | MonsterObject
   | ObstacleObject
   | DecorObject
-  | VisitableObject;
+  | VisitableObject
+  | DwellingObject
+  | ArtifactObject;
 
 export type MapObjectKind = MapObject["kind"];
 
@@ -626,6 +656,8 @@ export interface BattleSideState {
   tacticsColumns: number;
   /** Side-wide bonuses for the side's units for the whole battle (a town's defence buildings), fixed at the start. */
   bonuses: Bonus[];
+  /** The guarded dwelling or map artifact (map object id) the defending side holds in a guard battle, or null (PD-14). */
+  guardObjectId: number | null;
   /** How the side left the battle (retreat or surrender, task 26); null while it fights or when it fought to the end. */
   exit: { kind: "retreat" } | { kind: "surrender"; cost: number } | null;
 }

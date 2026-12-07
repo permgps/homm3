@@ -1,4 +1,4 @@
-import type { BattleTarget, NeutralReaction, Point, ResourceId, Resources } from "../core";
+import type { ArtifactLocation, BattleTarget, NeutralReaction, Point, ResourceId, Resources } from "../core";
 import type { BattleResult } from "../battle";
 
 /**
@@ -44,6 +44,12 @@ export type AdventureEvent =
   | { type: "visitChoiceOffered"; heroId: number; objectId: number; options: string[] }
   /** The prison's hero `heroId` was freed and joined the visitor's player; the prison is gone. */
   | { type: "heroFreed"; heroId: number; objectId: number }
+  /** The hero flagged the dwelling `objectId` for its player (its guard, if any, was gone). */
+  | { type: "dwellingCaptured"; heroId: number; objectId: number }
+  /** The hero hired `count` of `creature` at the dwelling `objectId`; `cost` is the total charged. */
+  | { type: "dwellingRecruited"; heroId: number; objectId: number; creature: string; count: number; cost: Partial<Resources> }
+  /** The hero took the artifact (an ARTIFACTS id) from the map object `objectId` (a lying artifact or a chest); `location` is where it went. */
+  | { type: "artifactFound"; heroId: number; objectId: number; artifact: string; location: ArtifactLocation }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
   | { type: "income"; resources: Resources };
@@ -74,6 +80,9 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   objectAlreadyVisited: true,
   visitChoiceOffered: true,
   heroFreed: true,
+  dwellingCaptured: true,
+  dwellingRecruited: true,
+  artifactFound: true,
   newDay: true,
   newWeek: true,
   income: true,

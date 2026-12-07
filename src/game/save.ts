@@ -17,7 +17,8 @@
 //   8 → stage 5   → battle sides: BattleState.sides (BattleSideState: owner, heroId, monsterId, townId, castThisRound replacing
 //                   the stage-4 hero-cast flags, spellsCast, tacticsColumns, bonuses, exit) replacing BattleState.heroId and
 //                   monsterId; BattleState.phase; BattleState.siege (task 26); BattleUnit.ownerHeroId
-//   9 → stage 7   → visitable map objects (MapObject kind "visitable": VisitableObject), Hero.pendingVisit
+//   9 → stage 7   → visitable map objects (MapObject kind "visitable": VisitableObject), Hero.pendingVisit, DwellingObject,
+//                   ArtifactObject, ChestObject.artifact, BattleSideState.guardObjectId (task 31)
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 
 /**

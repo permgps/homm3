@@ -729,3 +729,49 @@ export const WITCH_HUT_EXCLUDED_SKILLS: string[] = ["leadership", "navigation"];
 export const SPELL_SHRINE_LEVELS: (1 | 2 | 3)[] = [1, 2, 3]; // brief: docs/mechanics/map-objects.md#configts-keys
 /** The experience a prisoner may bring (the generator draws one per prison). */
 export const PRISON_HERO_EXPERIENCE = [0, 5000, 10000, 15000, 20000]; // brief: docs/mechanics/map-objects.md#configts-keys
+
+// --- Map dwellings and artifacts on the map (docs/mechanics/creature-dwellings.md, docs/mechanics/map-artifacts.md) ---
+
+/** Creatures a map dwelling's owner adds to the weekly growth of each of its towns that has the dwelling's creature, per dwelling. */
+export const EXTERNAL_DWELLING_GROWTH = 1; // brief: docs/mechanics/creature-dwellings.md#configts-keys
+/** Tier whose creatures a map dwelling gives away for nothing. */
+export const DWELLING_FREE_TIER = 1; // brief: docs/mechanics/creature-dwellings.md#configts-keys
+/** Tiers whose map dwellings carry a guard of their own kind. */
+export const DWELLING_GUARD_TIERS: readonly number[] = [5, 6, 7]; // brief: docs/mechanics/creature-dwellings.md#configts-keys
+/** A dwelling's guard: this many times the creature's weekly growth. */
+export const DWELLING_GUARD_GROWTH_FACTOR = 3; // brief: docs/mechanics/creature-dwellings.md#configts-keys
+
+/**
+ * Generator guard rule by protection index 1…5: [m1, c1, m2, c2], the guards' total AI value =
+ * max(0, value − m1) × c1 + max(0, value − m2) × c2.
+ */
+export const GUARD_PROTECTION: readonly (readonly [number, number, number, number])[] = [
+  [2500, 0.5, 7500, 0.5],
+  [1500, 0.75, 7500, 0.75],
+  [1000, 1, 7500, 1],
+  [500, 1.5, 5000, 1],
+  [0, 1.5, 5000, 1.5],
+]; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** The protection index every game uses (normal map strength 3 in an average zone). Our value. */
+export const GUARD_PROTECTION_INDEX = 3; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** A guard total below this value places no guard. */
+export const GUARD_MIN_TOTAL = 2000; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** A guard creature's average count must be at least this. Our value. */
+export const GUARD_MIN_AVERAGE_COUNT = 4; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** A guard creature's average count must be below this. */
+export const GUARD_MAX_AVERAGE_COUNT = 100; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** From this average count on, a guard's count is spread. */
+export const GUARD_SPREAD_FROM = 4; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** The spread's two draws each go from 0 to the average divided by this. */
+export const GUARD_SPREAD_DIVISOR = 4; // brief: docs/mechanics/map-artifacts.md#configts-keys
+
+/** What a chest holds when made, with the chance weights (out of 100 together with CHEST_ARTIFACT_WEIGHT): gold or experience, the player's choice. */
+export const CHEST_CONTENTS: readonly { weight: number; gold: number; exp: number }[] = [
+  { weight: 32, gold: 1000, exp: 500 },
+  { weight: 32, gold: 1500, exp: 1000 },
+  { weight: 31, gold: 2000, exp: 1500 },
+]; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** The chance weight of a chest holding an artifact. */
+export const CHEST_ARTIFACT_WEIGHT = 5; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** The value class of a chest's artifact. */
+export const CHEST_ARTIFACT_CLASS = "treasure"; // brief: docs/mechanics/map-artifacts.md#configts-keys

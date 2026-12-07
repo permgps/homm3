@@ -43,6 +43,8 @@ export function footprint(obj: MapObject): Footprint {
     case "pile":
     case "chest":
     case "campfire":
+    case "dwelling":
+    case "artifact":
       return { blocked: [], visit: { x, y } };
     case "monster":
       return { blocked: [], visit: null };

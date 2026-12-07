@@ -24,9 +24,21 @@ import {
   type Tile,
   type VisitableObject,
 } from "../core";
-import { CREATURES, FACTIONS, HEROES, MAP_OBJECTS, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, SKILLS, SPELLS, TERRAIN, TOWN_BUILDINGS, TOWN_NAMES, spellDef, type MapObjectDef } from "../content";
+import { ARTIFACTS, CREATURES, FACTIONS, HEROES, MAP_OBJECTS, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, SKILLS, SPELLS, TERRAIN, TOWN_BUILDINGS, TOWN_NAMES, spellDef, type MapObjectDef } from "../content";
 import {
+  ARTIFACT_CLASS_AI_VALUE,
+  CHEST_ARTIFACT_CLASS,
+  CHEST_CONTENTS,
+  DWELLING_GUARD_GROWTH_FACTOR,
+  DWELLING_GUARD_TIERS,
   GENERATED_DISPOSITION_WEIGHTS,
+  GUARD_MAX_AVERAGE_COUNT,
+  GUARD_MIN_AVERAGE_COUNT,
+  GUARD_MIN_TOTAL,
+  GUARD_PROTECTION,
+  GUARD_PROTECTION_INDEX,
+  GUARD_SPREAD_DIVISOR,
+  GUARD_SPREAD_FROM,
   NEUTRAL_STACK_WEEKS,
   NEUTRAL_TOWN_FORT_BUILDINGS,
   NEUTRAL_TOWN_GARRISON_TIERS,
@@ -175,6 +187,9 @@ export function generateGame(opts: MapGenOptions): GameState {
   // stream of their own so the rest of the map stays as it was. Task 32 replaces this placement.
   const objectRng = createRng((seed ^ 0x2545f491) >>> 0);
   gen.withRng(objectRng, () => placeVisitables(gen, objectRng, homeGate));
+  // --- Map dwellings and artifacts (stage 7, tasks 31–32): near home, from a stream of their own. Task 32 replaces this placement.
+  const stageRng = createRng((seed ^ 0x6a09e667) >>> 0);
+  gen.withRng(stageRng, () => placeDwellingsAndArtifacts(gen, stageRng, homeGate, home.faction));
   gen.ensureReachable(homeGate);
 
   // --- Player and heroes -----------------------------------------------------
@@ -279,6 +294,65 @@ function placeVisitables(gen: Builder, rng: Rng, home: Point): void {
       if (effect.kind === "freeHero") obj.prisonExp = pick(rng, PRISON_HERO_EXPERIENCE);
     }
     gen.add(obj);
+  }
+}
+
+/** The ids of the artifacts of one value class that a map may hold: not the spell book, not a combination. */
+function placeableArtifacts(cls: string): string[] {
+  return Object.entries(ARTIFACTS as Record<string, { class: string; parts?: string[] }>)
+    .filter(([id, def]) => def.class === cls && id !== "spellbook" && !def.parts?.length)
+    .map(([id]) => id);
+}
+
+/**
+ * The guard stack of a guarded object of the given AI value (docs/mechanics/map-artifacts.md#formula): the
+ * generator rule's total at the fixed protection index, one creature drawn from the neutrals whose average count
+ * lies in the allowed range, its count spread by the rule. Null when the total is under the minimum.
+ */
+function guardStack(rng: Rng, value: number): { creature: string; count: number }[] | null {
+  const [m1, c1, m2, c2] = GUARD_PROTECTION[GUARD_PROTECTION_INDEX - 1];
+  const total = Math.max(0, value - m1) * c1 + Math.max(0, value - m2) * c2;
+  if (total < GUARD_MIN_TOTAL) return null;
+  const fits = NEUTRAL_CREATURES.filter((id) => {
+    const avg = Math.round(total / CREATURES[id].aiValue);
+    return avg >= GUARD_MIN_AVERAGE_COUNT && avg < GUARD_MAX_AVERAGE_COUNT;
+  });
+  if (fits.length === 0) return null;
+  const creature = pick(rng, fits);
+  const avg = Math.round(total / CREATURES[creature].aiValue);
+  if (avg < GUARD_SPREAD_FROM) return [{ creature, count: avg }];
+  const quarter = Math.floor(avg / GUARD_SPREAD_DIVISOR);
+  return [{ creature, count: avg + randInt(rng, 0, quarter) - randInt(rng, 0, quarter) }];
+}
+
+/**
+ * Near the home gate, on land reachable from it: a free artifact, a guarded artifact, a chest holding an
+ * artifact, an unguarded dwelling of a tier-1 creature of the player's faction and a guarded dwelling (the
+ * faction's first tier that carries a guard). Reads classes and tiers only, never an id.
+ */
+function placeDwellingsAndArtifacts(gen: Builder, rng: Rng, home: Point, faction: string): void {
+  const near = (min: number, max: number) => gen.findFreeNear(home, min, max) ?? gen.findFreeAnywhere(4);
+  const free = near(3, 8);
+  if (free) gen.add({ kind: "artifact", x: free.x, y: free.y, artifact: pick(rng, placeableArtifacts("treasure")) });
+  const guarded = near(4, 10);
+  if (guarded) {
+    const guard = guardStack(rng, ARTIFACT_CLASS_AI_VALUE.minor);
+    gen.add({ kind: "artifact", x: guarded.x, y: guarded.y, artifact: pick(rng, placeableArtifacts("minor")), ...(guard ? { guard } : {}) });
+  }
+  const box = near(4, 10);
+  if (box) {
+    const row = CHEST_CONTENTS[0];
+    gen.add({ kind: "chest", x: box.x, y: box.y, gold: row.gold, exp: row.exp, artifact: pick(rng, placeableArtifacts(CHEST_ARTIFACT_CLASS)) });
+  }
+  const line = FACTIONS[faction].creatures;
+  const open = near(4, 10);
+  if (open) gen.add({ kind: "dwelling", x: open.x, y: open.y, creature: line[1].base, owner: null, available: CREATURES[line[1].base].growth });
+  const strong = near(5, 12);
+  const tier = DWELLING_GUARD_TIERS.find((t) => line[t as 1] !== undefined);
+  if (strong && tier !== undefined) {
+    const creature = line[tier as 5].base;
+    const growth = CREATURES[creature].growth;
+    gen.add({ kind: "dwelling", x: strong.x, y: strong.y, creature, owner: null, available: growth, guard: [{ creature, count: DWELLING_GUARD_GROWTH_FACTOR * growth }] });
   }
 }
 

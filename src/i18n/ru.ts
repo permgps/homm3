@@ -377,6 +377,12 @@ export const ru = {
       growth: (n: number) => `Прирост в неделю: ${n}`,
       noRoom: "В армии нет места для нового отряда",
       pick: "Открыть жилище",
+      /** The dialog of a dwelling on the map. */
+      dwellingTitle: (creature: string) => `Жилище: ${creature}`,
+      weekly: "Нанять можно раз в неделю",
+      notYours: "Жилище принадлежит не вам",
+      heroGone: "Герой не стоит у жилища",
+      toHero: "Герой, стоящий у жилища, получит всех нанятых",
     },
 
     /** The marketplace dialog. */
@@ -1255,6 +1261,13 @@ export const ru = {
     campfire: "Брошенный лагерь",
     forest: "Лес",
     rocks: "Скалы",
+    /** A creature dwelling on the map, by the creature it houses. */
+    dwelling: (creature: string) => `Жилище: ${creature}`,
+    /** The line of a dwelling's card: how many can be hired this week. */
+    dwellingStock: (count: number) => `Для найма на этой неделе: ${count}`,
+    dwellingFree: "Бесплатно",
+    /** A dwelling or an artifact whose guard still stands, by the guard's size word. */
+    guarded: (sizeWord: string) => `Охраняется (${sizeWord.toLowerCase()})`,
   },
 
   /** Visitable map objects: our own descriptive names and what a visit gives (docs/mechanics/map-objects.md, Boundary). */
@@ -1384,6 +1397,17 @@ export const ru = {
     neutralJoined: (creature: string, count: number, cost: number) =>
       cost > 0 ? `${creature}: ${count} — наняты за ${cost} золота` : `${creature}: ${count} — в вашей армии`,
     neutralFled: "Отряд ушёл с дороги",
+    /** Encounter dialog with the guard of a dwelling or an artifact. */
+    guardTitle: "Стража",
+    guardDwellingText: (dwelling: string, guard: string, sizeWord: string, count: number) =>
+      `${dwelling} стерегут: ${guard} (${sizeWord.toLowerCase()}, ~${count}). Пока они живы, жилище не занять.`,
+    guardArtifactText: (artifact: string, guard: string, sizeWord: string, count: number) =>
+      `${artifact} охраняют: ${guard} (${sizeWord.toLowerCase()}, ~${count}). Чтобы взять находку, стражу придётся одолеть.`,
+    dwellingCaptured: (creature: string) => `Жилище занято: ${creature}`,
+    dwellingRecruited: (creature: string, count: number) => `${creature}: ${count} — наняты`,
+    artifactFound: (artifact: string) => `Найден артефакт: ${artifact}`,
+    artifactFoundSlot: (artifact: string) => `Найден артефакт: ${artifact} — надет на героя`,
+    artifactFoundBackpack: (artifact: string) => `Найден артефакт: ${artifact} — лежит в рюкзаке`,
     allHeroesLostTitle: "Все герои пали",
     allHeroesLostText: "У вас не осталось героев. Начните новую карту или загрузите сохранение.",
     newMap: "Новая карта",

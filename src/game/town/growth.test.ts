@@ -70,6 +70,23 @@ describe("weekly growth", () => {
     expect(weeklyGrowth(state, town.id, 2)).toBe(8);
   });
 
+  it("an owned external dwelling adds 1 to its creature's tier, a foreign or another creature's adds nothing", () => {
+    // brief: docs/mechanics/creature-growth.md#formula (term 4) and docs/mechanics/creature-dwellings.md#tests — growth 14 (example) gets 15 with one owned dwelling, 16 with two
+    const { state, town } = testTown([...FORT, "dwelling1", "dwelling2"]);
+    const dwelling = (creature: string, owner: number | null) =>
+      state.objects.push({ id: state.nextId++, kind: "dwelling", x: 1, y: 1, creature, owner, available: 0 });
+    expect(weeklyGrowth(state, town.id, 1)).toBe(14);
+    dwelling(testCreature(1), 0);
+    expect(weeklyGrowth(state, town.id, 1)).toBe(15);
+    dwelling(testCreature(1), 0);
+    expect(weeklyGrowth(state, town.id, 1)).toBe(16);
+    dwelling(testCreature(1), 1);
+    dwelling(testCreature(1), null);
+    dwelling(testCreature(2), 0);
+    expect(weeklyGrowth(state, town.id, 1)).toBe(16);
+    expect(weeklyGrowth(state, town.id, 2)).toBe(9);
+  });
+
   it("an injected growth building adds to its tier only", () => {
     // brief: docs/mechanics/creature-growth.md#what-we-adopt (growth buildings are rows with growthFlat)
     TOWN_BUILDINGS[TEST_FACTION].extraGrowth = { kind: "growth", tier: 4, cost: { gold: 1 }, requires: ["dwelling4"], effects: [{ kind: "growthFlat", tier: 4, amount: 5 }] };

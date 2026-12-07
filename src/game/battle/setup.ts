@@ -26,6 +26,8 @@ export type BattleSetup = {
   defender:
     | { kind: "monster"; monsterId: number }
     | { kind: "hero"; heroId: number }
+    /** The stack that guards a dwelling or a map artifact (`objectId`): `army` is that guard (a dense list, its index the unit's slot). */
+    | { kind: "guard"; objectId: number; army: ArmySlot[] }
     | {
         kind: "town";
         townId: number;
@@ -66,9 +68,9 @@ export function splitStack(count: number): number[] {
   return Array.from({ length: n }, (_, i) => base + (i < count % n ? 1 : 0));
 }
 
-/** A side with nobody's flag yet: no hero, no stack, no town, nothing cast, no tactics, no bonus, no exit. */
+/** A side with nobody's flag yet: no hero, no stack, no town, no guarded object, nothing cast, no tactics, no bonus, no exit. */
 function emptySide(): BattleSideState {
-  return { owner: null, heroId: null, monsterId: null, townId: null, castThisRound: false, spellsCast: [], tacticsColumns: 0, bonuses: [], exit: null };
+  return { owner: null, heroId: null, monsterId: null, townId: null, castThisRound: false, spellsCast: [], tacticsColumns: 0, bonuses: [], guardObjectId: null, exit: null };
 }
 
 /** A side's Tactics level 0…3: its hero's skill level, 0 without a hero (docs/mechanics/battle-heroes.md#formula). */
@@ -116,6 +118,13 @@ export function createBattle(state: GameState, setup: BattleSetup): BattleState 
     defender.monsterId = monster.id;
     right = splitStack(monster.count).map((count) => ({ creature: monster.creature, count, slot: -1, ownerHeroId: null }));
     salt = monster.id;
+  } else if (d.kind === "guard") {
+    // The stack standing guard fights for no player; its survivors are written back to the object (adventure/battles.ts).
+    defender.guardObjectId = d.objectId;
+    right = d.army
+      .map((s, slot) => ({ creature: s.creature, count: s.count, slot, ownerHeroId: null }))
+      .filter((s) => s.count > 0 && CREATURES[s.creature] !== undefined);
+    salt = d.objectId;
   } else if (d.kind === "hero") {
     const foe = state.heroes.find((h) => h.id === d.heroId);
     if (!foe) throw new Error("Invalid battle: no defending hero");

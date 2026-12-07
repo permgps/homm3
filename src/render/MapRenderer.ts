@@ -513,6 +513,23 @@ export class MapRenderer {
         else c.addChild(new Graphics().circle(0, -18, 14).fill(0x6a4f8a).stroke({ width: 2, color: 0x241830 }));
         break;
       }
+      case "dwelling": {
+        // A creature dwelling: the placeholder frame with the owner's flag (unowned: neutral grey).
+        c.addChild(this.shadow(TILE * 0.5, 9));
+        c.addChild(this.sprite("dwelling", 52));
+        const f = this.flag(this.ownerColor(obj.owner), 30);
+        f.position.set(-22, -36);
+        c.addChild(f);
+        break;
+      }
+      case "artifact": {
+        // An artifact lying on the map: a small bobbing gem frame; the guard is no figure, the info card names it.
+        const s = this.sprite("mapArtifact", 30);
+        s.y = -16;
+        c.addChild(this.shadow(16, 5), s);
+        this.animated.push({ node: s, kind: "bob", phase: hash2(obj.x, obj.y, 3) * 6, baseY: s.y });
+        break;
+      }
       case "campfire": {
         const s = this.sprite("campfire", 30);
         s.y = -10;
@@ -646,6 +663,7 @@ export class MapRenderer {
     switch (obj.kind) {
       case "town":
       case "mine":
+      case "dwelling":
         return `${obj.kind}:${obj.owner}`;
       case "monster":
         return `monster:${this.monsterFigures(state, obj.id)}`;

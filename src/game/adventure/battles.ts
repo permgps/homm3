@@ -11,8 +11,10 @@ import { addExperience, applyNecromancy, giveArtifact, type HeroEvent } from "..
 import { hasSpellBook, learnableSpellLevel, learnSpell, type MagicEvent } from "../magic";
 import { activeBuildings, dropCapitolOnCapture, getTown, isGarrisonHero, townDefenders } from "../town";
 import type { AdventureEvent } from "./events";
+import { guardBlocks, visitDwelling } from "./dwellings";
 import { canEngage } from "./encounter";
 import { findHero } from "./heroes";
+import { pickUpArtifact } from "./mapArtifacts";
 import { getObject, leaveTowns, removeObject } from "./objects";
 
 /** Every event a battle command of the adventure map may return. */
@@ -30,7 +32,8 @@ function clearReaction(state: GameState, monsterId: number): void {
  * today (PD-2); an enemy hero must exist on the map (not in a garrison: the
  * town is the target then) and have another owner; a town must exist and
  * belong to another owner (a neutral town included). A town with nobody to
- * defend it is taken by walking in, not by a battle ("rule").
+ * defend it is taken by walking in, not by a battle ("rule"). A guard target
+ * must be a dwelling or map artifact whose guard still stands in this hero's way.
  */
 function targetRefusal(state: GameState, heroId: number, target: BattleTarget): "invalid" | "rule" | null {
   const hero = findHero(state, heroId);
@@ -47,6 +50,8 @@ function targetRefusal(state: GameState, heroId: number, target: BattleTarget): 
       if (!town || town.owner === hero.owner) return "invalid";
       return isDefended(state, town.id) ? null : "rule";
     }
+    case "guard":
+      return guardBlocks(getObject(state, target.id), hero.owner) ? null : "invalid";
     default:
       return "invalid";
   }
@@ -73,6 +78,10 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
   const attacker = { heroId };
   if (target.kind === "monster") return { attacker, defender: { kind: "monster", monsterId: target.id } };
   if (target.kind === "hero") return { attacker, defender: { kind: "hero", heroId: target.id } };
+  if (target.kind === "guard") {
+    const obj = getObject(state, target.id);
+    return { attacker, defender: { kind: "guard", objectId: target.id, army: obj?.kind === "dwelling" || obj?.kind === "artifact" ? (obj.guard ?? []) : [] } };
+  }
   const town = getTown(state, target.id)!;
   const tree = TOWN_BUILDINGS[town.faction] ?? {};
   const defenders = townDefenders(state, town.id);
@@ -100,6 +109,7 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
 /** What the battle was fought for, seen from the attacker: the defending town, wandering stack or hero. */
 export function battleTarget(b: BattleState): BattleTarget {
   const d = b.sides[1];
+  if (d.guardObjectId !== null) return { kind: "guard", id: d.guardObjectId };
   if (d.townId !== null) return { kind: "town", id: d.townId };
   if (d.monsterId !== null) return { kind: "monster", id: d.monsterId };
   return { kind: "hero", id: d.heroId ?? -1 };
@@ -327,6 +337,21 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
     events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name });
   }
   events.push({ type: "objectsChanged" });
+
+  // A guarded dwelling or map artifact: the attacker's win clears the guard and applies the visit that was waiting
+  // (read from the battle's own guardObjectId, so it holds after a save and load); otherwise the survivors stay.
+  const guarded = b.sides[1].guardObjectId === null ? undefined : getObject(state, b.sides[1].guardObjectId);
+  if (guarded?.kind === "dwelling" || guarded?.kind === "artifact") {
+    if (winner === 0 && attacker) {
+      guarded.guard = [];
+      events.push(...(guarded.kind === "dwelling" ? visitDwelling(attacker, guarded) : pickUpArtifact(state, attacker, guarded)));
+    } else {
+      guarded.guard = b.units
+        .filter((u) => u.side === 1 && u.slot >= 0 && u.machine === null && !u.summoned && u.cloneOf === undefined && u.count > 0)
+        .sort((a, c) => a.slot - c.slot)
+        .map((u) => ({ creature: u.creature, count: u.count }));
+    }
+  }
 
   if (victor) {
     const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));

@@ -57,7 +57,7 @@ import { presentEvents, type PresenterHost } from "./presenters";
 import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { useUI, type SettingsPage } from "./store";
-import { TownController } from "./town/townController";
+import { TownController, useTown } from "./town/townController";
 
 const STEP_MS = 150;
 
@@ -293,6 +293,11 @@ export class GameController implements PresenterHost {
   /** Shows the hero's pending level-up dialogs one after another (PresenterHost). */
   showLevelUp(heroId: number): Promise<void> {
     return this.hero.showLevelUp(heroId);
+  }
+
+  /** Opens the hire dialog of a map dwelling (PresenterHost). */
+  showDwelling(objectId: number): void {
+    this.town.openDwelling(objectId);
   }
 
   /** Opens the exchange screen of two heroes who met (PresenterHost). */
@@ -594,11 +599,21 @@ export class GameController implements PresenterHost {
       }
       this.syncScene(r.events);
       await presentEvents(this, r.events);
+      // The hero ended its step at a dwelling of its own player (just flagged, which the presenter already opened, or flagged
+      // before): the hire dialog opens (docs/mechanics/creature-dwellings.md#what-we-adopt).
+      if (hero.path.length === 0 && hero.owner === this.state.currentPlayer) this.openOwnDwellingAt(hero);
     }
 
     useUI.setState({ moving: false });
     this.refreshScene();
     if (this.hover) this.onTileHover(this.hover);
+  }
+
+  /** Opens the hire dialog when the hero stands at a dwelling of its own player (and none is open yet). */
+  private openOwnDwellingAt(hero: { x: number; y: number; owner: number }): void {
+    if (useTown.getState().dwellingId !== null) return;
+    const obj = objectAt(this.world, tileIndex(this.state.map, hero.x, hero.y));
+    if (obj?.kind === "dwelling" && obj.owner === hero.owner) this.town.openDwelling(obj.id);
   }
 
   /** Whether the object on the tile frees a hero (the step onto it is refused at the hero limit). Reads data only. */

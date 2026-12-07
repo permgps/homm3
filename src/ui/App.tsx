@@ -16,6 +16,7 @@ import { LevelUpDialog } from "./hero/LevelUpDialog";
 import { MapSpellBar } from "./magic/MapSpellBar";
 import { SpellBook } from "./magic/SpellBook";
 import { TownPortalDialog } from "./magic/TownPortalDialog";
+import { DwellingRecruitDialog } from "./town/RecruitDialog";
 import { TownScreen } from "./town/TownScreen";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
@@ -70,6 +71,14 @@ export function App() {
           const btn = e.key === "Enter" ? dialog.buttons.find((b) => b.primary) : dialog.buttons[dialog.buttons.length - 1];
           controller.closeDialog(btn);
           e.preventDefault();
+        }
+        return;
+      }
+      // The dwelling's hire dialog is modal: Esc closes its card, then the dialog; no other hotkey acts while it is open.
+      if (useTown.getState().dwellingId !== null) {
+        if (e.key === "Escape") {
+          if (useTown.getState().card) controller.town.closeCard();
+          else controller.town.closeDwelling();
         }
         return;
       }
@@ -156,6 +165,7 @@ export function App() {
       <ResourceBar />
       {compact && !inBattle ? <Drawer /> : null}
       <TownScreen />
+      <DwellingRecruitDialog />
       <SettingsDialog />
       <KingdomDialog />
       <BattleLogSheet />

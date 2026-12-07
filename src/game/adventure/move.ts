@@ -5,6 +5,7 @@ import { heroBonuses, total } from "../bonus";
 import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
 import { isDefended } from "./battles";
+import { guardBlocks } from "./dwellings";
 import { findHero, getHero } from "./heroes";
 import { crossable, findPath, movementModes, stepCost } from "./movement";
 import * as encounter from "./encounter";
@@ -100,12 +101,15 @@ export function stepHero(
   // an enemy town with nobody to defend it is entered and taken without a battle).
   const enemy = occ.heroAt[i] !== -1 ? findHero(state, occ.heroAt[i]) : undefined;
   const town = occ.cell[i] === CELL_VISIT ? getObject(state, occ.objectAt[i]) : undefined;
+  // A dwelling or a map artifact with a guard standing is fought before the visit (target kind "guard").
   const target: BattleTarget | null =
     town?.kind === "town" && town.owner !== hero.owner && isDefended(state, town.id)
       ? { kind: "town", id: town.id }
-      : enemy && enemy.owner !== hero.owner
-        ? { kind: "hero", id: enemy.id }
-        : null;
+      : town && guardBlocks(town, hero.owner)
+        ? { kind: "guard", id: town.id }
+        : enemy && enemy.owner !== hero.owner
+          ? { kind: "hero", id: enemy.id }
+          : null;
   if (target) {
     hero.mp -= cost;
     hero.path = [];

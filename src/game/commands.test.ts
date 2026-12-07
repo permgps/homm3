@@ -188,6 +188,13 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const town = addTown(state, "any", [], { x: 6, y: 6, owner: null });
     return { world: createWorld(state), cmd: { type: "quickBattle", heroId, target: { kind: "monster", id: town.id } }, reason: "invalid" };
   },
+  recruitAtDwelling: () => {
+    // The hero does not stand at the dwelling.
+    const { state, heroId } = small();
+    const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 10, y: 10, creature: "militia", owner: 0, available: 5 };
+    state.objects.push(dwelling);
+    return { world: createWorld(state), cmd: { type: "recruitAtDwelling", heroId, objectId: dwelling.id, count: 1 }, reason: "invalid" };
+  },
   cheatRevealMap: () => {
     const { state } = small(false);
     return { world: createWorld(state), cmd: { type: "cheatRevealMap" }, reason: "invalid" };
@@ -533,6 +540,20 @@ describe("unknown ids", () => {
     it(`refuses ${type} naming an unknown id`, () => {
       const { world, cmd } = make();
       expectRefused(world, cmd, "invalid");
+    });
+  }
+
+  // A guard target names a dwelling or map artifact whose guard stands: another object or an unknown id is refused.
+  for (const type of ["startBattle", "quickBattle"] as const) {
+    it(`refuses ${type} with a guard target naming a non-guarded object`, () => {
+      const { state, heroId } = small();
+      const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 10, y: 10, creature: "militia", owner: null, available: 5 };
+      const monster = addMonster(state, { x: 6, y: 6, creature: "bandit", count: 2 });
+      state.objects.push(dwelling);
+      const world = createWorld(state);
+      expectRefused(world, { type, heroId, target: { kind: "guard", id: dwelling.id } }, "invalid");
+      expectRefused(world, { type, heroId, target: { kind: "guard", id: monster.id } }, "invalid");
+      expectRefused(world, { type, heroId, target: { kind: "guard", id: 12345 } }, "invalid");
     });
   }
 });
@@ -980,6 +1001,25 @@ describe("pending decisions", () => {
     expectRefused(world, { type: "endTurn" }, "battleState");
     expectRefused(copy, { type: "endTurn" }, "battleState");
     playAlike(world, copy);
+  });
+
+  it("PD-14: a guard battle survives a save; the same battle actions give equal results and states", () => {
+    const { state, heroId } = small();
+    state.heroes[0].army = [{ creature: "militia", count: 40 }];
+    const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 4, y: 8, creature: "militia", owner: null, available: 5, guard: [{ creature: "militia", count: 6 }] };
+    state.objects.push(dwelling);
+    const world = createWorld(state);
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "guard", id: dwelling.id } }).ok).toBe(true);
+    expect(world.state.battle!.sides.map((x) => x.guardObjectId)).toEqual([null, dwelling.id]);
+    const copy = saved(world);
+    expect(copy.state.battle!.sides.map((x) => x.guardObjectId)).toEqual([null, dwelling.id]);
+    // Blocking: a map command is refused alike while the battle waits.
+    expectRefused(world, { type: "moveStep", heroId }, "battleState");
+    expectRefused(copy, { type: "moveStep", heroId }, "battleState");
+    playAlike(world, copy);
+    // The result reached the object on both: a won battle cleared the guard and flagged the dwelling.
+    expect(copy.state.objects.find((o) => o.id === dwelling.id)).toEqual(world.state.objects.find((o) => o.id === dwelling.id));
+    expect((world.state.objects.find((o) => o.id === dwelling.id) as { owner: number | null }).owner).toBe(0);
   });
 
   it("PD-2: a stack's stored reaction survives a save and resolves identically", () => {

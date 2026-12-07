@@ -1,11 +1,15 @@
 // Hiring creatures: the list of the town's dwellings and the dialog of
 // one tier (a creature card, the count, where the creatures go, the price).
-// The town-specific parts are props, so map dwellings can reuse the dialog.
+// A map dwelling reuses the dialog: its creature card, the stock, the count
+// and «Нанять», with the visiting hero as the only target.
 import { useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
+import { useUI } from "../../app/store";
+import { useTown } from "../../app/town/townController";
 import {
   CREATURES,
+  DWELLING_FREE_TIER,
   FACTIONS,
   MAX_ARMY_SLOTS,
   RESOURCE_IDS,
@@ -13,6 +17,7 @@ import {
   garrisonRow,
   hasDwelling,
   visitingHero,
+  type DwellingObject,
   type GameState,
   type Resources,
   type Tier,
@@ -20,6 +25,7 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { AmountControl, CostChips, TownModal, ownerResources } from "./shared";
 
@@ -151,7 +157,85 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
   );
 }
 
-export function RecruitDialog({ game, town, tier }: { game: GameState; town: TownObject; tier?: number }) {
+/** The hire dialog of a map dwelling: the hero standing at it receives the creatures (no target choice). */
+function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: DwellingObject }) {
+  const r = t.town.recruit;
+  const [count, setCount] = useState(1);
+  const def = CREATURES[dwelling.creature];
+  const hero = game.heroes.find((h) => h.owner === dwelling.owner && h.x === dwelling.x && h.y === dwelling.y);
+  const have = game.players[dwelling.owner ?? 0].resources;
+  const free = def.tier === DWELLING_FREE_TIER;
+  const unitCost: Partial<Resources> = free ? {} : def.cost;
+  const available = dwelling.available;
+  const limit = free ? available : Math.min(available, affordable(unitCost, have));
+  const n = Math.min(count, limit);
+  const fits = hero ? hero.army.some((s) => s.creature === dwelling.creature) || hero.army.length < MAX_ARMY_SLOTS : false;
+  let reason: string | null = null;
+  if (dwelling.owner !== game.currentPlayer) reason = r.notYours;
+  else if (!hero) reason = r.heroGone;
+  else if (available === 0) reason = r.noStock;
+  else if (limit === 0) reason = t.town.rejection.resources;
+  else if (!fits) reason = r.noRoom;
+  const card = creatureCard(dwelling.creature);
+  const press = useLongPress(() => controller.town.openCard(card), () => controller.town.openCard(card));
+  return (
+    <TownModal
+      title={r.dwellingTitle(creatureName(dwelling.creature))}
+      className="ts-recruit-dialog"
+      onClose={() => controller.town.closeDwelling()}
+      footer={
+        <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruitAtDwelling(n)}>
+          {r.hire}
+        </button>
+      }
+    >
+      <button type="button" className="slot ts-creature" aria-label={creatureName(dwelling.creature)} {...press}>
+        <AtlasImage name={def.sprite} size={56} />
+        <span className="ts-creature-stats">
+          {(card.rows ?? []).map((row) => (
+            <span key={row.label}>
+              {row.label}: <b>{row.value}</b>
+            </span>
+          ))}
+        </span>
+      </button>
+      <p className="ts-line" data-available={available}>
+        {r.available(available)} · {r.growth(def.growth)}
+      </p>
+      <p className="muted ts-line">{r.weekly}</p>
+      <p className="ts-line">
+        {r.costOne}: <CostChips cost={unitCost} />
+      </p>
+      <h3 className="hs-h">{r.count}</h3>
+      <AmountControl value={n} min={limit > 0 ? 1 : 0} max={limit} onChange={setCount} labels={{ slider: r.slider, minus: r.minus, plus: r.plus, max: r.max }} />
+      <p className="muted ts-line">{r.toHero}</p>
+      <p className="ts-line">
+        {r.total}: <CostChips cost={costTimes(unitCost, n)} have={have} />
+      </p>
+      {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
+    </TownModal>
+  );
+}
+
+/** Mounted once by the app: the dwelling dialog while the town controller holds an open dwelling, nothing otherwise. */
+export function DwellingRecruitDialog() {
+  const id = useTown((st) => st.dwellingId);
+  useUI((st) => st.version);
+  const card = useTown((st) => st.card);
+  const game = useUI((st) => st.game);
+  const dwelling = id === null ? undefined : game?.objects.find((o) => o.id === id);
+  if (!game || dwelling?.kind !== "dwelling") return null;
+  return (
+    <>
+      <RecruitDwelling key={dwelling.id} game={game} dwelling={dwelling} />
+      {card ? <InfoCard card={card} onClose={() => controller.town.closeCard()} /> : null}
+    </>
+  );
+}
+
+export function RecruitDialog(props: { game: GameState; town: TownObject; tier?: number } | { game: GameState; dwelling: DwellingObject }) {
+  if ("dwelling" in props) return <RecruitDwelling game={props.game} dwelling={props.dwelling} />;
+  const { game, town, tier } = props;
   if (tier === undefined || !TIERS.includes(tier as Tier) || tierCreature(town, tier as Tier) === null) return <RecruitList town={town} />;
   return <RecruitTier key={tier} game={game} town={town} tier={tier as Tier} />;
 }

@@ -16,10 +16,10 @@ import { footprint, isExplored } from "../world";
  */
 export type ArmyView = { creature: string; count: number; exact: boolean }[];
 
-/** The object kinds each reveal kind shows beyond the fog (artifacts lie on the map from stage 7; heroes and terrain are no objects). */
+/** The object kinds each reveal kind shows beyond the fog (the artifacts reveal shows the lying artifacts, docs/mechanics/adventure-spells.md; heroes and terrain are no objects). */
 const REVEALED_OBJECTS: Record<RevealKind, readonly MapObjectKind[]> = {
   stackCounts: [],
-  artifacts: [],
+  artifacts: ["artifact"],
   heroes: [],
   towns: ["town"],
   resources: ["pile"],

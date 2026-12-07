@@ -158,6 +158,7 @@ export function battleOf(
     spellsCast: [],
     tacticsColumns: 0,
     bonuses: [],
+    guardObjectId: null,
     exit: null,
   });
   return {

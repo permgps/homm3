@@ -28,6 +28,8 @@ export interface PresenterHost {
   fight(heroId: number, target: BattleTarget, quick: boolean): Promise<void>;
   newGame(seed?: number): void;
   showTown(objectId: number): void;
+  /** Opens the hire dialog of the map dwelling the visiting hero stands at (view state only). */
+  showDwelling(objectId: number): void;
   /** Opens the hero screen of a hero. */
   showHero(heroId: number): void;
   /** Shows the level-up dialogs of the hero's pending level-ups, one after another; resolves when none is left. */
@@ -115,6 +117,30 @@ export const HANDLERS: Handlers = {
     });
   },
 
+  // A dwelling the human flagged: its hire dialog opens at once (an AI's capture only gets the sound-less change on the map).
+  dwellingCaptured: (e, host) => {
+    const { state } = host.world;
+    const hero = state.heroes.find((h) => h.id === e.heroId);
+    const dwelling = getObject(state, e.objectId);
+    if (!hero || dwelling?.kind !== "dwelling" || !state.players[hero.owner]?.isHuman) return;
+    audio.play("confirm");
+    toast(t.events.dwellingCaptured(creatureName(dwelling.creature)), "town");
+    host.showDwelling(e.objectId);
+  },
+
+  dwellingRecruited: (e) => {
+    audio.play("coins");
+    toast(t.events.dwellingRecruited(creatureName(e.creature), e.count), "hero");
+  },
+
+  artifactFound: (e, host) => {
+    const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
+    if (!hero || !host.world.state.players[hero.owner]?.isHuman) return;
+    const name = t.artifacts[e.artifact as keyof typeof t.artifacts]?.name ?? e.artifact;
+    audio.play("pickup");
+    toast("slot" in e.location ? t.events.artifactFoundSlot(name) : t.events.artifactFoundBackpack(name), "hero");
+  },
+
   townVisited: (e, host) => {
     audio.play("door");
     host.showTown(e.objectId);
@@ -137,9 +163,9 @@ export const HANDLERS: Handlers = {
       if (text === null) return;
       audio.play("battle");
       await ask({
-        title: target.kind === "town" ? t.events.townEncounterTitle : t.events.heroEncounterTitle,
+        title: target.kind === "town" ? t.events.townEncounterTitle : target.kind === "guard" ? t.events.guardTitle : t.events.heroEncounterTitle,
         text,
-        icon: target.kind === "town" ? "town" : "hero",
+        icon: target.kind === "town" ? "town" : target.kind === "guard" ? "battle" : "hero",
         buttons: [
           { label: t.events.fight, primary: true, action: choose(fight(false)) },
           { label: t.events.quickFight, action: choose(fight(true)) },
@@ -281,8 +307,16 @@ function encounterText(state: GameState, target: BattleTarget): string | null {
     const foe = state.heroes.find((h) => h.id === target.id);
     return foe ? t.events.heroEncounterText(foe.name) : null;
   }
-  const town = getObject(state, target.id);
-  return town?.kind === "town" ? t.events.townEncounterText(town.name) : null;
+  const obj = getObject(state, target.id);
+  if (target.kind === "guard") {
+    const guard = obj?.kind === "dwelling" || obj?.kind === "artifact" ? obj.guard?.[0] : undefined;
+    if (!guard || (obj?.kind !== "dwelling" && obj?.kind !== "artifact")) return null;
+    const total = (obj.guard ?? []).reduce((n, st) => n + st.count, 0);
+    const name = creatureName(guard.creature);
+    if (obj.kind === "dwelling") return t.events.guardDwellingText(t.objects.dwelling(creatureName(obj.creature)), name, stackSizeWord(total), total);
+    return t.events.guardArtifactText(t.artifacts[obj.artifact as keyof typeof t.artifacts]?.name ?? obj.artifact, name, stackSizeWord(total), total);
+  }
+  return obj?.kind === "town" ? t.events.townEncounterText(obj.name) : null;
 }
 
 /**

@@ -5,6 +5,7 @@ import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, W
 import { expire, heroBonuses, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
 import { applyWeeklyGrowth, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
+import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
@@ -95,6 +96,8 @@ export function endTurn(state: GameState): (AdventureEvent | TownEvent | HeroEve
     events.push({ type: "newWeek", week: Math.floor(state.day / DAYS_PER_WEEK) + 1 });
     // Town dwellings grow at the start of each week (docs/mechanics/creature-growth.md#what-we-adopt).
     events.push(...applyWeeklyGrowth(state));
+    // Map dwellings: the stock is a week's growth again and the strong tiers' guards stand in full (docs/mechanics/creature-dwellings.md#formula).
+    refreshDwellings(state);
     // Every player's tavern offers two new heroes, players in order (docs/mechanics/tavern.md#what-we-adopt).
     for (const player of state.players) events.push(...refreshTavern(state, player.id));
   }
