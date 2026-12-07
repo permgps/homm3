@@ -14,8 +14,8 @@ export interface BonusContext {
 
 /** Types whose sources never collapse: two copies of one income source both pay. */
 const ALWAYS_STACKING_TYPES: ReadonlySet<BonusType> = new Set<BonusType>(["goldPerDay", "resourcePerDay"]);
-/** Types where the best source counts instead of the sum (a school level). */
-const HIGHEST_TYPES: ReadonlySet<BonusType> = new Set<BonusType>(["schoolLevel"]);
+/** Types where the best source counts instead of the sum (a school level, a morale floor). */
+const HIGHEST_TYPES: ReadonlySet<BonusType> = new Set<BonusType>(["schoolLevel", "moraleMinimum"]);
 
 /** Absorbs floating-point noise before rounding down. */
 const EPSILON = 1e-9;

@@ -162,7 +162,10 @@ export type BonusType =
   | "spellSpecialtyPercent"
   | "learnSpellLevel"
   | "eagleEyeSpellLevel"
-  | "scholarSpellLevel";
+  | "scholarSpellLevel"
+  | "moraleMinimum"
+  | "resourcePerWeek"
+  | "terrainPenaltyRemoval";
 
 /** Every bonus type, as a registry (the type-literal check compares it with event names). */
 export const BONUS_TYPES: Record<BonusType, true> = {
@@ -207,11 +210,14 @@ export const BONUS_TYPES: Record<BonusType, true> = {
   learnSpellLevel: true,
   eagleEyeSpellLevel: true,
   scholarSpellLevel: true,
+  moraleMinimum: true,
+  resourcePerWeek: true,
+  terrainPenaltyRemoval: true,
 };
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability";
   id: string;
 }
 
@@ -233,6 +239,8 @@ export interface BonusLimiter {
   ranged?: boolean;
   living?: boolean;
   siegeDefender?: boolean;
+  /** Own units on hexes next to the source unit, not the source itself (a creature aura); collected from task 11 on. */
+  adjacent?: boolean;
 }
 
 /** A bonus as content tables write it; the collector adds the source. */
@@ -384,11 +392,24 @@ export interface BattleUnit {
   initialCount: number;
   /** Hit points left on the top creature of the stack. */
   hp: number;
+  /** The head hex; a two-hex unit also occupies its tail hex (battle/hex.ts tailHex). */
   x: number;
   y: number;
+  /** Hexes the unit occupies: 1, or 2 for a large creature (CreatureDef.size). */
+  size: 1 | 2;
+  /** The side of the field the unit looks toward: 1 = the right edge, 0 = the left edge. A new unit looks at the enemy (1 − side). */
+  facing: Side;
   shots: number;
   /** Counter-attacks left this round. */
-  retaliations: number;
+  retaliationsLeft: number;
+  /** Casts left in this battle (a spellcaster creature); 0 for others. */
+  castsLeft: number;
+  /** War-machine id, or null for a creature stack. */
+  machine: string | null;
+  /** Raised or summoned during the battle (not from an army slot). */
+  summoned: boolean;
+  /** The unit already had its good-morale extra action this round. */
+  goodMoraleUsed: boolean;
   defending: boolean;
   waited: boolean;
   /** Index in the hero's army (side 0), to write the result back. */
@@ -420,7 +441,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

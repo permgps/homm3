@@ -114,7 +114,7 @@ describe("limiter", () => {
     delete CREATURES[TEST];
   });
   const addTestCreature = () => {
-    CREATURES[TEST] = { ...CREATURES.militia, faction: "order", neutral: false };
+    CREATURES[TEST] = { ...CREATURES.militia, faction: "order" };
   };
 
   /** brief: docs/mechanics/bonus-system.md#tests — base 5, attack +2 under the limiter. */

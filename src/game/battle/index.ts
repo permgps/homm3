@@ -4,6 +4,7 @@ export type { BattleState, BattleUnit, Hex, Side } from "../core";
 export * from "./ai";
 export * from "./events";
 export * from "./hex";
+export * from "./morale";
 export * from "./result";
 export {
   activeUnit,
@@ -21,5 +22,6 @@ export {
   startRound,
   turnOrder,
   unitAt,
+  unitsAdjacent,
 } from "./rules";
-export { createBattle, splitStack } from "./setup";
+export { castsOf, createBattle, splitStack } from "./setup";

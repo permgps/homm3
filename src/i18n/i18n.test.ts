@@ -1,7 +1,7 @@
 // Every content id has its Russian text. The tests iterate the tables, so an
 // id added later to a covered table is checked without editing this file.
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, type SkillId } from "../game";
+import { ABILITIES, ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, type AbilityId, type SkillId } from "../game";
 import { ru } from "./ru";
 
 describe("i18n", () => {
@@ -34,6 +34,13 @@ describe("i18n", () => {
     for (const id of Object.keys(ARTIFACTS)) {
       expect(ru.artifacts[id]?.name, `artifact ${id}`).toBeTruthy();
       expect(ru.artifacts[id]?.description, `artifact ${id}`).toBeTruthy();
+    }
+  });
+
+  it("abilities have a name and a description (abilities have no sprite frame)", () => {
+    for (const id of Object.keys(ABILITIES) as AbilityId[]) {
+      expect(ru.abilities[id]?.name, `ability ${id}`).toBeTruthy();
+      expect(ru.abilities[id]?.description, `ability ${id}`).toBeTruthy();
     }
   });
 

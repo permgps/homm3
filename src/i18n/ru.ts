@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { BonusSource, BonusType, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, ResourceId, SkillId, SlotId, TerrainId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, ResourceId, SkillId, SlotId, TerrainId } from "../game";
 
 const resources: Record<ResourceId, string> = {
   gold: "Золото",
@@ -63,6 +63,60 @@ export const ru = {
     warden: "Хранители рощи",
     boneWarrior: "Костяной воин",
   } as Record<string, string>,
+
+  /** Creature abilities: our own names and one-line descriptions. */
+  abilities: {
+    flying: { name: "Полёт", description: "Перелетает на любую свободную клетку в пределах скорости, не обходя преград." },
+    shooter: { name: "Стрельба", description: "Бьёт издали, пока есть заряды и рядом нет врага." },
+    noMeleePenalty: { name: "Твёрдая рука", description: "Стрелок не теряет в уроне, когда дерётся вплотную." },
+    noRangePenalty: { name: "Зоркий глаз", description: "Даже по дальней цели выстрел бьёт в полную силу." },
+    noObstaclePenalty: { name: "Навесной огонь", description: "Городские стены не ослабляют его выстрелы." },
+    doubleShot: { name: "Двойной выстрел", description: "За одно действие стреляет по цели два раза." },
+    doubleStrike: { name: "Двойной удар", description: "Бьёт цель дважды; второй раз — уже после её ответа." },
+    strikeAndReturn: { name: "Налёт", description: "Подлетает к цели, бьёт и возвращается туда, откуда начал." },
+    noRetaliation: { name: "Безответный удар", description: "Цель не успевает ответить на его атаку." },
+    retaliations: { name: "Ответные удары", description: "Отвечает на удары чаще, чем один раз за раунд." },
+    attackAllAdjacent: { name: "Круговой удар", description: "Одной атакой задевает всех врагов вокруг себя." },
+    frontArcAttack: { name: "Удар веером", description: "Атака задевает и врагов, что стоят рядом с целью." },
+    breath: { name: "Дыхание", description: "Удар проходит сквозь цель и задевает того, кто стоит за ней." },
+    areaShot: { name: "Взрывной выстрел", description: "Снаряд поражает всех на клетке цели и вокруг неё." },
+    fearless: { name: "Бесстрашие", description: "Ни боевой дух, ни страх на этот отряд не действуют." },
+    undead: { name: "Нежить", description: "Не знает боевого духа, а живые соратники рядом с ней теряют его." },
+    nonLiving: { name: "Неживое", description: "Яды, вампиризм и прочее, что действует на живых, его не берут." },
+    mindImmunity: { name: "Ясный разум", description: "Заклинания, влияющие на разум, на него не действуют." },
+    spellImmunity: { name: "Невосприимчивость к магии", description: "Заклинания нужной школы, уровня или списка его не касаются." },
+    magicResistance: { name: "Сопротивление магии", description: "Может стряхнуть с себя направленное на него вражеское заклинание." },
+    magicResistanceAura: { name: "Защитная аура", description: "Соседние союзники лучше держатся против вражеской магии." },
+    moraleAura: { name: "Аура духа", description: "Пока отряд сражается, он меняет боевой дух целой армии." },
+    luckAura: { name: "Аура удачи", description: "Пока отряд сражается, он меняет удачу целой армии." },
+    minimumMorale: { name: "Несгибаемость", description: "Боевой дух отряда не опускается ниже заданного." },
+    defenseReduction: { name: "Пробивной удар", description: "При его атаке часть защиты цели не учитывается." },
+    regeneration: { name: "Регенерация", description: "В начале хода верхнее существо отряда залечивает раны." },
+    lifeDrain: { name: "Вампиризм", description: "Урон по живым врагам возвращает отряду здоровье и павших." },
+    deathBlow: { name: "Сокрушительный удар", description: "Иногда наносит вдвое больше базового урона." },
+    deathStare: { name: "Смертельный взгляд", description: "Каждое существо отряда может сразить одного врага наповал." },
+    spellOnHit: { name: "Чары при ударе", description: "После удара может наложить на цель заклинание." },
+    spellcaster: { name: "Заклинатель", description: "Вместо атаки колдует — несколько раз за бой." },
+    hatred: { name: "Ненависть", description: "Бьёт ненавистных врагов сильнее обычного." },
+    chargeBonus: { name: "Разгон", description: "Чем длиннее разбег перед атакой, тем сильнее удар." },
+    chargeImmunity: { name: "Стойкость к натиску", description: "Разбег атакующего не прибавляет урона по этому отряду." },
+    wallBreaker: { name: "Стенобитчик", description: "При осаде может метить в городские стены." },
+    fear: { name: "Страх", description: "Враг может оцепенеть от ужаса и пропустить свой ход." },
+    spellDamageReduction: { name: "Магическая броня", description: "Урон от заклинаний по нему ослаблен." },
+    elementVulnerability: { name: "Уязвимость", description: "Некоторые заклинания ранят его сильнее обычного." },
+    spellReflection: { name: "Отражение чар", description: "Может обратить вражеское заклинание против врага." },
+    spellCostModifier: { name: "Влияние на чары", description: "Пока идёт бой, меняет цену заклинаний героя." },
+    manaDrain: { name: "Похищение магии", description: "Каждый раунд отнимает очки магии у вражеского героя." },
+    manaChannel: { name: "Перехват магии", description: "Часть магии, что тратит враг, достаётся своему герою." },
+    damageReflect: { name: "Ответный жар", description: "Часть урона в ближнем бою обжигает нападавшего." },
+    rebirth: { name: "Возрождение", description: "Раз за бой погибший отряд встаёт вновь, пусть и не весь." },
+    binding: { name: "Путы", description: "Задетый им враг не может сдвинуться с места." },
+    reviveAlly: { name: "Воскрешение", description: "Возвращает к жизни павших в союзном отряде." },
+    immuneTargetPenalty: { name: "Слабость против стойких", description: "Хуже бьёт тех, кого не берёт магия разума или вся магия." },
+    resourcePerWeek: { name: "Добыча", description: "Каждую неделю приносит владельцу ресурс." },
+    terrainPenaltyRemoval: { name: "Знаток местности", description: "Армия идёт по знакомой местности без лишних затрат хода." },
+    spying: { name: "Разведка", description: "Особое умение на карте приключений." },
+  } satisfies Record<AbilityId, { name: string; description: string }>,
 
   factions: {
     order: "Орден Зари",
@@ -157,6 +211,11 @@ export const ru = {
 
   /** A hero's own messages and dialogs. */
   hero: {
+    /** Army make-up lines of the morale breakdown. */
+    moraleSources: {
+      factionMix: "Фракции в армии",
+      undeadInArmy: "Нежить в армии",
+    } satisfies Record<ArmyMoraleSource["kind"], string>,
     levelUp: {
       title: (name: string, level: number) => `${name} — уровень ${level}`,
       /** The primary skill a level-up raised: «+1» after its name. */
@@ -196,6 +255,7 @@ export const ru = {
         creature: "Существо",
         hero: "Сам герой",
         faction: "Фракция",
+        ability: "Способность существа",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -239,6 +299,9 @@ export const ru = {
         learnSpellLevel: "Уровень изучаемых заклинаний",
         eagleEyeSpellLevel: "Уровень перенимаемых заклинаний",
         scholarSpellLevel: "Уровень обмена заклинаниями",
+        moraleMinimum: "Боевой дух не ниже",
+        resourcePerWeek: "Ресурс в неделю",
+        terrainPenaltyRemoval: "Местность без штрафа",
       } satisfies Record<BonusType, string>,
       skills: "Вторичные навыки",
       skillEmpty: "Свободное место",

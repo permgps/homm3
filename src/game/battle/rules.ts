@@ -12,11 +12,15 @@ import {
   DEFENSE_REDUCTION_PER_POINT,
   LONG_SHOT_DISTANCE,
   LONG_SHOT_FACTOR,
+  LUCK_CHANCE,
+  LUCK_DAMAGE_INCREASER,
   MAX_BATTLE_ROUNDS,
+  MORALE_CHANCE,
   SHOOTER_MELEE_FACTOR,
 } from "../config";
 import type { BattleAction, BattleEvent } from "./events";
-import { hexDistance, hexIndex, hexNeighbors, inField, isAdjacent } from "./hex";
+import { centreX2, hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex } from "./hex";
+import { luckOf, moraleOf } from "./morale";
 
 /** Next random number in [0, 1) from the battle's own RNG state. */
 export function random(b: BattleState): number {
@@ -50,15 +54,34 @@ export function alive(b: BattleState): BattleUnit[] {
   return b.units.filter((u) => u.count > 0);
 }
 
+/** The living unit occupying the hex (by its head or, for a two-hex unit, its tail). */
 export function unitAt(b: BattleState, x: number, y: number): BattleUnit | undefined {
-  return b.units.find((u) => u.count > 0 && u.x === x && u.y === y);
+  return b.units.find((u) => u.count > 0 && occupiedHexes(u).some((h) => h.x === x && h.y === y));
 }
 
-function isFree(b: BattleState, x: number, y: number): boolean {
-  return inField(b, x, y) && !b.obstacles.includes(hexIndex(b, x, y)) && !unitAt(b, x, y);
+/** Inside the field, no obstacle and no living unit other than `self`. */
+function isFree(b: BattleState, x: number, y: number, self?: BattleUnit): boolean {
+  if (!inField(b, x, y) || b.obstacles.includes(hexIndex(b, x, y))) return false;
+  const u = unitAt(b, x, y);
+  return !u || u === self;
 }
 
-/** Hexes the unit can walk to this turn: index → previous index (for paths). */
+/** The hexes the unit would occupy with its head on `head` (same size and facing). */
+function footprintAt(unit: BattleUnit, head: Hex): Hex[] {
+  return occupiedHexes({ x: head.x, y: head.y, size: unit.size, facing: unit.facing });
+}
+
+/** Can the unit stand with its head on `head`: every hex it would occupy inside the field and free? */
+function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
+  return footprintAt(unit, head).every((h) => isFree(b, h.x, h.y, unit));
+}
+
+/**
+ * Head positions the unit can walk to this turn: index → previous index (for
+ * paths). A step moves the head to a neighbouring hex; every position on the
+ * way must fit the whole unit, and the path length counts head steps.
+ * docs/mechanics/two-hex-creatures.md#formula
+ */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
   const speed = stat(state, b, unit, "speed");
   const start = hexIndex(b, unit.x, unit.y);
@@ -69,7 +92,7 @@ export function reachable(state: GameState, b: BattleState, unit: BattleUnit): M
     for (const h of frontier) {
       for (const n of hexNeighbors(b, h)) {
         const i = hexIndex(b, n.x, n.y);
-        if (prev.has(i) || !isFree(b, n.x, n.y)) continue;
+        if (prev.has(i) || !fits(b, unit, n)) continue;
         prev.set(i, hexIndex(b, h.x, h.y));
         next.push(n);
       }
@@ -89,15 +112,24 @@ function pathTo(b: BattleState, unit: BattleUnit, reach: Map<number, number>, to
   return path.reverse();
 }
 
+/** Do the two units touch (some occupied hex of one next to some occupied hex of the other)? */
+export function unitsAdjacent(a: BattleUnit, b: BattleUnit): boolean {
+  return hexesAdjacent(occupiedHexes(a), occupiedHexes(b));
+}
+
 export function hasAdjacentEnemy(b: BattleState, unit: BattleUnit): boolean {
-  return alive(b).some((e) => e.side !== unit.side && isAdjacent(e, unit));
+  return alive(b).some((e) => e.side !== unit.side && unitsAdjacent(e, unit));
 }
 
 export function canShoot(b: BattleState, unit: BattleUnit): boolean {
   return unit.shots > 0 && !hasAdjacentEnemy(b, unit);
 }
 
-/** Hexes from which `unit` can strike `target` in melee this turn. */
+/**
+ * Head positions from which `unit` can strike `target` in melee this turn: its
+ * own position or a reachable one where some hex it occupies is next to some
+ * hex of the target. docs/mechanics/two-hex-creatures.md#formula
+ */
 export function attackHexes(
   state: GameState,
   b: BattleState,
@@ -105,9 +137,45 @@ export function attackHexes(
   target: BattleUnit,
   reach = reachable(state, b, unit),
 ): Hex[] {
-  return hexNeighbors(b, target).filter(
-    (h) => (h.x === unit.x && h.y === unit.y) || reach.has(hexIndex(b, h.x, h.y)),
-  );
+  const targetHexes = occupiedHexes(target);
+  const out: Hex[] = [];
+  const seen = new Set<number>();
+  // A head next to the target, or (two-hex) a head one hex ahead of a tail next to it.
+  const ahead = unit.facing === 1 ? 1 : -1;
+  for (const t of targetHexes) {
+    for (const n of hexNeighbors(b, t)) {
+      for (const h of unit.size === 2 ? [n, { x: n.x + ahead, y: n.y }] : [n]) {
+        if (!inField(b, h.x, h.y)) continue;
+        const i = hexIndex(b, h.x, h.y);
+        if (seen.has(i)) continue;
+        seen.add(i);
+        const here = h.x === unit.x && h.y === unit.y;
+        if (!here && !reach.has(i)) continue;
+        if (hexesAdjacent(footprintAt(unit, h), targetHexes)) out.push(h);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Turns the unit around when `other` stands behind it (its centre on the side
+ * the unit looks away from): the facing flips and a two-hex unit swaps head and
+ * tail, keeping its two hexes. docs/mechanics/two-hex-creatures.md#formula
+ */
+function faceToward(unit: BattleUnit, other: BattleUnit): void {
+  const centre = (u: BattleUnit) => {
+    const hs = occupiedHexes(u);
+    return hs.reduce((s, h) => s + centreX2(h), 0) / hs.length;
+  };
+  const d = centre(other) - centre(unit);
+  if (unit.facing === 1 ? d >= 0 : d <= 0) return;
+  const tail = tailHex(unit);
+  if (tail) {
+    unit.x = tail.x;
+    unit.y = tail.y;
+  }
+  unit.facing = unit.facing === 1 ? 0 : 1;
 }
 
 /** Absorbs floating-point noise before rounding down (damage is a product of small decimals). */
@@ -121,16 +189,23 @@ function effectiveDefense(state: GameState, b: BattleState, unit: BattleUnit): n
 
 /**
  * Damage bounds of one strike (before the random roll):
- * base × (1 + attack bonus) × (1 − defense reduction) × penalties, rounded down.
- * docs/mechanics/core-numbers.md#damage-formula
+ * base × (1 + attack bonus + luck) × (1 − defense reduction) × penalties, rounded down.
+ * A lucky strike adds +100 % of the base damage to the increasers.
+ * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula
  */
-export function damageRange(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean): [number, number] {
+export function damageRange(
+  state: GameState,
+  b: BattleState,
+  attacker: BattleUnit,
+  target: BattleUnit,
+  ranged: boolean,
+  lucky = false,
+): [number, number] {
   const a = CREATURES[attacker.creature];
   const diff = stat(state, b, attacker, "attack") - effectiveDefense(state, b, target);
-  let mult =
-    diff >= 0
-      ? 1 + Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT)
-      : 1 - Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT);
+  const increase = (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0);
+  const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
+  let mult = (1 + increase) * (1 - reduce);
   if (!ranged && a.shots > 0) mult *= SHOOTER_MELEE_FACTOR;
   if (ranged && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
   const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult + EPSILON));
@@ -159,16 +234,28 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
   // (docs/mechanics/bonus-system.md#durations).
   if (b.round > 1) for (const u of b.units) tickRounds(u.effects);
   for (const u of b.units) {
-    u.retaliations = 1;
+    u.retaliationsLeft = 1;
     u.waited = false;
+    u.goodMoraleUsed = false;
   }
   b.queue = speedOrder(state, b, alive(b)).map((u) => u.id);
   b.waitQueue = [];
   events.push({ type: "roundStarted", round: b.round });
 }
 
+/** A chance roll on the battle RNG; a chance of 0 draws nothing. */
+function roll(b: BattleState, chance: number): boolean {
+  return chance > 0 && random(b) < chance;
+}
+
+/**
+ * Activates the next unit. A unit with negative morale rolls at the start of
+ * its turn in the round (not again after waiting) and, frozen, loses the turn.
+ * docs/mechanics/morale-luck.md#formula
+ */
 export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]): void {
   for (;;) {
+    const fromQueue = b.queue.length > 0;
     const id = b.queue.shift() ?? b.waitQueue.shift();
     if (id === undefined) {
       if (b.round >= MAX_BATTLE_ROUNDS) {
@@ -181,6 +268,10 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     const u = getUnit(b, id);
     if (u.count <= 0) continue;
     u.defending = false;
+    if (fromQueue) {
+      const morale = moraleOf(state, b, u);
+      if (morale < 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) continue;
+    }
     b.activeId = id;
     events.push({ type: "turnStarted", unitId: id });
     return;
@@ -223,7 +314,9 @@ function strike(
   ranged: boolean,
   retaliation: boolean,
 ): BattleEvent[] {
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged);
+  // Luck is rolled before the damage (docs/mechanics/morale-luck.md#formula).
+  const lucky = roll(b, LUCK_CHANCE[luckOf(state, b, attacker)] ?? 0);
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky);
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
   const hp = stat(state, b, target, "hp");
   const before = target.count;
@@ -299,15 +392,28 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
         unit.y = action.from.y;
         events.push({ type: "unitMoved", unitId: unit.id, path });
       }
+      // A target behind the attacker, or an attacker behind the target, turns the unit around.
+      faceToward(unit, target);
+      faceToward(target, unit);
       events.push(...strike(state, b, unit, target, false, false));
-      if (target.count > 0 && target.retaliations > 0) {
-        target.retaliations--;
+      if (target.count > 0 && target.retaliationsLeft > 0) {
+        target.retaliationsLeft--;
         events.push(...strike(state, b, target, unit, false, true));
       }
       break;
     }
   }
 
-  if (!checkEnd(b, events)) nextTurn(state, b, events);
+  if (checkEnd(b, events)) return events;
+  // Good morale: one more action right after this one, once per round (docs/mechanics/morale-luck.md#formula).
+  if (unit.count > 0 && !unit.goodMoraleUsed) {
+    const morale = moraleOf(state, b, unit);
+    if (morale > 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) {
+      unit.goodMoraleUsed = true;
+      events.push({ type: "turnStarted", unitId: unit.id });
+      return events;
+    }
+  }
+  nextTurn(state, b, events);
   return events;
 }

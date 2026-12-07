@@ -2,7 +2,7 @@
 // and the config's balance numbers recomputed from the reference rows.
 import { describe, expect, it } from "vitest";
 import { CREATURES, type CreatureDef } from ".";
-import { STRONG_ABILITIES } from "./abilities";
+import { ABILITY_IDS, STRONG_ABILITIES, hasAbility } from "./abilities";
 import {
   COST_PER_AI_VALUE,
   COST_TOLERANCE,
@@ -26,8 +26,8 @@ import {
 const creatures = Object.entries(CREATURES);
 const STATS = ["attack", "defense", "hp", "minDamage", "maxDamage", "speed"] as const;
 const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.upgraded ? "upgraded" : "base"];
-/** Ability ids of a creature: none exist before the stage-2 ability library. */
-const abilitiesOf = (_def: CreatureDef): string[] => [];
+/** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
+const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
 /** Factions whose strength is checked; filled with the keys of FACTIONS in stage 6 (P-14). */
 const R96_FACTIONS: string[] = [];
@@ -92,7 +92,7 @@ describe("R92", () => {
   it.each(creatures)("%s: stats inside the tier range (one may leave it by the tolerance with a strong ability)", (id, def) => {
     const c = corridorOf(def);
     const outside = STATS.filter((s) => def[s] < c[s].min || def[s] > c[s].max);
-    const strong = abilitiesOf(def).some((a) => STRONG_ABILITIES.includes(a));
+    const strong = STRONG_ABILITIES.some((a) => hasAbility(def, a));
     if (outside.length === 0) return;
     expect(outside.length, `${id}: ${outside.join(", ")} outside the tier ${def.tier} corridor`).toBe(1);
     expect(strong, `${id}: ${outside[0]} = ${def[outside[0]]} outside [${c[outside[0]].min}, ${c[outside[0]].max}] without a strong ability`).toBe(true);
@@ -124,8 +124,8 @@ it("R94 anchor", () => {
 });
 
 describe("R95", () => {
-  it.each(creatures)("%s: a shooter pays in hp or attack below the pure-fighter median", (id, def) => {
-    if (def.shots <= 0) return;
+  it.each(creatures)("%s: a flier, shooter or no-retaliation creature pays in hp or attack below the pure-fighter median", (id, def) => {
+    if (!hasAbility(def, "flying") && !hasAbility(def, "shooter") && !hasAbility(def, "noRetaliation")) return;
     const m = PURE_FIGHTER_MEDIANS[def.tier];
     expect(def.hp < m.hp || def.attack < m.attack, `${id}: hp ${def.hp} (median ${m.hp}), attack ${def.attack} (median ${m.attack})`).toBe(true);
   });

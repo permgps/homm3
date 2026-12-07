@@ -3,7 +3,7 @@
 // it is told to, plays animations for battle events and reports the hex under
 // the pointer.
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from "pixi.js";
-import { CREATURES, hash2, type BattleState, type BattleUnit, type Hex } from "../game";
+import { CREATURES, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex } from "../game";
 import { GROUND_TEXTURE_TILES, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -68,6 +68,12 @@ export class BattleScene {
 
   static center(h: Hex): { x: number; y: number } {
     return { x: MARGIN + HEX_W / 2 + h.x * HEX_W + (h.y & 1 ? HEX_W / 2 : 0), y: MARGIN + R + h.y * ROW_H };
+  }
+
+  /** Centre of a set of hexes: a one-hex unit's hex, or the middle between a two-hex unit's head and tail. */
+  static centerOf(hexes: Hex[]): { x: number; y: number } {
+    const cs = hexes.map((h) => BattleScene.center(h));
+    return { x: cs.reduce((s, c) => s + c.x, 0) / cs.length, y: cs.reduce((s, c) => s + c.y, 0) / cs.length };
   }
 
   private get fieldW(): number {
@@ -227,11 +233,10 @@ export class BattleScene {
     });
     const bg = new Graphics();
     badge.addChild(bg, label);
-    badge.position.set(u.side === 0 ? R * 0.55 : -R * 0.55, R * 0.12);
     root.addChild(badge);
     this.views.set(u.id, { root, body, badge, label });
     this.refreshBadge(u);
-    this.place(u.id, u);
+    this.place(u);
     this.unitLayer.addChild(root);
   }
 
@@ -247,12 +252,14 @@ export class BattleScene {
       .stroke({ width: 1.5, color: 0xe9c46a });
   }
 
-  private place(id: number, h: Hex): void {
-    const v = this.views.get(id);
+  /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
+  private place(u: BattleUnit): void {
+    const v = this.views.get(u.id);
     if (!v) return;
-    const c = BattleScene.center(h);
+    const c = BattleScene.centerOf(occupiedHexes(u));
     v.root.position.set(c.x, c.y + R * 0.35);
     v.root.zIndex = c.y + 1;
+    v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
   /** Puts every unit where the state says (no animation). */
@@ -264,7 +271,7 @@ export class BattleScene {
         this.views.delete(u.id);
         continue;
       }
-      this.place(u.id, u);
+      this.place(u);
       this.refreshBadge(u);
     }
   }
@@ -279,7 +286,7 @@ export class BattleScene {
     g.clear();
     if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill({ color: 0x000000, alpha: 0.22 });
     const u = this.battle.units.find((x) => x.id === activeId);
-    if (u) this.hexPath(g, u, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
+    if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
   }
 
   clearTurn(): void {
@@ -318,9 +325,11 @@ export class BattleScene {
   async animateMove(unitId: number, path: Hex[]): Promise<void> {
     const v = this.views.get(unitId);
     if (!v || path.length === 0) return;
+    // The path lists head hexes; a two-hex unit is drawn between its head and tail.
+    const u = this.battle.units.find((x) => x.id === unitId);
     let prev = { x: v.root.x, y: v.root.y };
     for (const h of path) {
-      const c = BattleScene.center(h);
+      const c = u ? BattleScene.centerOf(hexesAt(u.size, u.facing, h)) : BattleScene.center(h);
       const to = { x: c.x, y: c.y + R * 0.35 };
       const from = prev;
       if (to.x !== from.x) v.body.scale.x = to.x < from.x ? -1 : 1;

@@ -8,6 +8,8 @@
 //   2 → prototype → battle in progress in the state; player color ids (migration 1 → 2)
 //   3 → stage 0   → Tile.road became RoadKind | null
 //   4 → stage 1   → GameState.rngState, GameState.cheats (tasks 06–08 add hero fields, Hero.levelUps and BattleUnit.effects under this version)
+//   5 → stage 2   → BattleUnit size, castsLeft, retaliationsLeft (renamed from retaliations), machine, summoned, facing, goodMoraleUsed;
+//                   MonsterObject disposition, neverFlees, noGrowth, pendingReaction (added by task 12 under this version)
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 
 /**

@@ -1,6 +1,8 @@
 // Small hand-made worlds and battles for module tests. Test-only: imported by
 // *.test.ts files under src/game/, never by game code (architecture test).
 import type { BattleState, BattleUnit, GameState, Hero, MapObject, MonsterObject, Side } from "../core";
+import { rngStep } from "../core";
+import { castsOf } from "../battle";
 import { CREATURES, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH } from "../config";
 import { createHero } from "../hero";
@@ -70,6 +72,8 @@ export function addMonster(state: GameState, opts: { x: number; y: number; creat
 /**
  * A battle with the given units (ids 1… in the given order). The first unit is
  * active and the others queue in the given order (test order, not speed order).
+ * (x, y) is a unit's head; a unit of a two-hex creature also occupies the hex
+ * behind it, and every unit looks toward the enemy (facing 1 − side).
  */
 export function battleOf(
   units: { side: Side; creature: string; count: number; x: number; y: number }[],
@@ -87,8 +91,14 @@ export function battleOf(
       hp: def.hp,
       x: u.x,
       y: u.y,
+      size: def.size,
+      facing: u.side === 0 ? 1 : 0,
       shots: def.shots,
-      retaliations: 1,
+      retaliationsLeft: 1,
+      castsLeft: castsOf(u.creature),
+      machine: null,
+      summoned: false,
+      goodMoraleUsed: false,
       defending: false,
       waited: false,
       slot: u.side === 0 ? slot++ : -1,
@@ -110,4 +120,27 @@ export function battleOf(
     rngState: opts.rngState ?? 1,
     winner: null,
   };
+}
+
+/**
+ * The smallest non-negative battle RNG state whose draws r1, r2, … through
+ * random(b) satisfy want[0](r1), want[1](r2), …: tests force a roll just under
+ * or over a chance with battleOf(units, { rngState: rngStateFor(...) }).
+ * Searches up to 1 000 000 and throws when no state fits.
+ */
+export function rngStateFor(...want: ((r: number) => boolean)[]): number {
+  for (let s = 0; s <= 1_000_000; s++) {
+    let state = s;
+    let ok = true;
+    for (const w of want) {
+      const r = rngStep(state);
+      state = r.state;
+      if (!w(r.value)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return s;
+  }
+  throw new Error("rngStateFor: no RNG state up to 1 000 000 gives these draws");
 }

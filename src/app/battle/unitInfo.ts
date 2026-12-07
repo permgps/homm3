@@ -28,6 +28,6 @@ export function unitInfoDialog(unit: BattleUnit): Dialog {
     s.health(unit.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(unit.shots, d.shots));
-  lines.push(unit.retaliations > 0 ? s.canRetaliate : s.retaliated);
+  lines.push(unit.retaliationsLeft > 0 ? s.canRetaliate : s.retaliated);
   return { title: creatureName(unit.creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
 }

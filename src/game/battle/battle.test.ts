@@ -110,7 +110,7 @@ describe("battle", () => {
     expect(strikes).toHaveLength(2);
     expect(strikes[1]).toMatchObject({ retaliation: true, attackerId: banditId });
     expect(target.count).toBeLessThan(before);
-    expect(target.retaliations).toBe(0);
+    expect(target.retaliationsLeft).toBe(0);
     // A second attack in the same round gets no answer.
     b.activeId = 2;
     const again = applyAction(s, b, { type: "attack", targetId: banditId, from: { x: 5, y: 7 } });
@@ -173,9 +173,9 @@ describe("damage", () => {
   // Two creatures of the test only, to reach the attack bonus cap and the
   // defense reduction cap, which no prototype creature can.
   beforeAll(() => {
-    CREATURES.testStriker = { ...CREATURES.militia, attack: 70, minDamage: 2, maxDamage: 4, neutral: false };
-    CREATURES.testWall = { ...CREATURES.militia, defense: 40, neutral: false };
-    CREATURES.testWeakling = { ...CREATURES.militia, attack: 1, minDamage: 2, maxDamage: 4, neutral: false };
+    CREATURES.testStriker = { ...CREATURES.militia, attack: 70, minDamage: 2, maxDamage: 4 };
+    CREATURES.testWall = { ...CREATURES.militia, defense: 40 };
+    CREATURES.testWeakling = { ...CREATURES.militia, attack: 1, minDamage: 2, maxDamage: 4 };
   });
   afterAll(() => {
     delete CREATURES.testStriker;

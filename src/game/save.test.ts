@@ -36,11 +36,16 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v2))?.reason).toBe("version");
   });
 
-  it("refuses a version 3 save (SAVE_VERSION − 1, the shape before stage 1) as incompatible", () => {
+  it("refuses a version 3 save (the shape before stage 1) as incompatible", () => {
     const { rngState: _rngState, cheats: _cheats, ...rest } = generateGame({ seed: 11 });
-    const v3 = { ...rest, version: SAVE_VERSION - 1 };
-    expect(SAVE_VERSION - 1).toBe(3);
+    const v3 = { ...rest, version: 3 };
     expect(failure(JSON.stringify(v3))?.reason).toBe("version");
+  });
+
+  it("refuses a version 4 save (SAVE_VERSION − 1, the shape before stage 2) as incompatible", () => {
+    const v4 = { ...generateGame({ seed: 11 }), version: SAVE_VERSION - 1 };
+    expect(SAVE_VERSION - 1).toBe(4);
+    expect(failure(JSON.stringify(v4))?.reason).toBe("version");
   });
 
   it("keeps rngState and cheats through a save", () => {

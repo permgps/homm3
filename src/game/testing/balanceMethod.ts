@@ -31,8 +31,9 @@ const FIGHT_COEFFICIENTS: ValueCoefficients = { C0: 2.4841, DMG: 0.339, HP: 0.64
 
 /**
  * Ability reference table (docs/mechanics/creature-balance.md#ability-reference-table):
- * the weight each ability adds to the log-value. `shooter` is read from shots > 0,
- * never from the ability list; every other ability id adds 0.
+ * the weight each ability adds to the log-value. A shooter is a creature with
+ * shots > 0 or the `shooter` ability (the two agree for our creatures); every
+ * other ability id adds 0.
  */
 export const ABILITY_WEIGHTS: Record<"flying" | "shooter" | "noRetaliation", { ai: number; fight: number }> = {
   flying: { ai: 0.0154, fight: -0.0461 },
@@ -45,11 +46,15 @@ function logValue(def: ValueInput, k: ValueCoefficients): number {
   return k.C0 + k.DMG * Math.log(avgDamage) + k.HP * Math.log(def.hp) + k.ATT * def.attack + k.DEF * def.defense + k.SPD * Math.log(def.speed);
 }
 
-/** AI value and fight value of a creature by the weighted method (stage 0: stats, shooting from shots > 0). */
+/**
+ * AI value and fight value of a creature by the weighted method: its stats and
+ * the ability ids it has (the balance test reads them through hasAbility; a
+ * reference row passes its abilities by hand).
+ */
 export function weightedValue(def: ValueInput, abilities: readonly string[] = []): { aiValue: number; fightValue: number } {
   let ai = logValue(def, AI_COEFFICIENTS);
   let fight = logValue(def, FIGHT_COEFFICIENTS);
-  if (def.shots > 0) {
+  if (def.shots > 0 || abilities.includes("shooter")) {
     ai += ABILITY_WEIGHTS.shooter.ai;
     fight += ABILITY_WEIGHTS.shooter.fight;
   }

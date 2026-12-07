@@ -1,9 +1,24 @@
 // Collecting bonuses: the flat lists that totals are computed from, gathered
 // on demand from the JSON state (nothing derived is stored).
 // docs/mechanics/bonus-system.md#propagation
-import type { BattleState, Bonus, BonusLimiter, BonusType, GameState, Hero, TerrainId, Tier } from "../core";
+import type { BattleState, Bonus, BonusLimiter, BonusSpec, BonusType, GameState, Hero, Side, TerrainId, Tier } from "../core";
 import { total } from "./total";
-import { CREATURES, FACTIONS, HEROES, SKILLS, artifactDef, isSkillId } from "../content";
+import {
+  ABILITIES,
+  ABILITY_IDS,
+  CREATURES,
+  FACTIONS,
+  HEROES,
+  SKILLS,
+  abilityParam,
+  artifactDef,
+  hasAbility,
+  isSkillId,
+  type AbilityId,
+  type BonusTemplate,
+  type CreatureDef,
+  type ParamRef,
+} from "../content";
 import {
   NATIVE_TERRAIN_BONUS,
   SPECIALTY_CREATURE_PERCENT_PER_STEP,
@@ -33,7 +48,80 @@ const UNIT_BONUS_TYPES: ReadonlySet<BonusType> = new Set<BonusType>([
   "rangedDamagePercent",
   "damageReductionPercent",
   "immunity",
+  "moraleMinimum",
 ]);
+
+// ---------------------------------------------------------------------------
+// Creature abilities as bonuses (docs/mechanics/creature-abilities.md#bonuses-modifier-and-adventure-rows)
+
+/** The abilities that reach the rules as bonus rows: every modifier and adventure id of the library. */
+const BONUS_ABILITY_IDS: readonly AbilityId[] = ABILITY_IDS.filter((id) => ABILITIES[id].effect !== "battle");
+
+/** Who a template reaches once its parameter scope is read: a unit scope, the hero of the carrier's side or of the other side. */
+type Reach = "self" | "ownSide" | "enemySide" | "ownHero" | "enemyHero";
+
+function reachOf(def: CreatureDef, id: AbilityId, scope: BonusTemplate["scope"]): Reach | null {
+  if (typeof scope === "string") return scope === "hero" ? "ownHero" : scope;
+  const side = abilityParam(def, id, scope.param);
+  if (side !== "own" && side !== "enemy") return null;
+  if (scope.hero) return side === "own" ? "ownHero" : "enemyHero";
+  return side === "own" ? "ownSide" : "enemySide";
+}
+
+/** A template's bonus for one carrier creature, its numbers read from the creature's parameters; null when a parameter is missing. */
+function bonusOf(def: CreatureDef, creature: string, id: AbilityId, template: BonusTemplate): Bonus | null {
+  const read = (v: number | ParamRef): number | null => {
+    if (typeof v === "number") return v;
+    const p = abilityParam(def, id, v.param);
+    return typeof p === "number" ? p * (v.factor ?? 1) : null;
+  };
+  const value = read(template.spec.value);
+  if (value === null) return null;
+  let subtype: string | undefined;
+  if (typeof template.spec.subtype === "string") subtype = template.spec.subtype;
+  else if (template.spec.subtype) {
+    const p = abilityParam(def, id, template.spec.subtype.param);
+    if (typeof p !== "string") return null;
+    subtype = p;
+  }
+  const spec: BonusSpec = { ...template.spec, value, subtype };
+  if (subtype === undefined) delete spec.subtype;
+  // One source per ability and creature kind: several stacks of one creature count once (same-source rule).
+  return { ...spec, source: { kind: "ability", id: `${id}:${creature}` } };
+}
+
+/** Every bonus the abilities of one creature give, with who receives it. Adjacency auras are collected from task 11 on. */
+function abilityBonuses(creature: string): { reach: Reach; bonus: Bonus }[] {
+  const def = CREATURES[creature];
+  if (!def) return [];
+  const out: { reach: Reach; bonus: Bonus }[] = [];
+  for (const id of BONUS_ABILITY_IDS) {
+    if (!hasAbility(def, id)) continue;
+    for (const template of ABILITIES[id].bonuses ?? []) {
+      if (template.spec.limiter?.adjacent) continue;
+      const reach = reachOf(def, id, template.scope);
+      const bonus = bonusOf(def, creature, id, template);
+      if (reach && bonus) out.push({ reach, bonus });
+    }
+  }
+  return out;
+}
+
+/** The bonuses the creature abilities of every living unit on the field give `unitId` (auras of both sides, the unit's own modifiers). */
+function battleAbilityBonuses(battle: BattleState, unitId: number, side: Side): Bonus[] {
+  const out: Bonus[] = [];
+  for (const carrier of battle.units) {
+    if (carrier.count <= 0) continue;
+    for (const { reach, bonus } of abilityBonuses(carrier.creature)) {
+      const gets =
+        (reach === "self" && carrier.id === unitId) ||
+        (reach === "ownSide" && carrier.side === side) ||
+        (reach === "enemySide" && carrier.side !== side);
+      if (gets) out.push(bonus);
+    }
+  }
+  return out;
+}
 
 /**
  * A creature's own attack, defense, speed and hit points as base bonuses.
@@ -129,7 +217,8 @@ export function specialtyBonuses(_state: GameState, hero: Hero): Bonus[] {
 /**
  * Every bonus of a hero: its primary skills (attack and defense limited to its
  * own side, so they reach its army), its secondary skills at the level held,
- * its equipped artifacts, its specialty and its timed effects. Pure; an unknown hero has none.
+ * its equipped artifacts, its specialty, its timed effects and the hero-wide
+ * abilities of the creatures in its army. Pure; an unknown hero has none.
  */
 export function heroBonuses(state: GameState, heroId: number): Bonus[] {
   const hero = state.heroes.find((h) => h.id === heroId);
@@ -158,6 +247,10 @@ export function heroBonuses(state: GameState, heroId: number): Bonus[] {
   }
   out.push(...specialtyBonuses(state, hero));
   out.push(...hero.effects);
+  // Hero-wide abilities of the creatures in its army (the enemy-hero form needs an enemy army: stage 5).
+  for (const creature of new Set(hero.army.filter((s) => s.count > 0).map((s) => s.creature))) {
+    for (const { reach, bonus } of abilityBonuses(creature)) if (reach === "ownHero") out.push(bonus);
+  }
   return out;
 }
 
@@ -178,8 +271,10 @@ function admitsUnit(
 /**
  * The bonuses that act on one battle unit: its creature's base stats, its own
  * side's hero bonuses (no side limiter or "own"), the other side's hero bonuses
- * limited to "enemy", its timed effects and the native-terrain bonus, kept only
- * when their limiter admits the unit and their type acts on a unit. Pure.
+ * limited to "enemy", its timed effects, the modifier abilities of the units on
+ * the field that reach it (its own, its side's auras, the other side's auras)
+ * and the native-terrain bonus, kept only when their limiter admits the unit and
+ * their type acts on a unit. Pure.
  */
 export function unitBonuses(state: GameState, battle: BattleState, unitId: number): Bonus[] {
   const unit = battle.units.find((u) => u.id === unitId);
@@ -195,6 +290,7 @@ export function unitBonuses(state: GameState, battle: BattleState, unitId: numbe
   if (enemy !== null) out.push(...heroBonuses(state, enemy).filter((b) => b.limiter?.side === "enemy"));
 
   out.push(...unit.effects);
+  out.push(...battleAbilityBonuses(battle, unit.id, unit.side));
 
   if (def && Object.prototype.hasOwnProperty.call(FACTIONS, def.faction) && FACTIONS[def.faction].nativeTerrain === battle.terrain) {
     const source = { kind: "terrain", id: battle.terrain } as const;

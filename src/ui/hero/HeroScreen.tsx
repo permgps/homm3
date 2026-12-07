@@ -13,6 +13,9 @@ import {
   LEVEL_EXP,
   MAX_ARMY_SLOTS,
   MAX_SECONDARY_SKILLS,
+  MORALE_MAX,
+  MORALE_MIN,
+  armyMorale,
   breakdown,
   canDismissHero,
   heroBonuses,
@@ -41,17 +44,45 @@ const SKILL_CELLS = Array.from({ length: MAX_SECONDARY_SKILLS }, (_, i) => i);
 const primarySprite = (k: keyof PrimarySkills) => `primary${k[0].toUpperCase()}${k.slice(1)}`;
 const primaryBonus = (k: keyof PrimarySkills): BonusType => (k === "power" ? "spellPower" : k);
 
-/** A card that lists what a value is made of: one row per source, then the total. */
-function breakdownCard(game: GameState, hero: Hero, title: string, type: BonusType, icon: CardSpec["icon"]): CardSpec {
+/** A row of a breakdown card: what adds to a value and by how much. */
+type BreakdownRow = { label: string; value: number };
+
+/**
+ * A card that lists what a value is made of: one row per bonus source, then
+ * the `extra` rows (the army's make-up for morale), then the total (`value`
+ * when given, else the bonus total).
+ */
+function breakdownCard(
+  game: GameState,
+  hero: Hero,
+  title: string,
+  type: BonusType,
+  icon: CardSpec["icon"],
+  extra: BreakdownRow[] = [],
+  value?: number,
+): CardSpec {
   const bonuses = heroBonuses(game, hero.id);
-  const rows = breakdown(bonuses, type).map((r) => ({ label: sourceName(r.source), value: signed(r.value) }));
+  const rows = [...breakdown(bonuses, type).map((r) => ({ label: sourceName(r.source), value: r.value })), ...extra].map((r) => ({
+    label: r.label,
+    value: signed(r.value),
+  }));
   const s = t.hero.screen;
   return {
     title: s.breakdownTitle(title),
     icon,
     text: rows.length === 0 ? s.breakdownEmpty : undefined,
-    rows: [...rows, { label: s.breakdownTotal, value: plain(total(bonuses, type)) }],
+    rows: [...rows, { label: s.breakdownTotal, value: plain(value ?? total(bonuses, type)) }],
   };
+}
+
+/**
+ * The hero's morale as the screen shows it: the bonus total plus the army's
+ * make-up, clamped to the morale range, with the make-up rows of its card.
+ */
+function heroMorale(game: GameState, hero: Hero): { value: number; extra: BreakdownRow[] } {
+  const extra = armyMorale(game, hero.army, hero.id).map((m) => ({ label: t.hero.moraleSources[m.kind], value: m.value }));
+  const sum = total(heroBonuses(game, hero.id), "morale") + extra.reduce((acc, r) => acc + r.value, 0);
+  return { value: Math.max(MORALE_MIN, Math.min(MORALE_MAX, sum)), extra };
 }
 
 /** A cell that shows a value; a tap, a click or a long press opens its card. */
@@ -117,9 +148,15 @@ function MoraleLuck({ game, hero, onCard }: { game: GameState; hero: Hero; onCar
     <section className="hs-section hs-mood" aria-label={`${s.morale}, ${s.luck}`}>
       {(["morale", "luck"] as const).map((type) => {
         const title = type === "morale" ? s.morale : s.luck;
-        const value = total(bonuses, type);
+        const morale = type === "morale" ? heroMorale(game, hero) : null;
+        const value = morale ? morale.value : total(bonuses, type);
         return (
-          <InfoCell key={type} className={`hs-${type}`} label={`${title}: ${signed(value)}`} onCard={() => onCard(breakdownCard(game, hero, title, type, undefined))}>
+          <InfoCell
+            key={type}
+            className={`hs-${type}`}
+            label={`${title}: ${signed(value)}`}
+            onCard={() => onCard(breakdownCard(game, hero, title, type, undefined, morale?.extra, morale?.value))}
+          >
             <span className="muted">{title}</span>
             <b data-stat={type}>{signed(value)}</b>
           </InfoCell>

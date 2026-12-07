@@ -138,6 +138,32 @@ export const EXP_FOR_DEFEATED_HERO = 500;
 /** Safety net: an unfinished battle after this many rounds goes to the defender. */
 export const MAX_BATTLE_ROUNDS = 100;
 
+// --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
+
+/** Lowest and highest morale of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#config-ts-keys */
+export const MORALE_MIN = -3;
+export const MORALE_MAX = 3;
+/** Lowest and highest luck of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#config-ts-keys */
+export const LUCK_MIN = -3;
+export const LUCK_MAX = 3;
+/**
+ * Chance by morale: positive values give one more action right after the
+ * unit's action, negative values freeze the unit at the start of its turn.
+ * docs/mechanics/morale-luck.md#config-ts-keys
+ */
+export const MORALE_CHANCE: Record<number, number> = { 3: 1 / 8, 2: 1 / 12, 1: 1 / 24, 0: 0, [-1]: 1 / 12, [-2]: 1 / 6, [-3]: 1 / 4 };
+/**
+ * Chance of a lucky strike by luck. The reference edition has no bad luck, so
+ * negative luck never triggers. docs/mechanics/morale-luck.md#config-ts-keys
+ */
+export const LUCK_CHANCE: Record<number, number> = { 3: 1 / 8, 2: 1 / 12, 1: 1 / 24, 0: 0, [-1]: 0, [-2]: 0, [-3]: 0 };
+/** A lucky strike adds this to the damage increasers: +100 % of the base damage. docs/mechanics/morale-luck.md#config-ts-keys */
+export const LUCK_DAMAGE_INCREASER = 1;
+/** Morale of a hero's army by the number of different factions in it (neutrals count as one). docs/mechanics/morale-luck.md#config-ts-keys */
+export const MORALE_FACTION_MIX: Record<number, number> = { 1: 1, 2: 0, 3: -1, 4: -2, 5: -3, 6: -4, 7: -5 };
+/** Morale of the living units of a hero's army that holds an undead unit. docs/mechanics/morale-luck.md#config-ts-keys */
+export const MORALE_UNDEAD_IN_ARMY = -1;
+
 // --- Creature balance (docs/mechanics/creature-balance.md) -------------------------
 
 /** min / median / max of each characteristic over the reference creatures of one tier and group. */
