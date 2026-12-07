@@ -65,10 +65,10 @@ export function endTurn(state: GameState): AdventureEvent[] {
   }
 
   if (newWeek) {
-    // Neutral stacks grow by a share, rounded down, up to a cap
-    // (docs/mechanics/core-numbers.md#neutral-growth-formula).
+    // Neutral stacks grow by a share, rounded down, up to a cap; a stack
+    // marked noGrowth keeps its size (docs/mechanics/neutral-creatures.md#weekly-growth).
     for (const obj of state.objects) {
-      if (obj.kind === "monster" && obj.count < NEUTRAL_MAX_COUNT) {
+      if (obj.kind === "monster" && !obj.noGrowth && obj.count < NEUTRAL_MAX_COUNT) {
         obj.count = Math.min(NEUTRAL_MAX_COUNT, Math.floor(obj.count * (1 + NEUTRAL_WEEKLY_GROWTH) + 1e-9));
       }
     }

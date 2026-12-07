@@ -28,7 +28,7 @@ function setup(creature: string, count: number, army = [{ creature: "militia", c
   const s = generateGame({ seed: 5 });
   const hero = s.heroes[0];
   hero.army = army;
-  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count });
+  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count, disposition: "aggressive", pendingReaction: null });
   return s;
 }
 

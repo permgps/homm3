@@ -4,12 +4,16 @@
 // them and returns events. The shell never mutates GameState directly.
 import { CHEAT_COMMAND_TYPES, type Command, type CommandOutcome, type Rejection } from "./core";
 import {
+  acceptJoin,
+  canEngage,
+  declineJoin,
   endTurn,
   finishBattle,
   findHero,
   getObject,
   grantExperience,
   grantResources,
+  letFlee,
   planRoute,
   quickBattle,
   resolveChest,
@@ -137,10 +141,18 @@ function execute(world: World, cmd: Command): CommandResult {
     }
     case "cheatGrantExperience":
       return grantExperience(state, hero.id, cmd.amount);
+    case "acceptJoin":
+      return outcome(acceptJoin(state, hero.id, cmd.monsterId, cmd.pay));
+    case "declineJoin":
+      return outcome(declineJoin(state, hero.id, cmd.monsterId));
+    case "letFlee":
+      return outcome(letFlee(state, hero.id, cmd.monsterId));
     case "startBattle":
     case "quickBattle": {
       const monster = getObject(state, cmd.monsterId);
       if (monster?.kind !== "monster") return reject("invalid");
+      // A stack waiting for another hero's decision today cannot be fought (PD-2).
+      if (!canEngage(state, hero.id, monster.id)) return reject("invalid");
       return done(cmd.type === "startBattle" ? startBattle(state, hero.id, monster.id) : quickBattle(state, hero.id, monster.id));
     }
     default:

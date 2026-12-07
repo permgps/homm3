@@ -231,7 +231,7 @@ describe("visiting and fighting", () => {
   it("a guard stops the hero next to it and the stack can be defeated", () => {
     const s = structuredClone(base);
     const hero = s.heroes[0];
-    s.objects.push({ id: 70, kind: "monster", x: 5, y: 1, creature: "bandit", count: 10 });
+    s.objects.push({ id: 70, kind: "monster", x: 5, y: 1, creature: "bandit", count: 10, disposition: "aggressive", pendingReaction: null });
     hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 }) ?? [];
     // The route must not cross the guarded zone silently: it either detours or stops in it.
     const results = walk(s, hero);
@@ -248,7 +248,7 @@ describe("visiting and fighting", () => {
   it("attacking a monster tile does not move the hero onto it", () => {
     const s = structuredClone(base);
     const hero = s.heroes[0];
-    s.objects.push({ id: 70, kind: "monster", x: 2, y: 2, creature: "bandit", count: 10 });
+    s.objects.push({ id: 70, kind: "monster", x: 2, y: 2, creature: "bandit", count: 10, disposition: "aggressive", pendingReaction: null });
     hero.path = findPath(s.map, buildOccupancy(s), hero, { x: 2, y: 2 })!;
     expect(hero.path).toEqual([{ x: 2, y: 2 }]);
     const r = stepHero(createWorld(s), hero.id);
@@ -259,7 +259,7 @@ describe("visiting and fighting", () => {
   it("a monster can be attacked from afar through its own zone of control", () => {
     const s = structuredClone(base);
     const hero = s.heroes[0];
-    s.objects.push({ id: 70, kind: "monster", x: 6, y: 1, creature: "bandit", count: 10 });
+    s.objects.push({ id: 70, kind: "monster", x: 6, y: 1, creature: "bandit", count: 10, disposition: "aggressive", pendingReaction: null });
     const path = findPath(s.map, buildOccupancy(s), hero, { x: 6, y: 1 })!;
     expect(path).not.toBeNull();
     expect(path.at(-1)).toEqual({ x: 6, y: 1 });
@@ -282,7 +282,7 @@ describe("visiting and fighting", () => {
     s.objects.push({ id: 90, kind: "mine", x: 8, y: 1, resource: "gold", owner: null });
     // The guard stands in the wall, so the whole corridor passes through its zone.
     s.objects = s.objects.filter((o) => o.id !== 306);
-    s.objects.push({ id: 91, kind: "monster", x: 6, y: 2, creature: "bandit", count: 5 });
+    s.objects.push({ id: 91, kind: "monster", x: 6, y: 2, creature: "bandit", count: 5, disposition: "aggressive", pendingReaction: null });
     const path = findPath(s.map, buildOccupancy(s), hero, { x: 8, y: 1 });
     expect(path?.at(-1)).toEqual({ x: 8, y: 1 });
     hero.path = path!;
@@ -292,7 +292,7 @@ describe("visiting and fighting", () => {
 
   it("routes prefer to go around a zone of control", () => {
     const s = structuredClone(base);
-    s.objects.push({ id: 92, kind: "monster", x: 4, y: 1, creature: "bandit", count: 5 });
+    s.objects.push({ id: 92, kind: "monster", x: 4, y: 1, creature: "bandit", count: 5, disposition: "aggressive", pendingReaction: null });
     const path = findPath(s.map, buildOccupancy(s), s.heroes[0], { x: 8, y: 1 })!;
     const occ = buildOccupancy(s);
     expect(path.some((p) => occ.guard[p.y * 10 + p.x] !== -1)).toBe(false);
@@ -312,7 +312,7 @@ describe("visiting and fighting", () => {
 
   it("neutral stacks grow every week", () => {
     const s = structuredClone(base);
-    s.objects.push({ id: 70, kind: "monster", x: 5, y: 5, creature: "bandit", count: 10 });
+    s.objects.push({ id: 70, kind: "monster", x: 5, y: 5, creature: "bandit", count: 10, disposition: "aggressive", pendingReaction: null });
     for (let i = 0; i < 7; i++) endTurn(s);
     const m = s.objects.find((o) => o.id === 70);
     expect(m?.kind === "monster" && m.count).toBe(11);
@@ -323,7 +323,7 @@ function battleSetup(creature: string, count: number, army = [{ creature: "milit
   const s = generateGame({ seed: 5 });
   const hero = s.heroes[0];
   hero.army = army;
-  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count });
+  s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count, disposition: "aggressive", pendingReaction: null });
   return s;
 }
 

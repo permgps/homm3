@@ -75,11 +75,31 @@ export interface CampfireObject extends ObjectBase {
   amount: number;
 }
 
+/**
+ * How readily a wandering stack avoids a fight: each disposition is a range of
+ * moods the stack's reaction is drawn from
+ * (docs/mechanics/neutral-creatures.md#what-we-adopt).
+ */
+export type NeutralDisposition = "compliant" | "friendly" | "aggressive" | "hostile" | "savage";
+
+/** Every disposition, from the most willing to join to the most warlike. */
+export const NEUTRAL_DISPOSITIONS: readonly NeutralDisposition[] = ["compliant", "friendly", "aggressive", "hostile", "savage"];
+
+/** What a wandering stack does when a hero comes at it. `cost` is the gold asked for joining. */
+export type NeutralReaction = { kind: "fight" } | { kind: "join" } | { kind: "joinForGold"; cost: number } | { kind: "flee" };
+
 /** A neutral creature stack. Blocks its tile and guards the 8 tiles around it. */
 export interface MonsterObject extends ObjectBase {
   kind: "monster";
   creature: string;
   count: number;
+  disposition: NeutralDisposition;
+  /** The stack fights instead of fleeing. */
+  neverFlees?: boolean;
+  /** The stack does not grow at the start of a week. */
+  noGrowth?: boolean;
+  /** The reaction drawn for a hero today: it waits for that hero's decision (PD-2). */
+  pendingReaction: { heroId: number; day: number; reaction: NeutralReaction } | null;
 }
 
 /**

@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { ResourceId, Resources, RoadKind, Tier } from "./core";
+import type { NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -70,19 +70,88 @@ export const SCOUT_RADIUS_TOWN = 7;
 export const DAYS_PER_WEEK = 7;
 export const WEEKS_PER_MONTH = 4;
 
+// --- Neutral stacks: reactions, growth, generated sizes, threat ----------------------
+
 /**
  * Weekly growth of neutral stacks (share of the stack, rounded down), from the
- * second week on. docs/mechanics/core-numbers.md#neutral-growth-formula
+ * second week on; none for a stack marked noGrowth.
+ * docs/mechanics/neutral-creatures.md#weekly-growth
  */
 export const NEUTRAL_WEEKLY_GROWTH = 0.1;
-/** Weekly growth never takes a neutral stack above this size. docs/mechanics/core-numbers.md#neutral-growth-formula */
+/** Weekly growth never takes a neutral stack above this size. docs/mechanics/neutral-creatures.md#weekly-growth */
 export const NEUTRAL_MAX_COUNT = 9999;
 /**
- * Generated neutral stack size = budget × this / aiValue. Our value, not a
- * reference number; replaced by the rule of neutral-creatures.md in stage 2:
- * docs/mechanics/core-numbers.md#our-own-values
+ * Mood range of each disposition, both ends included: the reaction to a hero
+ * is drawn from it, one mood value as likely as another.
+ * docs/mechanics/neutral-creatures.md#reaction
  */
-export const NEUTRAL_BUDGET_SCALE = 15;
+export const NEUTRAL_MOOD_RANGE: Record<NeutralDisposition, readonly [number, number]> = {
+  compliant: [-4, -4],
+  friendly: [1, 7],
+  aggressive: [1, 10],
+  hostile: [4, 10],
+  savage: [10, 10],
+};
+/** The disposition of a stack that nothing else decides. docs/mechanics/neutral-creatures.md#reaction */
+export const DEFAULT_NEUTRAL_DISPOSITION: NeutralDisposition = "aggressive";
+/** Weights of the dispositions the map generator draws for its stacks. docs/mechanics/neutral-creatures.md#stack-size */
+export const GENERATED_DISPOSITION_WEIGHTS: Record<NeutralDisposition, number> = {
+  compliant: 0,
+  friendly: 0,
+  aggressive: 0,
+  hostile: 1,
+  savage: 0,
+};
+/**
+ * Strength factor of the hero's charisma, from k = hero army strength ÷ stack
+ * strength: k ≥ CAP_RATIO gives CAP; 1 ≤ k < CAP_RATIO gives
+ * floor(SLOPE × (k − 1)); below 1 the first band whose minRatio ≤ k gives its
+ * factor; below every band, FLOOR. docs/mechanics/neutral-creatures.md#reaction
+ */
+export const NEUTRAL_STRENGTH_CAP_RATIO = 7;
+export const NEUTRAL_STRENGTH_CAP = 11;
+export const NEUTRAL_STRENGTH_SLOPE = 2;
+export const NEUTRAL_STRENGTH_BANDS: readonly { minRatio: number; factor: number }[] = [
+  { minRatio: 0.5, factor: -1 },
+  { minRatio: 0.333, factor: -2 },
+];
+export const NEUTRAL_STRENGTH_FLOOR = -3;
+/** Diplomacy factor = this + the hero's neutralJoin total (the skill level). docs/mechanics/neutral-creatures.md#reaction */
+export const NEUTRAL_DIPLOMACY_BASE = 1;
+/**
+ * Sympathy factor: SOME when the hero's army holds creatures of the stack's
+ * kind, MOST when they are more than MOST_SHARE of its creatures.
+ * docs/mechanics/neutral-creatures.md#reaction
+ */
+export const NEUTRAL_SYMPATHY_SOME = 1;
+export const NEUTRAL_SYMPATHY_MOST = 2;
+export const NEUTRAL_SYMPATHY_MOST_SHARE = 0.5;
+/**
+ * A stack that will not fight offers to join for gold when the diplomatic
+ * factors fall short of its mood by at most this much.
+ * docs/mechanics/neutral-creatures.md#reaction
+ */
+export const NEUTRAL_JOIN_FOR_GOLD_MARGIN = 2;
+/** Price of joining for gold: this share of the stack's gold recruit cost. docs/mechanics/neutral-creatures.md#join-price */
+export const NEUTRAL_JOIN_GOLD_SHARE = 1;
+/**
+ * A leading hero multiplies its army's strength by
+ * sqrt((1 + STEP × attack) × (1 + STEP × defense)).
+ * docs/mechanics/neutral-creatures.md#army-strength
+ */
+export const ARMY_STRENGTH_SKILL_STEP = 0.05;
+/**
+ * Threat bands shown for a stack: thresholds of stack strength ÷ hero army
+ * strength, ascending; the band is the number of thresholds at or below the
+ * ratio. docs/mechanics/neutral-creatures.md#threat
+ */
+export const THREAT_BANDS: readonly number[] = [1 / 7, 1 / 2, 1, 2, 3];
+/**
+ * A generated stack holds its tier's weekly growth (TIER_GROWTH) times a
+ * number of weeks drawn from this range, times the spot's guard strength.
+ * docs/mechanics/neutral-creatures.md#stack-size
+ */
+export const NEUTRAL_STACK_WEEKS: readonly [number, number] = [1, 2];
 
 /**
  * Experience needed to reach level L is LEVEL_EXP[L] (index 0 unused); the

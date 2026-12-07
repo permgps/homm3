@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   COMMAND_TYPES,
+  CREATURES,
+  activeUnit,
   addExperience,
+  attackHexes,
   chooseAction,
   createWorld,
   deserializeGame,
@@ -11,6 +14,7 @@ import {
   type Command,
   type CommandResult,
   type CommandType,
+  type GameEvent,
   type GameState,
   type Rejection,
   type World,
@@ -20,7 +24,7 @@ import { addHero, addMonster, addTown, flatWorld } from "./testing";
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame({ seed: 5 });
   const hero = state.heroes[0];
-  state.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature: "bandit", count });
+  state.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature: "bandit", count, disposition: "aggressive", pendingReaction: null });
   return { world: createWorld(state), heroId: hero.id, monsterId: 99000 };
 }
 
@@ -196,6 +200,27 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   dismissHero: () => {
     const { state } = small();
     return { world: createWorld(state), cmd: { type: "dismissHero", heroId: 12345 }, reason: "invalid" };
+  },
+  acceptJoin: () => {
+    // The stack next to the hero holds no reaction: there is no offer to take up.
+    const { state, heroId } = small();
+    const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
+    return { world: createWorld(state), cmd: { type: "acceptJoin", heroId, monsterId: monster.id, pay: false }, reason: "invalid" };
+  },
+  declineJoin: () => {
+    // Today's reaction for this hero is a fight: there is no offer to turn down.
+    const { state, heroId } = small();
+    const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
+    monster.pendingReaction = { heroId, day: state.day, reaction: { kind: "fight" } };
+    return { world: createWorld(state), cmd: { type: "declineJoin", heroId, monsterId: monster.id }, reason: "invalid" };
+  },
+  letFlee: () => {
+    // The stored flight belongs to an earlier day.
+    const { state, heroId } = small();
+    const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
+    state.day = 3;
+    monster.pendingReaction = { heroId, day: 2, reaction: { kind: "flee" } };
+    return { world: createWorld(state), cmd: { type: "letFlee", heroId, monsterId: monster.id }, reason: "invalid" };
   },
 };
 
@@ -376,6 +401,62 @@ describe("pending decisions", () => {
     expect(ra.ok).toBe(true);
     expect(rb).toEqual(ra);
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-2: a stack's stored reaction survives a save and resolves identically", () => {
+    const { state, heroId } = small();
+    const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
+    monster.pendingReaction = { heroId, day: state.day, reaction: { kind: "joinForGold", cost: 285 } };
+    state.players[0].resources.gold = 1000;
+    const world = createWorld(state);
+
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+
+    // A command the stored reaction does not allow is refused on both with the same reason.
+    expectRefused(world, { type: "letFlee", heroId, monsterId: monster.id }, "invalid");
+    expectRefused(copy, { type: "letFlee", heroId, monsterId: monster.id }, "invalid");
+
+    // Resolving: paying the price gives the same result and the same state on both.
+    const ra = dispatch(world, { type: "acceptJoin", heroId, monsterId: monster.id, pay: true });
+    const rb = dispatch(copy, { type: "acceptJoin", heroId, monsterId: monster.id, pay: true });
+    expect(ra.ok).toBe(true);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+});
+
+describe("content extensibility", () => {
+  it("a creature added as data alone fights with its abilities through dispatch", () => {
+    // Test-only creature: table data with library abilities, no rule code and no text.
+    CREATURES.testCreature = {
+      ...CREATURES.swordsman,
+      speed: 20,
+      abilities: [{ id: "doubleStrike" }, { id: "noRetaliation" }, { id: "flying" }],
+    };
+    try {
+      const { state, heroId } = small();
+      state.heroes[0].army = [{ creature: "testCreature", count: 5 }];
+      const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 30 }).id;
+      const world = createWorld(state);
+      expect(dispatch(world, { type: "startBattle", heroId, monsterId }).ok).toBe(true);
+
+      const b = world.state.battle!;
+      const unit = activeUnit(b);
+      expect(unit?.creature).toBe("testCreature");
+      const target = b.units.find((u) => u.side === 1 && u.count > 0)!;
+      const from = attackHexes(world.state, b, unit!, target)[0];
+      expect(from).toBeDefined();
+      const r = dispatch(world, { type: "battleAction", action: { type: "attack", targetId: target.id, from } });
+      expect(r.ok).toBe(true);
+      const events: GameEvent[] = r.ok ? r.events : [];
+      const strikes = events.filter((e) => e.type === "strike");
+      expect(strikes.filter((e) => e.attackerId === unit!.id && !e.retaliation)).toHaveLength(2);
+      expect(strikes.filter((e) => e.attackerId === target.id)).toEqual([]);
+    } finally {
+      delete CREATURES.testCreature;
+    }
+    expect("testCreature" in CREATURES).toBe(false);
   });
 });
 

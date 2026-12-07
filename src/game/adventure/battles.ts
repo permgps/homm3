@@ -8,8 +8,15 @@ import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 import { getObject, removeObject } from "./objects";
 
+/** A wandering stack's stored reaction ends when a battle with it starts. */
+function clearReaction(state: GameState, monsterId: number): void {
+  const monster = getObject(state, monsterId);
+  if (monster?.kind === "monster") monster.pendingReaction = null;
+}
+
 /** Starts a tactical battle; it lives in state.battle until finished. */
 export function startBattle(state: GameState, heroId: number, monsterId: number): AdventureEvent[] {
+  clearReaction(state, monsterId);
   state.battle = createBattle(state, heroId, monsterId);
   return [{ type: "battleStarted", heroId, monsterId }];
 }
@@ -56,6 +63,7 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
 
 /** Fights the whole battle with the AI on both sides ("quick battle"). */
 export function quickBattle(state: GameState, heroId: number, monsterId: number): (AdventureEvent | HeroEvent)[] {
+  clearReaction(state, monsterId);
   const battle = createBattle(state, heroId, monsterId);
   autoResolve(state, battle);
   return finishBattle(state, battle);

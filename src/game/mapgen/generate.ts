@@ -5,6 +5,7 @@ import {
   fractalNoise,
   hash2,
   inBounds,
+  NEUTRAL_DISPOSITIONS,
   pick,
   randInt,
   shuffle,
@@ -23,7 +24,7 @@ import {
   type Tile,
 } from "../core";
 import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
-import { NEUTRAL_BUDGET_SCALE, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TOWN_ROAD_RADIUS } from "../config";
+import { GENERATED_DISPOSITION_WEIGHTS, NEUTRAL_STACK_WEEKS, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TIER_GROWTH, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 
@@ -278,6 +279,17 @@ const DECOR_SPRITES: Record<TerrainId, string[]> = {
   subterranean: ["stonesCave", "stonesCave"],
 };
 
+/** One item drawn with chance proportional to its weight (one draw from `rng`). */
+function weightedPick<T extends string>(rng: Rng, items: readonly T[], weights: Record<T, number>): T {
+  const sum = items.reduce((s, item) => s + weights[item], 0);
+  let r = rng() * sum;
+  for (const item of items) {
+    r -= weights[item];
+    if (r < 0) return item;
+  }
+  return items.filter((item) => weights[item] > 0).pop() ?? items[0];
+}
+
 class Builder {
   objects: MapObject[] = [];
   nextId = 1;
@@ -302,11 +314,18 @@ class Builder {
     return full;
   }
 
+  /**
+   * A wandering stack: its creature, a count of its tier's weekly growth times
+   * a drawn number of weeks times the spot's guard strength, and a disposition
+   * drawn by the generator's weights; no reaction is stored yet.
+   * docs/mechanics/neutral-creatures.md#stack-size
+   */
   addMonster(at: Point, strength: number): void {
     const creature = pick(this.rng, NEUTRAL_CREATURES);
-    const budget = randInt(this.rng, 8, 16) * strength * 10 * NEUTRAL_BUDGET_SCALE;
-    const count = Math.max(2, Math.round(budget / CREATURES[creature].aiValue));
-    this.add({ kind: "monster", x: at.x, y: at.y, creature, count });
+    const perWeek = TIER_GROWTH[CREATURES[creature].tier] * strength;
+    const count = randInt(this.rng, perWeek * NEUTRAL_STACK_WEEKS[0], perWeek * NEUTRAL_STACK_WEEKS[1]);
+    const disposition = weightedPick(this.rng, NEUTRAL_DISPOSITIONS, GENERATED_DISPOSITION_WEIGHTS);
+    this.add({ kind: "monster", x: at.x, y: at.y, creature, count, disposition, pendingReaction: null });
     // Keep the guard's surroundings clear so it is visible and reachable.
     for (const d of DIRS8) this.take(at.x + d.x, at.y + d.y, 2);
   }

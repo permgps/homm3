@@ -1,4 +1,4 @@
-import type { Point, ResourceId, Resources } from "../core";
+import type { NeutralReaction, Point, ResourceId, Resources } from "../core";
 import type { BattleResult } from "../battle";
 
 /**
@@ -19,7 +19,12 @@ export type AdventureEvent =
   | { type: "mineVisited"; heroId: number; objectId: number; resource: ResourceId }
   | { type: "townCaptured"; heroId: number; objectId: number; name: string }
   | { type: "townVisited"; heroId: number; objectId: number; name: string }
-  | { type: "encounter"; heroId: number; monsterId: number }
+  /** The hero came at a wandering stack; `reaction` is what the stack does (drawn once per hero and day). */
+  | { type: "encounter"; heroId: number; monsterId: number; reaction: NeutralReaction }
+  /** A wandering stack joined the hero's army, for `cost` gold (0 for a free join). */
+  | { type: "neutralJoined"; heroId: number; monsterId: number; creature: string; count: number; cost: number }
+  /** The hero let a fleeing wandering stack go; it left the map. */
+  | { type: "neutralFled"; heroId: number; monsterId: number }
   | { type: "battleStarted"; heroId: number; monsterId: number }
   /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated). */
   | { type: "battleFinished"; heroId: number; heroName: string; monsterId: number; result: BattleResult }
@@ -44,6 +49,8 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   townCaptured: true,
   townVisited: true,
   encounter: true,
+  neutralJoined: true,
+  neutralFled: true,
   battleStarted: true,
   battleFinished: true,
   battleWon: true,

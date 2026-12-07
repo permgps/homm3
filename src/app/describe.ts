@@ -6,6 +6,7 @@ import {
   getObject,
   isExplored,
   planTurns,
+  threatLevel,
   tileAt,
   tileIndex,
   type MapObject,
@@ -50,8 +51,12 @@ export function ownerName(world: World, owner: number | null): string {
   return owner === null ? t.map.neutralOwner : t.playerColors[world.state.players[owner].color];
 }
 
-/** Status line for a tile; with `routeFrom`, also how many days the selected hero needs to get there. */
-export function describeTile(world: World, x: number, y: number, routeFrom?: number | null): string {
+/**
+ * Status line for a tile; with `routeFrom`, also how many days the selected
+ * hero needs to get there; with `threatFor` (the info card only), a line with
+ * the threat a wandering stack poses to that hero of the current player.
+ */
+export function describeTile(world: World, x: number, y: number, routeFrom?: number | null, threatFor?: number | null): string {
   const { state, occ } = world;
   const player = state.players[state.currentPlayer];
   if (!isExplored(state.map, player, x, y)) return t.map.unexplored;
@@ -82,5 +87,8 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
       parts.push(days === 0 ? t.map.reachToday : t.map.daysOnRoute(days + 1));
     }
   }
-  return parts.join(" · ");
+  const text = parts.join(" · ");
+  const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === state.currentPlayer);
+  if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
+  return text;
 }

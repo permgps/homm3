@@ -595,6 +595,12 @@ label {
   margin-top: 18px;
 }
 
+/* Every dialog answer is a full tap target; long rows wrap (the encounter dialog has four). */
+.dialog-buttons .btn {
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+
 /* --- Battle panel -------------------------------------------------------- */
 
 .unit-card {

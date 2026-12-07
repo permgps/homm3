@@ -4,7 +4,7 @@ import type { BattleState, BattleUnit, GameState, Hero, MapObject, MonsterObject
 import { rngStep } from "../core";
 import { castsOf, retaliationsOf } from "../battle";
 import { CREATURES, HEROES, TOWN_NAMES } from "../content";
-import { BATTLE_HEIGHT, BATTLE_WIDTH } from "../config";
+import { BATTLE_HEIGHT, BATTLE_WIDTH, DEFAULT_NEUTRAL_DISPOSITION } from "../config";
 import { createHero } from "../hero";
 import { generateGame } from "../mapgen";
 
@@ -62,9 +62,21 @@ export function addTown(state: GameState, _faction: string, _built: string[], op
   return town;
 }
 
-/** Adds a neutral stack at (x, y). */
+/**
+ * Adds a neutral stack at (x, y) with the default disposition and no stored
+ * reaction; a test sets another disposition on the returned object.
+ */
 export function addMonster(state: GameState, opts: { x: number; y: number; creature: string; count: number }): MonsterObject {
-  const monster: MonsterObject = { id: state.nextId++, kind: "monster", x: opts.x, y: opts.y, creature: opts.creature, count: opts.count };
+  const monster: MonsterObject = {
+    id: state.nextId++,
+    kind: "monster",
+    x: opts.x,
+    y: opts.y,
+    creature: opts.creature,
+    count: opts.count,
+    disposition: DEFAULT_NEUTRAL_DISPOSITION,
+    pendingReaction: null,
+  };
   state.objects.push(monster);
   return monster;
 }

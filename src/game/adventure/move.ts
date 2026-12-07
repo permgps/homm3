@@ -6,6 +6,7 @@ import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
 import { getHero } from "./heroes";
 import { findPath, stepCost } from "./movement";
+import * as encounter from "./encounter";
 import { getObject, visitObject } from "./objects";
 
 export type MoveRejection = "noPath" | "noMp";
@@ -46,7 +47,8 @@ export function stepHero(
     // Attacking a stack: the hero spends the step but stays on its tile.
     hero.mp -= cost;
     hero.path = [];
-    return { ok: true, events: [{ type: "encounter", heroId, monsterId: occ.objectAt[i] }] };
+    const monsterId = occ.objectAt[i];
+    return { ok: true, events: [{ type: "encounter", heroId, monsterId, reaction: encounter.rollNeutralReaction(state, heroId, monsterId) }] };
   }
 
   const from = { x: hero.x, y: hero.y };
@@ -66,7 +68,8 @@ export function stepHero(
   }
 
   if (occ.guard[i] !== -1 && getObject(state, occ.guard[i])) {
-    events.push({ type: "encounter", heroId, monsterId: occ.guard[i] });
+    const monsterId = occ.guard[i];
+    events.push({ type: "encounter", heroId, monsterId, reaction: encounter.rollNeutralReaction(state, heroId, monsterId) });
     hero.path = [];
   }
 

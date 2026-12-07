@@ -662,10 +662,28 @@ export const ru = {
     townCaptured: (income: number) => `Город переходит под ваш контроль. Доход: +${income} золота в день.`,
     encounterTitle: "Нападение!",
     encounterText: (creature: string, sizeWord: string, count: number) =>
-      `${creature} (${sizeWord.toLowerCase()}, ~${count}) преграждают путь.`,
+      `${creature} (${sizeWord.toLowerCase()}, ~${count}): они преграждают путь.`,
     fight: "В бой",
     quickFight: "Быстрый бой",
     retreat: "Отступить",
+    /** Encounter dialog by the stack's reaction (join, join for gold, flee). */
+    joinTitle: "Добровольцы",
+    joinText: (creature: string, sizeWord: string, count: number) =>
+      `${creature} (${sizeWord.toLowerCase()}, ~${count}): они хотят служить под вашим знаменем и ничего не просят взамен.`,
+    joinForGoldTitle: "Наёмники",
+    joinForGoldText: (creature: string, sizeWord: string, count: number, cost: number) =>
+      `${creature} (${sizeWord.toLowerCase()}, ~${count}): они готовы пойти к вам на службу за ${cost} золота.`,
+    notEnoughGold: (gold: number) => `В казне только ${gold} золота: на такой наём не хватит.`,
+    fleeTitle: "Отряд уходит",
+    fleeText: (creature: string, sizeWord: string, count: number) =>
+      `${creature} (${sizeWord.toLowerCase()}, ~${count}): они не хотят меряться силой с вашей армией и готовы уйти с дороги.`,
+    accept: "Принять",
+    pay: (cost: number) => `Заплатить ${cost}`,
+    decline: "Отказаться",
+    letGo: "Отпустить",
+    neutralJoined: (creature: string, count: number, cost: number) =>
+      cost > 0 ? `${creature}: ${count} — наняты за ${cost} золота` : `${creature}: ${count} — в вашей армии`,
+    neutralFled: "Отряд ушёл с дороги",
     allHeroesLostTitle: "Все герои пали",
     allHeroesLostText: "У вас не осталось героев. Начните новую карту или загрузите сохранение.",
     newMap: "Новая карта",
@@ -691,6 +709,15 @@ export const ru = {
     town: (owner: string) =>
       `Владелец: ${owner}.\n\nЭкран города (постройки, найм существ, гильдия магов) — следующий этап разработки.`,
     neutralTown: "нейтральный",
+    /** The threat a wandering stack poses to the selected hero, by threatLevel (0 = weakest … 5 = deadliest). */
+    threat: [
+      "Угроза: ничтожная — лёгкая добыча.",
+      "Угроза: малая — противник заметно слабее.",
+      "Угроза: умеренная — противник чуть слабее.",
+      "Угроза: серьёзная — противник чуть сильнее.",
+      "Угроза: высокая — противник намного сильнее.",
+      "Угроза: смертельная — лучше обойти стороной.",
+    ],
   },
 
   battle: {

@@ -14,6 +14,7 @@ import {
   isExplored,
   nextHeroId,
   planTurns,
+  predictNeutralReaction,
   SaveFormatError,
   tileAt,
   tileIndex,
@@ -25,6 +26,7 @@ import {
   type GameEvent,
   type GameState,
   type MapObject,
+  type NeutralReaction,
   type Point,
   type ResourceId,
   type Resources,
@@ -242,6 +244,18 @@ export class GameController implements PresenterHost {
     void this.run({ type: "cheatGrantExperience", heroId, amount });
   }
 
+  /**
+   * Debug helper (dev builds only, pure read): what every wandering stack would
+   * do if the selected hero came at it now (__game.neutralForecast()).
+   */
+  neutralForecast(): { monsterId: number; x: number; y: number; reactions: { reaction: NeutralReaction; chance: number }[] }[] {
+    const heroId = useUI.getState().selectedHeroId;
+    if (heroId === null) return [];
+    return this.state.objects
+      .filter((o) => o.kind === "monster")
+      .map((o) => ({ monsterId: o.id, x: o.x, y: o.y, reactions: predictNeutralReaction(this.state, heroId, o.id) }));
+  }
+
   /** Opens the hero screen of a hero (PresenterHost). */
   showHero(heroId: number): void {
     this.hero.showHero(heroId);
@@ -433,7 +447,7 @@ export class GameController implements PresenterHost {
     const obj = objectAt(this.world, i);
     showDialog({
       title: obj ? objectName(this.world, obj) : t.terrain[tileAt(this.state.map, x, y).terrain],
-      text: describeTile(this.world, x, y),
+      text: describeTile(this.world, x, y, undefined, useUI.getState().selectedHeroId),
       buttons: [{ label: t.common.close, primary: true }],
     });
   }

@@ -2,6 +2,7 @@
 // bridge to battles. Commands here are reached through game/commands.ts.
 export * from "./battles";
 export * from "./cheats";
+export * from "./encounter";
 export * from "./events";
 export * from "./heroes";
 export * from "./move";

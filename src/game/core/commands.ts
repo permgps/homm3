@@ -43,6 +43,12 @@ export type Command =
   | { type: "splitArmyStack"; ref: ArmyRef; fromSlot: number; toSlot: number; count: number }
   /** The hero leaves the player's service. */
   | { type: "dismissHero"; heroId: number }
+  /** Takes up today's offer of a wandering stack to join: free (`pay: false`) or for its gold price (`pay: true`). */
+  | { type: "acceptJoin"; heroId: number; monsterId: number; pay: boolean }
+  /** Turns down today's offer to join; the battle follows. */
+  | { type: "declineJoin"; heroId: number; monsterId: number }
+  /** Lets a fleeing wandering stack go: it leaves the map without a battle. */
+  | { type: "letFlee"; heroId: number; monsterId: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -92,6 +98,9 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   moveStack: true,
   splitArmyStack: true,
   dismissHero: true,
+  acceptJoin: true,
+  declineJoin: true,
+  letFlee: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

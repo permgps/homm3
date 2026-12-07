@@ -98,21 +98,93 @@ export const HANDLERS: Handlers = {
   },
 
   encounter: async (e, host) => {
-    const m = getObject(host.world.state, e.monsterId);
+    const { state } = host.world;
+    const m = getObject(state, e.monsterId);
     if (m?.kind !== "monster") return;
     audio.play("monster");
-    let choice: "fight" | "quick" | "retreat" = "retreat";
-    await ask({
-      title: t.events.encounterTitle,
-      text: t.events.encounterText(creatureName(m.creature), stackSizeWord(m.count), m.count),
-      icon: "battle",
-      buttons: [
-        { label: t.events.fight, primary: true, action: () => (choice = "fight") },
-        { label: t.events.quickFight, action: () => (choice = "quick") },
-        { label: t.events.retreat },
-      ],
-    });
-    if (choice !== "retreat") await host.fight(e.heroId, e.monsterId, choice === "quick");
+    const name = creatureName(m.creature);
+    const size = stackSizeWord(m.count);
+    const { heroId, monsterId } = e;
+    const fight = (quick: boolean) => () => host.fight(heroId, monsterId, quick);
+    // Turning an offer down leads straight into the battle.
+    const decline = async () => {
+      await host.run({ type: "declineJoin", heroId, monsterId });
+      await host.fight(heroId, monsterId, false);
+    };
+    const retreat = { label: t.events.retreat };
+    // The chosen action runs after the dialog has closed; «Отступить» chooses none and sends nothing.
+    let next = null as (() => Promise<void>) | null;
+    const choose = (action: () => Promise<void>) => () => {
+      next = action;
+    };
+
+    switch (e.reaction.kind) {
+      case "join":
+        await ask({
+          title: t.events.joinTitle,
+          text: t.events.joinText(name, size, m.count),
+          icon: "hero",
+          buttons: [
+            { label: t.events.accept, primary: true, action: choose(() => host.run({ type: "acceptJoin", heroId, monsterId, pay: false })) },
+            { label: t.events.decline, action: choose(decline) },
+            retreat,
+          ],
+        });
+        break;
+      case "joinForGold": {
+        const cost = e.reaction.cost;
+        const gold = state.players[state.currentPlayer].resources.gold;
+        const affordable = gold >= cost;
+        const text = t.events.joinForGoldText(name, size, m.count, cost);
+        await ask({
+          title: t.events.joinForGoldTitle,
+          text: affordable ? text : `${text}\n${t.events.notEnoughGold(gold)}`,
+          icon: "gold",
+          buttons: [
+            ...(affordable ? [{ label: t.events.pay(cost), primary: true, action: choose(() => host.run({ type: "acceptJoin", heroId, monsterId, pay: true })) }] : []),
+            { label: t.events.decline, primary: !affordable, action: choose(decline) },
+            retreat,
+          ],
+        });
+        break;
+      }
+      case "flee":
+        await ask({
+          title: t.events.fleeTitle,
+          text: t.events.fleeText(name, size, m.count),
+          icon: "battle",
+          buttons: [
+            { label: t.events.letGo, primary: true, action: choose(() => host.run({ type: "letFlee", heroId, monsterId })) },
+            { label: t.events.fight, action: choose(fight(false)) },
+            { label: t.events.quickFight, action: choose(fight(true)) },
+            retreat,
+          ],
+        });
+        break;
+      case "fight":
+        await ask({
+          title: t.events.encounterTitle,
+          text: t.events.encounterText(name, size, m.count),
+          icon: "battle",
+          buttons: [
+            { label: t.events.fight, primary: true, action: choose(fight(false)) },
+            { label: t.events.quickFight, action: choose(fight(true)) },
+            retreat,
+          ],
+        });
+        break;
+    }
+    if (next) await next();
+  },
+
+  neutralJoined: (e) => {
+    audio.play(e.cost > 0 ? "coins" : "confirm");
+    toast(t.events.neutralJoined(creatureName(e.creature), e.count, e.cost), "hero");
+  },
+
+  neutralFled: () => {
+    audio.play("close", 0.5);
+    toast(t.events.neutralFled, "battle");
   },
 
   battleFinished: (e) => showBattleResult(e.heroName, e.result),
