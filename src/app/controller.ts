@@ -59,7 +59,7 @@ export class GameController implements PresenterHost {
   private battle: BattleSession | null = null;
   /** Whether the renderer is currently tuned for a phone (null: not tuned yet). */
   private compactView: boolean | null = null;
-  /** Hero screens: the level-up dialog. */
+  /** Hero screens: the level-up dialog and the hero screen. */
   readonly hero = new HeroController(this);
 
   /** Canvas pixel density cap: phones trade sharpness for GPU time. */
@@ -240,6 +240,11 @@ export class GameController implements PresenterHost {
   /** Debug cheat (dev builds only): a hero gains experience, with its level-ups (__game.giveExp(heroId, 3000)). */
   giveExp(heroId: number, amount: number): void {
     void this.run({ type: "cheatGrantExperience", heroId, amount });
+  }
+
+  /** Opens the hero screen of a hero (PresenterHost). */
+  showHero(heroId: number): void {
+    this.hero.showHero(heroId);
   }
 
   /** Shows the hero's pending level-up dialogs one after another (PresenterHost). */

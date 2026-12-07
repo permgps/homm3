@@ -1,7 +1,13 @@
 // Command data types: what the shell, the AI or a replay may ask the core to
 // do. Plain JSON, no behaviour; root game/commands.ts routes them (dispatch).
 // Content ids in payloads are `string` here and are validated at dispatch.
-import type { Hex, Point, Resources } from "./types";
+import type { Hex, Point, Resources, SlotId } from "./types";
+
+/** An army a stack command names. Stage 1: a hero's army only (garrisons come with towns). */
+export type ArmyRef = { kind: "hero"; heroId: number };
+
+/** Where an artifact is: a doll slot, or a place in the backpack. */
+export type ArtifactLocation = { slot: SlotId } | { backpack: number };
 
 /** What the active unit does on its turn (player input or AI choice). */
 export type BattleAction =
@@ -23,6 +29,20 @@ export type Command =
   | { type: "endTurn" }
   /** The skill chosen at the hero's oldest pending level-up: an offer index, or null when it has no offer. */
   | { type: "chooseLevelUpSkill"; heroId: number; choice: 0 | 1 | null }
+  /** Moves an artifact from a slot or the backpack onto a doll slot (a swap when occupied; completing a combination assembles it). */
+  | { type: "equipArtifact"; heroId: number; from: ArtifactLocation; to: SlotId }
+  /** Takes the artifact in a slot off, to the end of the backpack. */
+  | { type: "unequipArtifact"; heroId: number; slot: SlotId }
+  /** Takes an assembled combination apart: its parts go back to their slots. */
+  | { type: "disassembleArtifact"; heroId: number; slot: SlotId }
+  /** Gives an artifact to another own hero standing on an adjacent tile. */
+  | { type: "transferArtifact"; fromHeroId: number; toHeroId: number; from: ArtifactLocation; to: ArtifactLocation }
+  /** Moves a stack to an army cell: an empty cell moves it, the same creature merges, another creature swaps. */
+  | { type: "moveStack"; from: ArmyRef; fromSlot: number; to: ArmyRef; toSlot: number }
+  /** Splits `count` creatures off a stack into an empty cell of the same army. */
+  | { type: "splitArmyStack"; ref: ArmyRef; fromSlot: number; toSlot: number; count: number }
+  /** The hero leaves the player's service. */
+  | { type: "dismissHero"; heroId: number }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -65,6 +85,13 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   quickBattle: true,
   endTurn: true,
   chooseLevelUpSkill: true,
+  equipArtifact: true,
+  unequipArtifact: true,
+  disassembleArtifact: true,
+  transferArtifact: true,
+  moveStack: true,
+  splitArmyStack: true,
+  dismissHero: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

@@ -8,6 +8,7 @@ import { KingdomDialog } from "./KingdomDialog";
 import { DialogView, StatusBar, Toasts } from "./Overlays";
 import { ResourceBar } from "./ResourceBar";
 import { SettingsDialog } from "./SettingsDialog";
+import { HeroScreen } from "./hero/HeroScreen";
 import { LevelUpDialog } from "./hero/LevelUpDialog";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
@@ -24,6 +25,11 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.
       if (useHeroUI.getState().levelUpHeroId !== null) return;
+      // The hero screen is modal: Esc closes it, no other hotkey acts while it is open.
+      if (useHeroUI.getState().heroScreenId !== null) {
+        if (e.key === "Escape") controller.hero.closeHero();
+        return;
+      }
       if (useUI.getState().settingsOpen) {
         if (e.key === "Escape") controller.closeSettings();
         return;
@@ -117,6 +123,7 @@ export function App() {
       <SettingsDialog />
       <KingdomDialog />
       <BattleLogSheet />
+      <HeroScreen />
       <LevelUpDialog />
       {/* Last: event dialogs and info cards stack above the option windows. */}
       <DialogView />

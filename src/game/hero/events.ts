@@ -1,4 +1,4 @@
-import type { BonusDuration, BonusType, PrimarySkills, SkillOffer } from "../core";
+import type { ArmyRef, ArtifactLocation, BonusDuration, BonusType, PrimarySkills, SkillOffer, SlotId } from "../core";
 
 /**
  * What happened to a hero: experience and levels, skills, timed effects, spell
@@ -13,7 +13,17 @@ export type HeroEvent =
   | { type: "skillLearned"; heroId: number; skill: string; level: 1 | 2 | 3 }
   | { type: "heroEffectAdded"; heroId: number; bonusType: BonusType; duration: BonusDuration }
   | { type: "manaRestored"; heroId: number; amount: number; full: boolean }
-  | { type: "creaturesRaised"; heroId: number; creature: string; count: number };
+  | { type: "creaturesRaised"; heroId: number; creature: string; count: number }
+  | { type: "artifactEquipped"; heroId: number; artifact: string; slot: SlotId }
+  | { type: "artifactUnequipped"; heroId: number; artifact: string; slot: SlotId }
+  /** Equipping the last part of a combination put the combination in `slot`. */
+  | { type: "artifactAssembled"; heroId: number; artifact: string; slot: SlotId }
+  | { type: "artifactDisassembled"; heroId: number; artifact: string; slot: SlotId }
+  /** `to` is where it landed on the receiving hero. */
+  | { type: "artifactTransferred"; fromHeroId: number; toHeroId: number; artifact: string; to: ArtifactLocation }
+  | { type: "stackMoved"; from: ArmyRef; fromSlot: number; to: ArmyRef; toSlot: number }
+  | { type: "stackSplit"; ref: ArmyRef; fromSlot: number; toSlot: number; count: number }
+  | { type: "heroDismissed"; heroId: number; owner: number };
 
 /** Every HeroEvent type; the Record type makes the compiler demand new ones here. */
 export const HERO_EVENT_TYPES: Record<HeroEvent["type"], true> = {
@@ -23,4 +33,12 @@ export const HERO_EVENT_TYPES: Record<HeroEvent["type"], true> = {
   heroEffectAdded: true,
   manaRestored: true,
   creaturesRaised: true,
+  artifactEquipped: true,
+  artifactUnequipped: true,
+  artifactAssembled: true,
+  artifactDisassembled: true,
+  artifactTransferred: true,
+  stackMoved: true,
+  stackSplit: true,
+  heroDismissed: true,
 };

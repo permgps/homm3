@@ -19,8 +19,8 @@ export function HeroList({ heroes, selectedId, variant, onPick }: {
 
 function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; onPick?: () => void }) {
   const pick = () => {
-    // A tap on the already selected hero centers the map on it (touch has no Space key).
-    if (selected) controller.centerOnSelected();
+    // A tap on the already selected hero opens its screen (the portrait in the info window centres the map).
+    if (selected) controller.hero.showHero(hero.id);
     else controller.selectHero(hero.id);
     onPick?.();
   };

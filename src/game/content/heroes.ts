@@ -34,7 +34,7 @@ export const HEROES: Record<HeroDefId, HeroDef> = {
   orderMarshalVane: {
     faction: "order",
     classId: "marshal",
-    specialty: { kind: "creature", creature: "swordsman" },
+    specialty: { kind: "warMachine", machine: "ballista" },
     startingSkills: [
       { id: "leadership", level: 1 },
       { id: "offense", level: 1 },

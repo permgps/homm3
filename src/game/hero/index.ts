@@ -1,6 +1,8 @@
 // Heroes: construction, experience and level-ups, secondary skills, spell
 // points, timed effects, raising the dead, movement points and sight. Builds
 // on the bonus system; owns HeroEvent.
+export * from "./army";
+export * from "./artifacts";
 export * from "./create";
 export * from "./effects";
 export * from "./events";

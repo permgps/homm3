@@ -1678,3 +1678,568 @@ label {
   flex-direction: row;
   text-align: left;
 }
+
+/* --- Hero screen (src/ui/hero/HeroScreen.tsx) ----------------------------- */
+
+/* Desktop: one window over the map. Phones: the same markup full screen, with tabs (below). */
+.hs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.hs {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  height: min(840px, 100%);
+  min-height: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+  animation: dialog-in 0.15s ease-out;
+}
+
+.hs .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.hs-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 2px;
+}
+
+.hs-head .slot.portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.hs-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.hs-name {
+  font: 700 22px "Alegreya SC", serif;
+  color: var(--gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-class {
+  font-size: 15px;
+}
+
+.hs-tabs {
+  display: none;
+  gap: 6px;
+  padding: 4px 8px 2px;
+}
+
+.hs-tab {
+  flex: 1;
+}
+
+.hs-hint {
+  margin: 0;
+  padding: 0 12px;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.hs-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "hero artifacts"
+    "army army";
+  gap: 10px 14px;
+  padding: 6px 12px 12px;
+  align-content: start;
+}
+
+.hs-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hs-pane-hero {
+  grid-area: hero;
+}
+
+.hs-pane-artifacts {
+  grid-area: artifacts;
+}
+
+.hs-pane-army {
+  grid-area: army;
+}
+
+.hs-section {
+  min-width: 0;
+}
+
+.hs-h {
+  margin: 0 0 4px;
+  font: 700 15px "Alegreya SC", serif;
+  color: var(--gold-dim);
+}
+
+/* Cells that show a value or a stack: slot plates with a reset button look. */
+.hs-info,
+.hs-skill,
+.hs-slot,
+.hs-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 2px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.15;
+  color: inherit;
+  text-align: center;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.hs-info b,
+.hs-skill b {
+  font-size: 18px;
+  color: #fff3c8;
+}
+
+.hs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hs-stat {
+  min-height: 64px;
+}
+
+.hs-stat-name {
+  font-size: 12px;
+}
+
+/* Experience, spell points, morale and luck: one row of four on wide screens. */
+.hs-row4 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hs-expmana,
+.hs-mood {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hs-row4 .hs-info {
+  min-height: 60px;
+}
+
+.app[data-layout="portrait"] .hs-row4 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hs-sub {
+  font-size: 12px;
+}
+
+.hs-spec {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.hs-spec-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.hs-spec-text b {
+  font-size: 15px;
+  color: var(--gold);
+}
+
+.hs-skills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hs-skill {
+  min-height: 60px;
+}
+
+.hs-skill.empty {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.hs-skill-name {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Paper doll: a grid of the 19 slots, then the backpack. */
+.hs-doll {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.hs-slot {
+  min-height: 60px;
+}
+
+.hs-slot.machine {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.hs-slot-name {
+  max-width: 100%;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-slot-sub {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.hs-slot.locked {
+  opacity: 0.6;
+  outline: 2px dashed var(--gold-dim);
+  outline-offset: -3px;
+}
+
+.hs-slot.full .hs-slot-name {
+  color: var(--gold);
+}
+
+.hs-info.selected,
+.hs-slot.selected,
+.hs-cell.selected {
+  border-image-source: url("/assets/ui/painted/button.png");
+  border-image-slice: 22 fill;
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.hs-backpack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 5px;
+  min-height: 64px;
+  max-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hs-pack-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  align-self: center;
+  text-align: center;
+}
+
+.hs-drop {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.hs-pane-artifacts {
+  gap: 12px;
+}
+
+/* Army row. */
+.hs-army {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hs-cell {
+  min-height: 78px;
+  gap: 2px;
+}
+
+.hs-cell-name {
+  max-width: 100%;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hs-cell-count {
+  font-size: 17px;
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+
+.hs-cell:not(.full) {
+  opacity: 0.7;
+}
+
+.hs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+
+.hs-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hs-hint-line {
+  font-size: 12px;
+}
+
+/* Cards and dialogs over the screen. */
+.hs-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog.hs-card,
+.dialog.hs-split,
+.dialog.hs-confirm {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+}
+
+.hs-card-text {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.hs-card-rows,
+.hs-card-lines {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.hs-card-rows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 4px;
+  border-bottom: 1px solid rgba(180, 140, 80, 0.3);
+}
+
+.hs-card-rows b {
+  color: var(--gold);
+}
+
+.hs-card-lines li {
+  padding: 2px 4px;
+  text-align: center;
+}
+
+.hs-split-counts {
+  display: flex;
+  justify-content: space-around;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.hs-split-counts div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hs-split-counts b {
+  font-size: 26px;
+  color: var(--gold);
+}
+
+.hs-split-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.hs-slider {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.hs-step {
+  font-size: 22px;
+}
+
+.hs-split-quick {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.hero-open {
+  width: 100%;
+  margin-top: 6px;
+  min-height: var(--tap);
+}
+
+@media (hover: hover) {
+  .hs-info:hover,
+  .hs-slot:hover:not(.machine),
+  .hs-cell:hover,
+  .hs-skill:hover:not(.empty) {
+    filter: brightness(1.15);
+  }
+}
+
+/* Phones: full screen, tabs «Герой» / «Артефакты» / «Армия»; only the open tab's pane shows. */
+.app[data-layout="compact-landscape"] .hs-backdrop,
+.app[data-layout="portrait"] .hs-backdrop {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  place-items: stretch;
+}
+
+.app[data-layout="compact-landscape"] .hs,
+.app[data-layout="portrait"] .hs {
+  width: 100%;
+  height: 100%;
+  border-width: 8px;
+  border-image-width: 8px;
+}
+
+.app[data-layout="compact-landscape"] .hs-tabs,
+.app[data-layout="portrait"] .hs-tabs {
+  display: flex;
+}
+
+.app[data-layout="compact-landscape"] .hs-body,
+.app[data-layout="portrait"] .hs-body {
+  display: block;
+  padding: 4px 8px 10px;
+}
+
+.app[data-layout="compact-landscape"] .hs-pane,
+.app[data-layout="portrait"] .hs-pane {
+  gap: 8px;
+}
+
+.app:not([data-layout="desktop"]) .hs[data-tab="hero"] .hs-pane:not(.hs-pane-hero),
+.app:not([data-layout="desktop"]) .hs[data-tab="artifacts"] .hs-pane:not(.hs-pane-artifacts),
+.app:not([data-layout="desktop"]) .hs[data-tab="army"] .hs-pane:not(.hs-pane-army) {
+  display: none;
+}
+
+.app[data-layout="compact-landscape"] .hs-head {
+  padding: 2px 6px 0;
+}
+
+.app[data-layout="compact-landscape"] .hs-head .slot.portrait {
+  width: 48px;
+  height: 48px;
+}
+
+.app[data-layout="compact-landscape"] .hs-name {
+  font-size: 18px;
+}
+
+.app[data-layout="compact-landscape"] .hs-class {
+  font-size: 13px;
+}
+
+.app[data-layout="compact-landscape"] .hs-hint {
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Landscape: the doll and the backpack side by side. */
+.app[data-layout="compact-landscape"] .hs[data-tab="artifacts"] .hs-pane-artifacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.app[data-layout="compact-landscape"] .hs-army-section .hs-army {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.app[data-layout="compact-landscape"] .hs-backpack {
+  max-height: 150px;
+}
+
+/* Portrait: the doll has four columns and the army wraps to two lines (4 + 3); the split dialog is a bottom sheet. */
+.app[data-layout="portrait"] .hs-doll {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.app[data-layout="portrait"] .hs-army {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.app[data-layout="portrait"] .hs-sheet-backdrop {
+  place-items: end center;
+}
+
+.app[data-layout="portrait"] .dialog.hs-split {
+  width: 100%;
+}
+
+.app[data-layout="portrait"] .hs-name {
+  font-size: 19px;
+}

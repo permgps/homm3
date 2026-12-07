@@ -2,7 +2,7 @@
 // (so they can be logged, replayed, sent over the network or produced by an
 // AI in a worker), dispatch validates them against the current state, applies
 // them and returns events. The shell never mutates GameState directly.
-import { CHEAT_COMMAND_TYPES, type Command, type Rejection } from "./core";
+import { CHEAT_COMMAND_TYPES, type Command, type CommandOutcome, type Rejection } from "./core";
 import {
   endTurn,
   finishBattle,
@@ -19,7 +19,7 @@ import {
   stepHero,
 } from "./adventure";
 import { applyAction, isLegal } from "./battle";
-import { hasPendingChoice, resolveLevelUp } from "./hero";
+import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { refreshWorld, type World } from "./world";
@@ -32,6 +32,7 @@ export type CommandResult = { ok: true; events: GameEvent[] } | { ok: false; rea
 
 const reject = (reason: Rejection): CommandResult => ({ ok: false, reason });
 const done = (events: GameEvent[]): CommandResult => ({ ok: true, events });
+const outcome = (o: CommandOutcome<GameEvent>): CommandResult => (o.ok ? done(o.events) : reject(o.reason));
 
 export function dispatch(world: World, cmd: Command): CommandResult {
   const result = execute(world, cmd);
@@ -45,7 +46,16 @@ export function dispatch(world: World, cmd: Command): CommandResult {
  * Commands that name no hero return [].
  */
 function namedHeroes(cmd: Command): number[] {
-  return "heroId" in cmd ? [cmd.heroId] : [];
+  switch (cmd.type) {
+    case "transferArtifact":
+      return [cmd.fromHeroId, cmd.toHeroId];
+    case "moveStack":
+      return [cmd.from?.heroId, cmd.to?.heroId];
+    case "splitArmyStack":
+      return [cmd.ref?.heroId];
+    default:
+      return "heroId" in cmd ? [cmd.heroId] : [];
+  }
 }
 
 /** Whether a hero of the current player waits for a decision (it blocks the end of the turn). */
@@ -81,9 +91,34 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
 
-  // Every other command acts for one of the current player's heroes.
+  // Every other command acts for the current player's heroes: all the heroes it names must be theirs.
+  for (const id of namedHeroes(cmd)) {
+    const named = findHero(state, id);
+    if (!named || named.owner !== state.currentPlayer) return reject("invalid");
+  }
+
+  // Hero management: artifacts, armies, dismissal.
+  switch (cmd.type) {
+    case "equipArtifact":
+      return outcome(equip(state, cmd.heroId, cmd.from, cmd.to));
+    case "unequipArtifact":
+      return outcome(unequip(state, cmd.heroId, cmd.slot));
+    case "disassembleArtifact":
+      return outcome(disassembleArtifact(state, cmd.heroId, cmd.slot));
+    case "transferArtifact":
+      return outcome(transferArtifact(state, cmd.fromHeroId, cmd.toHeroId, cmd.from, cmd.to));
+    case "moveStack":
+      return outcome(moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot));
+    case "splitArmyStack":
+      return outcome(splitArmyStack(state, cmd.ref, cmd.fromSlot, cmd.toSlot, cmd.count));
+    case "dismissHero":
+      return outcome(dismissHero(state, cmd.heroId));
+    default:
+      break;
+  }
+
   const hero = findHero(state, cmd.heroId);
-  if (!hero || hero.owner !== state.currentPlayer) return reject("invalid");
+  if (!hero) return reject("invalid");
 
   switch (cmd.type) {
     case "planRoute":

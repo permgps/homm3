@@ -155,6 +155,48 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatGrantExperience", heroId: 12345, amount: 1000 }, reason: "invalid" };
   },
+  equipArtifact: () => {
+    const { state, heroId } = small();
+    // The hero holds no artifact in its backpack: nothing to equip.
+    return { world: createWorld(state), cmd: { type: "equipArtifact", heroId, from: { backpack: 0 }, to: "head" }, reason: "invalid" };
+  },
+  unequipArtifact: () => {
+    const { state, heroId } = small();
+    return { world: createWorld(state), cmd: { type: "unequipArtifact", heroId, slot: "head" }, reason: "invalid" };
+  },
+  disassembleArtifact: () => {
+    const { state, heroId } = small();
+    return { world: createWorld(state), cmd: { type: "disassembleArtifact", heroId, slot: "head" }, reason: "invalid" };
+  },
+  transferArtifact: () => {
+    const { state, heroId } = small();
+    const far = addHero(state, { x: 9, y: 8 }).id; // two tiles or more apart
+    return {
+      world: createWorld(state),
+      cmd: { type: "transferArtifact", fromHeroId: heroId, toHeroId: far, from: { backpack: 0 }, to: { backpack: 0 } },
+      reason: "invalid",
+    };
+  },
+  moveStack: () => {
+    const { state, heroId } = small();
+    return {
+      world: createWorld(state),
+      cmd: { type: "moveStack", from: { kind: "hero", heroId }, fromSlot: 5, to: { kind: "hero", heroId }, toSlot: 0 },
+      reason: "invalid",
+    };
+  },
+  splitArmyStack: () => {
+    const { state, heroId } = small();
+    return {
+      world: createWorld(state),
+      cmd: { type: "splitArmyStack", ref: { kind: "hero", heroId }, fromSlot: 0, toSlot: 1, count: 0 },
+      reason: "invalid",
+    };
+  },
+  dismissHero: () => {
+    const { state } = small();
+    return { world: createWorld(state), cmd: { type: "dismissHero", heroId: 12345 }, reason: "invalid" };
+  },
 };
 
 describe("refusals", () => {
@@ -365,6 +407,8 @@ describe("level-up pending", () => {
       { type: "moveStep", heroId },
       { type: "setAsleep", heroId, asleep: true },
       { type: "startBattle", heroId, monsterId },
+      { type: "equipArtifact", heroId, from: { backpack: 0 }, to: "head" },
+      { type: "splitArmyStack", ref: { kind: "hero", heroId }, fromSlot: 0, toSlot: 1, count: 1 },
       { type: "endTurn" },
     ];
     for (const cmd of blocked) expectRefused(world, cmd, "pendingChoice");

@@ -22,6 +22,9 @@ The interface is in Russian; button names below are given in Russian with a tran
 | Sleep / wake hero | `Z` |
 | Adventure options / system options | `A` / `O` (or `Esc` when no dialog is open) |
 | Dialog: primary button / cancel | `Enter` / `Esc` |
+| Hero screen | Click the selected hero in the list, or «Герой» in the hero panel; `Esc` closes it (a card or dialog on top first) |
+| Hero screen: move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) |
+| Hero screen: information card | Right-click, or hold the button down ~0.5 s |
 
 Hotkeys use physical keys, so they work in any keyboard layout (Russian included).
 
@@ -40,7 +43,12 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 | Stop moving | Tap while the hero walks |
 | Object info | Long-press a tile (~0.5 s) |
 | Scroll / zoom | Drag with one finger / pinch with two fingers (two-finger drag also scrolls) |
-| Center on hero | Tap the selected hero in the list, or its portrait |
+| Center on hero | Tap the hero's portrait in the panel (or `Space`) |
+| Hero screen | Tap the selected hero in the list, or «Герой» in the panel; «Закрыть» closes it; tabs «Герой», «Артефакты», «Армия» |
+| Hero screen: move a stack or artifact | Tap it, then tap the destination; tap the picked one again to cancel |
+| Hero screen: information card (value sources, artifact, stack) | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
+| Split a stack | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
+| Dismiss a hero | «Уволить» in the «Армия» tab, then confirm |
 | Adventure panel (minimap, heroes, towns, commands, hero) | «Панель» (Panel); close with a tap outside, a swipe on its header or ✕ |
 | Next hero / end turn / system options | «Герой» / «Конец хода» / «Меню» in the action bar |
 | Kingdom, sleep, adventure and system options | Labelled buttons in the panel |

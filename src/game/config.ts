@@ -390,3 +390,27 @@ export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary
 export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
 /** Stacks a hero's army can hold. */
 export const MAX_ARMY_SLOTS = 7; // brief: docs/mechanics/hero-screen.md#parts
+
+// --- Specialties (docs/mechanics/specialties.md#config-ts-keys) --------------------
+
+/** A skill specialist raises the skill's effect by this many percent of it per hero level. */
+export const SPECIALTY_SKILL_PERCENT_PER_LEVEL = 5; // fixed by the user (CL-70); brief: docs/mechanics/specialties.md#config-ts-keys
+/** A spell specialist raises the spell's effect by this many percent per hero level, divided by the target's tier. */
+export const SPECIALTY_SPELL_PERCENT_PER_LEVEL = 3; // brief: docs/mechanics/specialties.md#config-ts-keys
+/** A creature specialist raises the creature's attack and defense by this percent per completed step of tier-many levels. */
+export const SPECIALTY_CREATURE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+/** A creature specialist gives the creature this much speed. */
+export const SPECIALTY_CREATURE_SPEED = 1; // brief: docs/mechanics/specialties.md#config-ts-keys
+/** A war-machine specialist raises the machine's attack and defense by this percent per step. */
+export const SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+/** Hero levels per step of a war-machine specialty. */
+export const SPECIALTY_WAR_MACHINE_LEVEL_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+
+// --- Artifacts and heroes (docs/mechanics/artifacts.md, hero-screen.md) ------------
+
+/** Hero class kinds that start with a spell book. Our value: the reference gives the book to its magic classes. */
+export const STARTING_SPELLBOOK_CLASS_KINDS: ReadonlyArray<"might" | "magic"> = ["magic"];
+/** Value classes of artifacts: AI value of each. docs/mechanics/artifacts.md#config-ts-keys */
+export const ARTIFACT_CLASS_AI_VALUE = { treasure: 2000, minor: 5000, major: 10000, relic: 20000 } as const; // brief: docs/mechanics/artifacts.md#config-ts-keys
+/** Artifact transfer and army moves between two heroes need them this close (Chebyshev distance). Brief: docs/mechanics/artifacts.md#transfer */
+export const HERO_MEETING_DISTANCE = 1; // brief: docs/mechanics/artifacts.md#what-we-change-and-why

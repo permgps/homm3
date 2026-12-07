@@ -264,6 +264,59 @@ export type SkillOffer = { skill: string; level: 1 | 2 | 3 };
 /** A level-up waiting for the player's skill choice: the level reached, the primary skill it raised, the offers (0–2). */
 export type LevelUpOffer = { level: number; primary: keyof PrimarySkills; skills: SkillOffer[] };
 
+/** The 19 places of a hero's paper doll, in the order the doll lists them (docs/mechanics/artifacts.md#shapes). */
+export type SlotId =
+  | "head"
+  | "neck"
+  | "shoulders"
+  | "torso"
+  | "rightHand"
+  | "leftHand"
+  | "ring1"
+  | "ring2"
+  | "feet"
+  | "misc1"
+  | "misc2"
+  | "misc3"
+  | "misc4"
+  | "misc5"
+  | "ballista"
+  | "ammoCart"
+  | "firstAidTent"
+  | "catapult"
+  | "spellbook";
+
+/** Every slot, in doll order; the first free fitting slot of a kind is the first one in this list. */
+export const SLOT_IDS: SlotId[] = [
+  "head",
+  "neck",
+  "shoulders",
+  "torso",
+  "rightHand",
+  "leftHand",
+  "ring1",
+  "ring2",
+  "feet",
+  "misc1",
+  "misc2",
+  "misc3",
+  "misc4",
+  "misc5",
+  "ballista",
+  "ammoCart",
+  "firstAidTent",
+  "catapult",
+  "spellbook",
+];
+
+/** What a hero carries: artifact ids on the doll, the slots held by an assembled combination, and the unlimited backpack. */
+export interface HeroArtifacts {
+  equipped: Partial<Record<SlotId, string>>;
+  /** Slots occupied by an assembled combination's other parts: nothing can be put there. */
+  locked: SlotId[];
+  backpack: string[];
+}
+
 export interface Hero {
   id: number;
   name: string;
@@ -278,6 +331,8 @@ export interface Hero {
   skills: { id: string; level: 1 | 2 | 3 }[];
   /** Timed bonuses (object visits, adventure spells). */
   effects: Bonus[];
+  /** The paper doll and the backpack. */
+  artifacts: HeroArtifacts;
   /** Spell points left; may stand above the maximum after a doubling source. */
   mana: number;
   /** Level-ups waiting for a skill choice, oldest first (a pending decision: the hero's other commands wait). */

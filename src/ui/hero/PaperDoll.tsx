@@ -1,0 +1,141 @@
+// The hero's paper doll and backpack. Tap an artifact (or an occupied slot) to
+// pick it up, tap a slot to equip it or the backpack button to put it away;
+// long-press (or right click) for its card, which carries «Разобрать» on an
+// assembled combination. The four war-machine slots are drawn empty: nothing
+// fills them before the war machines exist.
+import { controller } from "../../app/controller";
+import { useHeroUI, type Picked } from "../../app/hero/heroController";
+import { SLOT_IDS, SLOT_KIND_OF, artifactDef, type ArtifactLocation, type Hero, type SlotId } from "../../game";
+import { t } from "../../i18n";
+import { AtlasImage } from "../AtlasImage";
+import type { CardSpec } from "./InfoCard";
+import { artifactName, bonusLines, plain } from "./heroText";
+import { useLongPress } from "./useLongPress";
+
+/** Sprite key of a slot: "slot" + the slot id with a capital letter. */
+export const slotSprite = (slot: SlotId): string => `slot${slot[0].toUpperCase()}${slot.slice(1)}`;
+
+/** Does the picked artifact sit in this place of this hero? */
+function isPicked(picked: Picked, heroId: number, location: ArtifactLocation): boolean {
+  if (picked?.kind !== "artifact" || picked.heroId !== heroId) return false;
+  const from = picked.from;
+  return ("slot" in from && "slot" in location && from.slot === location.slot) || ("backpack" in from && "backpack" in location && from.backpack === location.backpack);
+}
+
+/** The information card of an artifact; an assembled combination in a slot gets «Разобрать». */
+function artifactCard(hero: Hero, id: string, location: ArtifactLocation): CardSpec {
+  const text = t.hero.screen.artifactCard;
+  const def = artifactDef(id);
+  const icon = <AtlasImage name={id} size={32} />;
+  if (!def) return { title: artifactName(id), icon, text: text.unknown };
+  const rows = [
+    { label: text.class, value: t.artifactClasses[def.class] },
+    { label: text.value, value: plain(def.value) },
+    { label: text.slot, value: t.hero.screen.slotKinds[def.slot] },
+  ];
+  const lines = [
+    ...(def.parts ? [`${text.parts}: ${def.parts.map(artifactName).join(", ")}`] : []),
+    ...(def.bonuses.length > 0 ? bonusLines(def) : [text.noBonuses]),
+  ];
+  const slot = "slot" in location ? location.slot : null;
+  return {
+    title: artifactName(id),
+    icon,
+    text: t.artifacts[id]?.description,
+    rows,
+    lines,
+    action: def.parts && slot ? { label: text.disassemble, run: () => void controller.hero.disassemble(hero.id, slot) } : undefined,
+  };
+}
+
+function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; picked: Picked; onCard: (c: CardSpec) => void }) {
+  const id = hero.artifacts.equipped[slot];
+  const locked = hero.artifacts.locked.includes(slot);
+  const slotName = t.slots[slot];
+  const selected = isPicked(picked, hero.id, { slot });
+  const press = useLongPress(
+    () => onCard(id ? artifactCard(hero, id, { slot }) : { title: slotName, text: locked ? t.hero.screen.slotLocked : t.hero.screen.slotEmpty }),
+    () => {
+      if (slot === "spellbook" && picked === null && id) onCard(artifactCard(hero, id, { slot }));
+      else void controller.hero.tapArtifact(hero.id, { slot });
+    },
+  );
+  if (SLOT_KIND_OF[slot] === "warMachine") {
+    return (
+      <div className="slot hs-slot machine" data-slot={slot} aria-label={`${slotName}: ${t.hero.screen.machineEmpty}`}>
+        <span className="hs-slot-icon">
+          <AtlasImage name={slotSprite(slot)} size={26} />
+        </span>
+        <span className="hs-slot-name">{slotName}</span>
+      </div>
+    );
+  }
+  const label = id ? artifactName(id) : locked ? t.hero.screen.slotLockedShort : t.hero.screen.slotEmpty;
+  return (
+    <button
+      type="button"
+      className={`slot hs-slot ${id ? "full" : ""} ${locked ? "locked" : ""} ${selected ? "selected" : ""}`}
+      data-slot={slot}
+      aria-pressed={selected}
+      aria-label={`${slotName}: ${label}`}
+      {...press}
+    >
+      <span className="hs-slot-icon">
+        <AtlasImage name={id ?? slotSprite(slot)} size={26} />
+      </span>
+      <span className="hs-slot-name">{id ? label : slotName}</span>
+      {id ? null : <span className="hs-slot-sub">{label}</span>}
+    </button>
+  );
+}
+
+function BackpackCell({ hero, index, picked, onCard }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void }) {
+  const id = hero.artifacts.backpack[index];
+  const selected = isPicked(picked, hero.id, { backpack: index });
+  const press = useLongPress(
+    () => onCard(artifactCard(hero, id, { backpack: index })),
+    () => void controller.hero.tapArtifact(hero.id, { backpack: index }),
+  );
+  return (
+    <button type="button" className={`slot hs-slot full ${selected ? "selected" : ""}`} data-backpack={index} aria-pressed={selected} aria-label={artifactName(id)} {...press}>
+      <span className="hs-slot-icon">
+        <AtlasImage name={id} size={26} />
+      </span>
+      <span className="hs-slot-name">{artifactName(id)}</span>
+    </button>
+  );
+}
+
+export function PaperDoll({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  const picked = useHeroUI((s) => s.picked);
+  const pickedFromSlot = picked?.kind === "artifact" && picked.heroId === hero.id && "slot" in picked.from;
+  return (
+    <>
+      <section className="hs-section hs-doll-section" aria-label={t.hero.screen.doll}>
+        <h3 className="hs-h">{t.hero.screen.doll}</h3>
+        <div className="hs-doll">
+          {SLOT_IDS.map((slot) => (
+            <DollSlot key={slot} hero={hero} slot={slot} picked={picked} onCard={onCard} />
+          ))}
+        </div>
+      </section>
+      <section className="hs-section hs-pack-section" aria-label={t.hero.screen.backpack}>
+        <h3 className="hs-h">{t.hero.screen.backpack}</h3>
+        <div className="hs-backpack" role="list">
+          {hero.artifacts.backpack.length === 0 ? <p className="muted hs-pack-empty">{t.hero.screen.backpackEmpty}</p> : null}
+          {hero.artifacts.backpack.map((_, i) => (
+            <BackpackCell key={i} hero={hero} index={i} picked={picked} onCard={onCard} />
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn hs-drop"
+          disabled={!pickedFromSlot}
+          onClick={() => void controller.hero.tapArtifact(hero.id, { backpack: hero.artifacts.backpack.length })}
+        >
+          {t.hero.screen.backpackDrop}
+        </button>
+      </section>
+    </>
+  );
+}

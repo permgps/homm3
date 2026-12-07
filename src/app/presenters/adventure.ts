@@ -25,6 +25,8 @@ export interface PresenterHost {
   fight(heroId: number, monsterId: number, quick: boolean): Promise<void>;
   newGame(seed?: number): void;
   showTown(objectId: number): void;
+  /** Opens the hero screen of a hero. */
+  showHero(heroId: number): void;
   /** Shows the level-up dialogs of the hero's pending level-ups, one after another; resolves when none is left. */
   showLevelUp(heroId: number): Promise<void>;
 }

@@ -219,6 +219,34 @@ export const SPRITES: Record<string, string> = {
   primaryDefense: unit(21),
   primaryPower: unit(2),
   primaryKnowledge: str(4),
+
+  // Hero screen: "slot" + the slot id with a capital letter; the spell book artifact (key = artifact id); "specialty" + the kind.
+  slotHead: unit(4),
+  slotNeck: env(11),
+  slotShoulders: str(18),
+  slotTorso: unit(22),
+  slotRightHand: unit(9),
+  slotLeftHand: unit(21),
+  slotRing1: env(18),
+  slotRing2: env(18),
+  slotFeet: env(5),
+  slotMisc1: env(19),
+  slotMisc2: env(19),
+  slotMisc3: env(19),
+  slotMisc4: env(19),
+  slotMisc5: env(19),
+  slotBallista: env(7),
+  slotAmmoCart: str(3),
+  slotFirstAidTent: str(6),
+  slotCatapult: str(20),
+  slotSpellbook: str(4),
+  spellbook: str(4),
+  specialtyCreature: unit(3),
+  specialtyResource: env(18),
+  specialtySkill: unit(5),
+  specialtySpell: unit(2),
+  specialtySpeed: env(5),
+  specialtyWarMachine: env(7),
 };
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
@@ -237,6 +265,12 @@ export const PLACEHOLDER_FRAMES: string[] = [
   "primaryDefense",
   "primaryPower",
   "primaryKnowledge",
+  ...[
+    "Head", "Neck", "Shoulders", "Torso", "RightHand", "LeftHand", "Ring1", "Ring2", "Feet", "Misc1", "Misc2", "Misc3", "Misc4", "Misc5",
+    "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
+  ].map((slot) => `slot${slot}`),
+  "spellbook",
+  ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
 ];
 
 export function frame(name: string): string {

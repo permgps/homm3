@@ -1,0 +1,72 @@
+// The hero's army: 7 cells. Tap a stack, then a cell: an empty cell moves it,
+// the same creature merges, another creature swaps. Long-press (or right
+// click) for the stack's card.
+import { controller } from "../../app/controller";
+import { useHeroUI, type Picked } from "../../app/hero/heroController";
+import { CREATURES, MAX_ARMY_SLOTS, type ArmySlot, type Hero } from "../../game";
+import { creatureName, t } from "../../i18n";
+import { AtlasImage } from "../AtlasImage";
+import type { CardSpec } from "./InfoCard";
+import { useLongPress } from "./useLongPress";
+
+const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
+
+function stackCard(stack: ArmySlot): CardSpec {
+  const def = CREATURES[stack.creature];
+  const b = t.ui.battle;
+  return {
+    title: creatureName(stack.creature),
+    icon: <AtlasImage name={def?.sprite ?? ""} size={32} />,
+    text: t.hero.screen.stackCard(creatureName(stack.creature), stack.count),
+    rows: def
+      ? [
+          { label: b.attack, value: String(def.attack) },
+          { label: b.defense, value: String(def.defense) },
+          { label: b.damage, value: `${def.minDamage}–${def.maxDamage}` },
+          { label: b.health, value: String(def.hp) },
+          { label: b.speed, value: String(def.speed) },
+        ]
+      : undefined,
+  };
+}
+
+function Cell({ hero, index, picked, onCard }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void }) {
+  const stack: ArmySlot | undefined = hero.army[index];
+  const selected = picked?.kind === "stack" && picked.ref.heroId === hero.id && picked.slot === index;
+  const press = useLongPress(
+    () => onCard(stack ? stackCard(stack) : { title: t.hero.screen.armyEmpty }),
+    // An empty cell names the army's length: the stack is appended.
+    () => void controller.hero.tapStack({ kind: "hero", heroId: hero.id }, Math.min(index, hero.army.length)),
+  );
+  return (
+    <button
+      type="button"
+      className={`slot hs-cell ${stack ? "full" : ""} ${selected ? "selected" : ""}`}
+      data-army={index}
+      aria-pressed={selected}
+      aria-label={stack ? t.hero.screen.stackCard(creatureName(stack.creature), stack.count) : t.hero.screen.armyEmpty}
+      {...press}
+    >
+      {stack ? (
+        <>
+          <AtlasImage name={CREATURES[stack.creature]?.sprite ?? ""} size={34} />
+          <span className="hs-cell-name">{creatureName(stack.creature)}</span>
+          <b className="hs-cell-count">{stack.count}</b>
+        </>
+      ) : (
+        <span className="hs-cell-name muted">{t.hero.screen.armyEmpty}</span>
+      )}
+    </button>
+  );
+}
+
+export function ArmyRow({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  const picked = useHeroUI((s) => s.picked);
+  return (
+    <div className="hs-army" role="list" aria-label={t.hero.screen.army}>
+      {CELLS.map((i) => (
+        <Cell key={i} hero={hero} index={i} picked={picked} onCard={onCard} />
+      ))}
+    </div>
+  );
+}

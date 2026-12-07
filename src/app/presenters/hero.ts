@@ -22,6 +22,15 @@ export const HERO_HANDLERS: Handlers = {
   // The level-up dialog shows the choice itself.
   skillLearned: ignore,
   heroEffectAdded: ignore,
+  // The hero screen re-renders from the state; closing it after a dismissal is HeroController.dismiss's work.
+  artifactEquipped: ignore,
+  artifactUnequipped: ignore,
+  artifactAssembled: ignore,
+  artifactDisassembled: ignore,
+  artifactTransferred: ignore,
+  stackMoved: ignore,
+  stackSplit: ignore,
+  heroDismissed: ignore,
 
   // One call walks every pending level of the hero, so later levelUp events of the same batch find nothing pending.
   levelUp: async (e, host) => {

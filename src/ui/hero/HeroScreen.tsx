@@ -1,0 +1,343 @@
+// The hero screen: portrait, primary skills, experience and spell points,
+// morale and luck with their sources, secondary skills, specialty, paper doll,
+// backpack and army, with split and dismissal. It reads the hero from the game
+// state on every render, so a change made on it shows at once; every change is
+// a command through controller.hero. Everything is reachable by tap: tap or
+// long-press for information, tap and tap again to move. Desktop shows one
+// window; phones show full-screen tabs (src/ui/styles.css, `.app[data-layout]`).
+import { useEffect, useState } from "react";
+import { controller } from "../../app/controller";
+import { useHeroUI } from "../../app/hero/heroController";
+import { useUI } from "../../app/store";
+import {
+  LEVEL_EXP,
+  MAX_ARMY_SLOTS,
+  MAX_SECONDARY_SKILLS,
+  breakdown,
+  canDismissHero,
+  heroBonuses,
+  maxMana,
+  total,
+  type BonusType,
+  type GameState,
+  type Hero,
+  type PrimarySkills,
+  type SkillId,
+} from "../../game";
+import { creatureName, t } from "../../i18n";
+import { AtlasImage } from "../AtlasImage";
+import { ArmyRow } from "./ArmyRow";
+import { InfoCard, type CardSpec } from "./InfoCard";
+import { PaperDoll } from "./PaperDoll";
+import { SplitDialog } from "./SplitDialog";
+import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
+import { useLongPress } from "./useLongPress";
+
+type Tab = "hero" | "artifacts" | "army";
+const TABS: Tab[] = ["hero", "artifacts", "army"];
+const PRIMARY: (keyof PrimarySkills)[] = ["attack", "defense", "power", "knowledge"];
+const SKILL_CELLS = Array.from({ length: MAX_SECONDARY_SKILLS }, (_, i) => i);
+
+const primarySprite = (k: keyof PrimarySkills) => `primary${k[0].toUpperCase()}${k.slice(1)}`;
+const primaryBonus = (k: keyof PrimarySkills): BonusType => (k === "power" ? "spellPower" : k);
+
+/** A card that lists what a value is made of: one row per source, then the total. */
+function breakdownCard(game: GameState, hero: Hero, title: string, type: BonusType, icon: CardSpec["icon"]): CardSpec {
+  const bonuses = heroBonuses(game, hero.id);
+  const rows = breakdown(bonuses, type).map((r) => ({ label: sourceName(r.source), value: signed(r.value) }));
+  const s = t.hero.screen;
+  return {
+    title: s.breakdownTitle(title),
+    icon,
+    text: rows.length === 0 ? s.breakdownEmpty : undefined,
+    rows: [...rows, { label: s.breakdownTotal, value: plain(total(bonuses, type)) }],
+  };
+}
+
+/** A cell that shows a value; a tap, a click or a long press opens its card. */
+function InfoCell({ className, label, onCard, children }: { className: string; label: string; onCard: () => void; children: React.ReactNode }) {
+  const press = useLongPress(onCard, onCard);
+  return (
+    <button type="button" className={`slot hs-info ${className}`} aria-label={label} {...press}>
+      {children}
+    </button>
+  );
+}
+
+function PrimaryStats({ game, hero, onCard }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void }) {
+  const bonuses = heroBonuses(game, hero.id);
+  return (
+    <section className="hs-section" aria-label={t.hero.screen.stats}>
+      <h3 className="hs-h">{t.hero.screen.stats}</h3>
+      <div className="hs-stats">
+        {PRIMARY.map((k) => {
+          const icon = <AtlasImage name={primarySprite(k)} size={26} />;
+          const value = total(bonuses, primaryBonus(k));
+          return (
+            <InfoCell
+              key={k}
+              className="hs-stat"
+              label={`${t.primary[k]}: ${plain(value)}`}
+              onCard={() => onCard(breakdownCard(game, hero, t.primary[k], primaryBonus(k), icon))}
+            >
+              {icon}
+              <span className="hs-stat-name">{t.primary[k]}</span>
+              <b data-stat={k}>{plain(value)}</b>
+            </InfoCell>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ExperienceMana({ game, hero, onCard }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void }) {
+  const s = t.hero.screen;
+  const next = hero.level + 1 < LEVEL_EXP.length ? LEVEL_EXP[hero.level + 1] : null;
+  const max = maxMana(game, hero);
+  return (
+    <section className="hs-section hs-expmana" aria-label={`${s.experience}, ${s.mana}`}>
+      <InfoCell className="hs-exp" label={`${s.experience}: ${hero.exp}`} onCard={() => onCard({ title: s.experience, text: s.experienceCard(hero.level, hero.exp, next) })}>
+        <span className="muted">{s.experience}</span>
+        <b data-exp>{hero.exp}</b>
+        <span className="muted hs-sub">{next === null ? "" : `/ ${next}`}</span>
+      </InfoCell>
+      <InfoCell className="hs-mana" label={`${s.mana}: ${s.manaValue(hero.mana, max)}`} onCard={() => onCard({ title: s.mana, text: s.manaCard(hero.mana, max) })}>
+        <span className="muted">{s.mana}</span>
+        <b data-mana>{s.manaValue(hero.mana, max)}</b>
+      </InfoCell>
+    </section>
+  );
+}
+
+function MoraleLuck({ game, hero, onCard }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void }) {
+  const s = t.hero.screen;
+  const bonuses = heroBonuses(game, hero.id);
+  return (
+    <section className="hs-section hs-mood" aria-label={`${s.morale}, ${s.luck}`}>
+      {(["morale", "luck"] as const).map((type) => {
+        const title = type === "morale" ? s.morale : s.luck;
+        const value = total(bonuses, type);
+        return (
+          <InfoCell key={type} className={`hs-${type}`} label={`${title}: ${signed(value)}`} onCard={() => onCard(breakdownCard(game, hero, title, type, undefined))}>
+            <span className="muted">{title}</span>
+            <b data-stat={type}>{signed(value)}</b>
+          </InfoCell>
+        );
+      })}
+    </section>
+  );
+}
+
+function SkillCell({ skill, onCard }: { skill: Hero["skills"][number] | undefined; onCard: (c: CardSpec) => void }) {
+  const text = skill ? t.skills[skill.id as SkillId] : undefined;
+  const press = useLongPress(
+    () => text && skill && onCard({ title: text.name, icon: <AtlasImage name={skill.id} size={32} />, text: text.levels[skill.level - 1], lines: [t.hero.levelUp.levelWords[skill.level - 1]] }),
+    () => text && skill && onCard({ title: text.name, icon: <AtlasImage name={skill.id} size={32} />, text: text.levels[skill.level - 1], lines: [t.hero.levelUp.levelWords[skill.level - 1]] }),
+  );
+  if (!skill || !text) {
+    return (
+      <div className="slot hs-skill empty" aria-hidden="true">
+        <span className="muted">{t.hero.screen.skillEmpty}</span>
+      </div>
+    );
+  }
+  return (
+    <button type="button" className="slot hs-skill" data-skill={skill.id} aria-label={`${text.name}: ${t.hero.levelUp.levelWords[skill.level - 1]}`} {...press}>
+      <AtlasImage name={skill.id} size={26} />
+      <span className="hs-skill-name">{text.name}</span>
+      <span className="muted hs-sub">{t.hero.levelUp.levelWords[skill.level - 1]}</span>
+    </button>
+  );
+}
+
+function Skills({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  return (
+    <section className="hs-section" aria-label={t.hero.screen.skills}>
+      <h3 className="hs-h">{t.hero.screen.skills}</h3>
+      <div className="hs-skills">
+        {SKILL_CELLS.map((i) => (
+          <SkillCell key={i} skill={hero.skills[i]} onCard={onCard} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Specialty({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  const spec = specialtyOf(hero);
+  const s = t.hero.screen;
+  if (!spec) return null;
+  const sprite = `specialty${spec.kind[0].toUpperCase()}${spec.kind.slice(1)}`;
+  const text = specialtyText(spec);
+  return (
+    <section className="hs-section" aria-label={s.specialty}>
+      <h3 className="hs-h">{s.specialty}</h3>
+      <InfoCell className="hs-spec" label={`${s.specialty}: ${t.specialties.kinds[spec.kind]}`} onCard={() => onCard({ title: s.specialty, icon: <AtlasImage name={sprite} size={32} />, text })}>
+        <AtlasImage name={sprite} size={28} />
+        <span className="hs-spec-text">
+          <b>{t.specialties.kinds[spec.kind]}</b>
+          <span>{text}</span>
+        </span>
+      </InfoCell>
+    </section>
+  );
+}
+
+function Army({ game, hero, onCard, onSplit, onDismiss }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void; onSplit: () => void; onDismiss: () => void }) {
+  const s = t.hero.screen;
+  const picked = useHeroUI((st) => st.picked);
+  const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
+  const stack = hero.army[pickedSlot];
+  const full = hero.army.length >= MAX_ARMY_SLOTS;
+  const canSplit = stack !== undefined && stack.count > 1 && !full;
+  const canDismiss = canDismissHero(game, hero.id);
+  const splitHint = full ? s.splitFull : s.splitHint;
+  return (
+    <section className="hs-section hs-army-section" aria-label={s.army}>
+      <h3 className="hs-h">{s.army}</h3>
+      <ArmyRow hero={hero} onCard={onCard} />
+      <div className="hs-actions">
+        <div className="hs-action">
+          <button type="button" className="btn hs-split-btn" disabled={!canSplit} onClick={onSplit}>
+            {s.split}
+          </button>
+          {canSplit ? null : <span className="muted hs-hint-line">{splitHint}</span>}
+        </div>
+        <div className="hs-action">
+          <button type="button" className="btn hs-dismiss-btn" disabled={!canDismiss} onClick={onDismiss}>
+            {s.dismiss}
+          </button>
+          {canDismiss ? null : <span className="muted hs-hint-line">{s.dismissBlocked}</span>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PickedHint({ hero }: { hero: Hero }) {
+  const picked = useHeroUI((s) => s.picked);
+  let what: string | null = null;
+  if (picked?.kind === "stack") {
+    const stack = hero.army[picked.slot];
+    if (stack) what = t.hero.screen.pickedStack(creatureName(stack.creature), stack.count);
+  } else if (picked?.kind === "artifact") {
+    const id = "slot" in picked.from ? hero.artifacts.equipped[picked.from.slot] : hero.artifacts.backpack[picked.from.backpack];
+    if (id) what = t.artifacts[id]?.name ?? id;
+  }
+  return <p className="hs-hint muted">{what === null ? " " : t.hero.screen.picked(what)}</p>;
+}
+
+function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
+  const s = t.hero.screen;
+  const [tab, setTab] = useState<Tab>("hero");
+  const [card, setCard] = useState<CardSpec | null>(null);
+  const [splitting, setSplitting] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
+  const picked = useHeroUI((st) => st.picked);
+  const subOpen = card !== null || splitting || dismissing;
+
+  // Esc closes the open card or dialog first; with none open it reaches the hotkey handler, which closes the screen.
+  useEffect(() => {
+    if (!subOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setCard(null);
+      setSplitting(false);
+      setDismissing(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [subOpen]);
+
+  const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
+  const splitStack = hero.army[pickedSlot];
+  const className = hero.classId;
+  const title = s.title(hero.name);
+
+  return (
+    <div className="hs-backdrop">
+      <section className="hs frame" role="dialog" aria-modal="true" aria-label={title} data-tab={tab} data-hero={hero.id}>
+        <header className="hs-head">
+          <span className="slot portrait">
+            <AtlasImage name={hero.sprite} size={44} />
+          </span>
+          <div className="hs-head-text">
+            <div className="hs-name">{hero.name}</div>
+            <div className="muted hs-class">
+              {t.heroClasses[className] ?? className} · {s.level(hero.level)}
+            </div>
+          </div>
+          <button type="button" className="btn hs-close" onClick={() => controller.hero.closeHero()}>
+            {s.close}
+          </button>
+        </header>
+        <nav className="hs-tabs" role="tablist" aria-label={title}>
+          {TABS.map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`btn hs-tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
+              {s.tabs[id]}
+            </button>
+          ))}
+        </nav>
+        <PickedHint hero={hero} />
+        <div className="hs-body">
+          <div className="hs-pane hs-pane-hero" data-pane="hero">
+            <PrimaryStats game={game} hero={hero} onCard={setCard} />
+            <div className="hs-row4">
+              <ExperienceMana game={game} hero={hero} onCard={setCard} />
+              <MoraleLuck game={game} hero={hero} onCard={setCard} />
+            </div>
+            <Specialty hero={hero} onCard={setCard} />
+            <Skills hero={hero} onCard={setCard} />
+          </div>
+          <div className="hs-pane hs-pane-artifacts" data-pane="artifacts">
+            <PaperDoll hero={hero} onCard={setCard} />
+          </div>
+          <div className="hs-pane hs-pane-army" data-pane="army">
+            <Army game={game} hero={hero} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} />
+          </div>
+        </div>
+      </section>
+      {card ? <InfoCard card={card} onClose={() => setCard(null)} /> : null}
+      {splitting && splitStack && splitStack.count > 1 ? (
+        <SplitDialog
+          stack={splitStack}
+          onCancel={() => setSplitting(false)}
+          onConfirm={(count) => {
+            setSplitting(false);
+            void controller.hero.split({ kind: "hero", heroId: hero.id }, pickedSlot, hero.army.length, count);
+          }}
+        />
+      ) : null}
+      {dismissing ? (
+        <div className="hs-modal-backdrop">
+          <div className="dialog hs-confirm" role="dialog" aria-modal="true" aria-label={s.dismissTitle(hero.name)}>
+            <div className="dialog-title">
+              <span>{s.dismissTitle(hero.name)}</span>
+            </div>
+            <p className="dialog-text">{s.dismissText}</p>
+            <div className="dialog-buttons">
+              <button type="button" className="btn primary hs-dismiss-confirm" onClick={() => void controller.hero.dismiss(hero.id)}>
+                {s.dismissConfirm}
+              </button>
+              <button type="button" className="btn hs-dismiss-cancel" onClick={() => setDismissing(false)}>
+                {s.dismissCancel}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Mounted once; renders nothing while no hero of the game has its screen open. */
+export function HeroScreen() {
+  const heroId = useHeroUI((s) => s.heroScreenId);
+  useUI((s) => s.version);
+  const game = useUI((s) => s.game);
+  const hero = heroId === null ? undefined : game?.heroes.find((h) => h.id === heroId);
+  if (!game || !hero) return null;
+  return <HeroScreenBody key={hero.id} game={game} hero={hero} />;
+}

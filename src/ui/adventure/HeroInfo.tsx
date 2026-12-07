@@ -2,6 +2,7 @@ import { controller } from "../../app/controller";
 import { CREATURES, planTurns, type GameState, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { Icon } from "../Icon";
 
 /** The status window: the selected hero, or the map when no hero is selected. */
 export function InfoWindow({ hero, game }: { hero: Hero | null; game: GameState }) {
@@ -42,6 +43,9 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
           ),
         )}
       </div>
+      <button type="button" className="btn hero-open" onClick={() => { controller.hero.showHero(hero.id); controller.closeDrawer(); }}>
+        <Icon name="hero" size={18} /> {t.hero.screen.open}
+      </button>
       <div className="hero-route muted">
         {hero.asleep ? t.ui.side.asleep : plan.length ? t.ui.side.route(plan.length, days) : t.ui.side.noRoute}
       </div>
