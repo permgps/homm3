@@ -54,11 +54,11 @@ The table lists every item of the roadmap, one row each:
 | T-62 | heroes | `specialties.md` | implemented | 16 heroes by the rules of `specialties.md` (specialty kinds), `primary-skills.md` (classes) and `tavern.md` (starting armies, the pool) | — | |
 | T-63 | artifacts (content) | `artifacts.md` | implemented | 36 artifacts and one combination inside the value corridors of `artifacts.md` (class corridor, value per bonus type) | — | |
 | T-64 | neutrals | `neutral-creatures.md` | implemented | nine neutral stacks by the corridors of `creature-balance.md` (neutral section) and the rules of `neutral-creatures.md` | — | |
-| T-70 | hero meeting, exchange | `hero-meeting.md` | researched | | `Hero_meeting` / `Trade` screen | hero exchange screen |
-| T-71 | visitable objects | `map-objects.md` | researched | | pages of the 16 objects (`Adventure_Map_objects`); visit-choice dialogs and object info by function | visit-choice dialog (arena, tree of knowledge, witch hut) and the object information card |
-| T-72 | map dwellings | `creature-dwellings.md` | researched | | `Creature_generator` | |
-| T-73 | map artifacts | `map-artifacts.md` | researched | | `Artifacts`, treasure chest page | |
-| T-74 | map generator | `map-generator.md` | planned | | VCMI `RMG_Description.md` | |
+| T-70 | hero meeting, exchange | `hero-meeting.md` | implemented | | `Hero_meeting` / `Trade` screen | hero exchange screen |
+| T-71 | visitable objects | `map-objects.md` | implemented | | pages of the 16 objects (`Adventure_Map_objects`); visit-choice dialogs and object info by function | visit-choice dialog (arena, tree of knowledge, witch hut) and the object information card |
+| T-72 | map dwellings | `creature-dwellings.md` | implemented | | `Creature_generator` | |
+| T-73 | map artifacts | `map-artifacts.md` | implemented | | `Artifacts`, treasure chest page | |
+| T-74 | map generator | `map-generator.md` | implemented | | VCMI `RMG_Description.md` | |
 | T-80 | main menu and session screens | `session-screens.md` | planned | | main menu, new-scenario setup, save/load, scenario-end and victory/defeat screens by function | main menu, new-game setup, game summary and townless warning, saves list |
 | T-81 | new-game setup, difficulty | `difficulty.md` | planned | | `Difficulty` | |
 | T-82 | adventure AI | `adventure-ai.md` | planned | | VCMI `AI.md` (ideas) | |
