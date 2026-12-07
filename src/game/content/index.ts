@@ -11,6 +11,7 @@ export * from "./heroes";
 export * from "./names";
 export * from "./relief";
 export * from "./resources";
+export * from "./siege";
 export * from "./skills";
 export * from "./spells";
 export * from "./terrain";

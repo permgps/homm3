@@ -7,7 +7,7 @@
 // numbers come from the creature's parameters or from config.ts. Stats are bonus
 // totals (unitBonuses), as everywhere in the battle rules.
 import type { BattleState, BattleUnit, GameState, Hero, Hex, Side } from "../core";
-import { CREATURES, abilityParam, hasAbility, type AbilityId, type CreatureDef } from "../content";
+import { CREATURES, abilityParam, hasAbility, isWarMachineId, type AbilityId, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
 import type { BattleEvent } from "./events";
@@ -108,9 +108,22 @@ export function castsOf(creature: string): number {
 // ---------------------------------------------------------------------------
 // Shooting (docs/mechanics/creature-abilities.md#attack-sequence-and-retaliation)
 
-/** Does the unit attack from a distance? Its ammunition is the creature's `shots` stat. */
+/** Does the unit attack from a distance? Its ammunition is the creature's `shots` stat; the ballista shoots too (war-machines.md). */
 export function isShooter(unit: BattleUnit): boolean {
-  return has(unit, "shooter");
+  return unit.machine === "ballista" || has(unit, "shooter");
+}
+
+// ---------------------------------------------------------------------------
+// Walls (docs/mechanics/creature-abilities.md#coverage, docs/mechanics/siege.md#what-we-adopt)
+
+/** A shot of this unit across a town wall loses nothing (noObstaclePenalty). */
+export function ignoresWallPenalty(unit: BattleUnit): boolean {
+  return has(unit, "noObstaclePenalty");
+}
+
+/** Throws one wall-breaker action makes at a wall segment (its `attacks` parameter), 0 for a unit without wallBreaker. */
+export function wallBreakerAttacks(unit: BattleUnit): number {
+  return has(unit, "wallBreaker") ? Math.max(1, num(unit, "wallBreaker", "attacks")) : 0;
 }
 
 /** Shots fired by one ranged action: 2 for a double shooter, else 1 (each spends ammunition). */
@@ -234,6 +247,7 @@ export function rollDeathBlow(b: BattleState, attacker: BattleUnit, target: Batt
 
 /** Retaliations per round of a creature: its `retaliations` count when a number, else RETALIATIONS_PER_ROUND (also for "unlimited", which the rule never spends). */
 export function retaliationsOf(creature: string): number {
+  if (isWarMachineId(creature)) return 0;
   const def = CREATURES[creature];
   const count = def ? abilityParam(def, "retaliations", "count") : undefined;
   return typeof count === "number" ? count : RETALIATIONS_PER_ROUND;
@@ -245,7 +259,8 @@ function unlimitedRetaliations(unit: BattleUnit): boolean {
 
 /** Does `defender` strike back at this melee attack? Not against a no-retaliation attacker, which leaves the defender's retaliation unspent. */
 export function retaliates(attacker: BattleUnit, defender: BattleUnit): boolean {
-  if (defender.count <= 0 || has(attacker, "noRetaliation")) return false;
+  // War machines never strike back (docs/mechanics/war-machines.md#what-we-adopt).
+  if (defender.count <= 0 || defender.machine !== null || has(attacker, "noRetaliation")) return false;
   return unlimitedRetaliations(defender) || defender.retaliationsLeft > 0;
 }
 

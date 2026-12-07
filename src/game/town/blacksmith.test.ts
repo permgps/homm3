@@ -25,13 +25,13 @@ function expectRefused(state: GameState, run: () => { ok: boolean }, reason: str
 describe("WAR_MACHINES", () => {
   it("holds the four machines with the brief's prices and controlling skills", () => {
     // brief: docs/mechanics/blacksmith.md#content-tables
-    expect(WAR_MACHINES.ballista).toEqual({ price: 2500, controlledBy: "artillery" });
+    expect(WAR_MACHINES.ballista).toMatchObject({ price: 2500, controlledBy: "artillery" });
     // brief: docs/mechanics/blacksmith.md#content-tables
-    expect(WAR_MACHINES.ammoCart).toEqual({ price: 1000, controlledBy: null });
+    expect(WAR_MACHINES.ammoCart).toMatchObject({ price: 1000, controlledBy: null });
     // brief: docs/mechanics/blacksmith.md#content-tables
-    expect(WAR_MACHINES.firstAidTent).toEqual({ price: 750, controlledBy: "firstAid" });
+    expect(WAR_MACHINES.firstAidTent).toMatchObject({ price: 750, controlledBy: "firstAid" });
     // our value: not sold (price 0)
-    expect(WAR_MACHINES.catapult).toEqual({ price: 0, controlledBy: "ballistics" });
+    expect(WAR_MACHINES.catapult).toMatchObject({ price: 0, controlledBy: "ballistics" });
     expect(Object.keys(WAR_MACHINES)).toEqual(["ballista", "ammoCart", "firstAidTent", "catapult"]);
   });
 

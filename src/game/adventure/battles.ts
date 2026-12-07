@@ -4,7 +4,7 @@
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
 import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Side } from "../core";
 import { FACTIONS, HEROES, SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
-import { RETREAT_ARMY_COUNT } from "../config";
+import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
 import { expire, heroBonuses, total } from "../bonus";
 import { addExperience, applyNecromancy, giveArtifact, type HeroEvent } from "../hero";
@@ -168,14 +168,50 @@ function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): vo
     for (const id of loser.artifacts.backpack.splice(0)) giveArtifact(state, winner.id, id);
   }
   for (const machine of LOST_MACHINES) delete loser.artifacts.equipped[machine];
-  state.heroes = state.heroes.filter((h) => h.id !== loser.id);
-  leaveTowns(state, loser.id);
-  for (const town of state.objects) if (town.kind === "town" && town.garrisonHeroId === loser.id) town.garrisonHeroId = null;
-  const first = FACTIONS[HEROES[loser.defId]?.faction ?? ""]?.creatures[1]?.base;
-  const saved: Hero = JSON.parse(JSON.stringify(loser)) as Hero;
-  saved.army = first ? [{ creature: first, count: RETREAT_ARMY_COUNT }] : [];
+  toPool(state, loser, true);
+}
+
+/**
+ * The hero leaves the map (and any town it stood in) for GameState.heroPool as
+ * a saved hero — level, experience, skills, spells, mana, artifacts and war
+ * machines kept; `armyLost`: its army becomes RETREAT_ARMY_COUNT creatures of
+ * its faction's first default stack, else it keeps its army.
+ */
+function toPool(state: GameState, hero: Hero, armyLost: boolean): void {
+  state.heroes = state.heroes.filter((h) => h.id !== hero.id);
+  leaveTowns(state, hero.id);
+  for (const town of state.objects) if (town.kind === "town" && town.garrisonHeroId === hero.id) town.garrisonHeroId = null;
+  const first = FACTIONS[HEROES[hero.defId]?.faction ?? ""]?.creatures[1]?.base;
+  const saved: Hero = JSON.parse(JSON.stringify(hero)) as Hero;
+  if (armyLost) saved.army = first ? [{ creature: first, count: RETREAT_ARMY_COUNT }] : [];
   saved.path = [];
-  state.heroPool = [...state.heroPool.filter((e) => e.defId !== loser.defId), { defId: loser.defId, saved }];
+  state.heroPool = [...state.heroPool.filter((e) => e.defId !== hero.defId), { defId: hero.defId, saved }];
+}
+
+/**
+ * A hero that retreated or surrendered (docs/mechanics/retreat-surrender.md#formula):
+ * a surrender's price goes from its player to the other side's player; the
+ * hero goes to the pool — after a retreat with its army lost, after a
+ * surrender with its surviving stacks — and takes its player's tavern place 1
+ * (a saved hero, hired again as it left: hireHero restores it). It gains no
+ * experience.
+ */
+function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): void {
+  const exit = b.sides[side].exit;
+  if (exit === null) return;
+  if (exit.kind === "surrender") {
+    const payer = state.players.find((p) => p.id === b.sides[side].owner);
+    const payee = state.players.find((p) => p.id === b.sides[side === 0 ? 1 : 0].owner);
+    if (payer) payer.resources.gold -= exit.cost;
+    if (payee) payee.resources.gold += exit.cost;
+  }
+  toPool(state, hero, exit.kind === "retreat");
+  const player = state.players.find((p) => p.id === hero.owner);
+  if (player) {
+    player.tavern = player.tavern.map((id) => (id === hero.defId ? null : id));
+    player.tavern[0] = hero.defId;
+    player.tavernRefill[0] = false;
+  }
 }
 
 /**
@@ -244,6 +280,12 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
   }
   for (const hero of heroes) if (hero && touched.has(hero.army)) hero.army = hero.army.filter((s) => s.count > 0);
   if (town && touched.has(town.garrison)) town.garrison = town.garrison.filter((s) => s.count > 0);
+  // A war machine destroyed in the battle leaves its hero's slot; the catapult is never lost (docs/mechanics/war-machines.md#what-we-adopt).
+  for (const u of b.units) {
+    if (u.machine === null || u.machine === "catapult" || u.count > 0) continue;
+    const owner = heroes[u.side];
+    if (owner) delete owner.artifacts.equipped[u.machine as (typeof LOST_MACHINES)[number]];
+  }
 
   const attacker = heroes[0];
   const defenderName = heroes[1]?.name ?? null;
@@ -265,20 +307,23 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
     });
   }
 
-  // The beaten side leaves the map; a wandering stack that won keeps its survivors.
+  // The beaten side leaves the map (a hero that retreated or surrendered: to its tavern); a wandering stack that won keeps its survivors.
   if (beaten && b.sides[loser].exit === null) {
     defeatHero(state, beaten, victor);
     events.push({ type: "heroDefeated", heroId: beaten.id, name: beaten.name, owner: beaten.owner, target });
-  }
+  } else if (beaten) exitHero(state, b, loser, beaten);
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);
     else monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
   }
-  // A town whose last defenders fell goes to the attacker (docs/mechanics/battle-heroes.md#what-we-adopt).
+  // A town whose last defenders fell goes to the attacker (docs/mechanics/battle-heroes.md#what-we-adopt), whose
+  // hero gains EXP_FOR_CAPTURED_TOWN on top of the battle's experience (docs/mechanics/siege.md#what-we-adopt).
+  let captureExp = 0;
   if (town && winner === 0 && attacker && !isDefended(state, town.id)) {
     dropCapitolOnCapture(state, town, attacker.owner);
     town.owner = attacker.owner;
     town.garrison = [];
+    captureExp = EXP_FOR_CAPTURED_TOWN;
     events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name });
   }
   events.push({ type: "objectsChanged" });
@@ -286,7 +331,7 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
   if (victor) {
     const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));
     events.push(...applyNecromancy(state, victor.id, killed));
-    events.push(...addExperience(state, victor.id, result.exp));
+    events.push(...addExperience(state, victor.id, result.exp + (winner === 0 ? captureExp : 0)));
     events.push(...eagleEye(state, victor, b.sides[loser].spellsCast));
   }
   return events;

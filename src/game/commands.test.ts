@@ -14,6 +14,7 @@ import {
   attackHexes,
   chooseAction,
   createWorld,
+  finishBattle,
   deserializeGame,
   dispatch,
   generateGame,
@@ -381,7 +382,7 @@ function saved(world: World): World {
 }
 
 /** Commands and battle actions with a content-id field; each has a case in "unknown ids". */
-const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction", "castAdventureSpell", "creatureCast"];
+const ID_FIELD_COMMANDS = ["cheatGrantResources", "build", "buyWarMachine", "battleAction", "castAdventureSpell", "creatureCast", "catapultShot"];
 
 const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
   cheatGrantResources: () => {
@@ -419,7 +420,41 @@ const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
     const { world } = spellBattle([]);
     return { world, cmd: { type: "battleAction", action: { type: "creatureCast", spell: "noSuchSpell", target: enemyHex(world) } } };
   },
+  catapultShot: () => {
+    // The catapult's turn in a siege, aimed at a part that is no wall segment, gate or tower of the layout.
+    const { world } = siegeWorld();
+    toMachineTurn(world, "catapult");
+    return { world, cmd: { type: "battleAction", action: { type: "catapultShot", segment: "noSuchSegment" } } };
+  },
 };
+
+/**
+ * A world (seed 3 of the generator) whose first hero, with basic Ballistics and
+ * 30 creatures of its faction's seventh tier, besieges the fortified,
+ * garrisoned neutral town; the battle has begun.
+ */
+function siegeWorld(): { world: World; heroId: number; townId: number } {
+  const state = generateGame({ seed: 3 });
+  const hero = state.heroes[0];
+  const faction = HEROES[hero.defId].faction;
+  hero.army = [{ creature: FACTIONS[faction].creatures[7].base, count: 30 }];
+  hero.skills = [...hero.skills.filter((x) => x.id !== "ballistics"), { id: "ballistics", level: 1 }];
+  const town = state.objects.find((o) => o.kind === "town" && o.owner === null)!;
+  const world = createWorld(state);
+  expect(dispatch(world, { type: "startBattle", heroId: hero.id, target: { kind: "town", id: town.id } }).ok).toBe(true);
+  expect(world.state.battle?.siege).not.toBeNull();
+  return { world, heroId: hero.id, townId: town.id };
+}
+
+/** Plays the battle AI's actions until the active unit is the side-0 war machine `machine`. */
+function toMachineTurn(world: World, machine: string): void {
+  for (let i = 0; i < 300; i++) {
+    const b = world.state.battle!;
+    if (activeUnit(b)?.machine === machine && activeUnit(b)?.side === 0) return;
+    expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, b) }).ok).toBe(true);
+  }
+  throw new Error(`no ${machine} turn`);
+}
 
 /**
  * A world in a battle of a hero with the book, `spells`, spell power 2, no
@@ -625,6 +660,26 @@ describe("replay", () => {
     const machine = FACTIONS[FIRST_FACTION()].blacksmithMachines[0];
     expect(a.world.state.heroes.find((h) => h.id === hiredId)?.artifacts.equipped[machine]).toBe(machine);
   });
+
+  it("a siege of the fortified neutral town, with catapult shots and the capture, replays byte-identically", () => {
+    const a = siegeWorld();
+    const b = siegeWorld();
+    expect(JSON.stringify(b.world.state)).toBe(JSON.stringify(a.world.state));
+    const log: Command[] = [];
+    for (let i = 0; i < 500 && a.world.state.battle; i++) {
+      // The battle AI's choice for every unit, the controlled catapult's aim included.
+      const cmd: Command = { type: "battleAction", action: chooseAction(a.world.state, a.world.state.battle) };
+      log.push(cmd);
+      expect(dispatch(a.world, cmd).ok).toBe(true);
+    }
+    for (const cmd of log) expect(dispatch(b.world, cmd).ok).toBe(true);
+    expect(JSON.stringify(b.world.state), "byte-identical").toBe(JSON.stringify(a.world.state));
+    // The log did what it describes: catapult shots, then the town taken by the besieging hero's player.
+    expect(log.filter((c) => c.type === "battleAction" && c.action.type === "catapultShot").length).toBeGreaterThan(0);
+    expect(a.world.state.battle).toBeNull();
+    const town = a.world.state.objects.find((o) => o.id === a.townId);
+    expect(town?.kind === "town" && town.owner).toBe(a.world.state.heroes.find((h) => h.id === a.heroId)?.owner);
+  });
 });
 
 describe("pending decisions", () => {
@@ -722,6 +777,42 @@ describe("pending decisions", () => {
     }
     expect(world.state.battle?.round).toBe(next);
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
+  it("PD-11: a siege in progress survives a save; the next action gives equal results and states", () => {
+    const { world } = siegeWorld();
+    // A catapult shot first, so a wall part may already be damaged.
+    toMachineTurn(world, "catapult");
+    expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, world.state.battle!) }).ok).toBe(true);
+    expect(world.state.battle?.siege).not.toBeNull();
+    const copy = saved(world);
+    expect(copy.state.battle!.siege).toEqual(world.state.battle!.siege);
+    // Resolving: the same actions give the same results and states, to the end of the siege.
+    playAlike(world, copy);
+  });
+
+  it("PD-12: a recorded exit survives a save and finishes alike; surrender against neutrals is refused on both", () => {
+    const { world, heroId, foeId } = versus();
+    expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
+    // A hand-built end: side 0 retreated, side 1 won.
+    const b = world.state.battle!;
+    b.sides[0].exit = { kind: "retreat" };
+    b.winner = 1;
+    b.activeId = -1;
+    const copy = saved(world);
+    expect(copy.state.battle!.sides[0].exit).toEqual({ kind: "retreat" });
+    const ra = finishBattle(world.state, world.state.battle!);
+    const rb = finishBattle(copy.state, copy.state.battle!);
+    expect(rb).toEqual(ra);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+    expect(world.state.heroPool.some((e) => e.saved?.id === heroId)).toBe(true);
+
+    // Against a wandering stack a surrender is refused alike, on the hero side's own turn, gold or not.
+    const { world: w2 } = spellBattle([]);
+    w2.state.players[0].resources.gold = 1_000_000;
+    const c2 = saved(w2);
+    expectRefused(w2, { type: "battleAction", action: { type: "surrender" } }, "illegal");
+    expectRefused(c2, { type: "battleAction", action: { type: "surrender" } }, "illegal");
   });
 
   it("PD-6: the battle sides' owner, hero, stack and town survive a save; the battle resolves alike", () => {

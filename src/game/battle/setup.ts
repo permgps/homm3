@@ -2,14 +2,15 @@
 // builds the whole BattleSetup (who attacks whom, a town's defenders); this
 // file deploys it and never reads the town module (F-12).
 import { tileAt, type ArmySlot, type BattleSideState, type BattleState, type BonusSpec, type GameState, type Side } from "../core";
-import { CREATURES } from "../content";
+import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
-import { BATTLE_HEIGHT, BATTLE_WIDTH, MAX_NEUTRAL_STACKS, NEUTRAL_SPLIT, TACTICS_COLUMNS_BY_LEVEL } from "../config";
+import { BATTLE_HEIGHT, BATTLE_WIDTH, MAX_NEUTRAL_STACKS, NEUTRAL_SPLIT, TACTICS_COLUMNS_BY_LEVEL, WAR_MACHINE_ROWS } from "../config";
 import type { BattleEvent } from "./events";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
 import { random } from "./rng";
 import { nextTurn, startRound, tacticsSide } from "./rules";
+import { buildSiege } from "./siege";
 
 /**
  * Everything a battle is built from. The attacker is a hero; the defender is a
@@ -35,9 +36,27 @@ export type BattleSetup = {
       };
 };
 
-/** Rows for n stacks spread over the field height. */
-function deployRows(n: number, height: number): number[] {
-  return Array.from({ length: n }, (_, i) => Math.round(((i + 0.5) * height) / n - 0.5));
+/** Rows for n stacks spread over the field height; with war machines on the edge, over the rows they leave free. */
+function deployRows(n: number, height: number, taken: readonly number[] = []): number[] {
+  const free = Array.from({ length: height }, (_, y) => y).filter((y) => !taken.includes(y));
+  if (taken.length === 0 || n > free.length) return Array.from({ length: n }, (_, i) => Math.round(((i + 0.5) * height) / n - 0.5));
+  return Array.from({ length: n }, (_, i) => free[Math.round(((i + 0.5) * free.length) / n - 0.5)]);
+}
+
+/**
+ * The war machines a side's hero brings: those in its machine slots (the
+ * slots buyWarMachine fills), the catapult only for the attacker of a siege —
+ * every attacking hero has one there, never elsewhere — and no ballista for a
+ * siege's defender (the towers stand in for it). docs/mechanics/war-machines.md#what-we-adopt
+ */
+function sideMachines(state: GameState, heroId: number | null, side: Side, siege: boolean): WarMachineId[] {
+  const hero = heroId === null ? undefined : state.heroes.find((h) => h.id === heroId);
+  if (!hero) return [];
+  return WAR_MACHINE_IDS.filter((m) => {
+    if (m === "catapult") return siege && side === 0;
+    if (m === "ballista" && siege && side === 1) return false;
+    return hero.artifacts.equipped[m] !== undefined;
+  });
 }
 
 /** Splits a neutral stack into several battle stacks. */
@@ -139,15 +158,24 @@ export function createBattle(state: GameState, setup: BattleSetup): BattleState 
     rngState: (Math.imul(state.seed, 2654435761) ^ Math.imul(state.day + 1, 40503) ^ Math.imul(salt, 97)) >>> 0,
     winner: null,
     spellObstacles: [],
+    siege: null,
   };
+  // A town with a fort is besieged on the standard layout; its indestructible wall pieces are the field's obstacles.
+  if (d.kind === "town" && d.fortLevel >= 1) {
+    const layout = SIEGE_LAYOUTS.standard;
+    b.siege = buildSiege(layout, d.fortLevel as 1 | 2 | 3);
+    b.obstacles = [...(layout.fixed ?? [])];
+  }
+  const machines: [WarMachineId[], WarMachineId[]] = [sideMachines(state, attacker.heroId, 0, b.siege !== null), sideMachines(state, defender.heroId, 1, b.siege !== null)];
 
   // Each side deploys in its edge column; a two-hex unit puts its head one
   // column inward so that its tail stands on the edge (docs/mechanics/two-hex-creatures.md#formula).
   // More stacks than rows (a town's garrison beside its hero) fill a second line two columns inward.
   const deploy = (side: Side, stacks: Deploy[]) => {
     const lines = stacks.length > b.height ? [stacks.slice(0, Math.ceil(stacks.length / 2)), stacks.slice(Math.ceil(stacks.length / 2))] : [stacks];
+    const machineRows = machines[side].map((m) => WAR_MACHINE_ROWS[m]);
     lines.forEach((line, depth) => {
-      deployRows(line.length, b.height).forEach((y, i) => {
+      deployRows(line.length, b.height, depth === 0 ? machineRows : []).forEach((y, i) => {
         const s = line[i];
         const def = CREATURES[s.creature];
         const edge = (side === 0 ? 0 : b.width - 1) + (side === 0 ? 2 : -2) * depth;
@@ -179,12 +207,49 @@ export function createBattle(state: GameState, setup: BattleSetup): BattleState 
   };
   deploy(0, left);
   deploy(1, right);
+  // Each machine stands in its row of its side's edge column: one hex, count 1, no hero slot of its own in the army.
+  machines.forEach((list, side) => {
+    for (const m of list) {
+      const stats = WAR_MACHINES[m].creatureStats;
+      b.units.push({
+        id: b.units.length + 1,
+        side: side as Side,
+        creature: m,
+        count: 1,
+        initialCount: 1,
+        hp: stats.hp,
+        x: side === 0 ? 0 : b.width - 1,
+        y: WAR_MACHINE_ROWS[m],
+        size: 1,
+        facing: side === 0 ? 1 : 0,
+        shots: stats.shots,
+        retaliationsLeft: 0,
+        castsLeft: 0,
+        machine: m,
+        summoned: false,
+        goodMoraleUsed: false,
+        defending: false,
+        waited: false,
+        slot: -1,
+        ownerHeroId: null,
+        // The machine's spell immunities, for the whole battle (dispel removes only spell effects).
+        effects: MACHINE_IMMUNE_SPELLS.map((spell) => ({
+          type: "immunity" as const,
+          subtype: spell,
+          value: 1,
+          mode: "add" as const,
+          duration: { kind: "untilEndOfBattle" as const },
+          source: { kind: "creature" as const, id: m },
+        })),
+      });
+    }
+  });
   // The top creature of every stack starts with full hit points.
   for (const u of b.units) u.hp = total(unitBonuses(state, b, u.id), "hp");
 
-  // A few obstacles in the middle of the field.
+  // A few obstacles in the middle of the field (none in a siege: the wall is its obstacle).
   const taken = new Set(b.units.flatMap((u) => occupiedHexes(u).map((h) => hexIndex(b, h.x, h.y))));
-  const wanted = 3 + Math.floor(random(b) * 4);
+  const wanted = b.siege ? 0 : 3 + Math.floor(random(b) * 4);
   for (let tries = 0; b.obstacles.length < wanted && tries < 100; tries++) {
     const x = 3 + Math.floor(random(b) * (b.width - 6));
     const y = Math.floor(random(b) * b.height);
@@ -206,6 +271,9 @@ export function createBattle(state: GameState, setup: BattleSetup): BattleState 
     return b;
   }
   startRound(state, b, []);
+  // createBattle returns no events: a round-1 volley before a defender that opens the battle would go unseen,
+  // so the towers start shooting from round 2 then (docs/mechanics/siege.md#edge-cases).
+  if (b.siege && b.queue.length > 0 && b.units.find((u) => u.id === b.queue[0])?.side === 1) b.siege.volleyRound = b.round;
   nextTurn(state, b, []);
   return b;
 }

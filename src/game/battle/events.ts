@@ -1,4 +1,4 @@
-import type { BonusType, Hex, Side } from "../core";
+import type { BonusType, Hex, Side, WallSegmentId } from "../core";
 import type { AbilityId } from "../content";
 import type { CasterRef } from "../magic";
 
@@ -52,7 +52,21 @@ export type BattleEvent =
   /** The battle opens with a tactics phase: `side` places its stacks within its first `columns` columns. */
   | { type: "tacticsStarted"; side: Side; columns: number }
   /** The tactics phase is over; round 1 follows. */
-  | { type: "tacticsEnded" };
+  | { type: "tacticsEnded" }
+  /** The side's hero fled the battle; its army is lost (battleEnded follows). */
+  | { type: "heroRetreated"; side: Side; heroId: number }
+  /** The side's hero bought its way out for `cost` gold, keeping its army (battleEnded follows). */
+  | { type: "heroSurrendered"; side: Side; heroId: number; cost: number }
+  /** A first aid tent restored `healed` hit points to the top creature of the stack. */
+  | { type: "unitHealedByTent"; unitId: number; healed: number }
+  /**
+   * One catapult (or wall-breaker) shot aimed at `segment` (a wall segment id, "gate" or a tower id):
+   * `hit` whether it struck its aim, `struck` the part that lost `damage` points (a miss turns to a
+   * neighbouring segment), `damage` 0…2.
+   */
+  | { type: "catapultFired"; segment: WallSegmentId; hit: boolean; struck: WallSegmentId; damage: number }
+  /** An arrow tower of the besieged town shot the unit for `damage` (no defense, no luck). */
+  | { type: "towerShot"; tower: string; targetId: number; damage: number; killed: number };
 
 /** Every BattleEvent type; the Record type makes the compiler demand new ones here. */
 export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
@@ -78,6 +92,11 @@ export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   hexObstacleRemoved: true,
   tacticsStarted: true,
   tacticsEnded: true,
+  heroRetreated: true,
+  heroSurrendered: true,
+  unitHealedByTent: true,
+  catapultFired: true,
+  towerShot: true,
 };
 
 export function isBattleEvent(e: { type: string }): e is BattleEvent {

@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   applyAction,
+  buildSiege,
   castRefusal,
   castSpell,
   damageRange,
@@ -17,7 +18,7 @@ import {
   startRound,
   type BattleEvent,
 } from ".";
-import { CREATURES, HERO_DEF_NAMES, HEROES, SPELLS, type AbilitySpec, type CreatureDef, type SpellDef } from "../content";
+import { CREATURES, HERO_DEF_NAMES, HEROES, SIEGE_LAYOUTS, SPELLS, type AbilitySpec, type CreatureDef, type SpellDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { manaCost } from "../magic";
 import type { BattleAction, BattleState, BattleUnit, GameState, Hero, Hex, School, Side } from "../core";
@@ -28,10 +29,8 @@ const LEVELS: Level[] = [0, 1, 2, 3];
 const LEVEL_NAMES = ["none", "basic", "advanced", "expert"] as const;
 type Four<T> = [T, T, T, T];
 
-/** Battle spells with a wall-damage effect: their code and cases come with the siege. */
-const DEFERRED_SPELLS: string[] = [
-  "earthquake", // stage 5, P-11
-];
+/** Battle spells whose code and cases are still to come (none: the wall-damage spells came with the siege). */
+const DEFERRED_SPELLS: string[] = [];
 
 // ---------------------------------------------------------------------------
 // Test content
@@ -532,14 +531,51 @@ describe("spell table", () => {
   });
   summonCase("summonWaterSpirit", "waterSpirit");
 
+  // brief: docs/mechanics/battle-spells-earth.md#tests — 2 / 2 / 3 / 4 intact wall parts lose 1 point each
+  spellCases("earthquake", [2, 2, 3, 4], (level, parts) => {
+    const s = field("earthquake", level, creature("tOwn"), creature("tFoe"));
+    // A citadel's siege: four segments and the gate of 2 points, the keep of 2 (docs/mechanics/siege.md#tests).
+    s.b.siege = buildSiege(SIEGE_LAYOUTS.standard, 2);
+    const before = siegeParts(s.b);
+    cast(s, "earthquake", null);
+    const after = siegeParts(s.b);
+    const lost = Object.keys(before).map((id) => before[id] - after[id]);
+    expect(lost.filter((x) => x === 1)).toHaveLength(parts);
+    expect(lost.every((x) => x === 0 || x === 1)).toBe(true);
+  });
+
+  it("earthquake: fewer intact parts than its count are each hit once; refused with no segment standing or no siege", () => {
+    // brief: docs/mechanics/battle-spells-earth.md#tests — expert on a wall with 3 intact parts hits all 3, 1 point each
+    const s = field("earthquake", 3, creature("tOwn"), creature("tFoe"));
+    s.b.siege = buildSiege(SIEGE_LAYOUTS.standard, 1);
+    const siege = s.b.siege;
+    siege.walls[0].hp = 0;
+    siege.walls[1].hp = 0;
+    siege.walls[2].hp = 1;
+    // Standing: lowerMiddle (1), lower (2), the gate (2); no tower at fort level 1.
+    cast(s, "earthquake", null);
+    expect([siege.walls.map((w) => w.hp), siege.gate.hp]).toEqual([[0, 0, 0, 1], 1]);
+    // No segment standing (the gate still does): refused, nothing changes.
+    siege.walls[3].hp = 0;
+    s.b.sides[0].castThisRound = false;
+    expect(refused(s, "earthquake", null)).toBe("illegal");
+    // No siege at all.
+    s.b.siege = null;
+    expect(refused(s, "earthquake", null)).toBe("illegal");
+  });
+
   it("covers every battle spell but the deferred ones", () => {
     const battle = Object.entries(SPELLS as Record<string, SpellDef>).filter(([, d]) => d.kind === "battle");
-    // Only spells with a wall-damage effect are deferred (stage 5, P-11).
-    const walls = battle.filter(([, d]) => d.effects.some((row) => row.some((e) => e.kind === "wallDamage"))).map(([id]) => id);
-    expect([...DEFERRED_SPELLS].sort()).toEqual(walls.sort());
+    expect(DEFERRED_SPELLS).toEqual([]);
     expect([...covered].sort()).toEqual(battle.map(([id]) => id).filter((id) => !DEFERRED_SPELLS.includes(id)).sort());
   });
 });
+
+/** The hit points of every siege part by id (walls, "gate", towers). */
+function siegeParts(b: BattleState): Record<string, number> {
+  const siege = b.siege!;
+  return Object.fromEntries([...siege.walls.map((w) => [w.id, w.hp]), ["gate", siege.gate.hp], ...siege.towers.map((t) => [t.id, t.hp])]);
+}
 
 /** A summon spell: one stack of `creature` of 10 / 10 / 15 / 20 at power 5. */
 function summonCase(spell: string, kind: string): void {

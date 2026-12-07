@@ -632,3 +632,68 @@ export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battl
  * (0…3; a side without a hero counts 0): d = 1, 2, 3 give 3, 5, 7 columns, d ≤ 0 none.
  */
 export const TACTICS_COLUMNS_BY_LEVEL: readonly [number, number, number, number] = [0, 3, 5, 7]; // docs/mechanics/battle-heroes.md#what-we-adopt
+
+// --- Retreat and surrender (docs/mechanics/retreat-surrender.md) ---------------------
+/** The share, in percent, of the surviving creatures' gold cost a hero pays to surrender. */
+export const SURRENDER_COST_PERCENT = 50; // docs/mechanics/retreat-surrender.md#config-ts-keys
+/** The largest total reduction of the surrender price, in percent (the price never turns negative). Our value. */
+export const SURRENDER_REDUCTION_MAX_PERCENT = 100; // docs/mechanics/retreat-surrender.md#config-ts-keys
+
+// --- War machines in battle (docs/mechanics/war-machines.md) -------------------------
+/** The ballista's base damage range per point of (hero attack + BALLISTA_ATTACK_OFFSET). */
+export const BALLISTA_DAMAGE: readonly [number, number] = [2, 3]; // docs/mechanics/war-machines.md#config-ts-keys
+/** The "+ 1" added to the hero's attack before the ballista's damage range scales it. */
+export const BALLISTA_ATTACK_OFFSET = 1; // docs/mechanics/war-machines.md#config-ts-keys
+/** Ballista shots per turn by Artillery level none, basic, advanced, expert. */
+export const BALLISTA_SHOTS_PER_TURN: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/war-machines.md#config-ts-keys
+/** Chance in percent that a ballista shot doubles its base damage, by Artillery level (none: no double). */
+export const ARTILLERY_DOUBLE_CHANCE_PERCENT: readonly [number, number, number, number] = [0, 50, 75, 100]; // docs/mechanics/war-machines.md#config-ts-keys
+/** The first aid tent restores a roll in [TENT_HEAL_MIN, TENT_HEAL_MAX[First Aid level]] hit points to a top creature. */
+export const TENT_HEAL_MIN = 1; // docs/mechanics/war-machines.md#config-ts-keys
+export const TENT_HEAL_MAX: readonly [number, number, number, number] = [25, 50, 75, 100]; // docs/mechanics/war-machines.md#config-ts-keys
+/** The row of each machine on its side's edge column (column 0 for the attacker, the last column for the defender). Our value. */
+export const WAR_MACHINE_ROWS: Readonly<Record<"ammoCart" | "ballista" | "catapult" | "firstAidTent", number>> = {
+  ammoCart: 1,
+  ballista: 3,
+  catapult: 7,
+  firstAidTent: 9,
+}; // docs/mechanics/war-machines.md#config-ts-keys
+
+// --- Siege (docs/mechanics/siege.md) ---------------------------------------------------
+/** Hit points of each wall segment by fort level 1 (fort), 2 (citadel), 3 (castle). */
+export const WALL_SEGMENT_HP: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 2, 3: 3 }; // docs/mechanics/siege.md#config-ts-keys
+/** Hit points of the gate and of an arrow tower. */
+export const GATE_HP = 2; // docs/mechanics/siege.md#config-ts-keys
+export const TOWER_HP = 2; // docs/mechanics/siege.md#config-ts-keys
+/** An arrow tower's shot: a roll in TOWER_BASE_DAMAGE plus the town's structures × a roll in TOWER_DAMAGE_PER_STRUCTURE. */
+export const TOWER_BASE_DAMAGE: readonly [number, number] = [10, 20]; // docs/mechanics/siege.md#config-ts-keys
+export const TOWER_DAMAGE_PER_STRUCTURE: readonly [number, number] = [2, 4]; // docs/mechanics/siege.md#config-ts-keys
+/** Tower target weights in percent by the target's class A (can hit a defender this turn), B (next turn), C (later). */
+export const TOWER_TARGET_CLASS_PERCENT: readonly [number, number, number] = [100, 50, 33]; // docs/mechanics/siege.md#config-ts-keys
+/** Catapult shots per turn by Ballistics level none, basic, advanced, expert. */
+export const CATAPULT_SHOTS: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/siege.md#config-ts-keys
+/** Catapult hit chance in percent by target kind and Ballistics level (`keep` the main tower, `tower` a smaller one). */
+export const CATAPULT_HIT_PERCENT: Readonly<Record<"wall" | "gate" | "keep" | "tower", readonly [number, number, number, number]>> = {
+  wall: [50, 60, 60, 75],
+  gate: [25, 30, 30, 40],
+  keep: [5, 7, 7, 10],
+  tower: [10, 15, 15, 20],
+}; // docs/mechanics/siege.md#config-ts-keys
+/** Chances in percent of 0, 1 and 2 points of damage per catapult shot, by Ballistics level. */
+export const CATAPULT_DAMAGE_PERCENT: readonly (readonly [number, number, number])[] = [
+  [10, 60, 30],
+  [0, 50, 50],
+  [0, 50, 50],
+  [0, 0, 100],
+]; // docs/mechanics/siege.md#config-ts-keys
+/** The Ballistics level a wall-breaker creature's throw uses. */
+export const WALL_BREAKER_BALLISTICS_LEVEL = 1; // docs/mechanics/siege.md#config-ts-keys
+/** A shot from outside the walls at a unit inside, while the wall part of the target's row stands, deals this share. */
+export const SIEGE_WALL_SHOT_FACTOR = 0.5; // docs/mechanics/siege.md#config-ts-keys
+/** Extra experience for the hero who captures a town in battle. */
+export const EXP_FOR_CAPTURED_TOWN = 500; // docs/mechanics/siege.md#what-we-adopt
+/** The generator's neutral town gets these fortifications (stage 5, F-31). Our value. */
+export const NEUTRAL_TOWN_FORT_BUILDINGS: readonly string[] = ["fort", "citadel"]; // docs/mechanics/siege.md#config-ts-keys
+/** The generator's neutral town's garrison: the faction's basic creature of each tier, its weekly growth × weeks. Our value. */
+export const NEUTRAL_TOWN_GARRISON_TIERS: readonly (1 | 2 | 3)[] = [1, 2, 3]; // docs/mechanics/siege.md#config-ts-keys
+export const NEUTRAL_TOWN_GARRISON_WEEKS = 1; // docs/mechanics/siege.md#config-ts-keys

@@ -17,10 +17,7 @@ import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
  * spell library, stage 5 enemy heroes, war machines and walls. Each entry is a
  * coverage row with Needs 4 or 5.
  */
-const DEFERRED_ABILITIES: AbilityId[] = [
-  "noObstaclePenalty", // stage 5 — walls; spec P-13
-  "wallBreaker", // stage 5 — walls; spec P-13
-];
+const DEFERRED_ABILITIES: AbilityId[] = [];
 
 const covered = new Set<string>();
 /** A describe block named by the ability id it covers (recorded for the meta-test). */
@@ -1160,6 +1157,93 @@ ability("manaChannel", () => {
     const before = own.mana;
     expect(channelMana(state, b, 0, 24)).toEqual([]);
     expect(own.mana).toBe(before);
+  });
+});
+
+
+// ---------------------------------------------------------------------------
+// Walls (stage 5): a hand-made siege of fort level 1 on the standard layout.
+
+/**
+ * Puts a fort-level-1 siege into the battle, written out as data (the standard layout: segments of 2 points
+ * at (10, 1), (9, 3), (9, 7), (10, 9), the gate at (9, 5), no tower; the indestructible pieces as obstacles).
+ */
+function besiege(b: BattleState): BattleState {
+  const at = (x: number, y: number) => y * b.width + x;
+  const segment = (id: string, x: number, y: number) => ({ id, hexes: [at(x, y)], hp: 2, maxHp: 2 });
+  b.siege = {
+    walls: [segment("upper", 10, 1), segment("upperMiddle", 9, 3), segment("lowerMiddle", 9, 7), segment("lower", 10, 9)],
+    gate: { hexes: [at(9, 5)], hp: 2, maxHp: 2 },
+    towers: [],
+    moat: [],
+  };
+  b.obstacles = [at(11, 0), at(10, 2), at(9, 4), at(9, 6), at(10, 8), at(11, 10)];
+  return b;
+}
+
+ability("wallBreaker", () => {
+  it("throws `attacks` times at a wall segment instead of shooting, with basic-ballistics odds", () => {
+    const state = world();
+    const breaker = creature("testBreaker", [{ id: "shooter" }, { id: "wallBreaker", params: { attacks: 2 } }], { shots: 12 });
+    // Each throw draws its hit (< 60 % at basic) and its damage (< 50 %: 1 point): four draws below 0.5.
+    const b = besiege(battleOf([unit(0, breaker, 1, 3, 1), unit(1, creature("testFoe"), 10, 13, 5)], { rngState: rngStateFor(...Array(4).fill((r: number) => r < 0.5)) }));
+    const action: BattleAction = { type: "catapultShot", segment: "upper" };
+    expect(isLegal(state, b, action)).toBe(true);
+    const events = applyAction(state, b, action);
+    // brief: docs/mechanics/creature-abilities.md#coverage — `attacks = 2`: two throws resolved; siege.md: basic odds, 1–2 points a hit
+    const throws = events.filter((e) => e.type === "catapultFired");
+    expect(throws).toEqual([
+      { type: "catapultFired", segment: "upper", hit: true, struck: "upper", damage: 1 },
+      { type: "catapultFired", segment: "upper", hit: true, struck: "upper", damage: 1 },
+    ]);
+    expect(b.siege!.walls.find((w) => w.id === "upper")!.hp).toBe(0);
+    // A throw is not a shot: no ammunition spent, no creature hit.
+    expect(b.units[0].shots).toBe(12);
+    expect(strikes(events)).toEqual([]);
+  });
+
+  it("only at a standing wall segment, only by the attacker, only when it could shoot", () => {
+    const state = world();
+    const breaker = creature("testBreaker", [{ id: "shooter" }, { id: "wallBreaker", params: { attacks: 1 } }], { shots: 12 });
+    const plain = creature("testArcher", [{ id: "shooter" }], { shots: 12 });
+    const at = (segment: string) => ({ type: "catapultShot", segment }) as BattleAction;
+    // The gate, a tower or a destroyed segment is no target of a creature's throw.
+    const b = besiege(battleOf([unit(0, breaker, 1, 3, 1), unit(1, creature("testFoe"), 10, 13, 5)]));
+    expect(isLegal(state, b, at("gate"))).toBe(false);
+    b.siege!.walls[0].hp = 0;
+    expect(isLegal(state, b, at("upper"))).toBe(false);
+    expect(isLegal(state, b, at("lower"))).toBe(true);
+    // A shooter without the ability cannot.
+    const p = besiege(battleOf([unit(0, plain, 1, 3, 1), unit(1, creature("testFoe"), 10, 13, 5)]));
+    expect(isLegal(state, p, at("lower"))).toBe(false);
+    // Not on the defender's side, and not with an enemy next to it (it could not shoot either).
+    const d = besiege(battleOf([unit(1, breaker, 1, 13, 1), unit(0, creature("testFoe"), 10, 3, 5)]));
+    expect(isLegal(state, d, at("lower"))).toBe(false);
+    const n = besiege(battleOf([unit(0, breaker, 1, 3, 1), unit(1, creature("testFoe"), 10, 4, 1)]));
+    expect(isLegal(state, n, at("lower"))).toBe(false);
+    // Outside a siege the action names nothing.
+    const field = battleOf([unit(0, breaker, 1, 3, 1), unit(1, creature("testFoe"), 10, 13, 5)]);
+    expect(isLegal(state, field, at("upper"))).toBe(false);
+  });
+});
+
+ability("noObstaclePenalty", () => {
+  it("a shot across a standing town wall deals full damage", () => {
+    const state = world();
+    const foe = creature("testFoe");
+    const keen = creature("testKeen", [{ id: "shooter" }, { id: "noObstaclePenalty" }], { shots: 12 });
+    const plain = creature("testArcher", [{ id: "shooter" }], { shots: 12 });
+    // The shooter outside the wall at (5, 3), the target behind the whole segment `upperMiddle` (9, 3).
+    const shot = (c: string, wall = true) => {
+      const b = besiege(battleOf([unit(0, c, 1, 5, 3), unit(1, foe, 10, 12, 3)]));
+      if (!wall) b.siege!.walls.find((w) => w.id === "upperMiddle")!.hp = 0;
+      return strikesBy(applyAction(state, b, { type: "shoot", targetId: 2 }), b.units[0])[0].damage;
+    };
+    // brief: docs/mechanics/creature-abilities.md#coverage — damage 20 across a wall: 20 (without: the siege brief's 50 %, 10)
+    expect(shot(keen)).toBe(20);
+    expect(shot(plain)).toBe(10);
+    // brief: docs/mechanics/siege.md#tests — after the segment is destroyed, 100 %
+    expect(shot(plain, false)).toBe(20);
   });
 });
 

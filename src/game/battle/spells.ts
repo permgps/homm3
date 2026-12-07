@@ -43,6 +43,7 @@ import { channelMana, onUnitDied, releaseBonds, retaliationsOf } from "./abiliti
 import type { BattleEvent } from "./events";
 import { hexDistance, hexGeometry, hexIndex, hexesAt, inField, occupiedHexes } from "./hex";
 import { random } from "./rng";
+import { quake, quakeAllowed } from "./siege";
 
 type Level = 0 | 1 | 2 | 3;
 type CastAction = Extract<BattleAction, { type: "cast" }>;
@@ -655,8 +656,11 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
       raise(c.state, c.b, raised, hp, true, events);
     },
   },
-  // Siege only (stage 5): a cast holding it is refused before any effect applies.
-  wallDamage: {},
+  // Siege only: the quake hits `segments` distinct standing parts of the walls, gate and towers, 1 point each
+  // (./siege quake; docs/mechanics/battle-spells-earth.md#earthquake). castRefusal refuses it outside a siege.
+  wallDamage: {
+    field: (c, e) => quake(c.b, e.segments),
+  },
   clone: {
     refuse: (c, e) => {
       const u = c.affected[0];
@@ -678,7 +682,8 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
       const kinds: readonly string[] = e.kinds;
       const at = c.action.target ? hexIndex(c.b, c.action.target.x, c.action.target.y) : null;
       if (!e.all && at === null) return;
-      if (!e.all && kinds.includes("natural") && at !== null && c.b.obstacles.includes(at)) {
+      // In a siege the field's natural obstacles are the wall's indestructible pieces, which no spell removes.
+      if (!e.all && kinds.includes("natural") && at !== null && c.b.obstacles.includes(at) && c.b.siege === null) {
         c.b.obstacles = c.b.obstacles.filter((i) => i !== at);
         events.push({ type: "hexObstacleRemoved", hex: at, obstacle: "natural", side: c.side });
       }
@@ -855,7 +860,8 @@ export function castRefusal(state: GameState, b: BattleState, action: CastAction
   if (!hero || (b.sides[c.side].castThisRound ? 1 : 0) >= HERO_CASTS_PER_ROUND) return "illegal";
   if (!hasSpellBook(hero) || !hero.spells.includes(c.spell)) return "illegal";
   const effects = c.def.effects[c.level];
-  if (effects.some((e) => e.kind === "wallDamage")) return "illegal";
+  // A wall-damage spell needs a siege with a wall segment standing (docs/mechanics/battle-spells-earth.md#earthquake).
+  if (effects.some((e) => e.kind === "wallDamage") && !quakeAllowed(b)) return "illegal";
   if (hero.mana < manaCost(state, hero.id, c.spell)) return "illegal";
   const geometry = hexGeometry(b);
   const targets = validTargets(b, geometry, c.caster, c.spell, c.level);

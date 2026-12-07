@@ -1,7 +1,7 @@
 // Command data types: what the shell, the AI or a replay may ask the core to
 // do. Plain JSON, no behaviour; root game/commands.ts routes them (dispatch).
 // Content ids in payloads are `string` here and are validated at dispatch.
-import type { Hex, Point, ResourceId, Resources, SlotId, Tier } from "./types";
+import type { Hex, Point, ResourceId, Resources, SlotId, Tier, WallSegmentId } from "./types";
 
 /**
  * An army a stack command names: a hero's army, or a town's garrison row. A
@@ -41,7 +41,18 @@ export type BattleAction =
   /** Tactics phase: the tactics side puts one of its stacks (its head) on `to`, inside its strip of columns. */
   | { type: "tacticsMove"; unitId: number; to: Hex }
   /** Tactics phase: the tactics side is done placing; round 1 starts. */
-  | { type: "endTactics" };
+  | { type: "endTactics" }
+  /** The active unit's side leaves the battle: its hero escapes, its army is lost; the other side wins. */
+  | { type: "retreat" }
+  /** The active unit's side buys its way out at surrenderCost: its hero leaves with its army; the other side wins. */
+  | { type: "surrender" }
+  /** The active unit, a first aid tent, heals the top creature of a wounded stack of its own side. */
+  | { type: "heal"; targetId: number }
+  /**
+   * The active unit, the catapult (or a wall-breaker creature), shoots one siege target: a wall segment id
+   * of the battle's layout, "gate" or a tower id.
+   */
+  | { type: "catapultShot"; segment: WallSegmentId };
 
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
@@ -172,6 +183,10 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   creatureCast: true,
   tacticsMove: true,
   endTactics: true,
+  retreat: true,
+  surrender: true,
+  heal: true,
+  catapultShot: true,
 };
 
 /** Debug commands: refused unless GameState.cheats is set. */

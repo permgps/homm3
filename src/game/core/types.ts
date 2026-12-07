@@ -598,6 +598,23 @@ export interface BattleSideState {
   exit: { kind: "retreat" } | { kind: "surrender"; cost: number } | null;
 }
 
+/** The id of a wall segment of a battle's siege layout (layouts are data: not a closed union). */
+export type WallSegmentId = string;
+
+/**
+ * The fortifications of a siege battle (docs/mechanics/siege.md#what-we-adopt): the wall segments
+ * and the gate with their hexes (field indices) and hit points, the arrow towers (no hex and no
+ * turn of their own; dead at hp 0) and the moat hexes. Built from a layout by battle/siege.ts.
+ */
+export interface SiegeState {
+  walls: { id: WallSegmentId; hexes: number[]; hp: number; maxHp: number }[];
+  gate: { hexes: number[]; hp: number; maxHp: number };
+  towers: { id: string; hp: number; alive: boolean }[];
+  moat: number[];
+  /** The round whose tower volley was fired (absent before the first one): the towers shoot once per round. */
+  volleyRound?: number;
+}
+
 export interface BattleState {
   /** The two sides: index 0 the attacker, 1 the defender. */
   sides: [BattleSideState, BattleSideState];
@@ -619,6 +636,8 @@ export interface BattleState {
   winner: Side | null;
   /** Obstacles made by spells (fire walls, mines, force fields, pits). */
   spellObstacles: SpellObstacle[];
+  /** The walls, gate and towers of a siege; null for every battle that is not a siege. */
+  siege: SiegeState | null;
 }
 
 // ---------------------------------------------------------------------------

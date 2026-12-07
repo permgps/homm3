@@ -24,10 +24,21 @@ export type BattleHandler<K extends BattleEvent["type"]> = (
 
 const ignore = () => {};
 
-/** A unit's creature name; a unit that already left the field (a summon after the battle) reads as its id. */
+/** A unit's display name: its creature's, or its war machine's. */
+function unitName(unit: BattleUnit): string {
+  const machine = unit.machine === null ? undefined : (t.warMachines as Record<string, { name: string } | undefined>)[unit.machine];
+  return machine?.name ?? creatureName(unit.creature);
+}
+
+/** A unit's name; a unit that already left the field (a summon after the battle) reads as its id. */
 function nameOf(host: BattlePlaybackHost, unitId: number): string {
   const unit = host.battle.units.find((u) => u.id === unitId);
-  return unit ? creatureName(unit.creature) : `#${unitId}`;
+  return unit ? unitName(unit) : `#${unitId}`;
+}
+
+/** A siege target's Russian name (a wall segment, the gate or a tower; its id when the text is missing). */
+function siegePartName(id: string): string {
+  return t.battle.siegeParts[id] ?? id;
 }
 
 /** A spell's Russian name (its id when the text is missing). */
@@ -52,23 +63,23 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     audio.play(e.ranged ? "click" : "battle", e.ranged ? 0.6 : 0.7);
     await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
     const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
-    host.write(t.battle.strike(creatureName(att.creature), verb, creatureName(target.creature), e.damage, e.killed));
+    host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed));
   },
 
   unitDied: async (e, host) => {
     audio.play("monster", 0.4);
-    host.write(t.battle.died(creatureName(getUnit(host.battle, e.unitId).creature)));
+    host.write(t.battle.died(unitName(getUnit(host.battle, e.unitId))));
     await host.animateDeath(e.unitId);
   },
 
   unitWaited: (e, host) => {
     host.pulse(e.unitId, 0xe9e2c8, t.battle.waitBadge);
-    host.write(t.battle.waits(creatureName(getUnit(host.battle, e.unitId).creature)));
+    host.write(t.battle.waits(unitName(getUnit(host.battle, e.unitId))));
   },
 
   unitDefended: (e, host) => {
     host.pulse(e.unitId, 0x9fd0ff, t.battle.defendBadge);
-    host.write(t.battle.defends(creatureName(getUnit(host.battle, e.unitId).creature)));
+    host.write(t.battle.defends(unitName(getUnit(host.battle, e.unitId))));
   },
 
   roundStarted: (e, host) => host.write(t.battle.round(e.round), true),
@@ -78,8 +89,8 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   battleEnded: ignore,
 
   abilityTriggered: (e, host) => {
-    const who = creatureName(getUnit(host.battle, e.unitId).creature);
-    const whom = e.targetId === undefined ? null : creatureName(getUnit(host.battle, e.targetId).creature);
+    const who = unitName(getUnit(host.battle, e.unitId));
+    const whom = e.targetId === undefined ? null : unitName(getUnit(host.battle, e.targetId));
     const ability = t.abilities[e.ability].name;
     audio.play("confirm", 0.4);
     host.pulse(e.targetId ?? e.unitId, 0xf2a65a, ability);
@@ -89,11 +100,11 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   unitHealed: (e, host) => {
     audio.play("pickup", 0.4);
     host.pulse(e.unitId, 0x8fdc8f, t.battle.healBadge(e.hp));
-    host.write(t.battle.healed(creatureName(getUnit(host.battle, e.unitId).creature), e.hp, e.resurrected));
+    host.write(t.battle.healed(unitName(getUnit(host.battle, e.unitId)), e.hp, e.resurrected));
   },
 
   moraleTriggered: (e, host) => {
-    const who = creatureName(getUnit(host.battle, e.unitId).creature);
+    const who = unitName(getUnit(host.battle, e.unitId));
     audio.play(e.good ? "confirm" : "error", 0.4);
     host.pulse(e.unitId, e.good ? 0xffd76a : 0x9a8fd0, e.good ? t.battle.moraleGoodBadge : t.battle.moraleBadBadge);
     host.write(e.good ? t.battle.moraleGood(who) : t.battle.moraleBad(who));
@@ -137,9 +148,37 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   tacticsEnded: (_e, host) => host.write(t.battle.log.tacticsEnded),
 
   luckTriggered: (e, host) => {
-    const who = creatureName(getUnit(host.battle, e.unitId).creature);
+    const who = unitName(getUnit(host.battle, e.unitId));
     audio.play(e.good ? "coins" : "error", 0.4);
     host.pulse(e.unitId, e.good ? 0x7fe0c0 : 0xb07070, e.good ? t.battle.luckGoodBadge : t.battle.luckBadBadge);
     host.write(e.good ? t.battle.luckGood(who) : t.battle.luckBad(who));
+  },
+
+  heroRetreated: (e, host) => {
+    audio.play("error", 0.5);
+    host.write(t.battle.log.heroRetreated(e.side));
+  },
+
+  heroSurrendered: (e, host) => {
+    audio.play("coins", 0.5);
+    host.write(t.battle.log.heroSurrendered(e.side, e.cost));
+  },
+
+  unitHealedByTent: (e, host) => {
+    audio.play("pickup", 0.4);
+    host.pulse(e.unitId, 0x8fdc8f, t.battle.healBadge(e.healed));
+    host.write(t.battle.log.tentHealed(nameOf(host, e.unitId), e.healed));
+  },
+
+  catapultFired: (e, host) => {
+    audio.play("battle", 0.5);
+    host.write(t.battle.log.catapultFired(siegePartName(e.segment), e.hit, siegePartName(e.struck), e.damage));
+  },
+
+  towerShot: (e, host) => {
+    const target = host.battle.units.find((u) => u.id === e.targetId);
+    audio.play("click", 0.6);
+    if (target) host.pulse(target.id, 0xe0a060, `−${e.damage}`);
+    host.write(t.battle.log.towerShot(nameOf(host, e.targetId), e.damage, e.killed));
   },
 };

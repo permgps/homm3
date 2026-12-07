@@ -497,8 +497,12 @@ describe("generator: towns, players and the hero pool (stage 3)", () => {
       for (const town of towns) {
         if (town.kind !== "town") continue;
         expect(Object.keys(factions), `seed ${seed} town ${town.id}`).toContain(town.faction);
-        expect(town.built).toEqual(factions[town.faction].startingBuildings);
-        expect(town).toMatchObject({ builtToday: false, garrison: [], garrisonHeroId: null, visitingHeroId: null, guild: [], visitedBy: [] });
+        // A neutral town also stands fortified with a garrison (docs/mechanics/siege.md#what-we-adopt; siege.test.ts).
+        if (town.owner !== null) {
+          expect(town.built).toEqual(factions[town.faction].startingBuildings);
+          expect(town.garrison).toEqual([]);
+        } else expect(town.built).toEqual(expect.arrayContaining(factions[town.faction].startingBuildings));
+        expect(town).toMatchObject({ builtToday: false, garrisonHeroId: null, visitingHeroId: null, guild: [], visitedBy: [] });
         expect(town.available).toHaveLength(7);
       }
       for (const player of state.players) {

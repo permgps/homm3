@@ -1305,7 +1305,31 @@ export const ru = {
     log: {
       tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
       tacticsEnded: "Войска расставлены, начинается бой.",
+      // Leaving a battle (side 0 attacks, side 1 defends).
+      heroRetreated: (side: 0 | 1) =>
+        side === 0 ? "Герой нападающих спасается бегством, его войско остаётся на поле." : "Герой обороняющихся спасается бегством, его войско остаётся на поле.",
+      heroSurrendered: (side: 0 | 1, cost: number) =>
+        `${side === 0 ? "Герой нападающих" : "Герой обороняющихся"} откупается: ${cost} зол. уходят противнику, армия уводится с поля.`,
+      // War machines and the siege.
+      tentHealed: (who: string, hp: number) => `Лекари перевязывают раненых: ${who} получают +${hp} здоровья.`,
+      catapultFired: (aim: string, hit: boolean, struck: string, damage: number) => {
+        const where = hit ? `камень попадает в цель (${aim})` : `камень летит мимо цели (${aim}) и бьёт: ${struck}`;
+        return damage > 0 ? `Катапульта: ${where}, урон кладке ${damage}.` : `Катапульта: ${where}, кладка выдерживает.`;
+      },
+      towerShot: (whom: string, damage: number, killed: number) =>
+        `Стрелы с городской башни ранят отряд «${whom}»: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`,
     },
+    /** Names of the parts of a town's fortification a catapult can aim at. */
+    siegeParts: {
+      upper: "верхняя стена",
+      upperMiddle: "стена над воротами",
+      lowerMiddle: "стена под воротами",
+      lower: "нижняя стена",
+      gate: "ворота",
+      keep: "главная башня",
+      upperTower: "верхняя башня",
+      lowerTower: "нижняя башня",
+    } as Record<string, string>,
     strike: (who: string, verb: "retaliate" | "shoot" | "attack", whom: string, damage: number, killed: number) => {
       const v = verb === "retaliate" ? "отвечают" : verb === "shoot" ? "стреляют в" : "атакуют";
       const target = verb === "retaliate" ? "" : ` ${whom}`;

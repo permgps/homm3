@@ -23,8 +23,18 @@ import {
   type TerrainId,
   type Tile,
 } from "../core";
-import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
-import { GENERATED_DISPOSITION_WEIGHTS, NEUTRAL_STACK_WEEKS, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TIER_GROWTH, TOWN_ROAD_RADIUS } from "../config";
+import { CREATURES, FACTIONS, HEROES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_BUILDINGS, TOWN_NAMES } from "../content";
+import {
+  GENERATED_DISPOSITION_WEIGHTS,
+  NEUTRAL_STACK_WEEKS,
+  NEUTRAL_TOWN_FORT_BUILDINGS,
+  NEUTRAL_TOWN_GARRISON_TIERS,
+  NEUTRAL_TOWN_GARRISON_WEEKS,
+  SCOUT_RADIUS_TOWN,
+  STARTING_RESOURCES,
+  TIER_GROWTH,
+  TOWN_ROAD_RADIUS,
+} from "../config";
 import { footprint, reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { guildShelves, initialStock, refreshTavern, rollGuildLevel } from "../town";
@@ -60,12 +70,23 @@ export function generateGame(opts: MapGenOptions): GameState {
   const townFields = (owner: number | null) => {
     const faction = owner === null ? factionIds[neutralTowns++ % factionIds.length] : playerFaction(owner);
     const built = [...FACTIONS[faction].startingBuildings];
+    // A neutral town stands fortified (fort and citadel, their prerequisites first) and holds a garrison of its
+    // faction's basic lower tiers, a week's growth each (docs/mechanics/siege.md#what-we-adopt).
+    if (owner === null) for (const id of NEUTRAL_TOWN_FORT_BUILDINGS) withPrerequisites(faction, id, built);
+    const garrison =
+      owner === null
+        ? NEUTRAL_TOWN_GARRISON_TIERS.flatMap((tier) => {
+            const creature = FACTIONS[faction].creatures[tier]?.base;
+            const def = creature === undefined ? undefined : CREATURES[creature];
+            return creature && def ? [{ creature, count: def.growth * NEUTRAL_TOWN_GARRISON_WEEKS }] : [];
+          })
+        : [];
     return {
       faction,
       built,
       builtToday: false,
       available: initialStock(faction, built),
-      garrison: [],
+      garrison,
       garrisonHeroId: null,
       visitingHeroId: null,
       // One empty spell list per built guild level (docs/mechanics/mage-guild.md#what-we-adopt).
@@ -707,4 +728,13 @@ class Builder {
       (o) => !(o.kind === "obstacle" && footprint(o).blocked.some((p) => clear.has(tileIndex(this.map, p.x, p.y)))),
     );
   }
+}
+
+/** Adds building `id` of the faction's tree to `built`, its missing prerequisites first (depth-first, each once). */
+function withPrerequisites(faction: string, id: string, built: string[]): void {
+  if (built.includes(id)) return;
+  const def = TOWN_BUILDINGS[faction]?.[id];
+  if (!def) return;
+  for (const req of def.requires) withPrerequisites(faction, req, built);
+  built.push(id);
 }

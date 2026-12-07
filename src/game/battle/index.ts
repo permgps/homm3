@@ -4,10 +4,13 @@ export type { BattleState, BattleUnit, Hex, Side } from "../core";
 export * from "./abilities";
 export * from "./ai";
 export * from "./events";
+export * from "./exit";
 export * from "./hex";
+export * from "./machines";
 export * from "./morale";
 export * from "./result";
 export * from "./rng";
+export * from "./siege";
 export * from "./spells";
 export {
   actionRefusal,

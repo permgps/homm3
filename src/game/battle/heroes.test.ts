@@ -5,7 +5,7 @@
 // copied from its Tests section. Test creatures, artifacts and a test hero
 // definition are added to the content tables and removed after each case.
 import { afterEach, describe, expect, it } from "vitest";
-import { actionRefusal, applyAction, createBattle, damageRange } from ".";
+import { actionRefusal, applyAction, catapultHitChance, createBattle, damageRange, machineControlled, type BattleEvent } from ".";
 import { ARTIFACTS, CREATURES, FACTIONS, HERO_DEF_NAMES, HEROES, type ArtifactDef, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { resistChance } from "../magic";
@@ -275,6 +275,96 @@ describe("skills", () => {
       // brief: docs/mechanics/battle-heroes.md#tests — a battle lost → nothing
       expect(learned(3, ["lightningBolt"], (r) => r < 0.01, { won: false })).toEqual([]);
     });
+  });
+
+  // War-machine skills (stage 5): each case builds the battle with createBattle, so the machine unit must exist.
+
+  /** A battle of hero `a` (side 0) against hero `d` (side 1), each with one test stack of 1000 health per creature. */
+  function machineBattle(level: Level, skillId: string, machine: string): { state: GameState; b: BattleState; unit: BattleState["units"][number] | undefined } {
+    const state = twoPlayers();
+    const stack = creature("tStack", { defense: 10 });
+    const a = hero(state, { owner: 0, x: 2, y: 2, army: [{ creature: stack, count: 5 }], skills: skill(skillId, level) });
+    a.artifacts.equipped[machine as "ballista"] = machine;
+    const d = hero(state, { owner: 1, x: 3, y: 2, army: [{ creature: stack, count: 5 }] });
+    const b = createBattle(state, { attacker: { heroId: a.id }, defender: { kind: "hero", heroId: d.id } });
+    state.battle = b;
+    return { state, b, unit: b.units.find((u) => u.machine === machine) };
+  }
+
+  describe("firstAid", () => {
+    // brief: docs/mechanics/war-machines.md#tests — tent heal ranges none 1–25, basic 1–50, advanced 1–75, expert 1–100; controlled with first aid
+    const top: Four<number> = [25, 50, 75, 100];
+    for (const level of LEVELS) {
+      it(`firstAid@${LEVEL_NAMES[level]}`, () => {
+        const { state, b, unit: tent } = machineBattle(level, "firstAid", "firstAidTent");
+        expect(tent, "the tent stands on the field").toBeDefined();
+        expect(machineControlled(state, b, tent!)).toBe(level > 0);
+        // A stack whose top creature has 1 of 1000 health left; the heal's roll forced to its top.
+        const hurt = b.units.find((u) => u.side === 0 && u.machine === null)!;
+        hurt.hp = 1;
+        b.activeId = tent!.id;
+        b.rngState = rngStateFor((r) => r > 0.999);
+        const events: BattleEvent[] = applyAction(state, b, { type: "heal", targetId: hurt.id });
+        expect(events[0]).toEqual({ type: "unitHealedByTent", unitId: hurt.id, healed: top[level] });
+        expect(hurt.hp).toBe(1 + top[level]);
+      });
+    }
+  });
+
+  describe("artillery", () => {
+    // brief: docs/mechanics/war-machines.md#tests — shots per turn 1, 1, 2, 2; double chance 0, 50, 75, 100 %; controlled with artillery
+    const shots: Four<number> = [1, 1, 2, 2];
+    for (const level of LEVELS) {
+      it(`artillery@${LEVEL_NAMES[level]}`, () => {
+        const { state, b, unit: ballista } = machineBattle(level, "artillery", "ballista");
+        expect(ballista, "the ballista stands on the field").toBeDefined();
+        expect(machineControlled(state, b, ballista!)).toBe(level > 0);
+        // Hero attack 0: base 2–3; the ballista's attack 10 against defense 10. The target in range (no long-shot halving).
+        const target = b.units.find((u) => u.side === 1 && u.machine === null)!;
+        target.x = 6;
+        b.activeId = ballista!.id;
+        // Each shot: the double's draw (from basic on) below 0.5 — a double at 50 % and more — then the damage draw.
+        const draws = level === 0 ? [() => true] : Array.from({ length: shots[level] }, () => [(r: number) => r < 0.5, () => true]).flat();
+        b.rngState = rngStateFor(...draws);
+        const hits = applyAction(state, b, { type: "shoot", targetId: target.id }).filter((e) => e.type === "strike" && e.attackerId === ballista!.id);
+        expect(hits).toHaveLength(shots[level]);
+        // Without artillery a shot deals 2–3; a doubled base 4–6 (brief: base × 2 like a lucky strike).
+        for (const h of hits) {
+          const damage = h.type === "strike" ? h.damage : 0;
+          if (level === 0) expect(damage).toBeLessThanOrEqual(3);
+          else expect(damage).toBeGreaterThanOrEqual(4);
+        }
+        // Shots never run out.
+        expect(ballista!.shots).toBeGreaterThan(1000);
+      });
+    }
+  });
+
+  describe("ballistics", () => {
+    // brief: docs/mechanics/siege.md#tests — hit chance on a segment 0.5, 0.6, 0.6, 0.75; shots 1, 1, 2, 2; controlled with ballistics
+    const chance: Four<number> = [0.5, 0.6, 0.6, 0.75];
+    const shots: Four<number> = [1, 1, 2, 2];
+    for (const level of LEVELS) {
+      it(`ballistics@${LEVEL_NAMES[level]}`, () => {
+        const state = twoPlayers();
+        const stack = creature("tStack");
+        const a = hero(state, { owner: 0, x: 2, y: 2, army: [{ creature: stack, count: 5 }], skills: skill("ballistics", level) });
+        const town = addTown(state, Object.keys(FACTIONS)[0], ["villageHall", "fort", "citadel", "castle"], { x: 3, y: 2, owner: null });
+        const b = createBattle(state, {
+          attacker: { heroId: a.id },
+          defender: { kind: "town", townId: town.id, heroId: null, army: [{ creature: stack, count: 5 }], fortLevel: 3, defenderBonuses: [] },
+        });
+        state.battle = b;
+        const catapult = b.units.find((u) => u.machine === "catapult");
+        expect(catapult, "every besieging hero brings a catapult").toBeDefined();
+        expect(machineControlled(state, b, catapult!)).toBe(level > 0);
+        expect(catapultHitChance(state, b, 0, "upper")).toBeCloseTo(chance[level], 9);
+        // Fort level 3: segments of 3 points, so no shot of one action brings one down.
+        b.activeId = catapult!.id;
+        const fired = applyAction(state, b, { type: "catapultShot", segment: "upper" }).filter((e) => e.type === "catapultFired");
+        expect(fired).toHaveLength(shots[level]);
+      });
+    }
   });
 });
 

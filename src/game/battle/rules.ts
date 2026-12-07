@@ -26,6 +26,7 @@ import {
   defenseUsed,
   extraMeleeTargets,
   extraShotTargets,
+  ignoresWallPenalty,
   isShooter,
   losesTurnToFear,
   onTurnStart,
@@ -39,7 +40,12 @@ import {
   spendRetaliation,
   stackHealth,
   strikeTerms,
+  wallBreakerAttacks,
 } from "./abilities";
+import { chooseAction } from "./ai";
+import { exitCheck, leaveBattle } from "./exit";
+import { ballistaShots, canHeal, isAutoMachine, machineBaseDamage, rollArtilleryDouble, suppliedByCart, tentHeal } from "./machines";
+import { catapultShot, siegeBlocks, siegeTargetKind, siegeTargetStanding, towerVolley, volleyDue, wallBreakerThrow, wallShotFactor } from "./siege";
 import type { BattleAction, BattleEvent } from "./events";
 import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
@@ -93,9 +99,14 @@ export function unitAt(b: BattleState, x: number, y: number): BattleUnit | undef
   return b.units.find((u) => u.count > 0 && occupiedHexes(u).some((h) => h.x === x && h.y === y));
 }
 
-/** Inside the field, no obstacle (natural, or a blocking spell obstacle) and no living unit other than `self`. */
+/**
+ * Inside the field, no obstacle (natural, or a blocking spell obstacle), no
+ * standing wall part closed to `self` (a siege: segments, and the intact gate
+ * for everyone but the defenders) and no living unit other than `self`.
+ */
 function isFree(b: BattleState, x: number, y: number, self?: BattleUnit): boolean {
   if (!inField(b, x, y) || b.obstacles.includes(hexIndex(b, x, y)) || blockedBySpell(b, x, y)) return false;
+  if (siegeBlocks(b, hexIndex(b, x, y), self)) return false;
   const u = unitAt(b, x, y);
   return !u || u === self;
 }
@@ -117,6 +128,8 @@ function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
  * docs/mechanics/two-hex-creatures.md#formula
  */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
+  // War machines never move (docs/mechanics/war-machines.md#what-we-adopt).
+  if (unit.machine !== null) return new Map();
   const speed = stat(state, b, unit, "speed");
   const byAbility = abilityReach(b, unit, speed, (head) => fits(b, unit, head));
   if (byAbility) return byAbility;
@@ -158,6 +171,8 @@ export function hasAdjacentEnemy(b: BattleState, unit: BattleUnit): boolean {
 }
 
 export function canShoot(b: BattleState, unit: BattleUnit): boolean {
+  // The ballista shoots also with enemies next to it (docs/mechanics/war-machines.md#what-we-adopt).
+  if (unit.machine !== null) return unit.machine === "ballista" && unit.count > 0 && mayShoot(unit);
   return isShooter(unit) && unit.shots > 0 && mayShoot(unit) && !hasAdjacentEnemy(b, unit);
 }
 
@@ -226,6 +241,8 @@ export interface StrikeMods {
   charge?: number;
   /** A factor on the whole strike (a freed blind unit's retaliation); 1 by default. */
   factor?: number;
+  /** An Artillery double: the ballista's base damage counts twice, added like a lucky strike (war-machines.md). */
+  double?: boolean;
 }
 
 /**
@@ -246,7 +263,8 @@ export function damageRange(
   lucky = false,
   mods: StrikeMods = {},
 ): [number, number] {
-  const a = CREATURES[attacker.creature];
+  // A war machine's base damage comes from its rule (the ballista's scales with its hero's attack).
+  const [minDamage, maxDamage] = attacker.machine !== null ? machineBaseDamage(state, b, attacker) : [CREATURES[attacker.creature].minDamage, CREATURES[attacker.creature].maxDamage];
   const ab = unitBonuses(state, b, attacker.id);
   const tb = unitBonuses(state, b, target.id);
   const terms = strikeTerms(attacker, target, {
@@ -267,7 +285,11 @@ export function damageRange(
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
   const increase =
-    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) + (lucky ? LUCK_DAMAGE_INCREASER : 0) + terms.increase + skill;
+    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
+    (lucky ? LUCK_DAMAGE_INCREASER : 0) +
+    (mods.double ? LUCK_DAMAGE_INCREASER : 0) +
+    terms.increase +
+    skill;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
   for (const r of terms.reducers) mult *= 1 - r;
@@ -278,17 +300,19 @@ export function damageRange(
   if (!ranged && control.melee !== null) mult *= control.melee;
   else if (!ranged && isShooter(attacker) && terms.meleePenalty) mult *= SHOOTER_MELEE_FACTOR;
   if (ranged && terms.rangePenalty && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
+  // A shot across a standing town wall (docs/mechanics/siege.md#formula); noObstaclePenalty lifts it.
+  if (ranged && !ignoresWallPenalty(attacker)) mult *= wallShotFactor(b, attacker, target);
   mult *= control.factor * (mods.factor ?? 1);
   // A fixed damage roll (curse-like at the low end, bless-like at the high end), never below 1 per creature.
   const fixed = ab.find((x) => x.type === "damageRoll" && (x.subtype === "min" || x.subtype === "max"));
   if (fixed) {
-    const end = fixed.subtype === "min" ? a.minDamage : a.maxDamage;
+    const end = fixed.subtype === "min" ? minDamage : maxDamage;
     const perCreature = Math.max(1, end + total(ab, "damageRoll", fixed.subtype));
     const d = Math.max(1, Math.floor(attacker.count * perCreature * mult + EPSILON));
     return [d, d];
   }
-  const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult + EPSILON));
-  const hi = Math.max(lo, Math.floor(attacker.count * a.maxDamage * mult + EPSILON));
+  const lo = Math.max(1, Math.floor(attacker.count * minDamage * mult + EPSILON));
+  const hi = Math.max(lo, Math.floor(attacker.count * maxDamage * mult + EPSILON));
   return [lo, hi];
 }
 
@@ -302,9 +326,15 @@ export function killsFor(state: GameState, b: BattleState, target: BattleUnit, d
 // ---------------------------------------------------------------------------
 // Turn order
 
+/** War machines act after every creature, in this order; the ammo cart never takes a turn (docs/mechanics/war-machines.md#what-we-adopt). */
+const MACHINE_TURN_ORDER: Record<string, number> = { catapult: 0, ballista: 1, firstAidTent: 2 };
+
+/** The units that take turns in speed order: creatures by speed (ties: attacker first, lower id), then the war machines. */
 function speedOrder(state: GameState, b: BattleState, units: BattleUnit[]): BattleUnit[] {
-  const speed = new Map(units.map((u) => [u.id, stat(state, b, u, "speed")]));
-  return [...units].sort((x, y) => speed.get(y.id)! - speed.get(x.id)! || x.side - y.side || x.id - y.id);
+  const acting = units.filter((u) => u.machine === null || u.machine in MACHINE_TURN_ORDER);
+  const speed = new Map(acting.map((u) => [u.id, u.machine === null ? stat(state, b, u, "speed") : -1]));
+  const machineRank = (u: BattleUnit) => (u.machine === null ? 0 : MACHINE_TURN_ORDER[u.machine]);
+  return acting.sort((x, y) => speed.get(y.id)! - speed.get(x.id)! || machineRank(x) - machineRank(y) || x.side - y.side || x.id - y.id);
 }
 
 export function startRound(state: GameState, b: BattleState, events: BattleEvent[]): void {
@@ -346,6 +376,11 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     const u = getUnit(b, id);
     if (u.count <= 0) continue;
     u.defending = false;
+    // A siege: the towers shoot when the round's order first reaches a defender unit, before it acts (./siege).
+    if (fromQueue && volleyDue(b, u)) {
+      events.push(...towerVolley(state, b));
+      if (checkEnd(b, events)) return;
+    }
     if (fromQueue) {
       events.push(...onTurnStart(state, b, u));
       const morale = moraleOf(state, b, u);
@@ -366,6 +401,8 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     }
     b.activeId = id;
     events.push({ type: "turnStarted", unitId: id });
+    // An uncontrolled war machine is played by the core: the battle AI's action, through the same legality test.
+    if (isAutoMachine(state, b, u)) events.push(...applyAction(state, b, chooseAction(state, b)));
     return;
   }
 }
@@ -425,9 +462,13 @@ function finish(b: BattleState, winner: Side, events: BattleEvent[]): void {
   events.push({ type: "battleEnded", winner });
 }
 
-/** The battle ends when the living units belong to one side (a hypnotized unit still belongs to its own). */
+/**
+ * The battle ends when the living creature stacks belong to one side (a
+ * hypnotized unit still belongs to its own); war machines do not fight on alone
+ * (docs/mechanics/war-machines.md#edge-cases).
+ */
 function checkEnd(b: BattleState, events: BattleEvent[]): boolean {
-  const sides = new Set(alive(b).map((u) => ownerSide(u)));
+  const sides = new Set(alive(b).filter((u) => u.machine === null).map((u) => ownerSide(u)));
   if (sides.size === 2) return false;
   finish(b, sides.has(0) ? 0 : 1, events);
   return true;
@@ -463,7 +504,8 @@ function strike(
   const lucky = !secondary && roll(b, LUCK_CHANCE[luckOf(state, b, attacker)] ?? 0);
   if (lucky) events.push({ type: "luckTriggered", unitId: attacker.id, good: true });
   const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor });
+  const double = attacker.machine === "ballista" && rollArtilleryDouble(state, b, attacker);
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double });
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
   // A copy vanishes at the first damage (./spells).
   if (target.cloneOf !== undefined) {
@@ -527,13 +569,18 @@ function meleeAttack(state: GameState, b: BattleState, attacker: BattleUnit, tar
   return events;
 }
 
-/** A ranged action: one shot, or two for a double shooter, each spending ammunition and hitting the area around the target. */
+/**
+ * A ranged action: one shot, or two for a double shooter (the ballista: by its
+ * Artillery level), each hitting the area around the target and spending
+ * ammunition — never the ballista's, and none while the side's ammo cart stands.
+ */
 function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
   const events: BattleEvent[] = [];
   freeOnAttack(b, target, events);
-  const shots = shotsPerAction(attacker);
+  const ballista = attacker.machine === "ballista";
+  const shots = ballista ? ballistaShots(state, b, attacker) : shotsPerAction(attacker);
   for (let n = 0; n < shots && attacker.count > 0 && attacker.shots > 0 && target.count > 0; n++) {
-    attacker.shots--;
+    if (!ballista && !suppliedByCart(b, ownerSide(attacker))) attacker.shots--;
     const others = extraShotTargets(b, attacker, target);
     events.push(...hit(state, b, attacker, target, true, false));
     for (const o of others) if (o.count > 0) events.push(...hit(state, b, attacker, o, true, false, 0, true));
@@ -582,24 +629,39 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
     case "defend":
       return true;
     case "move":
-      return reachable(state, b, unit).has(hexIndex(b, action.to.x, action.to.y));
+      return !!action.to && reachable(state, b, unit).has(hexIndex(b, action.to.x, action.to.y));
     case "shoot": {
       const t = b.units.find((u) => u.id === action.targetId);
       return !!t && t.count > 0 && t.side !== unit.side && canShoot(b, unit);
     }
     case "attack": {
       const t = b.units.find((u) => u.id === action.targetId);
-      if (!t || t.count <= 0 || t.side === unit.side) return false;
+      if (unit.machine !== null || !t || t.count <= 0 || t.side === unit.side) return false;
       return attackHexes(state, b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
     }
     case "cast":
     case "creatureCast":
       return castRefusal(state, b, action) === null;
+    case "retreat":
+    case "surrender":
+      return exitCheck(state, b, ownerSide(unit), action.type).ok;
+    case "heal":
+      return canHeal(state, b, unit, b.units.find((u) => u.id === action.targetId));
+    case "catapultShot": {
+      // The catapult shoots any standing target; a wall-breaker creature throws at a standing wall segment instead of shooting.
+      const siege = b.siege;
+      const kind = siege ? siegeTargetKind(siege, action.segment) : null;
+      if (!siege || kind === null || !siegeTargetStanding(siege, action.segment)) return false;
+      if (unit.machine === "catapult") return true;
+      return kind === "wall" && wallBreakerAttacks(unit) > 0 && ownerSide(unit) === 0 && canShoot(b, unit);
+    }
   }
 }
 
 /** Why the action is refused, or null when it is legal: a cast (a hero's or a creature's) names its reason ("invalid" for an unknown spell id), any other action "illegal". */
 export function actionRefusal(state: GameState, b: BattleState, action: BattleAction): "invalid" | "illegal" | null {
+  // A catapult target id that is no wall segment, gate or tower of this battle is refused before any rule check.
+  if (action.type === "catapultShot" && (!b.siege || siegeTargetKind(b.siege, action.segment) === null)) return "invalid";
   if (b.phase === "tactics") return isLegal(state, b, action) ? null : "illegal";
   if ((action.type === "cast" || action.type === "creatureCast") && b.winner === null) return castRefusal(state, b, action) === "invalid" ? "invalid" : isLegal(state, b, action) ? null : "illegal";
   return isLegal(state, b, action) ? null : "illegal";
@@ -704,6 +766,20 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       halted = attackFrom(state, b, unit, getUnit(b, action.targetId), action.from, events);
       break;
     }
+    case "retreat":
+    case "surrender": {
+      // The side leaves in this one action; the other side wins (./exit).
+      const side = ownerSide(unit);
+      events.push(...leaveBattle(state, b, side, action.type));
+      finish(b, side === 0 ? 1 : 0, events);
+      return events;
+    }
+    case "heal":
+      events.push(...tentHeal(state, b, unit, getUnit(b, action.targetId)));
+      break;
+    case "catapultShot":
+      events.push(...(unit.machine === "catapult" ? catapultShot(state, b, unit, action.segment) : wallBreakerThrow(b, action.segment, wallBreakerAttacks(unit))));
+      break;
   }
 
   if (checkEnd(b, events)) return events;

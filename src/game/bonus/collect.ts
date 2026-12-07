@@ -11,10 +11,12 @@ import {
   HEROES,
   SKILLS,
   TOWN_BUILDINGS,
+  WAR_MACHINES,
   abilityParam,
   artifactDef,
   hasAbility,
   isSkillId,
+  isWarMachineId,
   type AbilityId,
   type BonusTemplate,
   type CreatureDef,
@@ -137,11 +139,12 @@ function battleAbilityBonuses(battle: BattleState, unitId: number, side: Side): 
 }
 
 /**
- * A creature's own attack, defense, speed and hit points as base bonuses.
- * The only place outside content that reads these four stats.
+ * A creature's own attack, defense, speed and hit points as base bonuses (a
+ * war machine's from WAR_MACHINES[id].creatureStats, its unit's `creature`
+ * being the machine id). The only place outside content that reads these four stats.
  */
 export function creatureBonuses(creature: string): Bonus[] {
-  const def = CREATURES[creature];
+  const def = isWarMachineId(creature) ? WAR_MACHINES[creature].creatureStats : CREATURES[creature];
   if (!def) return [];
   const source = { kind: "creature", id: creature } as const;
   const base = (type: BonusType, value: number): Bonus => ({ type, value, mode: "base", source, duration: PERMANENT });
@@ -165,7 +168,8 @@ const percentUp = (value: number, percent: number, steps: number): number => Mat
  * levels, for the creature and its upgrade; resource: gold or resource per
  * day; skill: each bonus of the skill at the hero's level raised by 5 % per hero
  * level (none while the hero lacks the skill); speed: all own creatures;
- * warMachine: percent of the machine's attack and defense per step of levels;
+ * warMachine: a percentage of the machine's attack and defense (rounded up)
+ * per step of levels, added to that machine's unit;
  * spell: no bonus (the magic module reads the spell kind, stage 4). Pure.
  * docs/mechanics/specialties.md#formula
  */
@@ -216,11 +220,16 @@ export function specialtyBonuses(_state: GameState, hero: Hero): Bonus[] {
     case "speed":
       return [make({ type: "speed", value: spec.value, mode: "add", limiter: { side: "own" } })];
     case "warMachine": {
+      // ceil(stat × percent × steps / 100) of the machine's own attack and defense, for that machine only
+      // (subtype = the machine: hero-wide totals leave it out, the machine's unit counts it).
       const steps = Math.floor(level / SPECIALTY_WAR_MACHINE_LEVEL_STEP);
-      if (steps === 0) return [];
-      const value = SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP * steps;
-      const limiter: BonusLimiter = { side: "own" };
-      return (["attack", "defense"] as const).map((type) => make({ type, subtype: spec.machine, value, mode: "percent", limiter }));
+      if (steps === 0 || !isWarMachineId(spec.machine)) return [];
+      const stats = WAR_MACHINES[spec.machine].creatureStats;
+      const limiter: BonusLimiter = { side: "own", creature: [spec.machine] };
+      return (["attack", "defense"] as const)
+        .map((type) => ({ type, value: percentUp(stats[type], SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP, steps) }))
+        .filter((x) => x.value > 0)
+        .map(({ type, value }) => make({ type, subtype: spec.machine, value, mode: "add", limiter }));
     }
     case "spell":
       return [];
@@ -338,6 +347,20 @@ export function unitBonuses(state: GameState, battle: BattleState, unitId: numbe
     }
   }
 
+  // A war machine: no tier, faction or terrain of its own — a limiter naming one leaves it out.
+  if (unit.machine !== null) {
+    const machine = unit.machine;
+    // A bonus kept for this machine (subtype = its id, a war-machine specialty) acts on it as a plain bonus.
+    return out.map((b) => (b.subtype === machine ? { ...b, subtype: undefined } : b)).filter(
+      (b) =>
+        UNIT_BONUS_TYPES.has(b.type) &&
+        !b.limiter?.tier &&
+        !b.limiter?.faction &&
+        !b.limiter?.terrain &&
+        (!b.limiter?.creature || b.limiter.creature.includes(unit.machine!)) &&
+        (b.limiter?.ranged === undefined || b.limiter.ranged === (unit.machine === "ballista")),
+    );
+  }
   if (!def) return out.filter((b) => UNIT_BONUS_TYPES.has(b.type));
   const traits = { tier: def.tier, creature: unit.creature, faction: def.faction, terrain: battle.terrain, ranged: def.shots > 0 };
   return out.filter((b) => UNIT_BONUS_TYPES.has(b.type) && admitsUnit(b.limiter, traits));

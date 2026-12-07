@@ -242,13 +242,15 @@ describe("exceptions", () => {
         [
           { side: 0, creature: kind.creature, count: 10, x: 2, y: 5 },
           { side: 1, creature: "militia", count: 10, x: 12, y: 5 },
+          { side: 0, creature: "militia", count: 1, x: 0, y: 0 },
         ],
         rngStateFor((r) => r < 0.005),
       );
       good.units[0].machine = kind.machine;
       good.units[0].effects.push(effect("morale", 3));
       expect(moraleOf(state, good, good.units[0]), kind.name).toBe(0);
-      applyAction(state, good, { type: "move", to: { x: 3, y: 5 } });
+      // A war machine never moves (war-machines.md): it defends, which a good morale would follow just the same.
+      applyAction(state, good, kind.machine === null ? { type: "move", to: { x: 3, y: 5 } } : { type: "defend" });
       expect(good.activeId, kind.name).toBe(2);
 
       // Bad morale: −3 and a roll that every negative chance would pass.
@@ -256,13 +258,16 @@ describe("exceptions", () => {
         [
           { side: 1, creature: "militia", count: 10, x: 12, y: 5 },
           { side: 0, creature: kind.creature, count: 10, x: 2, y: 5 },
+          // War machines do not fight on alone (war-machines.md): a creature stays on their side.
+          { side: 0, creature: "militia", count: 1, x: 0, y: 0 },
         ],
         rngStateFor((r) => r < 0.005),
       );
       bad.units[1].machine = kind.machine;
       bad.units[1].effects.push(effect("morale", -3));
-      applyAction(state, bad, { type: "defend" });
-      expect(bad.activeId, kind.name).toBe(2);
+      const events = applyAction(state, bad, { type: "defend" });
+      expect(events, kind.name).toContainEqual({ type: "turnStarted", unitId: 2 });
+      expect(events.some((e) => e.type === "moraleTriggered"), kind.name).toBe(false);
     }
   });
 

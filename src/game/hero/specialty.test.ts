@@ -4,13 +4,13 @@
 // conversion needs that table (F-18).
 import { afterEach, describe, expect, it } from "vitest";
 import { heroMovementPoints } from ".";
-import { castSpell } from "../battle";
+import { castSpell, createBattle } from "../battle";
 import { spellSpecialtyPercent } from "../magic";
 import { endTurn } from "../adventure";
 import { creatureBonuses, specialtyBonuses, total, unitBonuses } from "../bonus";
 import { CREATURES, HERO_DEF_NAMES, HEROES, type CreatureDef, type HeroDef } from "../content";
 import type { GameState, Hero } from "../core";
-import { addHero, battleOf, flatWorld } from "../testing";
+import { addHero, addMonster, battleOf, flatWorld, versusMonster } from "../testing";
 
 const creatureTable = CREATURES as Record<string, CreatureDef>;
 const addedHeroes: string[] = [];
@@ -230,5 +230,31 @@ describe("spell specialty", () => {
     expect(arrowOn(4, 18)).toBe(22);
     // Another spell gets nothing.
     expect(spellSpecialtyPercent(state, hero.id, "lightningBolt")).toBe(0);
+  });
+});
+
+describe("war machine specialty", () => {
+  it("warMachine-specialty", () => {
+    injectHero("specBallista", { kind: "warMachine", machine: "ballista" });
+    /** The ballista's attack and defense totals in a battle of the specialist at `level` (attack 0) against a stack. */
+    const ballistaAt = (level: number) => {
+      const state = flatWorld(16, 16);
+      const hero = heroAt(state, "specBallista", level);
+      hero.army = [{ creature: "militia", count: 5 }];
+      hero.artifacts.equipped.ballista = "ballista";
+      const monster = addMonster(state, { x: 3, y: 2, creature: "militia", count: 5 });
+      const b = createBattle(state, versusMonster(hero.id, monster.id));
+      const ballista = b.units.find((u) => u.machine === "ballista");
+      expect(ballista, "the specialist's ballista is on the field").toBeDefined();
+      const bonuses = unitBonuses(state, b, ballista!.id);
+      // The hero's other units are not raised.
+      const stack = b.units.find((u) => u.side === 0 && u.machine === null)!;
+      expect(total(unitBonuses(state, b, stack.id), "attack")).toBe(CREATURES.militia.attack);
+      return [total(bonuses, "attack"), total(bonuses, "defense")];
+    };
+    // brief: docs/mechanics/specialties.md#tests — ballista attack 10, defense 10: level 4 → +0 / +0; level 5 → +1 / +1; level 25 → +3 / +3
+    expect(ballistaAt(4)).toEqual([10, 10]);
+    expect(ballistaAt(5)).toEqual([11, 11]);
+    expect(ballistaAt(25)).toEqual([13, 13]);
   });
 });
