@@ -85,6 +85,9 @@ Entering a monster's zone of control or attacking it opens a choice: «В бой
 | Wait (act at the end of the round) | `W` |
 | Defend (+30% defense until the unit's next turn) | `D` |
 | Toggle auto-battle | `A` |
+| Cast a spell (hero) | «Колдовать» opens the spell book; choose a spell, then «Колдовать» (or click the selected card again). Click a highlighted hex to preview the affected units and the damage in the status line; click the same hex again to cast. A spell without a target is previewed at once and cast with the next click on the field. One hero cast per round |
+| Cast a spell (creature) | «Колдовать (N)» for an acting creature that casts spells (N = casts left): choose its spell, then aim the same way |
+| Leave spell targeting | «Отмена» or `Esc` |
 
 The status line previews damage and expected kills; the right panel shows the log and turn queue.
 
@@ -96,12 +99,21 @@ The status line previews damage and expected kills; the right panel shows the lo
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons |
 | Battle log | «Журнал» (Log) opens the full log |
+| Cast a spell | «Колдовать» → choose a spell → «Колдовать» (or tap the selected card again) → tap a hex to aim (affected units are outlined, the status line shows the damage) → tap the same hex again to cast. «Колдовать (N)» does the same for an acting creature caster; «Отмена» leaves aiming |
 
 On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed).
 
 ## Right-hand panel buttons
 
-«Обзор королевства» (Kingdom overview), underground, quest log and spellbook (not available yet), sleep/wake, move, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map). Settings persist between sessions. On phones the same commands live in the action bar and the adventure panel.
+«Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
+
+## Spell book and map spells
+
+The spell book opens from the panel's spell-book button, the phone action bar («Книга»), the hero screen («Книга заклинаний») or, in battle, «Колдовать». Tabs choose a school («Воздух», «Земля», «Огонь», «Вода») or «Все»; «Бой / Карта» switches between battle and map spells. Tap (click) a card to select it; tap it again or press «Колдовать» to cast. Long-press (right-click) a card for the spell's description. Spells that cannot be cast here are dimmed with the reason written on the card. `Esc` closes the book.
+
+On the map, the jump spell asks for a tile: tap a tile to check it (green — allowed, red — the status line says why), tap it again to jump; «Отмена» or `Esc` leaves. The town portal opens a list of your towns when your earth school allows a choice (tap a town, then «Перенестись»), otherwise it names the nearest town and asks to confirm. Other map spells are cast at once from the book.
+
+In a town, the mage guild shows its spells by level; spells the visiting hero knows are marked, a tap or long-press opens a spell's description, and «Купить книгу» buys a spell book for a visiting hero who has none.
 
 ## See Also
 

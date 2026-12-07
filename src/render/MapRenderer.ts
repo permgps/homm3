@@ -6,7 +6,10 @@ import {
   RESOURCE_IDS,
   hash2,
   inBounds,
+  isExplored,
   isGarrisonHero,
+  visibleArmy,
+  visibleObjects,
   type BattleState,
   type GameState,
   type Hero,
@@ -18,7 +21,7 @@ import {
 import { BattleScene, type BattleFit } from "./BattleScene";
 import { Camera } from "./Camera";
 import { GestureTracker, type GestureEvent, type PointerKind } from "./gestures";
-import { GROUND_TEXTURES, MINE_SPRITES, NEUTRAL_COLOR, PILE_SPRITES, PLAYER_COLORS, TILE, frame, isPainted, isRelief, isTree, paintedFrame } from "./sprites";
+import { GROUND_TEXTURES, MAP_SPELL_COLORS, MINE_SPRITES, NEUTRAL_COLOR, PILE_SPRITES, PLAYER_COLORS, TILE, frame, isPainted, isRelief, isTree, paintedFrame } from "./sprites";
 import { TerrainLayer, type GroundTextures } from "./TerrainLayer";
 
 const BASE = import.meta.env.BASE_URL;
@@ -103,6 +106,10 @@ export class MapRenderer {
   private entityLayer = new Container({ sortableChildren: true });
   private pathG = new Graphics();
   private hoverG = new Graphics();
+  /** The previewed tile of a map jump (spell targeting). */
+  private spellG = new Graphics();
+  /** Objects a reveal shows beyond the fog: drawn above it. */
+  private revealLayer = new Container({ sortableChildren: true });
   private fogCanvas = document.createElement("canvas");
   private fogSprite: Sprite | null = null;
 
@@ -183,7 +190,7 @@ export class MapRenderer {
     if (this.destroyed) return;
 
     this.gridG.visible = false;
-    this.world.addChild(this.terrainLayer, this.gridG, this.shadowLayer, this.entityLayer, this.pathG, this.hoverG);
+    this.world.addChild(this.terrainLayer, this.gridG, this.shadowLayer, this.entityLayer, this.pathG, this.hoverG, this.spellG);
     this.app.stage.addChild(this.world);
     this.camera = new Camera(this.world, 1, 1);
     this.camera.resize(this.app.screen.width, this.app.screen.height);
@@ -268,7 +275,7 @@ export class MapRenderer {
     this.fogSprite = new Sprite(texture);
     this.fogSprite.width = width * TILE;
     this.fogSprite.height = height * TILE;
-    this.world.addChild(this.fogSprite);
+    this.world.addChild(this.fogSprite, this.revealLayer, this.spellG);
     this.updateFog(state);
   }
 
@@ -296,13 +303,22 @@ export class MapRenderer {
   // ---------------------------------------------------------------------------
   // Objects
 
-  /** Creates, updates and removes object views to match the state. */
+  /**
+   * Creates, updates and removes object views to match what the current player
+   * sees (visibleObjects): objects on explored tiles under the fog layer, the
+   * ones a reveal shows beyond the fog above it.
+   */
   syncObjects(state: GameState): void {
     this.state = state;
     const alive = new Set<number>();
+    const viewer = state.currentPlayer;
+    const visible = new Set(visibleObjects(state, viewer));
+    const player = state.players[viewer];
     for (const obj of state.objects) {
+      if (!visible.has(obj.id)) continue;
       alive.add(obj.id);
-      const key = objectKey(obj);
+      const beyondFog = !!player && !isExplored(state.map, player, obj.x, obj.y);
+      const key = `${this.objectKey(state, obj)}${beyondFog ? ":revealed" : ""}`;
       const existing = this.objectViews.get(obj.id);
       if (existing && existing.key === key) continue;
       if (existing) this.destroyView(existing);
@@ -310,7 +326,7 @@ export class MapRenderer {
       const root = this.buildObject(obj, shade);
       root.position.set(obj.x * TILE + TILE / 2, obj.y * TILE + TILE);
       root.zIndex = obj.y * TILE + TILE - (obj.kind === "decor" ? 40 : 0);
-      this.entityLayer.addChild(root);
+      (beyondFog ? this.revealLayer : this.entityLayer).addChild(root);
       if (shade.children.length) {
         shade.position.copyFrom(root.position);
         this.shadowLayer.addChild(shade);
@@ -497,7 +513,7 @@ export class MapRenderer {
       }
       case "monster": {
         const sprite = monsterSprite(obj.creature);
-        const n = obj.count >= 20 ? 3 : obj.count >= 8 ? 2 : 1;
+        const n = this.monsterFigures(this.state, obj.id);
         c.addChild(this.shadow(22, 7));
         const offsets = [
           [0, -6],
@@ -609,8 +625,38 @@ export class MapRenderer {
     });
   }
 
+  /** How many figures a wandering stack shows (1–3), from its size as the current player sees it (visibleArmy). */
+  private monsterFigures(state: GameState | null, monsterId: number): number {
+    const view = state ? visibleArmy(state, state.currentPlayer, { kind: "monster", monsterId })[0] : undefined;
+    const size = view?.count ?? 0;
+    return size >= 20 ? 3 : size >= 8 ? 2 : 1;
+  }
+
+  /** A view's identity: it is rebuilt when this changes (owner colour, stack figures). */
+  private objectKey(state: GameState, obj: MapObject): string {
+    switch (obj.kind) {
+      case "town":
+      case "mine":
+        return `${obj.kind}:${obj.owner}`;
+      case "monster":
+        return `monster:${this.monsterFigures(state, obj.id)}`;
+      default:
+        return obj.kind;
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Path and hover
+
+  /** Map spell targeting: marks the previewed tile, green when the jump may go there, red when not (null clears). */
+  showSpellTarget(tile: Point | null, ok: boolean): void {
+    const g = this.spellG;
+    g.clear();
+    if (!tile) return;
+    const color = ok ? MAP_SPELL_COLORS.ok : MAP_SPELL_COLORS.refused;
+    g.roundRect(tile.x * TILE + 3, tile.y * TILE + 3, TILE - 6, TILE - 6, 8).fill({ color, alpha: 0.28 }).stroke({ width: 4, color, alpha: 0.95 });
+    g.circle(tile.x * TILE + TILE / 2, tile.y * TILE + TILE / 2, 10).stroke({ width: 3, color: 0xffffff, alpha: 0.8 });
+  }
 
   showPath(steps: PlannedStep[] | null, target: PathTargetKind = "move"): void {
     const g = this.pathG;
@@ -973,18 +1019,6 @@ export class MapRenderer {
   /** Sets the CSS cursor over the map. */
   setCursor(cursor: string): void {
     if (this.app.canvas) this.app.canvas.style.cursor = cursor;
-  }
-}
-
-function objectKey(obj: MapObject): string {
-  switch (obj.kind) {
-    case "town":
-    case "mine":
-      return `${obj.kind}:${obj.owner}`;
-    case "monster":
-      return `monster:${obj.count >= 20 ? 3 : obj.count >= 8 ? 2 : 1}`;
-    default:
-      return obj.kind;
   }
 }
 

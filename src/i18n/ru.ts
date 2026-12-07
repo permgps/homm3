@@ -409,6 +409,16 @@ export const ru = {
       shelfEmpty: "Заклинаний здесь пока нет",
       notBuilt: (level: number) => `Уровень ${level}: не построен`,
       none: "В городе нет гильдии магов",
+      learned: "Изучено",
+      notLearned: "Не изучено",
+      school: (schools: string) => `Школа: ${schools}`,
+      level: (level: number) => `Круг ${level}`,
+      cost: (cost: number) => `Цена: ${cost} маны`,
+      visitor: (hero: string) => `В гостях: ${hero}`,
+      noVisitor: "Героя в гостях нет: отмечать изученное не для кого",
+      buyBook: (price: number) => `Купить книгу (${price} золота)`,
+      noBook: (hero: string) => `У героя ${hero} нет книги заклинаний: без неё заклинания не выучить`,
+      infoHint: "Касание или удержание — описание заклинания",
     },
 
     /** The blacksmith dialog. */
@@ -577,6 +587,8 @@ export const ru = {
       tabs: { hero: "Герой", artifacts: "Артефакты", army: "Армия" },
       open: "Герой",
       close: "Закрыть",
+      spellBook: "Книга заклинаний",
+      noSpellBook: "Книги заклинаний нет: её продают в городе с гильдией магов",
       level: (level: number) => `Уровень ${level}`,
       stats: "Первичные навыки",
       experience: "Опыт",
@@ -1057,6 +1069,96 @@ export const ru = {
       invalid: "Такого заклинания нет",
       illegal: "Отряд не может прочесть это заклинание на эту цель",
     },
+    /** Why the hero's battle spell was not cast (cast refusals). */
+    battleCastRefused: {
+      invalid: "Такого заклинания нет",
+      illegal: "Сейчас это заклинание сюда не направить",
+    },
+    /** The spell book screen. */
+    book: {
+      title: (hero: string) => `Книга заклинаний: ${hero}`,
+      all: "Все",
+      battle: "Бой",
+      map: "Карта",
+      kindToggle: "Вид заклинаний",
+      schoolTabs: "Школы магии",
+      mana: (mana: number, max: number) => `Мана: ${mana} / ${max}`,
+      level: (level: number) => `${level}-й круг`,
+      cost: (cost: number) => `${cost} маны`,
+      schoolLevels: ["без навыка", "базовый", "продвинутый", "эксперт"] as const,
+      schoolLevelLine: (word: string) => `Ваш уровень школы: ${word}`,
+      cast: "Колдовать",
+      schoolsLabel: "Школа",
+      levelLabel: "Круг",
+      close: "Закрыть",
+      empty: "Здесь пока пусто: таких заклинаний герой не знает",
+      selectHint: "Коснитесь заклинания, чтобы выбрать его; второе касание — колдовать",
+      castable: "Можно колдовать",
+    },
+    /** Why a spell card cannot be cast now (shown on the card). */
+    reason: {
+      noBook: "У героя нет книги заклинаний",
+      battleOnly: "Это боевое заклинание: на карте оно не действует",
+      mapOnly: "Это заклинание для карты: в бою оно не действует",
+      noMana: "Не хватает маны",
+      castDone: "Герой уже колдовал в этом раунде",
+      notTurn: "Дождитесь своего хода",
+      noTarget: "Сейчас для него нет подходящей цели",
+      later: "Это заклинание заработает позже",
+      rule: "Здесь и сейчас это заклинание не прочесть",
+      resources: "Не хватает маны или запаса хода",
+    },
+    /** One-line effect summaries at the hero's school level, by effect kind. */
+    effect: {
+      damage: (amount: number) => `Урон: ${amount}`,
+      heal: (amount: number) => `Лечит до ${amount} здоровья`,
+      resurrect: (amount: number) => `Возвращает павших на ${amount} здоровья`,
+      summon: (amount: number) => `Призывает существ: ${amount}`,
+      bonus: (value: number, rounds: number | null) =>
+        `Сила чар ${value > 0 ? "+" : ""}${value}${rounds === null ? ", до конца боя" : `, раундов: ${rounds}`}`,
+      control: (rounds: number | null) => (rounds === null ? "Подчиняет отряд до конца боя" : `Подчиняет отряд, раундов: ${rounds}`),
+      obstacle: (rounds: number | null) => (rounds === null ? "Ставит преграду на поле" : `Ставит преграду на поле, раундов: ${rounds}`),
+      dispel: "Снимает чары",
+      teleport: "Переносит свой отряд в другое место поля",
+      sacrifice: "Жертвует своим отрядом ради другого",
+      chain: "Перескакивает на соседние отряды",
+      clone: "Создаёт копию отряда",
+      removeObstacle: "Убирает преграду с поля",
+      wallDamage: "Рушит стены при осаде",
+      reveal: "Открывает часть того, что скрыто на карте",
+      heroEffect: "Действует на героя до конца дня",
+      mapTeleport: "Мгновенно переносит героя на клетку рядом",
+      townTeleport: "Переносит героя к своему городу",
+      none: "Особое действие — см. описание",
+    },
+    /** Targeting hints (status line) and the buttons of targeting. */
+    target: {
+      battlePick: "Выберите цель: касание — прицел, второе касание — колдовать",
+      battleConfirmAll: "Чары коснутся всех отмеченных отрядов — коснитесь поля ещё раз, чтобы колдовать",
+      battleNoOne: "Здесь чарам не на кого подействовать",
+      battlePickTo: "Куда перенести отряд? Касание — прицел, второе касание — колдовать",
+      damage: (who: string, damage: number, kills: number) => `${who}: урон ${damage}, погибнет ${kills}`,
+      effect: (who: string) => `${who}: попадает под чары`,
+      immune: (who: string) => `${who}: чары не подействуют`,
+      preview: (spell: string, lines: string) => `«${spell}» — ${lines}. Коснитесь ещё раз, чтобы колдовать`,
+      mapPick: "Укажите клетку: касание — проверка, второе касание — скачок",
+      mapOk: "Сюда можно: коснитесь этой клетки ещё раз",
+      mapRefused: (reason: string) => `Сюда нельзя: ${reason}`,
+      cancel: "Отмена",
+      cancelled: "Чтение заклинания отменено",
+      creatureChoice: (who: string) => `Заклинания отряда: ${who}`,
+    },
+    /** The town list of the town jump. */
+    portal: {
+      title: "Куда перенестись?",
+      pick: "Коснитесь города, затем — «Перенестись»",
+      distance: (tiles: number) => `${tiles} кл. по прямой`,
+      go: "Перенестись",
+      confirmOne: (town: string) => `Заклинание перенесёт героя к ближайшему городу: ${town}.`,
+      cancel: "Отмена",
+    },
+    /** A hero read an adventure spell (toast). */
+    adventureCast: (hero: string, spell: string) => `${hero} читает «${spell}»`,
   },
 
   /** Words for neutral stack size tiers (index = tier from stackSizeTier). */
@@ -1167,6 +1269,8 @@ export const ru = {
     hero: (level: number, exp: number, mp: number, maxMp: number, army: string) =>
       `Уровень ${level}, опыт ${exp}\nОчки движения: ${mp} / ${maxMp}\n\nАрмия:\n${army}`,
     armySlot: (creature: string, count: number) => `${creature}: ${count}`,
+    /** A stack as another player sees it: an exact number or a size word. */
+    armySlotText: (creature: string, size: string) => `${creature}: ${size}`,
     town: (owner: string) =>
       `Владелец: ${owner}.\n\nЭкран города (постройки, найм существ, гильдия магов) — следующий этап разработки.`,
     neutralTown: "нейтральный",
@@ -1214,6 +1318,16 @@ export const ru = {
     defends: (who: string) => `${who} занимают оборону.`,
     waitBadge: "Ждёт",
     defendBadge: "Защита",
+    // The battle panel's spell buttons (CL-149: «Колдовать»).
+    cast: "Колдовать",
+    creatureCast: (n: number | string) => `Колдовать (${n})`,
+    cancelCast: "Отмена",
+    castBlocked: {
+      noBook: "Нет книги заклинаний",
+      noMana: "Не хватает маны ни на одно заклинание",
+      done: "Герой уже колдовал в этом раунде",
+      notTurn: "Сейчас ход противника",
+    },
     // Battle spells (log lines and badges).
     spellCast: (spell: string, affected: number) =>
       affected > 0 ? `Герой читает «${spell}» — чары настигают отряды: ${affected}.` : `Герой читает «${spell}».`,
@@ -1274,7 +1388,7 @@ export const ru = {
       wake: "Разбудить героя (Z)",
       sleep: "Отправить героя спать (Z)",
       move: "Идти по маршруту (M)",
-      spellbook: "Книга заклинаний — магии пока нет",
+      spellbook: "Книга заклинаний",
       adventureOptions: "Параметры приключения (A)",
       systemOptions: "Системные параметры (O, Esc)",
       nextHeroTitle: "Следующий герой (H)",
@@ -1304,8 +1418,10 @@ export const ru = {
       fullscreen: "Экран",
       fullscreenOnTitle: "Во весь экран",
       fullscreenOffTitle: "Выйти из полноэкранного режима",
+      spellbook: "Книга",
       cmd: {
         kingdom: "Королевство",
+        spellbook: "Книга",
         sleep: "Спать",
         wake: "Разбудить",
         adventureOptions: "Приключение",

@@ -21,6 +21,7 @@ import {
   armyMorale,
   breakdown,
   canDismissHero,
+  hasSpellBook,
   heroBonuses,
   maxMana,
   total,
@@ -142,6 +143,23 @@ function ExperienceMana({ game, hero, onCard }: { game: GameState; hero: Hero; o
         <span className="muted">{s.mana}</span>
         <b data-mana>{s.manaValue(hero.mana, max)}</b>
       </InfoCell>
+    </section>
+  );
+}
+
+/** «Книга заклинаний»: opens the hero's book on the map; disabled, with the reason as text, without a book in its slot. */
+function SpellBookButton({ hero }: { hero: Hero }) {
+  const s = t.hero.screen;
+  const has = hasSpellBook(hero);
+  return (
+    <section className="hs-section hs-book" aria-label={s.spellBook}>
+      <div className="hs-action">
+        <button type="button" className="btn hs-book-btn" disabled={!has} onClick={() => controller.magic.openBook(hero.id, "map")}>
+          <AtlasImage name="spellbook" size={24} />
+          {s.spellBook}
+        </button>
+        {has ? null : <span className="muted hs-hint-line">{s.noSpellBook}</span>}
+      </div>
     </section>
   );
 }
@@ -373,6 +391,7 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
         <PickedHint hero={hero} />
         <div className="hs-body">
           <div className="hs-pane hs-pane-hero" data-pane="hero">
+            <SpellBookButton hero={hero} />
             <PrimaryStats game={game} hero={hero} onCard={setCard} />
             <div className="hs-row4">
               <ExperienceMana game={game} hero={hero} onCard={setCard} />

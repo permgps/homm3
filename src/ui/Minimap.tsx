@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 import { controller } from "../app/controller";
 import { useUI } from "../app/store";
-import { footprint } from "../game";
+import { footprint, visibleObjects } from "../game";
 import { MINIMAP_TERRAIN_COLORS, NEUTRAL_COLOR, PLAYER_COLORS, cssColor } from "../render/sprites";
 
 const SIZE = 216;
 
-/** Terrain, objects, heroes and the camera frame; click, tap or drag to move the camera. */
+/** Terrain, the objects the player sees (visibleObjects), heroes and the camera frame; click, tap or drag to move the camera. */
 export function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
@@ -34,9 +34,10 @@ export function Minimap() {
       img.data[i * 4 + 2] = (color & 255) * shade;
       img.data[i * 4 + 3] = 255;
     }
+    // Objects as the player sees them: on explored tiles, plus those a reveal shows beyond the fog.
+    const visible = new Set(visibleObjects(game, game.currentPlayer));
     for (const o of game.objects) {
-      const i = o.y * width + o.x;
-      if (!explored[i]) continue;
+      if (!visible.has(o.id)) continue;
       let color: number | null = null;
       if (o.kind === "obstacle") color = o.w ? 0x4a3e33 : 0x24402a;
       if (o.kind === "town" || o.kind === "mine")

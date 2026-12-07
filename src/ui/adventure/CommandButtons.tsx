@@ -24,6 +24,13 @@ export function CommandButtons({ view, labels }: { view: AdventureView; labels: 
           disabled={!selected || moving}
           onClick={() => controller.toggleSleep()}
         />
+        <Cmd
+          icon="spellbook"
+          title={t.ui.side.spellbook}
+          label={m.spellbook}
+          disabled={!selected || moving}
+          onClick={() => selected && controller.magic.openBook(selected.id, "map")}
+        />
         <Cmd icon="adventure" title={t.ui.side.adventureOptions} label={m.adventureOptions} onClick={() => controller.openSettings("adventure")} />
         <Cmd icon="settings" title={t.ui.side.systemOptions} label={m.systemOptions} onClick={() => controller.openSettings("system")} />
       </div>
@@ -36,7 +43,7 @@ export function CommandButtons({ view, labels }: { view: AdventureView; labels: 
       <Cmd icon="quest" title={t.ui.side.quests} disabled />
       <Cmd icon="sleep" title={sleepTitle} active={!!selected?.asleep} disabled={!selected || moving} onClick={() => controller.toggleSleep()} />
       <Cmd icon="move" title={t.ui.side.move} disabled={!canMove} onClick={() => void controller.moveSelected()} />
-      <Cmd icon="spellbook" title={t.ui.side.spellbook} disabled />
+      <Cmd icon="spellbook" title={t.ui.side.spellbook} disabled={!selected || moving} onClick={() => selected && controller.magic.openBook(selected.id, "map")} />
       <Cmd icon="adventure" title={t.ui.side.adventureOptions} onClick={() => controller.openSettings("adventure")} />
       <Cmd icon="settings" title={t.ui.side.systemOptions} onClick={() => controller.openSettings("system")} />
     </div>

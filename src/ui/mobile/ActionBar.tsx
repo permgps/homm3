@@ -20,6 +20,13 @@ export function ActionBar() {
       <BarButton icon="move" label={m.move} title={t.ui.side.move} disabled={!view.canMove} onClick={() => void controller.moveSelected()} />
       <BarButton icon="hero" label={m.nextHero} title={t.ui.side.nextHeroTitle} onClick={() => controller.nextHero()} />
       <BarButton
+        icon="spellbook"
+        label={m.spellbook}
+        title={t.ui.side.spellbook}
+        disabled={!view.selected || view.moving}
+        onClick={() => view.selected && controller.magic.openBook(view.selected.id, "map")}
+      />
+      <BarButton
         icon="end-turn"
         label={m.endTurn}
         title={t.ui.side.endTurnTitle}

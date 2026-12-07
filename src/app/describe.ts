@@ -11,11 +11,16 @@ import {
   findPath,
   getHero,
   getObject,
+  heroBonuses,
   isExplored,
+  movementModes,
   planTurns,
   threatLevel,
   tileAt,
   tileIndex,
+  total,
+  visibleArmy,
+  type ArmyView,
   type BuildingEffect,
   type MapObject,
   type Point,
@@ -81,7 +86,10 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   } else if (obj) {
     let name = objectName(world, obj);
     if (obj.kind === "mine" || obj.kind === "town") name += ` (${ownerName(world, obj.owner)})`;
-    if (obj.kind === "monster") name += ` — ${stackSizeWord(obj.count).toLowerCase()}`;
+    if (obj.kind === "monster") {
+      const view = visibleArmy(state, state.currentPlayer, { kind: "monster", monsterId: obj.id })[0];
+      if (view) name += ` — ${armyCountText(view)}`;
+    }
     parts.push(name);
   } else {
     parts.push(t.terrain[tile.terrain] + (tile.road ? `, ${t.map.road}` : ""));
@@ -90,9 +98,11 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
 
   const hero = routeFrom == null ? undefined : state.heroes.find((h) => h.id === routeFrom);
   if (hero && heroId === -1 && !isTownBody(obj, { x, y })) {
-    const path = findPath(state.map, occ, hero, { x, y });
+    const pathfinding = total(heroBonuses(state, hero.id), "terrainPenaltyReduction");
+    const modes = movementModes(state, hero.id);
+    const path = findPath(state.map, occ, hero, { x, y }, pathfinding, [], modes);
     if (path) {
-      const plan = planTurns(state.map, hero, path);
+      const plan = planTurns(state.map, hero, path, pathfinding, [], modes, occ);
       const days = plan[plan.length - 1].turn;
       parts.push(days === 0 ? t.map.reachToday : t.map.daysOnRoute(days + 1));
     }
@@ -101,6 +111,24 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === state.currentPlayer);
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
   return text;
+}
+
+/** A stack's size as the viewer sees it (an ArmyView entry): the number when exact, else the size word. */
+export function armyCountText(view: ArmyView[number]): string {
+  return view.exact ? String(view.count) : stackSizeWord(view.count).toLowerCase();
+}
+
+/**
+ * The info card of a hero on the map for `viewerPlayerId`: level, experience,
+ * movement and its army as that player sees it (visibleArmy: a disguised enemy
+ * army shows what the disguise shows).
+ */
+export function heroInfoText(world: World, viewerPlayerId: number, heroId: number): string {
+  const hero = getHero(world.state, heroId);
+  const army = visibleArmy(world.state, viewerPlayerId, { kind: "hero", heroId })
+    .map((v) => t.info.armySlotText(creatureName(v.creature), armyCountText(v)))
+    .join("\n");
+  return t.info.hero(hero.level, hero.exp, hero.mp, hero.maxMp, army);
 }
 
 // ---------------------------------------------------------------------------

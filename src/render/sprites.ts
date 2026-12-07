@@ -441,6 +441,15 @@ export const PLACEHOLDER_FRAMES: string[] = [
 ];
 
 /** Color of each school of magic (book tabs, school badges). Placeholders: the stage-9 palette replaces them. */
+/** Battle spell targeting: valid hexes, the previewed hex and the units a cast reaches (placeholder colours). */
+export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affected: 0xb48cff, effect: 0xc9a2ff } as const;
+
+/** Spell obstacles on the battlefield by obstacle kind (placeholder colours until the stage-9 art). */
+export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, mine: 0x8e44ad, force: 0x6fc3ff, quicksand: 0xa0784a };
+
+/** The previewed tile of a map jump: green when it may go there, red when not. */
+export const MAP_SPELL_COLORS = { ok: 0x7be36b, refused: 0xff4b3a } as const;
+
 export const SCHOOL_COLORS: Record<School, number> = {
   air: 0x9fd8f0,
   earth: 0x9c7a4a,

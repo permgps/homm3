@@ -11,6 +11,7 @@ import {
   getHero,
   heroBonuses,
   isExplored,
+  movementModes,
   nextHeroId,
   planTurns,
   predictNeutralReaction,
@@ -24,6 +25,7 @@ import {
   type CommandResult,
   type GameEvent,
   type GameState,
+  type Hex,
   type MapObject,
   type NeutralReaction,
   type Point,
@@ -31,7 +33,7 @@ import {
   type Resources,
   type World,
 } from "../game";
-import { creatureName, t } from "../i18n";
+import { t } from "../i18n";
 import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Camera";
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
 import { audio } from "./audio";
@@ -42,7 +44,8 @@ import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
 import { HeroController } from "./hero/heroController";
 import { isCompact, type InputMode, type Layout } from "./layout";
-import { describeTile, isTownBody, objectAt, objectName } from "./describe";
+import { MagicController, useMagicUI, type SpellAction } from "./magic/magicController";
+import { describeTile, heroInfoText, isTownBody, objectAt, objectName } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
 import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
@@ -65,6 +68,8 @@ export class GameController implements PresenterHost {
   readonly hero = new HeroController(this);
   /** The town screen: the open town, its dialogs and the picked stack. */
   readonly town = new TownController(this);
+  /** The spell book, spell targeting and the town list of the town jump. */
+  readonly magic = new MagicController(this);
 
   /** Canvas pixel density cap: phones trade sharpness for GPU time. */
   private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
@@ -131,6 +136,8 @@ export class GameController implements PresenterHost {
 
   private setWorld(world: World): void {
     this.world = world;
+    // A new or loaded world closes the spell book and any spell targeting.
+    this.magic.reset();
     const first = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
     useUI.setState({ game: this.state, selectedHeroId: first?.id ?? null, dialog: null, moving: false });
     if (this.renderer) {
@@ -179,7 +186,8 @@ export class GameController implements PresenterHost {
       if (next) this.renderer?.centerOnTile(next.x, next.y, true);
     }
     if (events.some((e) => e.type === "fogChanged")) this.renderer?.updateFog(this.state);
-    if (events.some((e) => e.type === "objectsChanged")) this.renderer?.syncObjects(this.state);
+    // What the player sees changes with the fog too (visibleObjects).
+    if (events.some((e) => e.type === "objectsChanged" || e.type === "fogChanged")) this.renderer?.syncObjects(this.state);
     this.refreshScene();
   }
 
@@ -277,6 +285,12 @@ export class GameController implements PresenterHost {
   /** The hero's terrain-penalty reduction (Pathfinding), passed to route search and step costs. */
   private pathfinding(heroId: number): number {
     return total(heroBonuses(this.state, heroId), "terrainPenaltyReduction");
+  }
+
+  /** The hero's route plan with its Pathfinding and its movement modes (flight, water walking). */
+  private planOf(heroId: number, path: Point[]) {
+    const hero = getHero(this.state, heroId);
+    return planTurns(this.state.map, hero, path, this.pathfinding(heroId), [], movementModes(this.state, heroId), this.world.occ);
   }
 
   // ---------------------------------------------------------------------------
@@ -399,6 +413,11 @@ export class GameController implements PresenterHost {
   onTileClick(x: number, y: number): void {
     audio.startMusic();
     if (useUI.getState().dialog) return;
+    // A map spell waits for its tile: the tap goes to the magic controller.
+    if (useMagicUI.getState().targeting?.kind === "map") {
+      void this.magic.onMapTileTap(x, y);
+      return;
+    }
     if (useUI.getState().moving) {
       this.stopRequested = true;
       return;
@@ -474,7 +493,12 @@ export class GameController implements PresenterHost {
   onTileHover(tile: Point | null): void {
     this.hover = tile;
     if (!tile) {
-      setStatus("");
+      if (!useMagicUI.getState().targeting) setStatus("");
+      this.renderer?.setCursor(CURSORS.default);
+      return;
+    }
+    // While a map spell waits for its tile the status line keeps its hint.
+    if (useMagicUI.getState().targeting) {
       this.renderer?.setCursor(CURSORS.default);
       return;
     }
@@ -490,7 +514,7 @@ export class GameController implements PresenterHost {
     const i = tileIndex(state.map, tile.x, tile.y);
     if (occ.heroAt[i] !== -1) return CURSORS.visit;
     if (isTownBody(objectAt(this.world, i), tile)) return CURSORS.visit;
-    if (!findPath(state.map, occ, hero, tile, this.pathfinding(hero.id))) return CURSORS.default;
+    if (!findPath(state.map, occ, hero, tile, this.pathfinding(hero.id), [], movementModes(state, hero.id))) return CURSORS.default;
     if (occ.cell[i] === CELL_MONSTER || occ.guard[i] !== -1) return CURSORS.attack;
     if (occ.cell[i] === CELL_VISIT) return CURSORS.visit;
     return CURSORS.move;
@@ -502,7 +526,7 @@ export class GameController implements PresenterHost {
   async moveSelected(): Promise<void> {
     const hero = this.selectedHero();
     if (!hero || hero.path.length === 0 || useUI.getState().moving) return;
-    if (planTurns(this.state.map, hero, hero.path, this.pathfinding(hero.id))[0].turn > 0) {
+    if (this.planOf(hero.id, hero.path)[0].turn > 0) {
       this.refuse();
       toast(t.map.noMpToday);
       return;
@@ -566,10 +590,12 @@ export class GameController implements PresenterHost {
     const battle = this.state.battle!;
 
     let session: BattleSession | null = null;
+    // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
+    const spellTargeting = () => useMagicUI.getState().targeting?.kind === "battle";
     const scene = renderer.enterBattle(battle, {
-      onHover: (hit) => session?.onHover(hit),
-      onClick: (hit, button) => session?.onClick(hit, button),
-      onTap: (hit) => session?.onTap(hit),
+      onHover: (hit) => (spellTargeting() ? undefined : session?.onHover(hit)),
+      onClick: (hit, button) => (spellTargeting() && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
+      onTap: (hit) => (spellTargeting() ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
       onLongPress: (hit) => session?.onLongPress(hit),
     });
     session = new BattleSession(battle, scene, {
@@ -589,6 +615,7 @@ export class GameController implements PresenterHost {
     this.bump();
 
     const events = await session.run();
+    this.magic.reset();
 
     // The result dialog is shown over the battlefield; the rest after returning to the map.
     const split = events.findIndex((e) => e.type === "battleFinished") + 1;
@@ -601,8 +628,32 @@ export class GameController implements PresenterHost {
     await presentEvents(this, events.slice(split));
   }
 
-  battleCommand(kind: "wait" | "defend" | "auto"): void {
+  /**
+   * A battle command of the player: wait, defend, auto, or a spell action of
+   * the magic controller (false when it is not the player's turn or the core
+   * refuses it). Any command but a cast leaves spell targeting first.
+   */
+  battleCommand(kind: "wait" | "defend" | "auto"): void;
+  battleCommand(action: SpellAction): boolean;
+  battleCommand(kind: "wait" | "defend" | "auto" | SpellAction): boolean | void {
+    if (typeof kind === "object") return this.battle?.submit(kind) ?? false;
+    if (useMagicUI.getState().targeting || useMagicUI.getState().book) this.magic.reset();
     this.battle?.command(kind);
+  }
+
+  /** Battle spell targeting highlights (MagicControllerHost). */
+  showBattleSpell(preview: { valid: Hex[]; hex: Hex | null; affected: number[] } | null): void {
+    this.battle?.showSpell(preview);
+  }
+
+  /** Closes the hero screen (MagicControllerHost: a map spell is aimed on the map). */
+  closeHeroScreen(): void {
+    this.hero.closeHero();
+  }
+
+  /** Map spell targeting: the previewed tile (MagicControllerHost). */
+  showMapSpell(tile: Point | null, ok: boolean): void {
+    this.renderer?.showSpellTarget(tile, ok);
   }
 
   /** Stack card of a battle unit (tap on the unit line or the turn queue). */
@@ -631,10 +682,9 @@ export class GameController implements PresenterHost {
 
   private showHeroInfo(heroId: number): void {
     const hero = getHero(this.state, heroId);
-    const army = hero.army.map((s) => t.info.armySlot(creatureName(s.creature), s.count)).join("\n");
     showDialog({
       title: hero.name,
-      text: t.info.hero(hero.level, hero.exp, hero.mp, hero.maxMp, army),
+      text: heroInfoText(this.world, this.state.currentPlayer, heroId),
       icon: "hero",
       buttons: [{ label: t.common.close, primary: true }],
     });
@@ -677,7 +727,7 @@ export class GameController implements PresenterHost {
     const last = hero.path[hero.path.length - 1];
     const cell = this.world.occ.cell[tileIndex(this.state.map, last.x, last.y)];
     const kind: PathTargetKind = cell === CELL_MONSTER ? "attack" : cell === CELL_VISIT ? "visit" : "move";
-    this.renderer.showPath(planTurns(this.state.map, hero, hero.path, this.pathfinding(hero.id)), kind);
+    this.renderer.showPath(this.planOf(hero.id, hero.path), kind);
   }
 
   private bump(): void {

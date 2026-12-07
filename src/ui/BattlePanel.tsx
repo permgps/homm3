@@ -1,6 +1,19 @@
 import { controller } from "../app/controller";
+import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
-import { CREATURES, DEFEND_BONUS, activeUnit, turnOrder, type BattleUnit } from "../game";
+import {
+  CREATURES,
+  DEFEND_BONUS,
+  activeUnit,
+  hasAbility,
+  hasSpellBook,
+  manaCost,
+  spellDef,
+  turnOrder,
+  type BattleState,
+  type BattleUnit,
+  type GameState,
+} from "../game";
 import { creatureName, t } from "../i18n";
 import { AtlasImage } from "./AtlasImage";
 import { Icon } from "./Icon";
@@ -41,6 +54,8 @@ export function BattlePanel() {
         </ol>
       </div>
 
+      <SpellButtons game={game} battle={battle} active={active} canAct={canAct} className="panel actions spell-actions" />
+
       <div className="panel actions">
         <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")} title="W">
           {t.ui.battle.wait}
@@ -66,6 +81,53 @@ export function BattlePanel() {
       </div>
       <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
     </aside>
+  );
+}
+
+/**
+ * The spell buttons of the battle panel: the cast button for the side-0 hero
+ * (disabled with its reason as text: no book, no mana for any known battle
+ * spell, already cast this round, not the player's turn), the creature cast button for
+ * an acting creature caster with casts left, and the cancel button while a spell waits
+ * for its target. The hero's cast of the round is read here only and passed to
+ * the spell book.
+ */
+function SpellButtons({ game, battle, active, canAct, className }: { game: GameState; battle: BattleState; active: BattleUnit | null; canAct: boolean; className: string }) {
+  const targeting = useMagicUI((s) => s.targeting?.kind === "battle");
+  const b = t.battle;
+  const hero = game.heroes.find((h) => h.id === battle.heroId);
+  const castDone = battle.heroCast[0];
+  let reason: string | null = null;
+  if (!hero || !hasSpellBook(hero)) reason = b.castBlocked.noBook;
+  else if (castDone) reason = b.castBlocked.done;
+  else if (!hero.spells.some((s) => spellDef(s)?.kind === "battle" && hero.mana >= manaCost(game, hero.id, s))) reason = b.castBlocked.noMana;
+  else if (!canAct) reason = b.castBlocked.notTurn;
+  const caster = active && active.side === 0 && canAct && CREATURES[active.creature] && hasAbility(CREATURES[active.creature], "spellcaster") && active.castsLeft > 0 ? active : null;
+  if (targeting) {
+    return (
+      <div className={className}>
+        <button className="btn spell-cancel" onClick={() => controller.magic.cancel()}>
+          {b.cancelCast}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={className}>
+      <div className="spell-action">
+        <button className="btn spell-cast" disabled={reason !== null || !hero} onClick={() => hero && controller.magic.openBook(hero.id, "battle", castDone)}>
+          {b.cast}
+        </button>
+        {reason ? <span className="muted spell-reason">{reason}</span> : null}
+      </div>
+      {caster ? (
+        <div className="spell-action">
+          <button className="btn spell-creature-cast" data-casts={caster.castsLeft} onClick={() => controller.magic.openCreatureBook(caster.id)}>
+            {b.creatureCast(caster.castsLeft >= Number.MAX_SAFE_INTEGER ? "∞" : caster.castsLeft)}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -152,6 +214,7 @@ function CompactBattlePanel() {
           </li>
         ))}
       </ol>
+      <SpellButtons game={game} battle={battle} active={active} canAct={canAct} className="battle-spell-buttons" />
       <div className="battle-buttons">
         <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")}>
           {t.ui.battle.wait}

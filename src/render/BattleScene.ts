@@ -4,7 +4,7 @@
 // the pointer.
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from "pixi.js";
 import { CREATURES, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex } from "../game";
-import { GROUND_TEXTURE_TILES, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
+import { GROUND_TEXTURE_TILES, SPELL_OBSTACLE_COLORS, SPELL_TARGET_COLORS, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
 import type { GroundTextures } from "./TerrainLayer";
 
 /** Hex radius (centre to corner) in field pixels. */
@@ -40,6 +40,10 @@ export class BattleScene {
   private gridG = new Graphics();
   private zoneG = new Graphics();
   private hoverG = new Graphics();
+  /** Spell obstacles the player's side sees (its own, or revealed ones). */
+  private obstacleG = new Graphics();
+  /** Spell targeting: valid hexes, the previewed hex, the units a cast reaches. */
+  private spellG = new Graphics();
   private unitLayer = new Container({ sortableChildren: true });
   private fxLayer = new Container();
   private views = new Map<number, UnitView>();
@@ -56,10 +60,11 @@ export class BattleScene {
     battle: BattleState,
   ) {
     this.battle = battle;
-    this.field.addChild(this.groundLayer, this.gridG, this.zoneG, this.hoverG, this.unitLayer, this.fxLayer);
+    this.field.addChild(this.groundLayer, this.gridG, this.obstacleG, this.zoneG, this.spellG, this.hoverG, this.unitLayer, this.fxLayer);
     this.root.addChild(this.field);
     this.buildGround();
     this.drawGrid();
+    this.drawSpellObstacles();
     for (const u of battle.units) if (u.count > 0) this.addUnit(u);
   }
 
@@ -250,6 +255,8 @@ export class BattleScene {
       .roundRect(-w / 2, -9, w, 18, 4)
       .fill(u.side === 0 ? 0x1d3f7a : 0x6e1f17)
       .stroke({ width: 1.5, color: 0xe9c46a });
+    // A unit under spell effects carries a small gem on its badge.
+    if (u.effects.some((e) => e.source.kind === "spell")) bg.circle(w / 2, -9, 5).fill(SPELL_TARGET_COLORS.effect).stroke({ width: 1.5, color: 0x2a1840 });
   }
 
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
@@ -262,7 +269,7 @@ export class BattleScene {
     v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
-  /** Puts every unit where the state says (no animation). */
+  /** Puts every unit where the state says (no animation); draws units that joined (summoned) and the spell obstacles. */
   sync(b: BattleState): void {
     this.battle = b;
     for (const u of b.units) {
@@ -271,9 +278,37 @@ export class BattleScene {
         this.views.delete(u.id);
         continue;
       }
+      if (!this.views.has(u.id)) this.addUnit(u);
       this.place(u);
       this.refreshBadge(u);
     }
+    this.drawSpellObstacles();
+  }
+
+  /** The spell obstacles side 0 sees: its own and the revealed ones of the enemy. */
+  private drawSpellObstacles(): void {
+    const g = this.obstacleG;
+    g.clear();
+    for (const o of this.battle.spellObstacles ?? []) {
+      if (o.side !== 0 && !o.revealed) continue;
+      const h = { x: o.hex % this.battle.width, y: Math.floor(o.hex / this.battle.width) };
+      const color = SPELL_OBSTACLE_COLORS[o.obstacle] ?? 0xbfb6a0;
+      this.hexPath(g, h, 3).fill({ color, alpha: 0.45 }).stroke({ width: 2, color, alpha: 0.95 });
+    }
+  }
+
+  /** Spell targeting: the valid hexes, the previewed hex and the units the cast would reach (null clears). */
+  setSpellPreview(preview: { valid: Hex[]; hex: Hex | null; affected: number[] } | null): void {
+    const g = this.spellG;
+    g.clear();
+    if (!preview) return;
+    const c = SPELL_TARGET_COLORS;
+    for (const h of preview.valid) this.hexPath(g, h, 4).fill({ color: c.valid, alpha: 0.16 });
+    for (const id of preview.affected) {
+      const u = this.battle.units.find((x) => x.id === id);
+      if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: c.affected, alpha: 0.38 }).stroke({ width: 3, color: c.affected, alpha: 0.95 });
+    }
+    if (preview.hex) this.hexPath(g, preview.hex, 2).stroke({ width: 3.5, color: c.preview, alpha: 1 });
   }
 
   // ---------------------------------------------------------------------------
@@ -293,6 +328,7 @@ export class BattleScene {
     this.activeId = -1;
     this.zoneG.clear();
     this.hoverG.clear();
+    this.spellG.clear();
   }
 
   setHover(hex: Hex | null, kind: HoverKind, from?: Hex | null): void {

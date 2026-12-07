@@ -35,14 +35,14 @@ The table lists every item of the roadmap, one row each:
 | T-32 | recruitment, weekly growth | `creature-growth.md` | implemented | | `Creature_growth`, `Recruit` | |
 | T-33 | marketplace, silo | `marketplace.md` | implemented | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
 | T-34 | tavern | `tavern.md` | implemented | | `Tavern`, `Hero` | |
-| T-35 | mage guild | `mage-guild.md` | researched | | `Mage_Guild`, `Wisdom` | |
+| T-35 | mage guild | `mage-guild.md` | implemented | stage-3 part: guild buildings and full mana; spell roll and learning: stage 4 | `Mage_Guild`, `Wisdom` | |
 | T-36 | blacksmith | `blacksmith.md` | implemented | | `Blacksmith`, `War_machines` | |
 | T-37 | garrison, visiting hero | `garrison.md` | implemented | | `Town_screen` (garrison) | |
 | T-38 | town screen | `town-screen.md` | implemented | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
-| T-40 | spell book | `spell-book.md` | researched | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
-| T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | researched | | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
-| T-42 | adventure spells | `adventure-spells.md` | researched | | the pages of those spells | |
-| T-43 | creature spells | — | planned | | — | |
+| T-40 | spell book | `spell-book.md` | implemented | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
+| T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | implemented | wall-damaging spells: stage 5 | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
+| T-42 | adventure spells | `adventure-spells.md` | implemented | | the pages of those spells | |
+| T-43 | creature spells | — | not needed | covered by `creature-abilities.md` (spellcaster parameters) and `battle-spells.md` (effects) | — | |
 | T-50 | heroes in battle | `battle-heroes.md` | planned | | `Battle`, `Tactics`, the skill pages | |
 | T-51 | retreat, surrender | `retreat-surrender.md` | planned | | `Retreat`, `Surrender` | |
 | T-52 | war machines | `war-machines.md` | planned | | `War_machines` | |

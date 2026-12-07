@@ -2983,3 +2983,495 @@ label {
     filter: brightness(1.15);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Magic: the spell book, the town jump's list, map spell targeting, the
+   battle panel's spell buttons and the guild's spell cards
+   (docs/mechanics/spell-book.md#our-design). Desktop: a two-page book;
+   compact-landscape: full screen, two columns, details in a bottom strip;
+   portrait: one page, the details under the selected card. */
+
+.sb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.sb {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(1040px, 100%);
+  height: min(760px, 100%);
+  min-height: 0;
+  padding: 4px 6px 8px;
+  overflow: hidden;
+  color: var(--text);
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+  animation: dialog-in 0.15s ease-out;
+}
+
+.sb .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.sb-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-head .sb-head-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.sb-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.sb-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold, #e9c46a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-tabs,
+.sb-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sb-tab,
+.sb-view {
+  flex: 1 1 0;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.sb-tab.on,
+.sb-view.on {
+  filter: brightness(1.25);
+  box-shadow: 0 0 0 2px #ffd76a;
+}
+
+.sb-pages {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* Desktop: the left page lists the spells, the right page shows the selected one. */
+.sb-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+  overscroll-behavior: contain;
+}
+
+.sb-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sb-card,
+.tp-town,
+.gd-spell {
+  font: inherit;
+}
+
+.sb-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 72px;
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-card.on {
+  box-shadow: 0 0 0 3px #ffd76a;
+}
+
+.sb-card.dim {
+  opacity: 0.62;
+}
+
+.sb-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.sb-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sb-name {
+  font-weight: 700;
+}
+
+.sb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 13px;
+  color: var(--muted, #c9b48a);
+}
+
+.sb-cost {
+  color: #9fd8f0;
+}
+
+.sb-cost.short {
+  color: #ff7a66;
+}
+
+.sb-summary,
+.sb-line {
+  font-size: 13px;
+}
+
+.sb-reason {
+  font-size: 13px;
+  color: #ffb199;
+}
+
+.sb-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+
+.sb-detail.inline {
+  display: none;
+}
+
+.sb-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+}
+
+.sb-desc {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.sb-detail p {
+  margin: 0;
+}
+
+.sb-cast {
+  align-self: flex-start;
+  min-width: 160px;
+}
+
+.sb-empty {
+  grid-column: 1 / -1;
+}
+
+/* Phone held sideways: full screen, two columns of cards, the selected card's details in a bottom strip. */
+.app[data-layout="compact-landscape"] .sb-backdrop,
+.app[data-layout="portrait"] .sb-backdrop {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  place-items: stretch;
+}
+
+.app[data-layout="compact-landscape"] .sb,
+.app[data-layout="portrait"] .sb {
+  width: 100%;
+  height: 100%;
+  border-width: 8px;
+  border-image-width: 8px;
+}
+
+.app[data-layout="compact-landscape"] .sb {
+  gap: 4px;
+}
+
+.app[data-layout="compact-landscape"] .sb-head .sb-head-icon {
+  display: none;
+}
+
+.app[data-layout="compact-landscape"] .sb-head {
+  flex-wrap: nowrap;
+}
+
+.app[data-layout="compact-landscape"] .sb-tabs,
+.app[data-layout="compact-landscape"] .sb-toggle {
+  flex-wrap: nowrap;
+}
+
+.app[data-layout="compact-landscape"] .sb-pages {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+
+.app[data-layout="compact-landscape"] .sb-card {
+  min-height: 56px;
+}
+
+.app[data-layout="compact-landscape"] .sb-detail.page {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  max-height: 96px;
+  padding: 4px 6px;
+  border-top: 2px solid #9a7434;
+}
+
+.app[data-layout="compact-landscape"] .sb-detail.page .sb-detail-head,
+.app[data-layout="compact-landscape"] .sb-detail.page .sb-desc {
+  display: none;
+}
+
+.app[data-layout="compact-landscape"] .sb-detail.page .sb-cast {
+  margin-left: auto;
+}
+
+/* Portrait: one page, a vertical list; the details open under the selected card. */
+.app[data-layout="portrait"] .sb-pages {
+  grid-template-columns: 1fr;
+}
+
+.app[data-layout="portrait"] .sb-list {
+  grid-template-columns: 1fr;
+}
+
+.app[data-layout="portrait"] .sb-detail.page {
+  display: none;
+}
+
+.app[data-layout="portrait"] .sb-detail.inline {
+  display: flex;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.app[data-layout="portrait"] .sb-tab,
+.app[data-layout="portrait"] .sb-view {
+  flex-basis: calc(33% - 4px);
+}
+
+.app[data-layout="portrait"] .sb-head .sb-head-icon {
+  display: none;
+}
+
+/* The town jump's list of own towns. */
+.dialog.tp-dialog {
+  width: min(460px, calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  display: flex;
+  flex-direction: column;
+}
+
+.tp-backdrop {
+  z-index: 11;
+}
+
+.tp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.tp-town {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 10px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tp-town.on {
+  box-shadow: 0 0 0 3px #ffd76a;
+}
+
+.tp-town-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.tp-dialog .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.tp-hint {
+  margin: 0 0 6px;
+}
+
+/* Map spell targeting: a bar over the map with the hint and «Отмена». */
+.map-spell-bar {
+  position: absolute;
+  top: calc(8px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
+  padding: 6px 8px 6px 12px;
+  color: var(--text);
+  background: rgba(20, 12, 6, 0.88);
+  border: 2px solid #9a7434;
+  border-radius: 8px;
+}
+
+.map-spell-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+
+.map-spell-cancel {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  flex: none;
+}
+
+/* The battle panel's spell buttons. */
+.spell-actions,
+.battle-spell-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.spell-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.spell-actions .btn,
+.battle-spell-buttons .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  white-space: nowrap;
+}
+
+.battle-spell-buttons .btn {
+  padding: 0 6px;
+  border-width: 8px;
+  border-image-width: 8px;
+  font-size: 13px;
+}
+
+.spell-reason {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+[data-layout="portrait"] .battle-spell-buttons .spell-reason {
+  font-size: 11px;
+}
+
+/* The hero screen's «Книга заклинаний». */
+.hs-book .hs-book-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The mage guild's spell cards. */
+.gd-visitor p {
+  margin: 0 0 4px;
+}
+
+.gd-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gd-buy-btn {
+  min-height: var(--tap);
+}
+
+.gd-hint {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.gd-spells {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gd-spell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gd-spell-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gd-mark {
+  color: #c9b48a;
+}
+
+.gd-mark.on {
+  color: #8fe07b;
+  font-weight: 700;
+}

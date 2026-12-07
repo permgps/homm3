@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
 import { useHeroUI } from "../app/hero/heroController";
+import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
 import { useUI } from "../app/store";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
@@ -11,6 +12,9 @@ import { ResourceBar } from "./ResourceBar";
 import { SettingsDialog } from "./SettingsDialog";
 import { HeroScreen } from "./hero/HeroScreen";
 import { LevelUpDialog } from "./hero/LevelUpDialog";
+import { MapSpellBar } from "./magic/MapSpellBar";
+import { SpellBook } from "./magic/SpellBook";
+import { TownPortalDialog } from "./magic/TownPortalDialog";
 import { TownScreen } from "./town/TownScreen";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
@@ -27,6 +31,20 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.
       if (useHeroUI.getState().levelUpHeroId !== null) return;
+      // The spell book and the town jump's list are modal: Esc closes the open card, then the window; no other hotkey acts.
+      const magic = useMagicUI.getState();
+      if (magic.book || magic.townList) {
+        if (e.key === "Escape" && !useUI.getState().dialog) {
+          if (magic.info) controller.magic.showInfo(null);
+          else controller.magic.cancel();
+        }
+        return;
+      }
+      // Spell targeting: Esc leaves it (the «Отмена» button does the same).
+      if (magic.targeting && e.key === "Escape" && !useUI.getState().dialog) {
+        controller.magic.cancel();
+        return;
+      }
       // The hero screen is modal: Esc closes it, no other hotkey acts while it is open.
       if (useHeroUI.getState().heroScreenId !== null) {
         if (e.key === "Escape") controller.hero.closeHero();
@@ -138,6 +156,9 @@ export function App() {
       <BattleLogSheet />
       <HeroScreen />
       <LevelUpDialog />
+      <MapSpellBar />
+      <SpellBook />
+      <TownPortalDialog />
       {/* Last: event dialogs and info cards stack above the option windows. */}
       <DialogView />
     </div>

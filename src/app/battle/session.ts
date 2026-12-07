@@ -5,6 +5,7 @@ import {
   activeUnit,
   attackHexes,
   canShoot,
+  castRefusal,
   chooseAction,
   damageRange,
   isBattleEvent,
@@ -157,6 +158,22 @@ export class BattleSession implements BattlePlaybackHost {
   /** Finger long-press: the stack card (the right click of the mouse). */
   onLongPress(hit: BattleHit): void {
     this.onClick(hit, 2);
+  }
+
+  /**
+   * A spell action of the player's turn (the magic controller's cast): sent
+   * when the core accepts it now; false when it is not the player's turn or
+   * the core refuses it.
+   */
+  submit(action: Extract<BattleAction, { type: "cast" | "creatureCast" }>): boolean {
+    if (!this.pending || castRefusal(game(), this.b, action) !== null) return false;
+    this.pending(action);
+    return true;
+  }
+
+  /** Spell targeting: the valid hexes, the previewed hex and the units a cast would reach (null clears). */
+  showSpell(preview: { valid: Hex[]; hex: Hex | null; affected: number[] } | null): void {
+    this.scene.setSpellPreview(preview);
   }
 
   command(kind: "wait" | "defend" | "auto"): void {
