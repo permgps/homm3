@@ -733,6 +733,8 @@ label {
 
 .settings-row input[type="range"] {
   width: 100%;
+  height: var(--tap);
+  margin: 0;
   accent-color: #c99a3e;
   cursor: pointer;
 }
@@ -746,20 +748,44 @@ label {
   grid-column: 2 / 4;
 }
 
+.settings-row .segmented button {
+  min-height: var(--tap);
+}
+
 .settings-check {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
+  min-height: var(--tap);
   font-size: 16px;
   cursor: pointer;
 }
 
+/* A 44 px hit area around a smaller drawn box; the negative margins keep the
+   box aligned with the section edge and the label text close to it. */
 .settings-check input {
-  width: 17px;
-  height: 17px;
-  accent-color: #c99a3e;
+  --box: 18px;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  margin: 0 calc((var(--box) - var(--tap)) / 2);
+  -webkit-appearance: none;
+  appearance: none;
+  background:
+    linear-gradient(#2b1b0d, #2b1b0d) center / calc(var(--box) - 4px) calc(var(--box) - 4px) no-repeat,
+    linear-gradient(#c99a3e, #c99a3e) center / var(--box) var(--box) no-repeat;
   cursor: pointer;
+}
+
+.settings-check input:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.5' fill='none' stroke='%232b1b0d' stroke-width='2.4'/%3E%3C/svg%3E") center / calc(var(--box) - 4px) calc(var(--box) - 4px) no-repeat,
+    linear-gradient(#c99a3e, #c99a3e) center / var(--box) var(--box) no-repeat;
+}
+
+.settings-check input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -8px;
 }
 
 .segmented {
@@ -794,6 +820,20 @@ label {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   padding-top: 4px;
+}
+
+/* A settings button with its keyboard shortcut written under it. */
+.system-action {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.system-action .hotkey {
+  margin-left: 0;
+  font-size: 13px;
+  text-align: center;
 }
 
 /* --- Kingdom overview ---------------------------------------------------- */
@@ -1201,8 +1241,7 @@ label {
 }
 
 [data-input="touch"] .settings-check input {
-  width: 24px;
-  height: 24px;
+  --box: 24px;
 }
 
 [data-input="touch"] .segmented button {
@@ -1212,7 +1251,7 @@ label {
 [data-input="touch"] .settings-row input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  height: 36px;
+  height: var(--tap);
   background: transparent;
 }
 

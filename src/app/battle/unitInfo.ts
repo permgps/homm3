@@ -20,7 +20,7 @@ export function armyStackDialog(creature: string, count: number): Dialog {
 export function unitInfoDialog(unit: BattleUnit): Dialog {
   const d = CREATURES[unit.creature];
   const s = t.battle.unitInfo;
-  const defense = unit.defending ? s.defending(d.defense, Math.ceil(d.defense * DEFEND_BONUS)) : `${d.defense}`;
+  const defense = unit.defending ? s.defending(d.defense, Math.floor(d.defense * DEFEND_BONUS + 1e-9)) : `${d.defense}`;
   const lines = [
     s.count(unit.count),
     s.attackDefense(d.attack, defense),

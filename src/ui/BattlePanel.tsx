@@ -70,7 +70,7 @@ export function BattlePanel() {
 
 function UnitCard({ unit }: { unit: BattleUnit }) {
   const d = CREATURES[unit.creature];
-  const def = unit.defending ? `${d.defense}+${Math.ceil(d.defense * DEFEND_BONUS)}` : d.defense;
+  const def = unit.defending ? `${d.defense}+${Math.floor(d.defense * DEFEND_BONUS + 1e-9)}` : d.defense;
   return (
     <div className={`unit-card side-${unit.side}`}>
       <div className="unit-name">

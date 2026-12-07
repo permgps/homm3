@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { createBattle, autoResolve } from "../battle";
-import type { GameState, Hero, MapObject } from "../core";
+import type { GameState, Hero, MapObject, RoadKind } from "../core";
 import { RELIEF } from "../content";
 import { generateGame } from "../mapgen";
+import { addHero, addMonster, flatWorld } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
-import { dailyIncome, endTurn, finishBattle, findPath, nextHeroId, planTurns, quickBattle, resolveChest, setAsleep, stepCost, stepHero } from ".";
+import {
+  addExp,
+  dailyIncome,
+  endTurn,
+  finishBattle,
+  findPath,
+  heroMovementPoints,
+  nextHeroId,
+  planTurns,
+  quickBattle,
+  resolveChest,
+  setAsleep,
+  stepCost,
+  stepHero,
+} from ".";
 
 function flatMap(state: GameState): GameState {
   // A tiny hand-made world for precise rule tests.
@@ -15,7 +30,7 @@ function flatMap(state: GameState): GameState {
     map: {
       width,
       height,
-      tiles: Array.from({ length: width * height }, () => ({ terrain: "grass" as const, road: false, variant: 0 })),
+      tiles: Array.from({ length: width * height }, () => ({ terrain: "grass" as const, road: null, variant: 0 })),
     },
     objects: [],
     heroes: [{ ...state.heroes[0], x: 1, y: 1, mp: 1000, maxMp: 1000, path: [] }],
@@ -108,8 +123,8 @@ describe("movement", () => {
     expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 2 })).toBe(141);
     s.map.tiles[1 * 10 + 1].terrain = "swamp";
     expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(175);
-    s.map.tiles[1 * 10 + 1].road = true;
-    s.map.tiles[1 * 10 + 2].road = true;
+    s.map.tiles[1 * 10 + 1].road = "cobblestone";
+    s.map.tiles[1 * 10 + 2].road = "cobblestone";
     expect(stepCost(s.map, { x: 1, y: 1 }, { x: 2, y: 1 })).toBe(50);
   });
 
@@ -330,5 +345,125 @@ describe("battle results on the map", () => {
     expect(lose.heroes.find((h) => h.id === 1)).toBeUndefined();
     const m = lose.objects.find((o) => o.id === 99000);
     expect(m?.kind === "monster" && m.count > 0 && m.count <= 60).toBe(true);
+  });
+});
+
+describe("step costs", () => {
+  /** A 4 × 4 map: tile (1, 1) of `terrain` with `from` road, its neighbours with `to` road. */
+  const map = (terrain: "grass" | "swamp" | "rough" | "sand", from: RoadKind | null, to: RoadKind | null) => {
+    const s = flatWorld(4, 4);
+    for (const t of s.map.tiles) t.road = to;
+    s.map.tiles[1 * 4 + 1] = { terrain, road: from, variant: 0 };
+    return s.map;
+  };
+  const straight = { x: 2, y: 1 };
+  const diagonal = { x: 2, y: 2 };
+  const from = { x: 1, y: 1 };
+
+  it.each([
+    // brief: docs/mechanics/core-numbers.md#tests
+    ["cobblestone", 50, 70],
+    ["gravel", 65, 91],
+    ["dirt", 75, 106],
+  ] as const)("a %s road on both tiles costs %i straight and %i diagonal", (kind, s, d) => {
+    expect(stepCost(map("swamp", kind, kind), from, straight)).toBe(s);
+    expect(stepCost(map("swamp", kind, kind), from, diagonal)).toBe(d);
+  });
+
+  it.each([
+    // brief: docs/mechanics/core-numbers.md#tests
+    ["grass", 100, 141],
+    ["rough", 125, 176],
+    ["sand", 150, 212],
+    ["swamp", 175, 247],
+  ] as const)("plain %s costs %i straight and %i diagonal", (terrain, s, d) => {
+    expect(stepCost(map(terrain, null, null), from, straight)).toBe(s);
+    expect(stepCost(map(terrain, null, null), from, diagonal)).toBe(d);
+  });
+
+  it("between two road kinds the road left sets the price", () => {
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(stepCost(map("grass", "cobblestone", "dirt"), from, straight)).toBe(50);
+    expect(stepCost(map("grass", "dirt", "cobblestone"), from, straight)).toBe(75);
+  });
+
+  it("a road on one tile only charges the terrain left", () => {
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(stepCost(map("swamp", "cobblestone", null), from, straight)).toBe(175);
+    expect(stepCost(map("swamp", null, "cobblestone"), from, straight)).toBe(175);
+  });
+});
+
+describe("hero movement points", () => {
+  const pointsFor = (army: { creature: string; count: number }[]) => {
+    const s = flatWorld(4, 4);
+    return heroMovementPoints(s, addHero(s, { x: 1, y: 1, army }));
+  };
+
+  it.each([
+    // brief: docs/mechanics/core-numbers.md#tests — slowest speed → points
+    ["sentinel", 3, 1500],
+    ["militia", 4, 1560],
+    ["swordsman", 5, 1630],
+    ["bandit", 6, 1700],
+    ["marauder", 7, 1760],
+  ] as const)("the slowest creature %s (speed %i) gives %i", (creature, _speed, points) => {
+    expect(pointsFor([{ creature: "marauder", count: 5 }, { creature, count: 3 }])).toBe(points);
+  });
+
+  it("stacks with no creatures do not count; no creature at all gives the empty-army value", () => {
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(pointsFor([{ creature: "marauder", count: 5 }, { creature: "sentinel", count: 0 }])).toBe(1760);
+    expect(pointsFor([])).toBe(2000);
+  });
+
+  it("endTurn sets the day's points from the army", () => {
+    const s = flatWorld(4, 4);
+    const hero = addHero(s, { x: 1, y: 1, army: [{ creature: "sentinel", count: 4 }], mp: 0, maxMp: 1700 });
+    endTurn(s);
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(hero.maxMp).toBe(1500);
+    expect(hero.mp).toBe(1500);
+  });
+});
+
+describe("neutral growth", () => {
+  it("stacks grow by 10 % rounded down on the first day of a week, up to 9999", () => {
+    const s = flatWorld(10, 10);
+    const counts = [10, 15, 19, 5, 9500, 9999];
+    const stacks = counts.map((count, i) => addMonster(s, { x: i, y: 5, creature: "bandit", count }));
+    for (let day = 0; day < 6; day++) endTurn(s);
+    expect(stacks.map((m) => m.count)).toEqual(counts);
+    endTurn(s);
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(stacks.map((m) => m.count)).toEqual([11, 16, 20, 5, 9999, 9999]);
+  });
+});
+
+describe("level thresholds", () => {
+  const levelAfter = (exp: number) => {
+    const s = flatWorld(4, 4);
+    const hero = addHero(s, { x: 1, y: 1 });
+    hero.level = 1;
+    hero.exp = 0;
+    addExp(hero, exp);
+    return hero.level;
+  };
+
+  it.each([
+    // brief: docs/mechanics/core-numbers.md#tests
+    [999, 1],
+    [1000, 2],
+    [1999, 2],
+    [2000, 3],
+    [2001, 3],
+    [20600, 12],
+    [24319, 12],
+    [24320, 13],
+    [24321, 13],
+    [1508362195, 74],
+    [2000000000, 74],
+  ])("%i experience is level %i", (exp, level) => {
+    expect(levelAfter(exp)).toBe(level);
   });
 });

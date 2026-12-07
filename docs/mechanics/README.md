@@ -1,0 +1,74 @@
+# Mechanic briefs
+
+Every rule, formula and balance number of the game starts as a brief in this folder. A brief records how the reference game handles one topic, what we adopt, what we change and why, the formula, the `config.ts` keys, the content tables and the tests. Each number in it links to its wiki page. Code and tests take their numbers from the brief 1:1, and a brief is written before the code that relies on it.
+
+Screens get a layout study first: how the reference screen is laid out by function, then our own design with the same function.
+
+The table lists every item of the roadmap, one row each:
+
+- **Brief**: file names relative to this folder, or `—` when the item needs no file of its own.
+- **State**: `planned` (not researched yet), `researched` (the brief exists), `implemented` (its code landed and its stage gate passed), or `not needed` (the Note says why).
+- **Study sources**: the wiki pages and documents to read first. These are starting points for the research, not a complete list.
+- **UI studied**: the screens a layout study covers.
+
+`npm run check:mechanics` checks this table and the briefs of every row that is not `planned`. `-- --rows T-00,T-02` checks only the rows named, and `-- --final` also fails rows that are still `planned`.
+
+| T-id | Topic | Brief | State | Note | Study sources | UI studied |
+|---|---|---|---|---|---|---|
+| T-00 | brief index | — | implemented | this index and `scripts/check-mechanics-index.mjs` | — | |
+| T-01 | creature corridors | `creature-balance.md` | researched | | `Creatures`, `AI_Value`, `Fight_value`, creature pages by tier | |
+| T-02 | prototype numbers | `core-numbers.md` | implemented | | `Damage`, `Defend`, `Experience`, `Movement`, `Neutral_creatures` / `Wandering_monsters` | |
+| T-10 | bonus system | `bonus-system.md` | planned | | VCMI `Bonus_System.md` (idea only) | |
+| T-11 | primary skills, classes | `primary-skills.md` | planned | | `Primary_skill`, `Hero_class`, `Level_up` | |
+| T-12 | secondary skills | `secondary-skills.md` | planned | | `Secondary_skill`, the 28 skill pages, `Level_up` | |
+| T-13 | specialties | `specialties.md` | planned | | `Specialty` | |
+| T-14 | mana and experience | `mana-and-experience.md` | planned | | `Spell_points`, `Experience` | |
+| T-15 | artifacts (mechanics) | `artifacts.md` | planned | | `Artifacts`, `Combination_artifacts`, `Artifact_slot` | |
+| T-16 | hero screen | `hero-screen.md` | planned | | reference hero screen by function | hero screen with split dialog, dismiss confirmation and the disassemble action of a combination artifact; level-up dialog |
+| T-20 | ability library | `creature-abilities.md` | planned | | `Creature_abilities`, `Creatures`, every SoD creature page | |
+| T-21 | two-hex creatures | `two-hex-creatures.md` | planned | | VCMI `Battlefield.md`, `Two-hex_creatures` | |
+| T-22 | morale and luck | `morale-luck.md` | planned | | `Morale`, `Luck` | |
+| T-23 | upgrades | `upgrade.md` | planned | | `Upgrade` | |
+| T-24 | neutral stacks | `neutral-creatures.md` | planned | | `Neutral_creatures` / `Wandering_monsters`, `Diplomacy`; encounter / join dialog by function | neutral encounter dialog with its reactions |
+| T-30 | town model, building tree | `town-buildings.md` | planned | | `Town`, `Town_screen`, SoD faction building trees | |
+| T-31 | halls, forts, income | `town-hall-fort.md` | planned | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
+| T-32 | recruitment, weekly growth | `creature-growth.md` | planned | | `Creature_growth`, `Recruit` | |
+| T-33 | marketplace, silo | `marketplace.md` | planned | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
+| T-34 | tavern | `tavern.md` | planned | | `Tavern`, `Hero` | |
+| T-35 | mage guild | `mage-guild.md` | planned | | `Mage_Guild`, `Wisdom` | |
+| T-36 | blacksmith | `blacksmith.md` | planned | | `Blacksmith`, `War_machines` | |
+| T-37 | garrison, visiting hero | `garrison.md` | planned | | `Town_screen` (garrison) | |
+| T-38 | town screen | `town-screen.md` | planned | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
+| T-40 | spell book | `spell-book.md` | planned | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
+| T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | planned | | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
+| T-42 | adventure spells | `adventure-spells.md` | planned | | the pages of those spells | |
+| T-43 | creature spells | — | planned | | — | |
+| T-50 | heroes in battle | `battle-heroes.md` | planned | | `Battle`, `Tactics`, the skill pages | |
+| T-51 | retreat, surrender | `retreat-surrender.md` | planned | | `Retreat`, `Surrender` | |
+| T-52 | war machines | `war-machines.md` | planned | | `War_machines` | |
+| T-53 | siege (minimal) | `siege.md` | planned | | `Siege`, `Ballistics`, `Town_walls` | |
+| T-54 | battle AI | `battle-ai.md` | planned | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
+| T-55 | battle interface | `battle-interface.md` | planned | | reference battle screen by function | battle panel and queue, stack card with active effects, hero card, retreat and surrender confirmations, tactics phase, siege view and catapult targeting |
+| T-60 | faction `order` | — | planned | | — | |
+| T-61 | faction `forest` | — | planned | | — | |
+| T-62 | heroes | — | planned | | — | |
+| T-63 | artifacts (content) | — | planned | | — | |
+| T-64 | neutrals | — | planned | | — | |
+| T-70 | hero meeting, exchange | `hero-meeting.md` | planned | | `Hero_meeting` / `Trade` screen | hero exchange screen |
+| T-71 | visitable objects | `map-objects.md` | planned | | pages of the 16 objects (`Adventure_Map_objects`); visit-choice dialogs and object info by function | visit-choice dialog (arena, tree of knowledge, witch hut) and the object information card |
+| T-72 | map dwellings | `creature-dwellings.md` | planned | | `Creature_generator` | |
+| T-73 | map artifacts | `map-artifacts.md` | planned | | `Artifacts`, treasure chest page | |
+| T-74 | map generator | `map-generator.md` | planned | | VCMI `RMG_Description.md` | |
+| T-80 | main menu and session screens | `session-screens.md` | planned | | main menu, new-scenario setup, save/load, scenario-end and victory/defeat screens by function | main menu, new-game setup, game summary and townless warning, saves list |
+| T-81 | new-game setup, difficulty | `difficulty.md` | planned | | `Difficulty` | |
+| T-82 | adventure AI | `adventure-ai.md` | planned | | VCMI `AI.md` (ideas) | |
+| T-83 | victory and defeat | `victory-loss.md` | planned | | `Victory_conditions`, `Loss_conditions` | |
+| T-84 | saves | — | planned | | — | |
+| T-85 | kingdom overview | `kingdom-overview.md` | planned | | reference kingdom overview screen by function | kingdom overview |
+| T-90 | creatures in battle | `visual-study.md` | planned | | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
+| T-91 | portraits | `visual-study.md` | planned | | as T-90 | |
+| T-92 | town | `visual-study.md` | planned | | as T-90 | |
+| T-93 | icons | `visual-study.md` | planned | | as T-90 | |
+| T-94 | adventure map | `visual-study.md` | planned | | as T-90 | |
+| T-95 | spell effects | `visual-study.md` | planned | | as T-90 | |
+| T-96 | sound | `visual-study.md` | planned | | as T-90 | |

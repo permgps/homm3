@@ -58,6 +58,7 @@ export function SettingsDialog() {
 /** Sound and the game itself: saves, a new map (HoMM3's "system options"). */
 function SystemPage() {
   const s = useUI((st) => st.settings);
+  const touch = useUI((st) => st.inputMode === "touch");
   const set = controller.updateSettings.bind(controller);
   const act = (fn: () => void) => () => {
     controller.closeSettings();
@@ -97,27 +98,34 @@ function SystemPage() {
 
       <Section title={t.ui.settings.game}>
         <div className="system-buttons">
-          <button
-            className="btn"
-            onClick={act(() => controller.save())}
-            title="S"
-          >
-            {t.ui.settings.save}
-          </button>
-          <button
-            className="btn"
-            disabled={!controller.hasSave()}
-            onClick={act(() => controller.load())}
-            title="L"
-          >
-            {t.ui.settings.load}
-          </button>
-          <button
-            className="btn"
-            onClick={act(() => controller.newGame())}
-          >
-            {t.ui.settings.newMap}
-          </button>
+          <div className="system-action">
+            <button className="btn" onClick={act(() => controller.save())}>
+              {t.ui.settings.save}
+            </button>
+            {touch ? null : (
+              <span className="hotkey">{t.ui.settings.saveHotkey}</span>
+            )}
+          </div>
+          <div className="system-action">
+            <button
+              className="btn"
+              disabled={!controller.hasSave()}
+              onClick={act(() => controller.load())}
+            >
+              {t.ui.settings.load}
+            </button>
+            {touch ? null : (
+              <span className="hotkey">{t.ui.settings.loadHotkey}</span>
+            )}
+          </div>
+          <div className="system-action">
+            <button
+              className="btn"
+              onClick={act(() => controller.newGame())}
+            >
+              {t.ui.settings.newMap}
+            </button>
+          </div>
         </div>
       </Section>
     </>

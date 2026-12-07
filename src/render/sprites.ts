@@ -2,7 +2,7 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
-import type { PlayerColor, ResourceId, TerrainId } from "../game";
+import type { PlayerColor, ResourceId, RoadKind, TerrainId } from "../game";
 
 export const TILE = 64;
 
@@ -30,6 +30,16 @@ export const GROUND_TEXTURES: Record<TerrainId | "road", string> = {
   road: "terrain/road.webp",
 };
 export const GROUND_TEXTURE_TILES = 4;
+
+/**
+ * Tint multiplied into the painted road texture per road kind (TerrainLayer):
+ * pale stone for cobblestone, warm earth for dirt, grey-beige for gravel.
+ */
+export const ROAD_TINTS: Record<RoadKind, number> = {
+  cobblestone: 0xf2f0ec,
+  gravel: 0xc9c0ae,
+  dirt: 0xb07a4a,
+};
 
 /**
  * Our own painted trees, bushes and rocks (scripts/paint-nature.mjs,

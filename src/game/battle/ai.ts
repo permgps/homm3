@@ -11,7 +11,7 @@ function expectedValue(attacker: BattleUnit, target: BattleUnit, ranged: boolean
   const kills = killsFor(target, (lo + hi) / 2);
   const def = CREATURES[target.creature];
   // Value of killed creatures plus a little for wounding; prefer dangerous targets.
-  return kills * def.power + ((lo + hi) / 2 / def.hp) * def.power * 0.25;
+  return kills * def.aiValue + ((lo + hi) / 2 / def.hp) * def.aiValue * 0.25;
 }
 
 export function chooseAction(b: BattleState): BattleAction {

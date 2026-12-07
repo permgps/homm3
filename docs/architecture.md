@@ -43,6 +43,7 @@ Outside code imports the core only from `src/game/index.ts`.
 | `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | + `world` |
 | `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | + `battle` |
 | `mapgen/` | Seeded generator | `core`, `content`, `config`, `world` |
+| `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen` |
 | root | `commands.ts` (`dispatch`), `events.ts`, `save.ts`, `index.ts` | all modules |
 
 ## Data flow

@@ -110,7 +110,7 @@ export class GameController implements PresenterHost {
     } catch (e) {
       if (!(e instanceof SaveFormatError)) throw e;
       audio.play("error", 0.4);
-      toast(t.saves.broken);
+      toast(e.reason === "version" ? t.saves.incompatible : t.saves.broken);
       return;
     }
     if (!state) return;

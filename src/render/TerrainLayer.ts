@@ -6,10 +6,12 @@
 //   weights A/B/C (one texel per tile, linear): membership of each terrain type,
 //     plus water depth. Bilinear filtering + domain warp turn the square tiles
 //     into smooth, irregular regions.
-//   road field (ROAD_RES texels per tile, linear): distance to the road network.
+//   road field (ROAD_RES texels per tile, linear): distance to the road network
+//     (R), forest shade (G) and the road kind of the nearest road (B), which
+//     picks the road tint.
 import { BufferImageSource, Mesh, MeshGeometry, Shader, Texture } from "pixi.js";
-import { DIRS8, inBounds, tileAt, type GameMap, type TerrainId } from "../game";
-import { TERRAIN_ORDER, TILE } from "./sprites";
+import { DIRS8, inBounds, tileAt, type GameMap, type RoadKind, type TerrainId } from "../game";
+import { ROAD_TINTS, TERRAIN_ORDER, TILE } from "./sprites";
 
 const ROAD_RES = 8;
 /** Distance range stored in the road field, in tiles. */
@@ -55,6 +57,9 @@ uniform sampler2D uRoadField;
 
 uniform vec2 uMapSize;
 uniform float uTile;
+uniform vec3 uRoadTintDirt;
+uniform vec3 uRoadTintGravel;
+uniform vec3 uRoadTintCobble;
 uniform float uTime;
 uniform vec4 uColor;
 uniform vec4 uWorldColorAlpha;
@@ -144,6 +149,9 @@ void main() {
   vec2 rgrad = vec2(dFdx(rd), dFdy(rd));
   vec2 rOut = rgrad / max(length(rgrad), 1e-6);
   float forest = rf.g;
+  // Road kind: 0 dirt, 0.5 gravel, 1 cobblestone (blended where kinds meet).
+  float rk = rf.b;
+  vec3 roadTint = rk < 0.5 ? mix(uRoadTintDirt, uRoadTintGravel, rk * 2.0) : mix(uRoadTintGravel, uRoadTintCobble, rk * 2.0 - 1.0);
 
   // Organic borders: warp the lookup into the per-tile weights.
   vec2 warp = vec2(fbm(t * 0.9), fbm(t * 0.9 + vec2(31.7, 11.3))) - 0.5;
@@ -237,6 +245,7 @@ void main() {
       float outline = 1.0 - smoothstep(rpx * 0.4, rpx * 1.6, abs(rd - hw + rpx * 0.8));
       rc *= 1.0 - 0.5 * joint;
       rc *= 1.0 - 0.55 * outline;
+      rc *= roadTint;
       col = mix(col, rc, inRoad);
     }
   }
@@ -293,6 +302,9 @@ export class TerrainLayer {
           uMapSize: { value: new Float32Array([width, height]), type: "vec2<f32>" },
           uTile: { value: TILE, type: "f32" },
           uTime: { value: 0, type: "f32" },
+          uRoadTintDirt: { value: rgb(ROAD_TINTS.dirt), type: "vec3<f32>" },
+          uRoadTintGravel: { value: rgb(ROAD_TINTS.gravel), type: "vec3<f32>" },
+          uRoadTintCobble: { value: rgb(ROAD_TINTS.cobblestone), type: "vec3<f32>" },
         },
       },
     });
@@ -313,6 +325,14 @@ export class TerrainLayer {
     for (const s of this.sources) s.destroy();
   }
 }
+
+/** 0xRRGGBB as a 0..1 vec3. */
+function rgb(color: number): Float32Array {
+  return new Float32Array([((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255]);
+}
+
+/** Road kind as stored in the road field's B channel (shader: 0 dirt, 0.5 gravel, 1 cobblestone). */
+const ROAD_KIND_LEVEL: Record<RoadKind, number> = { dirt: 0, gravel: 128, cobblestone: 255 };
 
 function dataSource(data: Uint8Array, width: number, height: number): BufferImageSource {
   return new BufferImageSource({
@@ -379,18 +399,23 @@ function waterDepth(map: GameMap): Float32Array {
 }
 
 /**
- * Distance to the road network, ROAD_RES texels per tile. Roads join the
- * centres of neighbouring road tiles; a diagonal link is used only when no
- * straight pair already connects the two tiles.
+ * Distance to the road network, ROAD_RES texels per tile, and the kind of the
+ * nearest road. Roads join the centres of neighbouring road tiles; a diagonal
+ * link is used only when no straight pair already connects the two tiles.
  */
 function buildRoadField(map: GameMap, forest: Uint8Array): Uint8Array {
   const { width, height } = map;
   const W = width * ROAD_RES;
   const H = height * ROAD_RES;
   const dist = new Float32Array(W * H).fill(ROAD_MAX);
-  const road = (x: number, y: number) => inBounds(map, x, y) && tileAt(map, x, y).road;
+  const kind = new Uint8Array(W * H);
+  const road = (x: number, y: number) => inBounds(map, x, y) && tileAt(map, x, y).road !== null;
+  const kindAt = (x: number, y: number) => ROAD_KIND_LEVEL[tileAt(map, x, y).road ?? "dirt"];
 
+  /** A road from tile centre (ax, ay) to (bx, by); each half takes the kind of its own tile. */
   const segment = (ax: number, ay: number, bx: number, by: number) => {
+    const kindA = kindAt(Math.floor(ax), Math.floor(ay));
+    const kindB = kindAt(Math.floor(bx), Math.floor(by));
     const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - ROAD_MAX) * ROAD_RES));
     const x1 = Math.min(W - 1, Math.ceil((Math.max(ax, bx) + ROAD_MAX) * ROAD_RES));
     const y0 = Math.max(0, Math.floor((Math.min(ay, by) - ROAD_MAX) * ROAD_RES));
@@ -405,7 +430,10 @@ function buildRoadField(map: GameMap, forest: Uint8Array): Uint8Array {
         const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / len2)) : 0;
         const d = Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
         const i = py * W + px;
-        if (d < dist[i]) dist[i] = d;
+        if (d < dist[i]) {
+          dist[i] = d;
+          kind[i] = t < 0.5 ? kindA : kindB;
+        }
       }
     }
   };
@@ -444,6 +472,7 @@ function buildRoadField(map: GameMap, forest: Uint8Array): Uint8Array {
   for (let i = 0; i < W * H; i++) {
     out[i * 4] = Math.round((dist[i] / ROAD_MAX) * 255);
     out[i * 4 + 1] = Math.round(shade[i] * 255);
+    out[i * 4 + 2] = kind[i];
     out[i * 4 + 3] = 255;
   }
   return out;

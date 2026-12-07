@@ -14,9 +14,16 @@ export type ResourceId = "gold" | "wood" | "ore" | "crystal" | "gems" | "sulfur"
 
 export type Resources = Record<ResourceId, number>;
 
+/** Creature level, 1 (weakest) … 7. */
+export type Tier = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** Road surface; each kind has its own step cost (config ROAD_COST). */
+export type RoadKind = "dirt" | "gravel" | "cobblestone";
+
 export interface Tile {
   terrain: TerrainId;
-  road: boolean;
+  /** Road surface on this tile, or null when there is no road. */
+  road: RoadKind | null;
   /** Visual variant (0..n), chosen at generation time. */
   variant: number;
 }
@@ -190,7 +197,7 @@ export interface BattleState {
 // Whole game
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

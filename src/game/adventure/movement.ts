@@ -1,18 +1,34 @@
 // Adventure-map movement: step costs, A* route search, splitting a route into days.
-import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type Hero, type Point } from "../core";
-import { TERRAIN } from "../content";
-import { DIAGONAL_FACTOR, ROAD_COST } from "../config";
+import { DIRS8, inBounds, isDiagonal, tileAt, tileIndex, type GameMap, type GameState, type Hero, type Point } from "../core";
+import { CREATURES, TERRAIN } from "../content";
+import { DIAGONAL_FACTOR, MOVEMENT_POINTS_BY_SPEED, MOVEMENT_POINTS_NO_ARMY, ROAD_COST } from "../config";
 import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, type Occupancy } from "../world";
 
 /**
- * Movement points for one step. The terrain being LEFT sets the price;
- * a road on both tiles overrides it. Diagonals cost √2 more (rounded down).
+ * Movement points for one step. The terrain being LEFT sets the price; a road
+ * on both tiles overrides it with the cost of the road kind LEFT. Diagonals
+ * cost √2 more (rounded down). docs/mechanics/core-numbers.md#step-cost-formula
  */
 export function stepCost(map: GameMap, from: Point, to: Point): number {
   const a = tileAt(map, from.x, from.y);
   const b = tileAt(map, to.x, to.y);
-  const base = a.road && b.road ? ROAD_COST : TERRAIN[a.terrain].moveCost;
+  const base = a.road && b.road ? ROAD_COST[a.road] : TERRAIN[a.terrain].moveCost;
   return isDiagonal(from, to) ? Math.floor(base * DIAGONAL_FACTOR) : base;
+}
+
+/** The cheapest straight step there is (a road of the cheapest kind): keeps the A* estimate admissible. */
+const CHEAPEST_STEP = Math.min(...Object.values(ROAD_COST));
+
+/**
+ * Movement points a hero gets at the start of a day: looked up by the speed of
+ * the slowest creature among the hero's non-empty stacks.
+ * docs/mechanics/core-numbers.md#movement-points-formula
+ */
+export function heroMovementPoints(_state: GameState, hero: Hero): number {
+  const speeds = hero.army.filter((s) => s.count > 0 && CREATURES[s.creature]).map((s) => CREATURES[s.creature].speed);
+  if (speeds.length === 0) return MOVEMENT_POINTS_NO_ARMY;
+  const slowest = Math.min(...speeds);
+  return MOVEMENT_POINTS_BY_SPEED[Math.min(slowest, MOVEMENT_POINTS_BY_SPEED.length - 1)];
 }
 
 /** Visitable objects and monsters end a route: it cannot continue past them. */
@@ -58,7 +74,7 @@ export function findPath(map: GameMap, occ: Occupancy, hero: Hero, target: Point
     const dx = Math.abs((i % w) - target.x);
     const dy = Math.abs(Math.floor(i / w) - target.y);
     const diag = Math.min(dx, dy);
-    return (Math.max(dx, dy) - diag) * ROAD_COST + diag * Math.floor(ROAD_COST * DIAGONAL_FACTOR);
+    return (Math.max(dx, dy) - diag) * CHEAPEST_STEP + diag * Math.floor(CHEAPEST_STEP * DIAGONAL_FACTOR);
   };
 
   g[start] = 0;

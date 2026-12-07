@@ -16,13 +16,14 @@ import {
   type Player,
   type Point,
   type ResourceId,
+  type RoadKind,
   type Rng,
   SAVE_VERSION,
   type TerrainId,
   type Tile,
 } from "../core";
 import { CREATURES, HERO_NAMES, NEUTRAL_CREATURES, RELIEF, RESOURCE_IDS, TERRAIN, TOWN_NAMES } from "../content";
-import { SCOUT_RADIUS_HERO, SCOUT_RADIUS_TOWN, STARTING_RESOURCES } from "../config";
+import { NEUTRAL_BUDGET_SCALE, SCOUT_RADIUS_HERO, SCOUT_RADIUS_TOWN, STARTING_RESOURCES, TOWN_ROAD_RADIUS } from "../config";
 import { footprint, reveal } from "../world";
 
 export interface MapGenOptions {
@@ -222,7 +223,7 @@ function generateTerrain(width: number, height: number, salt: number): Tile[] {
   }
   return smoothed.map((t, i) => ({
     terrain: t,
-    road: false,
+    road: null,
     variant: hash2(i % width, Math.floor(i / width), salt + 9) < 0.5 ? 0 : 1,
   }));
 }
@@ -306,7 +307,8 @@ class Builder {
 
   addMonster(at: Point, strength: number): void {
     const creature = pick(this.rng, NEUTRAL_CREATURES);
-    const count = Math.max(2, Math.round((randInt(this.rng, 8, 16) * strength * 10) / CREATURES[creature].power));
+    const budget = randInt(this.rng, 8, 16) * strength * 10 * NEUTRAL_BUDGET_SCALE;
+    const count = Math.max(2, Math.round(budget / CREATURES[creature].aiValue));
     this.add({ kind: "monster", x: at.x, y: at.y, creature, count });
     // Keep the guard's surroundings clear so it is visible and reachable.
     for (const d of DIRS8) this.take(at.x + d.x, at.y + d.y, 2);
@@ -450,9 +452,17 @@ class Builder {
     for (let i = goal; i !== -1; i = came[i]) {
       const t = tiles[i];
       if (t.terrain === "water") t.terrain = "dirt";
-      t.road = true;
+      t.road = this.roadKindAt(i % width, Math.floor(i / width));
       if (i === start) break;
     }
+  }
+
+  /** Cobblestone near a town, dirt elsewhere (docs/mechanics/core-numbers.md#our-own-values). */
+  private roadKindAt(x: number, y: number): RoadKind {
+    const nearTown = this.objects.some(
+      (o) => o.kind === "town" && Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= TOWN_ROAD_RADIUS,
+    );
+    return nearTown ? "cobblestone" : "dirt";
   }
 
   computeReach(from: Point): void {

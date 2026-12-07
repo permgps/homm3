@@ -4,10 +4,11 @@ import type { BattleState, BattleUnit, Hex, Side } from "../core";
 import { rngStep } from "../core";
 import { CREATURES, type CreatureDef } from "../content";
 import {
-  ATTACK_STEP,
-  DAMAGE_MULT_MAX,
-  DAMAGE_MULT_MIN,
+  ATTACK_BONUS_CAP,
+  ATTACK_BONUS_PER_POINT,
   DEFEND_BONUS,
+  DEFENSE_REDUCTION_CAP,
+  DEFENSE_REDUCTION_PER_POINT,
   LONG_SHOT_DISTANCE,
   LONG_SHOT_FACTOR,
   MAX_BATTLE_ROUNDS,
@@ -94,20 +95,31 @@ export function attackHexes(b: BattleState, unit: BattleUnit, target: BattleUnit
   );
 }
 
+/** Absorbs floating-point noise before rounding down (damage is a product of small decimals). */
+const EPSILON = 1e-9;
+
+/** Defense of a stack, with the Defend bonus (rounded down) while it is defending. */
 function effectiveDefense(unit: BattleUnit): number {
   const d = CREATURES[unit.creature].defense;
-  return unit.defending ? d + Math.ceil(d * DEFEND_BONUS) : d;
+  return unit.defending ? d + Math.floor(d * DEFEND_BONUS + EPSILON) : d;
 }
 
-/** Damage bounds of one strike (before the random roll). */
+/**
+ * Damage bounds of one strike (before the random roll):
+ * base × (1 + attack bonus) × (1 − defense reduction) × penalties, rounded down.
+ * docs/mechanics/core-numbers.md#damage-formula
+ */
 export function damageRange(attacker: BattleUnit, target: BattleUnit, ranged: boolean): [number, number] {
   const a: CreatureDef = CREATURES[attacker.creature];
   const diff = a.attack - effectiveDefense(target);
-  let mult = Math.min(DAMAGE_MULT_MAX, Math.max(DAMAGE_MULT_MIN, ATTACK_STEP ** diff));
+  let mult =
+    diff >= 0
+      ? 1 + Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT)
+      : 1 - Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT);
   if (!ranged && a.shots > 0) mult *= SHOOTER_MELEE_FACTOR;
   if (ranged && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
-  const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult));
-  const hi = Math.max(lo, Math.floor(attacker.count * a.maxDamage * mult));
+  const lo = Math.max(1, Math.floor(attacker.count * a.minDamage * mult + EPSILON));
+  const hi = Math.max(lo, Math.floor(attacker.count * a.maxDamage * mult + EPSILON));
   return [lo, hi];
 }
 

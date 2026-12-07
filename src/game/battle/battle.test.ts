@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  battleResult,
   applyAction,
   attackHexes,
   autoResolve,
@@ -19,7 +20,9 @@ import {
   type BattleUnit,
 } from ".";
 import type { GameState } from "../core";
+import { CREATURES } from "../content";
 import { generateGame } from "../mapgen";
+import { battleOf } from "../testing";
 
 function setup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
   const s = generateGame({ seed: 5 });
@@ -126,12 +129,14 @@ describe("battle", () => {
 
   it("damage grows with attack over defense; defending reduces it", () => {
     const att: BattleUnit = { id: 1, side: 0, creature: "swordsman", count: 10, initialCount: 10, hp: 22, x: 0, y: 0, shots: 0, retaliations: 1, defending: false, waited: false, slot: 0 };
-    const weak = { ...att, id: 2, side: 1 as const, creature: "bandit", hp: 8 };
-    const strong = { ...att, id: 3, side: 1 as const, creature: "sentinel", hp: 40 };
-    expect(damageRange(att, weak, false)[0]).toBeGreaterThan(damageRange(att, strong, false)[0]);
-    expect(damageRange(att, { ...strong, defending: true }, false)[1]).toBeLessThan(damageRange(att, strong, false)[1]);
-    expect(killsFor(weak, 7)).toBe(0);
-    expect(killsFor(weak, 8)).toBe(1);
+    const weak = { ...att, id: 2, side: 1 as const, creature: "bandit", hp: 10 };
+    const strong = { ...att, id: 3, side: 1 as const, creature: "sentinel", hp: 30 };
+    // brief: docs/mechanics/core-numbers.md#tests
+    expect(damageRange(att, weak, false)).toEqual([36, 60]);
+    expect(damageRange(att, strong, false)).toEqual([27, 46]);
+    expect(damageRange(att, { ...strong, defending: true }, false)).toEqual([26, 43]);
+    expect(killsFor(weak, 9)).toBe(0);
+    expect(killsFor(weak, 10)).toBe(1);
     expect(killsFor(weak, 1000)).toBe(10);
   });
 
@@ -153,4 +158,75 @@ describe("battle", () => {
     expect(attackHexes(b, me, foe)).toContainEqual({ x: 5, y: 5 });
   });
 
+});
+
+describe("damage", () => {
+  // Two creatures of the test only, to reach the attack bonus cap and the
+  // defense reduction cap, which no prototype creature can.
+  beforeAll(() => {
+    CREATURES.testStriker = { ...CREATURES.militia, attack: 70, minDamage: 2, maxDamage: 4, neutral: false };
+    CREATURES.testWall = { ...CREATURES.militia, defense: 40, neutral: false };
+    CREATURES.testWeakling = { ...CREATURES.militia, attack: 1, minDamage: 2, maxDamage: 4, neutral: false };
+  });
+  afterAll(() => {
+    delete CREATURES.testStriker;
+    delete CREATURES.testWall;
+    delete CREATURES.testWeakling;
+  });
+
+  /** Damage bounds of unit 1 striking unit 2. */
+  const range = (attacker: string, target: string, opts: { ranged?: boolean; defending?: boolean; distance?: number } = {}) => {
+    const b = battleOf([
+      { side: 0, creature: attacker, count: 10, x: 0, y: 5 },
+      { side: 1, creature: target, count: 10, x: opts.distance ?? 1, y: 5 },
+    ]);
+    b.units[1].defending = opts.defending ?? false;
+    return damageRange(b.units[0], b.units[1], opts.ranged ?? false);
+  };
+
+  it("damage: attack above defense adds 5 % per point", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — attack 7 vs defense 3: +4 → ×1.20 of 30…50
+    expect(range("swordsman", "archer")).toEqual([36, 60]);
+  });
+
+  it("damage: defense above attack removes 2.5 % per point", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — attack 4 vs defense 10: −6 → ×0.85 of 10…30
+    expect(range("militia", "sentinel")).toEqual([8, 25]);
+  });
+
+  it("damage: the attack bonus stops at +300 %", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — attack 70 vs defense 3: +67 → ×4 of 20…40
+    expect(range("testStriker", "archer")).toEqual([80, 160]);
+  });
+
+  it("damage: the defense reduction stops at −70 %", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — attack 1 vs defense 40: −39 → ×0.30 of 20…40
+    expect(range("testWeakling", "testWall")).toEqual([6, 12]);
+  });
+
+  it("damage: Defend adds 20 % defense, rounded down", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — defense 10 → 12: attack 7 − 12 = −5 → ×0.875 of 30…50
+    expect(range("swordsman", "sentinel", { defending: true })).toEqual([26, 43]);
+    // brief: docs/mechanics/core-numbers.md#tests — defense 8 → 9 (1.6 rounds down): −2 → ×0.95; without Defend −1 → ×0.975
+    expect(range("swordsman", "swordsman", { defending: true })).toEqual([28, 47]);
+    expect(range("swordsman", "swordsman")).toEqual([29, 48]);
+  });
+
+  it("damage: a shooter deals half in melee and beyond 10 hexes", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — attack 6 vs defense 3: +3 → ×1.15 of 20…30
+    expect(range("archer", "bandit", { ranged: true, distance: 10 })).toEqual([23, 34]);
+    expect(range("archer", "bandit", { ranged: true, distance: 11 })).toEqual([11, 17]);
+    expect(range("archer", "bandit")).toEqual([11, 17]);
+  });
+
+  it("damage: a won battle gives 1 experience per hit point killed", () => {
+    // brief: docs/mechanics/core-numbers.md#tests — 7 bandits of 10 hp
+    const b = battleOf([
+      { side: 0, creature: "swordsman", count: 10, x: 0, y: 5 },
+      { side: 1, creature: "bandit", count: 7, x: 14, y: 5 },
+    ]);
+    b.units[1].count = 0;
+    b.winner = 0;
+    expect(battleResult(b).exp).toBe(70);
+  });
 });

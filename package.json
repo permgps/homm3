@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:mechanics": "node scripts/check-mechanics-index.mjs",
     "atlas": "node scripts/convert-kenney-atlas.mjs",
     "paint": "node scripts/paint-terrain.mjs",
     "paint:nature": "node scripts/paint-nature.mjs",

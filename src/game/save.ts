@@ -1,14 +1,31 @@
 // Save format: the GameState as JSON plus schema migrations. Pure (no
 // storage access): the shell decides where the text is kept.
+//
+// Save versions (version → stage → what changed). The gameplay run bumps the
+// version once per stage that changes a persisted shape and writes no
+// migration for its own versions: an older save is refused as incompatible.
+//   1 → prototype → first format
+//   2 → prototype → battle in progress in the state; player color ids (migration 1 → 2)
+//   3 → stage 0   → Tile.road became RoadKind | null
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 
-/** Raised when a save cannot be read; the shell shows a message instead of crashing. */
-export class SaveFormatError extends Error {}
+/**
+ * Raised when a save cannot be read; the shell shows a message instead of
+ * crashing. `version`: made by another game version; `format`: not a save.
+ */
+export class SaveFormatError extends Error {
+  constructor(
+    message: string,
+    readonly reason: "version" | "format",
+  ) {
+    super(message);
+  }
+}
 
 /** Upgrades a save of version N to N+1. Never edit an existing migration. */
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
-const MIGRATIONS: Record<number, Migration> = {
+export const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2: battle in progress became part of the state; players lost their
   // display name and hex color in favour of a color id.
   1: (raw) => {
@@ -30,13 +47,18 @@ export function deserializeGame(text: string): GameState {
   try {
     raw = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    throw new SaveFormatError("Save is not valid JSON");
+    throw new SaveFormatError("Save is not valid JSON", "format");
   }
+  if (raw === null || typeof raw !== "object") throw new SaveFormatError("Save is not a JSON object", "format");
   let version = typeof raw.version === "number" ? raw.version : 0;
-  if (version > SAVE_VERSION) throw new SaveFormatError(`Save version ${version} is newer than ${SAVE_VERSION}`);
+  if (version > SAVE_VERSION) throw new SaveFormatError(`Save version ${version} is newer than ${SAVE_VERSION}`, "version");
+  // Refuse before migrating when the chain of migrations does not reach the current version.
+  for (let v = version; v < SAVE_VERSION; v++) {
+    if (!MIGRATIONS[v]) throw new SaveFormatError(`No migration from save version ${v}`, "version");
+  }
   while (version < SAVE_VERSION) {
     const migrate = MIGRATIONS[version];
-    if (!migrate) throw new SaveFormatError(`No migration from save version ${version}`);
+    if (!migrate) throw new SaveFormatError(`No migration from save version ${version}`, "version");
     raw = migrate(raw);
     version = raw.version as number;
   }

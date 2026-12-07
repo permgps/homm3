@@ -1,8 +1,9 @@
 // Calendar, income and the end of a day.
 import type { GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
-import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_WEEKLY_GROWTH, TOWN_INCOME, WEEKS_PER_MONTH } from "../config";
+import { DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, TOWN_INCOME, WEEKS_PER_MONTH } from "../config";
 import type { AdventureEvent } from "./events";
+import { heroMovementPoints } from "./movement";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
   return {
@@ -29,8 +30,12 @@ export function endTurn(state: GameState): AdventureEvent[] {
   events.push({ type: "newDay", day: state.day });
 
   if (state.day % DAYS_PER_WEEK === 0) {
+    // Neutral stacks grow by a share, rounded down, up to a cap
+    // (docs/mechanics/core-numbers.md#neutral-growth-formula).
     for (const obj of state.objects) {
-      if (obj.kind === "monster") obj.count = Math.ceil(obj.count * (1 + NEUTRAL_WEEKLY_GROWTH));
+      if (obj.kind === "monster" && obj.count < NEUTRAL_MAX_COUNT) {
+        obj.count = Math.min(NEUTRAL_MAX_COUNT, Math.floor(obj.count * (1 + NEUTRAL_WEEKLY_GROWTH) + 1e-9));
+      }
     }
     events.push({ type: "newWeek", week: Math.floor(state.day / DAYS_PER_WEEK) + 1 });
   }
@@ -41,6 +46,8 @@ export function endTurn(state: GameState): AdventureEvent[] {
     if (player.isHuman) events.push({ type: "income", resources: income });
   }
 
+  // A new day: movement points from the army's slowest creature.
+  for (const hero of state.heroes) hero.maxMp = heroMovementPoints(state, hero);
   for (const hero of state.heroes) hero.mp = hero.maxMp;
   return events;
 }

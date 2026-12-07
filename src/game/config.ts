@@ -1,14 +1,38 @@
-// Scalar rule and balance numbers. Our own values: they follow genre
-// conventions but are not copied tables. Tweak freely. Definition tables
-// (creatures, terrain, relief, resources) are in content/.
-import type { ResourceId, Resources } from "./core";
+// Rule and balance numbers, each transcribed from its brief in docs/mechanics.
+// Definition tables (creatures, terrain, relief, resources) are in content/.
+import type { ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
-/** Straight step on a road, regardless of terrain. */
-export const ROAD_COST = 50;
-/** Diagonal steps cost √2 times more. */
+/**
+ * Straight step from a road tile to a road tile, by the road kind of the tile
+ * left, regardless of terrain. docs/mechanics/core-numbers.md#step-cost-formula
+ */
+export const ROAD_COST: Record<RoadKind, number> = {
+  dirt: 75,
+  gravel: 65,
+  cobblestone: 50,
+};
+/** Diagonal steps cost √2 times more (rounded down). Unchanged: docs/mechanics/core-numbers.md#step-cost-formula */
 export const DIAGONAL_FACTOR = Math.SQRT2;
+/**
+ * Road tiles within this many tiles (Chebyshev distance) of a town are
+ * cobblestone, the rest dirt. Our value, not a reference number:
+ * docs/mechanics/core-numbers.md#our-own-values
+ */
+export const TOWN_ROAD_RADIUS = 6;
+
+/**
+ * Movement points at the start of a day by the speed of the slowest creature
+ * in the army: index = speed, a faster army uses the last entry.
+ * docs/mechanics/core-numbers.md#movement-points-formula
+ */
+export const MOVEMENT_POINTS_BY_SPEED = [1300, 1360, 1430, 1500, 1560, 1630, 1700, 1760, 1830, 1900, 1960, 2000];
+/**
+ * Movement points of a hero whose army has no creature. Our value (the
+ * reference game never lets an army be empty): docs/mechanics/core-numbers.md#our-own-values
+ */
+export const MOVEMENT_POINTS_NO_ARMY = 2000;
 
 export const STARTING_RESOURCES: Resources = {
   gold: 7500,
@@ -20,7 +44,7 @@ export const STARTING_RESOURCES: Resources = {
   mercury: 5,
 };
 
-/** Daily income of an owned mine. */
+/** Daily income of an owned mine. Unchanged: docs/mechanics/core-numbers.md#content-tables */
 export const MINE_INCOME: Record<ResourceId, number> = {
   gold: 1000,
   wood: 2,
@@ -46,11 +70,32 @@ export const SCOUT_RADIUS_TOWN = 7;
 export const DAYS_PER_WEEK = 7;
 export const WEEKS_PER_MONTH = 4;
 
-/** Weekly growth of neutral stacks. */
+/**
+ * Weekly growth of neutral stacks (share of the stack, rounded down), from the
+ * second week on. docs/mechanics/core-numbers.md#neutral-growth-formula
+ */
 export const NEUTRAL_WEEKLY_GROWTH = 0.1;
+/** Weekly growth never takes a neutral stack above this size. docs/mechanics/core-numbers.md#neutral-growth-formula */
+export const NEUTRAL_MAX_COUNT = 9999;
+/**
+ * Generated neutral stack size = budget × this / aiValue. Our value, not a
+ * reference number; replaced by the rule of neutral-creatures.md in stage 2:
+ * docs/mechanics/core-numbers.md#our-own-values
+ */
+export const NEUTRAL_BUDGET_SCALE = 15;
 
-/** Experience needed to reach level N+1 is LEVEL_EXP[N]. */
-export const LEVEL_EXP = [0, 0, 1000, 2200, 3600, 5300, 7300, 9700, 12500, 15800, 19600];
+/**
+ * Experience needed to reach level L is LEVEL_EXP[L] (index 0 unused); the
+ * last index is the highest level. docs/mechanics/core-numbers.md#experience-table
+ */
+export const LEVEL_EXP = [
+  0, 0, 1000, 2000, 3200, 4600, 6200, 8000, 10000, 12200, 14700, 17500, 20600, 24320, 28784, 34140, 40567, 48279, 57533,
+  68637, 81961, 97949, 117134, 140156, 167782, 200933, 240714, 288451, 345735, 414475, 496963, 595948, 714730, 857268,
+  1028313, 1233567, 1479871, 1775435, 2130111, 2555722, 3066455, 3679334, 4414788, 5297332, 6356384, 7627246, 9152280,
+  10982320, 13178368, 15813625, 18975933, 22770702, 27324424, 32788890, 39346249, 47215079, 56657675, 67988790, 81586128,
+  97902933, 117483099, 140979298, 169174736, 203009261, 243610691, 292332407, 350798466, 420957736, 505148860, 606178208,
+  727413425, 872895685, 1047474397, 1256968851, 1508362195,
+];
 
 /**
  * Lower bounds of the stack-size tiers shown on hover instead of exact counts
@@ -63,20 +108,253 @@ export const STACK_SIZE_TIERS = [1, 5, 10, 20, 50, 100];
 /** Battlefield size in hexes. */
 export const BATTLE_WIDTH = 15;
 export const BATTLE_HEIGHT = 11;
-/** Damage multiplier per point of attack over defense (and its inverse below). */
-export const ATTACK_STEP = 1.05;
-export const DAMAGE_MULT_MIN = 0.3;
-export const DAMAGE_MULT_MAX = 3;
-/** A shooter fighting hand to hand, or shooting further than this, deals half damage. */
+/** Damage bonus per point of attack above the target's defense. docs/mechanics/core-numbers.md#damage-formula */
+export const ATTACK_BONUS_PER_POINT = 0.05;
+/** The attack bonus never exceeds this share (+300 %). docs/mechanics/core-numbers.md#damage-formula */
+export const ATTACK_BONUS_CAP = 3;
+/** Damage reduction per point of defense above the attacker's attack. docs/mechanics/core-numbers.md#damage-formula */
+export const DEFENSE_REDUCTION_PER_POINT = 0.025;
+/** The defense reduction never exceeds this share (−70 %). docs/mechanics/core-numbers.md#damage-formula */
+export const DEFENSE_REDUCTION_CAP = 0.7;
+/**
+ * A shooter fighting hand to hand, or shooting further than this many hexes,
+ * deals half damage. Unchanged: docs/mechanics/core-numbers.md#damage-formula
+ */
 export const SHOOTER_MELEE_FACTOR = 0.5;
 export const LONG_SHOT_DISTANCE = 10;
 export const LONG_SHOT_FACTOR = 0.5;
-/** Defend: defense grows by this share (rounded up) until the stack's next turn. */
-export const DEFEND_BONUS = 0.3;
+/**
+ * Defend: defense grows by this share (rounded down) until the stack's next
+ * turn; no minimum. docs/mechanics/core-numbers.md#defend-formula
+ */
+export const DEFEND_BONUS = 0.2;
 /** A neutral stack splits into one battle stack per this many creatures (max 5). */
 export const NEUTRAL_SPLIT = 10;
 export const MAX_NEUTRAL_STACKS = 5;
-/** Experience for a victory = sum of defeated creatures' power × this. */
-export const EXP_PER_POWER = 5;
+/** Experience for a victory: this much per hit point of every enemy creature killed. docs/mechanics/core-numbers.md#battle-experience-formula */
+export const EXP_PER_KILLED_HP = 1;
+/** Extra experience for defeating an enemy hero (hero battles come in stage 5). docs/mechanics/core-numbers.md#battle-experience-formula */
+export const EXP_FOR_DEFEATED_HERO = 500;
 /** Safety net: an unfinished battle after this many rounds goes to the defender. */
 export const MAX_BATTLE_ROUNDS = 100;
+
+// --- Creature balance (docs/mechanics/creature-balance.md) -------------------------
+
+/** min / median / max of each characteristic over the reference creatures of one tier and group. */
+export type Corridor = Record<
+  "attack" | "defense" | "hp" | "minDamage" | "maxDamage" | "speed" | "cost" | "growth" | "fightValue" | "aiValue",
+  { min: number; median: number; max: number }
+>;
+
+/** Tier corridors, base and upgraded. docs/mechanics/creature-balance.md#corridor-table */
+export const CREATURE_CORRIDORS: Record<Tier, { base: Corridor; upgraded: Corridor }> = {
+  1: {
+    base: {
+      attack: { min: 1, median: 4, max: 5 },
+      defense: { min: 1, median: 3, max: 5 },
+      hp: { min: 1, median: 5, max: 10 },
+      minDamage: { min: 1, median: 1, max: 2 },
+      maxDamage: { min: 1, median: 3, max: 3 },
+      speed: { min: 3, median: 4, max: 7 },
+      cost: { min: 10, median: 50, max: 70 },
+      growth: { min: 12, median: 15, max: 25 },
+      fightValue: { min: 15, median: 60, max: 100 },
+      aiValue: { min: 15, median: 59, max: 100 },
+    },
+    upgraded: {
+      attack: { min: 2, median: 5, max: 6 },
+      defense: { min: 2, median: 4, max: 6 },
+      hp: { min: 3, median: 6, max: 10 },
+      minDamage: { min: 1, median: 1, max: 2 },
+      maxDamage: { min: 2, median: 3, max: 3 },
+      speed: { min: 5, median: 5, max: 9 },
+      cost: { min: 30, median: 65, max: 90 },
+      growth: { min: 12, median: 14, max: 20 },
+      fightValue: { min: 55, median: 84, max: 115 },
+      aiValue: { min: 60, median: 85, max: 138 },
+    },
+  },
+  2: {
+    base: {
+      attack: { min: 5, median: 6, max: 9 },
+      defense: { min: 3, median: 5, max: 9 },
+      hp: { min: 10, median: 14, max: 25 },
+      minDamage: { min: 1, median: 2, max: 2 },
+      maxDamage: { min: 3, median: 4, max: 8 },
+      speed: { min: 3, median: 6, max: 7 },
+      cost: { min: 100, median: 120, max: 250 },
+      growth: { min: 6, median: 8, max: 9 },
+      fightValue: { min: 115, median: 140, max: 324 },
+      aiValue: { min: 98, median: 138, max: 356 },
+    },
+    upgraded: {
+      attack: { min: 5, median: 7, max: 9 },
+      defense: { min: 3, median: 6, max: 9 },
+      hp: { min: 10, median: 15, max: 25 },
+      minDamage: { min: 1, median: 2, max: 3 },
+      maxDamage: { min: 3, median: 4, max: 8 },
+      speed: { min: 4, median: 6, max: 9 },
+      cost: { min: 125, median: 150, max: 275 },
+      growth: { min: 6, median: 8, max: 9 },
+      fightValue: { min: 115, median: 174, max: 324 },
+      aiValue: { min: 128, median: 203, max: 486 },
+    },
+  },
+  3: {
+    base: {
+      attack: { min: 7, median: 8, max: 10 },
+      defense: { min: 4, median: 7, max: 10 },
+      hp: { min: 15, median: 25, max: 30 },
+      minDamage: { min: 2, median: 3, max: 4 },
+      maxDamage: { min: 5, median: 5, max: 7 },
+      speed: { min: 3, median: 5, max: 9 },
+      cost: { min: 150, median: 200, max: 300 },
+      growth: { min: 5, median: 7, max: 8 },
+      fightValue: { min: 175, median: 270, max: 415 },
+      aiValue: { min: 192, median: 270, max: 357 },
+    },
+    upgraded: {
+      attack: { min: 7, median: 9, max: 10 },
+      defense: { min: 4, median: 8, max: 10 },
+      hp: { min: 15, median: 22, max: 35 },
+      minDamage: { min: 2, median: 3, max: 4 },
+      maxDamage: { min: 5, median: 5, max: 7 },
+      speed: { min: 5, median: 7, max: 13 },
+      cost: { min: 165, median: 240, max: 375 },
+      growth: { min: 5, median: 7, max: 8 },
+      fightValue: { min: 195, median: 252, max: 412 },
+      aiValue: { min: 240, median: 367, max: 448 },
+    },
+  },
+  4: {
+    base: {
+      attack: { min: 9, median: 10, max: 13 },
+      defense: { min: 7, median: 9, max: 12 },
+      hp: { min: 15, median: 32.5, max: 40 },
+      minDamage: { min: 4, median: 6, max: 8 },
+      maxDamage: { min: 6, median: 9, max: 12 },
+      speed: { min: 4, median: 5, max: 9 },
+      cost: { min: 250, median: 312.5, max: 400 },
+      growth: { min: 4, median: 4, max: 5 },
+      fightValue: { min: 345, median: 431.5, max: 520 },
+      aiValue: { min: 345, median: 517.5, max: 585 },
+    },
+    upgraded: {
+      attack: { min: 9, median: 12, max: 13 },
+      defense: { min: 7, median: 10, max: 12 },
+      hp: { min: 30, median: 35, max: 60 },
+      minDamage: { min: 4, median: 6, max: 7 },
+      maxDamage: { min: 6, median: 9, max: 12 },
+      speed: { min: 5, median: 7, max: 12 },
+      cost: { min: 270, median: 400, max: 500 },
+      growth: { min: 4, median: 4, max: 5 },
+      fightValue: { min: 360, median: 480, max: 672 },
+      aiValue: { min: 470, median: 588, max: 783 },
+    },
+  },
+  5: {
+    base: {
+      attack: { min: 9, median: 12, max: 14 },
+      defense: { min: 7, median: 12, max: 14 },
+      hp: { min: 30, median: 45, max: 70 },
+      minDamage: { min: 4, median: 11, max: 13 },
+      maxDamage: { min: 8, median: 15, max: 20 },
+      speed: { min: 3, median: 6, max: 7 },
+      cost: { min: 350, median: 500, max: 600 },
+      growth: { min: 3, median: 3, max: 4 },
+      fightValue: { min: 415, median: 742, max: 1024 },
+      aiValue: { min: 330, median: 835, max: 1027 },
+    },
+    upgraded: {
+      attack: { min: 9, median: 12, max: 15 },
+      defense: { min: 10, median: 12, max: 16 },
+      hp: { min: 30, median: 45, max: 70 },
+      minDamage: { min: 6, median: 11, max: 13 },
+      maxDamage: { min: 10, median: 15, max: 20 },
+      speed: { min: 4, median: 7, max: 11 },
+      cost: { min: 425, median: 600, max: 700 },
+      growth: { min: 3, median: 3, max: 4 },
+      fightValue: { min: 490, median: 869, max: 1071 },
+      aiValue: { min: 490, median: 1028, max: 1224 },
+    },
+  },
+  6: {
+    base: {
+      attack: { min: 13, median: 15, max: 17 },
+      defense: { min: 12, median: 13, max: 16 },
+      hp: { min: 30, median: 80, max: 120 },
+      minDamage: { min: 10, median: 15, max: 20 },
+      maxDamage: { min: 14, median: 20, max: 30 },
+      speed: { min: 5, median: 7, max: 9 },
+      cost: { min: 750, median: 850, max: 1200 },
+      growth: { min: 2, median: 2, max: 2 },
+      fightValue: { min: 775, median: 1413, max: 2016 },
+      aiValue: { min: 775, median: 1669, max: 2087 },
+    },
+    upgraded: {
+      attack: { min: 14, median: 16, max: 18 },
+      defense: { min: 13, median: 14, max: 18 },
+      hp: { min: 70, median: 90, max: 120 },
+      minDamage: { min: 14, median: 16, max: 30 },
+      maxDamage: { min: 20, median: 24, max: 30 },
+      speed: { min: 7, median: 9, max: 13 },
+      cost: { min: 800, median: 1100, max: 1600 },
+      growth: { min: 2, median: 2, max: 2 },
+      fightValue: { min: 1110, median: 1724, max: 2840 },
+      aiValue: { min: 1443, median: 2012, max: 2840 },
+    },
+  },
+  7: {
+    base: {
+      attack: { min: 16, median: 19, max: 50 },
+      defense: { min: 15, median: 19, max: 50 },
+      hp: { min: 150, median: 180, max: 1000 },
+      minDamage: { min: 20, median: 40, max: 70 },
+      maxDamage: { min: 30, median: 50, max: 80 },
+      speed: { min: 5, median: 11, max: 19 },
+      cost: { min: 1500, median: 2500, max: 30000 },
+      growth: { min: 1, median: 1, max: 2 },
+      fightValue: { min: 2420, median: 3759, max: 56315 },
+      aiValue: { min: 3162, median: 4872, max: 78845 },
+    },
+    upgraded: {
+      attack: { min: 18, median: 24, max: 30 },
+      defense: { min: 17, median: 24, max: 30 },
+      hp: { min: 200, median: 250, max: 300 },
+      minDamage: { min: 25, median: 30, max: 50 },
+      maxDamage: { min: 40, median: 50, max: 60 },
+      speed: { min: 7, median: 15, max: 21 },
+      cost: { min: 2000, median: 4000, max: 5000 },
+      growth: { min: 1, median: 1, max: 2 },
+      fightValue: { min: 3228, median: 5272, max: 6783 },
+      aiValue: { min: 4696, median: 7115, max: 8776 },
+    },
+  },
+};
+
+/** Weekly growth of a creature by tier. docs/mechanics/creature-balance.md#tier-growth */
+export const TIER_GROWTH: Record<Tier, number> = { 1: 14, 2: 8, 3: 7, 4: 4, 5: 3, 6: 2, 7: 1 };
+
+/** Average faction strength (Σ aiValue × growth) of the reference towns. docs/mechanics/creature-balance.md#faction-strength */
+export const FACTION_STRENGTH_AVERAGE: { base: number; upgraded: number } = { base: 16024, upgraded: 21956.375 };
+
+/** Gold per point of AI value by tier. docs/mechanics/creature-balance.md#cost-per-ai-value */
+export const COST_PER_AI_VALUE: Record<Tier, number> = { 1: 0.6909, 2: 0.7908, 3: 0.7371, 4: 0.614, 5: 0.6111, 6: 0.5732, 7: 0.5303 };
+
+/** Median attack and hp of the tier's creatures that neither fly, shoot nor avoid retaliation. docs/mechanics/creature-balance.md#pure-fighter-medians */
+export const PURE_FIGHTER_MEDIANS: Record<Tier, { attack: number; hp: number }> = {
+  1: { attack: 4, hp: 6 },
+  2: { attack: 7, hp: 15 },
+  3: { attack: 8.5, hp: 30 },
+  4: { attack: 11, hp: 35 },
+  5: { attack: 11, hp: 50 },
+  6: { attack: 15, hp: 100 },
+  7: { attack: 19, hp: 230 },
+};
+
+/** One stat may leave its corridor by this share, only with a strong ability. Fixed by the user (CL-477): docs/mechanics/creature-balance.md#what-we-change-and-why */
+export const STAT_TOLERANCE = 0.15;
+/** Allowed deviation of cost / aiValue from COST_PER_AI_VALUE. Fixed by the user (CL-478): docs/mechanics/creature-balance.md#what-we-change-and-why */
+export const COST_TOLERANCE = 0.1;
+/** Allowed deviation of a faction's strength from the average. Fixed by the user (CL-482): docs/mechanics/creature-balance.md#what-we-change-and-why */
+export const FACTION_STRENGTH_TOLERANCE = 0.1;

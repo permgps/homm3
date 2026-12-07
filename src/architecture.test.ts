@@ -12,6 +12,7 @@ const CORE_DEPS: Record<string, string[]> = {
   battle: ["core", "content", "config", "world"],
   adventure: ["core", "content", "config", "world", "battle"],
   mapgen: ["core", "content", "config", "world"],
+  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
 const CORE_ROOT = ["commands", "events", "save", "index"];
@@ -114,6 +115,20 @@ describe("architecture", () => {
         if (!isTest(s) && !CORE_DEPS[own]?.includes(mod)) problems.push(`${s.rel}: module "${own}" may not depend on "${mod}"`);
         const deep = parts.length > 1 && !(parts.length === 2 && parts[1] === "index");
         if (deep) problems.push(`${s.rel}: reaches into ${target} (import "../${mod}" instead)`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("test-only modules", () => {
+    // src/game/testing is imported only by *.test.ts files under src/game/;
+    // files inside it are checked by the rules above like any module.
+    const problems: string[] = [];
+    for (const s of sources.filter((x) => !x.rel.startsWith("game/testing/"))) {
+      for (const spec of s.imports) {
+        const target = resolveImport(s, spec);
+        if (target === null || !(target === "game/testing" || target.startsWith("game/testing/"))) continue;
+        if (!(isTest(s) && s.rel.startsWith("game/"))) problems.push(`${s.rel}: imports ${spec}; only *.test.ts files under src/game/ may`);
       }
     }
     expect(problems).toEqual([]);
