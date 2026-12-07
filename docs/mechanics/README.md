@@ -59,12 +59,12 @@ The table lists every item of the roadmap, one row each:
 | T-72 | map dwellings | `creature-dwellings.md` | implemented | | `Creature_generator` | |
 | T-73 | map artifacts | `map-artifacts.md` | implemented | | `Artifacts`, treasure chest page | |
 | T-74 | map generator | `map-generator.md` | implemented | | VCMI `RMG_Description.md` | |
-| T-80 | main menu and session screens | `session-screens.md` | planned | | main menu, new-scenario setup, save/load, scenario-end and victory/defeat screens by function | main menu, new-game setup, game summary and townless warning, saves list |
-| T-81 | new-game setup, difficulty | `difficulty.md` | planned | | `Difficulty` | |
-| T-82 | adventure AI | `adventure-ai.md` | planned | | VCMI `AI.md` (ideas) | |
-| T-83 | victory and defeat | `victory-loss.md` | planned | | `Victory_conditions`, `Loss_conditions` | |
+| T-80 | main menu and session screens | `session-screens.md` | researched | | main menu, new-scenario setup, save/load, scenario-end and victory/defeat screens by function | main menu, new-game setup, game summary and townless warning, saves list |
+| T-81 | new-game setup, difficulty | `difficulty.md` | researched | | `Difficulty` | |
+| T-82 | adventure AI | `adventure-ai.md` | researched | | VCMI `AI.md` (ideas) | |
+| T-83 | victory and defeat | `victory-loss.md` | researched | | `Victory_conditions`, `Loss_conditions` | |
 | T-84 | saves | — | planned | | — | |
-| T-85 | kingdom overview | `kingdom-overview.md` | planned | | reference kingdom overview screen by function | kingdom overview |
+| T-85 | kingdom overview | `kingdom-overview.md` | researched | | reference kingdom overview screen by function | kingdom overview |
 | T-90 | creatures in battle | `visual-study.md` | planned | | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
 | T-91 | portraits | `visual-study.md` | planned | | as T-90 | |
 | T-92 | town | `visual-study.md` | planned | | as T-90 | |

@@ -1,0 +1,144 @@
+# Adventure AI: goals and their priorities, the attack and defence thresholds, town building and hiring, level-up and spell choices, and what difficulty changes
+
+> Roadmap stage 8 · T-82 · Rules studied: the reference edition's described computer behaviour and an open engine's adventure-AI document (ideas only, no code) · Research date: 2026-12-08
+
+This brief fixes how a computer player plays its turn on the adventure map: which goals it considers, in which order, how it judges whether an army is weak enough to attack (only through the one army estimate `armyStrength` of `hero/strength.ts`), how it builds, recruits, hires heroes, chooses skills and learns spells, and how the difficulty level changes it. Task 34 builds it as the pure function `nextAiCommand(world, playerId): Command | null` in the core module `ai`, driven one command at a time through `dispatch` (`aiStep`, `runAiTurn`). It owns no new rule of the game: every move it makes is an ordinary command, refused or accepted like a person's. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
+
+## How the reference game does it
+
+- **What the reference describes.** The computer's behaviour is described by level, not by formula ([difficulty level](https://heroes.thelazy.net/index.php/Difficulty_level)): how boldly its heroes walk into enemy land, whether they misjudge an enemy hero's strength before attacking, how often it builds (every **2** days on easy and normal, every day from hard on), whether it takes neutral stacks that offer to join, whether its heroes join armies, how much it explores, and how many heroes it hires (at most **3**, **4**, **5**, **6** from normal to impossible; none while **9**, **12**, **15**, **18**, **21** heroes of all players stand on the map). `difficulty.md` transcribes these into `AI_DIFFICULTY`.
+- **Personalities.** Each computer player draws one of three personalities — a builder that defends and develops its towns and explores little, a warrior that seeks fights and takes neutral towns, an explorer that hires more heroes and explores in order, with **50** more movement points a day ([AI behaviour](https://heroes.thelazy.net/index.php/AI_Behavior)).
+- **Which object first.** Observed preferences when two objects are equally reachable: an obelisk before a creature dwelling, a dwelling before a resource-giving windmill, that before a resource wagon, that before a learning stone, that before an observatory or a gold pile; scholars and witch huts before corpses ([AI behaviour](https://heroes.thelazy.net/index.php/AI_Behavior)). In short: lasting gains (dwellings, mines, weekly resources) before one-time gains, and skills before information.
+- **Ideas from an open engine's adventure AI** ([open-engine AI document](https://github.com/vcmi/vcmi/blob/develop/docs/developers/AI.md), ideas only, nothing copied): the AI gathers every possible task on the map, rates each by its reward and its cost in time, and gives each hero the best one; analysers prepare the facts once a day (what can be built and with which resources, which tiles an enemy hero can reach and with what army strength, which hero carries the main army and which scouts); behaviours produce the tasks — capture objects that give a reward, clear guards that block treasure, build in towns, buy army, bring armies together to the main hero, hire a hero when it is stronger than a main one or when there is something to collect, stay in a town to regain spell points, defend towns by beating a threatening hero or by sitting in the garrison; a startup behaviour keeps the main hero in town on the first day while it hires and gathers. A task that cannot be done yet is broken down into the steps that unlock it.
+- **Battle.** Fights the computer starts are played by the battle AI of `battle-ai.md`, the same one that plays quick battles.
+
+## Edge cases
+
+- **A hero with a pending level-up** cannot act or end the turn until it chooses (`"pendingChoice"`): the AI resolves every level-up of its heroes first.
+- **A pending visit choice** (arena, paying tree, witch hut, chest) blocks the hero's other commands: the AI resolves it first.
+- **No reachable goal**: the hero sleeps (`setAsleep`) or simply stops; the turn ends when no hero and no town has anything left to do.
+- **A target that moved or vanished** (another hero took it, a stack fled): the next call re-plans from the state; nothing is remembered between calls.
+- **A refused command**: the AI never sends a command it has not checked through the same pure queries the shell uses; if `dispatch` still refuses, the driver ends the turn (task 34's `runAiTurn` guard).
+- **The whole turn must end**: a turn is capped at `AI_MAX_COMMANDS_PER_TURN` commands.
+- **Ties** between equal options are broken by a seeded draw (`hashSeed(state.seed, state.day, playerId, state.commandCount)`), so the same state always gives the same command.
+
+## Reference edition vs later edition
+
+- The later edition improves the computer's adventure play in many details that its documentation does not give as rules; nothing of it is adopted. The level list of `difficulty.md` has no known difference on the pages read.
+
+## What we adopt
+
+Boundary: the goals a computer player pursues, their broad order (lasting gains before one-time gains), the level switches of `difficulty.md` (build every second day, hero limits, joining, judging enemy strength) and the open engine's idea of rating every task by reward and time are adopted as ideas and facts; no code, data file or text of the reference game or of the open engine is copied — the thresholds, weights and orders below are our own values.
+
+### One command at a time
+
+`nextAiCommand(world, playerId)` is pure: it reads the state and returns the next command, or `null` when the turn is done (the driver then sends `endTurn`). It never draws from `state.rngState`; ties use `createRng(hashSeed(seed, day, playerId, commandCount))`. Its order of concerns:
+
+1. **Pending choices**: a hero's level-up (`chooseLevelUpSkill`, *Skills*) and a pending visit (`resolveVisit` / `resolveChest`: take gold from a chest when the kingdom has less than `AI_GOLD_RESERVE` gold, else experience; pay at a tree when gold stays above the reserve; fight in the arena for attack).
+2. **Towns**, each own town in id order: build (*Building*), recruit (*Recruiting*), hire a hero (*Hiring*).
+3. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
+4. `null`: the turn is over.
+
+### Goals of a hero
+
+A goal is a target tile with a value; the hero takes the goal with the highest **score = value ÷ (days to reach + 1)**, where days to reach comes from the hero's route over the map (the same `findPath` / `planTurns` as the shell), and only goals reachable within `AI_MAX_GOAL_DAYS` days count. Values (`AI_GOAL_VALUES`, `our value`, in the order the reference prefers lasting gains, [AI behaviour](https://heroes.thelazy.net/index.php/AI_Behavior)):
+
+| Goal | Value | When |
+|---|---|---|
+| defend an own town | 1000 | an enemy hero can reach the town within `AI_THREAT_DAYS` days and its army strength (as seen, *Difficulty*) exceeds the town's defenders; the hero goes to the town and stays in its garrison or at its gate |
+| capture an enemy or unowned town | 800 | the hero's army strength ≥ `AI_ATTACK_RATIO` × the defenders' strength |
+| attack an enemy hero | 600 | the hero's army strength ≥ `AI_ATTACK_RATIO` × the enemy hero's strength as seen |
+| capture a mine | 400 | not own; a guard beside it weaker by `AI_NEUTRAL_RATIO` |
+| capture a map dwelling | 350 | not own; its own guard weaker by `AI_NEUTRAL_RATIO` |
+| pick up a map artifact | 300 | its guard (if any) weaker by `AI_NEUTRAL_RATIO` |
+| visit a visitable object not yet visited | 200 | the object gives something to this hero today |
+| collect a chest | 150 | — |
+| collect a resource pile or campfire | 100 | — |
+| fight a wandering stack | 50 | the stack's strength × `AI_NEUTRAL_RATIO` ≤ the hero's |
+| explore | 20 | the nearest tile next to unexplored land |
+| go to an own town to recruit | 250 | the town has creatures for hire and the kingdom can pay at least half of them |
+
+Strength is always `armyStrength(state, army, heroId)` (`hero/strength.ts`) — the hero's army with its hero, a wandering stack or a garrison without; the AI computes no second estimate. "Weaker by R" means own strength ≥ R × the other's.
+
+### Building
+
+Once a day (or once every `buildEveryDays` days of `AI_DIFFICULTY`) per town, the first building of `AI_BUILD_ORDER` that the town may build now (`canBuild`) and the kingdom can pay while keeping `AI_GOLD_RESERVE` gold (`our value`, the order puts income and growth first, as the open engine's building behaviour does):
+`villageHall`, `townHall`, `fort`, `dwelling1`, `dwelling2`, `tavern`, `dwelling3`, `mageGuild1`, `marketplace`, `dwelling4`, `citadel`, `cityHall`, `upgradedDwelling1`, `upgradedDwelling2`, `dwelling5`, `upgradedDwelling3`, `mageGuild2`, `resourceSilo`, `dwelling6`, `upgradedDwelling4`, `castle`, `blacksmith`, `upgradedDwelling5`, `dwelling7`, `mageGuild3`, `upgradedDwelling6`, `capitol`, `upgradedDwelling7`, `mageGuild4`, `mageGuild5`, then the faction's special buildings in table order. Dwellings above `topDwellingTier` are skipped, and with `dwellingsCappedByHuman` no dwelling tier above the best basic dwelling tier any human player has built.
+
+### Recruiting
+
+In each own town, from the highest tier down, every creature available that the kingdom can pay while keeping `AI_GOLD_RESERVE` gold, into the visiting hero's army if one stands there with room, else into the garrison. A hero in a town takes the garrison's stacks when its army has room and the town is not threatened (`moveStack`), and only when `mergesArmies` allows.
+
+### Hiring
+
+At most one hero per day: in a town with a tavern, when the player has fewer heroes on the map than `maxHeroes`, all players together fewer than `mapHeroLimit`, and the kingdom has at least `HERO_HIRE_COST` + `AI_GOLD_RESERVE` gold; the tavern place whose hero comes with the stronger army.
+
+### Skills and spells
+
+- **Level-up**: of the offered skills, the first in `AI_SKILL_PRIORITY` (`our value`): `offense`, `armorer`, `archery`, `leadership`, `logistics`, `wisdom`, `earthMagic`, `airMagic`, `fireMagic`, `waterMagic`, `tactics`, `resistance`, `luck`, `pathfinding`, `estates`, `intelligence`, `sorcery`, `mysticism`, `ballistics`, `artillery`, `firstAid`, `diplomacy`, `necromancy`, `scouting`, `eagleEye`, `learning`, `scholar`, `navigation`; a skill missing from the list ranks last, ties by the seeded draw.
+- **Spells**: a hero learns spells by visiting an own town with a mage guild, which the rules already do on a visit; a hero without a spell book buys one there when the kingdom keeps `AI_GOLD_RESERVE` gold after paying.
+- **Joining stacks**: a wandering stack offering to join is accepted when `acceptsJoiners` and the price leaves `AI_GOLD_RESERVE` gold.
+
+### Difficulty
+
+`AI_DIFFICULTY[session.difficulty]` (`difficulty.md`): `enemyStrengthPercent` scales the strength the AI sees of an enemy hero (**75** on easy and normal, **100** above), `avoidsEnemyHeroes` drops goals on tiles an enemy hero can reach this day unless the hero is stronger by `AI_ATTACK_RATIO`, `acceptsJoiners`, `buildEveryDays`, `maxHeroes`, `mapHeroLimit`, `topDwellingTier`, `dwellingsCappedByHuman`, `mergesArmies`; `retreatChancePercent` is the battle AI's (`battle-ai.md`).
+
+## What we change and why
+
+- **No personalities**: one behaviour per level (`difficulty.md`); deterministic and testable.
+- **No memory between commands**: the AI keeps no state of its own, so a saved game resumes the AI turn from the state alone (pending decision PD-15); the open engine keeps a small memory, ours keeps none.
+- **Scores instead of a full task graph**: one score per goal (value over days) replaces the open engine's decomposition of blocked goals; a blocked goal is simply not reachable and drops out.
+- **Thresholds are ours**: the reference gives no numbers for its judgement; every `AI_*` key below is `our value`, chosen so that the AI attacks only clearly weaker armies.
+
+## Formula
+
+```
+score(goal, hero) = AI_GOAL_VALUES[goal.kind] / (daysToReach(hero, goal.tile) + 1)
+  // goals with daysToReach > AI_MAX_GOAL_DAYS are dropped
+
+seen(enemyHero) = armyStrength(state, enemyHero.army, enemyHero.id) * enemyStrengthPercent / 100
+mayAttackHero  = armyStrength(state, hero.army, hero.id) >= AI_ATTACK_RATIO * seen(enemyHero)
+mayAttackTown  = armyStrength(state, hero.army, hero.id) >= AI_ATTACK_RATIO * defendersStrength(town)
+mayFightStack  = armyStrength(state, hero.army, hero.id) >= AI_NEUTRAL_RATIO * armyStrength(state, [stack], null)
+townThreatened = some enemy hero h: daysToReach(h, town) <= AI_THREAT_DAYS and seen(h) > defendersStrength(town)
+spendable      = kingdom.gold - AI_GOLD_RESERVE
+tieBreak       = createRng(hashSeed(state.seed, state.day, playerId, state.commandCount))
+```
+
+## config.ts keys
+
+All `our value`:
+
+- `AI_ATTACK_RATIO = 1.5` — own strength over an enemy hero's (as seen) or a town's defenders before attacking.
+- `AI_NEUTRAL_RATIO = 1.3` — own strength over a wandering stack, a mine's, dwelling's or artifact's guard before fighting it.
+- `AI_THREAT_DAYS = 1` — an enemy hero that can reach a town within this many days threatens it.
+- `AI_MAX_GOAL_DAYS = 3` — goals further away are not considered.
+- `AI_GOLD_RESERVE = 1000` — gold the AI keeps when it builds, recruits, hires or pays.
+- `AI_MAX_COMMANDS_PER_TURN = 500` — the driver ends a computer turn after this many commands.
+- `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `explore`, `recruitInTown`).
+- `AI_BUILD_ORDER` — the list of *Building*.
+- `AI_SKILL_PRIORITY` — the list of *Skills and spells*.
+- Level parameters: `AI_DIFFICULTY` (`difficulty.md`).
+
+## Content tables
+
+The goal values, the building order and the skill order above; nothing keyed by content id beyond building and skill ids, which are the generic ids of `content/buildings.ts` and `content/skills.ts`.
+
+## Tests
+
+Task 34, in `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("aiStep")`, `"runAiTurn"`, `"AI determinism"`, `"AI resume"`, `"AI smoke"`):
+
+- a hero with a pending level-up gets `chooseLevelUpSkill` with the first offered skill of `AI_SKILL_PRIORITY` first;
+- a town with resources builds the first buildable entry of `AI_BUILD_ORDER`, and on easy and normal not on two days in a row;
+- a hero next to a weaker wandering stack (strength ratio ≥ `AI_NEUTRAL_RATIO`) attacks it; next to a stronger one it does not;
+- an enemy hero weaker by `AI_ATTACK_RATIO` is attacked; on easy a hero whose strength is under 1.5 × but over 1.125 × the enemy's still attacks (75 % seen), on hard it does not (`example` numbers);
+- a threatened town draws its nearest hero back;
+- the AI hires no hero beyond `maxHeroes` or `mapHeroLimit`;
+- the same state and player give the same command (determinism), and a saved state resumes the same command sequence (PD-15);
+- an AI-versus-AI game runs three months without a refused command loop (smoke).
+
+## Sources
+
+- https://raw.githubusercontent.com/vcmi/vcmi/develop/docs/developers/AI.md — the open engine's AI document (the index row's Study line); ideas only.
+- https://heroes.thelazy.net/index.php/Difficulty_level — the computer's behaviour by level, hero limits, build frequency.
+- https://heroes.thelazy.net/index.php/AI_Behavior — personalities and object preferences.
