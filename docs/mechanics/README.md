@@ -30,9 +30,9 @@ The table lists every item of the roadmap, one row each:
 | T-22 | morale and luck | `morale-luck.md` | implemented | | `Morale`, `Luck` | |
 | T-23 | upgrades | `upgrade.md` | researched | code in stage 3 after the town model (P-1) | `Upgrade` | |
 | T-24 | neutral stacks | `neutral-creatures.md` | implemented | | `Neutral_creatures` / `Wandering_monsters`, `Diplomacy`; encounter / join dialog by function | neutral encounter dialog with its reactions |
-| T-30 | town model, building tree | `town-buildings.md` | planned | | `Town`, `Town_screen`, SoD faction building trees | |
-| T-31 | halls, forts, income | `town-hall-fort.md` | planned | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
-| T-32 | recruitment, weekly growth | `creature-growth.md` | planned | | `Creature_growth`, `Recruit` | |
+| T-30 | town model, building tree | `town-buildings.md` | researched | | `Town`, `Town_screen`, SoD faction building trees | |
+| T-31 | halls, forts, income | `town-hall-fort.md` | researched | | `Village_Hall`, `Town_Hall`, `City_Hall`, `Capitol`, `Fort`, `Citadel`, `Castle_(building)` | |
+| T-32 | recruitment, weekly growth | `creature-growth.md` | researched | | `Creature_growth`, `Recruit` | |
 | T-33 | marketplace, silo | `marketplace.md` | planned | | `Marketplace`, `Trading_post`, `Resource_Silo` | |
 | T-34 | tavern | `tavern.md` | planned | | `Tavern`, `Hero` | |
 | T-35 | mage guild | `mage-guild.md` | planned | | `Mage_Guild`, `Wisdom` | |
