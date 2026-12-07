@@ -8,7 +8,7 @@ import { endTurn, planRoute, stepHero } from "../adventure";
 import { maxMana } from "../hero";
 import { hasSpellBook, learnGuildSpells } from "../magic";
 import { generateGame } from "../mapgen";
-import { addHero, addTown, flatWorld } from "../testing";
+import { addHero, addTown, flatWorld, gameOptions } from "../testing";
 import { createWorld } from "../world";
 import { build, canBuild } from "./buildings";
 import { buySpellBook, rollGuildLevel } from "./guild";
@@ -68,7 +68,7 @@ describe("guild levels", () => {
 
   it("the generator rolls one list per guild level among each town's starting buildings", () => {
     for (const seed of [1, 7]) {
-      for (const town of generateGame({ seed }).objects) {
+      for (const town of generateGame(gameOptions(seed)).objects) {
         if (town.kind !== "town") continue;
         const levels = town.built.filter((id) => TOWN_BUILDINGS[town.faction][id]?.effects.some((e) => e.kind === "guildLevel")).length;
         expect(town.guild).toHaveLength(levels);

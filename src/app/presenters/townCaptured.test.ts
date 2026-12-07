@@ -22,7 +22,7 @@ import { HANDLERS } from "./adventure";
 
 describe("town captured toast", () => {
   it("the dialog names the captured town's gold income", async () => {
-    const world = createWorld(generateGame({ seed: 7 }));
+    const world = createWorld(generateGame({ seed: 7, size: "S", players: [{ color: "blue", faction: "order", isHuman: true, heroDefId: "orderMarshalVane" }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1 }));
     const town = world.state.objects.find((o): o is TownObject => o.kind === "town" && o.owner === null) ?? world.state.objects.find((o): o is TownObject => o.kind === "town")!;
     town.built = ["villageHall"];
     town.owner = 0;
@@ -35,7 +35,7 @@ describe("town captured toast", () => {
   });
 
   it("a town with a town hall reads +1000", async () => {
-    const world = createWorld(generateGame({ seed: 7 }));
+    const world = createWorld(generateGame({ seed: 7, size: "S", players: [{ color: "blue", faction: "order", isHuman: true, heroDefId: "orderMarshalVane" }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1 }));
     const town = world.state.objects.find((o): o is TownObject => o.kind === "town")!;
     town.built = ["villageHall", "townHall"];
     town.owner = 0;

@@ -4,7 +4,7 @@ import type { GameState, Hero, MapObject, RoadKind } from "../core";
 import { CREATURES, FACTIONS, HEROES, RELIEF, type CreatureDef } from "../content";
 import { heroMovementPoints } from "../hero";
 import { generateGame } from "../mapgen";
-import { addHero, addMonster, flatWorld, versusMonster } from "../testing";
+import { addHero, addMonster, flatWorld, gameOptions, versusMonster } from "../testing";
 import { buildOccupancy, CELL_MONSTER, createWorld, footprint, refreshWorld } from "../world";
 import {
   dailyIncome,
@@ -56,15 +56,15 @@ const hasEncounter = (r: ReturnType<typeof stepHero>) => r.ok && r.events.some((
 
 describe("map generation", () => {
   it("is deterministic for a seed", () => {
-    const a = generateGame({ seed: 42 });
-    const b = generateGame({ seed: 42 });
+    const a = generateGame(gameOptions(42));
+    const b = generateGame(gameOptions(42));
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
-    const c = generateGame({ seed: 43 });
+    const c = generateGame(gameOptions(43));
     expect(JSON.stringify(a)).not.toBe(JSON.stringify(c));
   });
 
   it.each([1, 7, 42, 1234, 99999])("every important object is reachable (seed %i)", (seed) => {
-    const state = generateGame({ seed });
+    const state = generateGame(gameOptions(seed, { size: "M" }));
     const occ = buildOccupancy(state);
     const hero = state.heroes[0];
     const important = state.objects.filter((o: MapObject) =>
@@ -81,7 +81,7 @@ describe("map generation", () => {
   });
 
   it("places big relief (mountains, hills, craters) on its own terrain", () => {
-    const state = generateGame({ seed: 4242 });
+    const state = generateGame(gameOptions(4242, { size: "M" }));
     const relief = state.objects.filter((o) => o.kind === "obstacle" && o.w);
     expect(relief.length).toBeGreaterThan(10);
     for (const o of relief) {
@@ -94,15 +94,15 @@ describe("map generation", () => {
 
   it("generates the volcanic and cavern terrains", () => {
     const seen = new Set<string>();
-    for (const seed of [1, 7, 42, 4242]) for (const t of generateGame({ seed }).map.tiles) seen.add(t.terrain);
+    for (const seed of [1, 7, 42, 4242]) for (const t of generateGame(gameOptions(seed)).map.tiles) seen.add(t.terrain);
     expect(seen.has("lava")).toBe(true);
     expect(seen.has("subterranean")).toBe(true);
   });
 
-  it("produces two towns, the home one owned by the player", () => {
-    const state = generateGame({ seed: 5 });
+  it("produces a town per player, the home one owned by the player, and unowned towns", () => {
+    const state = generateGame(gameOptions(5));
     const towns = state.objects.filter((o) => o.kind === "town");
-    expect(towns).toHaveLength(2);
+    expect(towns.filter((t) => t.kind === "town" && t.owner === null).length).toBeGreaterThanOrEqual(2);
     expect(towns.filter((t) => t.kind === "town" && t.owner === 0)).toHaveLength(1);
   });
 });
@@ -116,7 +116,7 @@ function findPathIgnoringGuards(state: GameState, hero: Hero, target: MapObject)
 }
 
 describe("movement", () => {
-  const base = flatMap(generateGame({ seed: 1 }));
+  const base = flatMap(generateGame(gameOptions(1)));
 
   it("charges straight, diagonal, terrain and road costs", () => {
     const s = structuredClone(base);
@@ -183,8 +183,9 @@ describe("movement", () => {
 
 describe("hero selection", () => {
   it("next hero skips sleeping heroes and those without movement", () => {
-    const s = generateGame({ seed: 3 });
+    const s = generateGame(gameOptions(3));
     const [a, b] = s.heroes;
+    b.owner = a.owner;
     const c = { ...structuredClone(b), id: 99, name: "Третий" };
     s.heroes.push(c);
     expect(nextHeroId(s, a.id)).toBe(b.id);
@@ -201,7 +202,7 @@ describe("hero selection", () => {
 });
 
 describe("visiting and fighting", () => {
-  const base = flatMap(generateGame({ seed: 1 }));
+  const base = flatMap(generateGame(gameOptions(1)));
 
   it("picks up a resource pile", () => {
     const s = structuredClone(base);
@@ -327,7 +328,7 @@ describe("visiting and fighting", () => {
 });
 
 function battleSetup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
-  const s = generateGame({ seed: 5 });
+  const s = generateGame(gameOptions(5));
   const hero = s.heroes[0];
   hero.army = army;
   s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count, disposition: "aggressive", pendingReaction: null });
@@ -498,7 +499,7 @@ describe("generator: towns, players and the hero pool (stage 3)", () => {
     const factions = FACTIONS;
     const heroes = HEROES;
     for (const seed of [1, 7, 42]) {
-      const state = generateGame({ seed });
+      const state = generateGame(gameOptions(seed));
       const towns = state.objects.filter((o) => o.kind === "town");
       expect(towns.length).toBeGreaterThan(0);
       for (const town of towns) {

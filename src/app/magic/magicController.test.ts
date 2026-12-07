@@ -12,7 +12,7 @@ import { MagicController, useMagicUI, type MagicControllerHost, type SpellAction
 
 /** An AI hero (side 0) attacks the human's hero (side 1); the human hero knows the ally spell `bless`. */
 function humanDefends(): { state: GameState; humanHeroId: number } {
-  const state = generateGame({ seed: 7 });
+  const state = generateGame({ seed: 7, size: "S", players: [{ color: "blue", faction: "order", isHuman: true, heroDefId: "orderMarshalVane" }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1 });
   const human = state.players[0];
   state.players.push({ ...human, id: 1, color: "red", isHuman: false, explored: [...human.explored], revealed: [] });
   const humanHero = state.heroes[0];

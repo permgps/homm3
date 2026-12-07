@@ -36,10 +36,10 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { TEST_FACTION, addHero, addMonster, addTown, flatWorld, installTestFaction, testCreature } from "./testing";
+import { TEST_FACTION, addHero, addMonster, addTown, flatWorld, gameOptions, installTestFaction, testCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
-  const state = generateGame({ seed: 5 });
+  const state = generateGame(gameOptions(5));
   const hero = state.heroes[0];
   state.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature: "bandit", count, disposition: "aggressive", pendingReaction: null });
   return { world: createWorld(state), heroId: hero.id, monsterId: 99000 };
@@ -473,7 +473,7 @@ const UNKNOWN_IDS: Record<string, () => { world: World; cmd: Command }> = {
  * garrisoned neutral town; the battle has begun.
  */
 function siegeWorld(): { world: World; heroId: number; townId: number } {
-  const state = generateGame({ seed: 3 });
+  const state = generateGame(gameOptions(3));
   const hero = state.heroes[0];
   const faction = HEROES[hero.defId].faction;
   hero.army = [{ creature: FACTIONS[faction].creatures[7].base, count: 30 }];
@@ -598,7 +598,7 @@ describe("cheats", () => {
   });
 
   it("keeps the flag through a save", () => {
-    const state = generateGame({ seed: 3, cheats: true });
+    const state = generateGame(gameOptions(3, { cheats: true }));
     expect(deserializeGame(serializeGame(state)).cheats).toBe(true);
   });
 });
@@ -1086,6 +1086,8 @@ describe("content extensibility", () => {
       effects: [{ kind: "bonus", bonus: { type: "luck", value: 2, mode: "add", duration: { kind: "untilNextBattle" } } }],
       sprite: "testShrine",
       blocksTile: false,
+      value: 1500,
+      frequency: 100,
     };
     try {
       const { state, heroId } = small();
@@ -1141,6 +1143,35 @@ describe("content extensibility", () => {
       cleanup();
     }
     expect(TEST_FACTION in FACTIONS).toBe(false);
+  });
+
+  it("a faction added as data alone is generated: its player's town with its starting buildings, a hero of its classes and a neutral town of it", () => {
+    const cleanup = installTestFaction();
+    // Test-only hero definition of the injected faction: table data, no rule code and no text.
+    const heroes = HEROES as Record<string, (typeof HEROES)[keyof typeof HEROES]>;
+    const names = HERO_DEF_NAMES as Record<string, string>;
+    const proto = heroes[Object.keys(HEROES)[0]];
+    const classId = FACTIONS[TEST_FACTION].heroClasses.might;
+    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId };
+    names.testHero = "testHero";
+    try {
+      const options = gameOptions(4);
+      const state = generateGame({ ...options, size: "M", players: [options.players[0], { color: "green", faction: TEST_FACTION, isHuman: false }] });
+      const town = state.objects.find((o) => o.kind === "town" && o.owner === 1);
+      expect(town).toMatchObject({ faction: TEST_FACTION });
+      if (town?.kind !== "town") throw new Error("no town");
+      expect(FACTIONS[TEST_FACTION].startingBuildings.every((b) => town.built.includes(b))).toBe(true);
+      const hero = state.heroes.find((h) => h.owner === 1)!;
+      expect(hero.defId).toBe("testHero");
+      expect(Object.values(FACTIONS[TEST_FACTION].heroClasses)).toContain(hero.classId);
+      expect(state.objects.some((o) => o.kind === "town" && o.owner === null && o.faction === TEST_FACTION)).toBe(true);
+    } finally {
+      delete heroes.testHero;
+      delete names.testHero;
+      cleanup();
+    }
+    expect(TEST_FACTION in FACTIONS).toBe(false);
+    expect("testHero" in HEROES).toBe(false);
   });
 
   it("a spell added as data alone is rolled by its faction weight into a new guild level and learned there through dispatch", () => {

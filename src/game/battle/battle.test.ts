@@ -22,10 +22,10 @@ import {
 import type { GameState } from "../core";
 import { CREATURES } from "../content";
 import { generateGame } from "../mapgen";
-import { battleOf, flatWorld, versusMonster } from "../testing";
+import { battleOf, flatWorld, gameOptions, versusMonster } from "../testing";
 
 function setup(creature: string, count: number, army = [{ creature: "militia", count: 30 }]): GameState {
-  const s = generateGame({ seed: 5 });
+  const s = generateGame(gameOptions(5));
   const hero = s.heroes[0];
   hero.army = army;
   s.objects.push({ id: 99000, kind: "monster", x: hero.x + 1, y: hero.y, creature, count, disposition: "aggressive", pendingReaction: null });

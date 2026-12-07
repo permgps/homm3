@@ -531,6 +531,15 @@ export interface Hero {
 /** Player identity; its look (hex color) and name live in render/ and i18n/. */
 export type PlayerColor = "blue" | "red" | "green" | "orange" | "purple" | "teal" | "pink" | "tan";
 
+/** Every player colour, in seating order. */
+export const PLAYER_COLOR_IDS: readonly PlayerColor[] = ["blue", "red", "green", "orange", "purple", "teal", "pink", "tan"];
+
+/** Size of a generated map (docs/mechanics/map-generator.md#what-we-adopt); its tiles are config MAP_SIZE_TILES. */
+export type MapSize = "S" | "M" | "L";
+
+/** Game difficulty, 0 (easiest) … 4; 1 is normal. */
+export type Difficulty = 0 | 1 | 2 | 3 | 4;
+
 export interface Player {
   id: number;
   color: PlayerColor;

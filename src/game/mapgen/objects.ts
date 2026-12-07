@@ -1,0 +1,474 @@
+// Objects of a generated map by zone: towns, mines, the start kit, one of every
+// visitable type, the dwelling share, treasure groups drawn by zone value, chest
+// contents and prisoners, and the placement pools of artifacts and dwellings.
+// Reads content tables, their classes, tiers and effect kinds, never an id.
+// docs/mechanics/map-generator.md#what-we-adopt
+import { pick, randInt, shuffle, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
+import { ARTIFACTS, CREATURES, FACTIONS, MAP_OBJECTS, RESOURCE_IDS, SKILLS, SPELLS, TOWN_BUILDINGS, GENERATED_TOWN_NAMES, spellDef, type MapObjectDef } from "../content";
+import {
+  ARTIFACT_CLASS_AI_VALUE,
+  ARTIFACT_FREQUENCY,
+  CAMPFIRE_FREQUENCY,
+  CAMPFIRE_GOLD,
+  CAMPFIRE_RESOURCE,
+  CAMPFIRE_VALUE,
+  CENTRE_ZONE_MINES,
+  CHEST_ARTIFACT_CLASS,
+  CHEST_ARTIFACT_WEIGHT,
+  CHEST_CONTENTS,
+  CHEST_FREQUENCY,
+  CHEST_VALUE,
+  DWELLING_FREQUENCY,
+  DWELLING_GUARD_GROWTH_FACTOR,
+  DWELLING_GUARD_TIERS,
+  DWELLING_SHARE,
+  GROUP_VALUE_DIVISOR,
+  INTERMEDIATE_ZONE_RARE_MINES,
+  MINE_VALUE,
+  NEUTRAL_TOWN_FORT_BUILDINGS,
+  NEUTRAL_TOWN_GARRISON_TIERS,
+  NEUTRAL_TOWN_GARRISON_WEEKS,
+  PRISON_HERO_EXPERIENCE,
+  RESOURCE_PILE_AMOUNT,
+  RESOURCE_PILE_FREQUENCY,
+  RESOURCE_PILE_GOLD_STEP,
+  RESOURCE_PILE_VALUE,
+  SPELL_SHRINE_LEVELS,
+  START_MINE_DISTANCE,
+  START_ZONE_MINES,
+  WITCH_HUT_EXCLUDED_SKILLS,
+  ZONE_GUARD_TIERS,
+  ZONE_TILES_PER_TREASURE_GROUP,
+  ZONE_TREASURE_BANDS,
+} from "../config";
+import { guildShelves, initialStock } from "../town";
+import { guardArmy, guardTotal, placeMonster, weightedPick, zoneProtectionIndex, type PoolEntry } from "./guards";
+import type { Builder } from "./scenery";
+import { ZONE_KINDS, type ZoneKind, type ZonePlan } from "./zones";
+import type { MapGenOptions } from "./generate";
+
+const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
+
+/**
+ * The artifacts a map may hold of value class `cls`: every artifact of the class but the spell book and the
+ * combinations (reached through their parts), weight 1 each (docs/mechanics/map-artifacts.md#what-we-adopt).
+ */
+export function artifactPlacementPool(cls: string): PoolEntry[] {
+  return Object.entries(ARTIFACTS as Record<string, { class: string; parts?: readonly string[] }>)
+    .filter(([id, def]) => def.class === cls && id !== "spellbook" && !def.parts?.length)
+    .map(([id]) => ({ id, weight: 1 }));
+}
+
+/**
+ * The creatures a map dwelling may house: every basic creature of tiers 1–7 of every faction and every neutral
+ * that is not summoned only, weight 1 each (docs/mechanics/creature-dwellings.md#content-tables).
+ */
+export function dwellingPool(): PoolEntry[] {
+  return Object.entries(CREATURES)
+    .filter(([, def]) => !def.upgraded && !def.summonOnly && TIERS.includes(def.tier as Tier))
+    .map(([id]) => ({ id, weight: 1 }));
+}
+
+/** What the placement steps share: the builder, the random stream, the zone plan and each zone's town. */
+export interface Placement {
+  gen: Builder;
+  rng: Rng;
+  plan: ZonePlan;
+  /** The town of each ring zone, by zone id (null for the centre). */
+  zoneTown: (TownObject | null)[];
+  /** Objects placed so far in each zone, by zone id (placement spreads over the zones of a kind). */
+  placed: number[];
+}
+
+const kindOf = (p: Placement, zone: number): ZoneKind => p.plan.zones[zone].kind;
+
+/** Adds building `id` of the faction's tree to `built`, its missing prerequisites first (depth-first, each once). */
+function withPrerequisites(faction: string, id: string, built: string[]): void {
+  if (built.includes(id)) return;
+  const def = TOWN_BUILDINGS[faction]?.[id];
+  if (!def) return;
+  for (const req of def.requires) withPrerequisites(faction, req, built);
+  built.push(id);
+}
+
+/** A new town's fields: the faction's starting buildings, their stock, the guild's shelves; a neutral town's garrison. */
+function townFields(faction: string, owner: number | null, fortified: boolean) {
+  const built = [...FACTIONS[faction].startingBuildings];
+  if (fortified) for (const id of NEUTRAL_TOWN_FORT_BUILDINGS) withPrerequisites(faction, id, built);
+  // A neutral town holds a garrison of its faction's basic lower tiers, a week's growth each (docs/mechanics/siege.md#what-we-adopt).
+  const garrison =
+    owner === null
+      ? NEUTRAL_TOWN_GARRISON_TIERS.flatMap((tier) => {
+          const creature = FACTIONS[faction].creatures[tier]?.base;
+          const def = creature === undefined ? undefined : CREATURES[creature];
+          return creature && def ? [{ creature, count: def.growth * NEUTRAL_TOWN_GARRISON_WEEKS }] : [];
+        })
+      : [];
+  return {
+    faction,
+    built,
+    builtToday: false,
+    available: initialStock(faction, built),
+    garrison,
+    garrisonHeroId: null,
+    visitingHeroId: null,
+    // One empty spell list per built guild level (docs/mechanics/mage-guild.md#what-we-adopt).
+    guild: guildShelves(faction, built),
+    visitedBy: [],
+  };
+}
+
+/**
+ * Towns: a start zone's town of its player's faction, owned by the player; intermediate zone k's town of the
+ * k-th faction of FACTIONS (round the table), unowned, the first of them fortified with fort and citadel. Each
+ * town stands near its zone's site on grass ground. Players' towns are named first.
+ */
+export function placeTowns(p: Placement, options: MapGenOptions): void {
+  const factionIds = Object.keys(FACTIONS);
+  const ring = p.plan.zones.filter((z) => z.kind !== "centre");
+  const order = [...ring.filter((z) => z.kind === "start").sort((a, b) => (a.owner ?? 0) - (b.owner ?? 0)), ...ring.filter((z) => z.kind === "intermediate")];
+  const spots = new Map<number, Point>();
+  for (const z of order) {
+    const spot = p.gen.findTownSpot(p.plan.sites[z.id], 3);
+    p.gen.prepareTownGround(spot);
+    spots.set(z.id, spot);
+  }
+  let neutral = 0;
+  order.forEach((z, i) => {
+    const spot = spots.get(z.id)!;
+    const name = GENERATED_TOWN_NAMES[i % GENERATED_TOWN_NAMES.length];
+    const faction = z.owner !== null ? options.players[z.owner].faction : factionIds[neutral % factionIds.length];
+    const fortified = z.owner === null && neutral === 0;
+    if (z.owner === null) neutral++;
+    p.zoneTown[z.id] = p.gen.add({ kind: "town", x: spot.x, y: spot.y, name, owner: z.owner, ...townFields(faction, z.owner, fortified) });
+    p.placed[z.id]++;
+  });
+}
+
+/** The gate of a town (where its hero stands and its roads start), or a zone's site for the centre. */
+export function zoneAnchor(p: Placement, zone: number): Point {
+  const town = p.zoneTown[zone];
+  return town ? { x: town.x, y: town.y + 1 } : p.plan.sites[zone];
+}
+
+/** A wandering stack beside the object at `at` when its value, at the zone's index, calls for a guard. */
+function guardBeside(p: Placement, zone: number, at: Point, value: number): void {
+  const kind = kindOf(p, zone);
+  const total = guardTotal(value, zoneProtectionIndex(kind));
+  if (total <= 0) return;
+  const spot = p.gen.findBeside(at);
+  if (spot) placeMonster(p.gen, p.rng, spot, guardArmy(p.rng, total, ZONE_GUARD_TIERS[kind]));
+}
+
+/** A free spot in the zone, else in any zone of the same kind, else anywhere. */
+function spotIn(p: Placement, zone: number): { zone: number; at: Point } | null {
+  const at = p.gen.findFreeInZone(zone);
+  if (at) return { zone, at };
+  const kind = kindOf(p, zone);
+  const others = [...p.plan.zones.filter((z) => z.kind === kind && z.id !== zone), ...p.plan.zones.filter((z) => z.kind !== kind)];
+  for (const z of others) {
+    const spot = p.gen.findFreeInZone(z.id);
+    if (spot) return { zone: z.id, at: spot };
+  }
+  return null;
+}
+
+function addMine(p: Placement, zone: number, at: Point, resource: ResourceId): void {
+  p.gen.add({ kind: "mine", x: at.x, y: at.y, resource, owner: null });
+  p.placed[zone]++;
+  guardBeside(p, zone, at, MINE_VALUE[resource]);
+}
+
+/**
+ * Mines: each start zone's START_ZONE_MINES near its town, joined to it by local roads; each intermediate zone
+ * INTERMEDIATE_ZONE_RARE_MINES rare mines taken in turn over the rare resources; the centre's CENTRE_ZONE_MINES.
+ * Each mine is guarded by its value at its zone's index.
+ */
+export function placeMines(p: Placement): void {
+  const rare = RESOURCE_IDS.filter((r) => !START_ZONE_MINES.includes(r) && !CENTRE_ZONE_MINES.includes(r));
+  let k = 0;
+  for (const z of p.plan.zones) {
+    if (z.kind === "start") {
+      const town = p.zoneTown[z.id]!;
+      const gate = zoneAnchor(p, z.id);
+      for (const resource of START_ZONE_MINES) {
+        const near = p.gen.findFreeNear(town, START_MINE_DISTANCE[0], START_MINE_DISTANCE[1], z.id);
+        const found = near ? { zone: z.id, at: near } : spotIn(p, z.id);
+        if (!found) continue;
+        addMine(p, found.zone, found.at, resource);
+        p.gen.road(gate, { x: found.at.x, y: found.at.y + 1 }, "local");
+      }
+    } else if (z.kind === "intermediate") {
+      for (let m = 0; m < INTERMEDIATE_ZONE_RARE_MINES; m++) {
+        const found = spotIn(p, z.id);
+        if (found) addMine(p, found.zone, found.at, rare[(k * INTERMEDIATE_ZONE_RARE_MINES + m) % rare.length]);
+      }
+      k++;
+    } else {
+      for (const resource of CENTRE_ZONE_MINES) {
+        const near = p.gen.findFreeNear(p.plan.sites[z.id], 0, 8, z.id);
+        const found = near ? { zone: z.id, at: near } : spotIn(p, z.id);
+        if (found) addMine(p, found.zone, found.at, resource);
+      }
+    }
+  }
+}
+
+/** The lowest value a zone kind's treasure ranges reach: an object of at least this value fits the kind. */
+function kindFloor(kind: ZoneKind): number {
+  return Math.min(...ZONE_TREASURE_BANDS[kind].map((b) => b[0]));
+}
+
+/**
+ * The zone an object of this value goes to among the eligible ones: the highest zone kind whose ranges reach
+ * down to the value, else the kinds below it, else those above; within a kind, the zone with the fewest objects.
+ */
+function zoneForValue(p: Placement, value: number, eligible: (zone: number) => boolean): number | null {
+  let fit = 0;
+  ZONE_KINDS.forEach((kind, i) => {
+    if (kindFloor(kind) <= value) fit = i;
+  });
+  const order: number[] = [];
+  for (let i = fit; i >= 0; i--) order.push(i);
+  for (let i = fit + 1; i < ZONE_KINDS.length; i++) order.push(i);
+  for (const i of order) {
+    const zones = p.plan.zones.filter((z) => z.kind === ZONE_KINDS[i] && eligible(z.id));
+    if (zones.length === 0) continue;
+    return zones.reduce((a, b) => (p.placed[b.id] < p.placed[a.id] ? b : a)).id;
+  }
+  return null;
+}
+
+/** A visitable object of `type` with its data drawn at creation (docs/mechanics/map-objects.md#what-we-adopt). */
+function addVisitable(p: Placement, zone: number, at: Point, type: string, def: MapObjectDef): void {
+  const rng = p.rng;
+  const obj: Omit<VisitableObject, "id"> = { kind: "visitable", x: at.x, y: at.y, type, visitedBy: [] };
+  for (const effect of def.effects) {
+    if (effect.kind === "learnSkill") obj.skill = pick(rng, Object.keys(SKILLS).filter((id) => !WITCH_HUT_EXCLUDED_SKILLS.includes(id)));
+    if (effect.kind === "learnSpell") {
+      const level = pick(rng, SPELL_SHRINE_LEVELS);
+      const spells = Object.keys(SPELLS).filter((id) => spellDef(id)?.level === level && !spellDef(id)?.tags.includes("noGuild"));
+      obj.level = level;
+      if (spells.length > 0) obj.spell = pick(rng, spells);
+    }
+    if (effect.kind === "levelUp" && effect.fee.length > 0) obj.level = randInt(rng, 1, Math.min(3, effect.fee.length)) as 1 | 2 | 3;
+    if (effect.kind === "freeHero") obj.prisonExp = pick(rng, PRISON_HERO_EXPERIENCE);
+  }
+  p.gen.add(obj);
+  p.placed[zone]++;
+  guardBeside(p, zone, at, def.value);
+}
+
+/** A map artifact of class `cls` from its pool, carrying a guard sized by its class value at the zone's index. */
+function addArtifact(p: Placement, zone: number, at: Point, cls: string): boolean {
+  const pool = artifactPlacementPool(cls);
+  if (pool.length === 0) return false;
+  const kind = kindOf(p, zone);
+  const total = guardTotal((ARTIFACT_CLASS_AI_VALUE as Record<string, number>)[cls] ?? 0, zoneProtectionIndex(kind));
+  const guard = guardArmy(p.rng, total, ZONE_GUARD_TIERS[kind]);
+  p.gen.add({ kind: "artifact", x: at.x, y: at.y, artifact: weightedPick(p.rng, pool), ...(guard.length ? { guard } : {}) });
+  p.placed[zone]++;
+  return true;
+}
+
+/** A dwelling of a basic creature with a week's stock; tiers of DWELLING_GUARD_TIERS carry their own guard. */
+function addDwelling(p: Placement, zone: number, at: Point, creature: string): void {
+  const def = CREATURES[creature];
+  const guard = DWELLING_GUARD_TIERS.includes(def.tier) ? [{ creature, count: DWELLING_GUARD_GROWTH_FACTOR * def.growth }] : null;
+  p.gen.add({ kind: "dwelling", x: at.x, y: at.y, creature, owner: null, available: def.growth, ...(guard ? { guard } : {}) });
+  p.placed[zone]++;
+}
+
+/** Whether a dwelling of `creature` may stand in `zone`: a faction's in a zone whose town is of it or the centre; a neutral's anywhere. */
+function dwellingFits(p: Placement, creature: string, zone: number): boolean {
+  const faction = CREATURES[creature].faction;
+  if (!(faction in FACTIONS)) return true;
+  const town = p.zoneTown[zone];
+  return town ? town.faction === faction : kindOf(p, zone) === "centre";
+}
+
+/** A dwelling's generator value: AI value × (growth × (1 + n / N) + n / 2) (docs/mechanics/map-generator.md#formula). */
+function dwellingValue(p: Placement, creature: string): number {
+  const def = CREATURES[creature];
+  const towns = p.zoneTown.filter((t): t is TownObject => t !== null);
+  const big = towns.length;
+  const n = towns.filter((t) => t.faction === def.faction).length;
+  return def.aiValue * (def.growth * (1 + (big === 0 ? 0 : n / big)) + n / 2);
+}
+
+/** Chest contents drawn by the chances of map-artifacts.md: a gold-or-experience pair, or a treasure artifact. */
+function chestFields(rng: Rng): { gold: number; exp: number; artifact?: string } {
+  const sum = CHEST_CONTENTS.reduce((s, c) => s + c.weight, 0) + CHEST_ARTIFACT_WEIGHT;
+  let r = rng() * sum;
+  for (const row of CHEST_CONTENTS) {
+    r -= row.weight;
+    if (r < 0) return { gold: row.gold, exp: row.exp };
+  }
+  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS);
+  const row = CHEST_CONTENTS[0];
+  return pool.length ? { gold: row.gold, exp: row.exp, artifact: weightedPick(rng, pool) } : { gold: row.gold, exp: row.exp };
+}
+
+/** Each start zone's kit near its town: an unguarded dwelling of its faction's tier-1 creature, a treasure and a minor artifact. */
+export function placeStartKits(p: Placement): void {
+  const classes = Object.keys(ARTIFACT_CLASS_AI_VALUE) as string[];
+  for (const z of p.plan.zones) {
+    if (z.kind !== "start") continue;
+    const town = p.zoneTown[z.id]!;
+    const near = (min: number, max: number) => {
+      const at = p.gen.findFreeNear(town, min, max, z.id);
+      return at ? { zone: z.id, at } : spotIn(p, z.id);
+    };
+    const basic = FACTIONS[town.faction].creatures[1]?.base;
+    const open = near(3, 8);
+    if (open && basic && CREATURES[basic]) addDwelling(p, open.zone, open.at, basic);
+    const free = near(3, 8);
+    if (free) addArtifact(p, free.zone, free.at, classes[0]);
+    const guarded = near(4, 10);
+    if (guarded) addArtifact(p, guarded.zone, guarded.at, classes[1]);
+  }
+}
+
+/** One object of every MAP_OBJECTS type, each in the zone its value fits. */
+export function placeEveryVisitable(p: Placement): void {
+  for (const [type, def] of Object.entries(MAP_OBJECTS as Record<string, MapObjectDef>)) {
+    const zone = zoneForValue(p, def.value, () => true);
+    if (zone === null) continue;
+    const found = spotIn(p, zone);
+    if (found) addVisitable(p, found.zone, found.at, type, def);
+  }
+}
+
+/**
+ * A share DWELLING_SHARE[size] of the dwelling kinds of dwellingPool(), taken in turn over tiers 1–7 (each tier's
+ * kinds shuffled), each in a zone its faction and value fit.
+ */
+export function placeDwellingShare(p: Placement, options: MapGenOptions): void {
+  const pool = dwellingPool().map((e) => e.id);
+  const byTier = TIERS.map((t) => shuffle(p.rng, pool.filter((id) => CREATURES[id].tier === t)));
+  const order: string[] = [];
+  for (let round = 0; order.length < pool.length; round++) for (const list of byTier) if (round < list.length) order.push(list[round]);
+  const count = Math.ceil(DWELLING_SHARE[options.size] * pool.length);
+  for (const creature of order.slice(0, count)) {
+    const zone = zoneForValue(p, dwellingValue(p, creature), (z) => dwellingFits(p, creature, z));
+    if (zone === null) continue;
+    const at = p.gen.findFreeInZone(zone);
+    if (at) addDwelling(p, zone, at, creature);
+  }
+}
+
+/** A candidate object of a treasure group: its value, frequency, and how it is placed. */
+interface Candidate {
+  value: number;
+  frequency: number;
+  place: (zone: number, at: Point) => void;
+}
+
+/** The objects a zone's treasure groups may draw (docs/mechanics/map-generator.md#what-we-adopt). */
+function candidates(p: Placement, zone: number): Candidate[] {
+  const rng = p.rng;
+  const out: Candidate[] = [];
+  for (const resource of RESOURCE_IDS) {
+    out.push({
+      value: RESOURCE_PILE_VALUE[resource],
+      frequency: RESOURCE_PILE_FREQUENCY,
+      place: (z, at) => {
+        const [min, max] = RESOURCE_PILE_AMOUNT[resource];
+        const step = resource === "gold" ? RESOURCE_PILE_GOLD_STEP : 1;
+        const amount = randInt(rng, min / step, max / step) * step;
+        p.gen.add({ kind: "pile", x: at.x, y: at.y, resource, amount });
+        p.placed[z]++;
+        guardBeside(p, z, at, RESOURCE_PILE_VALUE[resource]);
+      },
+    });
+  }
+  out.push({
+    value: CHEST_VALUE,
+    frequency: CHEST_FREQUENCY,
+    place: (z, at) => {
+      p.gen.add({ kind: "chest", x: at.x, y: at.y, ...chestFields(rng) });
+      p.placed[z]++;
+      guardBeside(p, z, at, CHEST_VALUE);
+    },
+  });
+  out.push({
+    value: CAMPFIRE_VALUE,
+    frequency: CAMPFIRE_FREQUENCY,
+    place: (z, at) => {
+      const gold = randInt(rng, CAMPFIRE_GOLD[0] / RESOURCE_PILE_GOLD_STEP, CAMPFIRE_GOLD[1] / RESOURCE_PILE_GOLD_STEP) * RESOURCE_PILE_GOLD_STEP;
+      const resource = pick(rng, RESOURCE_IDS.slice(1));
+      p.gen.add({ kind: "campfire", x: at.x, y: at.y, gold, resource, amount: randInt(rng, CAMPFIRE_RESOURCE[0], CAMPFIRE_RESOURCE[1]) });
+      p.placed[z]++;
+      guardBeside(p, z, at, CAMPFIRE_VALUE);
+    },
+  });
+  for (const [cls, value] of Object.entries(ARTIFACT_CLASS_AI_VALUE as Record<string, number>)) {
+    if (artifactPlacementPool(cls).length > 0) out.push({ value, frequency: ARTIFACT_FREQUENCY, place: (z, at) => void addArtifact(p, z, at, cls) });
+  }
+  for (const [type, def] of Object.entries(MAP_OBJECTS as Record<string, MapObjectDef>)) {
+    // A prison needs a free hero of the pool: only the one of placeEveryVisitable.
+    if (def.effects.some((e) => e.kind === "freeHero")) continue;
+    out.push({ value: def.value, frequency: def.frequency, place: (z, at) => addVisitable(p, z, at, type, def) });
+  }
+  for (const { id } of dwellingPool()) {
+    if (!dwellingFits(p, id, zone)) continue;
+    out.push({ value: dwellingValue(p, id), frequency: DWELLING_FREQUENCY, place: (z, at) => addDwelling(p, z, at, id) });
+  }
+  return out;
+}
+
+/**
+ * Treasure groups of every zone: one per ZONE_TILES_PER_TREASURE_GROUP land tiles; each draws a range of its
+ * zone kind by frequency, a total in it, and one object worth between total ÷ GROUP_VALUE_DIVISOR and the total,
+ * by frequency; the object is guarded by its value at the zone's index.
+ */
+export function placeTreasure(p: Placement): void {
+  for (const z of p.plan.zones) {
+    const bands = ZONE_TREASURE_BANDS[z.kind];
+    const groups = Math.round(p.gen.landTiles(z.id) / ZONE_TILES_PER_TREASURE_GROUP);
+    const all = candidates(p, z.id);
+    for (let g = 0; g < groups; g++) {
+      const band = bands[Number(weightedPick(p.rng, bands.map((b, i) => ({ id: String(i), weight: b[2] }))))];
+      const total = randInt(p.rng, band[0], band[1]);
+      const fitting = all.filter((c) => c.value >= total / GROUP_VALUE_DIVISOR && c.value <= total);
+      if (fitting.length === 0) continue;
+      const chosen = fitting[Number(weightedPick(p.rng, fitting.map((c, i) => ({ id: String(i), weight: c.frequency }))))];
+      const at = p.gen.findFreeInZone(z.id);
+      if (!at) break;
+      chosen.place(z.id, at);
+    }
+  }
+}
+
+/** When no chest drew an artifact, the first chest placed gets a treasure artifact (one per map at least); with no chest, one is placed. */
+export function ensureChestArtifact(p: Placement): void {
+  const chests = p.gen.objects.filter((o): o is Extract<MapObject, { kind: "chest" }> => o.kind === "chest");
+  if (chests.some((c) => c.artifact !== undefined)) return;
+  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS);
+  if (pool.length === 0) return;
+  if (chests.length > 0) {
+    chests[0].artifact = weightedPick(p.rng, pool);
+    return;
+  }
+  const start = p.plan.zones.find((z) => z.kind === "start");
+  const found = start ? spotIn(p, start.id) : null;
+  if (!found) return;
+  const row = CHEST_CONTENTS[0];
+  p.gen.add({ kind: "chest", x: found.at.x, y: found.at.y, gold: row.gold, exp: row.exp, artifact: weightedPick(p.rng, pool) });
+  p.placed[found.zone]++;
+}
+
+/** Each prison holds a hero of the pool that no tavern offers; it leaves the pool (docs/mechanics/map-objects.md#what-we-adopt). */
+export function fillPrisons(state: GameState, rng: Rng): void {
+  for (const obj of state.objects) {
+    if (obj.kind !== "visitable" || obj.prisonHero !== undefined) continue;
+    const def = (MAP_OBJECTS as Record<string, MapObjectDef>)[obj.type];
+    if (!def?.effects.some((e) => e.kind === "freeHero")) continue;
+    const offered = new Set(state.players.flatMap((pl) => pl.tavern));
+    const free = state.heroPool.filter((e) => !e.saved && !offered.has(e.defId)).map((e) => e.defId);
+    if (free.length === 0) continue;
+    const defId = pick(rng, free);
+    obj.prisonHero = defId;
+    state.heroPool = state.heroPool.filter((e) => e.defId !== defId);
+  }
+}

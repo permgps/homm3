@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
+import type { MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -775,3 +775,104 @@ export const CHEST_CONTENTS: readonly { weight: number; gold: number; exp: numbe
 export const CHEST_ARTIFACT_WEIGHT = 5; // brief: docs/mechanics/map-artifacts.md#configts-keys
 /** The value class of a chest's artifact. */
 export const CHEST_ARTIFACT_CLASS = "treasure"; // brief: docs/mechanics/map-artifacts.md#configts-keys
+
+// --- Map generator (docs/mechanics/map-generator.md) ---
+
+/** Map side in tiles by size (fixed by the user, CL-171). */
+export const MAP_SIZE_TILES: Record<MapSize, number> = { S: 36, M: 72, L: 108 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Intermediate (neutral-town) zones beyond max(factions, 2), by size. Our value. */
+export const NEUTRAL_TOWN_ZONES_EXTRA: Record<MapSize, number> = { S: 0, M: 1, L: 2 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Radius of the ring of start and intermediate zone sites, as a share of the map side. Our value. */
+export const ZONE_RING_RADIUS = 0.36; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Amplitude of the noise that bends zone borders, as a share of the map side. Our value. */
+export const ZONE_BORDER_NOISE = 0.12; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A zone kind's monster strength, added to GUARD_PROTECTION_INDEX for the guards of its objects (weak −1, average 0, strong +1). */
+export const ZONE_MONSTER_STRENGTH: Record<"start" | "intermediate" | "centre", number> = { start: -1, intermediate: 0, centre: 1 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A zone kind's treasure ranges: [min value, max value, frequency]. */
+export const ZONE_TREASURE_BANDS: Record<"start" | "intermediate" | "centre", readonly (readonly [number, number, number])[]> = {
+  start: [
+    [500, 3000, 9],
+    [3000, 6000, 6],
+    [10000, 15000, 1],
+  ],
+  intermediate: [
+    [3000, 6000, 9],
+    [6000, 10000, 6],
+    [15000, 20000, 1],
+  ],
+  centre: [
+    [10000, 15000, 9],
+    [15000, 20000, 6],
+    [20000, 30000, 1],
+  ],
+}; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The value of a zone connection, by the higher of the two zones it joins. Our value. */
+export const ZONE_CONNECTION_VALUE: Record<"start" | "intermediate" | "centre", number> = { start: 6000, intermediate: 10000, centre: 20000 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The creature tiers a zone kind's guards are first drawn from. Our value. */
+export const ZONE_GUARD_TIERS: Record<"start" | "intermediate" | "centre", readonly Tier[]> = {
+  start: [1, 2, 3],
+  intermediate: [2, 3, 4, 5],
+  centre: [4, 5, 6, 7],
+}; // brief: docs/mechanics/map-generator.md#configts-keys
+/** One treasure group per this many land tiles of a zone. Our value. */
+export const ZONE_TILES_PER_TREASURE_GROUP = 64; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A treasure group's object is worth between the group's total divided by this and the total. */
+export const GROUP_VALUE_DIVISOR = 4; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The mines of every start zone, near its town. */
+export const START_ZONE_MINES: readonly ResourceId[] = ["wood", "ore"]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A start mine stands this many tiles (min, max) from its town. Our value. */
+export const START_MINE_DISTANCE: readonly [number, number] = [5, 9]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Rare-resource mines in each intermediate zone. Our value. */
+export const INTERMEDIATE_ZONE_RARE_MINES = 2; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The mines of the centre zone. Our value. */
+export const CENTRE_ZONE_MINES: readonly ResourceId[] = ["gold"]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A mine's generator value, which sets its guard. */
+export const MINE_VALUE: Record<ResourceId, number> = {
+  gold: 7000,
+  wood: 1500,
+  ore: 1500,
+  crystal: 3500,
+  gems: 3500,
+  sulfur: 3500,
+  mercury: 3500,
+}; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A resource pile's generator value. */
+export const RESOURCE_PILE_VALUE: Record<ResourceId, number> = {
+  gold: 750,
+  wood: 1400,
+  ore: 1400,
+  crystal: 2000,
+  gems: 2000,
+  sulfur: 2000,
+  mercury: 2000,
+}; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Frequency of each resource pile in a treasure group draw. */
+export const RESOURCE_PILE_FREQUENCY = 300; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A resource pile's amount, [min, max]; gold is drawn in steps of RESOURCE_PILE_GOLD_STEP. Our value. */
+export const RESOURCE_PILE_AMOUNT: Record<ResourceId, readonly [number, number]> = {
+  gold: [500, 1000],
+  wood: [5, 10],
+  ore: [5, 10],
+  crystal: [3, 6],
+  gems: [3, 6],
+  sulfur: [3, 6],
+  mercury: [3, 6],
+}; // brief: docs/mechanics/map-generator.md#configts-keys
+export const RESOURCE_PILE_GOLD_STEP = 100; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A chest's generator value and frequency. */
+export const CHEST_VALUE = 1500; // brief: docs/mechanics/map-generator.md#configts-keys
+export const CHEST_FREQUENCY = 1000; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A campfire's generator value and frequency. */
+export const CAMPFIRE_VALUE = 2000; // brief: docs/mechanics/map-generator.md#configts-keys
+export const CAMPFIRE_FREQUENCY = 500; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A campfire's gold [min, max] (steps of RESOURCE_PILE_GOLD_STEP) and its other resource [min, max]. Our value. */
+export const CAMPFIRE_GOLD: readonly [number, number] = [400, 600]; // brief: docs/mechanics/map-generator.md#configts-keys
+export const CAMPFIRE_RESOURCE: readonly [number, number] = [4, 6]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Frequency of a random artifact of each class in a treasure group draw. */
+export const ARTIFACT_FREQUENCY = 150; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Frequency of a dwelling in a treasure group draw. */
+export const DWELLING_FREQUENCY = 40; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Share of the dwelling kinds of dwellingPool() placed on a map, by size (L: every kind). Our value. */
+export const DWELLING_SHARE: Record<MapSize, number> = { S: 0.25, M: 0.5, L: 1 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** Chance that a neutral town other than the first gets its fort. Our value. */
+export const NEUTRAL_TOWN_FORT_CHANCE_PERCENT = 50; // brief: docs/mechanics/map-generator.md#configts-keys

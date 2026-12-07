@@ -3,17 +3,37 @@
 import type { BattleSideState, BattleState, BattleUnit, GameState, Hero, MonsterObject, Side, TownObject } from "../core";
 import { rngStep } from "../core";
 import { castsOf, retaliationsOf, type BattleSetup } from "../battle";
-import { CREATURES, HEROES, TOWN_NAMES } from "../content";
+import { CREATURES, FACTIONS, HEROES, TOWN_NAMES } from "../content";
 import { BATTLE_HEIGHT, BATTLE_WIDTH, DEFAULT_NEUTRAL_DISPOSITION } from "../config";
 import { createHero } from "../hero";
-import { generateGame } from "../mapgen";
+import { generateGame, type MapGenOptions } from "../mapgen";
 import { initialStock } from "../town";
 
 let template: GameState | null = null;
 
+/**
+ * The tests' shared generator options for a seed: a small map, two players of the first two factions of
+ * FACTIONS (the first human, starting with its faction's first hero of HEROES, the second a computer), normal
+ * difficulty; `extra` overrides fields.
+ */
+export function gameOptions(seed: number, extra: Partial<MapGenOptions> = {}): MapGenOptions {
+  const [first, second] = Object.keys(FACTIONS);
+  const firstHero = Object.keys(HEROES).find((id) => HEROES[id].faction === first);
+  return {
+    seed,
+    size: "S",
+    players: [
+      { color: "blue", faction: first, isHuman: true, ...(firstHero ? { heroDefId: firstHero } : {}) },
+      { color: "red", faction: second ?? first, isHuman: false },
+    ],
+    difficulty: 1,
+    ...extra,
+  };
+}
+
 /** A fresh copy of the seed-1 generated game: every GameState field is present. */
 function seedOne(): GameState {
-  template ??= generateGame({ seed: 1 });
+  template ??= generateGame(gameOptions(1));
   return JSON.parse(JSON.stringify(template)) as GameState;
 }
 

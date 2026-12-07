@@ -1,0 +1,240 @@
+import { describe, expect, it } from "vitest";
+import { DIRS8, type ArmySlot, type GameState, type MapObject, type MapSize, type Tier } from "../core";
+import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN } from "../content";
+import { armyStrength } from "../hero";
+import { footprint } from "../world";
+import { artifactPlacementPool, dwellingPool, generateGame, guardPool, zoneLayout, type MapGenOptions, type PlayerSetup } from "./index";
+
+// brief: docs/mechanics/map-generator.md#configts-keys — map sizes fixed by the user (CL-…, F-100).
+const SIZE_TILES: Record<MapSize, number> = { S: 36, M: 72, L: 108 };
+const SIZES: MapSize[] = ["S", "M", "L"];
+const PLAYER_COUNTS = [2, 3, 4]; // brief: docs/mechanics/map-generator.md#what-we-adopt — 2 to 4 players
+const SEEDS = [1, 2, 3];
+const FACTION_IDS = Object.keys(FACTIONS);
+const COLORS = ["blue", "red", "green", "orange", "purple"];
+const ARTIFACT_CLASSES = ["treasure", "minor", "major", "relic"];
+const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
+
+/** Seats of the two factions in turn, the first one human. */
+function seats(n: number): PlayerSetup[] {
+  return Array.from({ length: n }, (_, i) => ({ color: COLORS[i], faction: FACTION_IDS[i % FACTION_IDS.length], isHuman: i === 0 }));
+}
+
+function options(size: MapSize, players: number, seed: number): MapGenOptions {
+  return { seed, size, players: seats(players), difficulty: 1 };
+}
+
+interface Generated {
+  label: string;
+  options: MapGenOptions;
+  state: GameState;
+}
+
+const sweep: Generated[] = [];
+for (const size of SIZES)
+  for (const n of PLAYER_COUNTS)
+    for (const seed of SEEDS) {
+      const opts = options(size, n, seed);
+      sweep.push({ label: `${size}/${n}p/seed ${seed}`, options: opts, state: generateGame(opts) });
+    }
+
+/** Every army standing on the map: wandering stacks, the guards of dwellings and artifacts. */
+function guards(state: GameState): { at: MapObject; army: ArmySlot[] }[] {
+  const out: { at: MapObject; army: ArmySlot[] }[] = [];
+  for (const o of state.objects) {
+    if (o.kind === "monster") out.push({ at: o, army: [{ creature: o.creature, count: o.count }] });
+    else if ((o.kind === "dwelling" || o.kind === "artifact") && o.guard?.length) out.push({ at: o, army: o.guard });
+  }
+  return out;
+}
+
+/** Every creature id on the map: guards, dwellings, town garrisons and heroes' armies. */
+function creaturesOnMap(state: GameState): string[] {
+  const ids = guards(state).flatMap((g) => g.army.map((s) => s.creature));
+  for (const o of state.objects) {
+    if (o.kind === "dwelling") ids.push(o.creature);
+    if (o.kind === "town") ids.push(...o.garrison.map((s) => s.creature));
+  }
+  for (const h of state.heroes) ids.push(...h.army.map((s) => s.creature));
+  return ids;
+}
+
+/**
+ * Tiles reachable from `from`: impassable terrain and object footprints block; a visit tile of an object (not a
+ * wandering stack) is reached but not walked through; wandering stacks and guards are passable.
+ */
+function reachable(state: GameState, from: { x: number; y: number }): Uint8Array {
+  const { width, height, tiles } = state.map;
+  const blocked = new Uint8Array(width * height);
+  const stops = new Uint8Array(width * height);
+  tiles.forEach((t, i) => {
+    if (!TERRAIN[t.terrain].passable) blocked[i] = 1;
+  });
+  for (const o of state.objects) {
+    if (o.kind === "monster") continue;
+    const fp = footprint(o);
+    for (const p of fp.blocked) if (p.x >= 0 && p.y >= 0 && p.x < width && p.y < height) blocked[p.y * width + p.x] = 1;
+    if (fp.visit) stops[fp.visit.y * width + fp.visit.x] = 1;
+  }
+  const seen = new Uint8Array(width * height);
+  const queue = [from.y * width + from.x];
+  seen[queue[0]] = 1;
+  while (queue.length) {
+    const cur = queue.pop()!;
+    for (const d of DIRS8) {
+      const nx = (cur % width) + d.x;
+      const ny = Math.floor(cur / width) + d.y;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const ni = ny * width + nx;
+      if (seen[ni] || blocked[ni]) continue;
+      seen[ni] = 1;
+      if (!stops[ni]) queue.push(ni);
+    }
+  }
+  return seen;
+}
+
+const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () => {
+  it("has the map size of its options, a town of its faction and one hero at it for every player", () => {
+    for (const { label, options: opts, state } of sweep) {
+      expect([state.map.width, state.map.height], label).toEqual([SIZE_TILES[opts.size], SIZE_TILES[opts.size]]);
+      expect(state.players.map((p) => p.faction), label).toEqual(opts.players.map((p) => p.faction));
+      for (const player of state.players) {
+        const towns = state.objects.filter((o) => o.kind === "town" && o.owner === player.id);
+        const heroes = state.heroes.filter((h) => h.owner === player.id);
+        expect(towns, label).toHaveLength(1);
+        expect(heroes, label).toHaveLength(1);
+        const town = towns[0];
+        if (town.kind !== "town") continue;
+        expect(town.faction, label).toBe(player.faction);
+        expect([...FACTIONS[player.faction].startingBuildings].every((b) => town.built.includes(b)), label).toBe(true);
+        expect(HEROES[heroes[0].defId].faction, label).toBe(player.faction);
+        expect([heroes[0].x, heroes[0].y], label).toEqual([town.x, town.y + 1]);
+      }
+    }
+  });
+
+  it("places mines of every resource", () => {
+    for (const { label, state } of sweep) {
+      const mined = new Set(state.objects.flatMap((o) => (o.kind === "mine" ? [o.resource] : [])));
+      expect([...mined].sort(), label).toEqual([...RESOURCE_IDS].sort());
+    }
+  });
+
+  it("neutral towns: one of every faction, one with fort and citadel, and no summoned creature on the map", () => {
+    for (const { label, state } of sweep) {
+      const neutral = state.objects.filter((o) => o.kind === "town" && o.owner === null);
+      for (const f of FACTION_IDS) expect(neutral.some((t) => t.kind === "town" && t.faction === f), `${label} ${f}`).toBe(true);
+      expect(neutral.some((t) => t.kind === "town" && t.built.includes("fort") && t.built.includes("citadel")), label).toBe(true);
+      expect(creaturesOnMap(state).filter((id) => CREATURES[id]?.summonOnly), label).toEqual([]);
+    }
+  });
+
+  it("every town, mine, dwelling, visitable object, map artifact and chest can be reached from every start", () => {
+    const kinds = new Set(["town", "mine", "dwelling", "visitable", "artifact", "chest"]);
+    for (const { label, state } of sweep) {
+      const targets = state.objects.filter((o) => kinds.has(o.kind));
+      for (const hero of state.heroes) {
+        const seen = reachable(state, hero);
+        const stuck = targets.filter((o) => !seen[o.y * state.map.width + o.x]).map((o) => `${o.kind}@${o.x},${o.y}`);
+        expect(stuck, `${label} from player ${hero.owner}`).toEqual([]);
+      }
+    }
+  });
+
+  it("guards: the centre zones' average guard strength exceeds the start zones' on every map", () => {
+    for (const { label, options: opts, state } of sweep) {
+      const layout = zoneLayout(opts);
+      const byKind: Record<string, number[]> = { start: [], intermediate: [], centre: [] };
+      for (const g of guards(state)) {
+        const zone = layout.zones[layout.tileZone[g.at.y * layout.width + g.at.x]];
+        byKind[zone.kind].push(armyStrength(state, g.army, null));
+      }
+      expect(byKind.start.length, label).toBeGreaterThan(0);
+      expect(byKind.centre.length, label).toBeGreaterThan(0);
+      expect(average(byKind.centre), label).toBeGreaterThan(average(byKind.start));
+    }
+  });
+
+  it("dwellings: on L over seeds 1–3 every tier of every faction and every neutral creature has one", () => {
+    for (const n of PLAYER_COUNTS) {
+      const housed = new Set(
+        sweep.filter((g) => g.options.size === "L" && g.options.players.length === n).flatMap((g) => g.state.objects.flatMap((o) => (o.kind === "dwelling" ? [o.creature] : []))),
+      );
+      for (const f of FACTION_IDS)
+        for (const tier of TIERS) {
+          const base = FACTIONS[f].creatures[tier]?.base;
+          expect(base && housed.has(base), `${n}p ${f} tier ${tier}`).toBe(true);
+        }
+      for (const id of Object.keys(CREATURES).filter((c) => CREATURES[c].faction === "neutral" && !CREATURES[c].summonOnly)) expect(housed.has(id), `${n}p ${id}`).toBe(true);
+    }
+  });
+
+  it("is deterministic: the same options give the same state", () => {
+    for (const size of SIZES) {
+      const opts = options(size, 3, 2);
+      expect(JSON.stringify(generateGame(opts))).toBe(JSON.stringify(generateGame(opts)));
+    }
+  });
+
+  it("generates an L map within 5 s", () => {
+    const start = performance.now();
+    generateGame(options("L", 4, 9));
+    expect(performance.now() - start).toBeLessThan(5000); // brief: docs/mechanics/map-generator.md#tests-we-need
+  });
+});
+
+describe("players of the generator options", () => {
+  const base = options("S", 2, 1);
+  it("rejects two humans, 1 or 5 players and a duplicate colour, and accepts zero humans", () => {
+    expect(() => generateGame({ ...base, players: seats(2).map((p) => ({ ...p, isHuman: true })) })).toThrow(/human/);
+    expect(() => generateGame({ ...base, players: seats(1) })).toThrow(/2 to 4 players/);
+    expect(() => generateGame({ ...base, players: seats(5) })).toThrow(/2 to 4 players/);
+    expect(() => generateGame({ ...base, players: seats(2).map((p) => ({ ...p, color: "blue" })) })).toThrow(/colour/);
+    expect(() => generateGame({ ...base, players: seats(2).map((p) => ({ ...p, faction: "noSuchFaction" })) })).toThrow(/faction/);
+    const ai = generateGame({ ...base, players: seats(3).map((p) => ({ ...p, isHuman: false })) });
+    expect(ai.players.filter((p) => p.isHuman)).toHaveLength(0);
+    expect(ai.heroes).toHaveLength(3);
+  });
+
+  it("rejects a starting hero of another faction and starts a player with the hero given", () => {
+    const [first, second] = FACTION_IDS;
+    const firstHeroes = Object.keys(HEROES).filter((id) => HEROES[id].faction === first);
+    const secondHero = Object.keys(HEROES).find((id) => HEROES[id].faction === second)!;
+    expect(() => generateGame({ ...base, players: [{ ...seats(2)[0], heroDefId: secondHero }, seats(2)[1]] })).toThrow(/not a hero of faction/);
+    const chosen = firstHeroes[firstHeroes.length - 1];
+    const state = generateGame({ ...base, players: [{ ...seats(2)[0], heroDefId: chosen }, { ...seats(2)[1], heroDefId: secondHero }] });
+    expect(state.heroes.find((h) => h.owner === 0)!.defId).toBe(chosen);
+    expect(state.heroes.find((h) => h.owner === 1)!.defId).toBe(secondHero);
+    expect(state.heroPool.some((e) => e.defId === chosen || e.defId === secondHero)).toBe(false);
+  });
+});
+
+describe("placement pools", () => {
+  it("content reachable: the pools cover every artifact and every neutral creature with positive weights, no summoned creature", () => {
+    const table = ARTIFACTS as Record<string, { class: string; parts?: string[] }>;
+    const pooled = ARTIFACT_CLASSES.flatMap((cls) => artifactPlacementPool(cls));
+    expect(pooled.every((e) => e.weight > 0)).toBe(true);
+    // brief: docs/mechanics/map-artifacts.md#what-we-adopt — combinations are not placed whole, their parts are.
+    const combinations = Object.keys(table).filter((id) => table[id].parts?.length);
+    const expected = Object.keys(table).filter((id) => id !== "spellbook" && !combinations.includes(id));
+    expect(pooled.map((e) => e.id).sort()).toEqual(expected.sort());
+    for (const c of combinations) for (const part of table[c].parts!) expect(pooled.some((e) => e.id === part), part).toBe(true);
+    const placed = new Set(
+      sweep.flatMap(({ state }) => state.objects.flatMap((o) => (o.kind === "artifact" ? [o.artifact] : o.kind === "chest" && o.artifact ? [o.artifact] : []))),
+    );
+    for (const cls of ARTIFACT_CLASSES) expect([...placed].some((id) => table[id].class === cls), cls).toBe(true);
+
+    const dwellings = dwellingPool();
+    expect(dwellings.every((e) => e.weight > 0)).toBe(true);
+    for (const id of Object.keys(CREATURES).filter((c) => CREATURES[c].faction === "neutral" && !CREATURES[c].summonOnly)) {
+      expect(guardPool(CREATURES[id].tier as Tier).find((e) => e.id === id)?.weight ?? 0, id).toBeGreaterThan(0);
+      expect(dwellings.find((e) => e.id === id)?.weight ?? 0, id).toBeGreaterThan(0);
+    }
+    const guardIds = TIERS.flatMap((t) => guardPool(t));
+    expect(guardIds.every((e) => e.weight > 0)).toBe(true);
+    expect([...guardIds, ...dwellings].filter((e) => CREATURES[e.id].summonOnly)).toEqual([]);
+  });
+});

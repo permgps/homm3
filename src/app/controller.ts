@@ -5,6 +5,7 @@ import {
   createWorld,
   dailyIncome,
   dispatch,
+  FACTIONS,
   findPath,
   footprint,
   generateGame,
@@ -30,8 +31,10 @@ import {
   type GameState,
   type Hex,
   type MapObject,
+  type MapSize,
   type NeutralReaction,
   type Point,
+  PLAYER_COLOR_IDS,
   type ResourceId,
   type Resources,
   type Side,
@@ -114,9 +117,19 @@ export class GameController implements PresenterHost {
     this.renderer = null;
   }
 
-  newGame(seed = Date.now() % 1_000_000): void {
+  /**
+   * A new game on a map of `size` (the dev console's optional second argument): the human plays the first
+   * faction of FACTIONS against a computer player of the second, normal difficulty. Stage 8 replaces this by
+   * the new-game setup.
+   */
+  newGame(seed = Date.now() % 1_000_000, size: MapSize = "M"): void {
+    const [first, second] = Object.keys(FACTIONS);
+    const players = [
+      { color: PLAYER_COLOR_IDS[0], faction: first, isHuman: true },
+      { color: PLAYER_COLOR_IDS[1], faction: second ?? first, isHuman: false },
+    ];
     // The only place the cheats flag is decided: debug commands in dev builds only.
-    this.setWorld(createWorld(generateGame({ seed, cheats: import.meta.env.DEV })));
+    this.setWorld(createWorld(generateGame({ seed, size, players, difficulty: 1, cheats: import.meta.env.DEV })));
   }
 
   save(): void {

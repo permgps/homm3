@@ -46,7 +46,7 @@ Outside code imports the core only from `src/game/index.ts`.
 | `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic` |
 | `town/` | Building tree and `build`, hall income, weekly growth, recruitment, stack upgrades, visit bonuses, town defenders, guild spell rolls and the spell book purchase, `TownEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic` |
 | `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero`, `town`, `magic` |
-| `mapgen/` | Seeded generator | `core`, `content`, `config`, `world`, `bonus`, `hero`, `town` |
+| `mapgen/` | Seeded zone generator from `MapGenOptions` (size, 2–4 players, difficulty): `generate.ts` (validation, step order, players and heroes), `zones.ts` (zone layout), `terrain.ts`, `objects.ts` (towns, mines, objects by zone value, placement pools), `guards.ts` (guard pools and totals), `scenery.ts` (builder, roads by zone, obstacles, reachability) | `core`, `content`, `config`, `world`, `bonus`, `hero`, `town` |
 | `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero`, `town`, `magic` |
 | root | `commands.ts` (`dispatch()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent \| TownEvent \| MagicEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
 

@@ -21,7 +21,7 @@ import { total, unitBonuses } from "../bonus";
 import { battleSetup, finishBattle } from "../adventure";
 import { generateGame } from "../mapgen";
 import type { BattleState, BattleUnit, BonusSpec, GameState, Hero, TownObject } from "../core";
-import { addHero, addTown, flatWorld, rngStateFor } from "../testing";
+import { addHero, addTown, flatWorld, gameOptions, rngStateFor } from "../testing";
 
 const TEST_HERO = "testSiegeHero";
 const creatureTable = CREATURES as Record<string, CreatureDef>;
@@ -265,7 +265,7 @@ describe("siege", () => {
 
   it("fortified-neutral-town: the generator's fortified neutral town has walls, a tower and a garrison", () => {
     for (const seed of [1, 7]) {
-      const state = generateGame({ seed });
+      const state = generateGame(gameOptions(seed));
       const town = state.objects.find((o): o is TownObject => o.kind === "town" && o.owner === null)!;
       expect(town, `seed ${seed}`).toBeDefined();
       // brief: docs/mechanics/siege.md#tests — `fort` and `citadel` built; tiers 1, 2, 3 basic creatures, each its growth × 1

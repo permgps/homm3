@@ -5,6 +5,22 @@ import type { HeroDefId } from "./heroes";
 
 export const TOWN_NAMES = { home: "Вельдхейм", far: "Морозная Твердыня" } as const;
 
+/** Names the generator gives its towns, in order: the first player's town first. All our own. */
+export const GENERATED_TOWN_NAMES: readonly string[] = [
+  TOWN_NAMES.home,
+  TOWN_NAMES.far,
+  "Серебряный Брод",
+  "Ольховый Дол",
+  "Каменная Застава",
+  "Ясноград",
+  "Туманный Яр",
+  "Лисья Падь",
+  "Медовый Холм",
+  "Северный Острог",
+  "Дубравник",
+  "Рассветная Гавань",
+];
+
 export const HERO_NAMES = ["Эльдра Вейн", "Торвальд Крейн"] as const;
 
 /** Names of the heroes of HEROES, by HeroDefId: our own invented names. */

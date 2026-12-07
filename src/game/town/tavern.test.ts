@@ -5,7 +5,7 @@ import type { GameState, Hero, Resources, Tier, TownObject } from "../core";
 import { FACTIONS, HERO_CLASSES, HERO_DEF_NAMES, HEROES, type HeroDef } from "../content";
 import { endTurn } from "../adventure";
 import { generateGame } from "../mapgen";
-import { addHero, addTown, flatWorld } from "../testing";
+import { addHero, addTown, flatWorld, gameOptions } from "../testing";
 import { heroesOnMap } from "./garrison";
 import { hireHero, refreshTavern, tavernCandidates } from "./tavern";
 
@@ -377,7 +377,7 @@ describe("army of a hero who refilled a place", () => {
     }
     // A new game's candidates (the taverns filled at creation).
     for (const seed of [1, 7, 42]) {
-      const state = generateGame({ seed });
+      const state = generateGame(gameOptions(seed));
       const town = state.objects.find((o): o is TownObject => o.kind === "town" && o.owner === 0)!;
       for (const h of state.heroes) if (h.x === town.x && h.y === town.y) h.x = (h.x + 3) % state.map.width;
       town.visitingHeroId = null;
@@ -390,8 +390,8 @@ describe("army of a hero who refilled a place", () => {
 describe("taverns at game creation", () => {
   it("fills every player's tavern on day one by the draw rule, the same for the same seed", () => {
     for (const seed of [1, 7, 42, 2024]) {
-      const state = generateGame({ seed });
-      const again = generateGame({ seed });
+      const state = generateGame(gameOptions(seed));
+      const again = generateGame(gameOptions(seed));
       expect(again.players.map((p) => p.tavern)).toEqual(state.players.map((p) => p.tavern));
       const all = state.players.flatMap((p) => p.tavern.filter((id): id is string => id !== null));
       expect(new Set(all).size, `seed ${seed}: no id twice`).toBe(all.length);

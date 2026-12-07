@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { NEUTRAL_DISPOSITIONS } from "../core";
 import { generateGame } from "../mapgen";
+import { gameOptions } from "../testing";
 import { ABILITIES, CREATURES, NEUTRAL_CREATURES, hasAbility, type AbilityId } from ".";
 
 const PROTOTYPES = ["militia", "archer", "swordsman", "bandit", "cultist", "sentinel", "marauder", "warden"];
@@ -70,7 +71,7 @@ describe("neutral content", () => {
 
   it("generated dispositions", () => {
     for (const seed of [1, 7]) {
-      const monsters = generateGame({ seed }).objects.filter((o) => o.kind === "monster");
+      const monsters = generateGame(gameOptions(seed)).objects.filter((o) => o.kind === "monster");
       expect(monsters.length, `seed ${seed}`).toBeGreaterThan(0);
       for (const m of monsters) {
         if (m.kind !== "monster") continue;

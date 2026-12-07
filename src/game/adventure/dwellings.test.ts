@@ -7,7 +7,7 @@ import type { ArtifactObject, DwellingObject, GameState, Hero } from "../core";
 import { ARTIFACTS, CREATURES, FACTIONS, NEUTRAL_CREATURES } from "../content";
 import { generateGame } from "../mapgen";
 import { weeklyGrowth } from "../town";
-import { TEST_FACTION, addHero, addTown, flatWorld, installTestFaction, testCreature } from "../testing";
+import { TEST_FACTION, addHero, addTown, flatWorld, gameOptions, installTestFaction, testCreature } from "../testing";
 import { createWorld, refreshWorld } from "../world";
 import { dwellingGuard, endTurn, finishBattle, planRoute, recruitAtDwelling, startBattle, stepHero } from ".";
 
@@ -349,8 +349,8 @@ describe("guard battles", () => {
 describe("generator placement", () => {
   it("places, deterministically by seed, a free and a guarded artifact, a chest holding an artifact, an unguarded and a guarded dwelling", () => {
     for (const seed of [1, 2, 3]) {
-      const a = generateGame({ seed });
-      const b = generateGame({ seed });
+      const a = generateGame(gameOptions(seed));
+      const b = generateGame(gameOptions(seed));
       expect(JSON.stringify(a.objects)).toBe(JSON.stringify(b.objects));
       const artifacts = a.objects.filter((o): o is ArtifactObject => o.kind === "artifact");
       expect(artifacts.some((o) => !o.guard?.length), `free artifact, seed ${seed}`).toBe(true);

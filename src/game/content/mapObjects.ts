@@ -44,6 +44,10 @@ export interface MapObjectDef {
   sprite: string;
   /** The object stands on its tile (a hero visits it from next to it) instead of being stepped on. */
   blocksTile: boolean;
+  /** The generator's value of the object: the treasure range it fits and its guard. */
+  value: number;
+  /** The generator's frequency: its chance against other objects of a fitting value. */
+  frequency: number;
 }
 
 export const MAP_OBJECTS = {
@@ -52,66 +56,88 @@ export const MAP_OBJECTS = {
     effects: [{ kind: "resources", pool: ["mercury", "ore", "sulfur", "crystal", "gems"], min: 3, max: 6 }], // brief: docs/mechanics/map-objects.md#configts-keys
     sprite: "windmill",
     blocksTile: false,
+    value: 2500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 90, // brief: docs/mechanics/map-generator.md#content-tables
   },
   waterWheel: {
     visitRule: "oncePerWeek", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "resources", pool: ["gold"], min: 1000, max: 1000, firstWeek: 500 }], // brief: docs/mechanics/map-objects.md#configts-keys
     sprite: "waterWheel",
     blocksTile: false,
+    value: 750, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 30, // brief: docs/mechanics/map-generator.md#content-tables
   },
   learningStone: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "experience", amount: 1000 }], // brief: docs/mechanics/map-objects.md#configts-keys
     sprite: "learningStone",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 200, // brief: docs/mechanics/map-generator.md#content-tables
   },
   treeOfKnowledge: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "levelUp", fee: [{}, { gold: 2000 }, { gems: 10 }] }], // brief: docs/mechanics/map-objects.md#configts-keys
     sprite: "treeOfKnowledge",
     blocksTile: false,
+    value: 2500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
   },
   arena: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primaryChoice", options: ["attack", "defense"], amount: 2 }], // fixed by the user (CL-162)
     sprite: "arena",
     blocksTile: false,
+    value: 3000, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
   },
   attackShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "attack", amount: 1 }], // fixed by the user (CL-162)
     sprite: "attackShrine",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   defenseShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "defense", amount: 1 }], // fixed by the user (CL-162)
     sprite: "defenseShrine",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   powerShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "power", amount: 1 }], // fixed by the user (CL-162)
     sprite: "powerShrine",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   knowledgeShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "knowledge", amount: 1 }], // fixed by the user (CL-162)
     sprite: "knowledgeShrine",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   witchHut: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "learnSkill" }],
     sprite: "witchHut",
     blocksTile: false,
+    value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 80, // brief: docs/mechanics/map-generator.md#content-tables
   },
   spellShrine: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "learnSpell" }],
     sprite: "spellShrine",
     blocksTile: false,
+    value: 2000, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   manaWell: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
@@ -123,6 +149,8 @@ export const MAP_OBJECTS = {
     ],
     sprite: "manaWell",
     blocksTile: false,
+    value: 250, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   stables: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
@@ -132,6 +160,8 @@ export const MAP_OBJECTS = {
     ],
     sprite: "stables",
     blocksTile: false,
+    value: 200, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 40, // brief: docs/mechanics/map-generator.md#content-tables
   },
   temple: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
@@ -141,6 +171,8 @@ export const MAP_OBJECTS = {
     ],
     sprite: "temple",
     blocksTile: false,
+    value: 100, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   fountain: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
@@ -150,12 +182,16 @@ export const MAP_OBJECTS = {
     ],
     sprite: "fountain",
     blocksTile: false,
+    value: 100, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   prison: {
     visitRule: "single", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "freeHero" }],
     sprite: "prison",
     blocksTile: false,
+    value: 5000, // brief: docs/mechanics/map-generator.md#content-tables
+    frequency: 30, // brief: docs/mechanics/map-generator.md#content-tables
   },
 } satisfies Record<string, MapObjectDef>;
 
