@@ -6,7 +6,6 @@
 // controller (session/sessionController.ts) decides what a turn start, a new
 // game or a load leads to.
 import {
-  createWorld,
   dailyIncome,
   dispatch,
   FACTIONS,
@@ -21,7 +20,6 @@ import {
   nextHeroId,
   planTurns,
   predictNeutralReaction,
-  SaveFormatError,
   tileAt,
   tileIndex,
   total,
@@ -61,7 +59,6 @@ import { MagicController, humanSide, useMagicUI, type SpellAction } from "./magi
 import { describeTile, heroInfoText, isTownBody, objectAt, objectName, viewerId } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
-import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { sessionController } from "./session/sessionController";
 import { useUI, type SettingsPage } from "./store";
@@ -107,7 +104,7 @@ export class GameController implements PresenterHost {
   private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
 
   /** The app opens on the main menu: there is no world until a game is started or loaded. */
-  constructor(private readonly saves: SaveStore = localSaves) {
+  constructor() {
     this.applySettings();
     this.driver = new AiDriver({
       getState: () => this.state,
@@ -189,52 +186,28 @@ export class GameController implements PresenterHost {
     });
   }
 
+  /** The `S` hotkey and the system page's «Сохранить»: the saves window in save mode. */
   save(): void {
-    if (!this.hasGame || this.state.battle || this.aiBusy) return;
-    this.saves.save(QUICKSAVE, this.state);
-    toast(t.saves.saved, "map");
-    audio.play("page");
+    this.openSaves("save");
   }
 
-  hasSave(): boolean {
-    return this.saves.has(QUICKSAVE);
-  }
-
-  /**
-   * The quick load: the quick save becomes the game (the game screen shows it) and the session goes on from
-   * it (sessionController.resumeFromState); a missing or unreadable save is told by a toast.
-   */
+  /** The `L` hotkey and the system page's «Загрузить»: the saves window in load mode. */
   load(): void {
-    if ((this.hasGame && this.state.battle) || this.aiBusy) return;
-    let state: GameState | null;
-    try {
-      state = this.saves.load(QUICKSAVE);
-    } catch (e) {
-      if (!(e instanceof SaveFormatError)) throw e;
-      audio.play("error", 0.4);
-      toast(e.reason === "version" ? t.saves.incompatible : t.saves.broken);
-      return;
-    }
-    if (!state) {
-      audio.play("error", 0.4);
-      toast(t.saves.none);
-      return;
-    }
-    this.setWorld(createWorld(state));
-    useUI.setState({ screen: "game" });
-    toast(t.saves.loaded, "map");
-    void sessionController.resumeFromState();
-  }
-
-  /** The saves window in save or load mode (task 36 brings the slots); for now the quick save and the quick load. */
-  openSaves(mode: "save" | "load"): void {
-    if (mode === "save") this.save();
-    else this.load();
-  }
-
-  /** «Продолжить» of the main menu: the latest game (for now the quick load). */
-  continueGame(): void {
     this.openSaves("load");
+  }
+
+  /** The saves window (slots, autosave, legacy saves) in save or load mode; see SessionController.openSaves. */
+  openSaves(mode: "save" | "load"): void {
+    sessionController.openSaves(mode);
+  }
+
+  closeSaves(): void {
+    sessionController.closeSaves();
+  }
+
+  /** «Продолжить» of the main menu: the autosave. */
+  continueGame(): void {
+    void sessionController.continueGame();
   }
 
   /** «В главное меню» (after its confirmation): the game is left, unsaved progress is lost. */

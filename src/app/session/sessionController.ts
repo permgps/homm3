@@ -2,9 +2,23 @@
 // player's turn starts, and how a loaded or interrupted game goes on (battle → level-up and visit choices →
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
-import { createWorld, newGame, type GameSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { create } from "zustand";
+import { SaveFormatError, createWorld, newGame, type GameSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
+import { audio } from "../audio";
+import { toast } from "../feedback";
+import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore } from "../saves";
 import { useUI } from "../store";
+
+/** The saves window: whether it is open, in which mode, and the rows of the save store's list. */
+export interface SavesViewState {
+  open: boolean;
+  mode: "save" | "load";
+  rows: SaveSlotInfo[];
+}
+
+export const useSaves = create<SavesViewState>()(() => ({ open: false, mode: "load", rows: [] }));
 
 /** What the session needs from the game controller. */
 export interface SessionHost {
@@ -22,11 +36,19 @@ export interface SessionHost {
 class SessionController {
   private host: SessionHost | null = null;
   private driver: AiDriver | null = null;
+  private store: SaveStore | null = null;
+
+  /** The save store of the app (IndexedDB), created at first use. */
+  private get saves(): SaveStore {
+    return (this.store ??= shellSaves());
+  }
 
   /** Called once by GameController's constructor. */
   attach(host: SessionHost, driver: AiDriver): void {
     this.host = host;
     this.driver = driver;
+    // «Продолжить» of the menu shows only when there is an autosave to continue.
+    if (typeof indexedDB !== "undefined") void this.refreshSaves();
   }
 
   /** A new game from the setup screen's choices (every random choice already resolved): the game screen shows it. */
@@ -35,6 +57,8 @@ class SessionController {
     host.setWorld(createWorld(newGame(setup)));
     useUI.setState({ screen: "game" });
     const { state } = host;
+    // The first day's autosave.
+    void this.autosave();
     if (this.isComputer(state, state.currentPlayer)) void this.driver?.startRun(state.currentPlayer);
   }
 
@@ -46,6 +70,8 @@ class SessionController {
       return;
     }
     host.focusHumanTurn();
+    // The start of each of the human's days is saved to the autosave slot.
+    void this.autosave();
   }
 
   /**
@@ -77,6 +103,111 @@ class SessionController {
   returnToMenu(): void {
     this.driver?.reset();
     useUI.setState({ screen: "menu", game: null, selectedHeroId: null, dialog: null, battle: null });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Saves
+
+  /** Whether saving and loading are held off: a computer player is playing its turn (the run is never interrupted). */
+  private busy(): boolean {
+    if (useUI.getState().aiTurn === null) return false;
+    audio.play("error", 0.4);
+    toast(t.saves.busy);
+    return true;
+  }
+
+  /** The saves window in save or load mode with the store's rows; a save is refused outside a game. */
+  openSaves(mode: "save" | "load"): void {
+    if (this.busy()) return;
+    const ui = useUI.getState();
+    if (mode === "save" && ui.screen !== "game") {
+      audio.play("error", 0.4);
+      toast(t.saves.notInGame);
+      return;
+    }
+    // A battle's animation is in flight; the dialog waits until it is over.
+    if (ui.screen === "game" && this.need().state.battle) return;
+    useUI.setState({ settingsOpen: false });
+    useSaves.setState({ open: true, mode, rows: [] });
+    audio.play("open", 0.5);
+    void this.refreshSaves();
+  }
+
+  closeSaves(): void {
+    if (!useSaves.getState().open) return;
+    useSaves.setState({ open: false });
+    audio.play("close", 0.5);
+  }
+
+  /** Reads the store's list into the window and tells the menu whether an autosave can be continued. */
+  async refreshSaves(): Promise<void> {
+    const rows = await this.saves.list();
+    useSaves.setState({ rows });
+    useUI.setState({ autosaveAvailable: rows.some((r) => r.slot === "auto" && r.status === "ok") });
+  }
+
+  /** The slot's game becomes the game; the session goes on from the state alone (resumeFromState). */
+  async loadSlot(slot: SaveSlotId | LegacySaveId): Promise<void> {
+    if (this.busy()) return;
+    let state: GameState;
+    try {
+      state = await this.saves.load(slot);
+    } catch (e) {
+      if (!(e instanceof SaveFormatError)) throw e;
+      audio.play("error", 0.4);
+      toast(e.reason === "version" ? t.saves.incompatible : t.saves.broken);
+      return;
+    }
+    useSaves.setState({ open: false });
+    useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false });
+    this.need().setWorld(createWorld(state));
+    useUI.setState({ screen: "game" });
+    toast(t.saves.loaded, "map");
+    await this.resumeFromState();
+  }
+
+  /** The game is written to the slot. */
+  async saveSlot(slot: SaveSlotId): Promise<void> {
+    if (this.busy()) return;
+    try {
+      await this.saves.save(slot, this.need().state);
+    } catch {
+      audio.play("error", 0.4);
+      toast(t.saves.writeFailed);
+      return;
+    }
+    useSaves.setState({ open: false });
+    toast(t.saves.saved, "map");
+    audio.play("page");
+    void this.refreshSaves();
+  }
+
+  /** The slot is emptied (a legacy save: its key is deleted) and the list refreshes. */
+  async removeSlot(slot: SaveSlotId | LegacySaveId): Promise<void> {
+    try {
+      await this.saves.remove(slot);
+    } catch {
+      audio.play("error", 0.4);
+      toast(t.saves.writeFailed);
+    }
+    await this.refreshSaves();
+  }
+
+  /** «Продолжить»: the autosave becomes the game. */
+  continueGame(): Promise<void> {
+    return this.loadSlot("auto");
+  }
+
+  /** Writes the autosave slot; a failure is shown and never holds the turn up. */
+  private async autosave(): Promise<void> {
+    try {
+      await this.saves.save("auto", this.need().state);
+    } catch {
+      toast(t.saves.writeFailed);
+      return;
+    }
+    useUI.setState({ autosaveAvailable: true });
+    if (useSaves.getState().open) void this.refreshSaves();
   }
 
   private isComputer(state: GameState, playerId: number): boolean {

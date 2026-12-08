@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Resources } from "../core";
-import { dailyIncome, startNewDay, visitObject } from "../adventure";
+import { dailyIncome, kingdomIncome, startNewDay, visitObject } from "../adventure";
 import { addHero, addTown, flatWorld } from "../testing";
 import { build, canBuild } from "./buildings";
 import { townIncome } from "./income";
@@ -132,5 +132,60 @@ describe("silo", () => {
     startNewDay(state);
     expect(state.players[0].resources.ore - paid.ore).toBe(1);
     expect(state.players[0].resources.wood - paid.wood).toBe(1);
+  });
+});
+
+describe("kingdom", () => {
+  const ZERO: Resources = { gold: 0, wood: 0, ore: 0, mercury: 0, sulfur: 0, crystal: 0, gems: 0 };
+  const sum = (...parts: Resources[]): Resources => {
+    const out = { ...ZERO };
+    for (const p of parts) for (const r of Object.keys(out) as (keyof Resources)[]) out[r] += p[r];
+    return out;
+  };
+
+  /** Player 0 with an order town (city hall, silo: +1 wood, +1 ore), a forest town (village hall, silo: +1 gems), mines and an estates hero. */
+  function kingdom(): GameState {
+    const state = twoPlayers();
+    addTown(state, "order", ["villageHall", "townHall", "cityHall", "marketplace", "resourceSilo"], { x: 3, y: 3, owner: 0 });
+    addTown(state, "forest", ["villageHall", "marketplace", "resourceSilo"], { x: 10, y: 3, owner: 0 });
+    // A town of the other player pays nothing to player 0.
+    addTown(state, "order", ["villageHall"], { x: 3, y: 10, owner: 1 });
+    state.objects.push(
+      { id: state.nextId++, kind: "mine", x: 6, y: 6, resource: "ore", owner: 0 },
+      { id: state.nextId++, kind: "mine", x: 7, y: 6, resource: "gold", owner: 0 },
+      { id: state.nextId++, kind: "mine", x: 8, y: 6, resource: "gold", owner: 0 },
+      { id: state.nextId++, kind: "mine", x: 9, y: 6, resource: "crystal", owner: 1 },
+    );
+    const hero = addHero(state, { x: 5, y: 8, owner: 0 });
+    hero.skills = [{ id: "estates", level: 2 }];
+    return state;
+  }
+
+  it("splits the daily income into towns, mines, silos and specialties", () => {
+    // brief: docs/mechanics/town-hall-fort.md#tests (city hall 2000, village hall 500); mines 1000 gold, 2 ore (MINE_INCOME); estates advanced 250
+    const state = kingdom();
+    const income = kingdomIncome(state, 0);
+    expect(income.towns).toEqual({ ...ZERO, gold: 2000 + 500 });
+    expect(income.silos).toEqual({ ...ZERO, wood: 1, ore: 1, gems: 1 });
+    expect(income.mines).toEqual({ ...ZERO, gold: 2000, ore: 2 });
+    expect(income.specialties).toEqual({ ...ZERO, gold: 250 });
+  });
+
+  it("the total is the per-resource sum of the parts and equals dailyIncome", () => {
+    const state = kingdom();
+    const income = kingdomIncome(state, 0);
+    expect(income.total).toEqual(sum(income.towns, income.mines, income.silos, income.specialties));
+    expect(income.total).toEqual({ ...ZERO, gold: 2500 + 2000 + 250, wood: 1, ore: 3, gems: 1 });
+    expect(dailyIncome(state, 0)).toEqual(income.total);
+    // The player's stock rises by exactly the total at the next day start.
+    const before = { ...state.players[0].resources };
+    startNewDay(state);
+    for (const r of Object.keys(ZERO) as (keyof Resources)[]) expect(state.players[0].resources[r] - before[r]).toBe(income.total[r]);
+  });
+
+  it("a player with nothing earns nothing", () => {
+    const state = twoPlayers();
+    const income = kingdomIncome(state, 1);
+    for (const part of [income.towns, income.mines, income.silos, income.specialties, income.total]) expect(part).toEqual(ZERO);
   });
 });

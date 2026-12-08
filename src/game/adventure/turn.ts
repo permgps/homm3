@@ -4,7 +4,7 @@ import { RESOURCE_IDS, emptyResources } from "../content";
 import { AI_DIFFICULTY, DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
-import { applyWeeklyGrowth, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
+import { activeBuildings, applyWeeklyGrowth, buildingDef, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 
@@ -16,28 +16,61 @@ export function calendar(day: number): { month: number; week: number; dayOfWeek:
   };
 }
 
+/** The daily income of one player by source; `total` is the per-resource sum of the four parts. */
+export interface KingdomIncome {
+  /** The towns' halls and other buildings without the silos. */
+  towns: Resources;
+  /** The player's mines (MINE_INCOME per mine). */
+  mines: Resources;
+  /** The resource silos' share of the towns' income. */
+  silos: Resources;
+  /** Heroes' daily gold and resources: specialties, secondary skills, artifacts. */
+  specialties: Resources;
+  total: Resources;
+}
+
 /**
- * Resources the player receives each day: towns (their halls and resource
- * buildings, town/income.ts), mines, and each hero's
- * goldPerDay total (Estates) and resourcePerDay total per resource
- * (docs/mechanics/secondary-skills.md#what-reads-each-bonus). Pure.
+ * Resources the player receives each day, by source: towns (their halls and resource buildings,
+ * town/income.ts, the resource silos apart), mines, and each hero's goldPerDay total (Estates) and
+ * resourcePerDay total per resource (docs/mechanics/secondary-skills.md#what-reads-each-bonus). The one
+ * place the per-source rule lives; `dailyIncome` is its total. Pure.
  */
-export function dailyIncome(state: GameState, playerId: number): Resources {
-  const income = emptyResources();
+export function kingdomIncome(state: GameState, playerId: number): KingdomIncome {
+  const towns = emptyResources();
+  const mines = emptyResources();
+  const silos = emptyResources();
+  const specialties = emptyResources();
   for (const obj of state.objects) {
     if (obj.kind === "town" && obj.owner === playerId) {
       const town = townIncome(state, obj.id);
-      for (const r of RESOURCE_IDS) income[r] += town[r];
+      for (const r of RESOURCE_IDS) towns[r] += town[r];
+      // The silo's share is read from the same building effects townIncome sums, and moved to its own column.
+      for (const id of activeBuildings(state, obj.id)) {
+        const def = buildingDef(obj, id);
+        if (def?.kind !== "silo") continue;
+        for (const effect of def.effects) {
+          if (effect.kind !== "resourcePerDay") continue;
+          silos[effect.resource] += effect.amount;
+          towns[effect.resource] -= effect.amount;
+        }
+      }
     }
-    if (obj.kind === "mine" && obj.owner === playerId) income[obj.resource] += MINE_INCOME[obj.resource];
+    if (obj.kind === "mine" && obj.owner === playerId) mines[obj.resource] += MINE_INCOME[obj.resource];
   }
   for (const hero of state.heroes) {
     if (hero.owner !== playerId) continue;
     const hb = heroBonuses(state, hero.id);
-    income.gold += total(hb, "goldPerDay");
-    for (const r of RESOURCE_IDS) income[r] += total(hb, "resourcePerDay", r);
+    specialties.gold += total(hb, "goldPerDay");
+    for (const r of RESOURCE_IDS) specialties[r] += total(hb, "resourcePerDay", r);
   }
-  return income;
+  const sum = emptyResources();
+  for (const r of RESOURCE_IDS) sum[r] = towns[r] + mines[r] + silos[r] + specialties[r];
+  return { towns, mines, silos, specialties, total: sum };
+}
+
+/** Resources the player receives each day: the total of `kingdomIncome`. Pure. */
+export function dailyIncome(state: GameState, playerId: number): Resources {
+  return kingdomIncome(state, playerId).total;
 }
 
 /**

@@ -8,11 +8,22 @@ import { DEFAULT_SETTINGS, type Pace } from "../app/settings";
 import { useUI } from "../app/store";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
+import { SavesDialog } from "./session/SavesDialog";
 import { useFullscreen } from "./useFullscreen";
 
 const PACES: Pace[] = ["slow", "normal", "fast"];
 
+/** The options window; also mounts the saves window, which opens from the menu as well as from the game. */
 export function SettingsDialog() {
+  return (
+    <>
+      <OptionsWindow />
+      <SavesDialog />
+    </>
+  );
+}
+
+function OptionsWindow() {
   const open = useUI((s) => s.settingsOpen);
   const page = useUI((s) => s.settingsPage);
   if (!open) return null;
@@ -136,7 +147,7 @@ function GameSection({ touch }: { touch: boolean }) {
           <div className="system-action">
             <button
               className="btn"
-              disabled={busy || inBattle || !controller.hasSave()}
+              disabled={busy || inBattle}
               onClick={act(() => controller.load())}
             >
               {t.ui.settings.load}

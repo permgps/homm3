@@ -4,7 +4,8 @@ import { createBattle } from "./battle";
 import { visitObject } from "./adventure";
 import { generateGame } from "./mapgen";
 import { newGame } from "./session";
-import { gameOptions, versusMonster } from "./testing";
+import { addHero, addMonster, addTown, flatWorld, gameOptions, versusMonster } from "./testing";
+import type { GameState } from "./core";
 import { MIGRATIONS, SaveFormatError, deserializeGame, serializeGame } from "./save";
 
 /** The error deserializeGame throws for a text, or null when it loads. */
@@ -190,5 +191,88 @@ describe("save format", () => {
 
   it("migrations", () => {
     expect(Object.keys(MIGRATIONS)).toEqual(["1"]);
+  });
+});
+
+describe("full state", () => {
+  /** A hand-made game: the human (player 0) and two computer players on a flat map, with the pending decisions of a turn in the middle of a battle. */
+  function basis(): { state: GameState; human: ReturnType<typeof addHero>; ai: ReturnType<typeof addHero> } {
+    const state = flatWorld(16, 16);
+    state.players[0].isHuman = true;
+    for (const [id, color] of [[1, "red"], [2, "green"]] as const) {
+      state.players.push({ ...structuredClone(state.players[0]), id, color, isHuman: false });
+    }
+    state.session.turnOrder = [0, 1, 2];
+    // A computer player's turn, with a human hero attacked in the middle of it.
+    state.currentPlayer = 1;
+    state.commandCount = 137;
+    state.players[2].daysWithoutTown = 3;
+    const human = addHero(state, { x: 4, y: 4, owner: 0 });
+    const ai = addHero(state, { x: 5, y: 4, owner: 1 });
+    // Pending decisions: level-ups (with a skill offer) and a visit choice on the human hero.
+    human.levelUps = [{ level: 3, primary: "power", skills: [{ skill: "wisdom", level: 1 }, { skill: "estates", level: 1 }] }, { level: 4, primary: "attack", skills: [] }];
+    const chest = { id: state.nextId++, kind: "chest" as const, x: human.x, y: human.y, gold: 1000, exp: 500 };
+    state.objects.push(chest);
+    human.pendingVisit = { objectId: chest.id, options: 2, declinable: false };
+    // A stored neutral reaction for a hero.
+    const monster = addMonster(state, { x: 10, y: 10, creature: ai.army[0].creature, count: 12 });
+    monster.pendingReaction = { heroId: human.id, day: state.day, reaction: { kind: "joinForGold", cost: 250 } };
+    return { state, human, ai };
+  }
+
+  /** The battle's units carry spells and the field a spell obstacle; the sides' casting records are set. */
+  function decorate(state: GameState): void {
+    const b = state.battle!;
+    b.units[0].effects = [{ type: "attack", value: 3, mode: "add", duration: { kind: "rounds", rounds: 2 }, source: { kind: "spell", id: "bless" } }];
+    b.units[1].effects = [{ type: "speed", value: -2, mode: "add", duration: { kind: "untilEndOfBattle" }, source: { kind: "spell", id: "slow" } }];
+    b.spellObstacles.push({ hex: 20, obstacle: "fireWall", side: 0, roundsLeft: 2, spell: "fireWall", damage: 30, revealed: true });
+    b.sides[0].spellsCast.push("bless", "slow");
+    b.sides[0].castThisRound = true;
+    b.sides[1].spellsCast.push("haste");
+    b.round = 3;
+  }
+
+  it("round-trips a siege battle, spell effects and obstacles, pending decisions and AI players losslessly", () => {
+    const { state, human, ai } = basis();
+    const town = addTown(state, "order", ["villageHall", "fort", "citadel"], { x: 6, y: 4, owner: 0 });
+    town.garrison = [{ creature: human.army[0].creature, count: 7 }];
+    // The computer player's hero besieges the human's town, defended by the human hero.
+    state.battle = createBattle(state, {
+      attacker: { heroId: ai.id },
+      defender: { kind: "town", townId: town.id, heroId: human.id, army: structuredClone(town.garrison), fortLevel: 2, defenderBonuses: [] },
+    });
+    decorate(state);
+    expect(state.battle.siege).not.toBeNull();
+    expect(state.battle.sides[0].owner).toBe(1);
+    expect(state.battle.sides[1].owner).toBe(0);
+    expect(state.players.filter((p) => !p.isHuman)).toHaveLength(2);
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
+    expect(copy.commandCount).toBe(137);
+    expect(copy.currentPlayer).toBe(1);
+    expect(copy.battle?.siege).toEqual(state.battle.siege);
+    expect(copy.battle?.units[0].effects).toEqual(state.battle.units[0].effects);
+    expect(copy.battle?.spellObstacles).toEqual(state.battle.spellObstacles);
+    expect(copy.battle?.sides[0].spellsCast).toEqual(["bless", "slow"]);
+    expect(copy.heroes[0].levelUps).toEqual(state.heroes[0].levelUps);
+    expect(copy.heroes[0].pendingVisit).toEqual(state.heroes[0].pendingVisit);
+    const monster = copy.objects.find((o) => o.kind === "monster");
+    expect(monster?.kind === "monster" && monster.pendingReaction).toEqual({ heroId: human.id, day: state.day, reaction: { kind: "joinForGold", cost: 250 } });
+  });
+
+  it("round-trips a guard battle losslessly", () => {
+    const { state, human, ai } = basis();
+    const guardId = state.nextId++;
+    state.objects.push({ id: guardId, kind: "dwelling", x: 8, y: 8, creature: human.army[0].creature, owner: null, available: 5, guard: [{ creature: human.army[0].creature, count: 9 }] });
+    state.battle = createBattle(state, {
+      attacker: { heroId: ai.id },
+      defender: { kind: "guard", objectId: guardId, army: [{ creature: human.army[0].creature, count: 9 }] },
+    });
+    decorate(state);
+    expect(state.battle.sides[1].guardObjectId).toBe(guardId);
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy).toEqual(state);
+    expect(copy.battle?.sides[1].guardObjectId).toBe(guardId);
+    expect(copy.commandCount).toBe(137);
   });
 });

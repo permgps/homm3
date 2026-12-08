@@ -27,7 +27,7 @@ A modular functional core with a layered shell around it. `src/architecture.test
 | Core | `src/game` | State, rules, battle, map generation, saves format | Nothing outside `src/game` |
 | Text | `src/i18n` | Every player-facing string | `game` (ids, types) |
 | Render | `src/render` | PixiJS scenes, camera, terrain shader, frames and colors | `game` |
-| Shell | `src/app` | Owns the World, sends commands, presents events, audio, saves, settings, UI store | `game`, `i18n`, `render` |
+| Shell | `src/app` | Owns the World, sends commands, presents events, audio, saves (`app/saves.ts`: SaveStore over IndexedDB (slots + autosave)), settings, UI store | `game`, `i18n`, `render` |
 | UI | `src/ui` | React components and CSS | `app`, `game`, `i18n`, `render` |
 
 Outside code imports the core only from `src/game/index.ts`.
@@ -79,6 +79,8 @@ Battles follow the same path: the battle lives in `GameState.battle`; `app/battl
 
 Computer players use the same door as the human. The `ai` module reads a read-only `World` and returns one command per `nextAiCommand(world, playerId)` call, or `null` when the turn is done; no AI code mutates the real state. The root `aiStep(world, playerId)` dispatches one such command on the world it is given and says whether the run stops (end of turn, a battle with a human side, the end of the game, a refused command); `runAiTurn` is the tests' loop over `aiStep`. In the browser, `app/ai/aiDriver.ts` serializes the current real state and hands it to a Web Worker (`app/ai/aiWorker.ts`), which deserializes it, loops `aiStep` on that copy and posts each command; the main thread dispatches the posted commands on the real state in order, animating the moves the human can see. Without Worker support the driver runs the same loop on a copy in the main thread and yields to the event loop after every step. While a run is active the controller holds every other command and dispatches it after the run; the next run always starts from a fresh serialization of the real state, never from the stopped copy.
 
+Saves: `app/saves.ts` keeps five slots and the autosave as records `{ text, meta }` in the IndexedDB database `realmforge`; `sessionController` writes the `auto` slot at the start of each of the human's days and opens the saves window (`ui/session/SavesDialog.tsx`). A load makes the saved state the game and goes on from the state alone (`resumeFromState`): a battle in progress, then the human's pending choices, then the computer players' run.
+
 ## Screen layouts and input
 
 The same game runs on desktop and phones. Everything about it lives in the shell; the core never knows the screen.
@@ -95,7 +97,7 @@ Every UI change is checked on desktop and mobile — see [Testing → Mobile ver
 
 - **No browser in `src/game`:** no React, PixiJS, DOM, `Math.random()`, `Date.now()`, `import.meta.env` (the shell passes flags such as `cheats` in through the state); the core runs in tests, workers and (later) servers.
 - **One door:** every change is a JSON command through `dispatch`, so AI, replays and multiplayer can produce the same commands.
-- **One serializable state:** saving is `serializeGame(state)`; old saves are upgraded by migrations in `save.ts`. Derived data lives in `World` and is never saved.
+- **One serializable state:** saving is `serializeGame(state)`; a save of another version is refused as incompatible (`SaveFormatError`, listed in the saves window and deletable); `save.ts` keeps only its old 1→2 migration. Derived data lives in `World` and is never saved.
 - **Determinism:** same seed and same command log → same state.
 - **Data by id:** balance in `config.ts`, definitions in `content/`, words in `i18n/`, frames and colors in `render/sprites.ts`.
 - **Render decides nothing:** it shows state and reports input.

@@ -1,0 +1,165 @@
+// The saves window: five slots, the day-start autosave and the saves of the time before slots, in save or load
+// mode (docs/mechanics/session-screens.md#our-design). Rendered by SettingsDialog, which is mounted on every
+// screen, so it opens from the main menu and from the game. Rows and buttons are tap targets of 44 px.
+import { useEffect } from "react";
+import { controller } from "../../app/controller";
+import { showDialog } from "../../app/feedback";
+import { sessionController, useSaves } from "../../app/session/sessionController";
+import type { SaveSlotInfo } from "../../app/saves";
+import { useUI } from "../../app/store";
+import { calendar } from "../../game";
+import { t } from "../../i18n";
+import { TOWN_ART } from "../../render/sprites";
+import { AtlasImage } from "../AtlasImage";
+import { Icon } from "../Icon";
+
+/** The name a row shows: «Слот 3», «Автосохранение» or «Старое сохранение». */
+function rowName(slot: SaveSlotInfo["slot"]): string {
+  if (slot === "auto") return t.saves.auto;
+  if (slot.startsWith("legacy:")) return t.saves.legacy;
+  return t.saves.slot(Number(slot.slice(-1)));
+}
+
+function askConfirm(title: string, text: string, label: string, action: () => void): void {
+  showDialog({
+    title,
+    text,
+    icon: "settings",
+    buttons: [{ label, primary: true, action }, { label: t.common.cancel }],
+  });
+}
+
+function askSave(row: SaveSlotInfo): void {
+  if (row.slot === "auto" || row.slot.startsWith("legacy:")) return;
+  const slot = row.slot as Exclude<SaveSlotInfo["slot"], `legacy:${string}` | "auto">;
+  const name = rowName(row.slot);
+  if (row.status === "ok") askConfirm(t.saves.overwriteTitle, t.saves.overwriteText(name), t.saves.save, () => void sessionController.saveSlot(slot));
+  else askConfirm(t.saves.saveHereTitle, t.saves.saveHereText(name), t.saves.save, () => void sessionController.saveSlot(slot));
+}
+
+function askLoad(row: SaveSlotInfo): void {
+  if (row.status !== "ok") return;
+  const go = () => void sessionController.loadSlot(row.slot);
+  // Unsaved progress is at stake only when a game is on the screen.
+  if (useUI.getState().screen === "game") askConfirm(t.saves.loadTitle, t.saves.loadText, t.saves.load, go);
+  else go();
+}
+
+function askRemove(row: SaveSlotInfo): void {
+  askConfirm(t.saves.removeTitle, t.saves.removeText(rowName(row.slot)), t.saves.remove, () => void sessionController.removeSlot(row.slot));
+}
+
+function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
+  const name = rowName(row.slot);
+  const writable = mode === "save" && row.slot !== "auto" && row.status !== "incompatible" && !row.slot.startsWith("legacy:");
+  const loadable = mode === "load" && row.status === "ok";
+  const act = writable ? () => askSave(row) : loadable ? () => askLoad(row) : null;
+  const body =
+    row.status === "ok" ? (
+      <>
+        <b>{name}</b>
+        <span className="sv-detail">{dateText(row)}</span>
+        <span className="sv-detail">
+          {t.saves.mapSize(t.setup.sizes[row.size ?? "M"] ?? "")}
+          {" · "}
+          {t.factions[row.faction ?? ""] ?? row.faction}
+        </span>
+        <span className="sv-detail muted">{t.saves.savedAt(new Date(row.savedAt ?? 0).toLocaleString(t.ui.locale))}</span>
+      </>
+    ) : row.status === "incompatible" ? (
+      <>
+        <b>{name}</b>
+        <span className="sv-detail sv-bad">{t.saves.incompatible}</span>
+      </>
+    ) : (
+      <>
+        <b>{name}</b>
+        <span className="sv-detail muted">{t.saves.empty}</span>
+      </>
+    );
+  const icon =
+    row.status === "ok" ? (
+      <AtlasImage name={TOWN_ART[row.faction ?? ""]?.mapFrame ?? ""} size={36} />
+    ) : (
+      <Icon name={row.status === "incompatible" ? "settings" : "kingdom"} size={28} color="#8a7a60" />
+    );
+  return (
+    <div className="sv-row" data-slot={row.slot} data-status={row.status}>
+      {act ? (
+        <button type="button" className="sv-main" onClick={act} aria-label={t.saves.rowLabel(name, row.status === "empty" ? t.saves.empty : row.status === "ok" ? dateText(row) : t.saves.incompatible)}>
+          <span className="slot sv-icon">{icon}</span>
+          <span className="sv-body">{body}</span>
+        </button>
+      ) : (
+        <div className="sv-main sv-static">
+          <span className="slot sv-icon">{icon}</span>
+          <span className="sv-body">{body}</span>
+        </div>
+      )}
+      <div className="sv-actions">
+        {writable ? (
+          <button type="button" className="btn primary" onClick={() => askSave(row)}>
+            {t.saves.save}
+          </button>
+        ) : null}
+        {loadable ? (
+          <button type="button" className="btn primary" onClick={() => askLoad(row)}>
+            {t.saves.load}
+          </button>
+        ) : null}
+        {row.status !== "empty" ? (
+          <button type="button" className="btn" onClick={() => askRemove(row)}>
+            {t.saves.remove}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The game date of a saved game: month, week and day of the week. */
+function dateText(row: SaveSlotInfo): string {
+  const c = calendar(row.day ?? 0);
+  return t.ui.date(c.month, c.week, c.dayOfWeek);
+}
+
+export function SavesDialog() {
+  const open = useSaves((s) => s.open);
+  const mode = useSaves((s) => s.mode);
+  const rows = useSaves((s) => s.rows);
+
+  // The window is modal: Esc closes it, no hotkey of the map acts under it (a confirmation above it answers its own keys).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (useUI.getState().dialog) return;
+      if (e.key === "Escape") controller.closeSaves();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
+
+  if (!open) return null;
+  const title = mode === "save" ? t.saves.titleSave : t.saves.titleLoad;
+  return (
+    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && controller.closeSaves()}>
+      <div className="dialog saves" role="dialog" aria-label={title} data-mode={mode}>
+        <div className="dialog-title">
+          <Icon name="settings" size={28} color="#e9c46a" />
+          <span>{title}</span>
+        </div>
+        <div className="sv-list">
+          {rows.map((row) => (
+            <SaveRow key={row.slot} row={row} mode={mode} />
+          ))}
+        </div>
+        <div className="dialog-buttons">
+          <button type="button" className="btn primary" autoFocus onClick={() => controller.closeSaves()}>
+            {t.common.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

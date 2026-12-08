@@ -13,6 +13,10 @@ The game opens on the main menu. Every control on these screens is a button at l
 | Main menu | Resume the last autosave | «Продолжить» (Continue; shown only when an autosave exists) |
 | Main menu | Set up a new game | «Новая игра» (New game) |
 | Main menu | Load a saved game | «Загрузить» (Load) |
+| Saves window | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
+| Saves window | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
+| Saves window | Delete a save | «Удалить», confirm; a save of an earlier version is marked incompatible and offers only «Удалить» |
+| Kingdom overview (`K`, panel or system button «Обзор королевства») | Heroes, towns, income | Tabs «Герои», «Города», «Доход»; tap a hero row to select the hero and show it on the map, tap a town row to open the town (hold it for the building names) |
 | Main menu | Sound, vibration and the other options | «Настройки» (Settings); `Esc` also opens them, «Закрыть» closes |
 | New game | Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
 | New game | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
@@ -44,9 +48,9 @@ After «Конец хода» the computer players move one after another. A ban
 | Zoom | Mouse wheel |
 | Next hero / center on hero | `H` / `Space` |
 | End turn | `E` |
-| Quick save / load | `S` / `L` |
+| Save / load a game | `S` / `L` open the saves window (also «Сохранить» / «Загрузить» in system options, and «Загрузить» in the main menu) |
 | Toggle grid | `G` |
-| Kingdom overview | `K` |
+| Kingdom overview | `K`; tabs «Герои», «Города», «Доход»; a click on a hero row selects the hero and shows it on the map, a click on a town row opens the town; `Esc` or «Закрыть» closes |
 | Sleep / wake hero | `Z` |
 | Adventure options / system options | `A` / `O` (or `Esc` when no dialog is open) |
 | Dialog: primary button / cancel | `Enter` / `Esc` |
