@@ -7,7 +7,8 @@
 // node:fs; the project has no Node type declarations, so the one signature
 // used is declared here).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School, type SpellDef } from "../game";
+import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
   BUILDING_ICONS,
@@ -32,6 +33,7 @@ import {
   SCHOOL_COLORS,
   SIEGE_FRAMES,
   SPELL_OBSTACLE_FRAMES,
+  SPELL_EFFECTS,
   SPRITES,
   TOWER_PROJECTILE,
   TOWN_ART,
@@ -395,5 +397,114 @@ describe("map", () => {
       expect(hasAtlasFrame(atlas, `${name}_shadow`), `town ${faction}: shadow`).toBe(true);
       checkAnimation(atlas, `${name}_flag`, `town ${faction} flag`);
     }
+  });
+});
+
+describe("effects", () => {
+  const EFFECT_IDS: EffectId[] = ["air", "earth", "fire", "water", "area", "chain", "summon", "resurrect"];
+  const battleSpells = Object.entries(SPELLS).filter(([, def]) => def.kind === "battle");
+
+  /** The five rules of the spell-effect mapping, applied to a spell's own data. */
+  function expected(def: SpellDef): EffectId {
+    const kinds = def.effects.flatMap((level) => level.map((effect) => effect.kind));
+    if (kinds.includes("chain")) return "chain";
+    if (kinds.includes("summon")) return "summon";
+    if (kinds.includes("resurrect")) return "resurrect";
+    const single = def.target.area.every((a) => a === "single");
+    if (kinds.includes("damage") && !single) return "area";
+    return def.schools[0];
+  }
+
+  it("every battle spell maps to an effect", () => {
+    expect(battleSpells.length).toBeGreaterThan(0);
+    for (const [id, def] of battleSpells) {
+      expect(EFFECT_IDS, `spell ${id}`).toContain(SPELL_EFFECTS[id]);
+      expect(SPELL_EFFECTS[id], `spell ${id}`).toBe(expected(def));
+    }
+  });
+
+  it("has an entry for battle spells only", () => {
+    expect(Object.keys(SPELL_EFFECTS).sort()).toEqual(battleSpells.map(([id]) => id).sort());
+  });
+
+  it("the large spells and each school have their own effect", () => {
+    expect(SPELL_EFFECTS.chainLightning).toBe("chain");
+    expect(SPELL_EFFECTS.summonFireSpirit).toBe("summon");
+    expect(SPELL_EFFECTS.resurrection).toBe("resurrect");
+    expect(SPELL_EFFECTS.fireball).toBe("area");
+    expect(SPELL_EFFECTS.armageddon).toBe("area");
+    expect(SPELL_EFFECTS.lightningBolt).toBe("air");
+    expect(SPELL_EFFECTS.fireWall).toBe("fire");
+    expect(SPELL_EFFECTS.slow).toBe("earth");
+    expect(SPELL_EFFECTS.iceBolt).toBe("water");
+    expect(new Set(Object.values(SPELL_EFFECTS))).toEqual(new Set(EFFECT_IDS));
+  });
+});
+
+describe("no placeholders", () => {
+  /** Every string inside a table value: atlas paths and frame names alike. */
+  function strings(value: unknown, out: string[] = []): string[] {
+    if (typeof value === "string") out.push(value);
+    else if (Array.isArray(value)) for (const v of value) strings(v, out);
+    else if (value && typeof value === "object") for (const v of Object.values(value)) strings(v, out);
+    return out;
+  }
+  const isKenney = (name: string) => name.includes("atlas/medieval@2x") || name.startsWith("medieval");
+  const kenneyIn = (value: unknown) => strings(value).filter(isKenney);
+
+  it("PLACEHOLDER_FRAMES is empty", () => {
+    expect(PLACEHOLDER_FRAMES.length).toBe(0);
+  });
+
+  it("every creature and war machine plays painted animations", () => {
+    for (const id of Object.keys(CREATURES)) {
+      expect(CREATURE_ANIMATIONS[id], `creature ${id}`).toBeDefined();
+      expect(kenneyIn(CREATURE_ANIMATIONS[id]), `creature ${id}`).toEqual([]);
+    }
+    for (const id of Object.keys(WAR_MACHINES)) {
+      expect(kenneyIn(MACHINE_ANIMATIONS[id as keyof typeof MACHINE_ANIMATIONS]), `machine ${id}`).toEqual([]);
+      expect(kenneyIn(ICONS.machines[id]), `machine icon ${id}`).toEqual([]);
+    }
+  });
+
+  it("every hero, class, spell, skill and artifact has painted images", () => {
+    for (const id of Object.keys(HEROES)) expect(kenneyIn(PORTRAITS.heroes[id]), `hero ${id}`).toEqual([]);
+    for (const id of Object.keys(CREATURES)) expect(kenneyIn(PORTRAITS.creatures[id]), `portrait ${id}`).toEqual([]);
+    for (const id of Object.keys(HERO_CLASSES)) {
+      expect(kenneyIn(CLASS_ICONS[id]), `class ${id}`).toEqual([]);
+      expect(kenneyIn(HERO_WALK[id]), `class walk ${id}`).toEqual([]);
+    }
+    for (const id of Object.keys(SPELLS)) expect(kenneyIn(ICONS.spells[id]), `spell ${id}`).toEqual([]);
+    for (const id of Object.keys(SKILLS)) expect(kenneyIn(ICONS.skills[id]), `skill ${id}`).toEqual([]);
+    for (const id of Object.keys(ARTIFACTS)) expect(kenneyIn(ICONS.artifacts[id]), `artifact ${id}`).toEqual([]);
+  });
+
+  it("every building, faction town and map object is painted", () => {
+    for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
+      for (const id of Object.keys(tree)) {
+        expect(kenneyIn(BUILDING_SPRITES[faction]?.[id]), `building ${faction} ${id}`).toEqual([]);
+        expect(kenneyIn(BUILDING_ICONS[faction]?.[id]), `building icon ${faction} ${id}`).toEqual([]);
+      }
+    }
+    for (const id of Object.keys(FACTIONS)) {
+      expect(kenneyIn(TOWN_ART[id]), `town ${id}`).toEqual([]);
+      expect(kenneyIn(ICONS.towns[id]), `town icon ${id}`).toEqual([]);
+    }
+    for (const id of Object.keys(MAP_OBJECTS)) {
+      expect(kenneyIn(MAP_OBJECT_SPRITES[id]), `map object ${id}`).toEqual([]);
+      expect(kenneyIn(ICONS.objects[id]), `map object icon ${id}`).toEqual([]);
+    }
+    expect(kenneyIn([DWELLING_SPRITES, MAP_ARTIFACT_SPRITES, CHEST_SPRITE, MONSTER_SPRITES])).toEqual([]);
+  });
+
+  it("the interface marks and the heroes' battlefield figures are not Kenney frames either", () => {
+    const names = [
+      ...Object.values(HEROES).map((h) => h.portrait),
+      ...["Attack", "Defense", "Power", "Knowledge"].map((k) => `primary${k}`),
+      ...SLOT_IDS.map((slot) => `slot${slot[0].toUpperCase()}${slot.slice(1)}`),
+      ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((k) => `specialty${k}`),
+    ];
+    const kenney = names.filter((name) => isKenney(SPRITES[name] ?? ""));
+    expect(kenney, "SPRITES keys that still resolve to a Kenney frame").toEqual([]);
   });
 });

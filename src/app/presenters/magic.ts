@@ -1,8 +1,8 @@
 // Magic events → toasts. Every MagicEvent type has an entry in MAGIC_HANDLERS
 // (the compiler enforces it).
-import { type MagicEvent } from "../../game";
+import { SPELLS, type MagicEvent, type SpellDef } from "../../game";
 import { t } from "../../i18n";
-import { audio } from "../audio";
+import { audio, castSfx } from "../audio";
 import { toast } from "../feedback";
 import { refreshTownScreen } from "../town/townController";
 import type { PresenterHost } from "./adventure";
@@ -24,7 +24,8 @@ export const MAGIC_HANDLERS: Handlers = {
   adventureSpellCast: (e, host) => {
     const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
     if (!hero || !host.world.state.players[hero.owner]?.isHuman) return;
-    audio.play("magic");
+    const school = (SPELLS as Record<string, SpellDef | undefined>)[e.spell]?.schools[0];
+    audio.play(school ? castSfx(school) : "magic");
     toast(t.magic.adventureCast(hero.name, t.spells[e.spell as keyof typeof t.spells]?.name ?? e.spell), "hero");
   },
 };

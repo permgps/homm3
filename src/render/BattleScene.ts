@@ -11,7 +11,7 @@
 // stays at the top left. The animations advance on the scene's tick, scaled by
 // `speed`.
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
-import { CREATURES, SIEGE_LAYOUTS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type WarMachineId } from "../game";
+import { CREATURES, SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BATTLEFIELD_ATLAS,
   CREATURE_ANIMATIONS,
@@ -19,6 +19,8 @@ import {
   MACHINE_ANIMATIONS,
   PROJECTILES,
   SIEGE_FRAMES,
+  SCHOOL_COLORS,
+  SPELL_EFFECTS,
   SPELL_OBSTACLE_COLORS,
   SPELL_OBSTACLE_FRAMES,
   SPELL_TARGET_COLORS,
@@ -28,7 +30,13 @@ import {
   isPainted,
   type CreatureAnimations,
 } from "./sprites";
+import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
+
+/** The display objects under a container, itself not counted. */
+function countObjects(c: Container): number {
+  return c.children.reduce((n, ch) => n + 1 + countObjects(ch as Container), 0);
+}
 
 /** Hex radius (centre to corner) in field pixels. */
 const R = 32;
@@ -173,6 +181,8 @@ export class BattleScene {
       this.drawSiege();
     });
     this.ready = Promise.all([field, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
+    // Dev builds only: the leak check of the spell effects reads the effects layer from outside.
+    if (import.meta.env.DEV) (globalThis as { __battleScene?: { fxCount(): number } }).__battleScene = { fxCount: () => countObjects(this.fxLayer) };
   }
 
   // ---------------------------------------------------------------------------
@@ -957,6 +967,18 @@ export class BattleScene {
     if (this.views.get(unitId) === v) this.dropView(unitId);
   }
 
+  /**
+   * Plays the particle-and-flash effect of a battle spell (SPELL_EFFECTS) over the hexes it reaches, in the
+   * colour of its school, at the scene's pace; resolves when the effect has destroyed everything it made.
+   */
+  async playSpellEffect(spellId: string, targets: Hex[]): Promise<void> {
+    const effect: EffectId | undefined = SPELL_EFFECTS[spellId];
+    if (!effect || this.destroyed) return;
+    const school = (SPELLS as Record<string, SpellDef | undefined>)[spellId]?.schools[0];
+    const color = school ? SCHOOL_COLORS[school] : 0xffffff;
+    await playSpellEffect(this.fxLayer, effect, targets.map((h) => BattleScene.center(h)), { color, speed: this.speed });
+  }
+
   pulse(unitId: number, color: number, text: string): void {
     const v = this.views.get(unitId);
     if (v) this.floatText(v.root.x, v.root.y - 50, text, color);
@@ -994,6 +1016,7 @@ export class BattleScene {
 
   destroy(): void {
     this.destroyed = true;
+    if (import.meta.env.DEV) delete (globalThis as { __battleScene?: unknown }).__battleScene;
     this.tweens = [];
     for (const v of this.views.values()) v.done?.();
     this.views.clear();

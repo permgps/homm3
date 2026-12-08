@@ -15,6 +15,7 @@ import {
   type TownObject,
 } from "../../game";
 import { t } from "../../i18n";
+import { playTownMusic } from "../audio";
 import type { CardText } from "../describe";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
@@ -116,6 +117,7 @@ export class TownController {
     const obj = state.objects.find((o) => o.id === townId);
     if (obj?.kind !== "town" || obj.owner !== state.currentPlayer) return false;
     useTown.setState({ townId, dialog: null, arg: null, selected: null, error: null, card: null });
+    playTownMusic(obj.faction);
     return true;
   }
 

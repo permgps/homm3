@@ -470,6 +470,10 @@ export class BattleSession implements BattlePlaybackHost {
     return this.scene.animateDeath(unitId);
   }
 
+  animateSpell(spellId: string, targets: Hex[]): Promise<void> {
+    return this.scene.playSpellEffect(spellId, targets);
+  }
+
   pulse(unitId: number, color: number, text: string): void {
     this.scene.pulse(unitId, color, text);
   }

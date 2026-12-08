@@ -129,7 +129,7 @@ export const HANDLERS: Handlers = {
   },
 
   dwellingRecruited: (e) => {
-    audio.play("coins");
+    audio.play("recruit");
     toast(t.events.dwellingRecruited(creatureName(e.creature), e.count), "hero");
   },
 

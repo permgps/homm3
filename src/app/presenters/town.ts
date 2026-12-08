@@ -28,7 +28,7 @@ export const TOWN_HANDLERS: Handlers = {
     const town = townOf(host.world, e.townId);
     refreshTownScreen({ townId: e.townId, building: e.building });
     if (!town) return;
-    audio.play("confirm");
+    audio.play("build");
     toast(t.town.built(town.name, t.buildings[town.faction]?.[e.building]?.name ?? e.building), "town");
   },
 
@@ -41,7 +41,7 @@ export const TOWN_HANDLERS: Handlers = {
 
   creaturesRecruited: (e) => {
     refreshTownScreen();
-    audio.play("coins");
+    audio.play("recruit");
     toast(t.town.recruited(creatureName(e.creature), e.count), "town");
   },
 

@@ -37,7 +37,7 @@ export const HERO_HANDLERS: Handlers = {
     const { state } = host.world;
     const hero = state.heroes.find((h) => h.id === e.heroId);
     if (!hero || !state.players[hero.owner]?.isHuman || hero.levelUps.length === 0) return;
-    audio.play("magic");
+    audio.play("levelUp");
     await host.showLevelUp(e.heroId);
   },
 

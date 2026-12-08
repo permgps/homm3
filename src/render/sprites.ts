@@ -2,6 +2,7 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
+import type { EffectId } from "./effects/spellEffects";
 import {
   ARTIFACTS,
   CREATURES,
@@ -17,6 +18,7 @@ import {
   type ResourceId,
   type RoadKind,
   type School,
+  type SpellDef,
   type TerrainId,
   type WarMachineId,
 } from "../game";
@@ -419,22 +421,10 @@ export const MACHINE_ANIMATIONS: Record<WarMachineId, CreatureAnimations> = {
 };
 
 /**
- * SPRITES keys whose entry is still a placeholder frame (replaced by own art later): the heroes'
- * battlefield figures (BattleScene; the map draws HERO_WALK) and the interface marks that are not
- * portraits or icons (primary skills, paper-doll slots, specialties).
+ * SPRITES keys whose entry is a placeholder frame. Empty since stage 9: sprites.test.ts ("no
+ * placeholders") asserts that no id of the game resolves to a frame of the Kenney atlas.
  */
-export const PLACEHOLDER_FRAMES: string[] = [
-  "primaryAttack",
-  "primaryDefense",
-  "primaryPower",
-  "primaryKnowledge",
-  ...[
-    "Head", "Neck", "Shoulders", "Torso", "RightHand", "LeftHand", "Ring1", "Ring2", "Feet", "Misc1", "Misc2", "Misc3", "Misc4", "Misc5",
-    "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
-  ].map((slot) => `slot${slot}`),
-  ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
-  ...["heroOrderMarshalVane", "heroOrderChaplainCrane", "heroOrderMarshalBrand", "heroOrderMarshalHolt", "heroOrderMarshalCole", "heroOrderChaplainLark", "heroOrderChaplainReed", "heroOrderChaplainHale", "heroForestHunterCrane", "heroForestSeerVane", "heroForestHunterThorn", "heroForestHunterFen", "heroForestHunterBriar", "heroForestSeerMoss", "heroForestSeerRowan", "heroForestSeerWren"],
-];
+export const PLACEHOLDER_FRAMES: string[] = [];
 
 /**
  * A frame of one of our painted interface atlases (PaintedImage draws it):
@@ -502,6 +492,27 @@ export const SCHOOL_COLORS: Record<School, number> = {
   fire: 0xf0461c, // palette.mjs SCHOOL_COLORS.fire
   water: 0x2f6fe0, // palette.mjs SCHOOL_COLORS.water
 };
+
+/**
+ * The effect each battle spell plays (src/render/effects/spellEffects.ts): the first rule that matches,
+ * looking at the effect kinds over the four school levels: a chain effect → chain; a summon → summon; a
+ * resurrect (raising and animating spells) → resurrect; a damage effect on more than a single unit (an
+ * area of hexes, or every unit on the field) → area; otherwise the spell's first school.
+ */
+function spellEffectOf(def: SpellDef): EffectId {
+  const kinds = new Set(def.effects.flat().map((e) => e.kind));
+  if (kinds.has("chain")) return "chain";
+  if (kinds.has("summon")) return "summon";
+  if (kinds.has("resurrect")) return "resurrect";
+  if (kinds.has("damage") && def.target.area.some((a) => a !== "single")) return "area";
+  return def.schools[0];
+}
+
+export const SPELL_EFFECTS: Record<string, EffectId> = Object.fromEntries(
+  Object.entries(SPELLS)
+    .filter(([, def]) => def.kind === "battle")
+    .map(([id, def]) => [id, spellEffectOf(def)]),
+);
 
 /** Size of the town panorama's drawing space; BUILDING_SPRITES positions are in it (the scene fits it to its box). */
 export const TOWN_VIEW = { width: 1000, height: 430 } as const;
@@ -604,11 +615,12 @@ export const BUILDING_ICONS: Record<FactionId, Record<string, AtlasRef>> = Objec
  * Town art per faction: `panorama` is the town atlas (path under public/assets without the
  * extension; its frame TOWN_PANORAMA_FRAME is the backdrop, anchored at its top left, and it holds
  * the BUILDING_SPRITES frames), `mapFrame` the town's frame in MAP_OBJECTS_ATLAS (its owner flags
- * are the animation `<mapFrame>_flag`, tinted).
+ * are the animation `<mapFrame>_flag`, tinted), `music` the town's own track in public/assets/music
+ * (absent: the common town theme).
  */
-export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string }> = {
-  order: { panorama: "town/order", mapFrame: "town_order" },
-  forest: { panorama: "town/forest", mapFrame: "town_forest" },
+export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string; music?: string }> = {
+  order: { panorama: "town/order", mapFrame: "town_order", music: "town-order" },
+  forest: { panorama: "town/forest", mapFrame: "town_forest", music: "town-forest" },
 };
 
 /** The backdrop frame of every town atlas. */

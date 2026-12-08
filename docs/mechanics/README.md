@@ -65,10 +65,10 @@ The table lists every item of the roadmap, one row each:
 | T-83 | victory and defeat | `victory-loss.md` | implemented | | `Victory_conditions`, `Loss_conditions` | |
 | T-84 | saves | — | not needed | no HoMM3 mechanic beyond the autosave convention; the saves-list layout study is in `session-screens.md` | — | |
 | T-85 | kingdom overview | `kingdom-overview.md` | implemented | | reference kingdom overview screen by function | kingdom overview |
-| T-90 | creatures in battle | `visual-study.md` | planned | | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
-| T-91 | portraits | `visual-study.md` | planned | | as T-90 | |
-| T-92 | town | `visual-study.md` | planned | | as T-90 | |
-| T-93 | icons | `visual-study.md` | planned | | as T-90 | |
-| T-94 | adventure map | `visual-study.md` | planned | | as T-90 | |
-| T-95 | spell effects | `visual-study.md` | planned | | as T-90 | |
-| T-96 | sound | `visual-study.md` | planned | | as T-90 | |
+| T-90 | creatures in battle | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-creatures.mjs` | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
+| T-91 | portraits | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-portraits.mjs` | as T-90 |  |
+| T-92 | town | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-town.mjs` | as T-90 |  |
+| T-93 | icons | `visual-study.md` | researched | note row — covered by `visual-study.md`; art by `scripts/paint-icons-game.mjs`; the primary-skill, artifact-slot and specialty icons are still placeholder frames | as T-90 |  |
+| T-94 | adventure map | `visual-study.md` | researched | note row — covered by `visual-study.md`; art by `scripts/paint-heroes.mjs` and `scripts/paint-map-objects.mjs`; the heroes' battlefield figures are still placeholder frames | as T-90 |  |
+| T-95 | spell effects | `visual-study.md` | implemented | note row — covered by `visual-study.md`; effects in `src/render/effects/spellEffects.ts` | as T-90 |  |
+| T-96 | sound | `visual-study.md` | implemented | note row — covered by `visual-study.md`; the CC0 files listed in `CREDITS.md` | as T-90 |  |

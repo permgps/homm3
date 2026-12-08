@@ -1,9 +1,9 @@
 // Battle events → animations, sounds and log lines. Every BattleEvent type
 // must have an entry in BATTLE_HANDLERS (the compiler enforces it); the battle
 // session plays them in order through BattlePlaybackHost.
-import { getUnit, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side } from "../../game";
+import { SPELLS, getUnit, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { audio } from "../audio";
+import { audio, castSfx, deathSfx, hitSfx } from "../audio";
 
 /** What a battle handler may use: the battle on screen, its scene and its log. */
 export interface BattlePlaybackHost {
@@ -12,6 +12,8 @@ export interface BattlePlaybackHost {
   animateMove(unitId: number, path: Hex[]): Promise<void>;
   animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void>;
   animateDeath(unitId: number): Promise<void>;
+  /** The particle-and-flash effect of a spell over the given hexes; resolves when it is over. */
+  animateSpell(spellId: string, targets: Hex[]): Promise<void>;
   pulse(unitId: number, color: number, text: string): void;
   /** Adds a line to the battle log (`round` marks a round header). */
   write(text: string, round?: boolean): void;
@@ -59,6 +61,22 @@ function obstacleName(kind: string): string {
   return t.battle.obstacles[kind] ?? kind;
 }
 
+/**
+ * The hexes a spell's effect plays on: the current hexes of the units it affected, in the order the event
+ * lists them (a chain spell: the order it hit them); none affected: the target hex; no target either: the
+ * field's centre.
+ */
+function spellHexes(e: Extract<BattleEvent, { type: "spellCast" }>, battle: BattleState): Hex[] {
+  const hexes: Hex[] = [];
+  for (const id of e.affected) {
+    const unit = battle.units.find((u) => u.id === id);
+    if (unit) hexes.push({ x: unit.x, y: unit.y });
+  }
+  if (hexes.length > 0) return hexes;
+  if (e.target) return [e.target];
+  return [{ x: Math.floor(battle.width / 2), y: Math.floor(battle.height / 2) }];
+}
+
 export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } = {
   unitMoved: async (e, host) => {
     audio.play("step", 0.3);
@@ -68,15 +86,16 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   strike: async (e, host) => {
     const att = getUnit(host.battle, e.attackerId);
     const target = getUnit(host.battle, e.targetId);
-    audio.play(e.ranged ? "click" : "battle", e.ranged ? 0.6 : 0.7);
+    audio.play(hitSfx(target.machine ?? target.creature), 0.7);
     await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
     const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
     host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed));
   },
 
   unitDied: async (e, host) => {
-    audio.play("monster", 0.4);
-    host.write(t.battle.died(unitName(getUnit(host.battle, e.unitId))));
+    const unit = getUnit(host.battle, e.unitId);
+    audio.play(deathSfx(unit.machine ?? unit.creature), 0.6);
+    host.write(t.battle.died(unitName(unit)));
     await host.animateDeath(e.unitId);
   },
 
@@ -118,8 +137,10 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     host.write(e.good ? t.battle.log.moraleGood(who) : t.battle.log.moraleBad(who));
   },
 
-  spellCast: (e, host) => {
-    audio.play("confirm", 0.5);
+  spellCast: async (e, host) => {
+    const school = (SPELLS as Record<string, SpellDef | undefined>)[e.spell]?.schools[0];
+    audio.play(school ? castSfx(school) : "confirm", 0.6);
+    await host.animateSpell(e.spell, spellHexes(e, host.battle));
     for (const id of e.affected) host.pulse(id, 0xb48cff, t.battle.spellBadge);
     // A hero's cast names its hero (or its side), a creature's cast its stack.
     if (e.caster.kind === "creature") host.write(t.battle.log.creatureCast(nameOf(host, e.caster.unitId), spellName(e.spell), e.affected.length));

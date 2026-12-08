@@ -1,6 +1,12 @@
 // Sound effects and music via HTMLAudioElement. Browsers block audio until the
 // first user gesture, so music starts on the first click.
+import type { School } from "../game";
+import { TOWN_ART } from "../render/sprites";
+
 const BASE = import.meta.env.BASE_URL;
+
+/** What a creature sounds like when it is hit or dies. */
+export type CreatureSoundKind = "human" | "beast" | "flier" | "large" | "undead";
 
 export type Sfx =
   | "step"
@@ -18,9 +24,19 @@ export type Sfx =
   | "close"
   | "monster"
   | "battle"
-  | "magic";
+  | "magic"
+  | "recruit"
+  | "build"
+  | "levelUp"
+  | "castAir"
+  | "castEarth"
+  | "castFire"
+  | "castWater"
+  | `hit_${CreatureSoundKind}`
+  | `death_${CreatureSoundKind}`;
 
-const FILES: Record<Sfx, string[]> = {
+/** The files of each sound under public/assets/sfx (without `.mp3`); a sound with several files rotates through them. */
+export const SFX_FILES: Record<Sfx, string[]> = {
   step: ["step00", "step01", "step02", "step03", "step04"],
   coins: ["coins"],
   wood: ["wood"],
@@ -37,11 +53,95 @@ const FILES: Record<Sfx, string[]> = {
   monster: ["monster"],
   battle: ["battle"],
   magic: ["magic"],
+  recruit: ["recruit"],
+  build: ["build"],
+  levelUp: ["levelUp"],
+  castAir: ["castAir"],
+  castEarth: ["castEarth"],
+  castFire: ["castFire"],
+  castWater: ["castWater"],
+  hit_human: ["hit_human"],
+  hit_beast: ["hit_beast"],
+  hit_flier: ["hit_flier"],
+  hit_large: ["hit_large"],
+  hit_undead: ["hit_undead"],
+  death_human: ["death_human"],
+  death_beast: ["death_beast"],
+  death_flier: ["death_flier"],
+  death_large: ["death_large"],
+  death_undead: ["death_undead"],
 };
+
+/**
+ * The sound kind of every creature and war machine: the undead rattle, the winged and the spirits of
+ * air and fire screech, the two-hex bodies and machines thud, hounds, wolves and bears growl, the rest is human.
+ */
+export const CREATURE_SOUND_KINDS: Record<string, CreatureSoundKind> = {
+  militia: "human",
+  archer: "human",
+  swordsman: "human",
+  bandit: "human",
+  cultist: "human",
+  sentinel: "human",
+  marauder: "human",
+  warden: "human",
+  boneWarrior: "undead",
+  airSpirit: "flier",
+  fireSpirit: "flier",
+  earthSpirit: "large",
+  waterSpirit: "large",
+  slinger: "human",
+  hurler: "human",
+  shieldbearer: "human",
+  ironclad: "human",
+  wolfhound: "beast",
+  warhound: "beast",
+  crossbowman: "human",
+  heavyCrossbowman: "human",
+  standardBearer: "human",
+  guardCaptain: "human",
+  templar: "human",
+  paladin: "human",
+  sunLion: "large",
+  giantLion: "large",
+  hornetSwarm: "flier",
+  royalSwarm: "flier",
+  falconer: "human",
+  masterFalconer: "human",
+  boar: "large",
+  tusker: "large",
+  brownBear: "large",
+  rogueBear: "large",
+  druid: "human",
+  archdruid: "human",
+  werewolf: "beast",
+  packLeader: "beast",
+  emeraldSerpent: "large",
+  ancientSerpent: "large",
+  ballista: "large",
+  ammoCart: "large",
+  firstAidTent: "large",
+  catapult: "large",
+};
+
+const soundKind = (id: string): CreatureSoundKind => CREATURE_SOUND_KINDS[id] ?? "human";
+
+/** The sound of a stack of this creature (or war machine) being hit. */
+export const hitSfx = (creatureId: string): Sfx => `hit_${soundKind(creatureId)}`;
+
+/** The sound of a stack of this creature (or war machine) dying. */
+export const deathSfx = (creatureId: string): Sfx => `death_${soundKind(creatureId)}`;
+
+/** The sound of a spell of this school being cast. */
+export const castSfx = (school: School): Sfx => `cast${school[0].toUpperCase()}${school.slice(1)}` as Sfx;
+
+/** The town theme every town without music of its own plays. */
+const TOWN_THEME = "town-theme";
 
 class AudioManager {
   private pools = new Map<string, HTMLAudioElement[]>();
   private music: HTMLAudioElement | null = null;
+  private track = TOWN_THEME;
   private variant = 0;
   sfxVolume = 0.6;
   musicVolume = 0.35;
@@ -49,7 +149,7 @@ class AudioManager {
 
   play(name: Sfx, volume = 1): void {
     if (this.muted) return;
-    const files = FILES[name];
+    const files = SFX_FILES[name];
     const file = files[this.variant++ % files.length];
     const pool = this.pools.get(file) ?? [];
     this.pools.set(file, pool);
@@ -66,12 +166,32 @@ class AudioManager {
 
   startMusic(): void {
     if (this.music || this.muted) return;
-    this.music = new Audio(`${BASE}assets/music/town-theme.mp3`);
-    this.music.loop = true;
-    this.music.volume = this.musicVolume;
-    void this.music.play().catch(() => {
-      this.music = null;
+    this.startTrack(this.track);
+  }
+
+  private startTrack(track: string): void {
+    if (typeof Audio === "undefined") return;
+    const el = new Audio(`${BASE}assets/music/${track}.mp3`);
+    el.loop = true;
+    el.volume = this.musicVolume;
+    this.music = el;
+    this.track = track;
+    void el.play().catch(() => {
+      if (this.music === el) this.music = null;
     });
+  }
+
+  /** Plays a music track in place of the current one (nothing happens when it already plays). */
+  playTrack(track: string): void {
+    this.track = track;
+    if (this.muted) return;
+    if (this.music && this.music.src.endsWith(`/${track}.mp3`)) {
+      if (this.music.paused) void this.music.play().catch(() => {});
+      return;
+    }
+    this.music?.pause();
+    this.music = null;
+    this.startTrack(track);
   }
 
   /** Volumes are 0–1; the music volume applies immediately. */
@@ -95,3 +215,8 @@ class AudioManager {
 }
 
 export const audio = new AudioManager();
+
+/** A town screen opens: the faction's own town music when it has one, else the town theme. */
+export function playTownMusic(faction: string): void {
+  audio.playTrack((TOWN_ART as Record<string, { music?: string } | undefined>)[faction]?.music ?? TOWN_THEME);
+}

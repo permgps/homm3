@@ -54,17 +54,25 @@
 
 | Файлы | Автор | Источник | Лицензия |
 |---|---|---|---|
-| `sfx/step00–04, coins, wood, ore, door, page, chest` | Kenney | RPG Audio — https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 |
-| `sfx/click, confirm, error, open, close` | Kenney | Interface Sounds — https://opengameart.org/content/interface-sounds | CC0 1.0 |
-| `sfx/monster, battle, magic, pickup` | artisticdude | RPG Sound Pack — https://opengameart.org/content/rpg-sound-pack | CC0 1.0 |
+| `sfx/step00.mp3`, `sfx/step01.mp3`, `sfx/step02.mp3`, `sfx/step03.mp3`, `sfx/step04.mp3`, `sfx/coins.mp3`, `sfx/wood.mp3`, `sfx/ore.mp3`, `sfx/door.mp3`, `sfx/page.mp3`, `sfx/chest.mp3` | Kenney | RPG Audio — https://opengameart.org/content/50-rpg-sound-effects | CC0 1.0 |
+| `sfx/click.mp3`, `sfx/confirm.mp3`, `sfx/error.mp3`, `sfx/open.mp3`, `sfx/close.mp3` | Kenney | Interface Sounds — https://opengameart.org/content/interface-sounds | CC0 1.0 |
+| `sfx/monster.mp3`, `sfx/battle.mp3`, `sfx/magic.mp3`, `sfx/pickup.mp3` | artisticdude | RPG Sound Pack — https://opengameart.org/content/rpg-sound-pack | CC0 1.0 |
+| `sfx/recruit.mp3`, `sfx/build.mp3`, `sfx/castAir.mp3`, `sfx/castFire.mp3`, `sfx/hit_human.mp3`, `sfx/hit_beast.mp3`, `sfx/hit_flier.mp3`, `sfx/hit_large.mp3`, `sfx/hit_undead.mp3`, `sfx/death_human.mp3`, `sfx/death_beast.mp3`, `sfx/death_flier.mp3`, `sfx/death_large.mp3`, `sfx/death_undead.mp3` | rubberduck | 80 CC0 RPG SFX — https://opengameart.org/content/80-cc0-rpg-sfx | CC0 1.0 |
+| `sfx/levelUp.mp3` | WobbleBoxx Workshop | Level up, power up, Coin get (13 Sounds) — https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | CC0 1.0 |
+| `sfx/castEarth.mp3` | qubodup | Earth Element Magic Spell — https://opengameart.org/content/earth-element-magic-spell | CC0 1.0 |
+| `sfx/castWater.mp3` | artisticdude | Freeze Spell — https://opengameart.org/content/freeze-spell-0 | CC0 1.0 |
 
-Все звуки переконвертированы в MP3 (ffmpeg), чтобы работать во всех браузерах.
+Все звуки переконвертированы в MP3 (ffmpeg, один канал, не длиннее двух секунд), чтобы работать во всех браузерах.
 
 ## Музыка
 
 | Файл | Автор | Источник | Лицензия |
 |---|---|---|---|
 | `music/town-theme.mp3` | cynicmusic | Town Theme RPG — https://opengameart.org/content/town-theme-rpg | CC0 1.0 |
+| `music/town-order.mp3` | Will Carpenter | Castle Town — https://opengameart.org/content/castle-town | CC0 1.0 |
+| `music/town-forest.mp3` | nene | Beautiful Forest (orchestra) — https://opengameart.org/content/beautiful-forest-orchestra | CC0 1.0 |
+
+Музыка городов переконвертирована в MP3 (ffmpeg, один канал).
 
 ## Шрифты
 
