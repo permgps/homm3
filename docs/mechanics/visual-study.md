@@ -1,0 +1,179 @@
+# Visual study: animations of creatures, heroes, map objects and towns, portrait and icon framing, and the painting pipeline of stage 9
+
+> Roadmap stage 9 · T-90…T-96 (rows written by the stage-9 closer) · Layout study: the reference game's animations and picture framing studied by function only, from the wiki's text pages; no image stored, no look copied · Research date: 2026-12-08
+
+This study is written before the first stage-9 painter (`scripts/paint-creatures.mjs` and the others) and is committed before them. It records what the reference game animates and how it frames its pictures, by function, then our own decisions: frame counts and sizes, naming, atlases, loading, display sizes, the palette and the size and speed budget. The painters build on the shared modules under `scripts/paint/` (`lib.mjs`, `render3d.mjs`, `shadow.mjs`, `atlas.mjs`, `palette.mjs`), whose header comments document their exports.
+
+## Reference layout (by function)
+
+The wiki has no page that lists animation groups or frame counts; its creature, object and manual pages were read for what is shown and where. Every statement below links the page it comes from. Where the pages opened are silent, that is said, and the decision in **Our design** is our own (see the `Stopped:` lines there).
+
+### Battle creatures
+
+- **Field and placement.** The battlefield is 11 rows of 15 hexes ([combat page](https://heroes.thelazy.net/index.php/Combat)). Each army stands on the back row of its own side, the attacking side and the defending side facing each other across the field; the hex of a stack follows its army slot and the loose or tight formation ([manual page 41](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41), [combat page](https://heroes.thelazy.net/index.php/Combat)).
+- **One or two hexes.** A creature's infobox gives its size in hexes: a foot soldier and a shooter take 1 hex ([1-hex foot creature](https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier), [1-hex shooter](https://heroes.thelazy.net/index.php/Archer_and_Marksman)), a large flier takes 2 ([2-hex flier](https://heroes.thelazy.net/index.php/Griffin_and_Royal_Griffin)). War machines take 2 hexes, except the ammunition cart with 1 ([war machines](https://heroes.thelazy.net/index.php/War_Machine)).
+- **What a creature does on screen.** Each creature page lists one sound per action, which names the actions the figure plays: attack, shoot, cast, defend, move, being hurt and death ([1-hex foot creature](https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier), [1-hex shooter](https://heroes.thelazy.net/index.php/Archer_and_Marksman), [2-hex flier](https://heroes.thelazy.net/index.php/Griffin_and_Royal_Griffin)). Shoot is used only by shooters and cast only by casters (the slots are empty for the others). A shooter fires a limited number of shots and cannot fire with an enemy next to it ([manual page 42](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42), [1-hex shooter](https://heroes.thelazy.net/index.php/Archer_and_Marksman)); fliers pass over obstacles such as walls ([flying](https://heroes.thelazy.net/index.php/Flying)), so their move is a flight rather than a walk. Defending is an action of its own that ends the creature's turn ([combat page](https://heroes.thelazy.net/index.php/Combat)).
+- **Not covered by the pages opened:** the standing idle loop, the number of frames of each action, the corpse left on the field after death, the projectile's look and how a figure turns to face the enemy side.
+
+### Adventure map
+
+- **Heroes.** A hero on the map is drawn in five directions (north, north-east, east, south-east, south); the other three are mirror images of south-east, east and north-east ([hero map sprites](https://heroes.thelazy.net/index.php/Adventure_map_hero_sprites)). Heroes carry flags in their kingdom's colour ([hero](https://heroes.thelazy.net/index.php/Hero)).
+- **Owned objects.** Mines, lighthouses, shipyards and creature dwellings are flagged by the player who visits them and then work for that player ([objects list](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects)).
+- **Looping objects.** Mills and wheels are visited weekly for resources ([windmill](https://heroes.thelazy.net/index.php/Windmill), [water wheel](https://heroes.thelazy.net/index.php/Water_Wheel)); the windmill page records a faster variant of its animation that the game does not use, so the mill turns ([windmill](https://heroes.thelazy.net/index.php/Windmill)). Water is one of the terrains, crossed only by boat ([terrain](https://heroes.thelazy.net/index.php/Terrain)); the pages opened do not say whether it moves.
+- **Wandering monsters.** A stack stays where it was placed, guards a passage or object, and is fought when a hero steps next to it ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature)); each creature has its own map picture, listed beside its portraits ([1-hex foot creature](https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier), [creature map sprites](https://heroes.thelazy.net/index.php/Adventure_map_creature_sprites)).
+- **Not covered by the pages opened:** the number of walk frames, object sizes relative to a tile (the objects list gives no footprints), and which objects loop besides the mill.
+
+### Town
+
+- **Panorama.** The town view shows every building already built; pointing at one outlines and names it, the secondary click tells what it gives, the click opens it ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50), [manual page 49](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49)).
+- **Upgrades.** Each creature dwelling has an upgraded version listed next to it with its own cost and growth ([town page](https://heroes.thelazy.net/index.php/Castle)); the pages opened do not say in words that the upgrade replaces the basic building in the view.
+- **Construction grid.** The hall shows a grid with one picture per building and a state marker on each: can be built, cannot be built yet, built ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)).
+- **Not covered by the pages opened:** looping flags, smoke and water in the panorama.
+
+### Portraits and icons
+
+- **Creatures.** Each creature has a large portrait and a small one besides its map picture and its dwelling picture ([1-hex foot creature](https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier), [2-hex flier](https://heroes.thelazy.net/index.php/Griffin_and_Royal_Griffin)): the large one in recruitment and the creature card, the small one in rows and lists.
+- **Heroes.** A tavern offers two heroes at a time ([tavern](https://heroes.thelazy.net/index.php/Tavern)); a hero leads up to seven stacks and a player has up to eight heroes on the map ([hero](https://heroes.thelazy.net/index.php/Hero)).
+- **Skills.** A hero holds up to eight secondary skills, each at the level basic, advanced or expert ([secondary skills](https://heroes.thelazy.net/index.php/Secondary_skill)).
+- **Artifacts and war machines.** The hero screen has numbered body slots (helmet, cape, necklace, right hand, left hand, torso, two rings, feet, miscellaneous) and lettered slots for the four war machines and the spell book, plus a backpack of 64 ([artifact](https://heroes.thelazy.net/index.php/Artifact), [war machines](https://heroes.thelazy.net/index.php/War_Machine)).
+- **Spells.** Spells belong to four schools, air, earth, fire and water ([schools of magic](https://heroes.thelazy.net/index.php/Schools_of_magic)); the book is needed to cast ([spell book](https://heroes.thelazy.net/index.php/Spell_Book)). The pages opened do not describe how the book's pages are laid out.
+- **Map objects.** A map object's information shows its picture; the objects list shows one picture per object type ([objects list](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects)).
+
+### Sources
+
+Pages opened (28 loads, raw `?action=raw` or rendered):
+
+1. https://heroes.thelazy.net/index.php/Combat?action=raw
+2. https://heroes.thelazy.net/index.php/Adventure_Map?action=raw
+3. https://heroes.thelazy.net/index.php/Windmill?action=raw
+4. https://heroes.thelazy.net/index.php/Wandering_creature?action=raw
+5. https://heroes.thelazy.net/index.php/Adventure_map_hero_sprites?action=raw
+6. https://heroes.thelazy.net/index.php/Adventure_map_creature_sprites?action=raw
+7. https://heroes.thelazy.net/index.php/List_of_adventure_map_objects?action=raw
+8. https://heroes.thelazy.net/index.php/Pikeman?action=raw (a redirect)
+9. https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier?action=raw
+10. https://heroes.thelazy.net/index.php/Pikeman_and_Halberdier
+11. https://heroes.thelazy.net/index.php/Griffin_and_Royal_Griffin
+12. https://heroes.thelazy.net/index.php/Archer_and_Marksman
+13. https://heroes.thelazy.net/index.php/Resurrection
+14. https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49
+15. https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50
+16. https://heroes.thelazy.net/index.php/Castle
+17. https://heroes.thelazy.net/index.php/Secondary_skill
+18. https://heroes.thelazy.net/index.php/Hero
+19. https://heroes.thelazy.net/index.php/Artifact
+20. https://heroes.thelazy.net/index.php/Spell_Book
+21. https://heroes.thelazy.net/index.php/Tavern
+22. https://heroes.thelazy.net/index.php/War_Machine
+23. https://heroes.thelazy.net/index.php/Schools_of_magic
+24. https://heroes.thelazy.net/index.php/Water_Wheel
+25. https://heroes.thelazy.net/index.php/Terrain
+26. https://heroes.thelazy.net/index.php/Flying
+27. https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_41
+28. https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42
+
+Also read as project documents: `PROJECT.md` §9 (source list) and `docs/testing.md` § Mobile verification.
+
+## Our design
+
+Boundary: adopted as fact are the functions only — which things move (creature actions attack, shoot, cast, defend, move or fly, being hurt, death; heroes walking in eight directions; owner flags; turning mills), the battlefield of 11 × 15 hexes with 1- and 2-hex figures, the eight map directions, and where portraits and icons are used and in which relative sizes (a large and a small creature portrait, skills with their level, artifact and war-machine slots, spells by school); the reference game's frame counts would be adopted as fact too, but no page opened gives them (stopped below). Expression is not copied: every look, shape, pose, colour and frame drawing is ours, painted by our scripts.
+
+Stopped: frame counts of the reference game — no page opened gives them; our counts below are `our value`.
+
+Stopped: the corpse, the projectile, the idle loop and the turn towards the enemy — not described on the pages opened (the spell page that raises the dead says nothing of corpses); our choices below are `our value`.
+
+Stopped: looping water, smoke and town flags — not described on the pages opened; our choices below are `our value`.
+
+### Scale (from the existing art)
+
+- Map: one tile is 64 world px (`TILE` in `src/render/sprites.ts`) = 128 output px in an atlas of `scale: "2"`; the nature atlas's trees use 256 output px frames with the foot at (190, 452) internal px.
+- Battle: hex radius 32 field px, so a hex is about 55 field px wide and a 2-hex creature about 110.
+- Town: the panorama is `TOWN_VIEW` 1000 × 430 view units.
+
+### Frame counts (`our value`, 4–8 per animation)
+
+| Animation | Who | Frames | Loop |
+|---|---|---|---|
+| `idle` | every battle creature and war machine | 6 | yes |
+| `move` | walkers (a fly cycle for fliers) | 8 | yes, while moving |
+| `attack` | every creature | 6 | no |
+| `shoot` | shooters | 6 | no; a projectile frame `<id>_missile` (one frame, turned by the renderer) |
+| `hit` | every creature | 4 | no |
+| `defend` | every creature | 4 | no; holds the last frame while defending |
+| `death` | every creature | 6 | no; the last frame stays on the field as the corpse (drawn under living stacks, never blocking) |
+| `cast` | casters | 6 | no |
+| `walk` | heroes on the map, per direction | 8 | yes, while moving |
+| `flag` | owner flags of heroes, mines, dwellings, lighthouses, shipyards | 4 | yes; painted neutral and tinted with `PLAYER_COLORS` |
+| `turn` | mills, wheels and other looping map objects | 6 | yes |
+| `water` | shore and water details of map objects | 4 | yes |
+| `flag`, `smoke`, `water` | town panorama details | 4, 6, 4 | yes |
+
+A standing hero shows frame 0 of its `walk` in its last direction. Wandering monsters stand on their tile with the battle figure's `idle` loop at map scale (one figure per stack, facing left towards the usual approach), so no second set is painted.
+
+### Frame sizes before trimming (`our value`, output px at `scale: "2"`)
+
+| Picture | Frame (square) | Foot / anchor | Display |
+|---|---|---|---|
+| 1-hex battle creature | 192 | bottom centre of its hex, (0.5, 0.82) | ≈ 1.6 hexes wide incl. room for the lunge and the shadow |
+| 2-hex battle creature or machine | 256 | centre of its two hexes, (0.5, 0.82) | ≈ 2.3 hexes |
+| hero on the map | 256 | tile foot, like the trees (190/512, 452/512) | 2 tiles high |
+| map object, 1 tile | 256 | tile foot, as the trees | |
+| map object, w × h tiles | `ceil((w + 1.6) · 128 / 64) · 64` | centre of the footprint, as the relief | |
+| town building | up to 512 | bottom centre at its `TOWN_VIEW` position | |
+| portrait (creature, hero) | 192 | none (no anchor, no shadow) | see display sizes |
+| icon (skill, spell, artifact, resource, building, map object) | 96 | none | see display sizes |
+
+Figures drawn on the map or the battlefield (creatures, heroes, map objects, panorama buildings) use the three-quarter view and the world-pixel density of the nature atlas; portraits and icons are framed head-on, have no shadow and are not trimmed to a foot.
+
+### Facings, shadows and light
+
+- Every battle creature and every hero direction is painted from the same 3D model in each facing it needs — the right-facing (default) and the left-facing (`_l`) set for battle figures, all eight directions for heroes — never mirrored, so the light stays at the top left in every frame (`render3d.mjs` `L`).
+- One `_shadow` frame per figure that stands on the map or the battlefield, baked by `shadow.mjs` `castShadow` towards the bottom right; the renderer draws it under the figure at 45 % (as the trees). Left-facing figures have their own `<id>_shadow_l`. Portraits and icons have none.
+- Rendering: every frame is a `render3d.mjs` scene shaded at `SS = 2` and downsampled by `atlas.mjs` `downsample`; wrap-around diffuse, self-shadow and depth AO with the nature painter's parameters (`SHADE_DEFAULTS`); no outlines, no dithering.
+
+### Palette
+
+`scripts/paint/palette.mjs`: `MATERIALS` (the ramps of the existing painters by key; new painters append entries such as skin, cloth, metal, never change the existing ones), `FACTION_COLORS` (order 0xd8b04a, forest 0x4f8f3a; accents on banners, robes and roofs), `SCHOOL_COLORS` (air 0x58c8f2, earth 0xb8862c, fire 0xf0461c, water 0x2f6fe0; spell icons, book tabs and spell effects). `src/render/sprites.ts` repeats `FACTION_COLORS` and `SCHOOL_COLORS` with a comment naming the palette entry. All `our value`.
+
+### Atlases (`our value`)
+
+| Painter | Atlas (`public/assets/<dir>/<name>.{webp,json}`) | Contents |
+|---|---|---|
+| `paint-creatures.mjs` | `creatures/creatures` | battle figures, both facings, shadows, missiles, war machines |
+| `paint-portraits.mjs` | `portraits/portraits` | creature and hero portraits |
+| `paint-icons-game.mjs` | `icons-game/icons-game` | skill (per level), spell, artifact, resource, primary-skill, specialty and war-machine icons |
+| `paint-town.mjs` | `town/town` | panorama buildings per faction with their loops, building icons for the grid |
+| `paint-heroes.mjs` | `heroes/heroes` | mounted heroes in eight directions, hero flags |
+| `paint-map-objects.mjs` | `map-objects/map-objects` | dwellings, visitable objects, artifacts and chests on the map, object flags and loops |
+
+Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the frames need more, page 0 stays `<name>.{webp,json}` and lists the others (`<name>-1.json`, …) in `meta.related_multi_packs`, which PixiJS 8 loads with the first page. The frames of one animation, a figure's `_shadow` frames and all frames with the same `group` (the figure's id) stay on one page, and a page's `animations` lists only animations it holds. `src/render/assets.test.ts` keeps every page within 4096 px a side and allows no new non-webp raster file.
+
+### Naming (`our value`)
+
+- An animation is `<id>_<action>` (`<id>` = the content id: creature, war machine, hero class or map-object type), its frames `<animation>_<k>` counted from 0 (`militia_attack_0` … `militia_attack_5`), listed in order in the atlas json's `animations`.
+- A figure's cast shadow is `<id>_shadow`; a left-facing variant appends `_l` to the animation or shadow name (`militia_attack_l`, its frames `militia_attack_l_0` …, `militia_shadow_l`).
+- Heroes: `<class>_walk_<dir>` with `<dir>` one of `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`; flags `flag_<k>`; portraits and icons are single frames named by their content id (`portrait_<id>`, `icon_<id>`, skills `icon_<skill>_<level>`).
+
+### Loading per screen (`our value`)
+
+- Map atlases (`heroes`, `map-objects`, with the existing `nature`, `relief`, terrain) load with the adventure map.
+- Battle atlases (`creatures`) load when a battle starts; the battle screen waits for them before the first round.
+- Town atlases (`town`) load when a town opens.
+- `portraits` and `icons-game` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
+- Nothing of it is imported by the main chunk: atlases are fetched by `Assets.load` at run time.
+
+### Display sizes of portraits and icons (CSS px, `our value`)
+
+| Picture | `desktop` | `compact-landscape` | `portrait` |
+|---|---|---|---|
+| large portrait (hero screen, creature card, recruit) | 96 | 64 | 80 |
+| small portrait (army rows, hero list, tavern list) | 56 | 44 | 48 |
+| icon (skills, spells, artifacts in slots, resources, map-object info) | 48 | 44 | 44 |
+| building icon in the construction grid | 96 × 64 | 72 × 48 | 84 × 56 |
+
+On touch layouts nothing that is a tap target is smaller than 44 × 44 CSS px (`docs/testing.md` § Mobile verification); a picture is shown at most at its painted size (portrait 192 output px = 96 CSS px, icon 96 = 48).
+
+### Budget
+
+- **Bundle.** Baseline at the start of stage 9: commit `d58b01ea607dc78bd09119b440511bff7a3a54e5`, main chunk `dist/assets/index-C88HC4iQ.js`, **1174190 bytes** (`wc -c` after `npm run build`). Limit: at most 10 % growth across stage 9, that is at most 1291609 bytes at the end of the stage (`our value`; checked by the stage-9 closer). Art is fetched as `webp` atlases and never imported into the bundle.
+- **Frame rate.** Phone target: in battle with animations running, average ≥ 30 FPS and the slowest whole 1-second window ≥ 27 frames under ×4 CPU throttling, measured with `__game.fps(durationMs)` (`src/app/debug.ts` `measureFps`) — `our value`.
