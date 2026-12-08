@@ -156,6 +156,54 @@ label {
   background-repeat: no-repeat;
 }
 
+/* A frame of a painted atlas (PaintedImage): the trimmed frame placed in its untrimmed box. */
+.painted-img {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.painted-img > span {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+}
+
+/* A hero class emblem before the class or the name. */
+.class-icon {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Skill level pips (1-3) on a skill icon. */
+.skill-pic {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+
+.skill-pips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.skill-pips > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2d27a;
+  border: 1px solid #3a2410;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
 /* --- Map ----------------------------------------------------------------- */
 
 .map-area {
@@ -319,7 +367,8 @@ label {
   outline-offset: -2px;
 }
 
-.hero-slot.asleep .atlas-img {
+.hero-slot.asleep .atlas-img,
+.hero-slot.asleep .painted-img {
   opacity: 0.45;
   filter: grayscale(0.7);
 }
@@ -4489,6 +4538,25 @@ button.kg-row {
   min-width: 440px;
 }
 
+/* Portrait phones: the income table fits the screen's width (no sideways scroll): tighter cells and type. */
+.app[data-layout="portrait"] .kingdom-res {
+  min-width: 0;
+  font-size: 13px;
+}
+
+.app[data-layout="portrait"] .kingdom-res th,
+.app[data-layout="portrait"] .kingdom-res td {
+  padding: 3px 2px;
+}
+
+.app[data-layout="portrait"] .kingdom-res thead th {
+  font-size: 12px;
+}
+
+.app[data-layout="portrait"] .kingdom-res tbody th .icon {
+  margin-right: 2px;
+}
+
 .app:not([data-layout="desktop"]) .dialog.kingdom {
   width: 100%;
   height: 100%;
@@ -4587,4 +4655,11 @@ button.sv-main {
   .kg-main:hover {
     filter: brightness(1.15);
   }
+}
+
+/* A portrait slot holding a painted portrait takes the portrait's size (visual-study display sizes per
+   layout); it overrides the fixed slot sizes of the hero, level-up, exchange and town screens above. */
+.app .slot.portrait:has(> .painted-img) {
+  width: auto !important;
+  height: auto !important;
 }

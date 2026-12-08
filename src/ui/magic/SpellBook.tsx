@@ -20,7 +20,8 @@ import {
   type School,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { artifactPic, spellPic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { effectSummary, schoolNames, spellDescription, spellName } from "./spellText";
@@ -93,7 +94,7 @@ function SpellCard({ card, selected }: { card: CardModel; selected: boolean }) {
         {...press}
       >
         <span className="sb-icon">
-          <AtlasImage name={card.spell} size={36} />
+          <Picture image={spellPic(card.spell)} kind="icon" />
         </span>
         <span className="sb-card-text">
           <span className="sb-name">{spellName(card.spell)}</span>
@@ -130,7 +131,7 @@ function SpellDetail({ card, inline = false }: { card: CardModel | null; inline?
     <div className={`sb-detail ${inline ? "inline" : "page"}`} data-detail={card.spell}>
       {inline ? null : (
         <div className="sb-detail-head">
-          <AtlasImage name={card.spell} size={44} />
+          <Picture image={spellPic(card.spell)} kind="icon" />
           <b>{spellName(card.spell)}</b>
         </div>
       )}
@@ -163,7 +164,7 @@ function SpellBookBody({ game, book }: { game: GameState; book: BookState }) {
       <section className="sb frame" role="dialog" aria-modal="true" aria-label={title} data-mode={book.mode} data-view={book.view}>
         <header className="sb-head">
           <span className="slot sb-head-icon">
-            <AtlasImage name="spellbook" size={36} />
+            <PaintedImage image={artifactPic("spellbook")} size={36} />
           </span>
           <div className="sb-head-text">
             <div className="sb-title">{title}</div>
@@ -222,7 +223,7 @@ function SpellBookBody({ game, book }: { game: GameState; book: BookState }) {
         <InfoCard
           card={{
             title: spellName(info),
-            icon: <AtlasImage name={info} size={32} />,
+            icon: <Picture image={spellPic(info)} kind="icon" />,
             text: spellDescription(info),
             rows: [
               { label: b.schoolsLabel, value: schoolNames(infoDef.schools) },

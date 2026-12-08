@@ -8,6 +8,8 @@ import { useHeroUI, type Picked } from "../../app/hero/heroController";
 import { SLOT_IDS, SLOT_KIND_OF, artifactDef, type ArtifactLocation, type Hero, type SlotId } from "../../game";
 import { t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { artifactPic, usePictureSize } from "../pictures";
 import type { CardSpec } from "./InfoCard";
 import { artifactName, bonusLines, plain } from "./heroText";
 import { useLongPress } from "./useLongPress";
@@ -26,7 +28,7 @@ function isPicked(picked: Picked, heroId: number, location: ArtifactLocation): b
 export function artifactCard(hero: Hero, id: string, location: ArtifactLocation): CardSpec {
   const text = t.hero.screen.artifactCard;
   const def = artifactDef(id);
-  const icon = <AtlasImage name={id} size={32} />;
+  const icon = <Picture image={artifactPic(id)} kind="icon" />;
   if (!def) return { title: artifactName(id), icon, text: text.unknown };
   const rows = [
     { label: text.class, value: t.artifactClasses[def.class] },
@@ -53,6 +55,7 @@ function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; pi
   const locked = hero.artifacts.locked.includes(slot);
   const slotName = t.slots[slot];
   const selected = isPicked(picked, hero.id, { slot });
+  const size = usePictureSize("icon");
   const press = useLongPress(
     () => onCard(id ? artifactCard(hero, id, { slot }) : { title: slotName, text: locked ? t.hero.screen.slotLocked : t.hero.screen.slotEmpty }),
     () => {
@@ -81,7 +84,7 @@ function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; pi
       {...press}
     >
       <span className="hs-slot-icon">
-        <AtlasImage name={id ?? slotSprite(slot)} size={26} />
+        {id ? <PaintedImage image={artifactPic(id)} size={size} /> : <AtlasImage name={slotSprite(slot)} size={26} />}
       </span>
       <span className="hs-slot-name">{id ? label : slotName}</span>
       {id ? null : <span className="hs-slot-sub">{label}</span>}
@@ -92,6 +95,7 @@ function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; pi
 function BackpackCell({ hero, index, picked, onCard }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void }) {
   const id = hero.artifacts.backpack[index];
   const selected = isPicked(picked, hero.id, { backpack: index });
+  const size = usePictureSize("icon");
   const press = useLongPress(
     () => onCard(artifactCard(hero, id, { backpack: index })),
     () => void controller.hero.tapArtifact(hero.id, { backpack: index }),
@@ -99,7 +103,7 @@ function BackpackCell({ hero, index, picked, onCard }: { hero: Hero; index: numb
   return (
     <button type="button" className={`slot hs-slot full ${selected ? "selected" : ""}`} data-backpack={index} aria-pressed={selected} aria-label={artifactName(id)} {...press}>
       <span className="hs-slot-icon">
-        <AtlasImage name={id} size={26} />
+        <PaintedImage image={artifactPic(id)} size={size} />
       </span>
       <span className="hs-slot-name">{artifactName(id)}</span>
     </button>

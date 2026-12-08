@@ -24,7 +24,8 @@ import {
   type TownObject,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { creaturePic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { AmountControl, CostChips, TownModal, ownerResources } from "./shared";
@@ -41,13 +42,12 @@ function tierCreature(town: TownObject, tier: Tier): string | null {
 
 function DwellingRow({ town, tier }: { town: TownObject; tier: Tier }) {
   const id = tierCreature(town, tier)!;
-  const def = CREATURES[id];
   const r = t.town.recruit;
   const open = () => controller.town.openDialog("recruit", { tier });
   const press = useLongPress(open, open);
   return (
     <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${r.tier(tier)}: ${creatureName(id)}, ${r.available(town.available[tier - 1])}`} {...press}>
-      <AtlasImage name={def?.sprite ?? ""} size={40} />
+      <Picture image={creaturePic(id)} kind="small" />
       <span className="ts-row-main">
         <b>{creatureName(id)}</b>
         <span className="muted">{r.tier(tier)}</span>
@@ -97,7 +97,8 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
   else if (limit === 0) reason = t.town.rejection.resources;
   else if (to === "visiting" && !visitor) reason = r.noVisiting;
   else if (!fits) reason = r.noRoom;
-  const card = creatureCard(id);
+  // The card carries the creature's portrait (InfoCard draws `icon`).
+  const card = { ...creatureCard(id), icon: <Picture image={creaturePic(id)} kind="large" /> };
   const total = costTimes(def.cost, n);
   const press = useLongPress(() => controller.town.openCard(card), () => controller.town.openCard(card));
   return (
@@ -121,7 +122,7 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
         </div>
       ) : null}
       <button type="button" className="slot ts-creature" aria-label={creatureName(id)} {...press}>
-        <AtlasImage name={def.sprite} size={56} />
+        <Picture image={creaturePic(id)} kind="large" />
         <span className="ts-creature-stats">
           {(card.rows ?? []).map((row) => (
             <span key={row.label}>
@@ -176,7 +177,7 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
   else if (available === 0) reason = r.noStock;
   else if (limit === 0) reason = t.town.rejection.resources;
   else if (!fits) reason = r.noRoom;
-  const card = creatureCard(dwelling.creature);
+  const card = { ...creatureCard(dwelling.creature), icon: <Picture image={creaturePic(dwelling.creature)} kind="large" /> };
   const press = useLongPress(() => controller.town.openCard(card), () => controller.town.openCard(card));
   return (
     <TownModal
@@ -190,7 +191,7 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
       }
     >
       <button type="button" className="slot ts-creature" aria-label={creatureName(dwelling.creature)} {...press}>
-        <AtlasImage name={def.sprite} size={56} />
+        <Picture image={creaturePic(dwelling.creature)} kind="large" />
         <span className="ts-creature-stats">
           {(card.rows ?? []).map((row) => (
             <span key={row.label}>

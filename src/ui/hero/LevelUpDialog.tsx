@@ -8,16 +8,19 @@ import { useUI } from "../../app/store";
 import type { PrimarySkills, SkillId, SkillOffer } from "../../game";
 import { t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
+import { classPic, heroPic, usePictureSize } from "../pictures";
 
 /** Sprite key of a primary skill: "primary" + the skill name with a capital letter. */
 const primarySprite = (k: keyof PrimarySkills) => `primary${k[0].toUpperCase()}${k.slice(1)}`;
 
 function SkillCard({ offer, onChoose }: { offer: SkillOffer; onChoose: () => void }) {
   const text = t.skills[offer.skill as SkillId];
+  const size = usePictureSize("icon");
   return (
     <button type="button" className="levelup-card" onClick={onChoose}>
       <span className="levelup-card-icon slot">
-        <AtlasImage name={offer.skill} size={40} />
+        <SkillPicture skill={offer.skill} level={offer.level} size={size} />
       </span>
       <span className="levelup-card-body">
         <span className="levelup-card-name">{text.name}</span>
@@ -46,8 +49,9 @@ export function LevelUpDialog() {
       <div key={offer.level} className="dialog levelup" role="dialog" aria-modal="true" aria-label={title}>
         <div className="dialog-title levelup-title">
           <span className="slot portrait">
-            <AtlasImage name={hero.sprite} size={36} />
+            <Picture image={heroPic(hero.defId)} kind="small" />
           </span>
+          <PaintedImage image={classPic(hero.classId)} size={32} className="class-icon" />
           <span>{title}</span>
         </div>
         <div className="levelup-primary">

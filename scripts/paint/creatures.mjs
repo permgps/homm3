@@ -36,6 +36,11 @@
 //   drawFalcon(rig, at, { scale, wing, dir }) a bird (the falconer's falcon and
 //                      the falcon projectile).
 //   seedOf(id) -> int  a deterministic seed from an id string.
+//   ZoomRig            a Rig with a camera `zoom`× closer (points and radii scaled
+//                      about the frame's foot point; the light is unchanged).
+//   buildCreatureZoomed(id, { action, t, facing, frame, zoom, yaw }) -> Scene
+//                      buildCreature drawn through a ZoomRig: the portraits'
+//                      closer camera (scripts/paint-portraits.mjs).
 import { TAU, clamp, hex, mulberry32 } from "./lib.mjs";
 import { FACTION_COLORS, MATERIALS as PALETTE } from "./palette.mjs";
 import { Scene, makeFrame, SS } from "./render3d.mjs";
@@ -1469,6 +1474,96 @@ export function buildCreature(id, { action = "idle", t = 0, facing = "right", fr
   if (!ACTIONS.includes(action)) throw new Error(`creatures: unknown action ${action}`);
   const sc = new Scene(frame ?? battleFrame(model.size), FIGURE_MATERIALS);
   const rig = new Rig(sc, { facing, yaw: YAW[model.plan] });
+  PLANS[model.plan](rig, model.cfg, action, t);
+  return sc;
+}
+
+// ---------------------------------------------------------------------------
+// A closer camera (portraits)
+
+/**
+ * A Rig whose camera stands `zoom`× closer: every point is scaled by `zoom`
+ * about the frame's foot point (gx, gy) before it is rasterised, and radii with
+ * it, so the close-up is rendered at the frame's own resolution (never an
+ * enlarged image). The light and the facet normals are unchanged.
+ */
+export class ZoomRig extends Rig {
+  constructor(sc, { zoom = 1, ...options } = {}) {
+    super(sc, options);
+    this.k = zoom;
+  }
+
+  view(p) {
+    const v = mv(this.V, this.world(p));
+    return [this.O[0] + this.k * v[0], this.O[1] + this.k * v[1], this.k * v[2]];
+  }
+
+  sphere(p, r, mat, tone = 0) {
+    if (r <= 0.3) return;
+    const q = this.view(p);
+    this.sc.sphere(q[0], q[1], q[2], r * this.k, mat, tone);
+  }
+
+  limb(p0, r0, p1, r1, mat, tone = 0) {
+    const a = this.view(p0);
+    const b = this.view(p1);
+    this.sc.limb(a[0], a[1], a[2], Math.max(0.5, r0) * this.k, b[0], b[1], b[2], Math.max(0.5, r1) * this.k, mat, tone);
+  }
+
+  /** Rig.convex with the plane offsets scaled by the zoom (V is a rotation, so only d changes). */
+  convex(planes, center, reach, mat, tone = 0) {
+    const N = this.sc.frame.n;
+    const k = this.k;
+    const vp = planes.map(([n, d]) => {
+      const nw = mv(this.R, n);
+      const dw = d + dot(nw, this.t);
+      const vn = mv(this.V, nw);
+      const l = Math.hypot(...vn);
+      const nv = norm(vn);
+      return [nv[0], nv[1], nv[2], (k * dw + dot(vn, this.O)) / l];
+    });
+    if (this.clip) {
+      const g = mv(this.V, [0, -1, 0]);
+      vp.push([g[0], g[1], g[2], dot(g, this.O)]);
+    }
+    const c = this.view(center);
+    const r = Math.ceil(reach * k) + 2;
+    for (let y = Math.max(0, Math.floor(c[1] - r)); y <= Math.min(N - 1, Math.ceil(c[1] + r)); y++)
+      for (let x = Math.max(0, Math.floor(c[0] - r)); x <= Math.min(N - 1, Math.ceil(c[0] + r)); x++) {
+        const px = x + 0.5;
+        const py = y + 0.5;
+        let front = Infinity;
+        let back = -Infinity;
+        let best = null;
+        let ok = true;
+        for (const p of vp) {
+          const rhs = p[3] - p[0] * px - p[1] * py;
+          if (p[2] > 1e-6) {
+            const z = rhs / p[2];
+            if (z < front) {
+              front = z;
+              best = p;
+            }
+          } else if (p[2] < -1e-6) back = Math.max(back, rhs / p[2]);
+          else if (rhs < 0) ok = false;
+        }
+        if (!ok || !best || front < back) continue;
+        this.sc.put(y * N + x, front, best[0], best[1], best[2], mat, tone);
+      }
+  }
+}
+
+/**
+ * buildCreature seen through a camera `zoom`× closer (the portraits): the same
+ * model, pose and facing, drawn by a ZoomRig about the frame's foot point, which
+ * may lie outside the frame (below it for a head-and-shoulders view).
+ */
+export function buildCreatureZoomed(id, { action = "idle", t = 0, facing = "right", frame, zoom = 1, yaw } = {}) {
+  const model = CREATURE_MODELS[id];
+  if (!model) throw new Error(`creatures: no model for ${id}`);
+  if (!ACTIONS.includes(action)) throw new Error(`creatures: unknown action ${action}`);
+  const sc = new Scene(frame ?? battleFrame(model.size), FIGURE_MATERIALS);
+  const rig = new ZoomRig(sc, { facing, yaw: yaw ?? YAW[model.plan], zoom });
   PLANS[model.plan](rig, model.cfg, action, t);
   return sc;
 }

@@ -16,7 +16,8 @@ import { audio } from "../../app/audio";
 import { sessionController } from "../../app/session/sessionController";
 import { t } from "../../i18n";
 import { PLAYER_COLORS, cssColor } from "../../render/sprites";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage } from "../PaintedImage";
+import { heroPic } from "../pictures";
 import { specialtyText } from "../hero/heroText";
 
 /** A random choice of a row, resolved when the game starts. */
@@ -238,7 +239,7 @@ function PlayerRow(props: { index: number; row: Row; usedColors: PlayerColor[]; 
       <div className="setup-pick">
         <span className="setup-label">{s.hero}</span>
         <button className="btn setup-hero" onClick={onPickHero}>
-          {hero ? <AtlasImage name={HEROES[hero].portrait} size={32} /> : null}
+          {hero ? <PaintedImage image={heroPic(hero)} size={32} /> : null}
           <span>{hero ? (HERO_DEF_NAMES[hero] ?? hero) : s.randomHero}</span>
         </button>
       </div>
@@ -287,7 +288,7 @@ function HeroPicker(props: { faction: string; value: string; taken: string[]; on
             return (
               <li key={id}>
                 <button className={`hero-option${value === id ? " on" : ""}`} disabled={taken.includes(id)} onClick={() => onPick(id)}>
-                  <AtlasImage name={def.portrait} size={44} />
+                  <PaintedImage image={heroPic(id)} size={44} />
                   <span className="hero-option-text">
                     <b>{HERO_DEF_NAMES[id] ?? id}</b>
                     <span>

@@ -34,6 +34,8 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
+import { artifactPic, classPic, heroPic, machinePic, usePictureSize } from "../pictures";
 import { StackUpgradeCard } from "../town/StackUpgradeCard";
 import { ArmyRow } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
@@ -155,7 +157,7 @@ function SpellBookButton({ hero }: { hero: Hero }) {
     <section className="hs-section hs-book" aria-label={s.spellBook}>
       <div className="hs-action">
         <button type="button" className="btn hs-book-btn" disabled={!has} onClick={() => controller.magic.openBook(hero.id, "map")}>
-          <AtlasImage name="spellbook" size={24} />
+          <PaintedImage image={artifactPic("spellbook")} size={32} />
           {s.spellBook}
         </button>
         {has ? null : <span className="muted hs-hint-line">{s.noSpellBook}</span>}
@@ -191,10 +193,10 @@ function MoraleLuck({ game, hero, onCard }: { game: GameState; hero: Hero; onCar
 
 function SkillCell({ skill, onCard }: { skill: Hero["skills"][number] | undefined; onCard: (c: CardSpec) => void }) {
   const text = skill ? t.skills[skill.id as SkillId] : undefined;
-  const press = useLongPress(
-    () => text && skill && onCard({ title: text.name, icon: <AtlasImage name={skill.id} size={32} />, text: text.levels[skill.level - 1], lines: [t.hero.levelUp.levelWords[skill.level - 1]] }),
-    () => text && skill && onCard({ title: text.name, icon: <AtlasImage name={skill.id} size={32} />, text: text.levels[skill.level - 1], lines: [t.hero.levelUp.levelWords[skill.level - 1]] }),
-  );
+  const size = usePictureSize("icon");
+  const open = () =>
+    text && skill && onCard({ title: text.name, icon: <SkillPicture skill={skill.id} level={skill.level} size={48} />, text: text.levels[skill.level - 1], lines: [t.hero.levelUp.levelWords[skill.level - 1]] });
+  const press = useLongPress(open, open);
   if (!skill || !text) {
     return (
       <div className="slot hs-skill empty" aria-hidden="true">
@@ -204,7 +206,7 @@ function SkillCell({ skill, onCard }: { skill: Hero["skills"][number] | undefine
   }
   return (
     <button type="button" className="slot hs-skill" data-skill={skill.id} aria-label={`${text.name}: ${t.hero.levelUp.levelWords[skill.level - 1]}`} {...press}>
-      <AtlasImage name={skill.id} size={26} />
+      <SkillPicture skill={skill.id} level={skill.level} size={size} />
       <span className="hs-skill-name">{text.name}</span>
       <span className="muted hs-sub">{t.hero.levelUp.levelWords[skill.level - 1]}</span>
     </button>
@@ -307,13 +309,14 @@ function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard:
   const open = () => {
     if (!held) return onCard({ title: t.slots[slot], text: t.hero.screen.machineEmpty });
     const card = warMachineCard(held);
-    onCard({ ...card, icon: <AtlasImage name={held} size={32} /> });
+    onCard({ ...card, icon: <Picture image={machinePic(held)} kind="icon" /> });
   };
   const press = useLongPress(open, open);
+  const size = usePictureSize("icon");
   return (
     <button type="button" className={`slot hs-slot machine ${held ? "full" : ""}`} data-slot={slot} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
       <span className="hs-slot-icon">
-        <AtlasImage name={held ?? slotSprite(slot)} size={26} />
+        {held ? <PaintedImage image={machinePic(held)} size={size} /> : <AtlasImage name={slotSprite(slot)} size={26} />}
       </span>
       <span className="hs-slot-name">{name}</span>
       {held ? null : <span className="hs-slot-sub">{t.town.machines.empty}</span>}
@@ -363,17 +366,19 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
   const splitStack = hero.army[pickedSlot];
   const className = hero.classId;
   const title = s.title(hero.name);
+  const portrait = usePictureSize("large");
 
   return (
     <div className="hs-backdrop">
       <section className="hs frame" role="dialog" aria-modal="true" aria-label={title} data-tab={tab} data-hero={hero.id}>
         <header className="hs-head">
           <span className="slot portrait">
-            <AtlasImage name={hero.sprite} size={44} />
+            <PaintedImage image={heroPic(hero.defId)} size={portrait} />
           </span>
           <div className="hs-head-text">
             <div className="hs-name">{hero.name}</div>
             <div className="muted hs-class">
+              <PaintedImage image={classPic(className)} size={32} className="class-icon" />
               {t.heroClasses[className] ?? className} · {s.level(hero.level)}
             </div>
           </div>

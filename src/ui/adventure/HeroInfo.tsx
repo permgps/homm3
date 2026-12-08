@@ -1,7 +1,8 @@
 import { controller } from "../../app/controller";
-import { CREATURES, planTurns, type GameState, type Hero } from "../../game";
+import { planTurns, type GameState, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage } from "../PaintedImage";
+import { creaturePic, heroPic } from "../pictures";
 import { Icon } from "../Icon";
 
 /** The status window: the selected hero, or the map when no hero is selected. */
@@ -17,7 +18,7 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
     <div className="hero-info">
       <div className="hero-info-head">
         <button className="slot portrait" onClick={() => controller.centerOnSelected()} aria-label={t.ui.side.centerOnHero}>
-          <AtlasImage name={hero.sprite} size={40} />
+          <PaintedImage image={heroPic(hero.defId)} size={48} />
         </button>
         <div>
           <div className="hero-info-name">{hero.name}</div>
@@ -35,7 +36,7 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
               aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
               onClick={() => controller.showArmyStack(hero.id, i)}
             >
-              <AtlasImage name={CREATURES[s.creature]?.sprite ?? ""} size={22} />
+              <PaintedImage image={creaturePic(s.creature)} size={30} />
               <b>{s.count}</b>
             </button>
           ) : (

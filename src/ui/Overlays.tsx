@@ -3,6 +3,8 @@ import { useUI } from "../app/store";
 import { t } from "../i18n";
 import { RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { Icon } from "./Icon";
+import { Picture } from "./PaintedImage";
+import { dialogPicture } from "./dialogPictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 
@@ -24,11 +26,12 @@ export function DialogView() {
 function EventDialog() {
   const dialog = useUI((s) => s.dialog);
   if (!dialog) return null;
+  const picture = dialogPicture(dialog);
   return (
     <div className="dialog-backdrop">
       <div className="dialog" role="dialog" aria-label={dialog.title}>
         <div className="dialog-title">
-          {dialog.icon && <Icon name={dialog.icon} size={28} color="#e9c46a" />}
+          {picture ? <Picture image={picture.image} kind={picture.kind} /> : dialog.icon && <Icon name={dialog.icon} size={28} color="#e9c46a" />}
           <span>{dialog.title}</span>
         </div>
         <div className="dialog-text">{dialog.text}</div>

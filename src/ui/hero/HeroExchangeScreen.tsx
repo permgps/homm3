@@ -12,7 +12,6 @@ import { controller, useExchangeUI } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
 import { useUI } from "../../app/store";
 import {
-  CREATURES,
   MAX_ARMY_SLOTS,
   SLOT_IDS,
   SLOT_KIND_OF,
@@ -28,6 +27,8 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { artifactPic, classPic, creaturePic, heroPic, machinePic } from "../pictures";
 import { stackCard } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { artifactCard, slotSprite } from "./PaperDoll";
@@ -58,7 +59,7 @@ function itemName(id: string): string {
 
 /** The card of the item at a place: a war machine's or an artifact's. */
 function itemCard(hero: Hero, id: string, at: ArtifactLocation): CardSpec {
-  if ("slot" in at && SLOT_KIND_OF[at.slot] === "warMachine") return { ...warMachineCard(id), icon: <AtlasImage name={id} size={32} /> };
+  if ("slot" in at && SLOT_KIND_OF[at.slot] === "warMachine") return { ...warMachineCard(id), icon: <Picture image={machinePic(id)} kind="icon" /> };
   return artifactCard(hero, id, at);
 }
 
@@ -88,7 +89,7 @@ function StackCell({ hero, index, pick, onTap, onCard }: { hero: Hero; index: nu
     >
       {stack ? (
         <>
-          <AtlasImage name={CREATURES[stack.creature]?.sprite ?? ""} size={30} />
+          <Picture image={creaturePic(stack.creature)} kind="small" />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>
@@ -120,7 +121,11 @@ function ItemCell({ hero, at, pick, onTap, onCard }: { hero: Hero; at: ArtifactL
       {...press}
     >
       <span className="hs-slot-icon">
-        <AtlasImage name={id ?? (slot ? slotSprite(slot) : "")} size={24} />
+        {id ? (
+          <Picture image={slot && SLOT_KIND_OF[slot] === "warMachine" ? machinePic(id) : artifactPic(id)} kind="icon" />
+        ) : (
+          <AtlasImage name={slot ? slotSprite(slot) : ""} size={24} />
+        )}
       </span>
       <span className="hs-slot-name">{id ? label : title}</span>
     </button>
@@ -160,10 +165,13 @@ function HeroPanel({ game, hero, pick, gear, onStack, onItem, onCard, onSplit }:
     <section className="xs-panel" data-hero={hero.id} aria-label={hero.name}>
       <header className="xs-hero">
         <span className="slot portrait">
-          <AtlasImage name={hero.sprite} size={40} />
+          <Picture image={heroPic(hero.defId)} kind="small" />
         </span>
         <div className="xs-hero-text">
-          <div className="hs-name xs-name">{hero.name}</div>
+          <div className="hs-name xs-name">
+            <PaintedImage image={classPic(hero.classId)} size={24} className="class-icon" />
+            {hero.name}
+          </div>
           <div className="muted">{t.hero.screen.level(hero.level)}</div>
         </div>
       </header>

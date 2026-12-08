@@ -1,7 +1,8 @@
 import { controller } from "../../app/controller";
 import type { Hero } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { heroPic } from "../pictures";
 import { Icon } from "../Icon";
 import { ScrollList, SlotRow } from "./ScrollList";
 
@@ -32,7 +33,7 @@ function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; o
       title={t.ui.side.heroSlot(hero.name, !!hero.asleep, hero.mp, hero.maxMp)}
       aria-label={t.ui.side.heroSlot(hero.name, !!hero.asleep, hero.mp, hero.maxMp)}
     >
-      <AtlasImage name={hero.sprite} size={34} />
+      <Picture image={heroPic(hero.defId)} kind="small" />
       <span className="mp-bar vertical">
         <span style={{ height: `${(100 * hero.mp) / hero.maxMp}%` }} />
       </span>

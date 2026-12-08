@@ -4,9 +4,10 @@
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
-import { garrisonRow, MAX_ARMY_SLOTS, CREATURES, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
+import { garrisonRow, MAX_ARMY_SLOTS, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { creaturePic } from "../pictures";
 import { SplitDialog } from "../hero/SplitDialog";
 import { CostChips, TownModal } from "./shared";
 
@@ -24,7 +25,7 @@ function CreatureSide({ id, count, label }: { id: string; count: number; label: 
   return (
     <div className="ts-up-side" data-creature={id}>
       <span className="muted">{label}</span>
-      <AtlasImage name={CREATURES[id]?.sprite ?? ""} size={56} />
+      <Picture image={creaturePic(id)} kind="large" />
       <b>{creatureName(id)}</b>
       <span className="muted">{t.town.upgrade.count(count)}</span>
       <span className="ts-up-stats">

@@ -1,19 +1,24 @@
-// Every content id resolves to a frame: its semantic sprite name is a key of
-// SPRITES with a non-empty frame. The tests iterate the tables through the
-// game's public API, so an id added later is checked without editing this
-// file. The painted battle animations are checked against the atlas json under
-// public/assets (read with node:fs; the project has no Node type declarations,
-// so the one signature used is declared here).
+// Every content id resolves to a frame: a map or battlefield sprite name is a
+// key of SPRITES with a non-empty frame, and every interface portrait and icon
+// is a frame of our painted atlases (PORTRAITS, CLASS_ICONS, ICONS). The tests
+// iterate the tables through the game's public API, so an id added later is
+// checked without editing this file. The painted battle animations, portraits
+// and icons are checked against the atlas json under public/assets (read with
+// node:fs; the project has no Node type declarations, so the one signature
+// used is declared here).
 import { describe, expect, it } from "vitest";
 import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
 import {
   BATTLEFIELD_ATLAS,
   BUILDING_SPRITES,
+  CLASS_ICONS,
   CREATURE_ANIMATIONS,
   type CreatureAnimations,
   FACTION_COLORS,
+  ICONS,
   MACHINE_ANIMATIONS,
   PLACEHOLDER_FRAMES,
+  PORTRAITS,
   PROJECTILES,
   SCHOOL_COLORS,
   SIEGE_FRAMES,
@@ -21,6 +26,7 @@ import {
   SPRITES,
   TOWER_PROJECTILE,
   TOWN_ART,
+  type AtlasRef,
 } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
@@ -34,10 +40,10 @@ describe("sprites", () => {
     for (const [id, def] of Object.entries(HEROES)) expect(hasFrame(def.portrait), `hero ${id}: ${def.portrait}`).toBe(true);
   });
 
-  it("every hero class, skill and artifact has a frame under its own id", () => {
-    for (const id of Object.keys(HERO_CLASSES)) expect(hasFrame(id), `hero class ${id}`).toBe(true);
-    for (const id of Object.keys(SKILLS)) expect(hasFrame(id), `skill ${id}`).toBe(true);
-    for (const id of Object.keys(ARTIFACTS)) expect(hasFrame(id), `artifact ${id}`).toBe(true);
+  it("every hero class, skill and artifact has its painted image", () => {
+    for (const id of Object.keys(HERO_CLASSES)) expect(CLASS_ICONS[id], `hero class ${id}`).toBeDefined();
+    for (const id of Object.keys(SKILLS)) expect(ICONS.skills[id], `skill ${id}`).toBeDefined();
+    for (const id of Object.keys(ARTIFACTS)) expect(ICONS.artifacts[id], `artifact ${id}`).toBeDefined();
   });
 
   it("every war machine has a frame under its own id", () => {
@@ -65,10 +71,10 @@ describe("sprites", () => {
     }
   });
 
-  it("every spell has a frame under its own id, still a placeholder", () => {
+  it("every spell has its painted image, no placeholder", () => {
     for (const id of Object.keys(SPELLS)) {
-      expect(hasFrame(id), `spell ${id}`).toBe(true);
-      expect(PLACEHOLDER_FRAMES, `spell ${id}`).toContain(id);
+      expect(ICONS.spells[id], `spell ${id}`).toBeDefined();
+      expect(PLACEHOLDER_FRAMES, `spell ${id}`).not.toContain(id);
     }
   });
 
@@ -105,8 +111,15 @@ describe("factions", () => {
   it("every creature, hero, class, artifact, spell, skill and war-machine id resolves to a frame", () => {
     for (const [id, def] of Object.entries(CREATURES)) expect(hasFrame(def.sprite), `creature ${id}`).toBe(true);
     for (const [id, def] of Object.entries(HEROES)) expect(hasFrame(def.portrait), `hero ${id}`).toBe(true);
-    for (const table of [HERO_CLASSES, ARTIFACTS, SPELLS, SKILLS, WAR_MACHINES]) {
-      for (const id of Object.keys(table)) expect(hasFrame(id), id).toBe(true);
+    const painted: [Record<string, unknown>, Record<string, AtlasRef>][] = [
+      [HERO_CLASSES, CLASS_ICONS],
+      [ARTIFACTS, ICONS.artifacts],
+      [SPELLS, ICONS.spells],
+      [SKILLS, ICONS.skills],
+      [WAR_MACHINES, ICONS.machines],
+    ];
+    for (const [table, images] of painted) {
+      for (const id of Object.keys(table)) expect(images[id], id).toBeDefined();
     }
   });
 });
@@ -212,5 +225,59 @@ describe("animations", () => {
   it("no creature, war machine or siege frame is left a placeholder", () => {
     for (const id of [...Object.keys(CREATURES), ...Object.keys(WAR_MACHINES)]) expect(PLACEHOLDER_FRAMES, id).not.toContain(id);
     for (const name of PLACEHOLDER_FRAMES) expect(name.startsWith("siege"), name).toBe(false);
+  });
+});
+
+/** Expects every id to have an image in `images` that names a frame of `atlas` (any page). */
+function expectPainted(ids: string[], images: Record<string, AtlasRef>, atlas: string, label: string) {
+  const sheet = loadAtlas(atlas);
+  expect(sheet, `${atlas}.json exists`).not.toBeNull();
+  for (const id of ids) {
+    const image = images[id];
+    expect(image, `${label} ${id}: has an image`).toBeDefined();
+    if (!image || !sheet) continue;
+    expect(image.atlas, `${label} ${id}: atlas`).toBe(atlas);
+    expect(hasAtlasFrame(sheet, image.frame), `${label} ${id}: frame ${image.frame} in ${atlas}.json`).toBe(true);
+  }
+}
+
+describe("portraits", () => {
+  it("every CREATURES id has PORTRAITS.creatures[id]", () => {
+    expectPainted(Object.keys(CREATURES), PORTRAITS.creatures, "portraits/portraits", "creature");
+  });
+
+  it("every HEROES id has PORTRAITS.heroes[id]", () => {
+    expectPainted(Object.keys(HEROES), PORTRAITS.heroes, "portraits/portraits", "hero");
+  });
+
+  it("every HERO_CLASSES id has CLASS_ICONS[id]", () => {
+    expectPainted(Object.keys(HERO_CLASSES), CLASS_ICONS, "portraits/portraits", "hero class");
+  });
+});
+
+describe("icons", () => {
+  it("every SPELLS id has ICONS.spells[id]", () => {
+    expectPainted(Object.keys(SPELLS), ICONS.spells, "icons/game", "spell");
+  });
+
+  it("every SKILLS id has ICONS.skills[id]", () => {
+    expectPainted(Object.keys(SKILLS), ICONS.skills, "icons/game", "skill");
+  });
+
+  it("every ARTIFACTS id, the spell book included, has ICONS.artifacts[id]", () => {
+    expect(Object.keys(ARTIFACTS)).toContain("spellbook");
+    expectPainted(Object.keys(ARTIFACTS), ICONS.artifacts, "icons/game", "artifact");
+  });
+
+  it("every WAR_MACHINES id has ICONS.machines[id]", () => {
+    expectPainted(Object.keys(WAR_MACHINES), ICONS.machines, "icons/game", "war machine");
+  });
+
+  it("every MAP_OBJECTS key, the dwelling and the chest have ICONS.objects[key]", () => {
+    expectPainted([...Object.keys(MAP_OBJECTS), "dwelling", "chest"], ICONS.objects, "icons/game", "map object");
+  });
+
+  it("every FACTIONS id has ICONS.towns[id]", () => {
+    expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/game", "town");
   });
 });

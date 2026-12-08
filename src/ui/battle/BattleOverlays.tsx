@@ -9,7 +9,8 @@ import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
 import { useUI } from "../../app/store";
 import { exitCheck, surrenderCost, type BattleState, type GameState, type Side } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { classPic, heroPic, spellPic, unitPic } from "../pictures";
 
 /** A modal window of the battle: Esc and a tap on the backdrop close it (the window's own key handler stops the global hotkeys). */
 function BattleWindow({ label, onClose, className, children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
@@ -38,7 +39,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
   return (
     <BattleWindow label={m.name} onClose={() => controller.closeBattleCard()} className={`battle-card side-${m.side}`}>
       <div className="dialog-title">
-        <AtlasImage name={m.sprite} size={40} />
+        <Picture image={unitPic(unit)} kind="large" />
         <span>{m.name}</span>
       </div>
       <div className="battle-card-count">{c.count(m.count)}</div>
@@ -72,7 +73,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
         <ul className="battle-card-effects">
           {m.effects.map((e, i) => (
             <li key={i} data-spell={e.spell}>
-              <AtlasImage name={e.spell} size={24} />
+              <PaintedImage image={spellPic(e.spell)} size={28} />
               <span className="effect-name">{e.name}</span>
               <span className="effect-rounds">{e.rounds === null ? c.untilEnd : c.roundsLeft(e.rounds)}</span>
             </li>
@@ -99,15 +100,19 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
 
 function HeroCardWindow({ game, battle, side }: { game: GameState; battle: BattleState; side: Side }) {
   const m = heroCardModel(game, battle, side);
+  const hero = game.heroes.find((x) => x.id === battle.sides[side].heroId);
   if (!m) return null;
   const h = t.battle.heroCard;
   return (
     <BattleWindow label={h.title(m.name)} onClose={() => controller.closeBattleCard()} className={`battle-card hero-card side-${side}`}>
       <div className="dialog-title">
-        <AtlasImage name={m.sprite} size={44} />
+        {hero ? <Picture image={heroPic(hero.defId)} kind="large" /> : null}
         <span>{m.name}</span>
       </div>
-      <div className="battle-card-count">{m.classLevel}</div>
+      <div className="battle-card-count">
+        {hero ? <PaintedImage image={classPic(hero.classId)} size={24} className="class-icon" /> : null}
+        {m.classLevel}
+      </div>
       <dl className="stats battle-card-stats">
         {m.primary.map((p) => (
           <div key={p.label} className="stat-row">
@@ -123,7 +128,7 @@ function HeroCardWindow({ game, battle, side }: { game: GameState; battle: Battl
         <ul className="battle-card-effects">
           {m.spellsCast.map((s, i) => (
             <li key={i} data-spell={s.spell}>
-              <AtlasImage name={s.spell} size={24} />
+              <PaintedImage image={spellPic(s.spell)} size={28} />
               <span className="effect-name">{s.name}</span>
             </li>
           ))}

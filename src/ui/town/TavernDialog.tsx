@@ -16,7 +16,8 @@ import {
   type TownObject,
 } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { classPic, heroPic } from "../pictures";
 import { useLongPress } from "../hero/useLongPress";
 import { TownModal } from "./shared";
 
@@ -43,11 +44,12 @@ function Candidate({ defId, slot, reason }: { defId: string | null; slot: 0 | 1;
     <div className="ts-hero" data-slot={slot} data-hero={defId}>
       <button type="button" className="slot ts-hero-card" aria-label={HERO_DEF_NAMES[defId]} {...press}>
         <span className="slot portrait">
-          <AtlasImage name={def.portrait} size={48} />
+          <Picture image={heroPic(defId)} kind="small" />
         </span>
         <span className="ts-hero-text">
           <b>{HERO_DEF_NAMES[defId]}</b>
           <span className="muted">
+            <PaintedImage image={classPic(def.classId)} size={24} className="class-icon" />
             {t.heroClasses[def.classId] ?? def.classId} · {t.factions[def.faction] ?? def.faction}
           </span>
           {cls ? (

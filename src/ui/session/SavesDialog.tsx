@@ -9,8 +9,8 @@ import type { SaveSlotInfo } from "../../app/saves";
 import { useUI } from "../../app/store";
 import { calendar } from "../../game";
 import { t } from "../../i18n";
-import { TOWN_ART } from "../../render/sprites";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage } from "../PaintedImage";
+import { townPic } from "../pictures";
 import { Icon } from "../Icon";
 
 /** The name a row shows: «Слот 3», «Автосохранение» or «Старое сохранение». */
@@ -79,7 +79,7 @@ function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
     );
   const icon =
     row.status === "ok" ? (
-      <AtlasImage name={TOWN_ART[row.faction ?? ""]?.mapFrame ?? ""} size={36} />
+      <PaintedImage image={townPic(row.faction ?? "")} size={44} />
     ) : (
       <Icon name={row.status === "incompatible" ? "settings" : "kingdom"} size={28} color="#8a7a60" />
     );

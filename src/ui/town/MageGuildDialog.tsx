@@ -7,7 +7,8 @@ import { controller } from "../../app/controller";
 import { useUI } from "../../app/store";
 import { SPELL_BOOK_PRICE, hasSpellBook, spellDef, type Hero, type TownObject } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { spellPic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { schoolNames, spellDescription, spellName } from "../magic/spellText";
@@ -21,7 +22,7 @@ function GuildSpell({ spell, learned, onCard }: { spell: string; learned: boolea
   if (!def) return null;
   return (
     <button type="button" className={`slot gd-spell ${learned ? "learned" : ""}`} data-spell={spell} aria-label={`${spellName(spell)}, ${g.level(def.level)}`} {...press}>
-      <AtlasImage name={spell} size={32} />
+      <Picture image={spellPic(spell)} kind="icon" />
       <span className="gd-spell-text">
         <b>{spellName(spell)}</b>
         <span className="muted">
@@ -82,7 +83,7 @@ export function MageGuildDialog({ town }: { town: TownObject }) {
         <InfoCard
           card={{
             title: spellName(card),
-            icon: <AtlasImage name={card} size={32} />,
+            icon: <Picture image={spellPic(card)} kind="icon" />,
             text: spellDescription(card),
             rows: [
               { label: t.magic.book.schoolsLabel, value: schoolNames(def.schools) },

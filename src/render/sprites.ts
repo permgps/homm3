@@ -2,7 +2,24 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
-import type { FactionId, PlayerColor, ResourceId, RoadKind, School, TerrainId, WarMachineId } from "../game";
+import {
+  ARTIFACTS,
+  CREATURES,
+  FACTIONS,
+  HERO_CLASSES,
+  HEROES,
+  MAP_OBJECTS,
+  SKILLS,
+  SPELLS,
+  WAR_MACHINES,
+  type FactionId,
+  type PlayerColor,
+  type ResourceId,
+  type RoadKind,
+  type School,
+  type TerrainId,
+  type WarMachineId,
+} from "../game";
 
 export const TILE = 64;
 
@@ -197,7 +214,8 @@ export const SPRITES: Record<string, string> = {
   unitGreySoldier: unit(21),
   unitGreySentinel: unit(22),
 
-  // Hero portraits (HeroDef.portrait): placeholder unit frames until their own art.
+  // Heroes on the map and the battlefield (HeroDef.portrait = Hero.sprite; MapRenderer, BattleScene): placeholder
+  // unit frames until their own art. The interface shows PORTRAITS.heroes.
   heroOrderMarshalVane: unit(5),
   heroOrderChaplainCrane: unit(2),
   heroOrderMarshalBrand: unit(4),
@@ -214,12 +232,6 @@ export const SPRITES: Record<string, string> = {
   heroForestSeerMoss: unit(8),
   heroForestSeerRowan: unit(8),
   heroForestSeerWren: unit(8),
-
-  // Hero classes: placeholders until their own art (keys are the class ids).
-  marshal: unit(5),
-  chaplain: unit(2),
-  hunter: unit(14),
-  seer: unit(8),
 
   // Creatures without their own art yet.
   boneWarrior: unit(24),
@@ -287,43 +299,13 @@ export const SPRITES: Record<string, string> = {
   townMapOrder: str(2),
   townMapForest: str(6),
 
-  // Secondary skills (keys are the skill ids): placeholder frames until their own icons.
-  pathfinding: env(5),
-  archery: unit(1),
-  logistics: str(3),
-  scouting: env(2),
-  diplomacy: str(9),
-  navigation: env(13),
-  leadership: unit(5),
-  wisdom: str(4),
-  mysticism: unit(8),
-  luck: env(19),
-  ballistics: env(7),
-  eagleEye: env(1),
-  necromancy: unit(24),
-  estates: env(18),
-  fireMagic: env(20),
-  airMagic: env(21),
-  waterMagic: env(12),
-  earthMagic: env(10),
-  scholar: str(18),
-  tactics: unit(4),
-  artillery: str(20),
-  learning: str(17),
-  offense: unit(9),
-  armorer: unit(22),
-  intelligence: env(11),
-  sorcery: unit(2),
-  resistance: env(9),
-  firstAid: str(6),
-
   // Primary skills: "primary" + the skill name.
   primaryAttack: unit(3),
   primaryDefense: unit(21),
   primaryPower: unit(2),
   primaryKnowledge: str(4),
 
-  // Hero screen: "slot" + the slot id with a capital letter; the spell book artifact (key = artifact id); "specialty" + the kind.
+  // Hero screen: "slot" + the slot id with a capital letter (empty paper-doll slots); "specialty" + the kind.
   slotHead: unit(4),
   slotNeck: env(11),
   slotShoulders: str(18),
@@ -343,46 +325,8 @@ export const SPRITES: Record<string, string> = {
   slotFirstAidTent: str(6),
   slotCatapult: str(20),
   slotSpellbook: str(4),
-  spellbook: str(4),
-  // Artifacts (keyed by artifact id): placeholders, the frame of the paper-doll slot they fit.
-  oakCudgel: unit(9),
-  wickerShield: unit(9),
-  scholarCap: unit(4),
-  embroideredVest: unit(22),
-  campPennant: env(19),
-  luckyHorseshoe: env(19),
-  amberBead: env(19),
-  sandglassPendant: env(11),
-  watchmanLantern: env(19),
-  marchingBoots: env(5),
-  apprenticeRing: env(18),
-  fletcherMantle: str(18),
-  steelMace: unit(9),
-  kiteShield: unit(9),
-  sageHood: unit(4),
-  starRobe: unit(22),
-  courierBoots: env(5),
-  minerRing: env(18),
-  dawnAmulet: env(11),
-  mossCloak: str(18),
-  windRing: env(18),
-  heartstone: env(19),
-  owlFeather: env(19),
-  scaleCoat: unit(22),
-  sunBlade: unit(9),
-  towerShield: unit(9),
-  oracleCirclet: unit(4),
-  stormVestment: unit(22),
-  frostCharm: env(19),
-  wardingTorc: env(11),
-  truceCape: str(18),
-  tollCasket: env(19),
-  stagGreaves: env(5),
-  ravagerAxe: unit(9),
-  dawnPlate: unit(22),
-  kingsCoffer: env(19),
-  stargazerRegalia: unit(22),
-  // War machines (keyed by WarMachineId): interface icons; the battle draws MACHINE_ANIMATIONS.
+  // War machines (keyed by WarMachineId): the battle's fallback frame when the painted animations are missing
+  // (BattleScene); the battle draws MACHINE_ANIMATIONS and the interface ICONS.machines.
   ballista: env(7),
   ammoCart: str(3),
   firstAidTent: str(6),
@@ -393,79 +337,6 @@ export const SPRITES: Record<string, string> = {
   specialtySpell: unit(2),
   specialtySpeed: env(5),
   specialtyWarMachine: env(7),
-  // Spells (keyed by SpellId): one placeholder frame per school until the spell icons (stage 9).
-  // Spells of all schools.
-  magicArrow: unit(2),
-  visions: unit(2),
-  // Air spells.
-  haste: env(19),
-  disruptingRay: env(19),
-  fortune: env(19),
-  lightningBolt: env(19),
-  precision: env(19),
-  protectionFromAir: env(19),
-  airShield: env(19),
-  destroyUndead: env(19),
-  hypnotize: env(19),
-  chainLightning: env(19),
-  counterstrike: env(19),
-  magicMirror: env(19),
-  summonAirSpirit: env(19),
-  disguise: env(19),
-  viewAir: env(19),
-  fly: env(19),
-  dimensionDoor: env(19),
-  // Fire spells.
-  bloodlust: env(7),
-  curse: env(7),
-  protectionFromFire: env(7),
-  blind: env(7),
-  fireWall: env(7),
-  fireball: env(7),
-  landMine: env(7),
-  misfortune: env(7),
-  armageddon: env(7),
-  berserk: env(7),
-  fireShield: env(7),
-  frenzy: env(7),
-  fireBlast: env(7),
-  slayer: env(7),
-  sacrifice: env(7),
-  summonFireSpirit: env(7),
-  // Earth spells.
-  slow: env(11),
-  stoneSkin: env(11),
-  shield: env(11),
-  quicksand: env(11),
-  deathRipple: env(11),
-  animateDead: env(11),
-  antiMagic: env(11),
-  earthquake: env(11),
-  forceField: env(11),
-  protectionFromEarth: env(11),
-  meteorShower: env(11),
-  resurrection: env(11),
-  sorrow: env(11),
-  implosion: env(11),
-  summonEarthSpirit: env(11),
-  viewEarth: env(11),
-  townPortal: env(11),
-  // Water spells.
-  bless: env(18),
-  cure: env(18),
-  dispel: env(18),
-  protectionFromWater: env(18),
-  iceBolt: env(18),
-  removeObstacle: env(18),
-  weakness: env(18),
-  forgetfulness: env(18),
-  frostRing: env(18),
-  mirth: env(18),
-  teleport: env(18),
-  clone: env(18),
-  prayer: env(18),
-  summonWaterSpirit: env(18),
-  waterWalk: env(18),
 };
 
 /** The painted battlefield atlas: war machines, siege pieces, spell obstacles and projectiles. */
@@ -594,22 +465,18 @@ export const MACHINE_ANIMATIONS: Record<WarMachineId, CreatureAnimations> = {
   ammoCart: { ...animationsOf("ammoCart", BATTLEFIELD_ATLAS), move: "ammoCart_idle", attack: "ammoCart_idle" },
 };
 
-/** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
+/**
+ * SPRITES keys whose entry is still a placeholder frame (replaced by own art later): map and
+ * battlefield sprites (map objects, dwellings, map artifacts, heroes, town frames and buildings)
+ * and the interface marks that are not portraits or icons (primary skills, paper-doll slots,
+ * specialties).
+ */
 export const PLACEHOLDER_FRAMES: string[] = [
   "dwelling",
   "mapArtifact",
   ...[
     "windmill", "waterWheel", "learningStone", "treeOfKnowledge", "arena", "attackShrine", "defenseShrine", "powerShrine",
     "knowledgeShrine", "witchHut", "spellShrine", "manaWell", "stables", "temple", "fountain", "prison",
-  ],
-  "marshal",
-  "chaplain",
-  "hunter",
-  "seer",
-  ...[
-    "pathfinding", "archery", "logistics", "scouting", "diplomacy", "navigation", "leadership", "wisdom", "mysticism", "luck",
-    "ballistics", "eagleEye", "necromancy", "estates", "fireMagic", "airMagic", "waterMagic", "earthMagic", "scholar", "tactics",
-    "artillery", "learning", "offense", "armorer", "intelligence", "sorcery", "resistance", "firstAid",
   ],
   "primaryAttack",
   "primaryDefense",
@@ -619,7 +486,6 @@ export const PLACEHOLDER_FRAMES: string[] = [
     "Head", "Neck", "Shoulders", "Torso", "RightHand", "LeftHand", "Ring1", "Ring2", "Feet", "Misc1", "Misc2", "Misc3", "Misc4", "Misc5",
     "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
   ].map((slot) => `slot${slot}`),
-  "spellbook",
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
   ...[
     "VillageHall", "TownHall", "CityHall", "Capitol", "Fort", "Citadel", "Castle", "Tavern", "Marketplace", "ResourceSilo", "Blacksmith",
@@ -627,21 +493,62 @@ export const PLACEHOLDER_FRAMES: string[] = [
     "KnightsCourt", "SpringOfLuck",
   ].map((id) => `building${id}`),
   ...["heroOrderMarshalVane", "heroOrderChaplainCrane", "heroOrderMarshalBrand", "heroOrderMarshalHolt", "heroOrderMarshalCole", "heroOrderChaplainLark", "heroOrderChaplainReed", "heroOrderChaplainHale", "heroForestHunterCrane", "heroForestSeerVane", "heroForestHunterThorn", "heroForestHunterFen", "heroForestHunterBriar", "heroForestSeerMoss", "heroForestSeerRowan", "heroForestSeerWren"],
-  ...["oakCudgel", "wickerShield", "scholarCap", "embroideredVest", "campPennant", "luckyHorseshoe", "amberBead", "sandglassPendant", "watchmanLantern", "marchingBoots", "apprenticeRing", "fletcherMantle", "steelMace", "kiteShield", "sageHood", "starRobe", "courierBoots", "minerRing", "dawnAmulet", "mossCloak", "windRing", "heartstone", "owlFeather", "scaleCoat", "sunBlade", "towerShield", "oracleCirclet", "stormVestment", "frostCharm", "wardingTorc", "truceCape", "tollCasket", "stagGreaves", "ravagerAxe", "dawnPlate", "kingsCoffer", "stargazerRegalia"],
   "townPanoramaOrder",
   "townPanoramaForest",
   "townMapOrder",
   "townMapForest",
-  ...[
-    "magicArrow", "visions",
-    "haste", "disruptingRay", "fortune", "lightningBolt", "precision", "protectionFromAir", "airShield", "destroyUndead", "hypnotize", "chainLightning", "counterstrike", "magicMirror", "summonAirSpirit", "disguise", "viewAir", "fly", "dimensionDoor",
-    "bloodlust", "curse", "protectionFromFire", "blind", "fireWall", "fireball", "landMine", "misfortune", "armageddon", "berserk", "fireShield", "frenzy", "fireBlast", "slayer", "sacrifice", "summonFireSpirit",
-    "slow", "stoneSkin", "shield", "quicksand", "deathRipple", "animateDead", "antiMagic", "earthquake", "forceField", "protectionFromEarth", "meteorShower", "resurrection", "sorrow", "implosion", "summonEarthSpirit", "viewEarth", "townPortal",
-    "bless", "cure", "dispel", "protectionFromWater", "iceBolt", "removeObstacle", "weakness", "forgetfulness", "frostRing", "mirth", "teleport", "clone", "prayer", "summonWaterSpirit", "waterWalk",
-  ],
 ];
 
-/** Color of each school of magic (book tabs, school badges). Placeholders: the stage-9 palette replaces them. */
+/**
+ * A frame of one of our painted interface atlases (PaintedImage draws it):
+ * `atlas` is its path under public/assets without the extension, `frame` the
+ * frame name in that atlas (on whichever of its pages holds it).
+ */
+export interface AtlasRef {
+  atlas: string;
+  frame: string;
+}
+
+/** The portraits atlas (scripts/paint-portraits.mjs) and the game icons atlas (scripts/paint-icons-game.mjs). */
+const PORTRAITS_ATLAS = "portraits/portraits";
+const ICONS_ATLAS = "icons/game";
+
+/** One frame per id: `<prefix><id>` of `atlas`. */
+function painted(atlas: string, prefix: string, ids: string[]): Record<string, AtlasRef> {
+  return Object.fromEntries(ids.map((id) => [id, { atlas, frame: `${prefix}${id}` }]));
+}
+
+/** Portraits of every creature (CREATURES id) and every hero (HEROES id). */
+export const PORTRAITS: { creatures: Record<string, AtlasRef>; heroes: Record<string, AtlasRef> } = {
+  creatures: painted(PORTRAITS_ATLAS, "portrait_creature_", Object.keys(CREATURES)),
+  heroes: painted(PORTRAITS_ATLAS, "portrait_hero_", Object.keys(HEROES)),
+};
+
+/** The emblem of every hero class (HERO_CLASSES id). */
+export const CLASS_ICONS: Record<string, AtlasRef> = painted(PORTRAITS_ATLAS, "class_", Object.keys(HERO_CLASSES));
+
+/**
+ * Game icons by family: spells (SPELLS ids), skills (SKILLS ids; the interface
+ * draws the level mark), artifacts (ARTIFACTS ids, the spell book included),
+ * war machines (WAR_MACHINES ids), map objects (MAP_OBJECTS types plus
+ * `dwelling` and `chest`, for the object card) and towns (FACTIONS ids).
+ */
+export const ICONS: {
+  spells: Record<string, AtlasRef>;
+  skills: Record<string, AtlasRef>;
+  artifacts: Record<string, AtlasRef>;
+  machines: Record<string, AtlasRef>;
+  objects: Record<string, AtlasRef>;
+  towns: Record<string, AtlasRef>;
+} = {
+  spells: painted(ICONS_ATLAS, "icon_spell_", Object.keys(SPELLS)),
+  skills: painted(ICONS_ATLAS, "icon_skill_", Object.keys(SKILLS)),
+  artifacts: painted(ICONS_ATLAS, "icon_artifact_", Object.keys(ARTIFACTS)),
+  machines: painted(ICONS_ATLAS, "icon_machine_", Object.keys(WAR_MACHINES)),
+  objects: painted(ICONS_ATLAS, "icon_object_", [...Object.keys(MAP_OBJECTS), "dwelling", "chest"]),
+  towns: painted(ICONS_ATLAS, "icon_town_", Object.keys(FACTIONS)),
+};
+
 /** Battle spell targeting: valid hexes, the previewed hex and the units a cast reaches (placeholder colours). */
 export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affected: 0xb48cff, effect: 0xc9a2ff } as const;
 

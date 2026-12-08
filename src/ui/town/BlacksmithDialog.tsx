@@ -4,7 +4,8 @@ import { controller } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
 import { FACTIONS, WAR_MACHINES, garrisonHero, visitingHero, type GameState, type TownObject, type WarMachineId } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { machinePic } from "../pictures";
 import { useLongPress } from "../hero/useLongPress";
 import { TownModal } from "./shared";
 
@@ -22,7 +23,7 @@ function MachineCard({ game, town, machine }: { game: GameState; town: TownObjec
   return (
     <div className="ts-machine" data-machine={machine}>
       <button type="button" className="slot ts-machine-card" aria-label={text.name} {...press}>
-        <AtlasImage name={machine} size={48} />
+        <Picture image={machinePic(machine)} kind="icon" />
         <span className="ts-hero-text">
           <b>{text.name}</b>
           <span className="muted">{text.description}</span>

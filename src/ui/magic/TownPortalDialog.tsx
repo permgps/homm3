@@ -6,7 +6,8 @@ import { useMagicUI } from "../../app/magic/magicController";
 import { useUI } from "../../app/store";
 import type { TownObject } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { Picture } from "../PaintedImage";
+import { townPic } from "../pictures";
 
 export function TownPortalDialog() {
   const list = useMagicUI((s) => s.townList);
@@ -36,7 +37,7 @@ export function TownPortalDialog() {
                 data-town={town.id}
                 onClick={() => controller.magic.chooseTown(town.id)}
               >
-                <AtlasImage name="castleGrey" size={32} />
+                <Picture image={townPic(town.faction)} kind="icon" />
                 <span className="tp-town-text">
                   <b>{town.name}</b>
                   <span className="muted">{p.distance(distance(town))}</span>

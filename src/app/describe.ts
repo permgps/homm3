@@ -52,6 +52,18 @@ export function objectAt(world: World, i: number): MapObject | undefined {
   return id === -1 ? undefined : getObject(world.state, id);
 }
 
+/**
+ * The key of a map object's icon on its info card (src/render/sprites.ts
+ * ICONS.objects): a visitable object's type, `dwelling` or `chest`; null for
+ * the other kinds.
+ */
+export function objectIconKey(obj: MapObject | undefined): string | null {
+  if (obj?.kind === "visitable") return obj.type;
+  if (obj?.kind === "dwelling") return "dwelling";
+  if (obj?.kind === "chest") return "chest";
+  return null;
+}
+
 /** True for the blocked (non-entrance) tiles of a town: clicking them opens the town. */
 export function isTownBody(obj: MapObject | undefined, tile: Point): boolean {
   return obj?.kind === "town" && !(obj.x === tile.x && obj.y === tile.y);

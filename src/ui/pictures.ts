@@ -1,0 +1,39 @@
+// The painted picture of each thing the interface shows (PaintedImage draws
+// them) and their display sizes per layout. Unknown ids get an empty frame,
+// which PaintedImage draws as an empty box of the same size.
+import type { Layout } from "../app/layout";
+import { useUI } from "../app/store";
+import { CLASS_ICONS, ICONS, PORTRAITS, type AtlasRef } from "../render/sprites";
+
+const NONE: AtlasRef = { atlas: "icons/game", frame: "" };
+
+export const creaturePic = (id: string): AtlasRef => PORTRAITS.creatures[id] ?? NONE;
+/** A hero's portrait by its HeroDef id (Hero.defId). */
+export const heroPic = (defId: string): AtlasRef => PORTRAITS.heroes[defId] ?? NONE;
+export const classPic = (classId: string): AtlasRef => CLASS_ICONS[classId] ?? NONE;
+export const spellPic = (id: string): AtlasRef => ICONS.spells[id] ?? NONE;
+export const artifactPic = (id: string): AtlasRef => ICONS.artifacts[id] ?? NONE;
+export const machinePic = (id: string): AtlasRef => ICONS.machines[id] ?? NONE;
+/** A map object's card picture: a MAP_OBJECTS type, `dwelling` or `chest`. */
+export const objectPic = (key: string): AtlasRef => ICONS.objects[key] ?? NONE;
+/** A town by its faction. */
+export const townPic = (faction: string): AtlasRef => ICONS.towns[faction] ?? NONE;
+
+/** large portrait (hero screen, creature card, recruit), small portrait (rows, lists) or icon (skills, spells, artifacts, machines, objects). */
+export type PictureKind = "large" | "small" | "icon";
+
+/** Display sizes of the painted pictures per layout (docs/mechanics/visual-study.md § Display sizes). */
+const PICTURE_SIZES: Record<PictureKind, Record<Layout, number>> = {
+  large: { desktop: 96, "compact-landscape": 64, portrait: 80 },
+  small: { desktop: 56, "compact-landscape": 44, portrait: 48 },
+  icon: { desktop: 48, "compact-landscape": 44, portrait: 44 },
+};
+
+/** The CSS size of a painted picture of `kind` in the current layout. */
+export function usePictureSize(kind: PictureKind): number {
+  const layout = useUI((s) => s.layout);
+  return PICTURE_SIZES[kind][layout];
+}
+
+/** A battle unit's picture: its war machine's icon or its creature's portrait. */
+export const unitPic = (u: { creature: string; machine: string | null }): AtlasRef => (u.machine ? machinePic(u.machine) : creaturePic(u.creature));

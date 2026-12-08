@@ -6,7 +6,6 @@ import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
 import {
-  CREATURES,
   FACTIONS,
   RESOURCE_IDS,
   activeBuildings,
@@ -21,8 +20,10 @@ import {
   type TownObject,
 } from "../game";
 import { creatureName, t } from "../i18n";
-import { BUILDING_SPRITES, RESOURCE_COLORS, TOWN_ART, cssColor } from "../render/sprites";
+import { BUILDING_SPRITES, RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { AtlasImage } from "./AtlasImage";
+import { PaintedImage, Picture } from "./PaintedImage";
+import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
 import { useLongPress } from "./hero/useLongPress";
 
@@ -55,10 +56,13 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
     <div className="kg-row" data-hero={hero.id}>
       <button type="button" className="kg-main" aria-label={t.kingdom.openHero(hero.name)} onClick={select}>
         <span className="slot portrait">
-          <AtlasImage name={hero.sprite} size={36} />
+          <Picture image={heroPic(hero.defId)} kind="small" />
         </span>
         <span className="kg-body">
-          <b>{hero.name}</b>
+          <b>
+            <PaintedImage image={classPic(hero.classId)} size={24} className="class-icon" />
+            {hero.name}
+          </b>
           <span className="muted">
             {t.kingdom.level(hero.level)} · {t.kingdom.mana(hero.mana, maxMana(game, hero))} · {t.kingdom.movement(hero.mp, hero.maxMp)}
             {hero.asleep ? ` · ${t.kingdom.sleeping}` : ""}
@@ -74,7 +78,7 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
             aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
             onClick={() => controller.showArmyStack(hero.id, i)}
           >
-            <AtlasImage name={CREATURES[s.creature]?.sprite ?? ""} size={22} />
+            <PaintedImage image={creaturePic(s.creature)} size={30} />
             <b>{s.count}</b>
           </button>
         ))}
@@ -106,7 +110,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
   return (
     <button type="button" className="kg-row kg-town" data-town={town.id} aria-label={t.town.kingdom.open(town.name)} {...press}>
       <span className="slot portrait">
-        <AtlasImage name={TOWN_ART[town.faction]?.mapFrame ?? ""} size={36} />
+        <Picture image={townPic(town.faction)} kind="small" />
       </span>
       <span className="kg-body">
         <b>

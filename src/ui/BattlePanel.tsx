@@ -24,7 +24,8 @@ import {
   type Side,
 } from "../game";
 import { t } from "../i18n";
-import { AtlasImage } from "./AtlasImage";
+import { PaintedImage } from "./PaintedImage";
+import { heroPic, unitPic } from "./pictures";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { Icon } from "./Icon";
 
@@ -172,7 +173,7 @@ function HeroRow({ v }: { v: BattleView }) {
         const hero = v.game.heroes.find((h) => h.id === v.battle.sides[side].heroId);
         return hero ? (
           <button key={side} className={`battle-hero side-${side}`} onClick={() => controller.showBattleHero(side)} aria-label={t.battle.heroCard.title(hero.name)}>
-            <AtlasImage name={hero.sprite} size={30} />
+            <PaintedImage image={heroPic(hero.defId)} size={30} />
             <span>{hero.name}</span>
           </button>
         ) : (
@@ -312,7 +313,7 @@ function HeroCardButton({ v }: { v: BattleView }) {
   if (!hero) return null;
   return (
     <button className="btn sheet-hero" onClick={() => controller.showBattleHero(v.side)}>
-      <AtlasImage name={hero.sprite} size={24} />
+      <PaintedImage image={heroPic(hero.defId)} size={24} />
       {t.battle.heroCard.open}: {hero.name}
     </button>
   );
@@ -324,7 +325,7 @@ function EnemyHeroCardButton({ v }: { v: BattleView }) {
   if (!hero) return null;
   return (
     <button className="btn sheet-hero" onClick={() => controller.showBattleHero(other)}>
-      <AtlasImage name={hero.sprite} size={24} />
+      <PaintedImage image={heroPic(hero.defId)} size={24} />
       {t.battle.heroCard.open}: {hero.name}
     </button>
   );
@@ -393,7 +394,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
                 onClick={() => controller.showBattleUnit(u.id)}
                 aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}
               >
-                <AtlasImage name={unitBase(u).sprite} size={32} />
+                <PaintedImage image={unitPic(u)} size={32} />
                 <b>{u.count}</b>
               </button>
             </li>

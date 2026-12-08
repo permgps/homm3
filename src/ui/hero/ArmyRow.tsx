@@ -5,7 +5,8 @@ import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
 import { CREATURES, MAX_ARMY_SLOTS, type ArmySlot, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
+import { PaintedImage, Picture } from "../PaintedImage";
+import { creaturePic, usePictureSize } from "../pictures";
 import type { CardSpec } from "./InfoCard";
 import { useLongPress } from "./useLongPress";
 
@@ -16,7 +17,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
   const b = t.ui.battle;
   return {
     title: creatureName(stack.creature),
-    icon: <AtlasImage name={def?.sprite ?? ""} size={32} />,
+    icon: <Picture image={creaturePic(stack.creature)} kind="large" />,
     text: t.hero.screen.stackCard(creatureName(stack.creature), stack.count),
     rows: def
       ? [
@@ -33,6 +34,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
 function Cell({ hero, index, picked, onCard }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void }) {
   const stack: ArmySlot | undefined = hero.army[index];
   const selected = picked?.kind === "stack" && picked.ref.heroId === hero.id && picked.slot === index;
+  const size = usePictureSize("small");
   const press = useLongPress(
     () => onCard(stack ? stackCard(stack) : { title: t.hero.screen.armyEmpty }),
     // An empty cell names the army's length: the stack is appended.
@@ -49,7 +51,7 @@ function Cell({ hero, index, picked, onCard }: { hero: Hero; index: number; pick
     >
       {stack ? (
         <>
-          <AtlasImage name={CREATURES[stack.creature]?.sprite ?? ""} size={34} />
+          <PaintedImage image={creaturePic(stack.creature)} size={size} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { controller } from "../app/controller";
 import { MapRenderer } from "../render/MapRenderer";
+import { showTileInfo } from "./dialogPictures";
 
 /** Hosts the PixiJS canvas and wires it to the controller. */
 export function MapView() {
@@ -13,7 +14,7 @@ export function MapView() {
     renderer
       .init(host, {
         onTileClick: (x, y) => controller.onTileClick(x, y),
-        onTileInfo: (x, y) => controller.onTileInfo(x, y),
+        onTileInfo: (x, y) => showTileInfo(x, y),
         onTileHover: (tile) => controller.onTileHover(tile),
         onCameraChange: () => controller.notifyCamera(),
         onLongPress: () => controller.onLongPress(),

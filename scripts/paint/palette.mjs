@@ -27,6 +27,8 @@
 //       bone, ivory, greyFur, brownFur, tawnyFur, blackFur, chitin, chitinDark,
 //       royalChitin, wing, feather, serpentScale, jadeScale, timber, canvas, mist,
 //       glowGreen, arcane
+//     appended for paint-portraits.mjs and paint-icons-game.mjs (gems, parchment):
+//       amber, ruby, emerald, parchment
 //   FACTION_COLORS  accent colour per faction key (order, forest); src/render/sprites.ts
 //                   FACTION_COLORS repeats these values.
 //   SCHOOL_COLORS   colour per magic school (air, earth, fire, water); src/render/sprites.ts
@@ -91,6 +93,10 @@ export const MATERIALS = {
   mist: [0x3d5a78, 0x6a8fb3, 0x9dc0dc, 0xc8e2f2, 0xe8f5fc, 0xffffff],
   glowGreen: [0x0a3a10, 0x1f7a22, 0x4cc23a, 0x9cf06a, 0xe0ffb0, 0xffffff],
   arcane: [0x2a0a4a, 0x5a1a9a, 0x9a4ae0, 0xc890ff, 0xf0d8ff, 0xffffff],
+  amber: [0x3a1a02, 0x7a3a06, 0xb8660e, 0xe09a2a, 0xf6c766, 0xfff0c0],
+  ruby: [0x2a0208, 0x5e0814, 0x9a1426, 0xd0303e, 0xf07a80, 0xffd8d8],
+  emerald: [0x02200e, 0x064a20, 0x0e7a36, 0x2aac56, 0x7ad890, 0xd8ffe0],
+  parchment: [0x4a3a22, 0x7a6440, 0xa8905e, 0xcdb784, 0xe8d8ac, 0xfaf0d4],
 };
 
 /** Accent colour of each faction (banners, badges). */
