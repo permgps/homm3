@@ -2,9 +2,32 @@
 // Like MapRenderer it knows no rules: it shows a BattleState, highlights what
 // it is told to, plays animations for battle events and reports the hex under
 // the pointer.
-import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from "pixi.js";
-import { CREATURES, SIEGE_LAYOUTS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side } from "../game";
-import { GROUND_TEXTURE_TILES, SIEGE_FRAMES, SPELL_OBSTACLE_COLORS, SPELL_TARGET_COLORS, TERRAIN_ROCKS, TERRAIN_TREES, isPainted } from "./sprites";
+//
+// Creatures and war machines are the painted animations of
+// public/assets/creatures (scripts/paint-creatures.mjs): the scene loads the
+// battlefield atlas and the faction atlases of the creatures present when it is
+// built (`ready`), not at app start. Each unit is an AnimatedSprite over its
+// baked shadow; the left-facing frames are their own art (`_l`), so the light
+// stays at the top left. The animations advance on the scene's tick, scaled by
+// `speed`.
+import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
+import { CREATURES, SIEGE_LAYOUTS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type WarMachineId } from "../game";
+import {
+  BATTLEFIELD_ATLAS,
+  CREATURE_ANIMATIONS,
+  GROUND_TEXTURE_TILES,
+  MACHINE_ANIMATIONS,
+  PROJECTILES,
+  SIEGE_FRAMES,
+  SPELL_OBSTACLE_COLORS,
+  SPELL_OBSTACLE_FRAMES,
+  SPELL_TARGET_COLORS,
+  TERRAIN_ROCKS,
+  TERRAIN_TREES,
+  TOWER_PROJECTILE,
+  isPainted,
+  type CreatureAnimations,
+} from "./sprites";
 import type { GroundTextures } from "./TerrainLayer";
 
 /** Hex radius (centre to corner) in field pixels. */
@@ -36,15 +59,47 @@ const HERO_HEX: [Hex, Hex] = [
   { x: -2, y: -1 },
 ];
 
+const BASE = import.meta.env.BASE_URL;
+
+/** Frames per second of each painted animation at speed 1. */
+const FPS = { idle: 7, move: 14, attack: 12, hit: 12, death: 10, shoot: 12 } as const;
+type Action = keyof typeof FPS;
+/** Opacity of the baked shadows (visual study: 45 %). */
+const SHADOW_ALPHA = 0.45;
+/** The frame of a shoot animation on which the projectile leaves. */
+const RELEASE_FRAME = 3;
+/** Frames per second of the burning-ground loop. */
+const FIRE_FPS = 9;
+
 interface Tween {
   step(deltaMS: number): boolean;
 }
 
+/** A loaded atlas: the textures and animations of all its pages. */
+interface AtlasArt {
+  textures: Record<string, Texture>;
+  animations: Record<string, Texture[]>;
+}
+
 interface UnitView {
+  id: number;
+  side: Side;
   root: Container;
   body: Container;
   badge: Container;
   label: Text;
+  /** The painted art, once its atlas has loaded (null: the placeholder sprite). */
+  anim: AnimatedSprite | null;
+  shadow: Sprite | null;
+  art: CreatureAnimations | null;
+  sheet: AtlasArt | null;
+  /** The facing drawn: 1 right, −1 left. */
+  look: 1 | -1;
+  action: Action | null;
+  /** Resolves the promise of the playing one-shot animation (when another replaces it). */
+  done: (() => void) | null;
+  /** Settles when the body is built. */
+  dressed: Promise<void>;
 }
 
 export class BattleScene {
@@ -67,12 +122,22 @@ export class BattleScene {
   private spellG = new Graphics();
   private unitLayer = new Container({ sortableChildren: true });
   private fxLayer = new Container();
+  /** Painted spell obstacles over their hex tint. */
+  private obstacleLayer = new Container();
   private views = new Map<number, UnitView>();
   private tweens: Tween[] = [];
+  /** Every playing AnimatedSprite: advanced by tick(). */
+  private anims = new Set<AnimatedSprite>();
+  private atlases = new Map<string, Promise<AtlasArt | null>>();
+  /** The battlefield atlas (machines, siege, obstacles, projectiles) once loaded. */
+  private battlefield: AtlasArt | null = null;
+  private destroyed = false;
+  private animSpeed = 1;
   private time = 0;
-  private activeId = -1;
   private battle: BattleState;
   speed = 1;
+  /** Settles when the painted art of the units present (and the battlefield) has loaded. */
+  readonly ready: Promise<void>;
 
   constructor(
     /** Texture by semantic sprite name (painted trees take a variant pick in [0, 1)). */
@@ -81,13 +146,205 @@ export class BattleScene {
     battle: BattleState,
   ) {
     this.battle = battle;
-    this.field.addChild(this.groundLayer, this.gridG, this.obstacleG, this.zoneG, this.spellG, this.hoverG, this.siegeLayer, this.targetLayer, this.heroLayer, this.unitLayer, this.fxLayer);
+    this.field.addChild(
+      this.groundLayer,
+      this.gridG,
+      this.obstacleG,
+      this.zoneG,
+      this.spellG,
+      this.hoverG,
+      this.obstacleLayer,
+      this.siegeLayer,
+      this.targetLayer,
+      this.heroLayer,
+      this.unitLayer,
+      this.fxLayer,
+    );
     this.root.addChild(this.field);
     this.buildGround();
     this.drawGrid();
     this.drawSpellObstacles();
     this.drawSiege();
     for (const u of battle.units) if (u.count > 0) this.addUnit(u);
+    const field = this.loadAtlas(BATTLEFIELD_ATLAS).then((art) => {
+      if (this.destroyed || !art) return;
+      this.battlefield = art;
+      this.drawSpellObstacles();
+      this.drawSiege();
+    });
+    this.ready = Promise.all([field, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Painted art
+
+  /** Loads a painted atlas (all its pages) once; null when it fails (the placeholders stay). */
+  private loadAtlas(atlas: string): Promise<AtlasArt | null> {
+    let p = this.atlases.get(atlas);
+    if (!p) {
+      p = Assets.load<Spritesheet>({ src: `${BASE}assets/${atlas}.json`, data: { textureOptions: { autoGenerateMipmaps: true, scaleMode: "linear" } } }).then(
+        (sheet) => {
+          const art: AtlasArt = { textures: {}, animations: {} };
+          for (const page of [sheet, ...(sheet.linkedSheets ?? [])]) {
+            Object.assign(art.textures, page.textures);
+            Object.assign(art.animations, page.animations);
+          }
+          return art;
+        },
+        (err: unknown) => {
+          console.warn(`Atlas ${atlas} failed to load`, err);
+          return null;
+        },
+      );
+      this.atlases.set(atlas, p);
+    }
+    return p;
+  }
+
+  private static artOf(u: BattleUnit): CreatureAnimations | null {
+    return (u.machine ? MACHINE_ANIMATIONS[u.machine as WarMachineId] : CREATURE_ANIMATIONS[u.creature]) ?? null;
+  }
+
+  /** The textures of an animation in the view's facing. */
+  private framesOf(v: UnitView, name: string): Texture[] | null {
+    const a = v.sheet?.animations;
+    if (!a) return null;
+    return (v.look < 0 ? a[`${name}_l`] : undefined) ?? a[name] ?? null;
+  }
+
+  /**
+   * Plays one of the view's animations from frame `start`. A loop resolves at
+   * once; a one-shot when it ends or another animation replaces it.
+   */
+  private play(v: UnitView, action: Action, loop = false, start = 0): Promise<void> {
+    const anim = v.anim;
+    const name = v.art?.[action] ?? v.art?.idle;
+    const frames = name ? this.framesOf(v, name) : null;
+    if (!anim || anim.destroyed || !frames?.length) return Promise.resolve();
+    const prev = v.done;
+    v.done = null;
+    prev?.();
+    anim.textures = frames;
+    anim.loop = loop;
+    anim.animationSpeed = (FPS[action] * this.speed) / 60;
+    anim.onComplete = undefined;
+    v.action = action;
+    return new Promise((resolve) => {
+      if (!loop) {
+        const finish = () => {
+          if (v.done === finish) v.done = null;
+          anim.onComplete = undefined;
+          resolve();
+        };
+        v.done = finish;
+        anim.onComplete = finish;
+      } else resolve();
+      anim.gotoAndPlay(start % frames.length);
+    });
+  }
+
+  /** Back to the idle loop, facing the unit's own way. */
+  private idle(v: UnitView): void {
+    const u = this.battle.units.find((x) => x.id === v.id);
+    if (u) this.turn(v, u.facing === 1 ? 1 : -1);
+    void this.play(v, "idle", true, Math.floor(hash2(v.id, v.side, 0) * 6));
+  }
+
+  /** Turns a view to a facing; a playing loop continues on the same frame. */
+  private turn(v: UnitView, look: 1 | -1): void {
+    if (v.look === look) return;
+    v.look = look;
+    if (v.shadow && v.sheet && v.art) {
+      const id = v.art.idle.slice(0, -"_idle".length);
+      const t = v.sheet.textures[look < 0 ? `${id}_shadow_l` : `${id}_shadow`];
+      if (t) v.shadow.texture = t;
+    }
+    if (!v.anim) {
+      v.body.scale.x = look;
+      return;
+    }
+    if (v.action && v.anim.loop) void this.play(v, v.action, true, v.anim.currentFrame);
+  }
+
+  /** Builds a view's body: the painted animation over its shadow, or the placeholder sprite. */
+  private async dress(v: UnitView, u: BattleUnit): Promise<void> {
+    const art = BattleScene.artOf(u);
+    const sheet = art ? await this.loadAtlas(art.atlas) : null;
+    if (this.destroyed || v.root.destroyed) return;
+    const idle = art && sheet ? sheet.animations[v.look < 0 ? `${art.idle}_l` : art.idle] : undefined;
+    if (art && sheet && idle?.length) {
+      const id = art.idle.slice(0, -"_idle".length);
+      const shadowTex = sheet.textures[v.look < 0 ? `${id}_shadow_l` : `${id}_shadow`];
+      if (shadowTex) {
+        v.shadow = new Sprite(shadowTex);
+        v.shadow.alpha = SHADOW_ALPHA;
+        v.body.addChild(v.shadow);
+      }
+      const anim = new AnimatedSprite({ textures: idle, autoUpdate: false, updateAnchor: true });
+      v.body.addChild(anim);
+      v.anim = anim;
+      v.art = art;
+      v.sheet = sheet;
+      this.anims.add(anim);
+      this.idle(v);
+      return;
+    }
+    // No painted art: the placeholder frame of the interface.
+    const s = new Sprite(this.tex(u.machine ?? CREATURES[u.creature]?.sprite ?? ""));
+    s.anchor.set(0.5, 0.92);
+    s.scale.set(44 / s.texture.height);
+    v.body.addChild(s);
+  }
+
+  /** Removes a unit's view and its animation. */
+  private dropView(id: number): void {
+    const v = this.views.get(id);
+    if (!v) return;
+    if (v.anim) this.anims.delete(v.anim);
+    v.done?.();
+    v.root.destroy({ children: true });
+    this.views.delete(id);
+  }
+
+  /** Resolves once `cond` holds (checked every tick) or the scene is torn down. */
+  private until(cond: () => boolean): Promise<void> {
+    return new Promise((resolve) => {
+      this.tweens.push({
+        step: () => {
+          if (!cond()) return true;
+          resolve();
+          return false;
+        },
+      });
+    });
+  }
+
+  /** Waits until a playing shoot reaches its release frame (or ends). */
+  private untilRelease(v: UnitView, shot: Promise<void>): Promise<void> {
+    let over = false;
+    void shot.then(() => (over = true));
+    return this.until(() => over || !v.anim || v.anim.destroyed || v.anim.currentFrame >= RELEASE_FRAME);
+  }
+
+  /** A projectile flies along an arc from `from` to `to`; the painted frame turns along the arc. */
+  private async fly(frame: string | undefined, from: { x: number; y: number }, to: { x: number; y: number }, arc: number, ms: number, spin = false): Promise<void> {
+    const tex = frame ? this.battlefield?.textures[frame] : undefined;
+    let p: Container;
+    if (tex) p = new Sprite({ texture: tex, anchor: 0.5 });
+    else {
+      const g = new Graphics().moveTo(-9, 0).lineTo(9, 0).stroke({ width: 2.5, color: 0x3a2412 });
+      g.poly([9, -4, 15, 0, 9, 4]).fill(0xd8d8d8);
+      p = g;
+    }
+    this.fxLayer.addChild(p);
+    const at = (t: number) => ({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * arc });
+    await this.tween(ms, (t) => {
+      const a = at(t);
+      const b = at(Math.min(1, t + 0.02));
+      p.position.set(a.x, a.y);
+      p.rotation = spin ? t * Math.PI * 4 : Math.atan2(b.y - a.y, b.x - a.x);
+    });
+    p.destroy();
   }
 
   // ---------------------------------------------------------------------------
@@ -248,18 +505,11 @@ export class BattleScene {
   private addUnit(u: BattleUnit): void {
     const root = new Container();
     const body = new Container();
-    // A war machine has no CREATURES row: its frame is keyed by its machine id.
-    const sprite = u.machine ?? CREATURES[u.creature]?.sprite ?? "";
     const color = SIDE_COLORS[u.side];
 
     const base = new Graphics().ellipse(0, 0, R * 0.62, R * 0.3).fill({ color: 0x000000, alpha: 0.3 });
     base.ellipse(0, 0, R * 0.62, R * 0.3).stroke({ width: 3, color, alpha: 0.9 });
     root.addChild(base);
-
-    const s = new Sprite(this.tex(sprite));
-    s.anchor.set(0.5, 0.92);
-    s.scale.set(44 / s.texture.height);
-    body.addChild(s);
     root.addChild(body);
 
     const badge = new Container();
@@ -272,7 +522,25 @@ export class BattleScene {
     const bg = new Graphics();
     badge.addChild(bg, label);
     root.addChild(badge);
-    this.views.set(u.id, { root, body, badge, label });
+    const view: UnitView = {
+      id: u.id,
+      side: u.side,
+      root,
+      body,
+      badge,
+      label,
+      anim: null,
+      shadow: null,
+      art: null,
+      sheet: null,
+      look: u.facing === 1 ? 1 : -1,
+      action: null,
+      done: null,
+      dressed: Promise.resolve(),
+    };
+    // The body (painted or placeholder) is built once its atlas has loaded.
+    view.dressed = this.dress(view, u);
+    this.views.set(u.id, view);
     this.refreshBadge(u);
     this.place(u);
     this.unitLayer.addChild(root);
@@ -307,8 +575,7 @@ export class BattleScene {
     this.battle = b;
     for (const u of b.units) {
       if (u.count <= 0) {
-        this.views.get(u.id)?.root.destroy({ children: true });
-        this.views.delete(u.id);
+        this.dropView(u.id);
         continue;
       }
       if (!this.views.has(u.id)) this.addUnit(u);
@@ -382,33 +649,38 @@ export class BattleScene {
         top.circle(c.x - ((max - 1) * 7) / 2 + k * 7, c.y + R * 0.62, 2.6).fill(k < hp ? 0xe9c46a : 0x3a2f24).stroke({ width: 1, color: 0x1a120a });
       }
     };
-    const part = (h: Hex, frame: string, hp: number, max: number, scale = 1) => {
+    // The painted piece (from the battlefield atlas, once loaded) over its shadow, anchored on the hex.
+    const piece = (h: Hex, frame: string) => {
+      const art = this.battlefield;
+      const tex = art?.textures[SIEGE_FRAMES[frame]];
+      if (!art || !tex) return;
       const c = BattleScene.center(h);
+      const shadow = art.textures[`${SIEGE_FRAMES[frame]}_shadow`];
+      if (shadow) {
+        const sh = new Sprite(shadow);
+        sh.alpha = SHADOW_ALPHA;
+        sh.position.set(c.x, c.y + R * 0.1);
+        this.siegeLayer.addChild(sh);
+      }
+      const s = new Sprite(tex);
+      s.position.set(c.x, c.y + R * 0.1);
+      this.siegeLayer.addChild(s);
+    };
+    const part = (h: Hex, frame: string, broken: string, hp: number, max: number) => {
       if (hp <= 0) {
-        // Rubble: a low heap of stones where the part stood.
-        for (let k = 0; k < 6; k++) {
-          g.circle(c.x + (hash2(h.x, h.y, k) - 0.5) * R * 1.2, c.y + (hash2(h.y, h.x, k) - 0.3) * R * 0.6, 4 + hash2(k, h.x, h.y) * 4).fill(0x6d655a);
-        }
+        piece(h, broken);
         return;
       }
       stone(h, 0x9b9282);
-      const s = new Sprite(this.tex(SIEGE_FRAMES[frame]));
-      s.anchor.set(0.5, 0.85);
-      s.scale.set((54 * scale) / s.texture.height);
-      s.position.set(c.x, c.y + R * 0.3);
-      // A damaged part is darker, with cracks drawn over it.
-      if (hp < max) {
-        s.tint = 0xb8a890;
-        top.moveTo(c.x - 8, c.y - 14).lineTo(c.x - 2, c.y - 4).lineTo(c.x - 6, c.y + 6).stroke({ width: 2, color: 0x1a120a, alpha: 0.9 });
-      }
-      this.siegeLayer.addChild(s);
+      piece(h, frame);
       pips(h, hp, max);
     };
-    for (const w of siege.walls) for (const i of w.hexes) part(at(i), w.hp <= 0 ? "wall" : w.hp < w.maxHp ? "wallDamaged" : "wall", w.hp, w.maxHp);
-    for (const i of siege.gate.hexes) part(at(i), "gate", siege.gate.hp, siege.gate.maxHp);
+    for (const w of siege.walls) for (const i of w.hexes) part(at(i), w.hp < w.maxHp ? "wallDamaged" : "wall", "rubble", w.hp, w.maxHp);
+    for (const i of siege.gate.hexes) part(at(i), siege.gate.hp < siege.gate.maxHp ? "gateDamaged" : "gate", "gateDamaged", siege.gate.hp, siege.gate.maxHp);
     for (const tw of layout.towers) {
       const tower = siege.towers.find((x) => x.id === tw.id);
-      if (tower) part(at(tw.hex), "tower", tower.alive ? tower.hp : 0, TOWER_HP, 1.3);
+      const hp = tower ? (tower.alive ? tower.hp : 0) : -1;
+      if (tower) part(at(tw.hex), hp < TOWER_HP ? "towerDamaged" : "tower", "rubble", hp, TOWER_HP);
     }
     this.siegeLayer.addChild(top);
   }
@@ -438,7 +710,6 @@ export class BattleScene {
   showTactics(side: Side, columns: number, picked: number | null): void {
     const g = this.zoneG;
     g.clear();
-    this.activeId = -1;
     const w = this.battle.width;
     for (let y = 0; y < this.battle.height; y++)
       for (let x = 0; x < w; x++) {
@@ -447,7 +718,6 @@ export class BattleScene {
       }
     const u = picked === null ? undefined : this.battle.units.find((x) => x.id === picked);
     if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
-    if (u) this.activeId = u.id;
   }
 
   /** The field point of a siege part (its first hex, or the tower's layout hex). */
@@ -461,44 +731,80 @@ export class BattleScene {
 
   /** A catapult stone arcs from the attackers' edge to the struck part; a miss lands beside its aim. */
   async animateCatapult(aim: string, struck: string, hit: boolean): Promise<void> {
+    await this.ready;
     const to = this.partPoint(struck) ?? this.partPoint(aim);
     if (!to) return;
     const catapult = this.battle.units.find((u) => u.machine === "catapult" && u.count > 0);
     const fromHex = catapult ? { x: catapult.x, y: catapult.y } : { x: 0, y: 5 };
     const from = BattleScene.center(fromHex);
-    const stoneG = new Graphics().circle(0, 0, 6).fill(0x8a8172).stroke({ width: 1.5, color: 0x2a2219 });
-    this.fxLayer.addChild(stoneG);
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    await this.tween(300 + dist * 0.5, (t) => stoneG.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * dist * 0.35));
-    stoneG.destroy();
+    // The catapult's arm swings; the stone leaves at the top of the swing.
+    const v = catapult ? this.views.get(catapult.id) : undefined;
+    let shot: Promise<void> = Promise.resolve();
+    if (v?.anim) {
+      shot = this.play(v, "shoot");
+      await this.untilRelease(v, shot);
+    }
+    const start = v ? { x: v.root.x, y: v.root.y - 56 } : from;
+    const dist = Math.hypot(to.x - start.x, to.y - start.y);
+    await this.fly(MACHINE_ANIMATIONS.catapult.projectile ?? PROJECTILES.stone, start, to, dist * 0.35, 300 + dist * 0.5, true);
     this.floatText(to.x, to.y - 20, hit ? "✦" : "·", hit ? 0xffd0c0 : 0xbfb6a0);
-    await this.tween(200, () => {});
+    await Promise.all([shot, this.tween(200, () => {})]);
+    if (v?.anim) this.idle(v);
   }
 
   /** An arrow flies from the town's tower to the unit. */
   async animateTowerShot(tower: string, targetId: number): Promise<void> {
+    await this.ready;
     const from = this.partPoint(tower);
     const v = this.views.get(targetId);
     if (!from || !v) return;
     const to = { x: v.root.x, y: v.root.y - 22 };
-    const arrow = new Graphics().moveTo(-9, 0).lineTo(9, 0).stroke({ width: 2.5, color: 0x3a2412 });
-    arrow.poly([9, -4, 15, 0, 9, 4]).fill(0xd8d8d8);
-    arrow.rotation = Math.atan2(to.y - from.y, to.x - from.x);
-    this.fxLayer.addChild(arrow);
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    await this.tween(120 + dist * 0.6, (t) => arrow.position.set(from.x + (to.x - from.x) * t, from.y - 30 + (to.y - from.y + 30) * t));
-    arrow.destroy();
+    await this.fly(TOWER_PROJECTILE, { x: from.x, y: from.y - 60 }, to, dist * 0.08, 120 + dist * 0.6);
   }
 
   /** The spell obstacles side 0 sees: its own and the revealed ones of the enemy. */
   private drawSpellObstacles(): void {
     const g = this.obstacleG;
     g.clear();
+    for (const c of this.obstacleLayer.removeChildren()) {
+      if (c instanceof AnimatedSprite) this.anims.delete(c);
+      c.destroy({ children: true });
+    }
+    const art = this.battlefield;
     for (const o of this.battle.spellObstacles ?? []) {
       if (o.side !== 0 && !o.revealed) continue;
       const h = { x: o.hex % this.battle.width, y: Math.floor(o.hex / this.battle.width) };
       const color = SPELL_OBSTACLE_COLORS[o.obstacle] ?? 0xbfb6a0;
-      this.hexPath(g, h, 3).fill({ color, alpha: 0.45 }).stroke({ width: 2, color, alpha: 0.95 });
+      const look = SPELL_OBSTACLE_FRAMES[o.obstacle];
+      const c = BattleScene.center(h);
+      // The hex keeps a faint tint of the obstacle's colour under its painted art.
+      const frames = look && art ? (look.animated ? art.animations[look.frame] : art.textures[look.frame] ? [art.textures[look.frame]] : undefined) : undefined;
+      if (!look || !art || !frames?.length) {
+        this.hexPath(g, h, 3).fill({ color, alpha: 0.45 }).stroke({ width: 2, color, alpha: 0.95 });
+        continue;
+      }
+      this.hexPath(g, h, 3).fill({ color, alpha: 0.14 }).stroke({ width: 1.5, color, alpha: 0.6 });
+      const shadow = look.shadow ? art.textures[look.shadow] : undefined;
+      if (shadow) {
+        const sh = new Sprite(shadow);
+        sh.alpha = SHADOW_ALPHA;
+        sh.position.set(c.x, c.y);
+        this.obstacleLayer.addChild(sh);
+      }
+      if (look.animated) {
+        // The burning loop keeps its phase across redraws.
+        const anim = new AnimatedSprite({ textures: frames, autoUpdate: false, updateAnchor: true });
+        anim.animationSpeed = (FIRE_FPS * this.speed) / 60;
+        anim.gotoAndPlay(Math.floor(this.time * FIRE_FPS + hash2(h.x, h.y, 9) * frames.length) % frames.length);
+        anim.position.set(c.x, c.y);
+        this.anims.add(anim);
+        this.obstacleLayer.addChild(anim);
+      } else {
+        const s = new Sprite(frames[0]);
+        s.position.set(c.x, c.y);
+        this.obstacleLayer.addChild(s);
+      }
     }
   }
 
@@ -521,7 +827,6 @@ export class BattleScene {
 
   /** Marks the active unit and the hexes it can reach. */
   showTurn(activeId: number, reach: Hex[], playerControlled: boolean): void {
-    this.activeId = activeId;
     const g = this.zoneG;
     g.clear();
     if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill({ color: 0x000000, alpha: 0.22 });
@@ -530,7 +835,6 @@ export class BattleScene {
   }
 
   clearTurn(): void {
-    this.activeId = -1;
     this.zoneG.clear();
     this.markTargets([]);
     this.hoverG.clear();
@@ -565,44 +869,59 @@ export class BattleScene {
   }
 
   async animateMove(unitId: number, path: Hex[]): Promise<void> {
+    await this.ready;
     const v = this.views.get(unitId);
     if (!v || path.length === 0) return;
     // The path lists head hexes; a two-hex unit is drawn between its head and tail.
     const u = this.battle.units.find((x) => x.id === unitId);
     let prev = { x: v.root.x, y: v.root.y };
+    void this.play(v, "move", true);
     for (const h of path) {
       const c = u ? BattleScene.centerOf(hexesAt(u.size, u.facing, h)) : BattleScene.center(h);
       const to = { x: c.x, y: c.y + R * 0.35 };
       const from = prev;
-      if (to.x !== from.x) v.body.scale.x = to.x < from.x ? -1 : 1;
+      // The figure faces the way it steps.
+      if (to.x !== from.x) this.turn(v, to.x < from.x ? -1 : 1);
       await this.tween(120, (t) => {
         v.root.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
-        v.body.y = -Math.sin(t * Math.PI) * 5;
+        if (!v.anim) v.body.y = -Math.sin(t * Math.PI) * 5;
         v.root.zIndex = v.root.y;
       });
       prev = to;
     }
-    v.body.scale.x = 1;
+    if (v.anim) this.idle(v);
+    else v.body.scale.x = 1;
   }
 
-  /** Lunge or projectile, then the hit: flash, floating numbers, new count. */
+  /**
+   * The attack (melee) or the shot with its projectile along an arc, then the
+   * target's hit: flash, floating numbers, new count; then both stand idle.
+   */
   async animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void> {
+    await this.ready;
     const a = this.views.get(attackerId);
     const v = this.views.get(target.id);
     if (!a || !v) return;
     const from = { x: a.root.x, y: a.root.y - 22 };
     const to = { x: v.root.x, y: v.root.y - 22 };
+    if (to.x !== a.root.x) this.turn(a, to.x < a.root.x ? -1 : 1);
 
+    let strike: Promise<void> = Promise.resolve();
     if (ranged) {
-      const arrow = new Graphics().moveTo(-9, 0).lineTo(9, 0).stroke({ width: 2.5, color: 0x3a2412 });
-      arrow.poly([9, -4, 15, 0, 9, 4]).fill(0xd8d8d8);
-      arrow.rotation = Math.atan2(to.y - from.y, to.x - from.x);
-      this.fxLayer.addChild(arrow);
-      const dist = Math.hypot(to.x - from.x, to.y - from.y);
-      await this.tween(120 + dist * 0.6, (t) => {
-        arrow.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * dist * 0.12);
-      });
-      arrow.destroy();
+      if (a.anim && a.art?.shoot) {
+        strike = this.play(a, "shoot");
+        await this.untilRelease(a, strike);
+      }
+      const start = a.anim ? { x: a.root.x + a.look * R * 0.45, y: a.root.y - 34 } : from;
+      const dist = Math.hypot(to.x - start.x, to.y - start.y);
+      await this.fly(a.art?.projectile, start, to, dist * 0.12, 120 + dist * 0.6, a.art?.projectile === PROJECTILES.stone);
+    } else if (a.anim) {
+      // The blow lands half way through the attack.
+      strike = this.play(a, "attack");
+      let over = false;
+      void strike.then(() => (over = true));
+      const anim = a.anim;
+      await this.until(() => over || anim.destroyed || anim.currentFrame >= Math.floor(anim.totalFrames / 2));
     } else {
       const dx = (to.x - from.x) * 0.3;
       const dy = (to.y - from.y) * 0.3;
@@ -610,27 +929,32 @@ export class BattleScene {
       void this.tween(150, (t) => a.body.position.set(dx * (1 - t), dy * (1 - t)));
     }
 
-    // Hit flash and shake.
-    const sprite = v.body.getChildAt(0) as Sprite;
-    sprite.tint = 0xff8080;
+    // The hit: the target recoils (its own animation unless it fell), flashes and shakes.
+    const hit = v.anim && target.count > 0 ? this.play(v, "hit") : Promise.resolve();
+    const sprite = (v.anim ?? v.body.children.find((c) => c instanceof Sprite)) as Sprite | undefined;
+    if (sprite) sprite.tint = 0xff8080;
     void this.tween(260, (t) => {
       v.body.x = Math.sin(t * Math.PI * 6) * 3 * (1 - t);
-      if (t >= 1) sprite.tint = 0xffffff;
+      if (t >= 1 && sprite && !sprite.destroyed) sprite.tint = 0xffffff;
     });
     this.floatText(to.x, to.y - 14, killed > 0 ? `−${damage}  (−${killed})` : `−${damage}`, 0xffd0c0);
     this.refreshBadge(target);
-    await this.tween(200, () => {});
+    await Promise.all([strike, hit, this.tween(200, () => {})]);
+    if (a.anim && this.views.get(attackerId) === a) this.idle(a);
+    if (v.anim && target.count > 0 && this.views.get(target.id) === v) this.idle(v);
   }
 
+  /** The death animation (the figure ends on the ground), then it fades out. */
   async animateDeath(unitId: number): Promise<void> {
+    await this.ready;
     const v = this.views.get(unitId);
     if (!v) return;
+    if (v.anim) await this.play(v, "death");
     await this.tween(350, (t) => {
       v.root.alpha = 1 - t;
-      v.body.rotation = (v.body.scale.x < 0 ? -1 : 1) * t * 1.2;
+      if (!v.anim) v.body.rotation = (v.body.scale.x < 0 ? -1 : 1) * t * 1.2;
     });
-    v.root.destroy({ children: true });
-    this.views.delete(unitId);
+    if (this.views.get(unitId) === v) this.dropView(unitId);
   }
 
   pulse(unitId: number, color: number, text: string): void {
@@ -658,14 +982,24 @@ export class BattleScene {
 
   tick(deltaMS: number): void {
     this.time += deltaMS / 1000;
+    // A new pace (auto battle, the speed setting) applies to what is playing.
+    if (this.speed !== this.animSpeed) {
+      for (const a of this.anims) a.animationSpeed *= this.speed / this.animSpeed;
+      this.animSpeed = this.speed;
+    }
+    const ticker = { deltaTime: deltaMS / (1000 / 60) } as Ticker;
+    for (const a of this.anims) if (!a.destroyed) a.update(ticker);
     if (this.tweens.length) this.tweens = this.tweens.filter((tw) => tw.step(deltaMS));
-    // Idle breathing of the active unit.
-    const v = this.views.get(this.activeId);
-    if (v) v.body.scale.y = 1 + Math.sin(this.time * 5) * 0.03;
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.tweens = [];
+    for (const v of this.views.values()) v.done?.();
+    this.views.clear();
+    // The atlases' textures are shared (Assets cache): only the display objects go.
+    for (const a of this.anims) if (!a.destroyed) a.destroy();
+    this.anims.clear();
     this.root.destroy({ children: true });
   }
 }

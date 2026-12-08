@@ -16,6 +16,7 @@
 | `public/assets/terrain/*.webp` | Текстуры местности и дорог. Нарисованы процедурно скриптом `scripts/paint-terrain.mjs` (`npm run paint`), без сторонних изображений. Принадлежат проекту. |
 | `public/assets/nature/nature.{webp,json}` | Деревья, кусты, валуны, скалы и их тени. Отрендерены процедурно скриптом `scripts/paint-nature.mjs` (`npm run paint:nature`), без сторонних изображений. Принадлежат проекту. |
 | `public/assets/relief/relief.{webp,json}` | Горы, холмы, столовые скалы, вулканы, кратеры, сталагмиты. Тот же скрипт, группа `relief`. Принадлежат проекту. |
+| `public/assets/creatures/*.{webp,json}` | Существа (обе стороны, все анимации боя и тени), боевые машины, части осадных стен, препятствия заклинаний и снаряды. Отрендерены процедурно скриптом `scripts/paint-creatures.mjs` (`npm run paint:creatures`), без сторонних изображений. Принадлежат проекту. |
 | `public/assets/ui/painted/*` | Дерево панелей, позолоченные рамки, бронзовые кнопки, ячейки. Нарисованы процедурно скриптом `scripts/paint-ui.mjs` (`npm run paint:ui`), без сторонних изображений. Принадлежат проекту. |
 | `public/assets/icons/{kingdom,underground,quest,spellbook,adventure,fullscreen}.svg` | Иконки кнопок правой панели и мобильной панели, нарисованы вручную. Принадлежат проекту. |
 

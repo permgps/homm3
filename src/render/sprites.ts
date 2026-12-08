@@ -2,7 +2,7 @@
 // "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
 // stands for a game id (players, resources, minimap terrain). When we switch
 // to our own art, only this file (and the atlases) changes.
-import type { FactionId, PlayerColor, ResourceId, RoadKind, School, TerrainId } from "../game";
+import type { FactionId, PlayerColor, ResourceId, RoadKind, School, TerrainId, WarMachineId } from "../game";
 
 export const TILE = 64;
 
@@ -382,16 +382,11 @@ export const SPRITES: Record<string, string> = {
   dawnPlate: unit(22),
   kingsCoffer: env(19),
   stargazerRegalia: unit(22),
-  // War machines (keyed by WarMachineId): placeholders until the own art.
+  // War machines (keyed by WarMachineId): interface icons; the battle draws MACHINE_ANIMATIONS.
   ballista: env(7),
   ammoCart: str(3),
   firstAidTent: str(6),
   catapult: str(20),
-  // The siege's fortification: wall segments, the gate, the tower (placeholders until the own art).
-  siegeWall: str(5),
-  siegeWallDamaged: str(5),
-  siegeGate: str(9),
-  siegeTower: str(1),
   specialtyCreature: unit(3),
   specialtyResource: env(18),
   specialtySkill: unit(5),
@@ -473,12 +468,130 @@ export const SPRITES: Record<string, string> = {
   waterWalk: env(18),
 };
 
-/** SPRITES key of each look of a siege part the battle scene draws. */
+/** The painted battlefield atlas: war machines, siege pieces, spell obstacles and projectiles. */
+export const BATTLEFIELD_ATLAS = "creatures/battlefield";
+
+/** Frame of each look of a siege part in BATTLEFIELD_ATLAS; each has a `<frame>_shadow` frame. */
 export const SIEGE_FRAMES: Record<string, string> = {
-  wall: "siegeWall",
-  wallDamaged: "siegeWallDamaged",
-  gate: "siegeGate",
-  tower: "siegeTower",
+  wall: "siege_wall",
+  wallDamaged: "siege_wallDamaged",
+  gate: "siege_gate",
+  gateDamaged: "siege_gateDamaged",
+  tower: "siege_tower",
+  towerDamaged: "siege_towerDamaged",
+  rubble: "siege_rubble",
+};
+
+/**
+ * Spell obstacles by obstacle kind in BATTLEFIELD_ATLAS: `frame` is a still frame
+ * or, with `animated`, an animation of the atlas (a loop); `shadow` its shadow frame.
+ */
+export const SPELL_OBSTACLE_FRAMES: Record<string, { frame: string; animated?: boolean; shadow?: string }> = {
+  fire: { frame: "obstacle_fire", animated: true },
+  mine: { frame: "obstacle_mine", shadow: "obstacle_mine_shadow" },
+  force: { frame: "obstacle_force", shadow: "obstacle_force_shadow" },
+  quicksand: { frame: "obstacle_quicksand" },
+};
+
+/** Projectile frames in BATTLEFIELD_ATLAS (all point right). */
+export const PROJECTILES = {
+  arrow: "projectile_arrow",
+  stone: "projectile_stone",
+  bolt: "projectile_bolt",
+  druidBolt: "projectile_druidBolt",
+  falcon: "projectile_falcon",
+} as const;
+
+/** The projectile of a town tower's shot. */
+export const TOWER_PROJECTILE = PROJECTILES.arrow;
+
+/**
+ * The painted battle animations of a creature or war machine: animation names of
+ * the PixiJS spritesheet `atlas` (a path under public/assets without `.json`).
+ * The left-facing variant of each is `<name>_l`; the shadows are the frames
+ * `<id>_shadow` and `<id>_shadow_l`. `shoot` and `projectile` (a frame of
+ * BATTLEFIELD_ATLAS) are set exactly for units that shoot.
+ */
+export interface CreatureAnimations {
+  atlas: string;
+  idle: string;
+  move: string;
+  attack: string;
+  hit: string;
+  death: string;
+  shoot?: string;
+  projectile?: string;
+}
+
+function animationsOf(id: string, atlas: string, projectile?: string): CreatureAnimations {
+  const a: CreatureAnimations = { atlas, idle: `${id}_idle`, move: `${id}_move`, attack: `${id}_attack`, hit: `${id}_hit`, death: `${id}_death` };
+  if (projectile) {
+    a.shoot = `${id}_shoot`;
+    a.projectile = projectile;
+  }
+  return a;
+}
+
+/** Atlas and projectile (shooters only) of each creature's painted art (scripts/paint-creatures.mjs). */
+const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
+  militia: ["creatures/neutral"],
+  archer: ["creatures/neutral", PROJECTILES.arrow],
+  swordsman: ["creatures/neutral"],
+  bandit: ["creatures/neutral"],
+  cultist: ["creatures/neutral", PROJECTILES.druidBolt],
+  sentinel: ["creatures/neutral"],
+  marauder: ["creatures/neutral"],
+  warden: ["creatures/neutral"],
+  boneWarrior: ["creatures/neutral"],
+  airSpirit: ["creatures/neutral"],
+  fireSpirit: ["creatures/neutral"],
+  earthSpirit: ["creatures/neutral"],
+  waterSpirit: ["creatures/neutral"],
+  slinger: ["creatures/order", PROJECTILES.stone],
+  hurler: ["creatures/order", PROJECTILES.stone],
+  shieldbearer: ["creatures/order"],
+  ironclad: ["creatures/order"],
+  wolfhound: ["creatures/order"],
+  warhound: ["creatures/order"],
+  crossbowman: ["creatures/order", PROJECTILES.bolt],
+  heavyCrossbowman: ["creatures/order", PROJECTILES.bolt],
+  standardBearer: ["creatures/order"],
+  guardCaptain: ["creatures/order"],
+  templar: ["creatures/order"],
+  paladin: ["creatures/order"],
+  sunLion: ["creatures/order"],
+  giantLion: ["creatures/order"],
+  hornetSwarm: ["creatures/forest"],
+  royalSwarm: ["creatures/forest"],
+  falconer: ["creatures/forest", PROJECTILES.falcon],
+  masterFalconer: ["creatures/forest", PROJECTILES.falcon],
+  boar: ["creatures/forest"],
+  tusker: ["creatures/forest"],
+  brownBear: ["creatures/forest"],
+  rogueBear: ["creatures/forest"],
+  druid: ["creatures/forest", PROJECTILES.druidBolt],
+  archdruid: ["creatures/forest", PROJECTILES.druidBolt],
+  werewolf: ["creatures/forest"],
+  packLeader: ["creatures/forest"],
+  emeraldSerpent: ["creatures/forest"],
+  ancientSerpent: ["creatures/forest"],
+};
+
+/** Painted battle animations of every creature, by creature id. */
+export const CREATURE_ANIMATIONS: Record<string, CreatureAnimations> = Object.fromEntries(
+  Object.entries(CREATURE_ART).map(([id, [atlas, projectile]]) => [id, animationsOf(id, atlas, projectile)]),
+);
+
+/**
+ * Painted battle animations of the war machines. They do not walk (move is the
+ * idle); attack is the shot for the two shooters, the tending for the tent and
+ * the idle for the ammo cart.
+ */
+export const MACHINE_ANIMATIONS: Record<WarMachineId, CreatureAnimations> = {
+  ballista: { ...animationsOf("ballista", BATTLEFIELD_ATLAS, PROJECTILES.bolt), move: "ballista_idle", attack: "ballista_shoot" },
+  catapult: { ...animationsOf("catapult", BATTLEFIELD_ATLAS, PROJECTILES.stone), move: "catapult_idle", attack: "catapult_shoot" },
+  firstAidTent: { ...animationsOf("firstAidTent", BATTLEFIELD_ATLAS), move: "firstAidTent_idle" },
+  ammoCart: { ...animationsOf("ammoCart", BATTLEFIELD_ATLAS), move: "ammoCart_idle", attack: "ammoCart_idle" },
 };
 
 /** SPRITES keys whose entry is still a placeholder frame (replaced by own art later). */
@@ -493,11 +606,6 @@ export const PLACEHOLDER_FRAMES: string[] = [
   "chaplain",
   "hunter",
   "seer",
-  "boneWarrior",
-  "airSpirit",
-  "fireSpirit",
-  "earthSpirit",
-  "waterSpirit",
   ...[
     "pathfinding", "archery", "logistics", "scouting", "diplomacy", "navigation", "leadership", "wisdom", "mysticism", "luck",
     "ballistics", "eagleEye", "necromancy", "estates", "fireMagic", "airMagic", "waterMagic", "earthMagic", "scholar", "tactics",
@@ -512,20 +620,7 @@ export const PLACEHOLDER_FRAMES: string[] = [
     "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
   ].map((slot) => `slot${slot}`),
   "spellbook",
-  "ballista",
-  "ammoCart",
-  "firstAidTent",
-  "catapult",
-  "siegeWall",
-  "siegeWallDamaged",
-  "siegeGate",
-  "siegeTower",
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
-  ...[
-    "slinger", "hurler", "shieldbearer", "ironclad", "wolfhound", "warhound", "crossbowman", "heavyCrossbowman", "standardBearer", "guardCaptain",
-    "templar", "paladin", "sunLion", "giantLion", "hornetSwarm", "royalSwarm", "falconer", "masterFalconer", "boar", "tusker", "brownBear",
-    "rogueBear", "druid", "archdruid", "werewolf", "packLeader", "emeraldSerpent", "ancientSerpent",
-  ],
   ...[
     "VillageHall", "TownHall", "CityHall", "Capitol", "Fort", "Citadel", "Castle", "Tavern", "Marketplace", "ResourceSilo", "Blacksmith",
     "MageGuild1", "MageGuild2", "MageGuild3", "MageGuild4", "MageGuild5", "Dwelling", "UpgradedDwelling", "DrillYard", "SanctuaryOfGrowth",
