@@ -29,6 +29,9 @@ export interface BattleLogLine {
 
 export type SettingsPage = "adventure" | "system";
 
+/** Which screen the app shows: the main menu, the new-game setup, the game itself or the end-of-game summary. */
+export type Screen = "menu" | "setup" | "game" | "summary";
+
 export interface Toast {
   id: number;
   text: string;
@@ -62,6 +65,15 @@ export interface UIState {
   battleLogOpen: boolean;
   /** The portrait "rotate the phone" battle hint was dismissed (this session only). */
   rotateHintDismissed: boolean;
+  /** The screen shown (the app opens on the main menu). */
+  screen: Screen;
+  /**
+   * The computer player whose run of AI commands is being played (src/app/ai/aiDriver.ts), or null between
+   * runs; while it is set the interface shows the opponent's turn as busy and holds the player's commands.
+   */
+  aiTurn: { playerId: number } | null;
+  /** Whether an autosave can be continued from the main menu (set by the save store). */
+  autosaveAvailable: boolean;
 }
 
 export const useUI = create<UIState>()(() => ({
@@ -84,4 +96,7 @@ export const useUI = create<UIState>()(() => ({
   drawerOpen: false,
   battleLogOpen: false,
   rotateHintDismissed: false,
+  screen: "menu",
+  aiTurn: null,
+  autosaveAvailable: false,
 }));

@@ -1360,6 +1360,48 @@ export const ru = {
     heroAwake: (name: string) => `${name} снова в строю`,
   },
 
+  /** The main menu and the way back to it from a game (docs/mechanics/session-screens.md). */
+  menu: {
+    /** The game's own name on the title band. */
+    title: "Realmforge",
+    subtitle: "Пошаговая стратегия о землях, героях и армиях",
+    continueGame: "Продолжить",
+    newGame: "Новая игра",
+    load: "Загрузить",
+    settings: "Настройки",
+    toMenu: "В главное меню",
+    confirmTitle: "Выйти в главное меню?",
+    confirmText: "Партия будет прервана. Всё, что не сохранено, пропадёт.",
+    cancel: "Отмена",
+  },
+
+  /** The new-game setup screen. */
+  setup: {
+    title: "Новая партия",
+    mapSize: "Размер карты",
+    sizes: { S: "Малая", M: "Средняя", L: "Большая" },
+    playerCount: "Игроков",
+    players: "Участники",
+    seat: (n: number) => `Игрок ${n}`,
+    human: "Вы",
+    computer: "Компьютер",
+    color: "Цвет",
+    faction: "Фракция",
+    hero: "Герой",
+    randomFaction: "Случайная",
+    randomHero: "Случайный",
+    randomHeroHint: "Выбирается при начале партии",
+    pickHero: "Стартовый герой",
+    heroClass: "Класс",
+    specialty: "Специализация",
+    difficulty: "Сложность",
+    seed: "Зерно карты",
+    randomSeed: "Случайный",
+    start: "Начать",
+    back: "Назад",
+    close: "Закрыть",
+  },
+
   /** Difficulty levels of the new-game setup, easiest first (docs/mechanics/difficulty.md). */
   difficulty: {
     0: "лёгкая",
@@ -1381,6 +1423,20 @@ export const ru = {
     victoryText: "Соперников больше не осталось: все эти земли теперь подчиняются вам.",
     defeatTitle: "Поражение",
     defeatText: "Ваше королевство пало. Соберитесь с силами и начните новый поход.",
+    /** The summary screen's table and buttons. */
+    daysPlayed: (days: number) => `Партия длилась ${days} ${daysWord(days)}`,
+    player: "Игрок",
+    faction: "Фракция",
+    towns: "Города",
+    heroes: "Герои",
+    strength: "Сила армий",
+    out: "выбыли",
+    toMenu: "В главное меню",
+    newGame: "Новая игра",
+    /** The opponent's turn: the indicator over the map (the player's colour name, plural). */
+    aiTurn: (color: string) => `Ход соперника: ${color.toLowerCase()}…`,
+    /** A computer player's turn broke off (a defect); the game waits for the player. */
+    aiFailed: "Ход соперника прервался из-за ошибки",
   },
 
   saves: {
@@ -1388,6 +1444,7 @@ export const ru = {
     loaded: "Игра загружена",
     broken: "Не удалось прочитать сохранение",
     incompatible: "Это сохранение осталось от прежней версии игры, открыть его нельзя",
+    none: "Сохранённой игры пока нет",
   },
 
   events: {
@@ -1401,6 +1458,8 @@ export const ru = {
     mineCaptured: (income: number, resource: ResourceId) =>
       `Шахта переходит под ваш флаг. Доход: +${income} ${resources[resource].toLowerCase()} в день.`,
     townCaptured: (income: number) => `Город переходит под ваш контроль. Доход: +${income} золота в день.`,
+    /** A computer player took one of the human's towns. */
+    townLost: (name: string) => `Соперник захватил ваш город ${name}`,
     encounterTitle: "Нападение!",
     encounterText: (creature: string, sizeWord: string, count: number) =>
       `${creature} (${sizeWord.toLowerCase()}, ~${count}): они преграждают путь.`,

@@ -3,6 +3,7 @@ import { controller } from "../app/controller";
 import { audio } from "../app/audio";
 import { canFullscreen, isStandalone } from "../app/fullscreen";
 import { canVibrate } from "../app/haptics";
+import { showDialog } from "../app/feedback";
 import { DEFAULT_SETTINGS, type Pace } from "../app/settings";
 import { useUI } from "../app/store";
 import { t } from "../i18n";
@@ -55,15 +56,12 @@ export function SettingsDialog() {
   );
 }
 
-/** Sound and the game itself: saves, a new map (HoMM3's "system options"). */
+/** Sound and the game itself: saves, a new map, the way back to the main menu (HoMM3's "system options"). */
 function SystemPage() {
   const s = useUI((st) => st.settings);
   const touch = useUI((st) => st.inputMode === "touch");
+  const inGame = useUI((st) => st.screen === "game");
   const set = controller.updateSettings.bind(controller);
-  const act = (fn: () => void) => () => {
-    controller.closeSettings();
-    fn();
-  };
   return (
     <>
       <Section title={t.ui.settings.sound}>
@@ -96,10 +94,39 @@ function SystemPage() {
 
       <ScreenSection />
 
+      {inGame ? <GameSection touch={touch} /> : null}
+    </>
+  );
+}
+
+/** Asks before leaving the game for the main menu: unsaved progress is lost. */
+function confirmToMenu(): void {
+  const m = t.menu;
+  showDialog({
+    title: m.confirmTitle,
+    text: m.confirmText,
+    icon: "settings",
+    buttons: [
+      { label: m.toMenu, primary: true, action: () => controller.returnToMenu() },
+      { label: m.cancel },
+    ],
+  });
+}
+
+/** The game's own commands of the system page; none acts while an opponent's turn is played. */
+function GameSection({ touch }: { touch: boolean }) {
+  const busy = useUI((st) => st.aiTurn !== null);
+  const inBattle = useUI((st) => st.battle !== null);
+  const act = (fn: () => void) => () => {
+    controller.closeSettings();
+    fn();
+  };
+  return (
+    <>
       <Section title={t.ui.settings.game}>
         <div className="system-buttons">
           <div className="system-action">
-            <button className="btn" onClick={act(() => controller.save())}>
+            <button className="btn" disabled={busy || inBattle} onClick={act(() => controller.save())}>
               {t.ui.settings.save}
             </button>
             {touch ? null : (
@@ -109,7 +136,7 @@ function SystemPage() {
           <div className="system-action">
             <button
               className="btn"
-              disabled={!controller.hasSave()}
+              disabled={busy || inBattle || !controller.hasSave()}
               onClick={act(() => controller.load())}
             >
               {t.ui.settings.load}
@@ -121,12 +148,16 @@ function SystemPage() {
           <div className="system-action">
             <button
               className="btn"
+              disabled={busy || inBattle}
               onClick={act(() => controller.newGame())}
             >
               {t.ui.settings.newMap}
             </button>
           </div>
         </div>
+        <button className="btn to-menu-btn" disabled={busy || inBattle} onClick={act(confirmToMenu)}>
+          {t.menu.toMenu}
+        </button>
       </Section>
     </>
   );

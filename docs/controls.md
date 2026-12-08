@@ -4,6 +4,31 @@
 
 The interface is in Russian; button names below are given in Russian with a translation.
 
+## Main menu, new game and summary
+
+The game opens on the main menu. Every control on these screens is a button at least 44 px high; a click, a tap or keyboard focus (`Tab`, then `Enter` or `Space`) works the same, and nothing needs hover.
+
+| Screen | Action | Input |
+|--------|--------|-------|
+| Main menu | Resume the last autosave | «Продолжить» (Continue; shown only when an autosave exists) |
+| Main menu | Set up a new game | «Новая игра» (New game) |
+| Main menu | Load a saved game | «Загрузить» (Load) |
+| Main menu | Sound, vibration and the other options | «Настройки» (Settings); `Esc` also opens them, «Закрыть» closes |
+| New game | Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
+| New game | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
+| New game | A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
+| New game | A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |
+| New game | Map seed | Type a number, or «Случайный» for a new one |
+| New game | Start / go back | «Начать» (Start) / «Назад» (Back) |
+| Summary | After the last opponent or your last hero and town are gone | «В главное меню» (To main menu) or «Новая игра» |
+| Map | Leave the current game | System options (`O`, `Esc`, or «Меню» on a phone) → «В главное меню» → confirm «В главное меню» or «Отмена» (Cancel) |
+
+The first player row is always you; the other rows are computer players and no control changes that.
+
+### Opponents' turns
+
+After «Конец хода» the computer players move one after another. A banner «Ход соперника: …» shows whose turn it is, and their heroes' moves are animated where you can see them. Your input is held until your turn comes back: clicks and taps on the map, the panel's move and end-turn buttons and the hotkeys do nothing meanwhile; messages about what concerns you (a town you lost, a player out of the game, the new day and week) still appear, and a battle an opponent starts against you opens the battle screen for you to fight. Saving, loading and «В главное меню» are unavailable while an opponent moves or a battle is under way.
+
 ## Adventure map
 
 | Action | Input |
@@ -123,7 +148,7 @@ On a phone held upright the battlefield is small; the game suggests turning the 
 
 ## Right-hand panel buttons
 
-«Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
+«Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map, «В главное меню»). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
 
 ## Spell book and map spells
 

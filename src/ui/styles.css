@@ -3873,3 +3873,559 @@ button.unit-card {
   min-height: var(--tap);
   white-space: normal;
 }
+
+/* --- Session screens: main menu, new-game setup, summary (src/ui/menu, src/ui/session) ----
+   Layouts from docs/mechanics/session-screens.md (Our design); the backdrop is a CSS placeholder. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(233, 196, 106, 0.16), transparent 60%),
+    radial-gradient(ellipse at 75% 85%, rgba(60, 110, 70, 0.22), transparent 55%),
+    linear-gradient(160deg, #2a1c10, #0f0b07 70%);
+}
+
+/* Toasts outside the game (the menu's «Загрузить» without a save). */
+.screen-toasts {
+  position: fixed;
+  inset: max(8px, env(safe-area-inset-top)) 0 auto 0;
+  z-index: 9;
+  height: 0;
+}
+
+.screen-toasts .toasts {
+  top: 0;
+}
+
+/* Panels share the dialog's painted wood and gilt frame. */
+.menu-panel,
+.setup-panel,
+.summary-panel {
+  color: var(--text);
+  border: 20px solid transparent;
+  border-image: url("/assets/ui/painted/frame.png") 48 / 20px stretch;
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.7);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
+}
+
+/* Main menu: a centred column on the desktop. */
+.menu-panel {
+  width: min(360px, 100%);
+  padding: 18px 20px 20px;
+}
+
+.menu-title {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.menu-title h1 {
+  margin: 0;
+  font: 700 36px "Alegreya SC", serif;
+  color: var(--gold);
+  text-shadow: 0 2px 2px #000;
+}
+
+.menu-title p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn.menu-btn {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.app[data-layout="compact-landscape"] .menu-panel {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 16px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  padding: 8px 12px;
+  border-width: 12px;
+  border-image-width: 12px;
+}
+
+.app[data-layout="compact-landscape"] .menu-title {
+  margin: 0;
+}
+
+.app[data-layout="compact-landscape"] .menu-title h1 {
+  font-size: 28px;
+}
+
+.app[data-layout="compact-landscape"] .menu-buttons {
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+
+.app[data-layout="compact-landscape"] .btn.menu-btn {
+  min-height: var(--tap);
+}
+
+.app[data-layout="portrait"] .menu-screen {
+  align-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
+}
+
+.app[data-layout="portrait"] .menu-panel {
+  width: 100%;
+  padding: 14px 12px 16px;
+  border-width: 12px;
+  border-image-width: 12px;
+}
+
+/* New-game setup: a two-column dialog on the desktop, full screen on phones. */
+.setup-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: 100%;
+  padding: 12px 18px 14px;
+}
+
+.setup-title,
+.summary-title {
+  margin: 0 0 10px;
+  text-align: center;
+  font: 700 24px "Alegreya SC", serif;
+  color: var(--gold);
+}
+
+.setup-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.setup-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.setup-h {
+  display: block;
+  margin: 0 0 4px;
+  font: 700 15px "Alegreya SC", serif;
+  color: var(--gold-dim);
+}
+
+.setup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid #5a4028;
+  border-radius: 4px;
+}
+
+.setup-seat {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.setup-chip {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 1px solid #000;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.setup-role {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.setup-role.human {
+  color: var(--gold);
+}
+
+.setup-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setup-pick.setup-faction {
+  grid-column: 1 / -1;
+}
+
+.btn.setup-color {
+  justify-content: flex-start;
+  min-height: var(--tap);
+  width: 100%;
+  font-weight: 400;
+}
+
+.setup-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.setup-input {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  width: 100%;
+  padding: 4px 8px;
+  font: 16px "Alegreya", serif;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid #9a7434;
+  border-radius: 4px;
+}
+
+.btn.setup-hero {
+  justify-content: flex-start;
+  min-height: var(--tap);
+  width: 100%;
+  font-weight: 400;
+}
+
+.btn.setup-hero span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.screen .segmented.setup-segmented button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.setup-segmented.wrap {
+  flex-wrap: wrap;
+}
+
+.setup-segmented.wrap button {
+  flex: 1 1 30%;
+  border-top: 1px solid #9a7434;
+}
+
+.setup-seed {
+  display: flex;
+  gap: 8px;
+}
+
+.setup-seed .setup-input {
+  flex: 1;
+}
+
+.btn.setup-btn,
+.btn.summary-btn,
+.btn.to-menu-btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 2px 16px;
+}
+
+.btn.to-menu-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.setup-actions,
+.summary-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.app[data-layout="compact-landscape"] .setup-screen,
+.app[data-layout="portrait"] .setup-screen,
+.app[data-layout="compact-landscape"] .summary-screen,
+.app[data-layout="portrait"] .summary-screen {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.app[data-layout="compact-landscape"] .setup-panel,
+.app[data-layout="portrait"] .setup-panel,
+.app[data-layout="compact-landscape"] .summary-panel,
+.app[data-layout="portrait"] .summary-panel {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  border: none;
+  filter: none;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+}
+
+.app[data-layout="compact-landscape"] .setup-title,
+.app[data-layout="compact-landscape"] .summary-title {
+  margin-bottom: 4px;
+  font-size: 20px;
+}
+
+.app[data-layout="compact-landscape"] .setup-body {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.app[data-layout="portrait"] .setup-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.app[data-layout="portrait"] .setup-col {
+  flex: none;
+  overflow: visible;
+}
+
+.app[data-layout="compact-landscape"] .setup-actions,
+.app[data-layout="portrait"] .setup-actions,
+.app[data-layout="compact-landscape"] .summary-actions,
+.app[data-layout="portrait"] .summary-actions {
+  padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+  border-top: 2px solid #7a5a28;
+}
+
+.app[data-layout="portrait"] .setup-actions .btn,
+.app[data-layout="portrait"] .summary-actions .btn {
+  flex: 1;
+}
+
+/* The starting-hero list: one row per hero, a bottom sheet on the portrait phone. */
+/* The list scrolls inside the sheet; the title and «Закрыть» stay in view. */
+.dialog.hero-picker {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 94vw);
+  max-height: 90dvh;
+  overflow: hidden;
+}
+
+.hero-picker-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.hero-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 10px;
+  text-align: left;
+  font: 15px "Alegreya", serif;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid #5a4028;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hero-option.on {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.hero-option:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hero-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hero-option-text span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.app[data-layout="portrait"] .dialog-backdrop:has(.hero-picker) {
+  place-items: end stretch;
+  padding-bottom: 0;
+}
+
+.app[data-layout="portrait"] .dialog.hero-picker {
+  width: 100%;
+  max-height: 85dvh;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.app[data-layout="portrait"] .hero-option {
+  min-height: 48px;
+}
+
+/* End-of-game summary: a modal over the finished map on the desktop, full screen on phones. */
+.summary-screen {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.summary-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  padding: 14px 18px;
+}
+
+.summary-title.won {
+  color: #f3d77a;
+}
+
+.summary-title.lost {
+  color: #d88b7a;
+}
+
+.summary-text,
+.summary-days {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+.summary-days {
+  color: var(--muted);
+}
+
+.summary-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr));
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #5a4028;
+}
+
+.summary-head {
+  color: var(--gold-dim);
+  font: 700 13px "Alegreya SC", serif;
+}
+
+.summary-row .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-row.out {
+  color: var(--muted);
+}
+
+.summary-out {
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.summary-player {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.app[data-layout="compact-landscape"] .summary-table,
+.app[data-layout="portrait"] .summary-table {
+  flex: 1;
+}
+
+.app[data-layout="portrait"] .summary-row {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) repeat(3, minmax(0, 0.7fr));
+  font-size: 14px;
+}
+
+/* The opponent's turn indicator over the map (src/ui/App.tsx). */
+.ai-turn {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--status-h) + 10px);
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  font: 700 16px "Alegreya", serif;
+  color: var(--gold);
+  background: rgba(26, 16, 9, 0.92);
+  border: 1px solid #9a7434;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: ai-turn-pulse 1.4s ease-in-out infinite;
+}
+
+.ai-turn-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid #000;
+  background: var(--muted);
+}
+
+@keyframes ai-turn-pulse {
+  50% {
+    opacity: 0.75;
+  }
+}

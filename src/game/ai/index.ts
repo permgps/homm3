@@ -1,5 +1,5 @@
 // Adventure AI: a computer player's next command, decided from a read-only world one command at a time
-// (pending choices, then towns, then heroes) and dispatched by the root's aiStep. Pure: no event, no draw
+// (pending choices, then towns, then heroes) and played by the root's aiStep. Pure: no event, no draw
 // from the game's RNG, no memory between calls. docs/mechanics/adventure-ai.md
 import type { Command } from "../core";
 import type { World } from "../world";
@@ -14,7 +14,7 @@ export * from "./town";
 /**
  * The next command of computer player `playerId`, or null when it has nothing more to do this turn (the
  * driver then ends the turn). Null as well when it is not that player's turn, a battle is in progress or the
- * game is over. The command is one dispatch accepts. Pure: the world is not changed; ties are broken by
+ * game is over. The command is one the core accepts. Pure: the world is not changed; ties are broken by
  * createRng(hashSeed(state.seed, state.day, playerId, state.commandCount)).
  */
 export function nextAiCommand(world: World, playerId: number): Command | null {

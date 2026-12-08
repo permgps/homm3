@@ -1,6 +1,10 @@
 // The game's coordinator. It owns the World, turns player input into core
 // commands (dispatch), keeps the renderer in step with the state, and hands
 // events to the presenters. It holds no rules and no player-facing text.
+// The computer players' turns are played by the AI driver (ai/aiDriver.ts),
+// which this controller feeds through the same command path; the session
+// controller (session/sessionController.ts) decides what a turn start, a new
+// game or a load leads to.
 import {
   createWorld,
   dailyIncome,
@@ -8,7 +12,6 @@ import {
   FACTIONS,
   findPath,
   footprint,
-  generateGame,
   getHero,
   hasSpellBook,
   heroBonuses,
@@ -44,6 +47,7 @@ import { create } from "zustand";
 import { t } from "../i18n";
 import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Camera";
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
+import { AiDriver, type RunEnd } from "./ai/aiDriver";
 import { audio } from "./audio";
 import { BattleSession } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
@@ -51,18 +55,27 @@ import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
-import { HeroController } from "./hero/heroController";
+import { HeroController, useHeroUI } from "./hero/heroController";
 import { isCompact, type InputMode, type Layout } from "./layout";
 import { MagicController, humanSide, useMagicUI, type SpellAction } from "./magic/magicController";
-import { describeTile, heroInfoText, isTownBody, objectAt, objectName } from "./describe";
+import { describeTile, heroInfoText, isTownBody, objectAt, objectName, viewerId } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
 import { QUICKSAVE, localSaves, type SaveStore } from "./saves";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
+import { sessionController } from "./session/sessionController";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
 
 const STEP_MS = 150;
+
+/**
+ * The events of a computer player's command the human is shown: the session's (turn starts, defeats, the
+ * townless warning, the end of the game) and the day start's. Everything else a computer's command reports —
+ * its pick-ups, visits, captures, encounters, the result of its battles against neutrals — is its own business
+ * and is only seen as its effect on the map.
+ */
+const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed"]);
 
 /** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
@@ -85,17 +98,48 @@ export class GameController implements PresenterHost {
   readonly town = new TownController(this);
   /** The spell book, spell targeting and the town list of the town jump. */
   readonly magic = new MagicController(this);
+  /** The computer players' runs; it also holds the player's commands while one is in progress. */
+  private readonly driver: AiDriver;
+  /** Resolvers waiting for the map renderer (a battle to show right after a load). */
+  private rendererWaiters: (() => void)[] = [];
 
   /** Canvas pixel density cap: phones trade sharpness for GPU time. */
   private static readonly MAX_RESOLUTION = { desktop: 2, compact: 1.5 } as const;
 
+  /** The app opens on the main menu: there is no world until a game is started or loaded. */
   constructor(private readonly saves: SaveStore = localSaves) {
     this.applySettings();
-    this.newGame();
+    this.driver = new AiDriver({
+      getState: () => this.state,
+      dispatch: (command, origin) => (origin === "ai" ? this.dispatchAi(command) : this.dispatchNow(command)),
+      useWorker: typeof Worker !== "undefined",
+      onRunEnd: (end) => this.onRunEnd(end),
+    });
+    sessionController.attach(this, this.driver);
   }
 
   get state(): GameState {
     return this.world.state;
+  }
+
+  /** Whether a game is loaded (false on the main menu before the first game). */
+  get hasGame(): boolean {
+    return this.world !== undefined;
+  }
+
+  /** The human player, whose eyes the map, the panels and the dialogs show (viewerId). */
+  private get viewer(): number {
+    return viewerId(this.state);
+  }
+
+  /** True while a computer player's run is played (debug helper __game.aiBusy; pure read). */
+  get aiBusy(): boolean {
+    return useUI.getState().aiTurn !== null;
+  }
+
+  /** Map input and the turn's commands are taken only on the human player's own turn, outside a run. */
+  private get inputLocked(): boolean {
+    return !this.hasGame || this.aiBusy || this.state.currentPlayer !== this.viewer || this.state.session.phase !== "playing";
   }
 
   // ---------------------------------------------------------------------------
@@ -111,6 +155,13 @@ export class GameController implements PresenterHost {
     this.refreshScene(true);
     const hero = this.selectedHero();
     if (hero) renderer.centerOnTile(hero.x, hero.y);
+    for (const resolve of this.rendererWaiters.splice(0)) resolve();
+  }
+
+  /** Resolves when the map renderer is attached (at once when it is). */
+  private rendererReady(): Promise<MapRenderer> {
+    if (this.renderer) return Promise.resolve(this.renderer);
+    return new Promise((resolve) => this.rendererWaiters.push(() => resolve(this.renderer!)));
   }
 
   detach(): void {
@@ -118,22 +169,28 @@ export class GameController implements PresenterHost {
   }
 
   /**
-   * A new game on a map of `size` (the dev console's optional second argument): the human plays the first
-   * faction of FACTIONS against a computer player of the second, normal difficulty. Stage 8 replaces this by
-   * the new-game setup.
+   * A new game with the default setup (the dev console's __game.newGame(seed?, size?) and the «Новая карта»
+   * buttons): map `size`, the human first with the first faction of FACTIONS, two computer players, normal
+   * difficulty, the given or a random seed; debug commands in dev builds only.
    */
-  newGame(seed = Date.now() % 1_000_000, size: MapSize = "M"): void {
+  newGame(seed = Math.floor(Math.random() * 1_000_000), size: MapSize = "M"): void {
     const [first, second] = Object.keys(FACTIONS);
-    const players = [
-      { color: PLAYER_COLOR_IDS[0], faction: first, isHuman: true },
-      { color: PLAYER_COLOR_IDS[1], faction: second ?? first, isHuman: false },
-    ];
-    // The only place the cheats flag is decided: debug commands in dev builds only.
-    this.setWorld(createWorld(generateGame({ seed, size, players, difficulty: 1, cheats: import.meta.env.DEV })));
+    sessionController.startNewGame({
+      size,
+      players: [
+        { color: PLAYER_COLOR_IDS[0], faction: first, isHuman: true },
+        { color: PLAYER_COLOR_IDS[1], faction: second ?? first, isHuman: false },
+        { color: PLAYER_COLOR_IDS[2], faction: first, isHuman: false },
+      ],
+      difficulty: 1,
+      seed,
+      // The only places the cheats flag is decided (here and the setup screen): debug commands in dev builds only.
+      cheats: import.meta.env.DEV,
+    });
   }
 
   save(): void {
-    if (this.state.battle) return;
+    if (!this.hasGame || this.state.battle || this.aiBusy) return;
     this.saves.save(QUICKSAVE, this.state);
     toast(t.saves.saved, "map");
     audio.play("page");
@@ -143,8 +200,12 @@ export class GameController implements PresenterHost {
     return this.saves.has(QUICKSAVE);
   }
 
+  /**
+   * The quick load: the quick save becomes the game (the game screen shows it) and the session goes on from
+   * it (sessionController.resumeFromState); a missing or unreadable save is told by a toast.
+   */
   load(): void {
-    if (this.state.battle) return;
+    if ((this.hasGame && this.state.battle) || this.aiBusy) return;
     let state: GameState | null;
     try {
       state = this.saves.load(QUICKSAVE);
@@ -154,17 +215,46 @@ export class GameController implements PresenterHost {
       toast(e.reason === "version" ? t.saves.incompatible : t.saves.broken);
       return;
     }
-    if (!state) return;
+    if (!state) {
+      audio.play("error", 0.4);
+      toast(t.saves.none);
+      return;
+    }
     this.setWorld(createWorld(state));
+    useUI.setState({ screen: "game" });
     toast(t.saves.loaded, "map");
+    void sessionController.resumeFromState();
   }
 
-  private setWorld(world: World): void {
+  /** The saves window in save or load mode (task 36 brings the slots); for now the quick save and the quick load. */
+  openSaves(mode: "save" | "load"): void {
+    if (mode === "save") this.save();
+    else this.load();
+  }
+
+  /** «Продолжить» of the main menu: the latest game (for now the quick load). */
+  continueGame(): void {
+    this.openSaves("load");
+  }
+
+  /** «В главное меню» (after its confirmation): the game is left, unsaved progress is lost. */
+  returnToMenu(): void {
+    if (this.aiBusy) return;
+    useHeroUI.setState({ heroScreenId: null, picked: null });
+    useExchangeUI.setState({ pair: null });
+    if (useTown.getState().townId !== null) this.town.close();
+    useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false, dialog: null });
+    sessionController.returnToMenu();
+  }
+
+  /** Makes `world` the game (a new game or a load; SessionHost): any run of the previous game is dropped. */
+  setWorld(world: World): void {
+    this.driver.reset();
     this.world = world;
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
-    const first = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
-    useUI.setState({ game: this.state, selectedHeroId: first?.id ?? null, dialog: null, moving: false });
+    const first = this.state.heroes.find((h) => h.owner === this.viewer);
+    useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });
     if (this.renderer) {
       this.renderer.setState(this.state);
@@ -191,23 +281,119 @@ export class GameController implements PresenterHost {
     await this.runResult(cmd);
   }
 
-  /** Like `run`, and returns the outcome so a screen can show the reason of a refusal. */
-  async runResult(cmd: Command): Promise<CommandResult> {
+  /**
+   * Like `run`, and returns the outcome so a screen can show the reason of a refusal. While a computer
+   * player's run is in progress the command is held and sent after the run's last command (the AI driver's
+   * ordering rule); the promise resolves then.
+   */
+  runResult(cmd: Command): Promise<CommandResult> {
+    return this.driver.submit(cmd);
+  }
+
+  /** A command of the player sent now: dispatch, scene, events; a run that waited for it may start after. */
+  private async dispatchNow(cmd: Command): Promise<CommandResult> {
     const result = this.exec(cmd);
     if (!result.ok) {
       this.refuse();
       return result;
     }
     this.syncScene(result.events);
-    await presentEvents(this, result.events);
+    await presentEvents(this.presenterHost(), result.events);
+    this.driver.poke();
     return result;
+  }
+
+  /**
+   * A command of a computer player's run, on the real state: a hero step on tiles the human has explored is
+   * animated (the camera follows it, at the hero pace of the settings); one outside them is applied at once.
+   * Of its events the human is shown only SHOWN_FROM_AI, plus the loss of one of its towns.
+   */
+  private async dispatchAi(cmd: Command): Promise<CommandResult> {
+    const viewer = this.viewer;
+    const ownTowns = new Set(this.state.objects.filter((o) => o.kind === "town" && o.owner === viewer).map((o) => o.id));
+    const result = this.exec(cmd);
+    if (!result.ok) return result;
+    const renderer = this.renderer;
+    for (const e of result.events) {
+      if (e.type !== "heroMoved" || !renderer || !(this.seenByViewer(e.from) || this.seenByViewer(e.to))) continue;
+      audio.play("step", 0.25);
+      await renderer.animateHeroStep(e.heroId, e.from, e.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
+    }
+    this.syncScene(result.events);
+    for (const e of result.events) if (e.type === "townCaptured" && ownTowns.has(e.objectId)) toast(t.events.townLost(e.name), "town");
+    await presentEvents(
+      this.presenterHost(),
+      result.events.filter((e) => SHOWN_FROM_AI.has(e.type)),
+    );
+    return result;
+  }
+
+  /** Whether the human player has explored the tile (an AI move there is shown). */
+  private seenByViewer(tile: Point): boolean {
+    const player = this.state.players[this.viewer];
+    return !!player && isExplored(this.state.map, player, tile.x, tile.y);
+  }
+
+  /**
+   * A run ended (after its held commands were flushed). A human battle is played and the session goes on from
+   * the state; a defect (refused, idle, error) is shown as an error and no run follows by itself.
+   */
+  private onRunEnd(end: RunEnd): void {
+    if (end.stop === "humanBattle") {
+      void sessionController.resumeFromState();
+      return;
+    }
+    if (end.stop === "refused" || end.stop === "idle" || end.stop === "error") {
+      audio.play("error", 0.5);
+      toast(t.summary.aiFailed);
+      if (import.meta.env.DEV) console.error("AI run stopped:", end);
+    }
+  }
+
+  /**
+   * The presenters' host: the controller itself on the human player's turn; while a computer player moves,
+   * the same host whose world shows the state from the human player's side (currentPlayer = the human), so
+   * every presenter tells the human's view (the battle result, the fall of the last hero).
+   */
+  private presenterHost(): PresenterHost {
+    if (this.state.currentPlayer === this.viewer) return this;
+    const viewWorld = () => this.viewWorld();
+    return {
+      get world() {
+        return viewWorld();
+      },
+      run: (cmd) => this.run(cmd),
+      fight: (heroId, target, quick) => this.fight(heroId, target, quick),
+      newGame: (seed) => this.newGame(seed),
+      showTown: (objectId) => this.showTown(objectId),
+      showDwelling: (objectId) => this.showDwelling(objectId),
+      showHero: (heroId) => this.showHero(heroId),
+      showLevelUp: (heroId) => this.showLevelUp(heroId),
+      showExchange: (a, b) => this.showExchange(a, b),
+    };
+  }
+
+  /** The world as the human player sees it: a read-only view with currentPlayer = the human (uiState). */
+  private viewWorld(): World {
+    return { ...this.world, state: this.uiState() };
+  }
+
+  /**
+   * The state the interface reads (useUI.game): the real state on the human player's turn; while a computer
+   * player moves, a shallow read-only copy whose currentPlayer is the human, so the panels, the resource bar
+   * and the minimap keep showing the human's kingdom. Nothing writes through it.
+   */
+  private uiState(): GameState {
+    const state = this.state;
+    const viewer = viewerId(state);
+    return viewer === state.currentPlayer ? state : { ...state, currentPlayer: viewer };
   }
 
   /** Brings the renderer and the selection in line with the state after events. */
   private syncScene(events: GameEvent[]): void {
     const selected = useUI.getState().selectedHeroId;
-    if (!this.state.heroes.some((h) => h.id === selected)) {
-      const next = this.state.heroes.find((h) => h.owner === this.state.currentPlayer);
+    if (!this.state.heroes.some((h) => h.id === selected && h.owner === this.viewer)) {
+      const next = this.state.heroes.find((h) => h.owner === this.viewer);
       useUI.setState({ selectedHeroId: next?.id ?? null });
       if (next) this.renderer?.centerOnTile(next.x, next.y, true);
     }
@@ -284,6 +470,30 @@ export class GameController implements PresenterHost {
   /** Debug cheat (dev builds only): a hero gains experience, with its level-ups (__game.giveExp(heroId, 3000)). */
   giveExp(heroId: number, amount: number): void {
     void this.run({ type: "cheatGrantExperience", heroId, amount });
+  }
+
+  /** Debug cheat (dev builds only): the player is out of the game (__game.eliminate(playerId)). */
+  eliminate(playerId: number): void {
+    void this.run({ type: "cheatEliminatePlayer", playerId });
+  }
+
+  /**
+   * Debug helper (dev builds only): `n` times, the human player ends its turn and the computer players play
+   * theirs; resolves when the turn is the human's again (or the game is over).
+   */
+  async skipDays(n = 1): Promise<void> {
+    for (let i = 0; i < n; i++) {
+      await this.humanTurnReady();
+      if (!this.hasGame || this.state.session.phase !== "playing") return;
+      await this.run({ type: "endTurn" });
+      await this.humanTurnReady();
+    }
+  }
+
+  /** Resolves when it is the human player's turn with no run in progress or waiting (or the game is over). */
+  private async humanTurnReady(): Promise<void> {
+    const waiting = () => this.hasGame && this.state.session.phase === "playing" && (this.aiBusy || this.driver.busy || this.state.currentPlayer !== this.viewer);
+    while (waiting()) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
   /**
@@ -445,7 +655,7 @@ export class GameController implements PresenterHost {
   /** Puts the selected hero to sleep or wakes it; sleeping heroes are skipped by "next hero". */
   toggleSleep(): void {
     const hero = this.selectedHero();
-    if (!hero || useUI.getState().moving) return;
+    if (!hero || useUI.getState().moving || this.inputLocked) return;
     if (!this.exec({ type: "setAsleep", heroId: hero.id, asleep: !hero.asleep }).ok) return;
     toast(hero.asleep ? t.map.heroResting(hero.name) : t.map.heroAwake(hero.name), "sleep");
   }
@@ -456,6 +666,8 @@ export class GameController implements PresenterHost {
   onTileClick(x: number, y: number): void {
     audio.startMusic();
     if (useUI.getState().dialog) return;
+    // The opponent's turn: the map takes no orders until the turn is the human's again.
+    if (this.inputLocked) return;
     // A map spell waits for its tile: the tap goes to the magic controller.
     if (useMagicUI.getState().targeting?.kind === "map") {
       void this.magic.onMapTileTap(x, y);
@@ -521,7 +733,7 @@ export class GameController implements PresenterHost {
   }
 
   onTileInfo(x: number, y: number): void {
-    const player = this.state.players[this.state.currentPlayer];
+    const player = this.state.players[this.viewer];
     if (!isExplored(this.state.map, player, x, y)) return;
     const i = tileIndex(this.state.map, x, y);
     if (this.world.occ.heroAt[i] !== -1) {
@@ -566,8 +778,8 @@ export class GameController implements PresenterHost {
   private cursorFor(tile: Point): string {
     const { state, occ } = this.world;
     const hero = this.selectedHero();
-    const player = state.players[state.currentPlayer];
-    if (!hero || !isExplored(state.map, player, tile.x, tile.y)) return CURSORS.default;
+    const player = state.players[this.viewer];
+    if (!hero || this.inputLocked || !isExplored(state.map, player, tile.x, tile.y)) return CURSORS.default;
     const i = tileIndex(state.map, tile.x, tile.y);
     if (occ.heroAt[i] !== -1) return CURSORS.visit;
     if (isTownBody(objectAt(this.world, i), tile)) return CURSORS.visit;
@@ -582,7 +794,7 @@ export class GameController implements PresenterHost {
 
   async moveSelected(): Promise<void> {
     const hero = this.selectedHero();
-    if (!hero || hero.path.length === 0 || useUI.getState().moving) return;
+    if (!hero || hero.path.length === 0 || useUI.getState().moving || this.inputLocked) return;
     // A meeting with an own hero on the next tile needs no movement points (docs/mechanics/hero-meeting.md).
     const next = hero.path[0];
     const meeting = hero.path.length === 1 && this.state.heroes.some((h) => h.id !== hero.id && h.owner === hero.owner && h.x === next.x && h.y === next.y);
@@ -640,7 +852,7 @@ export class GameController implements PresenterHost {
   // Turn
 
   requestEndTurn(): void {
-    if (useUI.getState().moving || useUI.getState().dialog) return;
+    if (useUI.getState().moving || useUI.getState().dialog || this.inputLocked) return;
     const idle = this.state.heroes.filter((h) => h.owner === this.state.currentPlayer && !h.asleep && h.mp === h.maxMp);
     if (idle.length > 0) {
       showDialog({
@@ -674,13 +886,24 @@ export class GameController implements PresenterHost {
       this.refuse();
       return;
     }
-    const battle = this.state.battle;
     // A battle with no human side was fought out inside the command: only its result is shown.
-    if (!battle) {
+    if (!this.state.battle) {
       this.syncScene(start.events);
-      await presentEvents(this, start.events);
+      await presentEvents(this.presenterHost(), start.events);
       return;
     }
+    await this.playBattle();
+  }
+
+  /**
+   * Plays the battle in progress on the battle screen (SessionHost): the human side by input, a computer side
+   * by chooseAction; then its result and the events after it (level-ups) are presented. Used for the player's
+   * own attacks, for a computer player's attack on the human (after its run stopped) and after a load.
+   */
+  async playBattle(): Promise<void> {
+    const renderer = await this.rendererReady();
+    const battle = this.state.battle;
+    if (!battle) return;
 
     let session: BattleSession | null = null;
     // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
@@ -713,13 +936,14 @@ export class GameController implements PresenterHost {
 
     // The result dialog is shown over the battlefield; the rest after returning to the map.
     const split = events.findIndex((e) => e.type === "battleFinished") + 1;
-    await presentEvents(this, events.slice(0, split));
+    await presentEvents(this.presenterHost(), events.slice(0, split));
     renderer.exitBattle();
     renderer.setCursor(CURSORS.default);
     this.battle = null;
     useUI.setState({ battle: null, battleLog: [], battleAuto: false, battleLogOpen: false });
     this.syncScene(events);
-    await presentEvents(this, events.slice(split));
+    await presentEvents(this.presenterHost(), events.slice(split));
+    this.driver.poke();
   }
 
   /**
@@ -832,7 +1056,7 @@ export class GameController implements PresenterHost {
     const hero = getHero(this.state, heroId);
     showDialog({
       title: hero.name,
-      text: heroInfoText(this.world, this.state.currentPlayer, heroId),
+      text: heroInfoText(this.world, this.viewer, heroId),
       icon: "hero",
       buttons: [{ label: t.common.close, primary: true }],
     });
@@ -879,19 +1103,29 @@ export class GameController implements PresenterHost {
   }
 
   private bump(): void {
-    useUI.setState((s) => ({ version: s.version + 1, game: this.state }));
+    useUI.setState((s) => ({ version: s.version + 1, game: this.uiState() }));
+  }
+
+  /** The turn came back to the human player (SessionHost): its hero is selected and the map shows it. */
+  focusHumanTurn(): void {
+    const selected = this.selectedHero();
+    const hero = selected && selected.owner === this.viewer ? selected : this.state.heroes.find((h) => h.owner === this.viewer);
+    useUI.setState({ selectedHeroId: hero?.id ?? null });
+    this.bump();
+    this.refreshScene();
+    if (hero) this.renderer?.centerOnTile(hero.x, hero.y, true);
   }
 
   // ---------------------------------------------------------------------------
   // Read-only helpers for the UI
 
   income() {
-    return dailyIncome(this.state, this.state.currentPlayer);
+    return dailyIncome(this.state, this.viewer);
   }
 
   /** Tap on a resource (touch has no tooltips): stock and daily income as a toast. */
   showResourceInfo(resource: ResourceId): void {
-    const amount = this.state.players[this.state.currentPlayer].resources[resource];
+    const amount = this.state.players[this.viewer].resources[resource];
     toast(t.ui.resourceInfo(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
   }
 

@@ -4,6 +4,8 @@ import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
 import { useUI } from "../app/store";
+import { t } from "../i18n";
+import { PLAYER_COLORS, cssColor } from "../render/sprites";
 import { battleUI } from "../app/battle/battleUI";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
@@ -20,14 +22,23 @@ import { DwellingRecruitDialog } from "./town/RecruitDialog";
 import { TownScreen } from "./town/TownScreen";
 import { ActionBar } from "./mobile/ActionBar";
 import { Drawer } from "./mobile/Drawer";
+import { MainMenu } from "./menu/MainMenu";
+import { GameSummary } from "./session/GameSummary";
+import { NewGameScreen } from "./session/NewGameScreen";
 import { SidePanel } from "./SidePanel";
 import { useLayoutWatcher } from "./useLayoutWatcher";
 
+/**
+ * The app by screen: the main menu, the new-game setup, the game (map, panels, battle, the game's screens and
+ * dialogs) and the end-of-game summary over the finished game. The settings window, the kingdom overview, the
+ * toasts and the event dialogs are mounted on every screen.
+ */
 export function App() {
+  const screen = useUI((s) => s.screen);
   const inBattle = useUI((s) => s.battle !== null);
   const layout = useUI((s) => s.layout);
   const inputMode = useUI((s) => s.inputMode);
-  const compact = layout !== "desktop";
+  const inGame = screen === "game" || screen === "summary";
   useLayoutWatcher();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -101,6 +112,8 @@ export function App() {
         controller.openSettings();
         return;
       }
+      // Map and battle hotkeys act only in the game, and not while an opponent's run is played.
+      if (useUI.getState().screen !== "game" || useUI.getState().aiTurn !== null) return;
       // Physical keys (e.code), so hotkeys work in any keyboard layout.
       if (useUI.getState().battle) {
         // A battle card, an exit confirmation or the «…» sheet is open: its own buttons answer.
@@ -154,28 +167,56 @@ export function App() {
   }, []);
 
   return (
-    <div className="app" data-layout={layout} data-input={inputMode} data-battle={inBattle || undefined}>
+    <div className="app" data-layout={layout} data-input={inputMode} data-screen={screen} data-battle={inBattle || undefined}>
+      {inGame ? <GameView /> : <div className="screen-toasts"><Toasts /></div>}
+      {screen === "menu" ? <MainMenu /> : null}
+      {screen === "setup" ? <NewGameScreen /> : null}
+      {screen === "summary" ? <GameSummary /> : null}
+      <SettingsDialog />
+      <KingdomDialog />
+      {/* Last: event dialogs and info cards stack above the option windows. */}
+      <DialogView />
+    </div>
+  );
+}
+
+/** The game screen: the map with its panels, the battle panel, the drawers and the game's own screens. */
+function GameView() {
+  const inBattle = useUI((s) => s.battle !== null);
+  const compact = useUI((s) => s.layout !== "desktop");
+  return (
+    <>
       <main className="map-area">
         <MapView />
         <Toasts />
         <StatusBar />
         <RotateHint />
+        <AiTurnIndicator />
       </main>
       {inBattle ? <BattlePanel /> : compact ? <ActionBar /> : <SidePanel />}
       <ResourceBar />
       {compact && !inBattle ? <Drawer /> : null}
       <TownScreen />
       <DwellingRecruitDialog />
-      <SettingsDialog />
-      <KingdomDialog />
       <BattleLogSheet />
       <HeroScreen />
       <LevelUpDialog />
       <MapSpellBar />
       <SpellBook />
       <TownPortalDialog />
-      {/* Last: event dialogs and info cards stack above the option windows. */}
-      <DialogView />
+    </>
+  );
+}
+
+/** «Ход соперника…» over the map while a computer player's run is played (the interface is busy). */
+function AiTurnIndicator() {
+  const playerId = useUI((s) => s.aiTurn?.playerId ?? null);
+  const color = useUI((s) => (playerId === null ? null : (s.game?.players.find((p) => p.id === playerId)?.color ?? null)));
+  if (playerId === null) return null;
+  return (
+    <div className="ai-turn" role="status" aria-live="polite">
+      <span className="ai-turn-dot" style={color ? { background: cssColor(PLAYER_COLORS[color]) } : undefined} />
+      {t.summary.aiTurn(color ? t.playerColors[color] : "")}
     </div>
   );
 }

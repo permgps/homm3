@@ -28,6 +28,14 @@ import { TerrainLayer, type GroundTextures } from "./TerrainLayer";
 const BASE = import.meta.env.BASE_URL;
 const ICON_NAMES = [...RESOURCE_IDS];
 
+/**
+ * The player whose eyes the map shows: the human player, also while a computer player moves (its fog, the
+ * objects it sees); the current player when no human plays.
+ */
+function viewerOf(state: GameState): number {
+  return state.players.find((p) => p.isHuman)?.id ?? state.currentPlayer;
+}
+
 export type PathTargetKind = "move" | "visit" | "attack";
 
 export interface BattleHit {
@@ -286,7 +294,7 @@ export class MapRenderer {
     const px = MapRenderer.FOG_PX;
     const ctx = this.fogCanvas.getContext("2d")!;
     const img = ctx.createImageData(width * px, height * px);
-    const explored = state.players[state.currentPlayer].explored;
+    const explored = state.players[viewerOf(state)].explored;
     for (let y = 0; y < height * px; y++) {
       for (let x = 0; x < width * px; x++) {
         const tile = Math.floor(y / px) * width + Math.floor(x / px);
@@ -305,14 +313,14 @@ export class MapRenderer {
   // Objects
 
   /**
-   * Creates, updates and removes object views to match what the current player
+   * Creates, updates and removes object views to match what the human player
    * sees (visibleObjects): objects on explored tiles under the fog layer, the
    * ones a reveal shows beyond the fog above it.
    */
   syncObjects(state: GameState): void {
     this.state = state;
     const alive = new Set<number>();
-    const viewer = state.currentPlayer;
+    const viewer = viewerOf(state);
     const visible = new Set(visibleObjects(state, viewer));
     const player = state.players[viewer];
     for (const obj of state.objects) {
@@ -621,10 +629,21 @@ export class MapRenderer {
     return c;
   }
 
-  /** Slides a hero one tile; resolves when the animation ends. */
+  /**
+   * Slides a hero one tile, the camera keeping it in view; resolves when the animation ends. Another player's
+   * hero is animated only when the human player has explored the tile it leaves or enters: a move in the fog
+   * is not shown (the next syncHeroes just places it).
+   */
   animateHeroStep(heroId: number, from: Point, to: Point, durationMS: number): Promise<void> {
     const view = this.heroViews.get(heroId);
     if (!view) return Promise.resolve();
+    const state = this.state;
+    const viewer = state ? viewerOf(state) : -1;
+    const owner = state?.heroes.find((h) => h.id === heroId)?.owner;
+    if (state && owner !== viewer) {
+      const player = state.players[viewer];
+      if (!player || !(isExplored(state.map, player, from.x, from.y) || isExplored(state.map, player, to.x, to.y))) return Promise.resolve();
+    }
     const body = view.getChildByLabel("body") as Container;
     if (to.x !== from.x) body.scale.x = to.x < from.x ? -1 : 1;
     const x0 = from.x * TILE + TILE / 2;
@@ -651,9 +670,9 @@ export class MapRenderer {
     });
   }
 
-  /** How many figures a wandering stack shows (1–3), from its size as the current player sees it (visibleArmy). */
+  /** How many figures a wandering stack shows (1–3), from its size as the human player sees it (visibleArmy). */
   private monsterFigures(state: GameState | null, monsterId: number): number {
-    const view = state ? visibleArmy(state, state.currentPlayer, { kind: "monster", monsterId })[0] : undefined;
+    const view = state ? visibleArmy(state, viewerOf(state), { kind: "monster", monsterId })[0] : undefined;
     const size = view?.count ?? 0;
     return size >= 20 ? 3 : size >= 8 ? 2 : 1;
   }

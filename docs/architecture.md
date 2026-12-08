@@ -73,6 +73,12 @@ A decision the game waits for is part of the state, never only of the shell: a l
 
 Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`, then plays the battle events through `BATTLE_HANDLERS` (`app/presenters/battle.ts`); the command that ends the battle also applies the result to the map.
 
+### Session and computer players
+
+`app/session/sessionController.ts` starts a new game from the setup screen (`newGame` with the chosen size, players, difficulty and seed; random factions and heroes are resolved before the call), decides at each `playerTurnStarted` whether a computer run starts or the human's turn is focused, resumes after a load or a battle (battle screen, then the human's pending choices, then the next computer run), shows the summary when the game is over and returns to the main menu. `useUI.screen` (`menu`, `setup`, `game`, `summary`) picks what `App.tsx` shows; the interface always shows what the human player sees, also while a computer player moves.
+
+Computer players use the same door as the human. The `ai` module reads a read-only `World` and returns one command per `nextAiCommand(world, playerId)` call, or `null` when the turn is done; no AI code mutates the real state. The root `aiStep(world, playerId)` dispatches one such command on the world it is given and says whether the run stops (end of turn, a battle with a human side, the end of the game, a refused command); `runAiTurn` is the tests' loop over `aiStep`. In the browser, `app/ai/aiDriver.ts` serializes the current real state and hands it to a Web Worker (`app/ai/aiWorker.ts`), which deserializes it, loops `aiStep` on that copy and posts each command; the main thread dispatches the posted commands on the real state in order, animating the moves the human can see. Without Worker support the driver runs the same loop on a copy in the main thread and yields to the event loop after every step. While a run is active the controller holds every other command and dispatches it after the run; the next run always starts from a fresh serialization of the real state, never from the stopped copy.
+
 ## Screen layouts and input
 
 The same game runs on desktop and phones. Everything about it lives in the shell; the core never knows the screen.

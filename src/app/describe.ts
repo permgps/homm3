@@ -1,5 +1,7 @@
 // Player-facing names and descriptions of what is on the map (hover status,
-// right-click info). Reads the world, never changes it.
+// right-click info). Reads the world, never changes it. Everything is told
+// from the human player's side (viewerId): another player's armies only
+// through the core's visibility queries (visibleArmy, visibleObjects).
 import {
   CREATURES,
   HERO_CLASSES,
@@ -26,6 +28,7 @@ import {
   visibleArmy,
   type ArmyView,
   type BuildingEffect,
+  type GameState,
   type MapObject,
   type VisitableObject,
   type Point,
@@ -35,6 +38,14 @@ import {
 } from "../game";
 import { creatureName, stackSizeWord, t } from "../i18n";
 import { isTree } from "../render/sprites";
+
+/**
+ * The player whose eyes the interface shows: the human player, also while a computer player moves; the
+ * current player when no human plays.
+ */
+export function viewerId(state: GameState): number {
+  return state.players.find((p) => p.isHuman)?.id ?? state.currentPlayer;
+}
 
 export function objectAt(world: World, i: number): MapObject | undefined {
   const id = world.occ.objectAt[i];
@@ -85,7 +96,7 @@ export function visitableName(type: string): string {
  */
 export function visitableLines(world: World, obj: VisitableObject, heroId: number | null | undefined): string[] {
   const lines = isVisitableType(obj.type) ? [t.mapObjects[obj.type].effect] : [];
-  const hero = heroId == null ? undefined : world.state.heroes.find((h) => h.id === heroId && h.owner === world.state.currentPlayer);
+  const hero = heroId == null ? undefined : world.state.heroes.find((h) => h.id === heroId && h.owner === viewerId(world.state));
   if (hero) lines.push(t.visit.markLine(hero.name, hasVisited(world.state, obj.id, hero.id) ? t.visit.visited : t.visit.notVisited));
   return lines;
 }
@@ -133,7 +144,8 @@ export function ownerName(world: World, owner: number | null): string {
  */
 export function describeTile(world: World, x: number, y: number, routeFrom?: number | null, threatFor?: number | null): string {
   const { state, occ } = world;
-  const player = state.players[state.currentPlayer];
+  const viewer = viewerId(state);
+  const player = state.players[viewer];
   if (!isExplored(state.map, player, x, y)) return t.map.unexplored;
   const i = tileIndex(state.map, x, y);
   const tile = tileAt(state.map, x, y);
@@ -147,7 +159,7 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
     let name = objectName(world, obj);
     if (obj.kind === "mine" || obj.kind === "town" || obj.kind === "dwelling") name += ` (${ownerName(world, obj.owner)})`;
     if (obj.kind === "monster") {
-      const view = visibleArmy(state, state.currentPlayer, { kind: "monster", monsterId: obj.id })[0];
+      const view = visibleArmy(state, viewer, { kind: "monster", monsterId: obj.id })[0];
       if (view) name += ` — ${armyCountText(view)}`;
     }
     parts.push(name);
@@ -170,7 +182,7 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
     }
   }
   const text = parts.join(" · ");
-  const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === state.currentPlayer);
+  const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === viewer);
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
   // The info card of a visitable object: what it gives and whether the selected hero used it.
   if (threatFor !== undefined && heroId === -1 && obj?.kind === "visitable") return [text, ...visitableLines(world, obj, threatFor)].join("\n");

@@ -1,7 +1,7 @@
 // The adventure AI's hero decisions: the pending choices of its heroes (level-up skill, a visit's choice, a
 // wandering stack's answer), fights with what stands next to a hero, hiring at a map dwelling it stands on,
 // and walking toward the best goal with planRoute and moveStep. Each command is checked with the pure
-// queries the rules use, so dispatch accepts it. docs/mechanics/adventure-ai.md#one-command-at-a-time
+// queries the rules use, so the core accepts it. docs/mechanics/adventure-ai.md#one-command-at-a-time
 import { DIRS8, inBounds, tileIndex, type Command, type Hero, type MapObject, type MonsterObject, type Point } from "../core";
 import { CREATURES, mapObjectDef } from "../content";
 import { AI_GOLD_RESERVE, AI_SKILL_PRIORITY, DWELLING_FREE_TIER } from "../config";

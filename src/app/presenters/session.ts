@@ -1,21 +1,34 @@
-// Session events → toasts and dialogs. Every SessionEvent type has an entry in
-// HANDLERS (the compiler enforces it).
+// Session events → toasts, dialogs and the session controller (the AI's runs, the
+// summary screen). Every SessionEvent type has an entry in HANDLERS (the compiler
+// enforces it).
 import { type GameState, type SessionEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
 import { showDialog, toast } from "../feedback";
+import { sessionController } from "../session/sessionController";
+import { useUI } from "../store";
 import type { PresenterHost } from "./adventure";
 
 type Handler<K extends SessionEvent["type"]> = (e: Extract<SessionEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
 type Handlers = { [K in SessionEvent["type"]]: Handler<K> };
 
-const ignore = () => {};
-
 const playerOf = (state: GameState, playerId: number) => state.players.find((p) => p.id === playerId);
 
+/** Resolves once no event dialog is open (at once when none is). */
+function dialogsClosed(): Promise<void> {
+  if (useUI.getState().dialog === null) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = useUI.subscribe((s) => {
+      if (s.dialog !== null) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
 export const HANDLERS: Handlers = {
-  // The AI driver and the day-start autosave attach here later (tasks 35, 36).
-  playerTurnStarted: ignore,
+  // A computer player's turn starts its run; the human's turn needs nothing more (the day-start autosave attaches here later).
+  playerTurnStarted: (e) => sessionController.onPlayerTurnStarted(e),
 
   playerDefeated: (e, host) => {
     const player = playerOf(host.world.state, e.playerId);
@@ -31,16 +44,12 @@ export const HANDLERS: Handlers = {
     showDialog({ title: t.summary.townlessTitle, text: t.summary.townlessText(e.daysLeft), icon: "town", buttons: [{ label: t.summary.understood, primary: true }] });
   },
 
-  // Victory when the winner is the human player, defeat otherwise (the summary screen replaces this dialog later).
-  gameOver: (e, host) => {
+  // The summary screen replaces the map once the event dialogs still open are closed.
+  gameOver: async (e, host) => {
     const human = host.world.state.players.find((p) => p.isHuman);
     const won = human !== undefined && e.winner === human.id;
     audio.play(won ? "confirm" : "error");
-    showDialog({
-      title: won ? t.summary.victoryTitle : t.summary.defeatTitle,
-      text: won ? t.summary.victoryText : t.summary.defeatText,
-      icon: "kingdom",
-      buttons: [{ label: t.summary.understood, primary: true }],
-    });
+    await dialogsClosed();
+    sessionController.showSummary();
   },
 };

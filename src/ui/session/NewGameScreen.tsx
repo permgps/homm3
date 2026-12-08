@@ -1,0 +1,328 @@
+import { useState } from "react";
+import {
+  FACTIONS,
+  HERO_DEF_NAMES,
+  HEROES,
+  PLAYER_COLOR_IDS,
+  type Difficulty,
+  type GameSetup,
+  type HeroDef,
+  type MapSize,
+  type PlayerColor,
+  type PlayerSetup,
+  type SpellId,
+} from "../../game";
+import { audio } from "../../app/audio";
+import { sessionController } from "../../app/session/sessionController";
+import { t } from "../../i18n";
+import { PLAYER_COLORS, cssColor } from "../../render/sprites";
+import { AtlasImage } from "../AtlasImage";
+import { specialtyText } from "../hero/heroText";
+
+/** A random choice of a row, resolved when the game starts. */
+const RANDOM = "random";
+
+const SIZES: MapSize[] = ["S", "M", "L"];
+const COUNTS = [2, 3, 4];
+const DIFFICULTIES: Difficulty[] = [0, 1, 2, 3, 4];
+const MAX_PLAYERS = 4;
+const FACTION_IDS = Object.keys(FACTIONS);
+const SEED_LIMIT = 1_000_000;
+
+/** One seat of the setup: row 1 is the human player, every other row a computer player (fixed, no control). */
+interface Row {
+  color: PlayerColor;
+  /** A FACTIONS key or RANDOM. */
+  faction: string;
+  /** A HEROES key of the row's faction or RANDOM. */
+  hero: string;
+}
+
+/** A hero definition's specialty in words; a spell specialty names the spell by its Russian name. */
+function specialtyLine(def: HeroDef): string {
+  const spec = def.specialty;
+  if (spec.kind === "spell") return t.specialties.spell(t.spells[spec.spell as SpellId]?.name ?? spec.spell);
+  return specialtyText(spec);
+}
+
+const heroesOf = (faction: string) => Object.keys(HEROES).filter((id) => HEROES[id].faction === faction);
+const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
+const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function initialRows(): Row[] {
+  return Array.from({ length: MAX_PLAYERS }, (_, i) => ({
+    color: PLAYER_COLOR_IDS[i],
+    faction: i === 0 ? FACTION_IDS[0] : RANDOM,
+    hero: RANDOM,
+  }));
+}
+
+/**
+ * Every random choice resolved here, in the shell (random faction, a random free hero of the row's faction):
+ * the setup the core's newGame receives has exactly one human player, in row 1.
+ */
+function resolvePlayers(rows: Row[]): PlayerSetup[] {
+  const taken = new Set(rows.filter((r) => r.hero !== RANDOM).map((r) => r.hero));
+  return rows.map((row, i) => {
+    const faction = row.faction === RANDOM ? pick(FACTION_IDS) : row.faction;
+    let heroDefId = row.hero !== RANDOM && HEROES[row.hero]?.faction === faction ? row.hero : undefined;
+    if (heroDefId === undefined) {
+      const free = heroesOf(faction).filter((id) => !taken.has(id));
+      heroDefId = free.length > 0 ? pick(free) : undefined;
+      if (heroDefId) taken.add(heroDefId);
+    }
+    return { color: row.color, faction, isHuman: i === 0, ...(heroDefId ? { heroDefId } : {}) };
+  });
+}
+
+/**
+ * The new-game setup (docs/mechanics/session-screens.md, Our design 2): map size, the number of players and a
+ * row per player (colour, faction, starting hero; row 1 is the human), difficulty and seed; «Начать» starts the
+ * game, «Назад» returns to the menu. There is no hot-seat, campaign, scenario, editor or underground option.
+ */
+export function NewGameScreen() {
+  const [size, setSize] = useState<MapSize>("M");
+  const [count, setCount] = useState(3);
+  const [rows, setRows] = useState<Row[]>(initialRows);
+  const [difficulty, setDifficulty] = useState<Difficulty>(1);
+  const [seed, setSeed] = useState(() => String(randomSeed()));
+  const [picking, setPicking] = useState<number | null>(null);
+  const s = t.setup;
+  const shown = rows.slice(0, count);
+
+  const updateRow = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  const changeCount = (n: number) => {
+    audio.play("click", 0.4);
+    // A row coming into view takes a free colour if its own is used by a row already shown.
+    setRows((all) => {
+      const next = [...all];
+      for (let i = 0; i < n; i++) {
+        const used = new Set(next.slice(0, i).map((r) => r.color));
+        if (used.has(next[i].color)) next[i] = { ...next[i], color: PLAYER_COLOR_IDS.find((c) => !used.has(c))! };
+      }
+      return next;
+    });
+    setCount(n);
+  };
+
+  const start = () => {
+    const entered = Number.parseInt(seed, 10);
+    const setup: GameSetup = {
+      size,
+      players: resolvePlayers(shown),
+      difficulty,
+      seed: Number.isFinite(entered) ? Math.abs(entered) : randomSeed(),
+      // Debug commands in dev builds only.
+      cheats: import.meta.env.DEV,
+    };
+    audio.play("page");
+    sessionController.startNewGame(setup);
+  };
+
+  const back = () => {
+    audio.play("close", 0.5);
+    sessionController.returnToMenu();
+  };
+
+  return (
+    <div className="screen setup-screen">
+      <div className="setup-panel" role="dialog" aria-label={s.title}>
+        <h2 className="setup-title">{s.title}</h2>
+        <div className="setup-body">
+          <section className="setup-col setup-players" aria-label={s.players}>
+            <h3 className="setup-h">{s.players}</h3>
+            {shown.map((row, i) => (
+              <PlayerRow
+                key={i}
+                index={i}
+                row={row}
+                usedColors={shown.filter((_, j) => j !== i).map((r) => r.color)}
+                onChange={(patch) => updateRow(i, patch)}
+                onPickHero={() => setPicking(i)}
+              />
+            ))}
+          </section>
+          <section className="setup-col setup-options">
+            <Segmented label={s.mapSize} options={SIZES.map((v) => ({ value: v, label: `${v} · ${s.sizes[v]}` }))} value={size} onChange={setSize} />
+            <Segmented label={s.playerCount} options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={changeCount} />
+            <Segmented
+              label={s.difficulty}
+              options={DIFFICULTIES.map((d) => ({ value: d, label: capitalized(t.difficulty[d]) }))}
+              value={difficulty}
+              onChange={setDifficulty}
+              wrap
+            />
+            <div className="setup-field">
+              <label className="setup-h" htmlFor="setup-seed">
+                {s.seed}
+              </label>
+              <div className="setup-seed">
+                <input
+                  id="setup-seed"
+                  className="setup-input"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={SEED_LIMIT - 1}
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                />
+                <button className="btn setup-btn" onClick={() => setSeed(String(randomSeed()))}>
+                  {s.randomSeed}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div className="setup-actions">
+          <button className="btn setup-btn" onClick={back}>
+            {s.back}
+          </button>
+          <button className="btn setup-btn primary" onClick={start}>
+            {s.start}
+          </button>
+        </div>
+      </div>
+      {picking !== null ? (
+        <HeroPicker
+          faction={shown[picking]?.faction ?? RANDOM}
+          value={shown[picking]?.hero ?? RANDOM}
+          taken={shown.filter((_, j) => j !== picking).map((r) => r.hero)}
+          onPick={(hero) => {
+            updateRow(picking, { hero });
+            setPicking(null);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function PlayerRow(props: { index: number; row: Row; usedColors: PlayerColor[]; onChange: (patch: Partial<Row>) => void; onPickHero: () => void }) {
+  const { index, row, usedColors, onChange, onPickHero } = props;
+  const s = t.setup;
+  const hero = row.hero === RANDOM ? null : row.hero;
+  // A tap on the colour gives the row the next colour no other row uses.
+  const nextColor = () => {
+    const from = PLAYER_COLOR_IDS.indexOf(row.color);
+    for (let k = 1; k <= PLAYER_COLOR_IDS.length; k++) {
+      const c = PLAYER_COLOR_IDS[(from + k) % PLAYER_COLOR_IDS.length];
+      if (!usedColors.includes(c)) return c;
+    }
+    return row.color;
+  };
+  const factions = [...FACTION_IDS, RANDOM];
+  return (
+    <div className="setup-row" data-seat={index}>
+      <div className="setup-seat">
+        <span className="setup-seat-name">{s.seat(index + 1)}</span>
+        <span className={`setup-role${index === 0 ? " human" : ""}`}>{index === 0 ? s.human : s.computer}</span>
+      </div>
+      <div className="setup-pick">
+        <span className="setup-label">{s.color}</span>
+        <button
+          className="btn setup-color"
+          aria-label={`${s.color}: ${t.playerColors[row.color]}`}
+          onClick={() => {
+            audio.play("click", 0.4);
+            onChange({ color: nextColor() });
+          }}
+        >
+          <span className="setup-chip" style={{ background: cssColor(PLAYER_COLORS[row.color]) }} />
+          <span>{t.playerColors[row.color]}</span>
+        </button>
+      </div>
+      <div className="setup-pick">
+        <span className="setup-label">{s.hero}</span>
+        <button className="btn setup-hero" onClick={onPickHero}>
+          {hero ? <AtlasImage name={HEROES[hero].portrait} size={32} /> : null}
+          <span>{hero ? (HERO_DEF_NAMES[hero] ?? hero) : s.randomHero}</span>
+        </button>
+      </div>
+      <div className="setup-pick setup-faction">
+        <span className="setup-label">{s.faction}</span>
+        <div className="segmented setup-segmented" role="radiogroup" aria-label={`${s.seat(index + 1)}: ${s.faction}`}>
+          {factions.map((f) => (
+            <button
+              key={f}
+              role="radio"
+              aria-checked={row.faction === f}
+              className={row.faction === f ? "on" : ""}
+              onClick={() => onChange({ faction: f, hero: hero && HEROES[hero]?.faction === f ? hero : RANDOM })}
+            >
+              {f === RANDOM ? s.randomFaction : (t.factions[f] ?? f)}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The starting-hero list of a row: the faction's heroes (portrait, class, specialty) and «Случайный». */
+function HeroPicker(props: { faction: string; value: string; taken: string[]; onPick: (hero: string) => void; onClose: () => void }) {
+  const { faction, value, taken, onPick, onClose } = props;
+  const s = t.setup;
+  const heroes = faction === RANDOM ? [] : heroesOf(faction);
+  return (
+    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="dialog hero-picker" role="dialog" aria-label={s.pickHero}>
+        <div className="dialog-title">
+          <span>{s.pickHero}</span>
+        </div>
+        <ul className="hero-picker-list">
+          <li>
+            <button className={`hero-option${value === RANDOM ? " on" : ""}`} onClick={() => onPick(RANDOM)}>
+              <span className="hero-option-text">
+                <b>{s.randomHero}</b>
+                <span>{s.randomHeroHint}</span>
+              </span>
+            </button>
+          </li>
+          {heroes.map((id) => {
+            const def = HEROES[id];
+            return (
+              <li key={id}>
+                <button className={`hero-option${value === id ? " on" : ""}`} disabled={taken.includes(id)} onClick={() => onPick(id)}>
+                  <AtlasImage name={def.portrait} size={44} />
+                  <span className="hero-option-text">
+                    <b>{HERO_DEF_NAMES[id] ?? id}</b>
+                    <span>
+                      {s.heroClass}: {t.heroClasses[def.classId] ?? def.classId}
+                    </span>
+                    <span>
+                      {s.specialty}: {specialtyLine(def)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="dialog-buttons">
+          <button className="btn" onClick={onClose}>
+            {s.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Segmented<T extends string | number>(props: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; wrap?: boolean }) {
+  return (
+    <div className="setup-field">
+      <span className="setup-h">{props.label}</span>
+      <div className={`segmented setup-segmented${props.wrap ? " wrap" : ""}`} role="radiogroup" aria-label={props.label}>
+        {props.options.map((o) => (
+          <button key={o.value} role="radio" aria-checked={props.value === o.value} className={props.value === o.value ? "on" : ""} onClick={() => props.onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
