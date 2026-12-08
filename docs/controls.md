@@ -2,36 +2,87 @@
 
 # Controls
 
-The interface is in Russian; button names below are given in Russian with a translation.
+The interface is in Russian; button names below are given in Russian with a translation. Every action has a mouse path, a touch path and, where one exists, a hotkey; no action needs hover or the keyboard. Every button and tap target is at least 44 px; a click, a tap or keyboard focus (`Tab`, then `Enter` or `Space`) works the same on a button.
 
-## Main menu, new game and summary
+## Hotkeys
 
-The game opens on the main menu. Every control on these screens is a button at least 44 px high; a click, a tap or keyboard focus (`Tab`, then `Enter` or `Space`) works the same, and nothing needs hover.
+Hotkeys use physical keys, so they work in any keyboard layout (Russian included). A modal screen (town, hero, exchange, spell book, visit choice, level-up, saves) blocks every hotkey except its own `Esc`, and while a computer player's turn is played the map and battle hotkeys do nothing. Each hotkey has the visible button or touch path in the last column.
 
-| Screen | Action | Input |
-|--------|--------|-------|
-| Main menu | Resume the last autosave | «Продолжить» (Continue; shown only when an autosave exists) |
-| Main menu | Set up a new game | «Новая игра» (New game) |
-| Main menu | Load a saved game | «Загрузить» (Load) |
-| Saves window | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
-| Saves window | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
-| Saves window | Delete a save | «Удалить», confirm; a save of an earlier version is marked incompatible and offers only «Удалить» |
-| Kingdom overview (`K`, panel or system button «Обзор королевства») | Heroes, towns, income | Tabs «Герои», «Города», «Доход»; tap a hero row to select the hero and show it on the map, tap a town row to open the town (hold it for the building names) |
-| Main menu | Sound, vibration and the other options | «Настройки» (Settings); `Esc` also opens them, «Закрыть» closes |
-| New game | Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
-| New game | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
-| New game | A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
-| New game | A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |
-| New game | Map seed | Type a number, or «Случайный» for a new one |
-| New game | Start / go back | «Начать» (Start) / «Назад» (Back) |
-| Summary | After the last opponent or your last hero and town are gone | «В главное меню» (To main menu) or «Новая игра» |
-| Map | Leave the current game | System options (`O`, `Esc`, or «Меню» on a phone) → «В главное меню» → confirm «В главное меню» or «Отмена» (Cancel) |
+| Key | Where | What it does | Button or touch path |
+|-----|-------|--------------|----------------------|
+| `E` | Map | End turn | «Конец хода» (End turn) in the panel; «Конец хода» in the phone action bar |
+| `H` | Map | Next hero | «След. герой» (Next hero) in the panel; «Герой» in the phone action bar |
+| `Space` | Map | Center the map on the selected hero | Click or tap the selected hero's portrait in the panel |
+| `M` | Map | Move along the planned route | «Идти» (Move); click or tap the target tile again |
+| `K` | Map | Kingdom overview | «Обзор королевства» in the panel or the phone panel |
+| `Z` | Map | Sleep / wake the hero | «Спать / разбудить» in the panel or the phone panel |
+| `A` | Map | Adventure options | «Параметры приключения» in the panel or the phone panel |
+| `O` | Map | System options | «Системные параметры» in the panel; «Меню» in the phone action bar |
+| `G` | Map | Toggle the grid | Checkbox «Показывать сетку» in the adventure options |
+| `S` | Map | Saves window, save mode | «Сохранить» in the system options |
+| `L` | Map | Saves window, load mode | «Загрузить» in the system options and in the main menu |
+| Arrow keys | Map | Scroll | Drag with the mouse or one finger; the cursor at the map edge |
+| `Esc` | Map, no dialog open | System options; closes the phone panel first | «Системные параметры» / «Меню» |
+| `Esc` | Any window or card | Close it (a card or dialog on top first); the last button of a dialog | «Закрыть», «Выйти», «Отмена» or the dialog's last button |
+| `Enter` | Dialog | The dialog's primary button | The primary button of the dialog |
+| `W` | Battle | Wait | «Ждать» |
+| `D` | Battle | Defend | «Защита» |
+| `A` | Battle | Toggle auto-battle | «Автобой» |
+| `C` | Battle | Open the spell book | «Колдовать» |
+| `R` | Battle | Retreat, with a confirmation | «Бежать» |
+
+## Main menu
+
+The game opens on the main menu.
+
+| Action | Input |
+|--------|-------|
+| Resume the last autosave | «Продолжить» (Continue; shown only when an autosave exists) |
+| Set up a new game | «Новая игра» (New game) |
+| Load a saved game | «Загрузить» (Load) |
+| Sound, vibration and the other options | «Настройки» (Settings); `Esc` also opens them, «Закрыть» closes |
+| Leave the current game | System options (`O`, `Esc`, or «Меню» on a phone) → «В главное меню» → confirm «В главное меню» or «Отмена» (Cancel) |
+
+## New game
+
+| Action | Input |
+|--------|-------|
+| Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
+| A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
+| A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
+| A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |
+| Map seed | Type a number, or «Случайный» for a new one |
+| Start / go back | «Начать» (Start) / «Назад» (Back) |
 
 The first player row is always you; the other rows are computer players and no control changes that.
+
+## Game summary
+
+| Action | Input |
+|--------|-------|
+| After the last opponent or your last hero and town are gone | «В главное меню» (To main menu) or «Новая игра» |
+| Townless warning (no town: seven days to take one) | A dialog with one confirming button; `Enter` or `Esc` closes it |
 
 ### Opponents' turns
 
 After «Конец хода» the computer players move one after another. A banner «Ход соперника: …» shows whose turn it is, and their heroes' moves are animated where you can see them. Your input is held until your turn comes back: clicks and taps on the map, the panel's move and end-turn buttons and the hotkeys do nothing meanwhile; messages about what concerns you (a town you lost, a player out of the game, the new day and week) still appear, and a battle an opponent starts against you opens the battle screen for you to fight. Saving, loading and «В главное меню» are unavailable while an opponent moves or a battle is under way.
+
+## Saves
+
+| Action | Input |
+|--------|-------|
+| Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
+| Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
+| Delete a save | «Удалить», confirm; a save of an earlier version is marked incompatible and offers only «Удалить» |
+
+## Kingdom overview
+
+| Action | Input |
+|--------|-------|
+| Open (`K`, panel or system button «Обзор королевства») | Tabs «Герои», «Города», «Доход» |
+| Heroes tab | Click or tap a hero row to select the hero and show it on the map |
+| Towns tab | Click or tap a town row to open the town (hold it for the building names) |
+| Close | `Esc`, `Enter` or «Закрыть» |
 
 ## Adventure map
 
@@ -40,9 +91,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Plan a route | Left-click a tile |
 | Move along the route | Left-click the same tile again, the «Идти» (Move) button, or `M` |
 | Stop moving | Left-click while the hero walks |
-| Meet another own hero | With a hero selected, left-click the other hero (route), then again (go); the exchange screen opens next to it. A hero no route reaches is selected instead |
-| Exchange screen: move a stack or artifact | Click it, then a place at either hero (army cell, equipment slot, «В рюкзак»); «Разделить» splits the picked stack; right-click or hold for a card; «Закрыть» or `Esc` closes |
-| Visit choice (arena, paying tree, witch hut, chest) | Click an option button; «Отказаться» (Decline) when the object allows it; no hotkey acts while it waits |
+| Meet another own hero | With a hero selected, left-click the other hero (route), then again (go); the hero exchange screen opens next to it. A hero no route reaches is selected instead |
 | Object info | Right-click (a visitable object shows «посещено» / «не посещено» for the selected hero) |
 | Scroll | Arrow keys, drag with the mouse, or move the cursor to the map edge |
 | Zoom | Mouse wheel |
@@ -50,19 +99,149 @@ After «Конец хода» the computer players move one after another. A ban
 | End turn | `E` |
 | Save / load a game | `S` / `L` open the saves window (also «Сохранить» / «Загрузить» in system options, and «Загрузить» in the main menu) |
 | Toggle grid | `G` |
-| Kingdom overview | `K`; tabs «Герои», «Города», «Доход»; a click on a hero row selects the hero and shows it on the map, a click on a town row opens the town; `Esc` or «Закрыть» closes |
+| Kingdom overview | `K` |
 | Sleep / wake hero | `Z` |
 | Adventure options / system options | `A` / `O` (or `Esc` when no dialog is open) |
 | Dialog: primary button / cancel | `Enter` / `Esc` |
-| Hero screen | Click the selected hero in the list, or «Герой» in the hero panel; `Esc` closes it (a card or dialog on top first) |
-| Hero screen: move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) |
-| Hero screen: information card | Right-click, or hold the button down ~0.5 s |
-| Town screen | Enter your own town with a hero, or click its tiles on the map, or click a town of the list twice (first click selects, second opens); the kingdom overview opens a town by a click on its row |
-| Town screen: functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница»); «Выйти» or `Esc` leaves (a card or dialog on top first); other hotkeys are blocked while it is open |
-| Town: building or creature information | Right-click, or hold ~0.5 s |
-| Town: move a stack | Click the stack, then a slot of either row (empty: move, same creature: merge, other: swap); click the picked stack again for its card with «Улучшить» and «Разделить»; «Поменять героев» swaps the two heroes |
+| Cast a map spell | The spell book (see «Adventure spells») |
 
-Hotkeys use physical keys, so they work in any keyboard layout (Russian included).
+## Hero screen
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | Click the selected hero in the list, or «Герой» in the hero panel | Tap the selected hero in the list, or «Герой» in the panel |
+| Close | `Esc` (a card or dialog on top first) or «Закрыть» | «Закрыть»; tabs «Герой», «Артефакты», «Армия» |
+| Move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) | Tap it, then tap the destination; tap the picked one again to cancel |
+| Information card (value sources, artifact, stack) | Right-click, or hold the button down ~0.5 s | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
+| Split a stack (split dialog) | «Разделить» for the picked stack, set the count, confirm | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
+| Dismiss a hero (confirmation) | «Уволить» in the army view, then confirm | «Уволить» in the «Армия» tab, then confirm |
+| Take a combination artifact apart | Pick the assembled artifact, «Разобрать»; its parts go to the backpack | Tap the artifact, «Разобрать» |
+| Open the spell book | «Книга заклинаний» | «Книга заклинаний» |
+
+## Level-up
+
+A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. Touch and mouse work the same.
+
+## Hero exchange
+
+Two own heroes standing next to each other: select one, click or tap the other (route), click or tap it again (go); the exchange screen opens.
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Move a stack or artifact | Click it, then a place at either hero (army cell, equipment slot, «В рюкзак») | Tap a stack or artifact, then a place at either hero |
+| Split a stack | «Разделить» for the picked stack | «Разделить» for the picked stack |
+| Card | Right-click or hold | Long-press |
+| Switch whose equipment shows | Both heroes are visible | In portrait the hero names switch it |
+| Close | `Esc` (a card or split dialog first) or «Закрыть» | «Закрыть» |
+
+## Neutral encounter
+
+Entering a monster's zone of control or attacking it opens a choice: «В бой» (Fight), «Быстрый бой» (Quick battle: AI plays both sides, no battle screen), or «Отступить» (Retreat). A stack that wants to join offers «Принять» (Accept) or «Отказаться» (Decline), or for gold «Заплатить N» (Pay N) or «Отказаться»; one that leaves offers «Отпустить» (Let go) or «В бой». The dialog's primary button answers on `Enter`, and its last button on `Esc`; by touch every answer is a button.
+
+## Visit choice
+
+| Action | Input |
+|--------|-------|
+| Answer an object's choice (arena, paying tree, witch hut, chest) | Click or tap an option button; «Отказаться» (Decline) when the object allows it; no hotkey acts while it waits |
+| Object information card | Right-click on the map, or long-press a tile; it shows whether the selected hero has visited |
+
+## Town screen
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects, second opens), or click its row in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice, or tap its row in the kingdom overview |
+| Functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница») | The quick buttons (on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip and the buttons and lists are the main path; a tap on a building opens its function |
+| Information | Right-click, or hold ~0.5 s, a building or a creature | Long-press a building or a creature |
+| Leave | «Выйти» or `Esc` (a card or dialog on top first); other hotkeys are blocked while the screen is open | «Выйти» |
+
+## Construction
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Строительство» or the construction building | «Строительство» |
+| Pick a building | Click a cell: its state is built / can build / not enough resources / missing requirements / already built today | Tap a cell |
+| Build | «Построить» in the card (one building per day) | «Построить» |
+| Back | `Esc` or «Назад» | «Назад» |
+
+## Recruitment
+
+Also used by external dwellings on the map: stepping on a captured dwelling opens the same dialog.
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Найм», or a dwelling building | «Найм» |
+| Choose a creature and an amount | Click a creature; slider, − / + and «Макс» | Tap a creature; slider, − / + and «Макс» |
+| Choose who gets them | «В гарнизон» or «Герою» (the visiting hero) | The same buttons |
+| Hire | «Нанять» | «Нанять» |
+| Close | `Esc` (a card first) or «Назад» | «Назад» |
+
+## Marketplace
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Рынок» | «Рынок» |
+| Trade | Click a resource on the left (give) and one on the right (take); the rate is shown; set the lots by slider, − / + and «Макс»; «Обменять» | Tap the same; amounts by slider, − / + and «Макс» |
+
+## Tavern
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Таверна» | «Таверна» |
+| Hire a hero | Click a hero for the card (level, skills), «Нанять за N» | Tap a hero, «Нанять за N» |
+
+## Mage guild
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Гильдия магов»: spells by level; the visiting hero's known spells are marked | «Гильдия магов» |
+| Spell description | Right-click a spell | Tap or long-press a spell |
+| Buy a spell book | «Купить книгу» for a visiting hero who has none | «Купить книгу» |
+
+## Blacksmith
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | «Кузница» | «Кузница» |
+| Buy a war machine | Click a machine, «Купить» (the visiting hero keeps it in its slot) | Tap a machine, «Купить» |
+
+## Garrison
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Move a stack | Click the stack, then a slot of either row (empty: move, same creature: merge, other: swap) | Tap the stack, then the destination slot |
+| Swap the garrison hero and the visiting hero | «Поменять героев» | «Поменять героев» |
+| Open a hero's screen | Click the hero portrait | Tap the hero portrait |
+| Split a stack | Click the picked stack again, «Разделить» | Tap the picked stack again, «Разделить» |
+
+## Stack upgrade
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open | Click the picked stack again for its card with «Улучшить» | Tap the picked stack again for the card |
+| Upgrade | «Улучшить», then confirm «Да» (the price is the cost difference) | «Улучшить» asks to confirm |
+| Close | «Закрыть» or `Esc` | «Закрыть» |
+
+## Spell book
+
+The spell book opens from the panel's spell-book button, the phone action bar («Книга»), the hero screen («Книга заклинаний») or, in battle, «Колдовать».
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Choose a school | Tabs «Воздух», «Земля», «Огонь», «Вода» or «Все» | Same tabs |
+| Battle or map spells | «Бой / Карта» switch | Same switch |
+| Select / cast | Click a card to select; click it again or «Колдовать» to cast | Tap a card to select; tap it again or «Колдовать» |
+| Description | Right-click a card | Long-press a card |
+| Dimmed spells | They cannot be cast here; the reason is written on the card | Same |
+| Close | `Esc` (an open card first) | «Закрыть» |
+
+## Adventure spells
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Spells without a target | Cast at once from the spell book | Same |
+| Targeting (the jump spell) | Click a tile to check it (green: allowed; red: the status line says why), click it again to cast | Tap a tile to check, tap it again to cast |
+| Leave targeting | «Отмена» or `Esc` | «Отмена» |
+| Town Portal | A list of your towns opens when your earth school allows a choice (click a town, then «Перенестись»); otherwise the nearest town is named and a confirmation asks | Tap a town, then «Перенестись» |
 
 ## Touch (phones and tablets)
 
@@ -78,21 +257,9 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 | Move along the route | Tap the same tile again, or «Идти» (Move) |
 | Stop moving | Tap while the hero walks |
 | Meet another own hero | With a hero selected, tap the other hero (route), then tap it again (go); the exchange screen opens |
-| Exchange screen | Tap a stack or artifact, then a place at either hero; «Разделить» for the picked stack; long-press for a card; in portrait the hero names switch whose equipment shows; «Закрыть» closes |
-| Visit choice | Tap an option button, or «Отказаться» (Decline) when the object allows it |
 | Object info | Long-press a tile (~0.5 s); a visitable object shows «посещено» / «не посещено» for the selected hero |
 | Scroll / zoom | Drag with one finger / pinch with two fingers (two-finger drag also scrolls) |
 | Center on hero | Tap the hero's portrait in the panel (or `Space`) |
-| Hero screen | Tap the selected hero in the list, or «Герой» in the panel; «Закрыть» closes it; tabs «Герой», «Артефакты», «Армия» |
-| Hero screen: move a stack or artifact | Tap it, then tap the destination; tap the picked one again to cancel |
-| Hero screen: information card (value sources, artifact, stack) | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
-| Split a stack | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
-| Town screen | Tap the town on the map (or enter it with a hero); in the town list tap a town twice (first tap selects, second opens), or tap its row in the kingdom overview; «Выйти» leaves |
-| Town: functions | Quick buttons («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница», on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip, the buttons and lists are the main path; a tap on a building opens its function, a long-press its information card |
-| Town: build | «Строительство», tap a cell (state: built / can build / not enough resources / missing requirements / already built today), «Построить» |
-| Town: recruit, trade, hire, buy | «Найм» / «Рынок» / «Таверна» / «Кузница»; amounts by the slider, − / + and «Макс» |
-| Town: move a stack, swap heroes, upgrade | Tap the stack, tap the destination slot; tap the picked stack again for the card («Улучшить» asks to confirm, «Разделить»); «Поменять героев»; a tap on a hero portrait opens its hero screen |
-| Dismiss a hero | «Уволить» in the «Армия» tab, then confirm |
 | Adventure panel (minimap, heroes, towns, commands, hero) | «Панель» (Panel); close with a tap outside, a swipe on its header or ✕ |
 | Next hero / end turn / system options | «Герой» / «Конец хода» / «Меню» in the action bar |
 | Kingdom, sleep, adventure and system options | Labelled buttons in the panel |
@@ -107,30 +274,64 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 - Target marker: cross = move, ring = visit, red cross = attack.
 - The status line under the cursor (or for the last tapped tile) shows what the tile is and how many days it takes to reach.
 
-### Encounters
-
-Entering a monster's zone of control or attacking it opens a choice: «В бой» (Fight), «Быстрый бой» (Quick battle: AI plays both sides, no battle screen), or «Отступить» (Retreat).
-
 ## Battle
 
 | Action | Input |
 |--------|-------|
 | Move / attack / shoot | Left-click; the attack side follows the cursor position on the target hex |
 | Unit info | Right-click |
-| Wait (act at the end of the round) | `W` |
-| Defend (+30% defense until the unit's next turn) | `D` |
-| Toggle auto-battle | `A` |
-| Open the spell book (hero) | `C` — same as the «Колдовать» button |
-| Retreat | `R` — same as the «Бежать» button: a confirmation («Бежать» / «Остаться»); the army stays on the field, the hero goes to the tavern |
-| Surrender | «Сдаться — N» (N = the price in gold): a confirmation with the price and your treasury. Only against a hero; a disabled exit button shows its reason under it |
+| Wait (act at the end of the round) | `W` — same as «Ждать» |
+| Defend (+20% defense until the unit's next turn) | `D` — same as «Защита» |
+| Toggle auto-battle | `A` — same as «Автобой» |
 | Hero card | Click a hero beside the field or in the panel's hero row |
-| Tactics phase | Click your stack, then a hex in the highlighted columns; «Тактика: начать бой» starts round 1 |
-| War machines | First aid tent: click an ally (the status line shows the heal). Ballista: click an enemy. Catapult: click a wall, the gate or the tower (the status line shows the hit chance) |
-| Cast a spell (hero) | «Колдовать» opens the spell book; choose a spell, then «Колдовать» (or click the selected card again). Click a highlighted hex to preview the affected units and the damage in the status line; click the same hex again to cast. A spell without a target is previewed at once and cast with the next click on the field. One hero cast per round |
-| Cast a spell (creature) | «Колдовать (N)» for an acting creature that casts spells (N = casts left): choose its spell, then aim the same way |
 | Leave spell targeting | «Отмена» or `Esc` |
 
 The status line previews damage and expected kills; the right panel shows the log and turn queue.
+
+### Casting in battle
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Open the spell book (hero) | `C` or «Колдовать» | «Колдовать» (the first button of the bar or column) |
+| Choose and aim | Choose a spell, then «Колдовать» (or click the selected card again). Click a highlighted hex to preview the affected units and the damage in the status line; click the same hex again to cast. A spell without a target is previewed at once and cast with the next click on the field. One hero cast per round | Choose a spell, «Колдовать» (or tap the selected card again), tap a hex to aim (affected units are outlined, the status line shows the damage), tap the same hex again to cast |
+| Leave aiming | «Отмена» or `Esc` | «Отмена» |
+
+### Creature casting
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Cast with an acting creature | «Колдовать (N)» for an acting creature that casts spells (N = casts left): choose its spell, then aim as for a hero's spell | «Колдовать (N)», then the same taps |
+
+### Retreat
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Retreat | `R` or «Бежать», then confirm «Бежать» (or «Остаться»); the army is lost, the hero goes to the tavern. A disabled exit button shows its reason under it | «Бежать» button, confirm with «Бежать» |
+
+### Surrender
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Surrender | «Сдаться — N» (N = the price in gold): a confirmation with the price and your treasury. Only against a hero; a disabled button shows its reason | «Сдаться — N» (in the bar on a phone held upright, in the «…» sheet when held sideways), confirm with «Сдаться» |
+
+### Tactics
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| Place stacks | Click your stack, then a hex in the highlighted columns | Tap your stack, tap a hex in the highlighted columns to aim, tap it again to place |
+| Start the fight | «Тактика: начать бой» starts round 1 | «Тактика: начать бой» |
+
+### War machines
+
+| Action | Mouse and keyboard | Touch |
+|--------|--------------------|-------|
+| First aid tent | Click an ally (the status line shows the heal) | Tap an ally to see the heal, tap again to heal |
+| Ballista | Click an enemy | Tap an enemy to see the damage, tap again to shoot |
+| Catapult | Click a wall, the gate or the tower (the status line shows the hit chance) | Tap a wall, the gate or the tower to see the hit chance, tap again to throw |
+
+### Siege
+
+In an attack on a town with a fort the walls, gate and tower stand on the field. The catapult is the way through (see «War machines»); the status line shows the hit chance of the part under the cursor. Creatures behind an intact wall are shot at reduced damage; the gate lets only the defenders pass while it stands. Moving, attacking and casting work as in an ordinary battle.
 
 ### Battle by touch
 
@@ -140,27 +341,13 @@ The status line previews damage and expected kills; the right panel shows the lo
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
-| Open the spell book (`C`) | «Колдовать» button (the first button of the bar or column) |
-| Retreat (`R`) | «Бежать» button → confirm with «Бежать» |
-| Surrender | «Сдаться — N» (in the bar on a phone held upright, in the «…» sheet when held sideways) → confirm with «Сдаться» |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet |
-| Tactics phase | Tap your stack, tap a hex in the highlighted columns to aim, tap it again to place; «Тактика: начать бой» starts round 1 |
-| War machines | Tent: tap an ally to see the heal, tap again to heal. Ballista: tap an enemy to see the damage, tap again to shoot. Catapult: tap a wall, the gate or the tower to see the hit chance, tap again to throw |
-| Cast a spell | «Колдовать» → choose a spell → «Колдовать» (or tap the selected card again) → tap a hex to aim (affected units are outlined, the status line shows the damage) → tap the same hex again to cast. «Колдовать (N)» does the same for an acting creature caster; «Отмена» leaves aiming |
 
 On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed).
 
 ## Right-hand panel buttons
 
 «Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map, «В главное меню»). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
-
-## Spell book and map spells
-
-The spell book opens from the panel's spell-book button, the phone action bar («Книга»), the hero screen («Книга заклинаний») or, in battle, «Колдовать». Tabs choose a school («Воздух», «Земля», «Огонь», «Вода») or «Все»; «Бой / Карта» switches between battle and map spells. Tap (click) a card to select it; tap it again or press «Колдовать» to cast. Long-press (right-click) a card for the spell's description. Spells that cannot be cast here are dimmed with the reason written on the card. `Esc` closes the book.
-
-On the map, the jump spell asks for a tile: tap a tile to check it (green — allowed, red — the status line says why), tap it again to jump; «Отмена» or `Esc` leaves. The town portal opens a list of your towns when your earth school allows a choice (tap a town, then «Перенестись»), otherwise it names the nearest town and asks to confirm. Other map spells are cast at once from the book.
-
-In a town, the mage guild shows its spells by level; spells the visiting hero knows are marked, a tap or long-press opens a spell's description, and «Купить книгу» buys a spell book for a visiting hero who has none.
 
 ## See Also
 

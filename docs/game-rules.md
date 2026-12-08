@@ -2,23 +2,24 @@
 
 # Game Rules
 
-How mechanics are implemented and how to add a new one.
+How mechanics are implemented, what the rules of each area are, and how to add a new one. Every rule started as a brief in [`docs/mechanics/`](mechanics/README.md) (index: [`README.md`](mechanics/README.md)): the brief records how the classic game does the thing, what we adopt, what we change and why, the formula, the `config.ts` keys, the content tables and the tests. The sections below describe the rules in our own words and link the briefs that hold the numbers and their sources; the headline values are collected in [PROJECT.md](../PROJECT.md) §7.
 
 ## Rules are commands
 
-A rule is a function in a core module (`src/game/adventure/`, `src/game/battle/`, …) that:
+A rule is a function in a core module (`src/game/adventure/`, `src/game/battle/`, `src/game/hero/`, `src/game/town/`, `src/game/magic/`, `src/game/session/`, …) that:
 
 1. takes `GameState` or `World` (and ids/arguments),
 2. mutates the state deterministically,
-3. returns the module's events describing what happened.
+3. returns the module's events describing what happened — or, when it can refuse, a `CommandOutcome`: `{ ok: true; events }` or `{ ok: false; reason }`, with the refusal decided before anything changes.
 
-The shell never calls these functions directly. Each rule has a `Command` variant, and `dispatch` in `src/game/commands.ts` validates the command, calls the rule and refreshes derived caches:
+The shell never calls these functions directly. Each rule has a `Command` variant (the data types live in `src/game/core/commands.ts`), and `dispatch` in `src/game/commands.ts` validates the command, calls the rule and refreshes derived caches:
 
 ```typescript
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
   | { type: "moveStep"; heroId: number }
-  | { type: "resolveChest"; heroId: number; objectId: number; choice: "gold" | "exp" }
+  | { type: "build"; townId: number; building: string }
+  | { type: "recruit"; townId: number; tier: Tier; upgraded: boolean; count: number; to: "garrison" | "visiting" }
   | { type: "battleAction"; action: BattleAction }
   | { type: "endTurn" }
   // …
@@ -28,49 +29,137 @@ const result = dispatch(world, { type: "moveStep", heroId });
 // or { ok: false, reason: "noMp" } — nothing changed
 ```
 
-Each module owns its event union (`AdventureEvent`, `BattleEvent`); `GameEvent` is their union, and event `type` names are unique across modules. Normal refusals are values (`"noPath" | "noMp" | "invalid" | "battleState" | "illegal"`); `throw` is reserved for broken invariants (`No hero ${id}`).
+Each module owns its event union and its presenter: `AdventureEvent`, `BattleEvent`, `HeroEvent`, `TownEvent`, `MagicEvent`, `SessionEvent`, each presented by `src/app/presenters/<module>.ts` with an exhaustive handler map (battle events are played by `src/app/battle/session.ts` through `BATTLE_HANDLERS`). `GameEvent` is the union of them, and event `type` names are unique across modules. Normal refusals are values: `"noPath"`, `"noMp"`, `"invalid"`, `"battleState"`, `"illegal"`, `"resources"` (not enough of a resource), `"rule"` (a game rule forbids it), `"pendingChoice"` (a hero has an unresolved choice) and `"gameOver"` (the game has ended: every command is refused). `throw` is reserved for broken invariants (`No hero ${id}`).
 
 ## Adding a rule: checklist
 
 | Step | Where |
 |------|-------|
-| 1. Research how the classic game does it; write a mechanic brief | Sources in `PROJECT.md` §9 |
-| 2. Add balance numbers / definitions | `src/game/config.ts`, `src/game/content/` |
+| 1. Research how the classic game does it; write a mechanic brief and list it in the index | `docs/mechanics/<topic>.md`, `docs/mechanics/README.md`; sources in `PROJECT.md` §9; check with `npm run check:mechanics` |
+| 2. Add balance numbers / definitions, taken from the brief | `src/game/config.ts`, `src/game/content/` |
 | 3. Extend state types if needed (JSON only); bump `SAVE_VERSION` and add a migration + test | `src/game/core/types.ts`, `src/game/save.ts` |
-| 4. Write the rule and its events in the right module (or a new module) | `src/game/<module>/` |
-| 5. Add the `Command` variant and its validated `dispatch` case | `src/game/commands.ts` |
+| 4. Write the rule and its events in the right module (or a new module with its `CORE_DEPS` row) | `src/game/<module>/` |
+| 5. Add the `Command` variant and its validated `dispatch` case | `src/game/core/commands.ts`, `src/game/commands.ts` |
 | 6. Tests: normal case, caps, rounding, edge cases, refusal, same seed → same result | `src/game/<module>/*.test.ts`, `src/game/commands.test.ts` |
 | 7. Text for the player | `src/i18n/ru.ts` |
 | 8. Present the events (the compiler asks for a handler for every new event) | `src/app/presenters/<module>.ts`, `src/app/battle/session.ts` |
-| 9. Show it: sprites, panels | `src/render/sprites.ts`, `src/ui/*` |
-| 10. Check it in the browser | [Testing](testing.md) |
+| 9. Show it: sprites, panels, a touch path for every action and a hotkey's button | `src/render/sprites.ts`, `src/ui/*`, [Controls](controls.md) |
+| 10. Check it in the browser on desktop and phone | [Testing](testing.md) |
+
+## Movement and roads
+
+A step costs what the terrain being left costs; a diagonal step costs √2 times that, rounded down. Water cannot be crossed. A road tile followed by a road tile costs the road kind's flat price instead (dirt, gravel, cobblestone; the generator lays cobblestone near towns and dirt elsewhere). A hero's daily movement points come from the slowest creature in its army, and bonuses (logistics, stables, artifacts) are added as percentages or points. Pathfinding lowers terrain penalties, scouting widens the sight radius, fog hides what no hero or town has seen, and a monster's zone of control forces the route around it or into a fight. Briefs: [core-numbers](mechanics/core-numbers.md), [secondary-skills](mechanics/secondary-skills.md).
+
+## Damage
+
+A stack deals count × a roll between its minimum and maximum damage. Attack above the target's defense adds a share per point (up to a cap), defense above the attacker's attack removes a smaller share per point (up to a cap). A shooter deals half damage in melee and when it shoots from far away; defending raises a stack's defense until its next turn. All characteristics are read as bonus totals, never from the creature or hero directly. Briefs: [core-numbers](mechanics/core-numbers.md), [bonus-system](mechanics/bonus-system.md).
+
+## Bonus system
+
+Every modifier of a hero or a stack is a bonus record: type, value, mode, source, duration and an optional limiter. `bonus` collects what applies (skills, artifacts, specialties, spells, creature abilities, buildings, objects), adds it up and keeps the source of every part for the breakdown shown on the hero screen. Timed bonuses end by rounds, days or events. Brief: [bonus-system](mechanics/bonus-system.md).
+
+## Experience and levels
+
+A hero gains experience from battles (one point per hit point of the creatures it destroyed, extra for a defeated hero or a captured town), from some objects and from chests. Levels follow a growing table; a level-up rolls a primary skill by the hero class's chances and offers secondary skills, among which the player chooses; until it chooses, the hero's other commands and its owner's end of turn are refused. The mana pool is ten points per point of knowledge and is restored every day. Briefs: [mana-and-experience](mechanics/mana-and-experience.md), [primary-skills](mechanics/primary-skills.md), [core-numbers](mechanics/core-numbers.md).
+
+## Primary and secondary skills
+
+The four primary skills (attack, defense, spell power, knowledge) come from the class, level-ups, artifacts and objects. The 28 secondary skills have three degrees; a hero holds at most eight, and each degree replaces the lower one's bonuses. Some skills are guaranteed in offers by level and class. Briefs: [primary-skills](mechanics/primary-skills.md), [secondary-skills](mechanics/secondary-skills.md).
+
+## Hero specialties
+
+Each hero has one specialty of six kinds: a creature line (stronger and faster per hero level step), a resource (daily income), a skill (a bonus per level), a spell (stronger per level), speed or a war machine. A specialty is converted into ordinary bonuses. Brief: [specialties](mechanics/specialties.md).
+
+## Artifacts
+
+A hero wears artifacts in 19 slots and carries the rest in an unlimited backpack. Artifacts carry bonuses; a combination artifact assembles by itself when its last part is equipped and is taken apart by a command that returns the parts to the backpack. A war machine occupies its slot. Artifacts move between two adjacent own heroes, are kept when a hero loses a battle and go to the winner. Brief: [artifacts](mechanics/artifacts.md).
+
+## Morale and luck
+
+Each stack has morale and luck from −3 to +3, summed from its sources. Good morale gives a chance of an extra action right after an action; bad morale a chance of losing the turn. Luck gives a chance of double damage. A mixed army of several factions and undead lower morale. Brief: [morale-luck](mechanics/morale-luck.md).
+
+## Creature abilities and two-hex creatures
+
+An ability is a data definition with parameters (50 of them: ranged attack, flight, double shot or strike, no retaliation, regeneration, life drain, immunities, auras, charge, breath, …); rules branch on the ability id, never on a creature id. A creature may occupy two hexes: the head moves and attacks, the tail follows, obstacles and the battlefield edge are checked for both, and an attack from behind turns the creature. Briefs: [creature-abilities](mechanics/creature-abilities.md), [two-hex-creatures](mechanics/two-hex-creatures.md).
+
+## Creature tiers, growth and upgrades
+
+Every faction has seven tiers with a base and an upgraded form; tier decides the corridor of stats and the cost, and the weekly growth falls from 14 at the first tier to 1 at the seventh. A stack is upgraded at a town for the difference in price. Content is kept inside corridors and a faction-strength tolerance so that a new faction is comparable with the existing ones. Briefs: [creature-balance](mechanics/creature-balance.md), [creature-growth](mechanics/creature-growth.md), [upgrade](mechanics/upgrade.md).
+
+## Town buildings, halls and forts
+
+A town orders one building per day when its requirements and cost are met; some buildings replace a lower step of their chain. Halls pay gold every day (the capitol is limited to one per player); the fort chain adds walls for sieges and a growth bonus; dwellings let the town recruit a tier, growth buildings add to the weekly stock, special buildings give bonuses to heroes or defenders. Garrison and the visiting hero are two armies of one town, swapped by a command. Briefs: [town-buildings](mechanics/town-buildings.md), [town-hall-fort](mechanics/town-hall-fort.md), [garrison](mechanics/garrison.md).
+
+## Marketplace and resource silo
+
+A marketplace trades resources in whole lots; the rate improves with the number of marketplaces the player owns and depends on the classes of the two resources (gold, common, rare). A resource silo pays one unit of a resource daily from the next day start. Brief: [marketplace](mechanics/marketplace.md).
+
+## Tavern and heroes
+
+A tavern offers a fixed number of heroes from the pool (one of the owner's faction); hiring costs gold and is limited by the number of heroes a player may keep. A hero that retreated waits in a tavern place and can be hired again with one creature. A dismissed hero leaves the game; the heroes of a defeated player return to the pool. Brief: [tavern](mechanics/tavern.md).
+
+## Hero meeting and exchange
+
+Two own heroes standing next to each other meet at no movement cost; the exchange screen moves stacks and artifacts between them, merges equal stacks and splits a stack by a count. Commands: `moveStack`, `splitArmyStack`, `transferArtifact`. Brief: [hero-meeting](mechanics/hero-meeting.md).
+
+## Mage guild, spell book and spells
+
+A guild has up to five levels; each level, when built, rolls its number of spells by the faction's weights. A visiting hero that has a spell book learns the spells its wisdom allows; a hero without a book may buy one. The spell book lists spells by school and by battle or map use; the cost in mana and the strength depend on spell power, the school's degree and artifacts. Casting needs a legal target (queried by pure functions), immunity and magic resistance are checked, and a hero casts one spell per round in battle. Briefs: [mage-guild](mechanics/mage-guild.md), [spell-book](mechanics/spell-book.md), [battle-spells](mechanics/battle-spells.md), [battle-spells-air](mechanics/battle-spells-air.md), [battle-spells-earth](mechanics/battle-spells-earth.md), [battle-spells-fire](mechanics/battle-spells-fire.md), [battle-spells-water](mechanics/battle-spells-water.md), [adventure-spells](mechanics/adventure-spells.md).
+
+## Heroes in battle, tactics and battle AI
+
+A hero's skills and artifacts reach its stacks through bonuses; a hero casts, may take the tactics phase before round 1 (placing stacks within a few edge columns, more with higher skill) and gives experience when defeated. The battle AI picks, in this order: end tactics, act with an uncontrolled war machine, leave a hopeless battle (surrender or retreat), cast when the spell's value is high enough, then move a creature by expected value. Quick battles use the same chooser. Briefs: [battle-heroes](mechanics/battle-heroes.md), [battle-ai](mechanics/battle-ai.md).
+
+## War machines and the blacksmith
+
+Four machines (ballista, ammunition cart, first aid tent, catapult) stand on the edge column and act at their own place in the round; skills raise their shots or healing. The blacksmith of a town sells the machines its faction builds; a hero keeps a bought machine in its slot. Briefs: [war-machines](mechanics/war-machines.md), [blacksmith](mechanics/blacksmith.md).
+
+## Retreat and surrender
+
+During the fight phase (not in tactics, not when defending a town) a hero may leave. Retreat loses the army; the hero keeps level, skills and artifacts and goes to its player's tavern. Surrender is possible only against a hero, costs half the gold value of the surviving stacks (reduced by diplomacy) and keeps the army. Brief: [retreat-surrender](mechanics/retreat-surrender.md).
+
+## Siege
+
+A town with a fort is attacked on a field with wall segments, a gate and a tower; the fort chain decides how many parts there are and how tough. Catapult shots hit parts by chance and degrees of skill; shots from outside the walls at units behind an intact wall deal reduced damage; the tower shoots; the gate lets only defenders through while it stands. A captured town gives experience. Brief: [siege](mechanics/siege.md).
+
+## Neutral stacks
+
+A wandering stack never moves, grows weekly, and when a hero comes it fights, offers to join free, offers to join for gold or leaves; the outcome comes from its disposition, the strength ratio, the hero's diplomacy and its own kind in the hero's army. The reaction is predicted for the player and rolled from the state's RNG. Brief: [neutral-creatures](mechanics/neutral-creatures.md).
+
+## Map objects, external dwellings and map artifacts
+
+Sixteen object types are visited by a hero under a visit rule (once per hero, once per week, always, once ever) and have an effect: resources, experience, a level, a primary skill, a skill, a spell, mana, movement, morale, luck or a freed hero. A choice an object needs waits as `Hero.pendingVisit` until a command answers it. External dwellings hold a weekly stock a hero recruits through the same dialog as a town. Artifacts lie on the map under guards and in chests. Briefs: [map-objects](mechanics/map-objects.md), [creature-dwellings](mechanics/creature-dwellings.md), [map-artifacts](mechanics/map-artifacts.md).
+
+## Map generator and difficulty
+
+The generator lays out zones (starting, intermediate, central) on a map of the chosen size, joins them by guarded passages, fills each by value with mines, piles, chests, objects, dwellings and artifacts, guards them by value and checks that every important object can be reached. A game has two to four players and one of five difficulty levels, which set the starting resources and the computer players' income and behavior. Briefs: [map-generator](mechanics/map-generator.md), [difficulty](mechanics/difficulty.md).
+
+## Adventure AI
+
+A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
+
+## Victory and defeat
+
+Players take turns in a fixed order and a day starts once after the last one. A player with neither heroes nor towns is defeated; a player with heroes but no town has seven days to take one. The last player standing wins, and the human's defeat ends the game when at least two computer players remain. After the end every command is refused with `"gameOver"`. Brief: [victory-loss](mechanics/victory-loss.md).
 
 ## Constraints
 
 - No `Math.random()`, `Date.now()` or browser APIs in `src/game`; use `createRng(seed)` or an RNG state stored in `GameState`.
 - No magic numbers in rules: numbers go to `config.ts`, definition tables to `content/`.
-- No class instances, functions, `Map`/`Set` or caches in `GameState`.
+- No class instances, functions, `Map`/`Set` or caches in `GameState`; everything the game waits for (a level-up choice, a visit choice, a neutral reaction) is part of the state.
 - No player-facing text in rules: the core speaks in ids; Russian strings live in `src/i18n/ru.ts`. Identifiers and comments in English.
+- A rule branches on ability ids, effect kinds, building kinds and bonus types, never on a content id.
 
 ## Copyright boundary
 
-Mechanics may follow HoMM3; content must be original. Never add names of factions, heroes, creatures, artifacts, spells or places from the original, its texts, maps, faction line-ups or data tables, and never port code from decompilations or VCMI config. Full rules: [PROJECT.md](../PROJECT.md) §2.
+Mechanics may follow HoMM3; content must be original. Never add names of factions, heroes, creatures, artifacts, spells or places from the original, its texts, maps, faction line-ups or data tables, and never port code from decompilations or VCMI config. Briefs cite the wiki by link and describe mechanics in our own words. Full rules: [PROJECT.md](../PROJECT.md) §2.
 
-## Current numbers (prototype balance)
+## Numbers
 
-| Parameter | Value |
-|-----------|-------|
-| Straight step | Cost of the terrain being left: 100 / 125 / 150 / 175 |
-| Diagonal | ×√2, floored (100 → 141) |
-| Road (both tiles) | 50 (diagonal 70) |
-| Damage | count × (min…max) × 1.05^(attack − defense), multiplier clamped to 0.3…3 |
-| Shooter | ×0.5 in melee and beyond 10 hexes |
-| Defend | +30% defense (rounded up) until the unit's next turn |
-| Neutral growth | +10% per week |
-
-The source of truth is `src/game/config.ts` and `src/game/content/`; the full table is in [PROJECT.md](../PROJECT.md) §7.
+The source of truth is `src/game/config.ts` and `src/game/content/`; the headline values by area are in [PROJECT.md](../PROJECT.md) §7 and the full tables in the briefs of [`docs/mechanics/`](mechanics/README.md).
 
 ## See Also
 
-- [Architecture](architecture.md) — layers and data flow
+- [Architecture](architecture.md) — layers, modules and data flow
+- [Controls](controls.md) — how every screen is operated
 - [Testing](testing.md) — test patterns for rules

@@ -77,9 +77,7 @@ Battles follow the same path: the battle lives in `GameState.battle`; `app/battl
 
 `app/session/sessionController.ts` starts a new game from the setup screen (`newGame` with the chosen size, players, difficulty and seed; random factions and heroes are resolved before the call), decides at each `playerTurnStarted` whether a computer run starts or the human's turn is focused, resumes after a load or a battle (battle screen, then the human's pending choices, then the next computer run), shows the summary when the game is over and returns to the main menu. `useUI.screen` (`menu`, `setup`, `game`, `summary`) picks what `App.tsx` shows; the interface always shows what the human player sees, also while a computer player moves.
 
-Computer players use the same door as the human. The `ai` module reads a read-only `World` and returns one command per `nextAiCommand(world, playerId)` call, or `null` when the turn is done; no AI code mutates the real state. The root `aiStep(world, playerId)` dispatches one such command on the world it is given and says whether the run stops (end of turn, a battle with a human side, the end of the game, a refused command); `runAiTurn` is the tests' loop over `aiStep`. In the browser, `app/ai/aiDriver.ts` serializes the current real state and hands it to a Web Worker (`app/ai/aiWorker.ts`), which deserializes it, loops `aiStep` on that copy and posts each command; the main thread dispatches the posted commands on the real state in order, animating the moves the human can see. Without Worker support the driver runs the same loop on a copy in the main thread and yields to the event loop after every step. While a run is active the controller holds every other command and dispatches it after the run; the next run always starts from a fresh serialization of the real state, never from the stopped copy.
-
-Saves: `app/saves.ts` keeps five slots and the autosave as records `{ text, meta }` in the IndexedDB database `realmforge`; `sessionController` writes the `auto` slot at the start of each of the human's days and opens the saves window (`ui/session/SavesDialog.tsx`). A load makes the saved state the game and goes on from the state alone (`resumeFromState`): a battle in progress, then the human's pending choices, then the computer players' run.
+Computer players use the same door as the human; how a run works is described in [Adventure AI turn](#adventure-ai-turn), and the save format and the slots in [Saves](#saves).
 
 ## Screen layouts and input
 
@@ -97,10 +95,53 @@ Every UI change is checked on desktop and mobile — see [Testing → Mobile ver
 
 - **No browser in `src/game`:** no React, PixiJS, DOM, `Math.random()`, `Date.now()`, `import.meta.env` (the shell passes flags such as `cheats` in through the state); the core runs in tests, workers and (later) servers.
 - **One door:** every change is a JSON command through `dispatch`, so AI, replays and multiplayer can produce the same commands.
-- **One serializable state:** saving is `serializeGame(state)`; a save of another version is refused as incompatible (`SaveFormatError`, listed in the saves window and deletable); `save.ts` keeps only its old 1→2 migration. Derived data lives in `World` and is never saved.
+- **One serializable state:** saving is `serializeGame(state)`; a save of another version is refused as incompatible (`SaveFormatError`, listed in the saves window and deletable); `save.ts` keeps only its old 1→2 migration, and from now on a change to a persisted shape bumps `SAVE_VERSION` again with a migration and its test in `save.ts` (see [Saves](#saves)). Derived data lives in `World` and is never saved.
 - **Determinism:** same seed and same command log → same state.
 - **Data by id:** balance in `config.ts`, definitions in `content/`, words in `i18n/`, frames and colors in `render/sprites.ts`.
 - **Render decides nothing:** it shows state and reports input.
+
+## Adventure AI turn
+
+A computer player plays with the same commands as the human; no AI code writes the real state.
+
+- **`nextAiCommand(world, playerId): Command | null`** (`src/game/ai/`) reads a world and returns one command per call: pending choices first (level-ups), then towns (build, recruit, hire), then heroes walking to scored goals. `null` means the turn is done. It is pure: no events, no state change, and its ties are drawn from `createRng(hashSeed(state.seed, state.day, playerId, state.commandCount))`, so a game replays identically. The `Command` data types live in `src/game/core/commands.ts`, so `ai` imports no root file.
+- **`aiStep(world, playerId)`** (root `commands.ts`) dispatches exactly one such command, or `endTurn` when there is none, and reports a stop: `endTurn`, `humanBattle` (a battle with a human side started and stays in progress), `gameOver` or `refused`. **`runAiTurn`** is the synchronous loop over `aiStep` that the tests use.
+- **In the browser** `src/app/ai/aiWorker.ts` runs in a Web Worker: it deserializes the serialized real state (`createWorld(deserializeGame(text))`), loops `aiStep` on that copy and posts each command. The main thread (`src/app/ai/aiDriver.ts`) dispatches the posted commands on the real state in order and animates the moves the human can see. Without Worker support `aiDriver.ts` loops on such a copy on the main thread and yields to the event loop after every step.
+- **While a run is active** the controller holds every other command and dispatches it after the run. After a `humanBattle` stop the battle and the human's level-up choices are resolved first, and the next run starts from a fresh serialization of the current real state, never from the stopped copy.
+
+## Saves
+
+`SAVE_VERSION = 10` (the value in `src/game/core/types.ts`, its only home). It was 2 before this work and rose by one in every stage that changed a persisted type: the stages of the road kinds, the RNG state and cheat flag, neutral reactions, towns and players, spells, battle sides and exits, new map objects, and the session. Together that makes a new line of saves: saves of the earlier versions are listed as incompatible (`SaveFormatError` with `reason: "version"`; invalid JSON gives `"format"`) and can only be deleted, and no migration was written for them. Only the old migration from version 1 to 2 remains in `src/game/save.ts`, with its comment table "version → stage → what changed".
+
+From now on a change to a persisted shape bumps `SAVE_VERSION` again and adds a migration and its test in `src/game/save.ts`. Slots live in the shell: `app/saves.ts` keeps five slots and the autosave as `{ text, meta }` records in the IndexedDB database `realmforge`; `sessionController` writes the `auto` slot at the start of each of the human's days and opens the saves window (`ui/session/SavesDialog.tsx`). A load makes the saved state the game and goes on from the state alone (`resumeFromState`): a battle in progress, then the human's pending choices, then the computer players' run.
+
+## Adding content
+
+A new creature, spell, artifact, building or map object is data in `src/game/content/`, a text in `src/i18n/ru.ts` and frames in `src/render/sprites.ts`; no rule changes. Rules branch on ability ids, effect kinds, building kinds, map-object effect kinds, bonus types and `FactionDef` fields, never on a content id. The generic vocabularies are `AbilitySpec`, `BonusSpec`, `SpellEffectSpec`, `BuildingEffect`, `MapObjectEffect` and `SpecialtySpec`; a behavior that none of them can express is a new kind with parameters, added to the vocabulary and to the one rule that reads it.
+
+A new faction is a recipe of data:
+
+1. One `FACTIONS` entry (`src/game/content/factions.ts`): `nativeTerrain`, `creatures` per tier, `heroClasses`, `mageGuildMax`, `blacksmithMachines`, `buildings`, `startingBuildings`.
+2. Its 14 creatures in `CREATURES`, inside the tier corridors of the balance brief.
+3. Its tree in `TOWN_BUILDINGS[faction]`.
+4. Two `HERO_CLASSES` and its `HEROES`.
+5. Its `FACTION_SPELL_WEIGHTS` row in `src/game/town/guild.ts` — a data table kept beside the guild rule, the one entry outside `content/`.
+6. Names in `src/game/content/names.ts`.
+7. Texts in `src/i18n/ru.ts`: `ru.factions`, `ru.creatures`, `ru.buildings[faction]`, `ru.heroClasses`, `ru.heroes.bio`.
+8. Frames in `src/render/sprites.ts`: `TOWN_ART`, `BUILDING_SPRITES`, `FACTION_COLORS`, the creature and portrait frames.
+
+No type and no rule logic is edited. The tests that prove it: `src/game/content/extensibility.test.ts` (a source scan that finds no content id in rule code) and the `describe("content extensibility")` block of `src/game/commands.test.ts`.
+
+## Architecture changes (AC-1…AC-4)
+
+The run changed the dependency rules four times, always together with this document and `src/architecture.test.ts`.
+
+- **AC-1 — `CORE_DEPS` rows.** Each new module got its row in the commit of its first file, and a grown permission in the commit of its first import; nothing was ever removed. In order: `testing` (core, content, config, world, battle, adventure, mapgen); then `bonus` and `hero` with `battle`, `adventure`, `mapgen` and `testing` growing to read them; `town` with `adventure`, `mapgen` and `testing` growing; `magic` with `town`, `battle`, `adventure` and `testing` growing; `session`; and `ai`, with `testing` growing to read both. The final table is "Core modules" above. Never allowed: `mapgen` → `adventure`, `battle` → `town`, `world` → `bonus`, `ai` → `mapgen`.
+- **AC-2 — test-only modules.** A new test case: every file outside `src/game/testing/` that imports into `game/testing` is a `*.test.ts` under `src/game/`, and `src/game/index.ts` does not re-export `testing`.
+- **AC-3 — no `import.meta.env` in the core.** `FORBIDDEN_IN_CORE` gained `import.meta.env`; the shell passes flags such as `cheats` in through the state. The layer rules list it among the things `game` must not touch.
+- **AC-4 — documentation only.** The architecture text was brought to the built shape: the command data types in `core/commands.ts`; `dispatch()`, `aiStep()` and `runAiTurn()` in the root `commands.ts`; the adventure AI, hero/bonus and saves descriptions; the split of `mapgen/` into `generate.ts`, `zones.ts`, `terrain.ts`, `objects.ts`, `guards.ts` and `scenery.ts`; the controllers of `src/app/` (`hero/`, `town/`, `magic/`, `session/`, `ai/`) and the presenter of every module; the `app/saves.ts` line (SaveStore over IndexedDB, slots and autosave); and the event unions the root `events.ts` composes as modules join `GameEvent`.
+
+What stayed unchanged: the list of root files (`CORE_ROOT`), the rule that no module file imports a root file (no module has an exception), the deep-import rule, the layer table (`LAYER_DEPS`), the places allowed to hold Cyrillic text (`TEXT_ALLOWED`), the browser-only packages (`BROWSER_PACKAGES`) and every earlier `FORBIDDEN_IN_CORE` entry.
 
 ## Why PixiJS without `@pixi/react`
 
