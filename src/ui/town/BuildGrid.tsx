@@ -4,8 +4,8 @@
 import { controller } from "../../app/controller";
 import { canBuild, type GameState, type TownObject } from "../../game";
 import { t } from "../../i18n";
-import { BUILDING_SPRITES } from "../../render/sprites";
-import { AtlasImage } from "../AtlasImage";
+import { BUILDING_ICONS } from "../../render/sprites";
+import { PaintedImage } from "../PaintedImage";
 import { useLongPress } from "../hero/useLongPress";
 import { cellState, CELL_ICONS, gridBuildings } from "./gridState";
 import { TownModal } from "./shared";
@@ -17,7 +17,7 @@ function Cell({ game, town, id }: { game: GameState; town: TownObject; id: strin
   const name = t.buildings[town.faction]?.[id]?.name ?? id;
   return (
     <button type="button" className={`slot ts-cell ts-cell-${state}`} data-building={id} data-state={state} aria-label={`${name}: ${t.town.grid.states[state]}`} {...press}>
-      <AtlasImage name={BUILDING_SPRITES[town.faction]?.[id] ?? ""} size={40} />
+      {BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage image={BUILDING_ICONS[town.faction][id]} size={40} /> : null}
       <span className="ts-cell-name">{name}</span>
       <span className="ts-badge" data-badge={state}>
         <span aria-hidden="true">{CELL_ICONS[state]}</span> {t.town.grid.states[state]}

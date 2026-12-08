@@ -181,27 +181,9 @@ export const SPRITES: Record<string, string> = {
   houseSmall: str(18),
   workshop: str(20),
 
-  // Visitable map objects (MapObjectDef.sprite): placeholder frames until our own art.
-  windmill: str(7),
-  waterWheel: str(10),
-  learningStone: env(9),
-  treeOfKnowledge: env(1),
-  arena: str(11),
-  attackShrine: str(12),
-  defenseShrine: str(13),
-  powerShrine: env(11),
-  knowledgeShrine: str(14),
-  witchHut: str(15),
-  spellShrine: str(16),
-  manaWell: str(19),
-  stables: str(21),
-  temple: str(4),
-  fountain: str(22),
-  prison: str(23),
-
-  // Map dwellings and artifacts lying on the map: one generic placeholder frame each until our own art.
-  dwelling: str(18),
-  mapArtifact: env(18),
+  // Visitable map objects (MapObjectDef.sprite): their painted frames in the map-objects atlas
+  // (MAP_OBJECTS_ATLAS; MapRenderer draws them through MAP_OBJECT_SPRITES).
+  ...Object.fromEntries(Object.entries(MAP_OBJECTS).map(([type, def]) => [def.sprite, `object_${type}`])),
 
   unitBlueScout: unit(1),
   unitBlueMage: unit(2),
@@ -214,8 +196,8 @@ export const SPRITES: Record<string, string> = {
   unitGreySoldier: unit(21),
   unitGreySentinel: unit(22),
 
-  // Heroes on the map and the battlefield (HeroDef.portrait = Hero.sprite; MapRenderer, BattleScene): placeholder
-  // unit frames until their own art. The interface shows PORTRAITS.heroes.
+  // Heroes on the battlefield (HeroDef.portrait = Hero.sprite; BattleScene): placeholder unit frames until
+  // their own art. The map draws HERO_WALK, the interface PORTRAITS.heroes.
   heroOrderMarshalVane: unit(5),
   heroOrderChaplainCrane: unit(2),
   heroOrderMarshalBrand: unit(4),
@@ -269,35 +251,6 @@ export const SPRITES: Record<string, string> = {
   emeraldSerpent: unit(22),
   ancientSerpent: unit(22),
 
-  // Town buildings: "building" + the building id with a capital letter; placeholder structure frames.
-  buildingVillageHall: str(18),
-  buildingTownHall: str(17),
-  buildingCityHall: str(5),
-  buildingCapitol: str(6),
-  buildingFort: str(1),
-  buildingCitadel: str(5),
-  buildingCastle: str(2),
-  buildingTavern: str(9),
-  buildingMarketplace: str(20),
-  buildingResourceSilo: str(3),
-  buildingBlacksmith: str(20),
-  buildingMageGuild1: str(4),
-  buildingMageGuild2: str(4),
-  buildingMageGuild3: str(4),
-  buildingMageGuild4: str(4),
-  buildingMageGuild5: str(4),
-  buildingDwelling: str(17),
-  buildingUpgradedDwelling: str(18),
-  buildingDrillYard: str(20),
-  buildingSanctuaryOfGrowth: str(4),
-  buildingKnightsCourt: str(9),
-  buildingSpringOfLuck: str(17),
-
-  // Towns: the panorama backdrop and the adventure-map frame per faction (placeholders).
-  townPanoramaOrder: str(2),
-  townPanoramaForest: str(6),
-  townMapOrder: str(2),
-  townMapForest: str(6),
 
   // Primary skills: "primary" + the skill name.
   primaryAttack: unit(3),
@@ -466,18 +419,11 @@ export const MACHINE_ANIMATIONS: Record<WarMachineId, CreatureAnimations> = {
 };
 
 /**
- * SPRITES keys whose entry is still a placeholder frame (replaced by own art later): map and
- * battlefield sprites (map objects, dwellings, map artifacts, heroes, town frames and buildings)
- * and the interface marks that are not portraits or icons (primary skills, paper-doll slots,
- * specialties).
+ * SPRITES keys whose entry is still a placeholder frame (replaced by own art later): the heroes'
+ * battlefield figures (BattleScene; the map draws HERO_WALK) and the interface marks that are not
+ * portraits or icons (primary skills, paper-doll slots, specialties).
  */
 export const PLACEHOLDER_FRAMES: string[] = [
-  "dwelling",
-  "mapArtifact",
-  ...[
-    "windmill", "waterWheel", "learningStone", "treeOfKnowledge", "arena", "attackShrine", "defenseShrine", "powerShrine",
-    "knowledgeShrine", "witchHut", "spellShrine", "manaWell", "stables", "temple", "fountain", "prison",
-  ],
   "primaryAttack",
   "primaryDefense",
   "primaryPower",
@@ -487,16 +433,7 @@ export const PLACEHOLDER_FRAMES: string[] = [
     "Ballista", "AmmoCart", "FirstAidTent", "Catapult", "Spellbook",
   ].map((slot) => `slot${slot}`),
   ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((kind) => `specialty${kind}`),
-  ...[
-    "VillageHall", "TownHall", "CityHall", "Capitol", "Fort", "Citadel", "Castle", "Tavern", "Marketplace", "ResourceSilo", "Blacksmith",
-    "MageGuild1", "MageGuild2", "MageGuild3", "MageGuild4", "MageGuild5", "Dwelling", "UpgradedDwelling", "DrillYard", "SanctuaryOfGrowth",
-    "KnightsCourt", "SpringOfLuck",
-  ].map((id) => `building${id}`),
   ...["heroOrderMarshalVane", "heroOrderChaplainCrane", "heroOrderMarshalBrand", "heroOrderMarshalHolt", "heroOrderMarshalCole", "heroOrderChaplainLark", "heroOrderChaplainReed", "heroOrderChaplainHale", "heroForestHunterCrane", "heroForestSeerVane", "heroForestHunterThorn", "heroForestHunterFen", "heroForestHunterBriar", "heroForestSeerMoss", "heroForestSeerRowan", "heroForestSeerWren"],
-  "townPanoramaOrder",
-  "townPanoramaForest",
-  "townMapOrder",
-  "townMapForest",
 ];
 
 /**
@@ -566,84 +503,177 @@ export const SCHOOL_COLORS: Record<School, number> = {
   water: 0x2f6fe0, // palette.mjs SCHOOL_COLORS.water
 };
 
-/** SPRITES key of each building of the generic skeleton and of the dwellings (placeholders until the town atlases). */
-const GENERIC_BUILDING_SPRITES: Record<string, string> = {
-  villageHall: "buildingVillageHall",
-  townHall: "buildingTownHall",
-  cityHall: "buildingCityHall",
-  capitol: "buildingCapitol",
-  fort: "buildingFort",
-  citadel: "buildingCitadel",
-  castle: "buildingCastle",
-  tavern: "buildingTavern",
-  marketplace: "buildingMarketplace",
-  resourceSilo: "buildingResourceSilo",
-  blacksmith: "buildingBlacksmith",
-  mageGuild1: "buildingMageGuild1",
-  mageGuild2: "buildingMageGuild2",
-  mageGuild3: "buildingMageGuild3",
-  mageGuild4: "buildingMageGuild4",
-  mageGuild5: "buildingMageGuild5",
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((t) => [[`dwelling${t}`, "buildingDwelling"], [`upgradedDwelling${t}`, "buildingUpgradedDwelling"]])),
-};
-
-/** The rows without the fifth guild level (a tree whose guild stops at level 4). */
-function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
-  const { mageGuild5: _guild5, ...rest } = rows;
-  return rest;
-}
-
-/** Building id → SPRITES key of its frame, per faction (placeholders; task 41 replaces them with painted building sprites). */
-export const BUILDING_SPRITES: Record<FactionId, Record<string, string>> = {
-  order: { ...withoutGuild5(GENERIC_BUILDING_SPRITES), drillYard: "buildingDrillYard", knightsCourt: "buildingKnightsCourt" },
-  forest: { ...GENERIC_BUILDING_SPRITES, sanctuaryOfGrowth: "buildingSanctuaryOfGrowth", springOfLuck: "buildingSpringOfLuck" },
-};
-
-/** Town art per faction: the town screen's backdrop and the adventure-map frame (SPRITES keys; placeholders). */
-export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string }> = {
-  order: { panorama: "townPanoramaOrder", mapFrame: "townMapOrder" },
-  forest: { panorama: "townPanoramaForest", mapFrame: "townMapForest" },
-};
-
-/** Size of the town panorama's drawing space; TOWN_LAYOUT positions are in it (the scene fits it to its box). */
+/** Size of the town panorama's drawing space; BUILDING_SPRITES positions are in it (the scene fits it to its box). */
 export const TOWN_VIEW = { width: 1000, height: 430 } as const;
 
 /**
- * Where each building stands in the panorama: the bottom centre of its sprite
- * in TOWN_VIEW units. Four rows from the back: the hall chain, the fort chain
- * and the silo; the seven dwellings; their upgrades; the services and guild
- * levels. Placeholder layout (task 41 folds it into the painted building sprites).
+ * A building of the town screen: its frame in the faction's town atlas (TOWN_ART panorama path),
+ * the bottom centre of its foot in TOWN_VIEW units (the frame's anchor), its draw order (higher
+ * in front) and, when it has moving parts (flags, smoke, water), their looping animation drawn
+ * over it at the same anchor.
  */
-const TOWN_POSITIONS: Record<string, { x: number; y: number }> = {
-  fort: { x: 250, y: 105 },
-  citadel: { x: 250, y: 105 },
-  castle: { x: 250, y: 105 },
-  villageHall: { x: 500, y: 105 },
-  townHall: { x: 500, y: 105 },
-  cityHall: { x: 500, y: 105 },
-  capitol: { x: 500, y: 105 },
-  resourceSilo: { x: 750, y: 105 },
-  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].flatMap((t) => [[`dwelling${t}`, { x: 70 + 135 * (t - 1), y: 218 }], [`upgradedDwelling${t}`, { x: 70 + 135 * (t - 1), y: 308 }]])),
-  mageGuild1: { x: 60, y: 410 },
-  mageGuild2: { x: 165, y: 410 },
-  mageGuild3: { x: 270, y: 410 },
-  mageGuild4: { x: 375, y: 410 },
-  mageGuild5: { x: 480, y: 410 },
-  tavern: { x: 590, y: 410 },
-  marketplace: { x: 690, y: 410 },
-  blacksmith: { x: 790, y: 410 },
-  drillYard: { x: 910, y: 410 },
-  sanctuaryOfGrowth: { x: 910, y: 410 },
-  // The faction's special building, on the back row beside the silo.
-  knightsCourt: { x: 920, y: 105 },
-  springOfLuck: { x: 920, y: 105 },
+export interface BuildingSprite {
+  frame: string;
+  x: number;
+  y: number;
+  z: number;
+  anim?: string;
+}
+
+/**
+ * Building id → its painted sprite and place, per faction (scripts/paint-town.mjs prints these
+ * places). A later level of a chain (hall, fort, guild, a dwelling's upgrade) stands on its
+ * predecessor's spot one unit forward and replaces it on the screen.
+ */
+export const BUILDING_SPRITES: Record<FactionId, Record<string, BuildingSprite>> = {
+  order: {
+    villageHall: { frame: "order_villageHall", x: 800, y: 206, z: 2060, anim: "order_villageHall_anim" },
+    townHall: { frame: "order_townHall", x: 800, y: 207, z: 2061, anim: "order_townHall_anim" },
+    cityHall: { frame: "order_cityHall", x: 800, y: 208, z: 2062, anim: "order_cityHall_anim" },
+    capitol: { frame: "order_capitol", x: 800, y: 209, z: 2063, anim: "order_capitol_anim" },
+    fort: { frame: "order_fort", x: 520, y: 196, z: 1960, anim: "order_fort_anim" },
+    citadel: { frame: "order_citadel", x: 520, y: 197, z: 1961, anim: "order_citadel_anim" },
+    castle: { frame: "order_castle", x: 520, y: 198, z: 1962, anim: "order_castle_anim" },
+    tavern: { frame: "order_tavern", x: 370, y: 300, z: 3000, anim: "order_tavern_anim" },
+    marketplace: { frame: "order_marketplace", x: 560, y: 322, z: 3220 },
+    resourceSilo: { frame: "order_resourceSilo", x: 935, y: 362, z: 3620 },
+    blacksmith: { frame: "order_blacksmith", x: 780, y: 312, z: 3120, anim: "order_blacksmith_anim" },
+    mageGuild1: { frame: "order_mageGuild1", x: 130, y: 200, z: 2000 },
+    mageGuild2: { frame: "order_mageGuild2", x: 130, y: 201, z: 2001 },
+    mageGuild3: { frame: "order_mageGuild3", x: 130, y: 202, z: 2002 },
+    mageGuild4: { frame: "order_mageGuild4", x: 130, y: 203, z: 2003 },
+    dwelling1: { frame: "order_dwelling1", x: 80, y: 302, z: 3020, anim: "order_dwelling1_anim" },
+    upgradedDwelling1: { frame: "order_upgradedDwelling1", x: 80, y: 303, z: 3021, anim: "order_upgradedDwelling1_anim" },
+    dwelling2: { frame: "order_dwelling2", x: 225, y: 334, z: 3340 },
+    upgradedDwelling2: { frame: "order_upgradedDwelling2", x: 225, y: 335, z: 3341, anim: "order_upgradedDwelling2_anim" },
+    dwelling3: { frame: "order_dwelling3", x: 430, y: 396, z: 3960 },
+    upgradedDwelling3: { frame: "order_upgradedDwelling3", x: 430, y: 397, z: 3961 },
+    dwelling4: { frame: "order_dwelling4", x: 60, y: 418, z: 4180 },
+    upgradedDwelling4: { frame: "order_upgradedDwelling4", x: 60, y: 419, z: 4181, anim: "order_upgradedDwelling4_anim" },
+    dwelling5: { frame: "order_dwelling5", x: 650, y: 412, z: 4120, anim: "order_dwelling5_anim" },
+    upgradedDwelling5: { frame: "order_upgradedDwelling5", x: 650, y: 413, z: 4121, anim: "order_upgradedDwelling5_anim" },
+    dwelling6: { frame: "order_dwelling6", x: 660, y: 252, z: 2520 },
+    upgradedDwelling6: { frame: "order_upgradedDwelling6", x: 660, y: 253, z: 2521 },
+    dwelling7: { frame: "order_dwelling7", x: 915, y: 270, z: 2700 },
+    upgradedDwelling7: { frame: "order_upgradedDwelling7", x: 915, y: 271, z: 2701, anim: "order_upgradedDwelling7_anim" },
+    drillYard: { frame: "order_drillYard", x: 840, y: 418, z: 4180 },
+    knightsCourt: { frame: "order_knightsCourt", x: 300, y: 212, z: 2120, anim: "order_knightsCourt_anim" },
+  },
+  forest: {
+    villageHall: { frame: "forest_villageHall", x: 790, y: 210, z: 2100, anim: "forest_villageHall_anim" },
+    townHall: { frame: "forest_townHall", x: 790, y: 211, z: 2101, anim: "forest_townHall_anim" },
+    cityHall: { frame: "forest_cityHall", x: 790, y: 212, z: 2102, anim: "forest_cityHall_anim" },
+    capitol: { frame: "forest_capitol", x: 790, y: 213, z: 2103, anim: "forest_capitol_anim" },
+    fort: { frame: "forest_fort", x: 500, y: 192, z: 1920 },
+    citadel: { frame: "forest_citadel", x: 500, y: 193, z: 1921, anim: "forest_citadel_anim" },
+    castle: { frame: "forest_castle", x: 500, y: 194, z: 1922, anim: "forest_castle_anim" },
+    tavern: { frame: "forest_tavern", x: 360, y: 302, z: 3020, anim: "forest_tavern_anim" },
+    marketplace: { frame: "forest_marketplace", x: 560, y: 322, z: 3220 },
+    resourceSilo: { frame: "forest_resourceSilo", x: 935, y: 366, z: 3660 },
+    blacksmith: { frame: "forest_blacksmith", x: 770, y: 316, z: 3160, anim: "forest_blacksmith_anim" },
+    mageGuild1: { frame: "forest_mageGuild1", x: 140, y: 206, z: 2060 },
+    mageGuild2: { frame: "forest_mageGuild2", x: 140, y: 207, z: 2061 },
+    mageGuild3: { frame: "forest_mageGuild3", x: 140, y: 208, z: 2062 },
+    mageGuild4: { frame: "forest_mageGuild4", x: 140, y: 209, z: 2063 },
+    mageGuild5: { frame: "forest_mageGuild5", x: 140, y: 210, z: 2064 },
+    dwelling1: { frame: "forest_dwelling1", x: 80, y: 302, z: 3020 },
+    upgradedDwelling1: { frame: "forest_upgradedDwelling1", x: 80, y: 303, z: 3021 },
+    dwelling2: { frame: "forest_dwelling2", x: 230, y: 336, z: 3360 },
+    upgradedDwelling2: { frame: "forest_upgradedDwelling2", x: 230, y: 337, z: 3361 },
+    dwelling3: { frame: "forest_dwelling3", x: 420, y: 398, z: 3980 },
+    upgradedDwelling3: { frame: "forest_upgradedDwelling3", x: 420, y: 399, z: 3981 },
+    dwelling4: { frame: "forest_dwelling4", x: 80, y: 418, z: 4180 },
+    upgradedDwelling4: { frame: "forest_upgradedDwelling4", x: 80, y: 419, z: 4181 },
+    dwelling5: { frame: "forest_dwelling5", x: 650, y: 414, z: 4140 },
+    upgradedDwelling5: { frame: "forest_upgradedDwelling5", x: 650, y: 415, z: 4141, anim: "forest_upgradedDwelling5_anim" },
+    dwelling6: { frame: "forest_dwelling6", x: 660, y: 252, z: 2520 },
+    upgradedDwelling6: { frame: "forest_upgradedDwelling6", x: 660, y: 253, z: 2521, anim: "forest_upgradedDwelling6_anim" },
+    dwelling7: { frame: "forest_dwelling7", x: 900, y: 282, z: 2820, anim: "forest_dwelling7_anim" },
+    upgradedDwelling7: { frame: "forest_upgradedDwelling7", x: 900, y: 283, z: 2821, anim: "forest_upgradedDwelling7_anim" },
+    sanctuaryOfGrowth: { frame: "forest_sanctuaryOfGrowth", x: 850, y: 418, z: 4180, anim: "forest_sanctuaryOfGrowth_anim" },
+    springOfLuck: { frame: "forest_springOfLuck", x: 310, y: 216, z: 2160, anim: "forest_springOfLuck_anim" },
+  },
 };
 
-/** Building id → its place in the panorama, per faction: one entry for every building of the faction's tree. */
-export const TOWN_LAYOUT: Record<FactionId, Record<string, { x: number; y: number }>> = {
-  order: Object.fromEntries(Object.keys(BUILDING_SPRITES.order).map((id) => [id, TOWN_POSITIONS[id]])),
-  forest: Object.fromEntries(Object.keys(BUILDING_SPRITES.forest).map((id) => [id, TOWN_POSITIONS[id]])),
+/** The construction-grid icon of every building, per faction (frames of the faction's town atlas). */
+export const BUILDING_ICONS: Record<FactionId, Record<string, AtlasRef>> = Object.fromEntries(
+  Object.entries(BUILDING_SPRITES).map(([faction, buildings]) => [faction, painted(`town/${faction}`, `icon_building_${faction}_`, Object.keys(buildings))]),
+);
+
+/**
+ * Town art per faction: `panorama` is the town atlas (path under public/assets without the
+ * extension; its frame TOWN_PANORAMA_FRAME is the backdrop, anchored at its top left, and it holds
+ * the BUILDING_SPRITES frames), `mapFrame` the town's frame in MAP_OBJECTS_ATLAS (its owner flags
+ * are the animation `<mapFrame>_flag`, tinted).
+ */
+export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string }> = {
+  order: { panorama: "town/order", mapFrame: "town_order" },
+  forest: { panorama: "town/forest", mapFrame: "town_forest" },
 };
+
+/** The backdrop frame of every town atlas. */
+export const TOWN_PANORAMA_FRAME = "panorama";
+
+/** The atlases of the adventure map's heroes and objects (scripts/paint-heroes.mjs, scripts/paint-map-objects.mjs). */
+export const HEROES_ATLAS = "heroes/heroes";
+export const MAP_OBJECTS_ATLAS = "map-objects/map-objects";
+
+/** The eight map directions; screen up is n. */
+export type Dir8 = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
+export const DIRS8: Dir8[] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+const STEP_DIRS: Record<string, Dir8> = { "0,-1": "n", "1,-1": "ne", "1,0": "e", "1,1": "se", "0,1": "s", "-1,1": "sw", "-1,0": "w", "-1,-1": "nw" };
+
+/** Direction of a step from one tile to the next (y down); undefined for no step. */
+export function stepDir(dx: number, dy: number): Dir8 | undefined {
+  return STEP_DIRS[`${Math.sign(dx)},${Math.sign(dy)}`];
+}
+
+/**
+ * The mounted hero of every hero class (HERO_CLASSES id) in HEROES_ATLAS: per direction the walk
+ * animation (its frame 0 is the standing pose), the banner layer in step with it (light grey,
+ * tinted with the owner's colour) and the cast shadow frame.
+ */
+export const HERO_WALK: Record<string, { atlas: string; walk: Record<Dir8, string>; flag: Record<Dir8, string>; shadow: Record<Dir8, string> }> =
+  Object.fromEntries(
+    Object.keys(HERO_CLASSES).map((id) => {
+      const per = (kind: string) => Object.fromEntries(DIRS8.map((d) => [d, `hero_${id}_${kind}_${d}`])) as Record<Dir8, string>;
+      return [id, { atlas: HEROES_ATLAS, walk: per("walk"), flag: per("flag"), shadow: per("shadow") }];
+    }),
+  );
+
+/** Map objects that loop (sails, wheels, water): they also have the animation `<frame>_loop`. */
+const LOOPING_OBJECTS = new Set(["windmill", "waterWheel", "manaWell", "fountain"]);
+
+/** Every MAP_OBJECTS type: its frame in MAP_OBJECTS_ATLAS (shadow `<frame>_shadow`) and its loop, if any. */
+export const MAP_OBJECT_SPRITES: Record<string, { frame: string; anim?: string }> = Object.fromEntries(
+  Object.keys(MAP_OBJECTS).map((type) => [type, LOOPING_OBJECTS.has(type) ? { frame: `object_${type}`, anim: `object_${type}_loop` } : { frame: `object_${type}` }]),
+);
+
+/** Creature dwellings on the map by the creature's faction and tier (every pair with a creature that is not summoned only). */
+export const DWELLING_SPRITES: Record<string, Record<number, string>> = (() => {
+  const out: Record<string, Record<number, string>> = {};
+  for (const c of Object.values(CREATURES)) if (!c.summonOnly) (out[c.faction] ??= {})[c.tier] = `dwelling_${c.faction}_${c.tier}`;
+  return out;
+})();
+
+/** An artifact lying on the map, by ArtifactDef.class. */
+export const MAP_ARTIFACT_SPRITES: Record<string, string> = Object.fromEntries(
+  [...new Set(Object.values(ARTIFACTS).map((a) => a.class))].map((cls) => [cls, `artifact_${cls}`]),
+);
+
+/** The treasure chest on the map. */
+export const CHEST_SPRITE = "chest";
+
+/** The owner's flag beside a dwelling: the pole frame and the cloth animation (tinted). */
+export const MAP_FLAG = { pole: "flag_pole", anim: "flag" } as const;
+
+/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`). */
+export const MONSTER_SPRITES: Record<string, string> = Object.fromEntries(
+  Object.entries(CREATURES)
+    .filter(([, c]) => !c.summonOnly)
+    .map(([id]) => [id, `monster_${id}_idle`]),
+);
 
 /** Banner color of each faction (town screen, faction badges). */
 export const FACTION_COLORS: Record<FactionId, number> = {

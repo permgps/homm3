@@ -20,8 +20,7 @@ import {
   type TownObject,
 } from "../game";
 import { creatureName, t } from "../i18n";
-import { BUILDING_SPRITES, RESOURCE_COLORS, cssColor } from "../render/sprites";
-import { AtlasImage } from "./AtlasImage";
+import { BUILDING_ICONS, RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
@@ -118,7 +117,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
         </b>
         <span className="kingdom-buildings" aria-label={t.town.kingdom.buildings}>
           {built.map((id) => (
-            <AtlasImage key={id} name={BUILDING_SPRITES[town.faction]?.[id] ?? ""} size={22} />
+            BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage key={id} image={BUILDING_ICONS[town.faction][id]} size={22} /> : null
           ))}
         </span>
         <span className="muted">

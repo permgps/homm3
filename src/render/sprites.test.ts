@@ -10,13 +10,22 @@ import { describe, expect, it } from "vitest";
 import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School } from "../game";
 import {
   BATTLEFIELD_ATLAS,
+  BUILDING_ICONS,
   BUILDING_SPRITES,
+  CHEST_SPRITE,
   CLASS_ICONS,
   CREATURE_ANIMATIONS,
   type CreatureAnimations,
+  DIRS8,
+  DWELLING_SPRITES,
   FACTION_COLORS,
+  HERO_WALK,
   ICONS,
   MACHINE_ANIMATIONS,
+  MAP_ARTIFACT_SPRITES,
+  MAP_OBJECT_SPRITES,
+  MAP_OBJECTS_ATLAS,
+  MONSTER_SPRITES,
   PLACEHOLDER_FRAMES,
   PORTRAITS,
   PROJECTILES,
@@ -26,6 +35,7 @@ import {
   SPRITES,
   TOWER_PROJECTILE,
   TOWN_ART,
+  TOWN_PANORAMA_FRAME,
   type AtlasRef,
 } from "./sprites";
 
@@ -57,16 +67,16 @@ describe("sprites", () => {
   it("every building of every faction's tree has a frame", () => {
     for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
       for (const id of Object.keys(tree)) {
-        const name = BUILDING_SPRITES[faction]?.[id];
-        expect(name !== undefined && hasFrame(name), `building ${faction} ${id}: ${name}`).toBe(true);
+        const sprite = BUILDING_SPRITES[faction]?.[id];
+        expect(sprite !== undefined && sprite.frame.length > 0, `building ${faction} ${id}`).toBe(true);
       }
     }
   });
 
   it("every faction has town art and a color", () => {
     for (const faction of Object.keys(FACTIONS)) {
-      expect(hasFrame(TOWN_ART[faction]?.panorama ?? ""), `panorama ${faction}`).toBe(true);
-      expect(hasFrame(TOWN_ART[faction]?.mapFrame ?? ""), `map frame ${faction}`).toBe(true);
+      expect(TOWN_ART[faction]?.panorama, `panorama ${faction}`).toBeTruthy();
+      expect(TOWN_ART[faction]?.mapFrame, `map frame ${faction}`).toBeTruthy();
       expect(typeof FACTION_COLORS[faction], `color ${faction}`).toBe("number");
     }
   });
@@ -78,10 +88,11 @@ describe("sprites", () => {
     }
   });
 
-  it("every map object type resolves to a frame, still a placeholder", () => {
+  it("every map object type resolves to its painted frame, no placeholder", () => {
     for (const [id, def] of Object.entries(MAP_OBJECTS)) {
       expect(hasFrame(def.sprite), `map object ${id}: ${def.sprite}`).toBe(true);
-      expect(PLACEHOLDER_FRAMES, `map object ${id}`).toContain(def.sprite);
+      expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
+      expect(SPRITES[def.sprite], `map object ${id}`).toBe(MAP_OBJECT_SPRITES[id]?.frame);
     }
   });
 
@@ -98,12 +109,12 @@ describe("sprites", () => {
 describe("factions", () => {
   it("every faction has its town art, a frame for each building of its tree and a color", () => {
     for (const faction of Object.keys(FACTIONS)) {
-      expect(hasFrame(TOWN_ART[faction]?.panorama ?? ""), `panorama ${faction}`).toBe(true);
-      expect(hasFrame(TOWN_ART[faction]?.mapFrame ?? ""), `map frame ${faction}`).toBe(true);
+      expect(TOWN_ART[faction]?.panorama, `panorama ${faction}`).toBeTruthy();
+      expect(TOWN_ART[faction]?.mapFrame, `map frame ${faction}`).toBeTruthy();
       expect(typeof FACTION_COLORS[faction], `color ${faction}`).toBe("number");
       for (const id of Object.keys(TOWN_BUILDINGS[faction])) {
-        const name = BUILDING_SPRITES[faction]?.[id];
-        expect(name !== undefined && hasFrame(name), `building ${faction} ${id}: ${name}`).toBe(true);
+        const sprite = BUILDING_SPRITES[faction]?.[id];
+        expect(sprite !== undefined && sprite.frame.length > 0, `building ${faction} ${id}`).toBe(true);
       }
     }
   });
@@ -279,5 +290,110 @@ describe("icons", () => {
 
   it("every FACTIONS id has ICONS.towns[id]", () => {
     expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/game", "town");
+  });
+});
+
+describe("buildings", () => {
+  it("the panorama of every faction is a frame of its town atlas", () => {
+    for (const faction of Object.keys(FACTIONS)) {
+      const atlas = loadAtlas(TOWN_ART[faction]?.panorama ?? "");
+      expect(atlas, `town atlas of ${faction}`).not.toBeNull();
+      if (atlas) expect(hasAtlasFrame(atlas, TOWN_PANORAMA_FRAME), `panorama of ${faction}`).toBe(true);
+    }
+  });
+
+  it("every building of both trees has its sprite and shadow in the town atlas, and its loop is a 4–8-frame animation", () => {
+    for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
+      const atlas = loadAtlas(TOWN_ART[faction]?.panorama ?? "");
+      expect(atlas, `town atlas of ${faction}`).not.toBeNull();
+      if (!atlas) continue;
+      for (const id of Object.keys(tree)) {
+        const sprite = BUILDING_SPRITES[faction]?.[id];
+        expect(sprite, `building ${faction} ${id}: sprite`).toBeDefined();
+        if (!sprite) continue;
+        expect(hasAtlasFrame(atlas, sprite.frame), `building ${faction} ${id}: frame ${sprite.frame}`).toBe(true);
+        expect(hasAtlasFrame(atlas, `${sprite.frame}_shadow`), `building ${faction} ${id}: shadow`).toBe(true);
+        if (sprite.anim) checkAnimation(atlas, sprite.anim, `building ${faction} ${id}`);
+      }
+    }
+  });
+
+  it("every building of both trees has its construction-grid icon in the town atlas", () => {
+    for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
+      expectPainted(Object.keys(tree), BUILDING_ICONS[faction] ?? {}, TOWN_ART[faction]?.panorama ?? "", `building icon ${faction}`);
+    }
+  });
+});
+
+describe("map", () => {
+  const atlasOf = (name: string): Atlas => {
+    const atlas = loadAtlas(name);
+    expect(atlas, `${name}.json exists`).not.toBeNull();
+    return atlas ?? [];
+  };
+
+  it("every hero class walks in 8 directions: a 4–8-frame walk, a flag of the same length and a shadow", () => {
+    for (const id of Object.keys(HERO_CLASSES)) {
+      const hero = HERO_WALK[id];
+      expect(hero, `hero class ${id}: HERO_WALK entry`).toBeDefined();
+      if (!hero) continue;
+      const atlas = atlasOf(hero.atlas);
+      for (const dir of DIRS8) {
+        const walk = checkAnimation(atlas, hero.walk[dir], `hero ${id} ${dir} walk`);
+        expect(checkAnimation(atlas, hero.flag[dir], `hero ${id} ${dir} flag`), `hero ${id} ${dir}: flag frames = walk frames`).toBe(walk);
+        expect(hasAtlasFrame(atlas, hero.shadow[dir]), `hero ${id} ${dir}: shadow`).toBe(true);
+      }
+    }
+  });
+
+  it("every MAP_OBJECTS type has its own frame and shadow, loops are 4–8-frame animations, none a placeholder", () => {
+    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    for (const [id, def] of Object.entries(MAP_OBJECTS)) {
+      const sprite = MAP_OBJECT_SPRITES[id];
+      expect(sprite, `map object ${id}: sprite`).toBeDefined();
+      if (!sprite) continue;
+      expect(hasAtlasFrame(atlas, sprite.frame), `map object ${id}: frame ${sprite.frame}`).toBe(true);
+      expect(hasAtlasFrame(atlas, `${sprite.frame}_shadow`), `map object ${id}: shadow`).toBe(true);
+      if (sprite.anim) checkAnimation(atlas, sprite.anim, `map object ${id}`);
+      expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
+    }
+  });
+
+  it("every creature not summoned only has a dwelling of its faction and tier and a 4–8-frame wandering idle with a shadow", () => {
+    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    for (const [id, c] of Object.entries(CREATURES)) {
+      if (c.summonOnly) continue;
+      const dwelling = DWELLING_SPRITES[c.faction]?.[c.tier];
+      expect(dwelling, `creature ${id}: dwelling ${c.faction} ${c.tier}`).toBeDefined();
+      if (dwelling) {
+        expect(hasAtlasFrame(atlas, dwelling), `creature ${id}: frame ${dwelling}`).toBe(true);
+        expect(hasAtlasFrame(atlas, `${dwelling}_shadow`), `creature ${id}: dwelling shadow`).toBe(true);
+      }
+      const monster = MONSTER_SPRITES[id];
+      expect(monster, `creature ${id}: monster`).toBeDefined();
+      if (monster) {
+        checkAnimation(atlas, monster, `monster ${id}`);
+        expect(hasAtlasFrame(atlas, `monster_${id}_shadow`), `monster ${id}: shadow`).toBe(true);
+      }
+    }
+  });
+
+  it("every artifact class lies on the map in its own frame, and the chest has one", () => {
+    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    for (const cls of new Set(Object.values(ARTIFACTS).map((a) => a.class))) {
+      const name = MAP_ARTIFACT_SPRITES[cls];
+      expect(name !== undefined && hasAtlasFrame(atlas, name) && hasAtlasFrame(atlas, `${name}_shadow`), `artifact class ${cls}: ${name}`).toBe(true);
+    }
+    expect(hasAtlasFrame(atlas, CHEST_SPRITE) && hasAtlasFrame(atlas, `${CHEST_SPRITE}_shadow`), "chest").toBe(true);
+  });
+
+  it("every faction's town has its map frame, a shadow and a 4–8-frame owner flag animation", () => {
+    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    for (const faction of Object.keys(FACTIONS)) {
+      const name = TOWN_ART[faction]?.mapFrame ?? "";
+      expect(hasAtlasFrame(atlas, name), `town ${faction}: map frame ${name}`).toBe(true);
+      expect(hasAtlasFrame(atlas, `${name}_shadow`), `town ${faction}: shadow`).toBe(true);
+      checkAnimation(atlas, `${name}_flag`, `town ${faction} flag`);
+    }
   });
 });

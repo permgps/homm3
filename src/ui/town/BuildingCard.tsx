@@ -10,8 +10,8 @@ import {
   type TownObject,
 } from "../../game";
 import { t } from "../../i18n";
-import { BUILDING_SPRITES } from "../../render/sprites";
-import { AtlasImage } from "../AtlasImage";
+import { BUILDING_ICONS } from "../../render/sprites";
+import { PaintedImage } from "../PaintedImage";
 import { cellState, CELL_ICONS } from "./gridState";
 import { CostChips, TownModal, ownerResources } from "./shared";
 
@@ -34,7 +34,7 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
     >
       <div className="ts-card-head">
         <span className="slot ts-card-pic">
-          <AtlasImage name={BUILDING_SPRITES[town.faction]?.[building] ?? ""} size={64} />
+          {BUILDING_ICONS[town.faction]?.[building] ? <PaintedImage image={BUILDING_ICONS[town.faction][building]} size={64} /> : null}
         </span>
         <p className="ts-card-text">{text?.description}</p>
       </div>

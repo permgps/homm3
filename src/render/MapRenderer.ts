@@ -1,14 +1,14 @@
 // Draws the adventure map with PixiJS. Knows nothing about rules: it is told
 // what to show (state, selected hero, planned path) and reports input back.
-import { AlphaFilter, Application, Assets, Container, Graphics, Sprite, Texture, type Spritesheet } from "pixi.js";
+import { AlphaFilter, AnimatedSprite, Application, Assets, Container, Graphics, Sprite, Texture, type Spritesheet } from "pixi.js";
 import {
   CREATURES,
   RESOURCE_IDS,
   hash2,
+  artifactDef,
   inBounds,
   isExplored,
   isGarrisonHero,
-  mapObjectDef,
   visibleArmy,
   visibleObjects,
   type BattleState,
@@ -22,11 +22,60 @@ import {
 import { BattleScene, type BattleFit } from "./BattleScene";
 import { Camera } from "./Camera";
 import { GestureTracker, type GestureEvent, type PointerKind } from "./gestures";
-import { GROUND_TEXTURES, MAP_SPELL_COLORS, MINE_SPRITES, NEUTRAL_COLOR, PILE_SPRITES, PLAYER_COLORS, TILE, frame, isPainted, isRelief, isTree, paintedFrame } from "./sprites";
+import {
+  CHEST_SPRITE,
+  DWELLING_SPRITES,
+  GROUND_TEXTURES,
+  HEROES_ATLAS,
+  HERO_WALK,
+  MAP_ARTIFACT_SPRITES,
+  MAP_FLAG,
+  MAP_OBJECTS_ATLAS,
+  MAP_OBJECT_SPRITES,
+  MAP_SPELL_COLORS,
+  MINE_SPRITES,
+  MONSTER_SPRITES,
+  NEUTRAL_COLOR,
+  PILE_SPRITES,
+  PLAYER_COLORS,
+  TILE,
+  TOWN_ART,
+  frame,
+  isPainted,
+  isRelief,
+  isTree,
+  paintedFrame,
+  stepDir,
+  type Dir8,
+} from "./sprites";
 import { TerrainLayer, type GroundTextures } from "./TerrainLayer";
 
 const BASE = import.meta.env.BASE_URL;
 const ICON_NAMES = [...RESOURCE_IDS];
+
+/** A painted atlas with its linked pages merged: textures and animations by name. */
+interface PaintedAtlas {
+  textures: Record<string, Texture>;
+  animations: Record<string, Texture[]>;
+}
+
+/** Frames per second of the map's loops (flags, sails, water, idling monsters). */
+const LOOP_FPS = 6;
+/** Scale of a wandering monster's battle figure on the map. */
+const MONSTER_SCALE = 0.75;
+/** Scale of a mounted hero on the map. */
+const HERO_SCALE = 1;
+
+/** Loads a painted spritesheet and merges its linked pages (atlas.mjs splits big atlases). */
+async function loadPainted(path: string): Promise<PaintedAtlas> {
+  const sheet = await Assets.load<Spritesheet>({ src: `${BASE}assets/${path}.json`, data: { textureOptions: { autoGenerateMipmaps: true, scaleMode: "linear" } } });
+  const out: PaintedAtlas = { textures: {}, animations: {} };
+  for (const s of [sheet, ...(sheet.linkedSheets ?? [])]) {
+    Object.assign(out.textures, s.textures);
+    Object.assign(out.animations, s.animations);
+  }
+  return out;
+}
 
 /**
  * The player whose eyes the map shows: the human player, also while a computer player moves (its fog, the
@@ -109,6 +158,11 @@ export class MapRenderer {
   private shadowLayer = new Container({ filters: [new AlphaFilter({ alpha: 0.42 })] });
   private nature!: Spritesheet;
   private relief!: Spritesheet;
+  /** The painted heroes and map objects (scripts/paint-heroes.mjs, scripts/paint-map-objects.mjs). */
+  private heroArt!: PaintedAtlas;
+  private objectArt!: PaintedAtlas;
+  /** The direction each hero on the map faces (its last step; east before the first). */
+  private facing = new Map<number, Dir8>();
   private terrain: TerrainLayer | null = null;
   private ground!: GroundTextures;
   private gridG = new Graphics();
@@ -196,6 +250,7 @@ export class MapRenderer {
         }),
       ),
     );
+    [this.heroArt, this.objectArt] = await Promise.all([loadPainted(HEROES_ATLAS), loadPainted(MAP_OBJECTS_ATLAS)]);
     if (this.destroyed) return;
 
     this.gridG.visible = false;
@@ -235,6 +290,7 @@ export class MapRenderer {
     for (const v of this.heroViews.values()) v.destroy({ children: true });
     this.objectViews.clear();
     this.heroViews.clear();
+    this.facing.clear();
     this.animated = [];
     this.tweens = [];
 
@@ -371,6 +427,43 @@ export class MapRenderer {
     return s;
   }
 
+  /**
+   * A frame of the map-objects atlas with its cast shadow (`<frame>_shadow`, or `shadow`) in the shadow
+   * layer; `anim` swaps the still frame for that looping animation (started at `phase` in [0, 1)).
+   */
+  private addArt(parent: Container, shade: Container, name: string, o: { anim?: string; shadow?: string; x?: number; y?: number; scale?: number; phase?: number } = {}): Container {
+    const body = this.artSprite(name, o.anim, o.phase ?? 0);
+    body.position.set(o.x ?? 0, o.y ?? 0);
+    body.scale.set(o.scale ?? 1);
+    parent.addChild(body);
+    const shadow = this.objectArt.textures[o.shadow ?? `${name}_shadow`];
+    if (shadow) {
+      const sh = new Sprite(shadow);
+      sh.position.copyFrom(body.position);
+      sh.scale.set(o.scale ?? 1);
+      shade.addChild(sh);
+    }
+    return body;
+  }
+
+  /** A still frame of the map-objects atlas, or its looping animation when `anim` names one. */
+  private artSprite(name: string, anim?: string, phase = 0): Sprite {
+    const frames = anim ? this.objectArt.animations[anim] : undefined;
+    if (frames?.length) {
+      const a = new AnimatedSprite({ textures: frames, animationSpeed: LOOP_FPS / 60 });
+      a.gotoAndPlay(Math.floor(phase * frames.length) % frames.length);
+      return a;
+    }
+    return new Sprite(this.objectArt.textures[name] ?? Texture.EMPTY);
+  }
+
+  /** An owner's flag cloth (a looping animation of light grey frames) tinted with the owner's colour. */
+  private ownerFlag(anim: string, owner: number | null, phase: number): Sprite {
+    const s = this.artSprite(anim, anim, phase);
+    s.tint = this.ownerColor(owner);
+    return s;
+  }
+
   /** Texture by semantic name; painted kinds take a variant pick in [0, 1). */
   texture(name: string, pick = 0): Texture {
     if (!isPainted(name)) return this.sheet.textures[frame(name)];
@@ -454,20 +547,10 @@ export class MapRenderer {
         break;
       }
       case "town": {
-        // Placeholder look until factions exist: the player's towns vs everyone else's.
-        const home = obj.owner === 0;
-        c.addChild(this.shadow(TILE * 1.5, 14));
-        const left = this.sprite(home ? "houseGreen" : "towerRed", 58);
-        left.position.set(-TILE + 6, -TILE + 10);
-        const right = this.sprite(home ? "houseSmall" : "keepGrey", 54);
-        right.position.set(TILE - 6, -TILE + 14);
-        const main = this.sprite(home ? "castleGrey" : "castleRed");
-        main.scale.set((TILE * 2.3) / main.texture.width);
-        main.position.set(0, -4);
-        c.addChild(left, right, main);
-        const f = this.flag(this.ownerColor(obj.owner), 44);
-        f.position.set(-TILE * 0.95, -TILE * 1.25);
-        c.addChild(f);
+        // The faction's town (three tiles wide, its gate on the visit tile) with its owner flags tinted.
+        const mapFrame = TOWN_ART[obj.faction]?.mapFrame ?? "";
+        this.addArt(c, shade, mapFrame);
+        c.addChild(this.ownerFlag(`${mapFrame}_flag`, obj.owner, hash2(obj.x, obj.y, 7)));
         break;
       }
       case "mine": {
@@ -497,45 +580,33 @@ export class MapRenderer {
         break;
       }
       case "chest": {
-        const g = new Graphics()
-          .roundRect(-15, -30, 30, 20, 3)
-          .fill(0x7a4a22)
-          .stroke({ width: 2, color: 0x2a1708 })
-          .roundRect(-15, -38, 30, 10, 4)
-          .fill(0x9a5e2c)
-          .stroke({ width: 2, color: 0x2a1708 })
-          .rect(-15, -29, 30, 3)
-          .fill(0xf2c94c)
-          .rect(-3, -31, 6, 8)
-          .fill(0xf2c94c)
-          .stroke({ width: 1, color: 0x2a1708 });
-        c.addChild(this.shadow(18, 6), g);
-        this.animated.push({ node: g, kind: "pulse", phase: hash2(obj.x, obj.y, 3) * 6, baseY: 0 });
+        this.addArt(c, shade, CHEST_SPRITE, { y: -4 });
         break;
       }
       case "visitable": {
-        // A visitable object: its type's frame (MapObjectDef.sprite) on a shadow; a type without a frame gets a plain marker.
-        const name = mapObjectDef(obj.type)?.sprite;
-        c.addChild(this.shadow(TILE * 0.4, 8));
-        if (name && this.sheet.textures[frame(name)]) c.addChild(this.sprite(name, 46));
+        // A visitable object: its type's painted frame (looping where it moves); an unknown type gets a plain marker.
+        const art = MAP_OBJECT_SPRITES[obj.type];
+        if (art) this.addArt(c, shade, art.frame, { anim: art.anim, phase: hash2(obj.x, obj.y, 5) });
         else c.addChild(new Graphics().circle(0, -18, 14).fill(0x6a4f8a).stroke({ width: 2, color: 0x241830 }));
         break;
       }
       case "dwelling": {
-        // A creature dwelling: the placeholder frame with the owner's flag (unowned: neutral grey).
-        c.addChild(this.shadow(TILE * 0.5, 9));
-        c.addChild(this.sprite("dwelling", 52));
-        const f = this.flag(this.ownerColor(obj.owner), 30);
-        f.position.set(-22, -36);
-        c.addChild(f);
+        // A creature dwelling of the creature's faction and tier, with the owner's flag (unowned: neutral grey).
+        const def = CREATURES[obj.creature];
+        const name = def ? DWELLING_SPRITES[def.faction]?.[def.tier] : undefined;
+        if (name) this.addArt(c, shade, name);
+        const pole = this.addArt(c, shade, MAP_FLAG.pole, { x: -TILE * 0.45, y: -2, scale: 0.7 });
+        const cloth = this.ownerFlag(MAP_FLAG.anim, obj.owner, hash2(obj.x, obj.y, 7));
+        cloth.position.copyFrom(pole.position);
+        cloth.scale.set(0.7);
+        c.addChild(cloth);
         break;
       }
       case "artifact": {
-        // An artifact lying on the map: a small bobbing gem frame; the guard is no figure, the info card names it.
-        const s = this.sprite("mapArtifact", 30);
-        s.y = -16;
-        c.addChild(this.shadow(16, 5), s);
-        this.animated.push({ node: s, kind: "bob", phase: hash2(obj.x, obj.y, 3) * 6, baseY: s.y });
+        // An artifact lying on the map, drawn by its class; the guard is no figure, the info card names it.
+        const cls = artifactDef(obj.artifact)?.class;
+        const name = cls ? MAP_ARTIFACT_SPRITES[cls] : undefined;
+        if (name) this.addArt(c, shade, name, { y: -4 });
         break;
       }
       case "campfire": {
@@ -546,20 +617,23 @@ export class MapRenderer {
         break;
       }
       case "monster": {
-        const sprite = monsterSprite(obj.creature);
+        // The creature's painted figure idling, 1–3 of them by the stack's size, each at its own phase.
+        const anim = MONSTER_SPRITES[obj.creature];
         const n = this.monsterFigures(this.state, obj.id);
-        c.addChild(this.shadow(22, 7));
         const offsets = [
-          [0, -6],
-          [-14, -16],
-          [14, -16],
+          [0, -4],
+          [-16, -16],
+          [16, -16],
         ].slice(0, n);
         offsets.sort((a, b) => a[1] - b[1]);
-        for (const [ox, oy] of offsets) {
-          const s = this.sprite(sprite, 40);
-          s.position.set(ox, oy);
-          c.addChild(s);
-        }
+        offsets.forEach(([ox, oy], i) => {
+          if (anim) this.addArt(c, shade, anim, { anim, shadow: `monster_${obj.creature}_shadow`, x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
+          else {
+            const s = this.sprite(monsterSprite(obj.creature), 40);
+            s.position.set(ox, oy);
+            c.addChild(s);
+          }
+        });
         break;
       }
     }
@@ -608,25 +682,46 @@ export class MapRenderer {
     }
   }
 
+  /** The mounted hero of its class: shadow, figure and the owner's flag in step with the walk, facing `dir`. */
   private buildHero(hero: Hero): Container {
     const c = new Container();
-    const color = this.playerColors[hero.owner] ?? NEUTRAL_COLOR;
     const ring = new Graphics().ellipse(0, -4, 24, 9).stroke({ width: 3, color: 0xffe9a0 });
     ring.label = "ring";
     this.animated.push({ node: ring, kind: "pulse", phase: 0, baseY: 0 });
     const body = new Container();
     body.label = "body";
-    const pole = new Graphics()
-      .rect(10, -58, 3, 54)
-      .fill(0x3a2716)
-      .poly([13, -58, 36, -52, 13, -44])
-      .fill(color)
-      .stroke({ width: 1.5, color: 0x101820 });
-    const s = this.sprite(hero.sprite, 46);
-    s.y = -2;
-    body.addChild(pole, s);
-    c.addChild(this.shadow(20, 7), ring, body);
+    body.scale.set(HERO_SCALE);
+    const shadow = new Sprite();
+    shadow.label = "shadow";
+    shadow.alpha = 0.42;
+    const figure = new Sprite();
+    figure.label = "figure";
+    const flag = new Sprite();
+    flag.label = "flag";
+    flag.tint = this.playerColors[hero.owner] ?? NEUTRAL_COLOR;
+    body.addChild(shadow, figure, flag);
+    c.addChild(ring, body);
+    this.setHeroPose(c, hero.classId, this.facing.get(hero.id) ?? "e", 0);
     return c;
+  }
+
+  /** Shows walk frame `k` of the hero's class facing `dir` (frame 0 is the standing pose). */
+  private setHeroPose(view: Container, classId: string, dir: Dir8, k: number): void {
+    const art = HERO_WALK[classId] ?? Object.values(HERO_WALK)[0];
+    const body = view.getChildByLabel("body") as Container | null;
+    if (!art || !body) return;
+    const walk = this.heroArt.animations[art.walk[dir]] ?? [];
+    const flag = this.heroArt.animations[art.flag[dir]] ?? [];
+    const i = walk.length ? k % walk.length : 0;
+    const show = (label: string, texture: Texture | undefined) => {
+      const sprite = body.getChildByLabel(label) as Sprite;
+      sprite.texture = texture ?? Texture.EMPTY;
+      // A sprite takes its texture's anchor (the hooves) only when created with it.
+      if (texture?.defaultAnchor) sprite.anchor.copyFrom(texture.defaultAnchor);
+    };
+    show("shadow", this.heroArt.textures[art.shadow[dir]]);
+    show("figure", walk[i]);
+    show("flag", flag[i]);
   }
 
   /**
@@ -644,8 +739,12 @@ export class MapRenderer {
       const player = state.players[viewer];
       if (!player || !(isExplored(state.map, player, from.x, from.y) || isExplored(state.map, player, to.x, to.y))) return Promise.resolve();
     }
-    const body = view.getChildByLabel("body") as Container;
-    if (to.x !== from.x) body.scale.x = to.x < from.x ? -1 : 1;
+    // The figure turns to the step's direction and plays one walk cycle per step.
+    const hero = state?.heroes.find((h) => h.id === heroId);
+    const dir = stepDir(to.x - from.x, to.y - from.y) ?? this.facing.get(heroId) ?? "e";
+    this.facing.set(heroId, dir);
+    const classId = hero?.classId ?? "";
+    const frames = this.heroArt.animations[HERO_WALK[classId]?.walk[dir] ?? ""]?.length ?? 8;
     const x0 = from.x * TILE + TILE / 2;
     const y0 = from.y * TILE + TILE - 4;
     const x1 = to.x * TILE + TILE / 2;
@@ -657,10 +756,9 @@ export class MapRenderer {
           t = Math.min(1, t + dt / durationMS);
           view.position.set(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
           view.zIndex = view.y + 5;
-          body.y = -Math.abs(Math.sin(t * Math.PI)) * 4;
+          this.setHeroPose(view, classId, dir, t >= 1 ? 0 : Math.floor(t * frames));
           this.camera.keepInView(view.x, view.y - TILE / 2, 0.3);
           if (t >= 1) {
-            body.y = 0;
             resolve();
             return false;
           }

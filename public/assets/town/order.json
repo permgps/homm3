@@ -1,0 +1,4005 @@
+{
+ "frames": {
+  "panorama": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 2000,
+    "h": 860
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 2000,
+    "h": 860
+   },
+   "sourceSize": {
+    "w": 2000,
+    "h": 2000
+   },
+   "anchor": {
+    "x": 0,
+    "y": 0
+   }
+  },
+  "order_villageHall": {
+   "frame": {
+    "x": 614,
+    "y": 1376,
+    "w": 153,
+    "h": 126
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 85,
+    "y": 223,
+    "w": 153,
+    "h": 126
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_villageHall_shadow": {
+   "frame": {
+    "x": 1427,
+    "y": 1918,
+    "w": 192,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 83,
+    "y": 314,
+    "w": 192,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_villageHall_anim_0": {
+   "frame": {
+    "x": 4,
+    "y": 1710,
+    "w": 22,
+    "h": 63
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 191,
+    "y": 168,
+    "w": 22,
+    "h": 63
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_villageHall_anim_1": {
+   "frame": {
+    "x": 1775,
+    "y": 1623,
+    "w": 24,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 165,
+    "w": 24,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_villageHall_anim_2": {
+   "frame": {
+    "x": 1803,
+    "y": 1623,
+    "w": 26,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 162,
+    "w": 26,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_villageHall_anim_3": {
+   "frame": {
+    "x": 1511,
+    "y": 1623,
+    "w": 27,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 159,
+    "w": 27,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_villageHall": {
+   "frame": {
+    "x": 193,
+    "y": 1623,
+    "w": 70,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 13,
+    "y": 7,
+    "w": 70,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8385416666666666
+   }
+  },
+  "order_townHall": {
+   "frame": {
+    "x": 1487,
+    "y": 868,
+    "w": 185,
+    "h": 226
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 69,
+    "y": 127,
+    "w": 185,
+    "h": 226
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_townHall_shadow": {
+   "frame": {
+    "x": 4,
+    "y": 1828,
+    "w": 234,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 314,
+    "w": 234,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_townHall_anim_0": {
+   "frame": {
+    "x": 1531,
+    "y": 1958,
+    "w": 24,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 165,
+    "y": 131,
+    "w": 24,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_townHall_anim_1": {
+   "frame": {
+    "x": 1559,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 165,
+    "y": 131,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_townHall_anim_2": {
+   "frame": {
+    "x": 1588,
+    "y": 1958,
+    "w": 26,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 165,
+    "y": 131,
+    "w": 26,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_townHall_anim_3": {
+   "frame": {
+    "x": 1618,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 165,
+    "y": 131,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_townHall": {
+   "frame": {
+    "x": 267,
+    "y": 1623,
+    "w": 68,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 14,
+    "y": 7,
+    "w": 68,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.84375
+   }
+  },
+  "order_cityHall": {
+   "frame": {
+    "x": 850,
+    "y": 868,
+    "w": 327,
+    "h": 246
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 48,
+    "y": 227,
+    "w": 327,
+    "h": 246
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_cityHall_shadow": {
+   "frame": {
+    "x": 970,
+    "y": 1777,
+    "w": 355,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 48,
+    "y": 425,
+    "w": 355,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_cityHall_anim_0": {
+   "frame": {
+    "x": 1422,
+    "y": 1958,
+    "w": 23,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 230,
+    "w": 23,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_cityHall_anim_1": {
+   "frame": {
+    "x": 1647,
+    "y": 1958,
+    "w": 24,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 230,
+    "w": 24,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_cityHall_anim_2": {
+   "frame": {
+    "x": 1675,
+    "y": 1958,
+    "w": 26,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 230,
+    "w": 26,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_cityHall_anim_3": {
+   "frame": {
+    "x": 1705,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 230,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "icon_building_order_cityHall": {
+   "frame": {
+    "x": 56,
+    "y": 1710,
+    "w": 83,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 17,
+    "w": 83,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5104166666666666,
+    "y": 0.7395833333333334
+   }
+  },
+  "order_capitol": {
+   "frame": {
+    "x": 362,
+    "y": 868,
+    "w": 347,
+    "h": 259
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 38,
+    "y": 215,
+    "w": 347,
+    "h": 259
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_capitol_shadow": {
+   "frame": {
+    "x": 593,
+    "y": 1777,
+    "w": 373,
+    "h": 45
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 39,
+    "y": 425,
+    "w": 373,
+    "h": 45
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_capitol_anim_0": {
+   "frame": {
+    "x": 1734,
+    "y": 1958,
+    "w": 23,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 219,
+    "w": 23,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_capitol_anim_1": {
+   "frame": {
+    "x": 33,
+    "y": 1995,
+    "w": 24,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 219,
+    "w": 24,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_capitol_anim_2": {
+   "frame": {
+    "x": 61,
+    "y": 1995,
+    "w": 26,
+    "h": 15
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 219,
+    "w": 26,
+    "h": 15
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_capitol_anim_3": {
+   "frame": {
+    "x": 1761,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 219,
+    "y": 219,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "icon_building_order_capitol": {
+   "frame": {
+    "x": 143,
+    "y": 1710,
+    "w": 83,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 17,
+    "w": 83,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5104166666666666,
+    "y": 0.7395833333333334
+   }
+  },
+  "order_fort": {
+   "frame": {
+    "x": 1065,
+    "y": 1188,
+    "w": 254,
+    "h": 157
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 88,
+    "y": 305,
+    "w": 254,
+    "h": 157
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_fort_shadow": {
+   "frame": {
+    "x": 1677,
+    "y": 1875,
+    "w": 299,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 90,
+    "y": 425,
+    "w": 299,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_fort_anim_0": {
+   "frame": {
+    "x": 1449,
+    "y": 1958,
+    "w": 24,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 121,
+    "y": 309,
+    "w": 24,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_fort_anim_1": {
+   "frame": {
+    "x": 1790,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 121,
+    "y": 309,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_fort_anim_2": {
+   "frame": {
+    "x": 1819,
+    "y": 1958,
+    "w": 26,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 121,
+    "y": 309,
+    "w": 26,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_fort_anim_3": {
+   "frame": {
+    "x": 1849,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 121,
+    "y": 309,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "icon_building_order_fort": {
+   "frame": {
+    "x": 457,
+    "y": 1710,
+    "w": 84,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 22,
+    "w": 84,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.6927083333333334
+   }
+  },
+  "order_citadel": {
+   "frame": {
+    "x": 1181,
+    "y": 868,
+    "w": 302,
+    "h": 243
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 223,
+    "w": 302,
+    "h": 243
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_citadel_shadow": {
+   "frame": {
+    "x": 1329,
+    "y": 1777,
+    "w": 350,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 69,
+    "y": 425,
+    "w": 350,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_citadel_anim_0": {
+   "frame": {
+    "x": 1442,
+    "y": 1710,
+    "w": 246,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 101,
+    "y": 227,
+    "w": 246,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_citadel_anim_1": {
+   "frame": {
+    "x": 1692,
+    "y": 1710,
+    "w": 247,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 101,
+    "y": 227,
+    "w": 247,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_citadel_anim_2": {
+   "frame": {
+    "x": 4,
+    "y": 1777,
+    "w": 248,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 101,
+    "y": 227,
+    "w": 248,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_citadel_anim_3": {
+   "frame": {
+    "x": 256,
+    "y": 1777,
+    "w": 247,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 101,
+    "y": 227,
+    "w": 247,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "icon_building_order_citadel": {
+   "frame": {
+    "x": 1424,
+    "y": 1623,
+    "w": 83,
+    "h": 67
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 14,
+    "w": 83,
+    "h": 67
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5052083333333334,
+    "y": 0.7708333333333334
+   }
+  },
+  "order_castle": {
+   "frame": {
+    "x": 4,
+    "y": 868,
+    "w": 354,
+    "h": 316
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 37,
+    "y": 154,
+    "w": 354,
+    "h": 316
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_castle_shadow": {
+   "frame": {
+    "x": 632,
+    "y": 1710,
+    "w": 403,
+    "h": 51
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 45,
+    "y": 425,
+    "w": 403,
+    "h": 51
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_castle_anim_0": {
+   "frame": {
+    "x": 4,
+    "y": 1515,
+    "w": 292,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 78,
+    "y": 158,
+    "w": 292,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_castle_anim_1": {
+   "frame": {
+    "x": 597,
+    "y": 1515,
+    "w": 293,
+    "h": 103
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 78,
+    "y": 158,
+    "w": 293,
+    "h": 103
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_castle_anim_2": {
+   "frame": {
+    "x": 894,
+    "y": 1515,
+    "w": 294,
+    "h": 103
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 78,
+    "y": 158,
+    "w": 294,
+    "h": 103
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "order_castle_anim_3": {
+   "frame": {
+    "x": 300,
+    "y": 1515,
+    "w": 293,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 78,
+    "y": 158,
+    "w": 293,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 512,
+    "h": 512
+   },
+   "anchor": {
+    "x": 0.419921875,
+    "y": 0.8603515625
+   }
+  },
+  "icon_building_order_castle": {
+   "frame": {
+    "x": 1163,
+    "y": 1623,
+    "w": 83,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 11,
+    "w": 83,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8125
+   }
+  },
+  "order_tavern": {
+   "frame": {
+    "x": 771,
+    "y": 1376,
+    "w": 166,
+    "h": 126
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 72,
+    "y": 226,
+    "w": 166,
+    "h": 126
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_tavern_shadow": {
+   "frame": {
+    "x": 1623,
+    "y": 1918,
+    "w": 203,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 71,
+    "y": 314,
+    "w": 203,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_tavern_anim_0": {
+   "frame": {
+    "x": 30,
+    "y": 1710,
+    "w": 22,
+    "h": 63
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 191,
+    "y": 171,
+    "w": 22,
+    "h": 63
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_tavern_anim_1": {
+   "frame": {
+    "x": 1833,
+    "y": 1623,
+    "w": 24,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 168,
+    "w": 24,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_tavern_anim_2": {
+   "frame": {
+    "x": 1861,
+    "y": 1623,
+    "w": 26,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 165,
+    "w": 26,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_tavern_anim_3": {
+   "frame": {
+    "x": 1542,
+    "y": 1623,
+    "w": 27,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 190,
+    "y": 162,
+    "w": 27,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_tavern": {
+   "frame": {
+    "x": 339,
+    "y": 1623,
+    "w": 76,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 7,
+    "w": 76,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.53125,
+    "y": 0.8229166666666666
+   }
+  },
+  "order_marketplace": {
+   "frame": {
+    "x": 896,
+    "y": 1623,
+    "w": 176,
+    "h": 78
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 79,
+    "y": 272,
+    "w": 176,
+    "h": 78
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_marketplace_shadow": {
+   "frame": {
+    "x": 450,
+    "y": 1958,
+    "w": 197,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 78,
+    "y": 314,
+    "w": 197,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_marketplace": {
+   "frame": {
+    "x": 597,
+    "y": 1875,
+    "w": 82,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 29,
+    "w": 82,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.4739583333333333,
+    "y": 0.59375
+   }
+  },
+  "order_resourceSilo": {
+   "frame": {
+    "x": 1566,
+    "y": 1188,
+    "w": 190,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 71,
+    "y": 204,
+    "w": 190,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_resourceSilo_shadow": {
+   "frame": {
+    "x": 4,
+    "y": 1918,
+    "w": 217,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 64,
+    "y": 314,
+    "w": 217,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_resourceSilo": {
+   "frame": {
+    "x": 1573,
+    "y": 1623,
+    "w": 82,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 15,
+    "w": 82,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.4791666666666667,
+    "y": 0.7239583333333334
+   }
+  },
+  "order_blacksmith": {
+   "frame": {
+    "x": 1760,
+    "y": 1188,
+    "w": 143,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 90,
+    "y": 215,
+    "w": 143,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_blacksmith_shadow": {
+   "frame": {
+    "x": 525,
+    "y": 1918,
+    "w": 185,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 88,
+    "y": 314,
+    "w": 185,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_blacksmith_anim_0": {
+   "frame": {
+    "x": 1925,
+    "y": 1515,
+    "w": 29,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 196,
+    "y": 138,
+    "w": 29,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_blacksmith_anim_1": {
+   "frame": {
+    "x": 1815,
+    "y": 1515,
+    "w": 31,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 195,
+    "y": 134,
+    "w": 31,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_blacksmith_anim_2": {
+   "frame": {
+    "x": 1850,
+    "y": 1515,
+    "w": 33,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 195,
+    "y": 130,
+    "w": 33,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_blacksmith_anim_3": {
+   "frame": {
+    "x": 1887,
+    "y": 1515,
+    "w": 34,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 195,
+    "y": 126,
+    "w": 34,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_blacksmith": {
+   "frame": {
+    "x": 419,
+    "y": 1623,
+    "w": 56,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 7,
+    "w": 56,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8489583333333334
+   }
+  },
+  "order_mageGuild1": {
+   "frame": {
+    "x": 941,
+    "y": 1376,
+    "w": 77,
+    "h": 118
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 123,
+    "y": 224,
+    "w": 77,
+    "h": 118
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_mageGuild1_shadow": {
+   "frame": {
+    "x": 1830,
+    "y": 1918,
+    "w": 109,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 119,
+    "y": 314,
+    "w": 109,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_mageGuild1": {
+   "frame": {
+    "x": 479,
+    "y": 1623,
+    "w": 54,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 21,
+    "y": 7,
+    "w": 54,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.84375
+   }
+  },
+  "order_mageGuild2": {
+   "frame": {
+    "x": 988,
+    "y": 1188,
+    "w": 73,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 125,
+    "y": 177,
+    "w": 73,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_mageGuild2_shadow": {
+   "frame": {
+    "x": 1555,
+    "y": 1828,
+    "w": 125,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 119,
+    "y": 314,
+    "w": 125,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_mageGuild2": {
+   "frame": {
+    "x": 1958,
+    "y": 1515,
+    "w": 36,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 30,
+    "y": 7,
+    "w": 36,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8697916666666666
+   }
+  },
+  "order_mageGuild3": {
+   "frame": {
+    "x": 1832,
+    "y": 868,
+    "w": 133,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 65,
+    "y": 130,
+    "w": 133,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_mageGuild3_shadow": {
+   "frame": {
+    "x": 242,
+    "y": 1828,
+    "w": 203,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 62,
+    "y": 314,
+    "w": 203,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_mageGuild3": {
+   "frame": {
+    "x": 4,
+    "y": 1623,
+    "w": 52,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 22,
+    "y": 6,
+    "w": 52,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.6197916666666666,
+    "y": 0.8802083333333334
+   }
+  },
+  "order_mageGuild4": {
+   "frame": {
+    "x": 713,
+    "y": 868,
+    "w": 133,
+    "h": 259
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 65,
+    "y": 83,
+    "w": 133,
+    "h": 259
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_mageGuild4_shadow": {
+   "frame": {
+    "x": 1126,
+    "y": 1710,
+    "w": 225,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 62,
+    "y": 314,
+    "w": 225,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_mageGuild4": {
+   "frame": {
+    "x": 537,
+    "y": 1623,
+    "w": 42,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 27,
+    "y": 7,
+    "w": 42,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5989583333333334,
+    "y": 0.890625
+   }
+  },
+  "order_dwelling1": {
+   "frame": {
+    "x": 1192,
+    "y": 1515,
+    "w": 171,
+    "h": 102
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 51,
+    "y": 244,
+    "w": 171,
+    "h": 102
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling1_shadow": {
+   "frame": {
+    "x": 651,
+    "y": 1958,
+    "w": 199,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 54,
+    "y": 314,
+    "w": 199,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling1_anim_0": {
+   "frame": {
+    "x": 230,
+    "y": 1710,
+    "w": 23,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 182,
+    "y": 189,
+    "w": 23,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling1_anim_1": {
+   "frame": {
+    "x": 2007,
+    "y": 1623,
+    "w": 24,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 182,
+    "y": 186,
+    "w": 24,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling1_anim_2": {
+   "frame": {
+    "x": 1891,
+    "y": 1623,
+    "w": 25,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 182,
+    "y": 183,
+    "w": 25,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling1_anim_3": {
+   "frame": {
+    "x": 1659,
+    "y": 1623,
+    "w": 26,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 182,
+    "y": 179,
+    "w": 26,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling1": {
+   "frame": {
+    "x": 1076,
+    "y": 1623,
+    "w": 83,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 10,
+    "w": 83,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.625,
+    "y": 0.8125
+   }
+  },
+  "order_upgradedDwelling1": {
+   "frame": {
+    "x": 1223,
+    "y": 1376,
+    "w": 201,
+    "h": 117
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 51,
+    "y": 244,
+    "w": 201,
+    "h": 117
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling1_shadow": {
+   "frame": {
+    "x": 4,
+    "y": 1958,
+    "w": 206,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 54,
+    "y": 314,
+    "w": 206,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling1_anim_0": {
+   "frame": {
+    "x": 257,
+    "y": 1710,
+    "w": 23,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 186,
+    "y": 189,
+    "w": 23,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling1_anim_1": {
+   "frame": {
+    "x": 1920,
+    "y": 1623,
+    "w": 24,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 186,
+    "y": 186,
+    "w": 24,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling1_anim_2": {
+   "frame": {
+    "x": 1948,
+    "y": 1623,
+    "w": 25,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 186,
+    "y": 183,
+    "w": 25,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling1_anim_3": {
+   "frame": {
+    "x": 1977,
+    "y": 1623,
+    "w": 26,
+    "h": 65
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 186,
+    "y": 180,
+    "w": 26,
+    "h": 65
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling1": {
+   "frame": {
+    "x": 1337,
+    "y": 1623,
+    "w": 83,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 13,
+    "w": 83,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5416666666666666,
+    "y": 0.734375
+   }
+  },
+  "order_dwelling2": {
+   "frame": {
+    "x": 1022,
+    "y": 1376,
+    "w": 197,
+    "h": 118
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 233,
+    "w": 197,
+    "h": 118
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling2_shadow": {
+   "frame": {
+    "x": 214,
+    "y": 1958,
+    "w": 232,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 60,
+    "y": 314,
+    "w": 232,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling2": {
+   "frame": {
+    "x": 1039,
+    "y": 1710,
+    "w": 83,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 23,
+    "w": 83,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.6666666666666666
+   }
+  },
+  "order_upgradedDwelling2": {
+   "frame": {
+    "x": 1323,
+    "y": 1188,
+    "w": 239,
+    "h": 154
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 51,
+    "y": 199,
+    "w": 239,
+    "h": 154
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling2_shadow": {
+   "frame": {
+    "x": 225,
+    "y": 1918,
+    "w": 296,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 49,
+    "y": 314,
+    "w": 296,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling2_anim_0": {
+   "frame": {
+    "x": 1477,
+    "y": 1958,
+    "w": 23,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 258,
+    "y": 203,
+    "w": 23,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling2_anim_1": {
+   "frame": {
+    "x": 1878,
+    "y": 1958,
+    "w": 24,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 258,
+    "y": 203,
+    "w": 24,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling2_anim_2": {
+   "frame": {
+    "x": 1906,
+    "y": 1958,
+    "w": 26,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 258,
+    "y": 203,
+    "w": 26,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling2_anim_3": {
+   "frame": {
+    "x": 1936,
+    "y": 1958,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 258,
+    "y": 203,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling2": {
+   "frame": {
+    "x": 284,
+    "y": 1710,
+    "w": 82,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 21,
+    "w": 82,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.46875,
+    "y": 0.6927083333333334
+   }
+  },
+  "order_dwelling3": {
+   "frame": {
+    "x": 1637,
+    "y": 1376,
+    "w": 164,
+    "h": 109
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 252,
+    "w": 164,
+    "h": 109
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling3_shadow": {
+   "frame": {
+    "x": 854,
+    "y": 1958,
+    "w": 201,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 59,
+    "y": 314,
+    "w": 201,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling3": {
+   "frame": {
+    "x": 370,
+    "y": 1710,
+    "w": 83,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 21,
+    "w": 83,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5677083333333334,
+    "y": 0.625
+   }
+  },
+  "order_upgradedDwelling3": {
+   "frame": {
+    "x": 400,
+    "y": 1188,
+    "w": 164,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 193,
+    "w": 164,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling3_shadow": {
+   "frame": {
+    "x": 683,
+    "y": 1875,
+    "w": 201,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 59,
+    "y": 314,
+    "w": 201,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling3": {
+   "frame": {
+    "x": 60,
+    "y": 1623,
+    "w": 81,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 6,
+    "w": 81,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5625,
+    "y": 0.7708333333333334
+   }
+  },
+  "order_dwelling4": {
+   "frame": {
+    "x": 743,
+    "y": 1188,
+    "w": 90,
+    "h": 166
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 116,
+    "y": 176,
+    "w": 90,
+    "h": 166
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling4_shadow": {
+   "frame": {
+    "x": 1684,
+    "y": 1828,
+    "w": 154,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 118,
+    "y": 314,
+    "w": 154,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling4": {
+   "frame": {
+    "x": 145,
+    "y": 1623,
+    "w": 44,
+    "h": 83
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 26,
+    "y": 7,
+    "w": 44,
+    "h": 83
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8697916666666666
+   }
+  },
+  "order_upgradedDwelling4": {
+   "frame": {
+    "x": 1676,
+    "y": 868,
+    "w": 152,
+    "h": 221
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 113,
+    "y": 133,
+    "w": 152,
+    "h": 221
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling4_shadow": {
+   "frame": {
+    "x": 449,
+    "y": 1828,
+    "w": 185,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 113,
+    "y": 314,
+    "w": 185,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling4_anim_0": {
+   "frame": {
+    "x": 1504,
+    "y": 1958,
+    "w": 23,
+    "h": 17
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 162,
+    "y": 137,
+    "w": 23,
+    "h": 17
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling4_anim_1": {
+   "frame": {
+    "x": 1965,
+    "y": 1958,
+    "w": 24,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 162,
+    "y": 137,
+    "w": 24,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling4_anim_2": {
+   "frame": {
+    "x": 1993,
+    "y": 1958,
+    "w": 26,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 162,
+    "y": 137,
+    "w": 26,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling4_anim_3": {
+   "frame": {
+    "x": 4,
+    "y": 1995,
+    "w": 25,
+    "h": 16
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 162,
+    "y": 137,
+    "w": 25,
+    "h": 16
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling4": {
+   "frame": {
+    "x": 583,
+    "y": 1623,
+    "w": 57,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 19,
+    "y": 7,
+    "w": 57,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.390625,
+    "y": 0.8385416666666666
+   }
+  },
+  "order_dwelling5": {
+   "frame": {
+    "x": 4,
+    "y": 1376,
+    "w": 170,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 73,
+    "y": 216,
+    "w": 170,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling5_shadow": {
+   "frame": {
+    "x": 714,
+    "y": 1918,
+    "w": 215,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 314,
+    "w": 215,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling5_anim_0": {
+   "frame": {
+    "x": 1323,
+    "y": 1958,
+    "w": 28,
+    "h": 19
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 28,
+    "h": 19
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling5_anim_1": {
+   "frame": {
+    "x": 1355,
+    "y": 1958,
+    "w": 29,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 29,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling5_anim_2": {
+   "frame": {
+    "x": 1388,
+    "y": 1958,
+    "w": 30,
+    "h": 18
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 30,
+    "h": 18
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling5_anim_3": {
+   "frame": {
+    "x": 1290,
+    "y": 1958,
+    "w": 29,
+    "h": 20
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 226,
+    "w": 29,
+    "h": 20
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling5": {
+   "frame": {
+    "x": 1689,
+    "y": 1623,
+    "w": 82,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 15,
+    "w": 82,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.515625,
+    "y": 0.734375
+   }
+  },
+  "order_upgradedDwelling5": {
+   "frame": {
+    "x": 215,
+    "y": 1188,
+    "w": 181,
+    "h": 178
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 71,
+    "y": 174,
+    "w": 181,
+    "h": 178
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling5_shadow": {
+   "frame": {
+    "x": 4,
+    "y": 1875,
+    "w": 224,
+    "h": 39
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 314,
+    "w": 224,
+    "h": 39
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling5_anim_0": {
+   "frame": {
+    "x": 232,
+    "y": 1875,
+    "w": 178,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 178,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling5_anim_1": {
+   "frame": {
+    "x": 888,
+    "y": 1875,
+    "w": 179,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 179,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling5_anim_2": {
+   "frame": {
+    "x": 1071,
+    "y": 1875,
+    "w": 181,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 227,
+    "w": 181,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling5_anim_3": {
+   "frame": {
+    "x": 414,
+    "y": 1875,
+    "w": 179,
+    "h": 38
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 76,
+    "y": 226,
+    "w": 179,
+    "h": 38
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling5": {
+   "frame": {
+    "x": 809,
+    "y": 1623,
+    "w": 83,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 8,
+    "w": 83,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.4947916666666667,
+    "y": 0.8125
+   }
+  },
+  "order_dwelling6": {
+   "frame": {
+    "x": 837,
+    "y": 1188,
+    "w": 147,
+    "h": 166
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 88,
+    "y": 189,
+    "w": 147,
+    "h": 166
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling6_shadow": {
+   "frame": {
+    "x": 1256,
+    "y": 1875,
+    "w": 194,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 85,
+    "y": 314,
+    "w": 194,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling6": {
+   "frame": {
+    "x": 644,
+    "y": 1623,
+    "w": 74,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 7,
+    "w": 74,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8020833333333334
+   }
+  },
+  "order_upgradedDwelling6": {
+   "frame": {
+    "x": 568,
+    "y": 1188,
+    "w": 171,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 67,
+    "y": 189,
+    "w": 171,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling6_shadow": {
+   "frame": {
+    "x": 1454,
+    "y": 1875,
+    "w": 219,
+    "h": 37
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 64,
+    "y": 314,
+    "w": 219,
+    "h": 37
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling6": {
+   "frame": {
+    "x": 722,
+    "y": 1623,
+    "w": 83,
+    "h": 82
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 7,
+    "w": 83,
+    "h": 82
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.546875,
+    "y": 0.7864583333333334
+   }
+  },
+  "order_dwelling7": {
+   "frame": {
+    "x": 403,
+    "y": 1376,
+    "w": 207,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 66,
+    "y": 220,
+    "w": 207,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_dwelling7_shadow": {
+   "frame": {
+    "x": 933,
+    "y": 1918,
+    "w": 231,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 74,
+    "y": 314,
+    "w": 231,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_dwelling7": {
+   "frame": {
+    "x": 545,
+    "y": 1710,
+    "w": 83,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 22,
+    "w": 83,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.46875,
+    "y": 0.6927083333333334
+   }
+  },
+  "order_upgradedDwelling7": {
+   "frame": {
+    "x": 4,
+    "y": 1188,
+    "w": 207,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 66,
+    "y": 164,
+    "w": 207,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling7_shadow": {
+   "frame": {
+    "x": 1320,
+    "y": 1828,
+    "w": 231,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 74,
+    "y": 314,
+    "w": 231,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling7_anim_0": {
+   "frame": {
+    "x": 1367,
+    "y": 1515,
+    "w": 108,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 138,
+    "y": 168,
+    "w": 108,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling7_anim_1": {
+   "frame": {
+    "x": 1479,
+    "y": 1515,
+    "w": 108,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 138,
+    "y": 168,
+    "w": 108,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling7_anim_2": {
+   "frame": {
+    "x": 1591,
+    "y": 1515,
+    "w": 108,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 138,
+    "y": 168,
+    "w": 108,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_upgradedDwelling7_anim_3": {
+   "frame": {
+    "x": 1703,
+    "y": 1515,
+    "w": 108,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 138,
+    "y": 168,
+    "w": 108,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_upgradedDwelling7": {
+   "frame": {
+    "x": 1250,
+    "y": 1623,
+    "w": 83,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 11,
+    "w": 83,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.46875,
+    "y": 0.8072916666666666
+   }
+  },
+  "order_drillYard": {
+   "frame": {
+    "x": 1428,
+    "y": 1376,
+    "w": 205,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 59,
+    "y": 244,
+    "w": 205,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_drillYard_shadow": {
+   "frame": {
+    "x": 1059,
+    "y": 1958,
+    "w": 227,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 52,
+    "y": 314,
+    "w": 227,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_drillYard": {
+   "frame": {
+    "x": 507,
+    "y": 1777,
+    "w": 82,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 25,
+    "w": 82,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.625
+   }
+  },
+  "order_knightsCourt": {
+   "frame": {
+    "x": 178,
+    "y": 1376,
+    "w": 221,
+    "h": 131
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 60,
+    "y": 214,
+    "w": 221,
+    "h": 131
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_knightsCourt_shadow": {
+   "frame": {
+    "x": 1168,
+    "y": 1918,
+    "w": 255,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 58,
+    "y": 314,
+    "w": 255,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_knightsCourt_anim_0": {
+   "frame": {
+    "x": 638,
+    "y": 1828,
+    "w": 222,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 229,
+    "w": 222,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_knightsCourt_anim_1": {
+   "frame": {
+    "x": 1093,
+    "y": 1828,
+    "w": 223,
+    "h": 42
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 229,
+    "w": 223,
+    "h": 42
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_knightsCourt_anim_2": {
+   "frame": {
+    "x": 864,
+    "y": 1828,
+    "w": 225,
+    "h": 43
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 229,
+    "w": 225,
+    "h": 43
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "order_knightsCourt_anim_3": {
+   "frame": {
+    "x": 1683,
+    "y": 1777,
+    "w": 224,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 228,
+    "w": 224,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 384,
+    "h": 384
+   },
+   "anchor": {
+    "x": 0.4205729166666667,
+    "y": 0.859375
+   }
+  },
+  "icon_building_order_knightsCourt": {
+   "frame": {
+    "x": 1355,
+    "y": 1710,
+    "w": 83,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 7,
+    "y": 24,
+    "w": 83,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.4583333333333333,
+    "y": 0.6927083333333334
+   }
+  }
+ },
+ "meta": {
+  "image": "order.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 2015
+  },
+  "scale": "2"
+ },
+ "animations": {
+  "order_villageHall_anim": [
+   "order_villageHall_anim_0",
+   "order_villageHall_anim_1",
+   "order_villageHall_anim_2",
+   "order_villageHall_anim_3"
+  ],
+  "order_townHall_anim": [
+   "order_townHall_anim_0",
+   "order_townHall_anim_1",
+   "order_townHall_anim_2",
+   "order_townHall_anim_3"
+  ],
+  "order_cityHall_anim": [
+   "order_cityHall_anim_0",
+   "order_cityHall_anim_1",
+   "order_cityHall_anim_2",
+   "order_cityHall_anim_3"
+  ],
+  "order_capitol_anim": [
+   "order_capitol_anim_0",
+   "order_capitol_anim_1",
+   "order_capitol_anim_2",
+   "order_capitol_anim_3"
+  ],
+  "order_fort_anim": [
+   "order_fort_anim_0",
+   "order_fort_anim_1",
+   "order_fort_anim_2",
+   "order_fort_anim_3"
+  ],
+  "order_citadel_anim": [
+   "order_citadel_anim_0",
+   "order_citadel_anim_1",
+   "order_citadel_anim_2",
+   "order_citadel_anim_3"
+  ],
+  "order_castle_anim": [
+   "order_castle_anim_0",
+   "order_castle_anim_1",
+   "order_castle_anim_2",
+   "order_castle_anim_3"
+  ],
+  "order_tavern_anim": [
+   "order_tavern_anim_0",
+   "order_tavern_anim_1",
+   "order_tavern_anim_2",
+   "order_tavern_anim_3"
+  ],
+  "order_blacksmith_anim": [
+   "order_blacksmith_anim_0",
+   "order_blacksmith_anim_1",
+   "order_blacksmith_anim_2",
+   "order_blacksmith_anim_3"
+  ],
+  "order_dwelling1_anim": [
+   "order_dwelling1_anim_0",
+   "order_dwelling1_anim_1",
+   "order_dwelling1_anim_2",
+   "order_dwelling1_anim_3"
+  ],
+  "order_upgradedDwelling1_anim": [
+   "order_upgradedDwelling1_anim_0",
+   "order_upgradedDwelling1_anim_1",
+   "order_upgradedDwelling1_anim_2",
+   "order_upgradedDwelling1_anim_3"
+  ],
+  "order_upgradedDwelling2_anim": [
+   "order_upgradedDwelling2_anim_0",
+   "order_upgradedDwelling2_anim_1",
+   "order_upgradedDwelling2_anim_2",
+   "order_upgradedDwelling2_anim_3"
+  ],
+  "order_upgradedDwelling4_anim": [
+   "order_upgradedDwelling4_anim_0",
+   "order_upgradedDwelling4_anim_1",
+   "order_upgradedDwelling4_anim_2",
+   "order_upgradedDwelling4_anim_3"
+  ],
+  "order_dwelling5_anim": [
+   "order_dwelling5_anim_0",
+   "order_dwelling5_anim_1",
+   "order_dwelling5_anim_2",
+   "order_dwelling5_anim_3"
+  ],
+  "order_upgradedDwelling5_anim": [
+   "order_upgradedDwelling5_anim_0",
+   "order_upgradedDwelling5_anim_1",
+   "order_upgradedDwelling5_anim_2",
+   "order_upgradedDwelling5_anim_3"
+  ],
+  "order_upgradedDwelling7_anim": [
+   "order_upgradedDwelling7_anim_0",
+   "order_upgradedDwelling7_anim_1",
+   "order_upgradedDwelling7_anim_2",
+   "order_upgradedDwelling7_anim_3"
+  ],
+  "order_knightsCourt_anim": [
+   "order_knightsCourt_anim_0",
+   "order_knightsCourt_anim_1",
+   "order_knightsCourt_anim_2",
+   "order_knightsCourt_anim_3"
+  ]
+ }
+}

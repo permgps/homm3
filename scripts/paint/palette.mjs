@@ -29,6 +29,9 @@
 //       glowGreen, arcane
 //     appended for paint-portraits.mjs and paint-icons-game.mjs (gems, parchment):
 //       amber, ruby, emerald, parchment
+//     appended for paint-town.mjs, paint-heroes.mjs and paint-map-objects.mjs
+//     (buildings, horses, owner flags; paint/architecture.mjs):
+//       plaster, terracotta, slate, thatch, glass, horseBay, horseGrey, pennant
 //   FACTION_COLORS  accent colour per faction key (order, forest); src/render/sprites.ts
 //                   FACTION_COLORS repeats these values.
 //   SCHOOL_COLORS   colour per magic school (air, earth, fire, water); src/render/sprites.ts
@@ -97,6 +100,16 @@ export const MATERIALS = {
   ruby: [0x2a0208, 0x5e0814, 0x9a1426, 0xd0303e, 0xf07a80, 0xffd8d8],
   emerald: [0x02200e, 0x064a20, 0x0e7a36, 0x2aac56, 0x7ad890, 0xd8ffe0],
   parchment: [0x4a3a22, 0x7a6440, 0xa8905e, 0xcdb784, 0xe8d8ac, 0xfaf0d4],
+  // paint-town.mjs, paint-heroes.mjs, paint-map-objects.mjs
+  plaster: [0x3a3128, 0x6e6152, 0xa49580, 0xcfc1a8, 0xebdfc8, 0xfbf4e6],
+  terracotta: [0x2a0d06, 0x5c1f0e, 0x93391a, 0xc25a2c, 0xe08a52, 0xf4bc8a],
+  slate: [0x0f1218, 0x222833, 0x384252, 0x566377, 0x7d8a9e, 0xaab5c4],
+  thatch: [0x241707, 0x4c3412, 0x7a5a22, 0xa88238, 0xcfa95a, 0xead08c],
+  glass: [0x05070a, 0x0d1218, 0x18212c, 0x263444, 0x3a4c60, 0x5a7088],
+  horseBay: [0x120804, 0x2c140a, 0x4e2814, 0x74401f, 0x9a5e30, 0xbe8452],
+  horseGrey: [0x26262a, 0x4a4a50, 0x76767c, 0xa2a2a6, 0xcacacc, 0xececec],
+  // Owner flags: a light neutral grey that a runtime tint turns into the player's colour.
+  pennant: [0x6a6a6a, 0x8e8e8e, 0xb0b0b0, 0xcdcdcd, 0xe4e4e4, 0xf6f6f6],
 };
 
 /** Accent colour of each faction (banners, badges). */
