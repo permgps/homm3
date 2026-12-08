@@ -51,6 +51,7 @@ import { BattleSession } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
+import type { FpsReport } from "./debug";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
 import { HeroController, useHeroUI } from "./hero/heroController";
@@ -242,10 +243,21 @@ export class GameController implements PresenterHost {
   // ---------------------------------------------------------------------------
   // Commands
 
-  /** Sends a command to the core; on success the UI store is bumped. */
-  private exec(cmd: Command): CommandResult {
+  /**
+   * Sends a command to the core; on success the UI store is bumped and, by default, the accepted command's
+   * events go to the presenters as on the other player-command path (scene sync, then presentEvents without
+   * waiting for its dialogs): a route plan or the sleep toggle reports nothing of its own, but the session's
+   * check after it may (the townless warning). The paths that play the events themselves pass "byCaller":
+   * dispatchNow, dispatchAi, a hero step, a battle start and a battle action.
+   */
+  private exec(cmd: Command, events: "present" | "byCaller" = "present"): CommandResult {
     const result = dispatch(this.world, cmd);
-    if (result.ok) this.bump();
+    if (!result.ok) return result;
+    this.bump();
+    if (events === "present" && result.events.length > 0) {
+      this.syncScene(result.events);
+      void presentEvents(this.presenterHost(), result.events);
+    }
     return result;
   }
 
@@ -265,7 +277,7 @@ export class GameController implements PresenterHost {
 
   /** A command of the player sent now: dispatch, scene, events; a run that waited for it may start after. */
   private async dispatchNow(cmd: Command): Promise<CommandResult> {
-    const result = this.exec(cmd);
+    const result = this.exec(cmd, "byCaller");
     if (!result.ok) {
       this.refuse();
       return result;
@@ -284,7 +296,7 @@ export class GameController implements PresenterHost {
   private async dispatchAi(cmd: Command): Promise<CommandResult> {
     const viewer = this.viewer;
     const ownTowns = new Set(this.state.objects.filter((o) => o.kind === "town" && o.owner === viewer).map((o) => o.id));
-    const result = this.exec(cmd);
+    const result = this.exec(cmd, "byCaller");
     if (!result.ok) return result;
     const renderer = this.renderer;
     for (const e of result.events) {
@@ -461,6 +473,15 @@ export class GameController implements PresenterHost {
       await this.run({ type: "endTurn" });
       await this.humanTurnReady();
     }
+  }
+
+  /**
+   * Debug helper (dev builds only, pure read): the frame rate over `durationMs` (default 10 s), measured by
+   * requestAnimationFrame (__game.fps(3000)). The sampler is loaded on demand, outside the main chunk.
+   */
+  async fps(durationMs?: number): Promise<FpsReport> {
+    const { measureFps } = await import("./debug");
+    return measureFps(durationMs);
   }
 
   /** Resolves when it is the human player's turn with no run in progress or waiting (or the game is over). */
@@ -781,7 +802,7 @@ export class GameController implements PresenterHost {
 
     // The core clears the route whenever the hero must stop.
     while (!this.stopRequested && hero.path.length > 0) {
-      const r = this.exec({ type: "moveStep", heroId: hero.id });
+      const r = this.exec({ type: "moveStep", heroId: hero.id }, "byCaller");
       if (!r.ok) {
         if (r.reason === "rule" && this.freesHeroAt(hero.path[0])) {
           this.refuse();
@@ -854,7 +875,7 @@ export class GameController implements PresenterHost {
       await this.run({ type: "quickBattle", heroId, target });
       return;
     }
-    const start = this.exec({ type: "startBattle", heroId, target });
+    const start = this.exec({ type: "startBattle", heroId, target }, "byCaller");
     if (!start.ok) {
       this.refuse();
       return;
@@ -890,7 +911,7 @@ export class GameController implements PresenterHost {
     });
     session = new BattleSession(battle, scene, {
       act: (action) => {
-        const r = this.exec({ type: "battleAction", action });
+        const r = this.exec({ type: "battleAction", action }, "byCaller");
         return r.ok ? r.events : null;
       },
       setCursor: (cursor) => renderer.setCursor(cursor),

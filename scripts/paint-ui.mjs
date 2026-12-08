@@ -5,14 +5,20 @@
 // slots. Every piece is a height field lit from the top left, so bevels, beads
 // and rivets read as metal and carved wood.
 //
-// Output: public/assets/ui/painted/*.png (and wood.webp). Images are painted at
-// 2× and shown at half size for crisp edges on high-density screens.
+// Output: PNG textures public/assets/ui/painted/*.png (button, button-down,
+// frame, slot, thin) and wood.webp (cwebp). Images are painted at 2× and shown
+// at half size for crisp edges on high-density screens.
+//
+// Shared modules: the stained-wood and gilt ramps come from paint/palette.mjs
+// (MATERIALS.stainedWood, MATERIALS.gilt); the noise, colour and PNG helpers
+// from paint/lib.mjs. The height-field lighting stays in this script.
 //
 // Usage: npm run paint:ui
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { clamp, fbm, hex, ihash, mix, mul, pngRGBA, ramp, smooth } from "./paint/lib.mjs";
+import { MATERIALS as PALETTE } from "./paint/palette.mjs";
 
 const OUT = "public/assets/ui/painted";
 mkdirSync(OUT, { recursive: true });
@@ -86,8 +92,8 @@ class Img {
 // ---------------------------------------------------------------------------
 // Materials
 
-const WOOD = [0x120a06, 0x1f130b, 0x2d1c10, 0x3b2616, 0x4a311c].map(hex);
-const GOLD = [0x1c1106, 0x3d280e, 0x684719, 0x93692d, 0xbd954d, 0xe2c784].map(hex);
+const WOOD = PALETTE.stainedWood.map(hex);
+const GOLD = PALETTE.gilt.map(hex);
 
 /** Dark stained wood, tileable over `w`×`h`: long grain, rings and pores. */
 function woodAt(x, y, w, h, seed, dark = 0) {

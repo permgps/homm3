@@ -556,11 +556,12 @@ export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, m
 /** The previewed tile of a map jump: green when it may go there, red when not. */
 export const MAP_SPELL_COLORS = { ok: 0x7be36b, refused: 0xff4b3a } as const;
 
+/** Colour of each magic school; the values repeat scripts/paint/palette.mjs SCHOOL_COLORS. */
 export const SCHOOL_COLORS: Record<School, number> = {
-  air: 0x9fd8f0,
-  earth: 0x9c7a4a,
-  fire: 0xe0553a,
-  water: 0x3a7be0,
+  air: 0x58c8f2, // palette.mjs SCHOOL_COLORS.air
+  earth: 0xb8862c, // palette.mjs SCHOOL_COLORS.earth
+  fire: 0xf0461c, // palette.mjs SCHOOL_COLORS.fire
+  water: 0x2f6fe0, // palette.mjs SCHOOL_COLORS.water
 };
 
 /** SPRITES key of each building of the generic skeleton and of the dwellings (placeholders until the town atlases). */
@@ -644,8 +645,8 @@ export const TOWN_LAYOUT: Record<FactionId, Record<string, { x: number; y: numbe
 
 /** Banner color of each faction (town screen, faction badges). */
 export const FACTION_COLORS: Record<FactionId, number> = {
-  order: 0xd8b04a,
-  forest: 0x4f8f3a,
+  order: 0xd8b04a, // palette.mjs FACTION_COLORS.order
+  forest: 0x4f8f3a, // palette.mjs FACTION_COLORS.forest
 };
 
 export function frame(name: string): string {

@@ -2,6 +2,15 @@
 // third-party images. Each texture is seamless (tiles in both directions), 512 px,
 // and covers 4×4 map tiles at 2× density. Everything is deterministic.
 //
+// Rendering: each texture is painted on a wrap-around canvas (noise, Worley
+// cells, scattered dabs) and lit from the top left through its own height
+// field; the textures keep their own techniques. Output: seamless .webp
+// textures (cwebp -q 90) in public/assets/terrain/, one per terrain.
+//
+// Shared modules: the base ground ramp of each terrain comes from
+// paint/palette.mjs (MATERIALS.<terrain>Ground, swampWater, lavaCrust); the
+// noise, colour and PNG helpers from paint/lib.mjs.
+//
 // Usage: npm run paint                    (writes public/assets/terrain/*.webp, needs cwebp)
 //        node scripts/paint-terrain.mjs --preview <dir> [names...]   (2×2 PNG previews)
 import { execFileSync } from "node:child_process";
@@ -23,6 +32,7 @@ import {
   stretch,
   worley,
 } from "./paint/lib.mjs";
+import { MATERIALS as PALETTE } from "./paint/palette.mjs";
 
 const S = 512;
 
@@ -259,7 +269,7 @@ const TERRAINS = {
   grass() {
     const cv = new Canvas();
     const rnd = mulberry32(11);
-    const stops = [0x24561a, 0x347624, 0x4b942b, 0x6cae35].map(hex);
+    const stops = PALETTE.grassGround.map(hex);
     const sun = hex(0xa9cc4c);
     cv.fill((u, v) => {
       const n1 = stretch(fbm(u, v, 3, 5, 1), 2.4);
@@ -305,7 +315,7 @@ const TERRAINS = {
   dirt() {
     const cv = new Canvas();
     const rnd = mulberry32(21);
-    const stops = [0x55331a, 0x6f4524, 0x8a5a31, 0xa5713f].map(hex);
+    const stops = PALETTE.dirtGround.map(hex);
     cv.fill((u, v, x, y) => {
       const n1 = stretch(fbm(u, v, 4, 5, 10), 2.4);
       const n2 = fbm(u, v, 12, 3, 11);
@@ -342,7 +352,7 @@ const TERRAINS = {
   sand() {
     const cv = new Canvas();
     const rnd = mulberry32(31);
-    const stops = [0xc88d3c, 0xdba651, 0xe8bf6c, 0xf3d690, 0xf9e7b2].map(hex);
+    const stops = PALETTE.sandGround.map(hex);
     cv.fill((u, v, x, y) => {
       const dune = fbm(u, v, 2, 4, 21);
       const n1 = stretch(fbm(u, v, 4, 5, 20), 2.2);
@@ -382,7 +392,7 @@ const TERRAINS = {
   rough() {
     const cv = new Canvas();
     const rnd = mulberry32(41);
-    const earth = [0x6e5a40, 0x87704f, 0x9d8660, 0xae9870].map(hex);
+    const earth = PALETTE.roughGround.map(hex);
     cv.fill((u, v, x, y) => {
       const n1 = stretch(fbm(u, v, 4, 5, 30), 2.2);
       const n2 = fbm(u, v, 14, 3, 31);
@@ -421,7 +431,7 @@ const TERRAINS = {
     cv.fill((u, v) => ({ col: [1, 1, 1], h: fbm(u, v, 3, 5, 40) * 0.7 + fbm(u, v, 10, 4, 41) * 0.3 }));
     const shade = cv.light(0, 9);
     // Colour comes from the lighting: blue shadows, warm white highlights.
-    const stops = [0x7f9bd0, 0xaec5ec, 0xdde9fa, 0xffffff, 0xfffaf0].map(hex);
+    const stops = PALETTE.snowGround.map(hex);
     {
       const L = [-0.5, -0.6, 0.62];
       const ln = Math.hypot(...L);
@@ -455,8 +465,8 @@ const TERRAINS = {
   swamp() {
     const cv = new Canvas();
     const rnd = mulberry32(61);
-    const ground = [0x283e1f, 0x3a5527, 0x4f6c33, 0x637d3a].map(hex);
-    const water = [0x1b3533, 0x24463f, 0x2f5a50].map(hex);
+    const ground = PALETTE.swampGround.map(hex);
+    const water = PALETTE.swampWater.map(hex);
     const pool = new Float32Array(S * S);
     cv.fill((u, v, x, y) => {
       const n1 = stretch(fbm(u, v, 4, 5, 50), 2.2);
@@ -520,7 +530,7 @@ const TERRAINS = {
   water() {
     const cv = new Canvas();
     const rnd = mulberry32(71);
-    const stops = [0x164784, 0x1d5aa0, 0x2569b5, 0x3480cc, 0x6fb3e6].map(hex);
+    const stops = PALETTE.waterGround.map(hex);
     cv.fill((u, v) => {
       const n = fbm(u, v, 4, 5, 60);
       const r = 1 - Math.abs(2 * fbm(u, v, 8, 4, 61) - 1);
@@ -544,7 +554,7 @@ const TERRAINS = {
   lava() {
     const cv = new Canvas();
     const rnd = mulberry32(91);
-    const crust = [0x17110e, 0x271d18, 0x3a2c24, 0x4f3d31].map(hex);
+    const crust = PALETTE.lavaCrust.map(hex);
     const glow = new Float32Array(S * S);
     cv.fill((u, v, x, y) => {
       const n1 = stretch(fbm(u, v, 4, 5, 90), 2.2);
@@ -590,7 +600,7 @@ const TERRAINS = {
   subterranean() {
     const cv = new Canvas();
     const rnd = mulberry32(101);
-    const stone = [0x3a302a, 0x52453b, 0x6a5b4e, 0x806f60].map(hex);
+    const stone = PALETTE.subterraneanGround.map(hex);
     cv.fill((u, v, x, y) => {
       const n1 = stretch(fbm(u, v, 4, 5, 100), 2.2);
       const wu = u + (fbm(u, v, 4, 3, 101) - 0.5) * 0.1;
@@ -629,7 +639,7 @@ const TERRAINS = {
   road() {
     const cv = new Canvas();
     const rnd = mulberry32(81);
-    const stone = [0x8c7a60, 0xa89272, 0xbea886, 0xd2c09c].map(hex);
+    const stone = PALETTE.roadGround.map(hex);
     cv.fill((u, v) => {
       const wu = u + (fbm(u, v, 6, 3, 70) - 0.5) * 0.05;
       const wv = v + (fbm(u, v, 6, 3, 71) - 0.5) * 0.05;

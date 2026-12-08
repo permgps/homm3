@@ -19,47 +19,34 @@
 // Relief (mountains, hills, mesas, volcanoes, craters) are height fields
 // rendered column by column; they go to public/assets/relief/relief.{webp,json}.
 //
+// Shared modules: the scene, the primitives, the top-left light and the shading
+// come from paint/render3d.mjs, the cast shadows from paint/shadow.mjs, the
+// downsampling, packing, atlas and preview writers and the command line from
+// paint/atlas.mjs, the material ramps from paint/palette.mjs. This script keeps
+// the tree, bush, rock and relief models and the material flags.
+//
 // Usage: npm run paint:nature [-- nature|relief]
 //        node scripts/paint-nature.mjs --preview <dir> [nature|relief]   (preview sheets on grass)
-import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { TAU, clamp, hex, mix, mulberry32, pngRGBA, ramp, smooth, vnoise } from "./paint/lib.mjs";
+import { TAU, clamp, hex, mulberry32, smooth, vnoise } from "./paint/lib.mjs";
+import { MATERIALS as PALETTE } from "./paint/palette.mjs";
+import { SS, Scene, direction, fbm2, lobe, makeFrame, noise, ridged, rockPlanes, shade } from "./paint/render3d.mjs";
+import { castShadow, downsampleShadow } from "./paint/shadow.mjs";
+import { downsample, parseArgs, trim, writeAtlas, writePreview } from "./paint/atlas.mjs";
 
-/**
- * Output frame size (2× world density) and supersampling factor. Frames are
- * square; trees and rocks use 256 px, relief (mountains) a bigger frame, set
- * per kind with setFrame() before it is built. One map tile is 128 output px,
- * 256 internal px.
- */
-const SS = 2;
-let OUT = 256;
-let N = OUT * SS;
-/** Foot of the object in internal pixels; becomes the sprite anchor. */
-let GX = 190;
-let GY = 452;
-
-function setFrame(out, gx, gy) {
-  OUT = out;
-  N = out * SS;
-  GX = gx;
-  GY = gy;
-}
-
-const L = (() => {
-  const v = [-0.55, -0.75, 0.38];
-  const l = Math.hypot(...v);
-  return v.map((c) => c / l);
-})();
-const LXY = Math.hypot(L[0], L[1]);
+// Frames are square: trees and rocks use 256 output px with the foot at
+// (190, 452) internal px, relief (mountains) a bigger frame per kind (see the
+// loop at the end). One map tile is 128 output px, 256 internal px
+// (render3d.mjs SS = 2).
 
 // ---------------------------------------------------------------------------
 // Materials
 
 const pal = (...h) => h.map(hex);
+/** A ramp of palette.mjs (the materials every painter may share). */
+const shared = (key) => PALETTE[key].map(hex);
 
 const MATERIALS = {
-  bark: { ramp: pal(0x1c120b, 0x3a2617, 0x5e3f25, 0x87603a, 0xa98256), leafy: false, wrap: 0.25 },
+  bark: { ramp: shared("bark"), leafy: false, wrap: 0.25 },
   leaf: { ramp: pal(0x0b200e, 0x1b4419, 0x2f7024, 0x5ea234, 0xa9d653), hi: hex(0xe2f59a), leafy: true, wrap: 0.45 },
   leafDeep: { ramp: pal(0x081a10, 0x143a1e, 0x24602c, 0x4b8e3a, 0x93c65a), hi: hex(0xd4f09a), leafy: true, wrap: 0.45 },
   autumn: { ramp: pal(0x260d05, 0x5f200d, 0xa94916, 0xe08f28, 0xffd466), hi: hex(0xfff0b0), leafy: true, wrap: 0.45 },
@@ -70,292 +57,29 @@ const MATERIALS = {
   willow: { ramp: pal(0x08160f, 0x1a3427, 0x30573f, 0x5a8462, 0x9cbc8a), hi: hex(0xd0e6b8), leafy: true, wrap: 0.5 },
   berry: { ramp: pal(0x3a0508, 0x7a0d14, 0xc0202a, 0xf05a50, 0xffb0a0), leafy: false, wrap: 0.3 },
   bloom: { ramp: pal(0x5a4a10, 0xa08a20, 0xe8d040, 0xfff07a, 0xffffff), leafy: false, wrap: 0.3 },
-  stone: { ramp: pal(0x1a1918, 0x353130, 0x57514c, 0x7f776d, 0xaba190, 0xd8cfbd), leafy: false, stone: true, wrap: 0.2 },
-  sandstone: { ramp: pal(0x2a1209, 0x5a2a13, 0x8e4b24, 0xc07a42, 0xe2aa6e, 0xf6d6a2), leafy: false, stone: true, wrap: 0.2 },
-  stoneSnow: { ramp: pal(0x3c4152, 0x565c70, 0x767c8e, 0x989caa, 0xbcbfc9, 0xdfe1e8), leafy: false, stone: true, wrap: 0.2, snow: true },
-  moss: { ramp: pal(0x0e1a0c, 0x1f3417, 0x3a5526, 0x5e7a34, 0x8ea252), leafy: false, stone: true, wrap: 0.3 },
+  stone: { ramp: shared("stone"), leafy: false, stone: true, wrap: 0.2 },
+  sandstone: { ramp: shared("sandstone"), leafy: false, stone: true, wrap: 0.2 },
+  stoneSnow: { ramp: shared("stoneSnow"), leafy: false, stone: true, wrap: 0.2, snow: true },
+  moss: { ramp: shared("moss"), leafy: false, stone: true, wrap: 0.3 },
   // Relief surfaces.
-  cliff: { ramp: pal(0x1c1916, 0x3a332c, 0x5f554a, 0x877a69, 0xb1a28b, 0xd9ccb4), leafy: false, stone: true, wrap: 0.25 },
-  turf: { ramp: pal(0x081505, 0x132f0c, 0x224d15, 0x386d20, 0x55902c, 0x86b347), leafy: false, stone: true, grassy: true, wrap: 0.3 },
-  scree: { ramp: pal(0x241a10, 0x45341f, 0x6b5434, 0x927852, 0xb89f78, 0xdcc8a4), leafy: false, stone: true, wrap: 0.3 },
-  snowcap: { ramp: pal(0x5d73a6, 0x8aa2d2, 0xbfd1f0, 0xe8f0fc, 0xffffff, 0xffffff), leafy: false, stone: false, wrap: 0.45 },
-  dune: { ramp: pal(0x6e3f15, 0xa86a2c, 0xd39a4c, 0xebc072, 0xf8dd9c, 0xfff0c8), leafy: false, stone: true, wrap: 0.4 },
-  basalt: { ramp: pal(0x0b0908, 0x1d1714, 0x332822, 0x4d3d32, 0x6c5848, 0x8c7764), leafy: false, stone: true, wrap: 0.25 },
-  ash: { ramp: pal(0x161210, 0x2b2420, 0x463a33, 0x625249, 0x7e6c60, 0x9c8a7c), leafy: false, stone: true, wrap: 0.35 },
-  magma: { ramp: pal(0x4a0800, 0x9a1a02, 0xe04a08, 0xff8a1a, 0xffd050, 0xfff4b0), leafy: false, glow: true, wrap: 0 },
-  cave: { ramp: pal(0x15110f, 0x2c2420, 0x4a3d35, 0x6c5c50, 0x928070, 0xb6a592), leafy: false, stone: true, wrap: 0.25 },
-  crystal: { ramp: pal(0x10183a, 0x22357a, 0x3f63c4, 0x6fa0f0, 0xb4d8ff, 0xffffff), leafy: false, wrap: 0.1, gem: true },
+  cliff: { ramp: shared("cliff"), leafy: false, stone: true, wrap: 0.25 },
+  turf: { ramp: shared("turf"), leafy: false, stone: true, grassy: true, wrap: 0.3 },
+  scree: { ramp: shared("scree"), leafy: false, stone: true, wrap: 0.3 },
+  snowcap: { ramp: shared("snowcap"), leafy: false, stone: false, wrap: 0.45 },
+  dune: { ramp: shared("dune"), leafy: false, stone: true, wrap: 0.4 },
+  basalt: { ramp: shared("basalt"), leafy: false, stone: true, wrap: 0.25 },
+  ash: { ramp: shared("ash"), leafy: false, stone: true, wrap: 0.35 },
+  magma: { ramp: shared("magma"), leafy: false, glow: true, wrap: 0 },
+  cave: { ramp: shared("cave"), leafy: false, stone: true, wrap: 0.25 },
+  crystal: { ramp: shared("crystal"), leafy: false, wrap: 0.1, gem: true },
 };
-const MAT_IDS = Object.keys(MATERIALS);
 const SNOW = pal(0x7d97c8, 0xaec4ea, 0xe2ecfb, 0xffffff);
-
-// ---------------------------------------------------------------------------
-// Scene: z-buffer of spheres and tapered cylinders
-
-class Scene {
-  constructor() {
-    this.z = new Float32Array(N * N).fill(-1e9);
-    this.nx = new Float32Array(N * N);
-    this.ny = new Float32Array(N * N);
-    this.nz = new Float32Array(N * N);
-    this.mat = new Int8Array(N * N).fill(-1);
-    this.tone = new Float32Array(N * N);
-  }
-
-  put(i, z, nx, ny, nz, mat, tone) {
-    if (z <= this.z[i]) return false;
-    this.z[i] = z;
-    this.nx[i] = nx;
-    this.ny[i] = ny;
-    this.nz[i] = nz;
-    this.mat[i] = MAT_IDS.indexOf(mat);
-    this.tone[i] = tone;
-    if (this.cover) this.cover[i] = 1;
-    return true;
-  }
-
-  /**
-   * Height-field relief (mountains, hills, craters, mesas). World X right,
-   * Y away from the viewer, Z up; origin at the anchor (GX, GY). `hf(X, Y)`
-   * gives { z, fade } (fade 0..1 blends the foot into the map's own ground);
-   * `paint(X, Y, Z, slope, n)` gives [material, tone].
-   *
-   * Rendered column by column from front to back, as voxel-space landscapes
-   * are: a screen column is one world X slice, and each sample fills the span
-   * between its own top and the highest pixel drawn so far, so there are no
-   * holes even on steep slopes. Ground shadows are cast along the true light
-   * direction.
-   */
-  heightfield(hf, ex, ey, paint, step = 0.5) {
-    const sE = Math.sin(ELEV);
-    const cE = Math.cos(ELEV);
-    this.cover ??= new Float32Array(N * N);
-    this.ground ??= new Float32Array(N * N);
-    const h = (X, Y) => hf(X, Y).z;
-    const e = 1.5;
-    for (let x = Math.max(0, Math.floor(GX - ex)); x <= Math.min(N - 1, Math.ceil(GX + ex)); x++) {
-      const X = x + 0.5 - GX;
-      let top = GY + ey * sE + 2;
-      for (let Y = -ey; Y <= ey; Y += step) {
-        const { z: Z, fade } = hf(X, Y);
-        const sy = GY - (Y * sE + Z * cE);
-        if (sy >= top) continue;
-        const from = Math.max(0, Math.ceil(sy - 0.5));
-        const to = Math.min(N - 1, Math.floor(top - 0.5));
-        top = sy;
-        // The foot dissolves into the map's own ground: only real relief is drawn.
-        const vis = fade * smooth(3, 26, Math.abs(Z));
-        if (vis <= 0) continue;
-        const dzx = (h(X + e, Y) - h(X - e, Y)) / (2 * e);
-        const dzy = (h(X, Y + e) - h(X, Y - e)) / (2 * e);
-        const l = Math.hypot(dzx, dzy, 1);
-        const wn = [-dzx / l, -dzy / l, 1 / l];
-        const vn = [wn[0], -(wn[1] * sE + wn[2] * cE), wn[2] * sE - wn[1] * cE];
-        const [mat, tone] = paint(X, Y, Z, Math.hypot(dzx, dzy), wn);
-        const vz = Z * sE - Y * cE;
-        for (let py = from; py <= to; py++) {
-          const i = py * N + x;
-          if (this.put(i, vz, vn[0], vn[1], vn[2], mat, tone)) this.cover[i] = vis;
-        }
-        if (Z > 1) {
-          // Ground point under the light ray through this sample.
-          const k = Z / LW[2];
-          const gx = Math.round(GX + X - LW[0] * k);
-          const gy = Math.round(GY - (Y - LW[1] * k) * sE);
-          for (let dy = 0; dy < 2; dy++)
-            for (let dx = 0; dx < 2; dx++)
-              if (gx + dx >= 0 && gy + dy >= 0 && gx + dx < N && gy + dy < N) this.ground[(gy + dy) * N + gx + dx] = fade;
-        }
-      }
-    }
-  }
-
-  sphere(cx, cy, cz, r, mat, tone = 0) {
-    const r2 = r * r;
-    for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(N - 1, Math.ceil(cy + r)); y++)
-      for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(N - 1, Math.ceil(cx + r)); x++) {
-        const dx = x + 0.5 - cx;
-        const dy = y + 0.5 - cy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 >= r2) continue;
-        const dz = Math.sqrt(r2 - d2);
-        this.put(y * N + x, cz + dz, dx / r, dy / r, dz / r, mat, tone);
-      }
-  }
-
-  /** Tapered cylinder with round caps from (x0,y0,z0) radius r0 to (x1,y1,z1) radius r1. */
-  limb(x0, y0, z0, r0, x1, y1, z1, r1, mat, tone = 0) {
-    const m = Math.max(r0, r1) + 1;
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len2 = dx * dx + dy * dy || 1;
-    for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - m)); y <= Math.min(N - 1, Math.ceil(Math.max(y0, y1) + m)); y++)
-      for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - m)); x <= Math.min(N - 1, Math.ceil(Math.max(x0, x1) + m)); x++) {
-        const px = x + 0.5;
-        const py = y + 0.5;
-        const t = clamp(((px - x0) * dx + (py - y0) * dy) / len2);
-        const qx = x0 + dx * t;
-        const qy = y0 + dy * t;
-        const r = r0 + (r1 - r0) * t;
-        const ex = px - qx;
-        const ey = py - qy;
-        const d = Math.hypot(ex, ey);
-        if (d >= r) continue;
-        const dz = Math.sqrt(r * r - d * d);
-        this.put(y * N + x, z0 + (z1 - z0) * t + dz, ex / r, ey / r, dz / r, mat, tone);
-      }
-  }
-
-  /**
-   * Convex polyhedron (a rock): the intersection of half-spaces n·p ≤ d given
-   * in world space (X right, Y away from the viewer, Z up; origin at the foot
-   * GX, GY) and seen from ELEV above the horizon. Along each view ray the
-   * visible face is the nearest upper bound; the plane that gives it supplies
-   * the flat facet normal. The ground plane Z ≥ 0 clips the bottom.
-   * `matAt(Z)` may vary the material with height (moss at the foot, say).
-   */
-  hull(planes, mat, tone = 0) {
-    const [sE, cE] = [Math.sin(ELEV), Math.cos(ELEV)];
-    // World → view: x = X; y (down) = -(Y sinE + Z cosE); z (to viewer) = Z sinE - Y cosE.
-    const view = planes.map(([nx, ny, nz, d]) => [nx, -(ny * sE + nz * cE), nz * sE - ny * cE, d]);
-    view.push([0, cE, -sE, 0]); // Z ≥ 0
-    let reach = 0;
-    for (const p of planes) reach = Math.max(reach, p[3]);
-    reach = reach * 1.8 + 2;
-    for (let y = Math.max(0, Math.floor(GY - reach * 1.6)); y <= Math.min(N - 1, Math.ceil(GY + reach)); y++)
-      for (let x = Math.max(0, Math.floor(GX - reach)); x <= Math.min(N - 1, Math.ceil(GX + reach)); x++) {
-        const vx = x + 0.5 - GX;
-        const vy = y + 0.5 - GY;
-        let front = Infinity;
-        let back = -Infinity;
-        let best = null;
-        let ok = true;
-        for (const p of view) {
-          const rhs = p[3] - p[0] * vx - p[1] * vy;
-          if (p[2] > 1e-6) {
-            const z = rhs / p[2];
-            if (z < front) {
-              front = z;
-              best = p;
-            }
-          } else if (p[2] < -1e-6) back = Math.max(back, rhs / p[2]);
-          else if (rhs < 0) ok = false;
-        }
-        if (!ok || !best || front < back) continue;
-        const Z = -cE * vy + sE * front;
-        const m = typeof mat === "function" ? mat(Z) : mat;
-        const l = Math.hypot(best[0], best[1], best[2]);
-        this.put(y * N + x, front, best[0] / l, best[1] / l, best[2] / l, m, tone - 0.22 * (1 - smooth(0, 26, Z)));
-      }
-  }
-}
-
-/** Camera elevation for rocks and relief: the map's high three-quarter view. */
-const ELEV = (52 * Math.PI) / 180;
-/** The light in world space (view → world is the same symmetric rotation). */
-const LW = (() => {
-  const sE = Math.sin(ELEV);
-  const cE = Math.cos(ELEV);
-  return [L[0], -sE * L[1] - cE * L[2], -cE * L[1] + sE * L[2]];
-})();
-
-/** Smooth noise in world units (internal px) with a large period. */
-const noise = (x, y, scale, seed) => vnoise(x / scale, y / scale, 4096, seed);
-function fbm2(x, y, scale, oct, seed) {
-  let s = 0;
-  let a = 1;
-  let n = 0;
-  for (let o = 0; o < oct; o++) {
-    s += a * noise(x, y, scale, seed + o * 31);
-    n += a;
-    a *= 0.5;
-    scale /= 2;
-  }
-  return s / n;
-}
-/** Ridged multifractal: sharp crests and eroded gullies. */
-function ridged(x, y, scale, oct, seed) {
-  let s = 0;
-  let a = 1;
-  let n = 0;
-  let w = 1;
-  for (let o = 0; o < oct; o++) {
-    let r = 1 - Math.abs(2 * noise(x, y, scale, seed + o * 37) - 1);
-    r *= r * w;
-    w = clamp(r * 1.6);
-    s += a * r;
-    n += a;
-    a *= 0.5;
-    scale /= 2;
-  }
-  return s / n;
-}
-
-/**
- * Random rock planes around centre (cx, cy, cz) in world space: an ellipsoid
- * (radii a, b, c) cut by `k` facets, plus a few deeper chips for a craggy edge.
- * `flatTop` adds a horizontal cut (sandstone mesas).
- */
-function rockPlanes(rnd, cx, cy, cz, a, b, c, k = 16, flatTop = 0) {
-  const out = [];
-  // A closed hull needs facets all round: a ring of sides, a ring of upper
-  // bevels and a cap come first, then random facets and a few deep chips.
-  const rot = rnd() * TAU;
-  const dirs = [];
-  for (let i = 0; i < 6; i++) dirs.push([rot + (i + (rnd() - 0.5) * 0.5) * (TAU / 6), (rnd() - 0.4) * 0.4]);
-  for (let i = 0; i < 4; i++) dirs.push([rot + (i + 0.5 + (rnd() - 0.5) * 0.6) * (TAU / 4), 0.55 + rnd() * 0.25]);
-  dirs.push([rnd() * TAU, 0.92 + rnd() * 0.08]);
-  for (let i = 0; i < k; i++) dirs.push([rnd() * TAU, rnd() * 1.5 - 0.5]);
-  k = dirs.length;
-  for (let i = 0; i < k; i++) {
-    const [ang, zz] = dirs[i];
-    const sxy = Math.sqrt(1 - zz * zz);
-    const n = [Math.cos(ang) * sxy, Math.sin(ang) * sxy, zz];
-    const support = Math.hypot(a * n[0], b * n[1], c * n[2]);
-    const d = support * (i < k - 3 ? 0.88 + rnd() * 0.12 : 0.7 + rnd() * 0.12);
-    out.push([n[0], n[1], n[2], d + n[0] * cx + n[1] * cy + n[2] * cz]);
-  }
-  if (flatTop) {
-    const tilt = (rnd() - 0.5) * 0.12;
-    const n = [tilt, (rnd() - 0.5) * 0.12, 1];
-    const l = Math.hypot(...n);
-    out.push([n[0] / l, n[1] / l, n[2] / l, (cz + c * flatTop) / l]);
-  }
-  return out;
-}
-
-/** Uniform random direction; `front` keeps it facing the viewer (z ≥ -0.25). */
-function direction(rnd, front = true) {
-  for (;;) {
-    const z = rnd() * 2 - 1;
-    const a = rnd() * TAU;
-    const s = Math.sqrt(1 - z * z);
-    if (!front || z > -0.25) return [Math.cos(a) * s, Math.sin(a) * s, z];
-  }
-}
-
-/**
- * A leafy lobe: a dark core and many small leaf clusters on its surface.
- * `pick` chooses the material per cluster (for mixed crowns).
- */
-function lobe(sc, rnd, cx, cy, cz, R, pick, clusterR = [12, 24], squash = 1) {
-  sc.sphere(cx, cy, cz, R * 0.86, pick(cx, cy), -0.16);
-  const n = Math.round((R * R) / 110);
-  for (let i = 0; i < n; i++) {
-    const [dx, dy, dz] = direction(rnd);
-    const k = R * (0.78 + 0.27 * rnd());
-    const big = rnd() < 0.15;
-    const r = big ? clusterR[1] * (1.1 + rnd() * 0.3) : clusterR[0] + rnd() * (clusterR[1] - clusterR[0]);
-    const x = cx + dx * k;
-    const y = cy + dy * k * squash;
-    sc.sphere(x, y, cz + dz * k, r, pick(x, y), (rnd() - 0.5) * 0.16);
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Species
 
 function trunk(sc, rnd, topX, topY, r0, r1) {
+  const { gx: GX, gy: GY } = sc.frame;
   const midX = (GX + topX) / 2 + (rnd() - 0.5) * 14;
   const midY = (GY + topY) / 2;
   sc.limb(GX, GY - 4, 0, r0, midX, midY, 2, (r0 + r1) / 2, "bark");
@@ -366,9 +90,10 @@ function trunk(sc, rnd, topX, topY, r0, r1) {
   }
 }
 
-function broadleaf(seed, leafMats, opts = {}) {
+function broadleaf(frame, seed, leafMats, opts = {}) {
+  const { gx: GX, gy: GY } = frame;
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const H = (opts.height ?? 320) * (0.9 + 0.2 * rnd());
   const R = (opts.crown ?? 122) * (0.9 + 0.2 * rnd());
   const lean = (rnd() - 0.5) * 22;
@@ -405,9 +130,10 @@ function broadleaf(seed, leafMats, opts = {}) {
   return sc;
 }
 
-function conifer(seed, mat) {
+function conifer(frame, seed, mat) {
+  const { gx: GX, gy: GY } = frame;
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const H = (350 + rnd() * 70) * (mat === "firSnow" ? 0.95 : 1);
   const base = GY - 34;
   const W = 92 + rnd() * 16;
@@ -434,9 +160,10 @@ function conifer(seed, mat) {
   return sc;
 }
 
-function willow(seed) {
+function willow(frame, seed) {
+  const { gx: GX, gy: GY } = frame;
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const H = 310 + rnd() * 40;
   const R = 118 + rnd() * 14;
   const cx = GX + (rnd() - 0.5) * 16;
@@ -466,9 +193,10 @@ function willow(seed) {
   return sc;
 }
 
-function bush(seed, flowers) {
+function bush(frame, seed, flowers) {
+  const { gx: GX, gy: GY } = frame;
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const R = 52 + rnd() * 10;
   const cy = GY - R * 0.75;
   const pick = () => "leaf";
@@ -489,9 +217,9 @@ function bush(seed, flowers) {
 // Rocks. Sizes in internal pixels: one map tile is 256 wide.
 
 /** A boulder group: one big rock, a smaller one leaning on it, a few stones. */
-function boulder(seed, mat, opts = {}) {
+function boulder(frame, seed, mat, opts = {}) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const R = (opts.size ?? 78) * (0.9 + rnd() * 0.2);
   const flat = opts.flatTop ?? 0;
   const tall = opts.tall ?? 0.72;
@@ -512,9 +240,9 @@ function boulder(seed, mat, opts = {}) {
 }
 
 /** A tall weathered outcrop of several leaning slabs, with rubble at its foot. */
-function crag(seed, mat) {
+function crag(frame, seed, mat) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const R = 58 + rnd() * 8;
   const spires = [
     [0.1, 0.35, 3.0],
@@ -537,9 +265,9 @@ function crag(seed, mat) {
 }
 
 /** A scatter of small stones (decor). */
-function stones(seed, mat) {
+function stones(frame, seed, mat) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const n = 4 + Math.floor(rnd() * 3);
   for (let i = 0; i < n; i++) {
     const r = i === 0 ? 30 + rnd() * 8 : 10 + rnd() * 16;
@@ -586,9 +314,9 @@ function massif(X, Y, ps) {
  * A mountain range: rocky ridges with eroded gullies, scree and turf on the
  * gentle lower slopes, snow on the heights if `snowLine` < 1.
  */
-function mountain(seed, w, h, look) {
+function mountain(frame, seed, w, h, look) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   const H = look.height * 2.1 * Math.min(A, B * 1.4);
@@ -615,9 +343,9 @@ function mountain(seed, w, h, look) {
 }
 
 /** Rolling green hills with a few outcrops. */
-function hills(seed, w, h) {
+function hills(frame, seed, w, h) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   const ps = peaks(rnd, A, B, 6, 190);
@@ -634,9 +362,9 @@ function hills(seed, w, h) {
 }
 
 /** Layered sandstone mesa: flat top, terraced cliffs, sand drifts at the foot. */
-function mesa(seed, w, h) {
+function mesa(frame, seed, w, h) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   const H = 380 + rnd() * 80;
@@ -662,9 +390,9 @@ function mesa(seed, w, h) {
 }
 
 /** A volcano: ash slopes, basalt ridges, a glowing crater and lava runnels. */
-function volcano(seed, w, h) {
+function volcano(frame, seed, w, h) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   const H = 620 + rnd() * 80;
@@ -695,9 +423,9 @@ function volcano(seed, w, h) {
 }
 
 /** An impact crater: raised rim, dark sunken floor. */
-function crater(seed, w, h, look) {
+function crater(frame, seed, w, h, look) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   const ox = (rnd() - 0.5) * 20;
@@ -721,9 +449,9 @@ function crater(seed, w, h, look) {
 }
 
 /** Cave formations: a cluster of stalagmites and glowing crystals. */
-function stalagmites(seed, w, h) {
+function stalagmites(frame, seed, w, h) {
   const rnd = mulberry32(seed);
-  const sc = new Scene();
+  const sc = new Scene(frame, MATERIALS);
   const A = w * 128;
   const B = h * 128;
   for (let i = 0; i < 9; i++) {
@@ -753,324 +481,64 @@ const CRATER_LAVA = { floor: "magma", rim: "ash", rock: "basalt" };
  * anchor (centre of the footprint on the ground) in internal px.
  */
 const RELIEF = {
-  mountain: { w: 3, h: 2, make: [201, 202, 203].map((s) => () => mountain(s, 3, 2, MTN_GREEN)) },
-  peak: { w: 2, h: 2, make: [211, 212].map((s) => () => mountain(s, 2, 2, MTN_ROCK)) },
-  snowMountain: { w: 3, h: 2, make: [221, 222, 223].map((s) => () => mountain(s, 3, 2, MTN_SNOW)) },
-  snowPeak: { w: 2, h: 2, make: [231, 232].map((s) => () => mountain(s, 2, 2, MTN_SNOW)) },
-  mesa: { w: 3, h: 2, make: [241, 242].map((s) => () => mesa(s, 3, 2)) },
-  volcano: { w: 3, h: 2, make: [251, 252].map((s) => () => volcano(s, 3, 2)) },
-  hills: { w: 3, h: 2, make: [261, 262].map((s) => () => hills(s, 3, 2)) },
-  crater: { w: 2, h: 2, make: [271, 272].map((s) => () => crater(s, 2, 2, CRATER_ROUGH)) },
-  lavaCrater: { w: 2, h: 2, make: [281].map((s) => () => crater(s, 2, 2, CRATER_LAVA)) },
-  stalagmites: { w: 2, h: 1, make: [291, 292].map((s) => () => stalagmites(s, 2, 1)) },
+  mountain: { w: 3, h: 2, make: [201, 202, 203].map((s) => (f) => mountain(f, s, 3, 2, MTN_GREEN)) },
+  peak: { w: 2, h: 2, make: [211, 212].map((s) => (f) => mountain(f, s, 2, 2, MTN_ROCK)) },
+  snowMountain: { w: 3, h: 2, make: [221, 222, 223].map((s) => (f) => mountain(f, s, 3, 2, MTN_SNOW)) },
+  snowPeak: { w: 2, h: 2, make: [231, 232].map((s) => (f) => mountain(f, s, 2, 2, MTN_SNOW)) },
+  mesa: { w: 3, h: 2, make: [241, 242].map((s) => (f) => mesa(f, s, 3, 2)) },
+  volcano: { w: 3, h: 2, make: [251, 252].map((s) => (f) => volcano(f, s, 3, 2)) },
+  hills: { w: 3, h: 2, make: [261, 262].map((s) => (f) => hills(f, s, 3, 2)) },
+  crater: { w: 2, h: 2, make: [271, 272].map((s) => (f) => crater(f, s, 2, 2, CRATER_ROUGH)) },
+  lavaCrater: { w: 2, h: 2, make: [281].map((s) => (f) => crater(f, s, 2, 2, CRATER_LAVA)) },
+  stalagmites: { w: 2, h: 1, make: [291, 292].map((s) => (f) => stalagmites(f, s, 2, 1)) },
 };
 
 const SPECIES = {
-  oak: [11, 12, 13, 14].map((s) => () => broadleaf(s, ["leaf", "leaf", "leafDeep"])),
+  oak: [11, 12, 13, 14].map((s) => (f) => broadleaf(f, s, ["leaf", "leaf", "leafDeep"])),
   autumn: [
-    () => broadleaf(21, ["autumn", "autumn", "golden"]),
-    () => broadleaf(22, ["golden", "golden", "autumn"]),
-    () => broadleaf(23, ["leaf", "autumn", "golden"]),
+    (f) => broadleaf(f, 21, ["autumn", "autumn", "golden"]),
+    (f) => broadleaf(f, 22, ["golden", "golden", "autumn"]),
+    (f) => broadleaf(f, 23, ["leaf", "autumn", "golden"]),
   ],
-  blossom: [31, 32].map((s) => () => broadleaf(s, ["leafDeep", "blossom", "blossom", "blossom", "blossom"], { crown: 112 })),
-  fir: [41, 42, 43, 44].map((s) => () => conifer(s, "fir")),
-  firSnow: [51, 52, 53].map((s) => () => conifer(s, "firSnow")),
-  willow: [61, 62, 63].map((s) => () => willow(s)),
+  blossom: [31, 32].map((s) => (f) => broadleaf(f, s, ["leafDeep", "blossom", "blossom", "blossom", "blossom"], { crown: 112 })),
+  fir: [41, 42, 43, 44].map((s) => (f) => conifer(f, s, "fir")),
+  firSnow: [51, 52, 53].map((s) => (f) => conifer(f, s, "firSnow")),
+  willow: [61, 62, 63].map((s) => (f) => willow(f, s)),
   bush: [
-    () => bush(71, "berry"),
-    () => bush(72, "bloom"),
-    () => bush(73, "berry"),
+    (f) => bush(f, 71, "berry"),
+    (f) => bush(f, 72, "bloom"),
+    (f) => bush(f, 73, "berry"),
   ],
-  boulder: [81, 82, 83, 84].map((s) => () => boulder(s, "stone")),
-  boulderSand: [91, 92, 93].map((s) => () => boulder(s, "sandstone", { flatTop: 0.55, tall: 0.8 })),
-  boulderSnow: [101, 102, 103].map((s) => () => boulder(s, "stoneSnow")),
-  boulderMoss: [111, 112].map((s) => () => boulder(s, (Z) => (Z < 16 ? "moss" : "stone"), { tall: 0.6 })),
-  crag: [121, 122, 123].map((s) => () => crag(s, "stone")),
-  cragSand: [131, 132].map((s) => () => crag(s, "sandstone")),
-  stones: [141, 142, 143].map((s) => () => stones(s, "stone")),
-  stonesSand: [151, 152].map((s) => () => stones(s, "sandstone")),
-  boulderLava: [161, 162].map((s) => () => boulder(s, "basalt", { tall: 0.85 })),
-  stonesLava: [171, 172].map((s) => () => stones(s, "basalt")),
-  boulderCave: [181, 182].map((s) => () => boulder(s, "cave")),
-  stonesCave: [191, 192].map((s) => () => stones(s, "cave")),
+  boulder: [81, 82, 83, 84].map((s) => (f) => boulder(f, s, "stone")),
+  boulderSand: [91, 92, 93].map((s) => (f) => boulder(f, s, "sandstone", { flatTop: 0.55, tall: 0.8 })),
+  boulderSnow: [101, 102, 103].map((s) => (f) => boulder(f, s, "stoneSnow")),
+  boulderMoss: [111, 112].map((s) => (f) => boulder(f, s, (Z) => (Z < 16 ? "moss" : "stone"), { tall: 0.6 })),
+  crag: [121, 122, 123].map((s) => (f) => crag(f, s, "stone")),
+  cragSand: [131, 132].map((s) => (f) => crag(f, s, "sandstone")),
+  stones: [141, 142, 143].map((s) => (f) => stones(f, s, "stone")),
+  stonesSand: [151, 152].map((s) => (f) => stones(f, s, "sandstone")),
+  boulderLava: [161, 162].map((s) => (f) => boulder(f, s, "basalt", { tall: 0.85 })),
+  stonesLava: [171, 172].map((s) => (f) => stones(f, s, "basalt")),
+  boulderCave: [181, 182].map((s) => (f) => boulder(f, s, "cave")),
+  stonesCave: [191, 192].map((s) => (f) => stones(f, s, "cave")),
 };
 
 // ---------------------------------------------------------------------------
-// Shading
 
-function shade(sc, seed) {
-  const col = new Float32Array(N * N * 3);
-  const alpha = new Float32Array(N * N);
-  let zmin = Infinity;
-  let zmax = -Infinity;
-  let ymin = N;
-  let ymax = 0;
-  for (let i = 0; i < N * N; i++)
-    if (sc.mat[i] >= 0 && MATERIALS[MAT_IDS[sc.mat[i]]].leafy) {
-      zmin = Math.min(zmin, sc.z[i]);
-      zmax = Math.max(zmax, sc.z[i]);
-      ymin = Math.min(ymin, Math.floor(i / N));
-      ymax = Math.max(ymax, Math.floor(i / N));
-    }
-
-  // Self-shadow: march towards the light through the z-buffer, then soften.
-  const occ = new Float32Array(N * N);
-  const sx = L[0] / LXY;
-  const sy = L[1] / LXY;
-  const zs = L[2] / LXY;
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      if (sc.mat[i] < 0) continue;
-      for (let k = 4; k < Math.max(90, N * 0.4); k += 3) {
-        const px = Math.round(x + sx * k);
-        const py = Math.round(y + sy * k);
-        if (px < 0 || py < 0 || px >= N || py >= N) break;
-        if (sc.z[py * N + px] > sc.z[i] + zs * k + 3) {
-          occ[i] = 1;
-          break;
-        }
-      }
-    }
-  const soft = blur(occ, 3, 2);
-
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const i = y * N + x;
-      if (sc.mat[i] < 0) continue;
-      const m = MATERIALS[MAT_IDS[sc.mat[i]]];
-      alpha[i] = sc.cover ? sc.cover[i] : 1;
-      if (m.glow) {
-        // Molten rock lights itself: no shading, a bright core and a crust.
-        const crust = vnoise(x / 5, y / 5, 4096, seed + 13);
-        const c = ramp(m.ramp, clamp(sc.tone[i] + 0.35 + (crust - 0.5) * 0.5));
-        col[i * 3] = c[0];
-        col[i * 3 + 1] = c[1];
-        col[i * 3 + 2] = c[2];
-        continue;
-      }
-      let nx = sc.nx[i];
-      let ny = sc.ny[i];
-      let nz = sc.nz[i];
-      if (m.leafy) {
-        // Leaf-scale bumps on the normal.
-        const e = 1.5;
-        const f = 1 / 3.2;
-        const gx = vnoise((x + e) * f, y * f, 4096, seed) - vnoise((x - e) * f, y * f, 4096, seed);
-        const gy = vnoise(x * f, (y + e) * f, 4096, seed) - vnoise(x * f, (y - e) * f, 4096, seed);
-        nx += gx * 1.6;
-        ny += gy * 1.6;
-        const l = Math.hypot(nx, ny, nz);
-        nx /= l;
-        ny /= l;
-        nz /= l;
-      }
-      const lam = nx * L[0] + ny * L[1] + nz * L[2];
-      const wrap = clamp((lam + m.wrap) / (1 + m.wrap));
-      const sh = soft[i];
-      const ao = m.leafy ? Math.pow(clamp((sc.z[i] - zmin) / Math.max(1, zmax - zmin)), 0.75) : m.stone ? 0.85 : 0.7;
-      const sky = clamp(0.5 - ny * 0.5);
-      const lit = wrap * (1 - 0.7 * sh);
-      let t = m.stone
-        ? 0.06 + 0.9 * lit + 0.1 * sky + sc.tone[i]
-        : 0.0 + 0.78 * lit + 0.18 * ao + 0.08 * sky + sc.tone[i];
-      if (m.leafy) {
-        // The underside of the crown sits in its own shade.
-        t -= 0.2 * smooth(ymin + (ymax - ymin) * 0.45, ymax, y);
-        t += (vnoise(x / 2.2, y / 2.2, 4096, seed + 7) - 0.5) * 0.16;
-        if (vnoise(x / 1.6, y / 1.6, 4096, seed + 9) < 0.14) t -= 0.18; // gaps between leaves
-      } else if (m.stone) {
-        // Weathered stone: blotches, fine grain, darker pits.
-        t += (vnoise(x / 14, y / 11, 4096, seed + 4) - 0.5) * 0.12;
-        t += (vnoise(x / 4, y / 4, 4096, seed + 8) - 0.5) * 0.08;
-        t += (vnoise(x / 1.4, y / 1.4, 4096, seed + 5) - 0.5) * 0.07;
-        if (m.grassy) {
-          // Tufts and darker clumps, like the meadow texture around it.
-          t += (vnoise(x / 1.2, y / 3.2, 4096, seed + 14) - 0.5) * 0.22;
-          t += (vnoise(x / 22, y / 18, 4096, seed + 15) - 0.5) * 0.18;
-        }
-      } else {
-        t += (vnoise(x / 1.5, y / 6, 4096, seed + 3) - 0.5) * 0.25; // bark grain
-      }
-      if (m.gem) t = 0.25 + 0.55 * lit + 0.35 * Math.pow(clamp(lam), 6) + sc.tone[i];
-      let c = ramp(m.ramp, t);
-      if (m.hi && lam > 0.62 && sh < 0.5) c = mix(c, m.hi, Math.min(0.7, (lam - 0.62) * 1.8 * (1 - sh)));
-      // Cool sky light in the shade, a little warmth in the sun.
-      c = mix(c, [c[0] * 0.72, c[1] * 0.86, c[2] * 1.25], (1 - lit) * 0.3);
-      c = mix(c, [c[0] * 1.08, c[1] * 1.04, c[2] * 0.9], lit * 0.35);
-      if (m.snow) {
-        const up = smooth(-0.05, -0.55, ny);
-        const patch = m.stone ? smooth(0.2, 0.35, vnoise(x / 16, y / 16, 4096, seed + 11)) : smooth(0.38, 0.55, vnoise(x / 9, y / 9, 4096, seed + 11));
-        const s = up * patch;
-        if (s > 0) c = mix(c, ramp(SNOW, clamp(0.25 + 0.75 * wrap * (1 - 0.5 * sh))), s);
-      }
-      col[i * 3] = c[0];
-      col[i * 3 + 1] = c[1];
-      col[i * 3 + 2] = c[2];
-    }
-  return { col, alpha };
-}
-
-/** Separable box blur, `passes` times. */
-function blur(src, radius, passes) {
-  let a = Float32Array.from(src);
-  let b = new Float32Array(N * N);
-  const w = 2 * radius + 1;
-  for (let p = 0; p < passes; p++) {
-    for (let y = 0; y < N; y++) {
-      let s = 0;
-      for (let x = -radius; x <= radius; x++) s += a[y * N + clamp(x, 0, N - 1)];
-      for (let x = 0; x < N; x++) {
-        b[y * N + x] = s / w;
-        s += a[y * N + Math.min(N - 1, x + radius + 1)] - a[y * N + Math.max(0, x - radius)];
-      }
-    }
-    for (let x = 0; x < N; x++) {
-      let s = 0;
-      for (let y = -radius; y <= radius; y++) s += b[clamp(y, 0, N - 1) * N + x];
-      for (let y = 0; y < N; y++) {
-        a[y * N + x] = s / w;
-        s += b[Math.min(N - 1, y + radius + 1) * N + x] - b[Math.max(0, y - radius) * N + x];
-      }
-    }
-  }
-  return a;
-}
-
-/** Cast shadow on the ground, towards the bottom right, plus a contact shadow at the foot. */
-function castShadow(sc) {
-  if (sc.ground) return blur(sc.ground, 9, 3);
-  const s = new Float32Array(N * N);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      if (sc.mat[y * N + x] < 0) continue;
-      const h = Math.max(0, GY - y);
-      const px = Math.round(x + h * 0.45);
-      const py = Math.round(GY + h * 0.1 - 6);
-      for (let dy = 0; dy < 2; dy++)
-        for (let dx = 0; dx < 2; dx++) {
-          const qx = px + dx;
-          const qy = py + dy;
-          if (qx >= 0 && qy >= 0 && qx < N && qy < N) s[qy * N + qx] = 1;
-        }
-    }
-  let x0 = N;
-  let x1 = 0;
-  for (let y = GY - 40; y < GY; y++)
-    for (let x = 0; x < N; x++)
-      if (sc.mat[y * N + x] >= 0) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-      }
-  const rx = clamp((x1 - x0) / 2 + 12, 30, 140);
-  const cx = x1 >= x0 ? (x0 + x1) / 2 + 6 : GX + 6;
-  for (let y = GY - 30; y < Math.min(N, GY + 30); y++)
-    for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(N, cx + rx); x++) {
-      const d = Math.hypot((x - cx) / rx, (y - GY) / 16);
-      if (d < 1) s[y * N + x] = Math.max(s[y * N + x], 1 - d * d);
-    }
-  return blur(s, 7, 3);
-}
-
-// ---------------------------------------------------------------------------
-// Downsample, trim, pack
-
-function downsample(col, alpha) {
-  const out = new Uint8Array(OUT * OUT * 4);
-  for (let y = 0; y < OUT; y++)
-    for (let x = 0; x < OUT; x++) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let a = 0;
-      let n = 0;
-      for (let dy = 0; dy < SS; dy++)
-        for (let dx = 0; dx < SS; dx++) {
-          const i = (y * SS + dy) * N + x * SS + dx;
-          if (!(alpha[i] > 0)) continue;
-          r += col[i * 3];
-          g += col[i * 3 + 1];
-          b += col[i * 3 + 2];
-          a += alpha[i];
-          n++;
-        }
-      const o = (y * OUT + x) * 4;
-      if (n) {
-        out[o] = Math.round(clamp(r / n) * 255);
-        out[o + 1] = Math.round(clamp(g / n) * 255);
-        out[o + 2] = Math.round(clamp(b / n) * 255);
-        out[o + 3] = Math.round((a / (SS * SS)) * 255);
-      }
-    }
-  return out;
-}
-
-function downsampleShadow(s) {
-  const out = new Uint8Array(OUT * OUT * 4);
-  for (let y = 0; y < OUT; y++)
-    for (let x = 0; x < OUT; x++) {
-      let a = 0;
-      for (let dy = 0; dy < SS; dy++) for (let dx = 0; dx < SS; dx++) a += s[(y * SS + dy) * N + x * SS + dx];
-      out[(y * OUT + x) * 4 + 3] = Math.round(clamp(a / (SS * SS)) * 255);
-    }
-  return out;
-}
-
-function trim(px) {
-  let x0 = OUT;
-  let y0 = OUT;
-  let x1 = -1;
-  let y1 = -1;
-  for (let y = 0; y < OUT; y++)
-    for (let x = 0; x < OUT; x++)
-      if (px[(y * OUT + x) * 4 + 3] > 0) {
-        x0 = Math.min(x0, x);
-        y0 = Math.min(y0, y);
-        x1 = Math.max(x1, x);
-        y1 = Math.max(y1, y);
-      }
-  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
-
-const PAD = 4;
-const ATLAS_W = 2048;
-
-function pack(frames) {
-  const order = [...frames].sort((a, b) => b.box.h - a.box.h);
-  let x = PAD;
-  let y = PAD;
-  let row = 0;
-  for (const f of order) {
-    if (x + f.box.w + PAD > ATLAS_W) {
-      x = PAD;
-      y += row + PAD;
-      row = 0;
-    }
-    f.at = { x, y };
-    x += f.box.w + PAD;
-    row = Math.max(row, f.box.h);
-  }
-  return y + row + PAD;
-}
-
-// ---------------------------------------------------------------------------
-
-const args = process.argv.slice(2);
-const previewAt = args.indexOf("--preview");
-const previewDir = previewAt >= 0 ? args[previewAt + 1] : null;
-const only = args.find((a, i) => !a.startsWith("--") && (previewAt < 0 || i !== previewAt + 1));
+const { previewDir, names } = parseArgs();
+const only = names[0];
 
 /** Renders one kind into frames (object + shadow) of the given atlas group. */
-function render(frames, kind, k, make, frame) {
-  setFrame(...frame);
+function render(frames, kind, k, make, [out, gx, gy]) {
+  const frame = makeFrame(out, gx, gy);
   const t0 = Date.now();
-  const sc = make();
-  const { col, alpha } = shade(sc, 1000 + k * 17 + kind.length);
-  const px = downsample(col, alpha);
-  const shadow = downsampleShadow(castShadow(sc));
-  const anchor = { x: GX / N, y: GY / N };
-  frames.push({ name: `${kind}_${k}`, px, out: OUT, anchor, box: trim(px) });
-  frames.push({ name: `${kind}_${k}_shadow`, px: shadow, out: OUT, anchor, box: trim(shadow) });
+  const sc = make(frame);
+  const { col, alpha } = shade(sc, 1000 + k * 17 + kind.length, { snow: SNOW });
+  const px = downsample(frame, col, alpha);
+  const shadow = downsampleShadow(frame, castShadow(sc));
+  const anchor = { x: frame.gx / frame.n, y: frame.gy / frame.n };
+  frames.push({ name: `${kind}_${k}`, px, out: frame.out, anchor, box: trim(px, frame.out) });
+  frames.push({ name: `${kind}_${k}_shadow`, px: shadow, out: frame.out, anchor, box: trim(shadow, frame.out) });
   console.log(`${kind}_${k}: ${Date.now() - t0} ms`);
 }
 
@@ -1087,74 +555,7 @@ for (const [kind, def] of Object.entries(RELIEF)) {
   def.make.forEach((make, k) => render(groups.relief, kind, k, make, [out, Math.round(out * SS * 0.42), Math.round(out * SS * 0.7)]));
 }
 
-function writePreview(name, frames) {
-  // Each object on a grass-coloured cell with its shadow, 6 per row.
-  const objs = frames.filter((f) => !f.name.endsWith("_shadow"));
-  if (!objs.length) return;
-  const cell = Math.max(...objs.map((f) => f.out));
-  const cols = cell > 256 ? 3 : 6;
-  const W = cols * cell;
-  const H = Math.ceil(objs.length / cols) * cell;
-  const img = new Uint8Array(W * H * 4);
-  const bg = hex(0x3f8a2a);
-  objs.forEach((f, n) => {
-    const shadow = frames.find((g) => g.name === `${f.name}_shadow`).px;
-    const ox = (n % cols) * cell;
-    const oy = Math.floor(n / cols) * cell;
-    for (let y = 0; y < cell; y++)
-      for (let x = 0; x < cell; x++) {
-        const o = ((oy + y) * W + ox + x) * 4;
-        img[o + 3] = 255;
-        if (x >= f.out || y >= f.out) {
-          for (let c = 0; c < 3; c++) img[o + c] = Math.round(bg[c] * 255);
-          continue;
-        }
-        const i = (y * f.out + x) * 4;
-        const sa = (shadow[i + 3] / 255) * 0.45;
-        const ta = f.px[i + 3] / 255;
-        for (let c = 0; c < 3; c++) {
-          const ground = bg[c] * (1 - sa);
-          img[o + c] = Math.round((ground * (1 - ta) + (f.px[i + c] / 255) * ta) * 255);
-        }
-      }
-  });
-  mkdirSync(previewDir, { recursive: true });
-  writeFileSync(join(previewDir, `${name}-preview.png`), pngRGBA(W, H, img));
-}
-
-function writeAtlas(name, frames) {
-  if (!frames.length) return;
-  const H = pack(frames);
-  const img = new Uint8Array(ATLAS_W * H * 4);
-  const json = { frames: {}, meta: { image: `${name}.webp`, format: "RGBA8888", size: { w: ATLAS_W, h: H }, scale: "2" } };
-  for (const f of frames) {
-    const { box, at, out } = f;
-    for (let y = 0; y < box.h; y++)
-      for (let x = 0; x < box.w; x++) {
-        const s = ((box.y + y) * out + box.x + x) * 4;
-        const d = ((at.y + y) * ATLAS_W + at.x + x) * 4;
-        for (let c = 0; c < 4; c++) img[d + c] = f.px[s + c];
-      }
-    json.frames[f.name] = {
-      frame: { x: at.x, y: at.y, w: box.w, h: box.h },
-      rotated: false,
-      trimmed: true,
-      spriteSourceSize: { x: box.x, y: box.y, w: box.w, h: box.h },
-      sourceSize: { w: out, h: out },
-      anchor: f.anchor,
-    };
-  }
-  const outDir = `public/assets/${name}`;
-  mkdirSync(outDir, { recursive: true });
-  const tmp = join(outDir, `${name}.png`);
-  writeFileSync(tmp, pngRGBA(ATLAS_W, H, img));
-  execFileSync("cwebp", ["-quiet", "-q", "92", "-alpha_q", "100", "-m", "6", tmp, "-o", join(outDir, `${name}.webp`)]);
-  rmSync(tmp);
-  writeFileSync(join(outDir, `${name}.json`), JSON.stringify(json, null, 1));
-  console.log(`${name}: atlas ${ATLAS_W}×${H}, ${frames.length} frames`);
-}
-
 for (const [name, frames] of Object.entries(groups)) {
-  if (previewDir) writePreview(name, frames);
+  if (previewDir) writePreview(previewDir, name, frames);
   else writeAtlas(name, frames);
 }
