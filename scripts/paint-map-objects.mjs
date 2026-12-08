@@ -45,6 +45,7 @@ import { ARCH_MATERIALS, Kit, MAP_ELEV, frameOf, pushFrame, pushShadow, renderLa
 import { ARTIFACT_DESIGNS, MAP_K, SMALL_K, NEUTRAL_DWELLINGS, OBJECT_DESIGNS, drawChest, drawFlagPole } from "./paint/mapObjects.mjs";
 import { TOWN_DESIGNS, drawMapTown } from "./paint/townBuildings.mjs";
 import { Sheet, imageOf, readAtlas } from "./paint/sheet.mjs";
+import { PREVIEW_TINTS } from "./paint/palette.mjs";
 import { MAP_OBJECTS } from "../src/game/content/mapObjects.ts";
 import { CREATURES } from "../src/game/content/creatures.ts";
 import { ARTIFACTS } from "../src/game/content/artifacts.ts";
@@ -204,7 +205,7 @@ function writeObjectsPreview(dir, sink) {
   for (const { it, x: px, y: py } of placed) sheet.draw(it.shadow, px, py, { shadow: true, k: K });
   for (const { it, x: px, y: py } of placed) {
     sheet.draw(it.img, px, py, { k: K });
-    if (it.flag) sheet.draw(imageOf(it.flag), px, py, { k: K, tint: 0x3b7bd8 });
+    if (it.flag) sheet.draw(imageOf(it.flag), px, py, { k: K, tint: PREVIEW_TINTS[0] });
   }
   sheet.write(`${dir}/map-objects-preview.png`);
 }

@@ -36,6 +36,9 @@
 //                   FACTION_COLORS repeats these values.
 //   SCHOOL_COLORS   colour per magic school (air, earth, fire, water); src/render/sprites.ts
 //                   SCHOOL_COLORS repeats these values.
+//   PREVIEW_TINTS   two sample player colours (blue, red) that the --preview sheets of
+//                   paint-heroes.mjs and paint-map-objects.mjs tint the owner-flag layers
+//                   with; the atlases themselves keep the neutral `pennant` grey.
 
 export const MATERIALS = {
   // paint-nature.mjs
@@ -125,3 +128,6 @@ export const SCHOOL_COLORS = {
   fire: 0xf0461c,
   water: 0x2f6fe0,
 };
+
+/** Sample player colours (blue, red) for the owner-flag layers on the --preview sheets. */
+export const PREVIEW_TINTS = [0x3b7bd8, 0xd0402f];

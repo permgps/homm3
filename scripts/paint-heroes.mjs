@@ -33,6 +33,7 @@ import { Rig } from "./paint/creatures.mjs";
 import { ARCH_MATERIALS, MAP_ELEV, frameOf, pushFrame, pushShadow, renderLayers, seedFrom } from "./paint/architecture.mjs";
 import { DIRS, drawMounted } from "./paint/mounted.mjs";
 import { Sheet, imageOf, readAtlas } from "./paint/sheet.mjs";
+import { PREVIEW_TINTS } from "./paint/palette.mjs";
 import { HERO_CLASSES } from "../src/game/content/heroClasses.ts";
 
 const OUT_DIR = "public/assets/heroes";
@@ -73,7 +74,6 @@ function writeHeroPreview(dir, sink, classes) {
   const byName = new Map(sink.frames.map((f) => [f.name, f]));
   const nature = readAtlas("public/assets/nature/nature.json");
   const cell = 150;
-  const colours = [0x3b7bd8, 0xd0402f];
   const sheet = new Sheet(cell * (DIRS.length + 2), cell * classes.length * 2, 0x3f8a2a);
   classes.forEach((classId, row) => {
     for (let half = 0; half < 2; half++) {
@@ -89,7 +89,7 @@ function writeHeroPreview(dir, sink, classes) {
         const k = half * 4;
         sheet.draw(imageOf(byName.get(`hero_${classId}_shadow_${d}`)), x, y, { shadow: true });
         sheet.draw(imageOf(byName.get(`hero_${classId}_walk_${d}_${k}`)), x, y);
-        sheet.draw(imageOf(byName.get(`hero_${classId}_flag_${d}_${k}`)), x, y, { tint: colours[half] });
+        sheet.draw(imageOf(byName.get(`hero_${classId}_flag_${d}_${k}`)), x, y, { tint: PREVIEW_TINTS[half] });
       });
     }
   });
