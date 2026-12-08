@@ -1610,7 +1610,7 @@
   },
   "icon_skill_pathfinding": {
    "frame": {
-    "x": 462,
+    "x": 1322,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1634,7 +1634,7 @@
   },
   "icon_skill_archery": {
    "frame": {
-    "x": 550,
+    "x": 1410,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1658,7 +1658,7 @@
   },
   "icon_skill_logistics": {
    "frame": {
-    "x": 638,
+    "x": 1498,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1682,7 +1682,7 @@
   },
   "icon_skill_scouting": {
    "frame": {
-    "x": 726,
+    "x": 1586,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1706,7 +1706,7 @@
   },
   "icon_skill_diplomacy": {
    "frame": {
-    "x": 814,
+    "x": 1674,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1730,7 +1730,7 @@
   },
   "icon_skill_navigation": {
    "frame": {
-    "x": 902,
+    "x": 1762,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1754,7 +1754,7 @@
   },
   "icon_skill_leadership": {
    "frame": {
-    "x": 990,
+    "x": 1850,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1778,7 +1778,7 @@
   },
   "icon_skill_wisdom": {
    "frame": {
-    "x": 1078,
+    "x": 1938,
     "y": 287,
     "w": 84,
     "h": 84
@@ -1802,246 +1802,6 @@
   },
   "icon_skill_mysticism": {
    "frame": {
-    "x": 1166,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_luck": {
-   "frame": {
-    "x": 1254,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_ballistics": {
-   "frame": {
-    "x": 1342,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_eagleEye": {
-   "frame": {
-    "x": 1430,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_necromancy": {
-   "frame": {
-    "x": 1518,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_estates": {
-   "frame": {
-    "x": 1606,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_fireMagic": {
-   "frame": {
-    "x": 1694,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_airMagic": {
-   "frame": {
-    "x": 1782,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_waterMagic": {
-   "frame": {
-    "x": 1870,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_earthMagic": {
-   "frame": {
-    "x": 1958,
-    "y": 287,
-    "w": 84,
-    "h": 84
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 6,
-    "y": 6,
-    "w": 84,
-    "h": 84
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_skill_scholar": {
-   "frame": {
     "x": 4,
     "y": 381,
     "w": 84,
@@ -2064,7 +1824,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_tactics": {
+  "icon_skill_luck": {
    "frame": {
     "x": 92,
     "y": 381,
@@ -2088,7 +1848,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_artillery": {
+  "icon_skill_ballistics": {
    "frame": {
     "x": 180,
     "y": 381,
@@ -2112,7 +1872,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_learning": {
+  "icon_skill_eagleEye": {
    "frame": {
     "x": 268,
     "y": 381,
@@ -2136,7 +1896,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_offense": {
+  "icon_skill_necromancy": {
    "frame": {
     "x": 356,
     "y": 381,
@@ -2160,7 +1920,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_armorer": {
+  "icon_skill_estates": {
    "frame": {
     "x": 444,
     "y": 381,
@@ -2184,7 +1944,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_intelligence": {
+  "icon_skill_fireMagic": {
    "frame": {
     "x": 532,
     "y": 381,
@@ -2208,7 +1968,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_sorcery": {
+  "icon_skill_airMagic": {
    "frame": {
     "x": 620,
     "y": 381,
@@ -2232,7 +1992,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_resistance": {
+  "icon_skill_waterMagic": {
    "frame": {
     "x": 708,
     "y": 381,
@@ -2256,7 +2016,7 @@
     "y": 0.5
    }
   },
-  "icon_skill_firstAid": {
+  "icon_skill_earthMagic": {
    "frame": {
     "x": 796,
     "y": 381,
@@ -2280,9 +2040,249 @@
     "y": 0.5
    }
   },
+  "icon_skill_scholar": {
+   "frame": {
+    "x": 884,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_tactics": {
+   "frame": {
+    "x": 972,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_artillery": {
+   "frame": {
+    "x": 1060,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_learning": {
+   "frame": {
+    "x": 1148,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_offense": {
+   "frame": {
+    "x": 1236,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_armorer": {
+   "frame": {
+    "x": 1324,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_intelligence": {
+   "frame": {
+    "x": 1412,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_sorcery": {
+   "frame": {
+    "x": 1500,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_resistance": {
+   "frame": {
+    "x": 1588,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_firstAid": {
+   "frame": {
+    "x": 1676,
+    "y": 381,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 6,
+    "y": 6,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
   "icon_artifact_spellbook": {
    "frame": {
-    "x": 4,
+    "x": 946,
     "y": 469,
     "w": 64,
     "h": 74
@@ -2306,8 +2306,8 @@
   },
   "icon_artifact_oakCudgel": {
    "frame": {
-    "x": 1540,
-    "y": 381,
+    "x": 470,
+    "y": 469,
     "w": 66,
     "h": 78
    },
@@ -2330,7 +2330,7 @@
   },
   "icon_artifact_wickerShield": {
    "frame": {
-    "x": 858,
+    "x": 1878,
     "y": 469,
     "w": 72,
     "h": 72
@@ -2354,8 +2354,8 @@
   },
   "icon_artifact_scholarCap": {
    "frame": {
-    "x": 1181,
-    "y": 547,
+    "x": 1236,
+    "y": 628,
     "w": 66,
     "h": 43
    },
@@ -2378,8 +2378,8 @@
   },
   "icon_artifact_embroideredVest": {
    "frame": {
-    "x": 1818,
-    "y": 469,
+    "x": 976,
+    "y": 553,
     "w": 62,
     "h": 67
    },
@@ -2402,7 +2402,7 @@
   },
   "icon_artifact_campPennant": {
    "frame": {
-    "x": 1082,
+    "x": 1962,
     "y": 381,
     "w": 60,
     "h": 81
@@ -2426,8 +2426,8 @@
   },
   "icon_artifact_luckyHorseshoe": {
    "frame": {
-    "x": 309,
-    "y": 547,
+    "x": 1627,
+    "y": 553,
     "w": 66,
     "h": 64
    },
@@ -2450,8 +2450,8 @@
   },
   "icon_artifact_amberBead": {
    "frame": {
-    "x": 1610,
-    "y": 381,
+    "x": 540,
+    "y": 469,
     "w": 58,
     "h": 78
    },
@@ -2474,8 +2474,8 @@
   },
   "icon_artifact_sandglassPendant": {
    "frame": {
-    "x": 1722,
-    "y": 381,
+    "x": 652,
+    "y": 469,
     "w": 58,
     "h": 77
    },
@@ -2498,8 +2498,8 @@
   },
   "icon_artifact_watchmanLantern": {
    "frame": {
-    "x": 990,
-    "y": 469,
+    "x": 4,
+    "y": 553,
     "w": 40,
     "h": 71
    },
@@ -2522,8 +2522,8 @@
   },
   "icon_artifact_marchingBoots": {
    "frame": {
-    "x": 455,
-    "y": 547,
+    "x": 1924,
+    "y": 553,
     "w": 66,
     "h": 63
    },
@@ -2546,8 +2546,8 @@
   },
   "icon_artifact_apprenticeRing": {
    "frame": {
-    "x": 753,
-    "y": 547,
+    "x": 232,
+    "y": 628,
     "w": 60,
     "h": 56
    },
@@ -2570,8 +2570,8 @@
   },
   "icon_artifact_fletcherMantle": {
    "frame": {
-    "x": 1034,
-    "y": 469,
+    "x": 48,
+    "y": 553,
     "w": 72,
     "h": 71
    },
@@ -2594,7 +2594,7 @@
   },
   "icon_artifact_steelMace": {
    "frame": {
-    "x": 345,
+    "x": 1365,
     "y": 469,
     "w": 63,
     "h": 73
@@ -2618,7 +2618,7 @@
   },
   "icon_artifact_kiteShield": {
    "frame": {
-    "x": 934,
+    "x": 1954,
     "y": 469,
     "w": 52,
     "h": 72
@@ -2642,8 +2642,8 @@
   },
   "icon_artifact_sageHood": {
    "frame": {
-    "x": 1508,
-    "y": 469,
+    "x": 666,
+    "y": 553,
     "w": 66,
     "h": 68
    },
@@ -2666,7 +2666,7 @@
   },
   "icon_artifact_starRobe": {
    "frame": {
-    "x": 412,
+    "x": 1432,
     "y": 469,
     "w": 74,
     "h": 73
@@ -2690,8 +2690,8 @@
   },
   "icon_artifact_courierBoots": {
    "frame": {
-    "x": 4,
-    "y": 547,
+    "x": 1322,
+    "y": 553,
     "w": 79,
     "h": 65
    },
@@ -2714,8 +2714,8 @@
   },
   "icon_artifact_minerRing": {
    "frame": {
-    "x": 1035,
-    "y": 547,
+    "x": 772,
+    "y": 628,
     "w": 60,
     "h": 50
    },
@@ -2738,7 +2738,7 @@
   },
   "icon_artifact_dawnAmulet": {
    "frame": {
-    "x": 1020,
+    "x": 1900,
     "y": 381,
     "w": 58,
     "h": 82
@@ -2762,8 +2762,8 @@
   },
   "icon_artifact_mossCloak": {
    "frame": {
-    "x": 1110,
-    "y": 469,
+    "x": 124,
+    "y": 553,
     "w": 72,
     "h": 71
    },
@@ -2786,8 +2786,8 @@
   },
   "icon_artifact_windRing": {
    "frame": {
-    "x": 817,
-    "y": 547,
+    "x": 296,
+    "y": 628,
     "w": 60,
     "h": 56
    },
@@ -2810,8 +2810,8 @@
   },
   "icon_artifact_heartstone": {
    "frame": {
-    "x": 525,
-    "y": 547,
+    "x": 4,
+    "y": 628,
     "w": 66,
     "h": 63
    },
@@ -2834,8 +2834,8 @@
   },
   "icon_artifact_owlFeather": {
    "frame": {
-    "x": 1672,
-    "y": 381,
+    "x": 602,
+    "y": 469,
     "w": 46,
     "h": 78
    },
@@ -2858,8 +2858,8 @@
   },
   "icon_artifact_scaleCoat": {
    "frame": {
-    "x": 1946,
-    "y": 381,
+    "x": 876,
+    "y": 469,
     "w": 66,
     "h": 75
    },
@@ -2882,7 +2882,7 @@
   },
   "icon_artifact_sunBlade": {
    "frame": {
-    "x": 72,
+    "x": 1014,
     "y": 469,
     "w": 76,
     "h": 74
@@ -2906,7 +2906,7 @@
   },
   "icon_artifact_towerShield": {
    "frame": {
-    "x": 152,
+    "x": 1094,
     "y": 469,
     "w": 50,
     "h": 74
@@ -2930,8 +2930,8 @@
   },
   "icon_artifact_oracleCirclet": {
    "frame": {
-    "x": 1099,
-    "y": 547,
+    "x": 904,
+    "y": 628,
     "w": 78,
     "h": 47
    },
@@ -2954,7 +2954,7 @@
   },
   "icon_artifact_stormVestment": {
    "frame": {
-    "x": 490,
+    "x": 1510,
     "y": 469,
     "w": 74,
     "h": 73
@@ -2978,7 +2978,7 @@
   },
   "icon_artifact_frostCharm": {
    "frame": {
-    "x": 884,
+    "x": 1764,
     "y": 381,
     "w": 58,
     "h": 84
@@ -3002,8 +3002,8 @@
   },
   "icon_artifact_wardingTorc": {
    "frame": {
-    "x": 87,
-    "y": 547,
+    "x": 1405,
+    "y": 553,
     "w": 66,
     "h": 65
    },
@@ -3026,8 +3026,8 @@
   },
   "icon_artifact_truceCape": {
    "frame": {
-    "x": 1186,
-    "y": 469,
+    "x": 200,
+    "y": 553,
     "w": 72,
     "h": 71
    },
@@ -3050,8 +3050,8 @@
   },
   "icon_artifact_tollCasket": {
    "frame": {
-    "x": 881,
-    "y": 547,
+    "x": 428,
+    "y": 628,
     "w": 68,
     "h": 55
    },
@@ -3074,7 +3074,7 @@
   },
   "icon_artifact_stagGreaves": {
    "frame": {
-    "x": 206,
+    "x": 1148,
     "y": 469,
     "w": 53,
     "h": 74
@@ -3122,7 +3122,7 @@
   },
   "icon_artifact_dawnPlate": {
    "frame": {
-    "x": 568,
+    "x": 1588,
     "y": 469,
     "w": 64,
     "h": 73
@@ -3146,7 +3146,7 @@
   },
   "icon_artifact_kingsCoffer": {
    "frame": {
-    "x": 636,
+    "x": 1656,
     "y": 469,
     "w": 74,
     "h": 73
@@ -3170,8 +3170,8 @@
   },
   "icon_artifact_stargazerRegalia": {
    "frame": {
-    "x": 1294,
-    "y": 381,
+    "x": 224,
+    "y": 469,
     "w": 78,
     "h": 79
    },
@@ -3194,8 +3194,8 @@
   },
   "icon_machine_ballista": {
    "frame": {
-    "x": 1784,
-    "y": 381,
+    "x": 714,
+    "y": 469,
     "w": 76,
     "h": 76
    },
@@ -3218,8 +3218,8 @@
   },
   "icon_machine_ammoCart": {
    "frame": {
-    "x": 1884,
-    "y": 469,
+    "x": 1176,
+    "y": 553,
     "w": 82,
     "h": 66
    },
@@ -3242,7 +3242,7 @@
   },
   "icon_machine_firstAidTent": {
    "frame": {
-    "x": 714,
+    "x": 1734,
     "y": 469,
     "w": 74,
     "h": 73
@@ -3266,7 +3266,7 @@
   },
   "icon_machine_catapult": {
    "frame": {
-    "x": 946,
+    "x": 1826,
     "y": 381,
     "w": 70,
     "h": 83
@@ -3290,7 +3290,7 @@
   },
   "icon_object_windmill": {
    "frame": {
-    "x": 380,
+    "x": 1240,
     "y": 287,
     "w": 78,
     "h": 85
@@ -3314,8 +3314,8 @@
   },
   "icon_object_waterWheel": {
    "frame": {
-    "x": 1578,
-    "y": 469,
+    "x": 736,
+    "y": 553,
     "w": 78,
     "h": 68
    },
@@ -3338,8 +3338,8 @@
   },
   "icon_object_learningStone": {
    "frame": {
-    "x": 1262,
-    "y": 469,
+    "x": 276,
+    "y": 553,
     "w": 78,
     "h": 71
    },
@@ -3362,8 +3362,8 @@
   },
   "icon_object_treeOfKnowledge": {
    "frame": {
-    "x": 1146,
-    "y": 381,
+    "x": 4,
+    "y": 469,
     "w": 78,
     "h": 80
    },
@@ -3386,8 +3386,8 @@
   },
   "icon_object_arena": {
    "frame": {
-    "x": 953,
-    "y": 547,
+    "x": 500,
+    "y": 628,
     "w": 78,
     "h": 55
    },
@@ -3410,8 +3410,8 @@
   },
   "icon_object_attackShrine": {
    "frame": {
-    "x": 1344,
-    "y": 469,
+    "x": 358,
+    "y": 553,
     "w": 78,
     "h": 71
    },
@@ -3434,8 +3434,8 @@
   },
   "icon_object_defenseShrine": {
    "frame": {
-    "x": 1660,
-    "y": 469,
+    "x": 818,
+    "y": 553,
     "w": 78,
     "h": 68
    },
@@ -3458,8 +3458,8 @@
   },
   "icon_object_powerShrine": {
    "frame": {
-    "x": 157,
-    "y": 547,
+    "x": 1475,
+    "y": 553,
     "w": 78,
     "h": 65
    },
@@ -3482,8 +3482,8 @@
   },
   "icon_object_knowledgeShrine": {
    "frame": {
-    "x": 595,
-    "y": 547,
+    "x": 74,
+    "y": 628,
     "w": 78,
     "h": 63
    },
@@ -3506,8 +3506,8 @@
   },
   "icon_object_witchHut": {
    "frame": {
-    "x": 1864,
-    "y": 381,
+    "x": 794,
+    "y": 469,
     "w": 78,
     "h": 76
    },
@@ -3530,8 +3530,8 @@
   },
   "icon_object_spellShrine": {
    "frame": {
-    "x": 1426,
-    "y": 469,
+    "x": 516,
+    "y": 553,
     "w": 78,
     "h": 70
    },
@@ -3554,8 +3554,8 @@
   },
   "icon_object_manaWell": {
    "frame": {
-    "x": 1376,
-    "y": 381,
+    "x": 306,
+    "y": 469,
     "w": 78,
     "h": 79
    },
@@ -3578,7 +3578,7 @@
   },
   "icon_object_stables": {
    "frame": {
-    "x": 263,
+    "x": 1205,
     "y": 469,
     "w": 78,
     "h": 74
@@ -3602,8 +3602,8 @@
   },
   "icon_object_temple": {
    "frame": {
-    "x": 1742,
-    "y": 469,
+    "x": 900,
+    "y": 553,
     "w": 72,
     "h": 68
    },
@@ -3626,8 +3626,8 @@
   },
   "icon_object_fountain": {
    "frame": {
-    "x": 677,
-    "y": 547,
+    "x": 156,
+    "y": 628,
     "w": 72,
     "h": 58
    },
@@ -3650,8 +3650,8 @@
   },
   "icon_object_prison": {
    "frame": {
-    "x": 239,
-    "y": 547,
+    "x": 1557,
+    "y": 553,
     "w": 66,
     "h": 65
    },
@@ -3674,8 +3674,8 @@
   },
   "icon_object_dwelling": {
    "frame": {
-    "x": 1458,
-    "y": 381,
+    "x": 388,
+    "y": 469,
     "w": 78,
     "h": 79
    },
@@ -3698,8 +3698,8 @@
   },
   "icon_object_chest": {
    "frame": {
-    "x": 379,
-    "y": 547,
+    "x": 1697,
+    "y": 553,
     "w": 72,
     "h": 64
    },
@@ -3722,8 +3722,8 @@
   },
   "icon_town_order": {
    "frame": {
-    "x": 1228,
-    "y": 381,
+    "x": 86,
+    "y": 469,
     "w": 62,
     "h": 80
    },
@@ -3746,7 +3746,7 @@
   },
   "icon_town_forest": {
    "frame": {
-    "x": 792,
+    "x": 1812,
     "y": 469,
     "w": 62,
     "h": 73
@@ -3767,6 +3767,702 @@
     "x": 0.5,
     "y": 0.5
    }
+  },
+  "icon_primary_attack": {
+   "frame": {
+    "x": 380,
+    "y": 287,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_defense": {
+   "frame": {
+    "x": 472,
+    "y": 287,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_power": {
+   "frame": {
+    "x": 564,
+    "y": 287,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_knowledge": {
+   "frame": {
+    "x": 656,
+    "y": 287,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_head": {
+   "frame": {
+    "x": 706,
+    "y": 628,
+    "w": 62,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 17,
+    "y": 22,
+    "w": 62,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_neck": {
+   "frame": {
+    "x": 1262,
+    "y": 553,
+    "w": 56,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 20,
+    "y": 5,
+    "w": 56,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_shoulders": {
+   "frame": {
+    "x": 1042,
+    "y": 553,
+    "w": 68,
+    "h": 67
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 14,
+    "y": 15,
+    "w": 68,
+    "h": 67
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_torso": {
+   "frame": {
+    "x": 598,
+    "y": 553,
+    "w": 64,
+    "h": 70
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 14,
+    "w": 64,
+    "h": 70
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_rightHand": {
+   "frame": {
+    "x": 1773,
+    "y": 553,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 17,
+    "y": 17,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_leftHand": {
+   "frame": {
+    "x": 1114,
+    "y": 553,
+    "w": 58,
+    "h": 67
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 19,
+    "y": 17,
+    "w": 58,
+    "h": 67
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ring1": {
+   "frame": {
+    "x": 582,
+    "y": 628,
+    "w": 58,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 19,
+    "y": 24,
+    "w": 58,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ring2": {
+   "frame": {
+    "x": 644,
+    "y": 628,
+    "w": 58,
+    "h": 54
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 19,
+    "y": 24,
+    "w": 58,
+    "h": 54
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_feet": {
+   "frame": {
+    "x": 360,
+    "y": 628,
+    "w": 64,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 24,
+    "y": 23,
+    "w": 64,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc1": {
+   "frame": {
+    "x": 986,
+    "y": 628,
+    "w": 46,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 25,
+    "y": 28,
+    "w": 46,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc2": {
+   "frame": {
+    "x": 1036,
+    "y": 628,
+    "w": 46,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 25,
+    "y": 28,
+    "w": 46,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc3": {
+   "frame": {
+    "x": 1086,
+    "y": 628,
+    "w": 46,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 25,
+    "y": 28,
+    "w": 46,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc4": {
+   "frame": {
+    "x": 1136,
+    "y": 628,
+    "w": 46,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 25,
+    "y": 28,
+    "w": 46,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc5": {
+   "frame": {
+    "x": 1186,
+    "y": 628,
+    "w": 46,
+    "h": 47
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 25,
+    "y": 28,
+    "w": 46,
+    "h": 47
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ballista": {
+   "frame": {
+    "x": 1287,
+    "y": 469,
+    "w": 74,
+    "h": 74
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 8,
+    "w": 74,
+    "h": 74
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ammoCart": {
+   "frame": {
+    "x": 1841,
+    "y": 553,
+    "w": 79,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 13,
+    "y": 18,
+    "w": 79,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_firstAidTent": {
+   "frame": {
+    "x": 440,
+    "y": 553,
+    "w": 72,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 7,
+    "w": 72,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_catapult": {
+   "frame": {
+    "x": 152,
+    "y": 469,
+    "w": 68,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 14,
+    "y": 5,
+    "w": 68,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_spellbook": {
+   "frame": {
+    "x": 836,
+    "y": 628,
+    "w": 64,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 24,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_creature": {
+   "frame": {
+    "x": 748,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_resource": {
+   "frame": {
+    "x": 830,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_skill": {
+   "frame": {
+    "x": 912,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_spell": {
+   "frame": {
+    "x": 994,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_speed": {
+   "frame": {
+    "x": 1076,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_warMachine": {
+   "frame": {
+    "x": 1158,
+    "y": 287,
+    "w": 78,
+    "h": 86
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 9,
+    "y": 6,
+    "w": 78,
+    "h": 86
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
   }
  },
  "meta": {
@@ -3774,7 +4470,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 2048,
-   "h": 616
+   "h": 695
   },
   "scale": "2"
  }

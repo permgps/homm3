@@ -33,9 +33,8 @@ import {
   type SlotId,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
 import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
-import { artifactPic, classPic, heroPic, machinePic, usePictureSize } from "../pictures";
+import { artifactPic, classPic, heroPic, machinePic, markPic, usePictureSize } from "../pictures";
 import { StackUpgradeCard } from "../town/StackUpgradeCard";
 import { ArmyRow } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
@@ -110,7 +109,7 @@ function PrimaryStats({ game, hero, onCard }: { game: GameState; hero: Hero; onC
       <h3 className="hs-h">{t.hero.screen.stats}</h3>
       <div className="hs-stats">
         {PRIMARY.map((k) => {
-          const icon = <AtlasImage name={primarySprite(k)} size={26} />;
+          const icon = <PaintedImage image={markPic(primarySprite(k))} size={32} />;
           const value = total(bonuses, primaryBonus(k));
           return (
             <InfoCell
@@ -235,8 +234,8 @@ function Specialty({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void
   return (
     <section className="hs-section" aria-label={s.specialty}>
       <h3 className="hs-h">{s.specialty}</h3>
-      <InfoCell className="hs-spec" label={`${s.specialty}: ${t.specialties.kinds[spec.kind]}`} onCard={() => onCard({ title: s.specialty, icon: <AtlasImage name={sprite} size={32} />, text })}>
-        <AtlasImage name={sprite} size={28} />
+      <InfoCell className="hs-spec" label={`${s.specialty}: ${t.specialties.kinds[spec.kind]}`} onCard={() => onCard({ title: s.specialty, icon: <PaintedImage image={markPic(sprite)} size={32} />, text })}>
+        <PaintedImage image={markPic(sprite)} size={28} />
         <span className="hs-spec-text">
           <b>{t.specialties.kinds[spec.kind]}</b>
           <span>{text}</span>
@@ -316,7 +315,7 @@ function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard:
   return (
     <button type="button" className={`slot hs-slot machine ${held ? "full" : ""}`} data-slot={slot} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
       <span className="hs-slot-icon">
-        {held ? <PaintedImage image={machinePic(held)} size={size} /> : <AtlasImage name={slotSprite(slot)} size={26} />}
+        {held ? <PaintedImage image={machinePic(held)} size={size} /> : <PaintedImage image={markPic(slotSprite(slot))} size={26} />}
       </span>
       <span className="hs-slot-name">{name}</span>
       {held ? null : <span className="hs-slot-sub">{t.town.machines.empty}</span>}

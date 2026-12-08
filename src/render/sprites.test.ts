@@ -497,14 +497,32 @@ describe("no placeholders", () => {
     expect(kenneyIn([DWELLING_SPRITES, MAP_ARTIFACT_SPRITES, CHEST_SPRITE, MONSTER_SPRITES])).toEqual([]);
   });
 
-  it("the interface marks and the heroes' battlefield figures are not Kenney frames either", () => {
+  // The strict case, split per family: together the same oracle as one list of
+  // the 45 SPRITES keys, plus the painted frame each key now names.
+  it("the heroes' battlefield figures are not Kenney frames either", () => {
+    const names = Object.values(HEROES).map((h) => h.portrait);
+    const kenney = names.filter((name) => isKenney(SPRITES[name] ?? ""));
+    expect(kenney, "hero figure SPRITES keys that still resolve to a Kenney frame").toEqual([]);
+    const atlas = loadAtlas(BATTLEFIELD_ATLAS);
+    expect(atlas, `${BATTLEFIELD_ATLAS}.json exists`).not.toBeNull();
+    if (!atlas) return;
+    for (const name of names) {
+      const f = SPRITES[name] ?? "";
+      for (const piece of [f, `${f}_l`, `${f}_flag`, `${f}_flag_l`, `${f}_shadow`, `${f}_shadow_l`]) expect(hasAtlasFrame(atlas, piece), `hero ${name}: ${piece} in ${BATTLEFIELD_ATLAS}`).toBe(true);
+    }
+  });
+
+  it("the interface marks (primary skills, empty paper-doll slots, specialties) are not Kenney frames either", () => {
     const names = [
-      ...Object.values(HEROES).map((h) => h.portrait),
       ...["Attack", "Defense", "Power", "Knowledge"].map((k) => `primary${k}`),
       ...SLOT_IDS.map((slot) => `slot${slot[0].toUpperCase()}${slot.slice(1)}`),
       ...["Creature", "Resource", "Skill", "Spell", "Speed", "WarMachine"].map((k) => `specialty${k}`),
     ];
     const kenney = names.filter((name) => isKenney(SPRITES[name] ?? ""));
-    expect(kenney, "SPRITES keys that still resolve to a Kenney frame").toEqual([]);
+    expect(kenney, "interface mark SPRITES keys that still resolve to a Kenney frame").toEqual([]);
+    const atlas = loadAtlas("icons/game");
+    expect(atlas, "icons/game.json exists").not.toBeNull();
+    if (!atlas) return;
+    for (const name of names) expect(hasAtlasFrame(atlas, SPRITES[name] ?? ""), `mark ${name}: ${SPRITES[name]} in icons/game.json`).toBe(true);
   });
 });

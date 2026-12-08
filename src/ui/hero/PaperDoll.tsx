@@ -7,9 +7,8 @@ import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
 import { SLOT_IDS, SLOT_KIND_OF, artifactDef, type ArtifactLocation, type Hero, type SlotId } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
 import { PaintedImage, Picture } from "../PaintedImage";
-import { artifactPic, usePictureSize } from "../pictures";
+import { artifactPic, markPic, usePictureSize } from "../pictures";
 import type { CardSpec } from "./InfoCard";
 import { artifactName, bonusLines, plain } from "./heroText";
 import { useLongPress } from "./useLongPress";
@@ -67,7 +66,7 @@ function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; pi
     return (
       <div className="slot hs-slot machine" data-slot={slot} aria-label={`${slotName}: ${t.hero.screen.machineEmpty}`}>
         <span className="hs-slot-icon">
-          <AtlasImage name={slotSprite(slot)} size={26} />
+          <PaintedImage image={markPic(slotSprite(slot))} size={26} />
         </span>
         <span className="hs-slot-name">{slotName}</span>
       </div>
@@ -84,7 +83,7 @@ function DollSlot({ hero, slot, picked, onCard }: { hero: Hero; slot: SlotId; pi
       {...press}
     >
       <span className="hs-slot-icon">
-        {id ? <PaintedImage image={artifactPic(id)} size={size} /> : <AtlasImage name={slotSprite(slot)} size={26} />}
+        {id ? <PaintedImage image={artifactPic(id)} size={size} /> : <PaintedImage image={markPic(slotSprite(slot))} size={26} />}
       </span>
       <span className="hs-slot-name">{id ? label : slotName}</span>
       {id ? null : <span className="hs-slot-sub">{label}</span>}

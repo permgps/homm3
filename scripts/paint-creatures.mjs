@@ -21,7 +21,10 @@
 // for the left facing), frames `<animation>_<k>`, shadows `<id>_shadow`,
 // `<id>_shadow_l`; projectiles `projectile_<kind>` (pointing right); siege
 // pieces `siege_<piece>` with `_shadow`; spell obstacles `obstacle_<kind>` (fire
-// is the 6-frame animation `obstacle_fire`).
+// is the 6-frame animation `obstacle_fire`). Heroes beside the field, one
+// mounted figure per hero class (paint/battleHeroes.mjs): `battlehero_<class>`,
+// its banner layer `battlehero_<class>_flag` (light grey, tinted with the side's
+// colour at runtime) and `battlehero_<class>_shadow`, each also with `_l`.
 //
 // Output: webp + json PixiJS spritesheets (scale 2, trimmed frames, anchor at the
 // foot): public/assets/creatures/<faction>.{webp,json} per `faction` value of
@@ -43,7 +46,9 @@ import { Scene, makeFrame, rockPlanes, shade } from "./paint/render3d.mjs";
 import { castShadow, downsampleShadow } from "./paint/shadow.mjs";
 import { downsample, parseArgs, trim, writeAtlas } from "./paint/atlas.mjs";
 import { CREATURE_MODELS, FIGURE_MATERIALS, Rig, battleFrame, buildCreature, drawFalcon, seedOf } from "./paint/creatures.mjs";
+import { battleHeroFrame, paintBattleHeroes } from "./paint/battleHeroes.mjs";
 import { CREATURES } from "../src/game/content/creatures.ts";
+import { HERO_CLASSES } from "../src/game/content/heroClasses.ts";
 import { WAR_MACHINES } from "../src/game/content/warMachines.ts";
 
 const OUT_DIR = "public/assets/creatures";
@@ -626,6 +631,7 @@ function paintBattlefield(sink, only) {
   still("obstacle_force", forceObstacle(), true);
   still("obstacle_quicksand", quicksandObstacle(), false);
   for (const kind of ["arrow", "stone", "bolt", "druidBolt", "falcon"]) still(`projectile_${kind}`, projectile(kind), false);
+  paintBattleHeroes(Object.keys(HERO_CLASSES), sink);
   console.log("battlefield pieces done");
 }
 
@@ -678,8 +684,12 @@ class Sheet {
       }
   }
 
-  /** Blends an image scaled by `k` (bilinear) with its anchor at (ax, ay); `shadow` images use alpha only at 45 %. */
-  draw(img, ax, ay, k = 1, shadow = false) {
+  /**
+   * Blends an image scaled by `k` (bilinear) with its anchor at (ax, ay); `shadow` images use alpha only at 45 %;
+   * `tint` (0xRRGGBB) multiplies the colour, as a runtime tint does.
+   */
+  draw(img, ax, ay, k = 1, shadow = false, tint = null) {
+    const mul = tint === null ? [1, 1, 1] : [(tint >> 16) & 255, (tint >> 8) & 255, tint & 255].map((v) => v / 255);
     const ox = ax - img.anchor.x * img.w * k;
     const oy = ay - img.anchor.y * img.h * k;
     const x0 = Math.max(0, Math.floor(ox));
@@ -719,7 +729,7 @@ class Sheet {
           for (let c = 0; c < 3; c++) this.data[d + c] = Math.round(this.data[d + c] * (1 - 0.45 * a));
           continue;
         }
-        for (let c = 0; c < 3; c++) this.data[d + c] = Math.round(this.data[d + c] * (1 - a) + samp(c) * 255);
+        for (let c = 0; c < 3; c++) this.data[d + c] = Math.round(this.data[d + c] * (1 - a) + samp(c) * 255 * mul[c]);
       }
   }
 
@@ -797,6 +807,8 @@ function writePreviews(dir, name, sink, layout) {
       const sh = item.shadow && byName.get(item.shadow);
       if (sh) sheet.draw(asImage(sh), cx, foot, 1, true);
       sheet.draw(asImage(f), cx, foot);
+      const flag = item.flag && byName.get(item.flag);
+      if (flag) sheet.draw(asImage(flag), cx, foot, 1, false, item.tint);
     });
   });
   mkdirSync(dir, { recursive: true });
@@ -861,7 +873,15 @@ function battlefieldLayout() {
     for (let i = 0; i < list.length; i += 4) out.push(list.slice(i, i + 4));
     return out;
   };
-  return [...pairs, ...chunk(pieces), ...chunk(obstacles), ...chunk(proj)];
+  // Heroes beside the field: both facings, the banner in the two sides' colours (BattleScene SIDE_COLORS).
+  const heroes = Object.keys(HERO_CLASSES).flatMap((c) => {
+    const b = battleHeroFrame(c);
+    return [
+      { frame: b, shadow: `${b}_shadow`, flag: `${b}_flag`, tint: 0x3b82f6 },
+      { frame: `${b}_l`, shadow: `${b}_shadow_l`, flag: `${b}_flag_l`, tint: 0xc0392b },
+    ];
+  });
+  return [...pairs, ...chunk(pieces), ...chunk(obstacles), ...chunk(proj), ...chunk(heroes)];
 }
 
 // ---------------------------------------------------------------------------

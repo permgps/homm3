@@ -16,18 +16,25 @@
 // four), skills are plaques with one sign per skill (the interface draws the
 // level mark), artifacts, war machines, map objects and towns are bas-reliefs
 // of the thing itself (towns with the faction's colour, palette.mjs
-// FACTION_COLORS). Colours come from palette.mjs; seeds are derived from the
-// ids, so a second run writes the same json.
+// FACTION_COLORS). The hero screen's marks: the four primary skills are signs
+// on a round steel boss, the six specialty kinds signs on a small heater
+// shield, and every empty paper-doll slot a faint, flat silhouette of what the
+// slot holds (its alpha lowered, so the slot reads as empty). Colours come from
+// palette.mjs; seeds are derived from the ids, so a second run writes the same
+// json.
 //
 // Output: webp + json PixiJS spritesheet (scale 2, trimmed frames, 96 output
 // px = 48 CSS px) in public/assets/icons/game.{webp,json} (pages over 4096 px
 // are split by atlas.mjs and listed in meta.related_multi_packs). Frames:
-// icon_<family>_<id> with family spell, skill, artifact, machine, object, town.
+// icon_<family>_<id> with family spell, skill, artifact, machine, object, town,
+// primary (attack, defense, power, knowledge), slot (the paper-doll slot ids of
+// SLOT_IDS) and specialty (the specialty kinds).
 //
 // Usage: npm run paint:icons
 //        node scripts/paint-icons-game.mjs --preview <dir>
 //        (game-preview.png: every icon in a slot on the painted wood panel beside
-//        the gilt frame and the bronze button; nothing is written under public/)
+//        the gilt frame and the bronze button, and game-marks-preview.png: the
+//        hero screen's marks alone, larger; nothing is written under public/)
 // The content tables are read from src/game/content/*.ts (Node strips the types).
 import { hex } from "./paint/lib.mjs";
 import { FACTION_COLORS, MATERIALS as PALETTE, SCHOOL_COLORS } from "./paint/palette.mjs";
@@ -367,6 +374,88 @@ function townIcon(faction) {
 }
 
 // ---------------------------------------------------------------------------
+// The hero screen's marks: primary skills, empty paper-doll slots, specialties
+
+/** Primary skills: [sign, its material] on a round steel boss with a stained-wood field. */
+const PRIMARY_SIGNS = {
+  attack: [G.sword(1.05), "steel"],
+  defense: [G.shield(0.95), "gilt"],
+  power: [G.flame(1.05), "magma"],
+  knowledge: [G.book(1.0), "parchment"],
+};
+
+function primaryIcon(id) {
+  const [sign, mat] = PRIMARY_SIGNS[id];
+  const layers = parts([
+    [circle(0, 0, 0.92), "darkSteel", { z: 0, h: 0.09, b: 0.12 }],
+    [union(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(Math.cos((i * Math.PI) / 4) * 0.83, Math.sin((i * Math.PI) / 4) * 0.83, 0.05))), "steel", { z: 0.07, h: 0.04, b: 0.04 }],
+    [circle(0, 0, 0.72), "stainedWood", { z: 0.03, h: 0.02, b: 0.08, grain: 0.25 }],
+    [scale(sign, 1.25), mat, { z: 0.06, h: 0.08, b: 0.07 }],
+  ]);
+  return render(`icon_primary_${id}`, layers, seedOf(`primary_${id}`));
+}
+
+/** A heater shield: the specialty marks' ground. */
+const heater = (k = 1) => scale(poly([[-0.42, -0.46], [0.42, -0.46], [0.42, 0.02], [0.24, 0.32], [0, 0.48], [-0.24, 0.32], [-0.42, 0.02]]), k);
+
+/** Specialty kinds: a gilt sign on a violet field. */
+const SPECIALTY_SIGNS = {
+  creature: G.figure(0.85),
+  resource: G.coins(0.85),
+  skill: G.scroll(0.85),
+  spell: G.star(0.8, 6, 0.16),
+  speed: G.wing(0.85),
+  warMachine: G.wheel(0.8),
+};
+
+function specialtyIcon(kind) {
+  const layers = parts([
+    [heater(1.9), "gilt", { z: 0, h: 0.08, b: 0.1 }],
+    [heater(1.65), "violetCloth", { z: 0.03, h: 0.02, b: 0.06 }],
+    [move(scale(SPECIALTY_SIGNS[kind], 1.15), 0, -0.06), "gilt", { z: 0.06, h: 0.07, b: 0.07 }],
+  ]);
+  return render(`icon_specialty_${kind}`, layers, seedOf(`specialty_${kind}`));
+}
+
+/** A helmet: a dome with a brim and a nose guard. */
+const helm = () => union(cut(circle(0, 0.02, 0.36), box(0, 0.32, 0.5, 0.18)), box(0, 0.16, 0.42, 0.05, 0.02), box(0, 0.14, 0.05, 0.2, 0.02));
+const machineShape = (id) => union(...MACHINE_DESIGNS[id]().map(([shape]) => shape));
+
+/** What each paper-doll slot holds (SLOT_IDS), as one flat shape. */
+const SLOT_SHAPES = {
+  head: helm,
+  neck: () => union(chain(), circle(0, 0.14, 0.16)),
+  shoulders: cloak,
+  torso: () => robe(0.9),
+  rightHand: () => G.sword(1.1),
+  leftHand: () => G.shield(1.0),
+  ring1: () => union(ringBand(), circle(0, -0.22, 0.1)),
+  ring2: () => union(ringBand(), circle(0, -0.22, 0.1)),
+  feet: bootPair,
+  misc1: () => G.gem(0.9),
+  misc2: () => G.gem(0.9),
+  misc3: () => G.gem(0.9),
+  misc4: () => G.gem(0.9),
+  misc5: () => G.gem(0.9),
+  ballista: () => machineShape("ballista"),
+  ammoCart: () => machineShape("ammoCart"),
+  firstAidTent: () => machineShape("firstAidTent"),
+  catapult: () => machineShape("catapult"),
+  spellbook: () => G.book(1.0),
+};
+/** The opacity of an empty slot's silhouette. */
+const EMPTY_ALPHA = 0.55;
+
+function slotIcon(slot) {
+  const layers = parts([[scale(SLOT_SHAPES[slot](), 1.55), "linen", { z: 0, h: 0.03, b: 0.05, p: "flat", tone: -0.1 }]]);
+  const icon = render(`icon_slot_${slot}`, layers, seedOf(`slot_${slot}`));
+  for (let i = 3; i < icon.px.length; i += 4) icon.px[i] = Math.round(icon.px[i] * EMPTY_ALPHA);
+  return icon;
+}
+
+const marks = [...Object.keys(PRIMARY_SIGNS).map(primaryIcon), ...Object.keys(SLOT_SHAPES).map(slotIcon), ...Object.keys(SPECIALTY_SIGNS).map(specialtyIcon)];
+
+// ---------------------------------------------------------------------------
 
 const { previewDir } = parseArgs();
 const frames = [
@@ -376,10 +465,13 @@ const frames = [
   ...Object.keys(WAR_MACHINES).map(machineIcon),
   ...[...Object.keys(MAP_OBJECTS), "dwelling", "chest"].map(objectIcon),
   ...Object.keys(FACTION_COLORS).map(townIcon),
+  ...marks,
 ];
 
-if (previewDir) writeUiPreview(previewDir, "game", frames, { cols: 14 });
-else {
+if (previewDir) {
+  writeUiPreview(previewDir, "game", frames, { cols: 14 });
+  writeUiPreview(previewDir, "game-marks", marks, { cols: 8 });
+} else {
   for (const f of frames) {
     f.box = trim(f.px, f.out);
     f.anchor = { x: 0.5, y: 0.5 };

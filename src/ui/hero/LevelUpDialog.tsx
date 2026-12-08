@@ -7,9 +7,8 @@ import { useHeroUI } from "../../app/hero/heroController";
 import { useUI } from "../../app/store";
 import type { PrimarySkills, SkillId, SkillOffer } from "../../game";
 import { t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
 import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
-import { classPic, heroPic, usePictureSize } from "../pictures";
+import { classPic, heroPic, markPic, usePictureSize } from "../pictures";
 
 /** Sprite key of a primary skill: "primary" + the skill name with a capital letter. */
 const primarySprite = (k: keyof PrimarySkills) => `primary${k[0].toUpperCase()}${k.slice(1)}`;
@@ -56,7 +55,7 @@ export function LevelUpDialog() {
         </div>
         <div className="levelup-primary">
           <span className="slot">
-            <AtlasImage name={primarySprite(offer.primary)} size={30} />
+            <PaintedImage image={markPic(primarySprite(offer.primary))} size={30} />
           </span>
           <span>{t.primary[offer.primary]}</span>
           <b>{t.hero.levelUp.plusOne}</b>

@@ -11,9 +11,12 @@ import {
   HEROES,
   MAP_OBJECTS,
   SKILLS,
+  SLOT_IDS,
   SPELLS,
   WAR_MACHINES,
   type FactionId,
+  type PrimarySkills,
+  type SpecialtySpec,
   type PlayerColor,
   type ResourceId,
   type RoadKind,
@@ -28,6 +31,13 @@ export const TILE = 64;
 const env = (n: number) => `medievalEnvironment_${String(n).padStart(2, "0")}`;
 const str = (n: number) => `medievalStructure_${String(n).padStart(2, "0")}`;
 const unit = (n: number) => `medievalUnit_${String(n).padStart(2, "0")}`;
+
+/** The primary skills and the specialty kinds that have a mark on the hero screen. */
+const PRIMARY_MARKS: (keyof PrimarySkills)[] = ["attack", "defense", "power", "knowledge"];
+const SPECIALTY_KINDS: SpecialtySpec["kind"][] = ["creature", "resource", "skill", "spell", "speed", "warMachine"];
+/** SPRITES entries `<prefix><Id>` → the game icon `icon_<prefix>_<id>`. */
+const marks = (prefix: string, ids: readonly string[]): Record<string, string> =>
+  Object.fromEntries(ids.map((id) => [`${prefix}${id[0].toUpperCase()}${id.slice(1)}`, `icon_${prefix}_${id}`]));
 
 /** Channel order of the terrain types in the ground shader (TerrainLayer). */
 export const TERRAIN_ORDER: TerrainId[] = ["grass", "dirt", "sand", "rough", "snow", "swamp", "water", "lava", "subterranean"];
@@ -198,24 +208,10 @@ export const SPRITES: Record<string, string> = {
   unitGreySoldier: unit(21),
   unitGreySentinel: unit(22),
 
-  // Heroes on the battlefield (HeroDef.portrait = Hero.sprite; BattleScene): placeholder unit frames until
-  // their own art. The map draws HERO_WALK, the interface PORTRAITS.heroes.
-  heroOrderMarshalVane: unit(5),
-  heroOrderChaplainCrane: unit(2),
-  heroOrderMarshalBrand: unit(4),
-  heroOrderMarshalHolt: unit(1),
-  heroOrderMarshalCole: unit(5),
-  heroOrderChaplainLark: unit(2),
-  heroOrderChaplainReed: unit(2),
-  heroOrderChaplainHale: unit(2),
-  heroForestHunterCrane: unit(14),
-  heroForestSeerVane: unit(8),
-  heroForestHunterThorn: unit(14),
-  heroForestHunterFen: unit(9),
-  heroForestHunterBriar: unit(14),
-  heroForestSeerMoss: unit(8),
-  heroForestSeerRowan: unit(8),
-  heroForestSeerWren: unit(8),
+  // Heroes on the battlefield (HeroDef.portrait = Hero.sprite; BattleScene): the mounted figure of the
+  // hero's class in BATTLEFIELD_ATLAS (scripts/paint/battleHeroes.mjs), with `_l`, `_flag` and `_shadow`
+  // frames. The map draws HERO_WALK, the interface PORTRAITS.heroes.
+  ...Object.fromEntries(Object.values(HEROES).map((h) => [h.portrait, `battlehero_${h.classId}`])),
 
   // Creatures without their own art yet.
   boneWarrior: unit(24),
@@ -254,44 +250,18 @@ export const SPRITES: Record<string, string> = {
   ancientSerpent: unit(22),
 
 
-  // Primary skills: "primary" + the skill name.
-  primaryAttack: unit(3),
-  primaryDefense: unit(21),
-  primaryPower: unit(2),
-  primaryKnowledge: str(4),
-
-  // Hero screen: "slot" + the slot id with a capital letter (empty paper-doll slots); "specialty" + the kind.
-  slotHead: unit(4),
-  slotNeck: env(11),
-  slotShoulders: str(18),
-  slotTorso: unit(22),
-  slotRightHand: unit(9),
-  slotLeftHand: unit(21),
-  slotRing1: env(18),
-  slotRing2: env(18),
-  slotFeet: env(5),
-  slotMisc1: env(19),
-  slotMisc2: env(19),
-  slotMisc3: env(19),
-  slotMisc4: env(19),
-  slotMisc5: env(19),
-  slotBallista: env(7),
-  slotAmmoCart: str(3),
-  slotFirstAidTent: str(6),
-  slotCatapult: str(20),
-  slotSpellbook: str(4),
+  // Hero screen marks, frames of the game icons atlas (scripts/paint-icons-game.mjs; the interface draws
+  // them through markIcon): "primary" + the skill name, "slot" + the slot id with a capital letter (empty
+  // paper-doll slots), "specialty" + the kind.
+  ...marks("primary", PRIMARY_MARKS),
+  ...marks("slot", SLOT_IDS),
+  ...marks("specialty", SPECIALTY_KINDS),
   // War machines (keyed by WarMachineId): the battle's fallback frame when the painted animations are missing
   // (BattleScene); the battle draws MACHINE_ANIMATIONS and the interface ICONS.machines.
   ballista: env(7),
   ammoCart: str(3),
   firstAidTent: str(6),
   catapult: str(20),
-  specialtyCreature: unit(3),
-  specialtyResource: env(18),
-  specialtySkill: unit(5),
-  specialtySpell: unit(2),
-  specialtySpeed: env(5),
-  specialtyWarMachine: env(7),
 };
 
 /** The painted battlefield atlas: war machines, siege pieces, spell obstacles and projectiles. */
@@ -453,6 +423,15 @@ export const PORTRAITS: { creatures: Record<string, AtlasRef>; heroes: Record<st
 
 /** The emblem of every hero class (HERO_CLASSES id). */
 export const CLASS_ICONS: Record<string, AtlasRef> = painted(PORTRAITS_ATLAS, "class_", Object.keys(HERO_CLASSES));
+
+/**
+ * A hero screen mark by its SPRITES key (`primaryAttack`, `slotHead`, `specialtySpell`, …): its frame
+ * in the game icons atlas (an unknown key gets an empty frame, drawn as an empty box).
+ */
+export function markIcon(key: string): AtlasRef {
+  const name = SPRITES[key] ?? "";
+  return { atlas: ICONS_ATLAS, frame: name.startsWith("icon_") ? name : "" };
+}
 
 /**
  * Game icons by family: spells (SPELLS ids), skills (SKILLS ids; the interface

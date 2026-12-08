@@ -3,7 +3,7 @@
 // which PaintedImage draws as an empty box of the same size.
 import type { Layout } from "../app/layout";
 import { useUI } from "../app/store";
-import { CLASS_ICONS, ICONS, PORTRAITS, type AtlasRef } from "../render/sprites";
+import { CLASS_ICONS, ICONS, PORTRAITS, markIcon, type AtlasRef } from "../render/sprites";
 
 const NONE: AtlasRef = { atlas: "icons/game", frame: "" };
 
@@ -18,6 +18,8 @@ export const machinePic = (id: string): AtlasRef => ICONS.machines[id] ?? NONE;
 export const objectPic = (key: string): AtlasRef => ICONS.objects[key] ?? NONE;
 /** A town by its faction. */
 export const townPic = (faction: string): AtlasRef => ICONS.towns[faction] ?? NONE;
+/** A hero screen mark by its SPRITES key: `primary<Skill>`, `slot<SlotId>` (an empty paper-doll slot), `specialty<Kind>`. */
+export const markPic = (key: string): AtlasRef => markIcon(key);
 
 /** large portrait (hero screen, creature card, recruit), small portrait (rows, lists) or icon (skills, spells, artifacts, machines, objects). */
 export type PictureKind = "large" | "small" | "icon";

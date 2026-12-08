@@ -26,9 +26,8 @@ import {
   type SlotId,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { AtlasImage } from "../AtlasImage";
 import { PaintedImage, Picture } from "../PaintedImage";
-import { artifactPic, classPic, creaturePic, heroPic, machinePic } from "../pictures";
+import { artifactPic, classPic, creaturePic, heroPic, machinePic, markPic } from "../pictures";
 import { stackCard } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { artifactCard, slotSprite } from "./PaperDoll";
@@ -124,7 +123,7 @@ function ItemCell({ hero, at, pick, onTap, onCard }: { hero: Hero; at: ArtifactL
         {id ? (
           <Picture image={slot && SLOT_KIND_OF[slot] === "warMachine" ? machinePic(id) : artifactPic(id)} kind="icon" />
         ) : (
-          <AtlasImage name={slot ? slotSprite(slot) : ""} size={24} />
+          <PaintedImage image={markPic(slot ? slotSprite(slot) : "")} size={24} />
         )}
       </span>
       <span className="hs-slot-name">{id ? label : title}</span>
@@ -134,7 +133,7 @@ function ItemCell({ hero, at, pick, onTap, onCard }: { hero: Hero; at: ArtifactL
 
 function Stat({ game, hero, skill, onCard }: { game: GameState; hero: Hero; skill: keyof PrimarySkills; onCard: (c: CardSpec) => void }) {
   const value = total(heroBonuses(game, hero.id), primaryBonus(skill));
-  const icon = <AtlasImage name={primarySprite(skill)} size={22} />;
+  const icon = <PaintedImage image={markPic(primarySprite(skill))} size={22} />;
   const open = () => onCard({ title: t.primary[skill], icon, text: `${t.primary[skill]}: ${plain(value)}` });
   const press = useLongPress(open, open);
   return (

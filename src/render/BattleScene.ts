@@ -9,7 +9,9 @@
 // built (`ready`), not at app start. Each unit is an AnimatedSprite over its
 // baked shadow; the left-facing frames are their own art (`_l`), so the light
 // stays at the top left. The animations advance on the scene's tick, scaled by
-// `speed`.
+// `speed`. Each side's hero stands on the strip beside its edge as the mounted
+// figure of its class from the battlefield atlas, its banner tinted with the
+// side's colour.
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
 import { CREATURES, SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
@@ -27,6 +29,7 @@ import {
   TERRAIN_ROCKS,
   TERRAIN_TREES,
   TOWER_PROJECTILE,
+  frame,
   isPainted,
   type CreatureAnimations,
 } from "./sprites";
@@ -45,6 +48,10 @@ const ROW_H = 1.5 * R;
 const MARGIN = 28;
 /** The strip beside each side's edge where its hero stands (outside the hexes, as the heroes stand off the field). */
 const HERO_STRIP = 46;
+/** Scale of a hero's painted figure (a 256 px battle frame): about a hex long and 80 field px tall with its banner. */
+const HERO_SCALE = 1;
+/** Distance of a hero's foot from its side's edge: the figure stays clear of the margin a phone trims (COMPACT_MARGIN). */
+const HERO_X = MARGIN * 0.5 + HERO_STRIP / 2 + 10;
 /** Margin kept around the hexes on phones, where every pixel counts. */
 const COMPACT_MARGIN = 6;
 
@@ -124,6 +131,8 @@ export class BattleScene {
   /** The two heroes beside the edges. */
   private heroLayer = new Container();
   private heroViews: (Container | null)[] = [null, null];
+  /** What each side's hero view shows (its figure is added once the battlefield atlas has loaded). */
+  private heroes: (BattleHeroView | null)[] = [null, null];
   /** Spell obstacles the player's side sees (its own, or revealed ones). */
   private obstacleG = new Graphics();
   /** Spell targeting: valid hexes, the previewed hex, the units a cast reaches. */
@@ -179,6 +188,8 @@ export class BattleScene {
       this.battlefield = art;
       this.drawSpellObstacles();
       this.drawSiege();
+      this.dressHero(0);
+      this.dressHero(1);
     });
     this.ready = Promise.all([field, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
     // Dev builds only: the leak check of the spell effects reads the effects layer from outside.
@@ -604,23 +615,48 @@ export class BattleScene {
     for (const side of [0, 1] as const) {
       this.heroViews[side]?.destroy({ children: true });
       this.heroViews[side] = null;
-      const h = heroes[side];
+      const h = heroes[side] ?? null;
+      this.heroes[side] = h;
       if (!h) continue;
       const view = new Container();
-      const x = side === 0 ? MARGIN * 0.5 + HERO_STRIP / 2 : this.fieldW - MARGIN * 0.5 - HERO_STRIP / 2;
+      const x = side === 0 ? HERO_X : this.fieldW - HERO_X;
       const y = MARGIN + R + ROW_H * 1.2;
-      const plate = new Graphics().ellipse(0, 0, HERO_STRIP * 0.5, HERO_STRIP * 0.2).fill({ color: 0x000000, alpha: 0.35 });
-      plate.ellipse(0, 0, HERO_STRIP * 0.5, HERO_STRIP * 0.2).stroke({ width: 3, color: SIDE_COLORS[side], alpha: 0.95 });
-      const s = new Sprite(this.tex(h.sprite));
-      s.anchor.set(0.5, 0.92);
-      s.scale.set(62 / s.texture.height);
-      if (side === 1) s.scale.x *= -1;
-      const flag = new Graphics().rect(-2, -84, 3, 30).fill(0x3a2412).rect(side === 0 ? 1 : -15, -84, 14, 10).fill(SIDE_COLORS[side]);
-      view.addChild(plate, flag, s);
+      const plate = new Graphics().ellipse(0, 0, HERO_STRIP * 0.62, HERO_STRIP * 0.22).fill({ color: 0x000000, alpha: 0.35 });
+      plate.ellipse(0, 0, HERO_STRIP * 0.62, HERO_STRIP * 0.22).stroke({ width: 3, color: SIDE_COLORS[side], alpha: 0.95 });
+      view.addChild(plate);
       view.position.set(x, y);
       this.heroLayer.addChild(view);
       this.heroViews[side] = view;
+      this.dressHero(side);
     }
+  }
+
+  /**
+   * Adds the painted figure to a side's hero view once the battlefield atlas has
+   * loaded: the baked shadow, the horse and rider facing the field (`_l` for the
+   * right-hand side, its own art) and the banner tinted with the side's colour.
+   */
+  private dressHero(side: Side): void {
+    const view = this.heroViews[side];
+    const h = this.heroes[side];
+    const art = this.battlefield;
+    if (!view || view.destroyed || !h || !art || view.children.length > 1) return;
+    const name = frame(h.sprite);
+    const sfx = side === 1 ? "_l" : "";
+    const body = art.textures[`${name}${sfx}`];
+    if (!body) return;
+    const piece = (tex: Texture | undefined): Sprite | null => {
+      if (!tex) return null;
+      const s = new Sprite(tex);
+      s.scale.set(HERO_SCALE);
+      view.addChild(s);
+      return s;
+    };
+    const shadow = piece(art.textures[`${name}_shadow${sfx}`]);
+    if (shadow) shadow.alpha = SHADOW_ALPHA;
+    piece(body);
+    const flag = piece(art.textures[`${name}_flag${sfx}`]);
+    if (flag) flag.tint = SIDE_COLORS[side];
   }
 
   /** The hero leaves the field (a retreat or a surrender): it fades out toward its edge. */
