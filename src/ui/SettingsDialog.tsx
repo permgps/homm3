@@ -67,7 +67,7 @@ function OptionsWindow() {
   );
 }
 
-/** Sound and the game itself: saves, a new map, the way back to the main menu (HoMM3's "system options"). */
+/** Sound and the game itself: saves, a new map, the way back to the main menu (the classic "system options" page). */
 function SystemPage() {
   const s = useUI((st) => st.settings);
   const touch = useUI((st) => st.inputMode === "touch");
@@ -195,7 +195,7 @@ function ScreenSection() {
   );
 }
 
-/** Map and battle preferences (HoMM3's "adventure options"). */
+/** Map and battle preferences (the classic "adventure options" page). */
 function AdventurePage() {
   const s = useUI((st) => st.settings);
   const set = controller.updateSettings.bind(controller);

@@ -6,6 +6,7 @@
 // controller (session/sessionController.ts) decides what a turn start, a new
 // game or a load leads to.
 import {
+  calendar,
   dailyIncome,
   dispatch,
   isBattleEvent,
@@ -1142,6 +1143,12 @@ export class GameController implements PresenterHost {
   showResourceInfo(resource: ResourceId): void {
     const amount = this.state.players[this.viewer].resources[resource];
     toast(t.ui.resourceInfo(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
+  }
+
+  /** Phones show the date shortened in the resource strip; a tap on it shows the full date. */
+  showDateInfo(): void {
+    const c = calendar(this.state.day);
+    toast(t.ui.date(c.month, c.week, c.dayOfWeek));
   }
 
   objectName(obj: MapObject): string {

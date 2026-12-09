@@ -6,8 +6,9 @@ import { RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { Icon } from "./Icon";
 
 /**
- * Desktop: bottom bar, as in HoMM3 — the seven resources in a row and the date at the right end.
- * Phones: a slim strip at the top, amounts only, scrolls sideways; a tap shows the income.
+ * Desktop: a classic bottom bar — the seven resources in a row and the date at the right end.
+ * Phones: a strip at the top, amounts only, scrolls sideways; every entry is a ≥ 44 px tap target and nothing
+ * hides in a tooltip: a tap on a resource shows its income, a tap on the short date shows the full date.
  */
 export function ResourceBar() {
   useUI((s) => s.version);
@@ -26,7 +27,8 @@ export function ResourceBar() {
           <div
             key={r}
             className="resource"
-            title={t.ui.resourceIncome(t.resources[r], income[r])}
+            title={compact ? undefined : t.ui.resourceIncome(t.resources[r], income[r])}
+            aria-label={compact ? t.ui.resourceIncome(t.resources[r], income[r]) : undefined}
             role={tappable ? "button" : undefined}
             onClick={tappable ? () => controller.showResourceInfo(r) : undefined}
           >
@@ -36,9 +38,15 @@ export function ResourceBar() {
           </div>
         ))}
       </div>
-      <div className="date" title={t.ui.date(c.month, c.week, c.dayOfWeek)}>
-        {compact ? t.ui.dateShort(c.month, c.week, c.dayOfWeek) : t.ui.date(c.month, c.week, c.dayOfWeek)}
-      </div>
+      {compact ? (
+        <div className="date" role="button" aria-label={t.ui.date(c.month, c.week, c.dayOfWeek)} onClick={() => controller.showDateInfo()}>
+          {t.ui.dateShort(c.month, c.week, c.dayOfWeek)}
+        </div>
+      ) : (
+        <div className="date" title={t.ui.date(c.month, c.week, c.dayOfWeek)}>
+          {t.ui.date(c.month, c.week, c.dayOfWeek)}
+        </div>
+      )}
     </footer>
   );
 }

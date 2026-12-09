@@ -4,7 +4,7 @@ import { Icon } from "../Icon";
 import type { AdventureView } from "./useAdventureView";
 
 /**
- * Adventure commands. The desktop panel shows the full HoMM-style column of
+ * Adventure commands. The desktop panel shows the full classic column of
  * icon buttons (with placeholders for systems still to come); the touch drawer
  * shows only working commands, each with a text label.
  */

@@ -1,4 +1,4 @@
-// Adventure panel, laid out like the HoMM3 right column: minimap on top; hero
+// Adventure panel, the classic right-hand column: minimap on top; hero
 // list, a column of command buttons and the town list side by side; "next hero"
 // and "end turn"; a status window with the selected hero at the bottom.
 // Desktop layout only; phones use src/ui/mobile (action bar + drawer) built

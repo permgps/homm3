@@ -310,7 +310,7 @@ const TERRAINS = {
     return cv;
   },
 
-  // HoMM3-style dirt: soft lumpy soil with mottled light and dark patches,
+  // Classic painted dirt: soft lumpy soil with mottled light and dark patches,
   // plenty of small angular pebbles and green sprigs; no crack network.
   dirt() {
     const cv = new Canvas();
@@ -347,7 +347,7 @@ const TERRAINS = {
     return cv;
   },
 
-  // HoMM3-style sand: warm golden, fine-grained, softly mottled by low dunes,
+  // Classic painted sand: warm golden, fine-grained, softly mottled by low dunes,
   // faint wind ripples in a few patches, scattered grains and rare pebbles.
   sand() {
     const cv = new Canvas();
@@ -386,7 +386,7 @@ const TERRAINS = {
     return cv;
   },
 
-  // HoMM3-style rough land: dusty khaki ground densely strewn with angular
+  // Classic painted rough land: dusty khaki ground densely strewn with angular
   // stones of every size (big slabs, medium rubble, gravel), lit from the
   // top left with short crisp shadows, and dry grass between them.
   rough() {

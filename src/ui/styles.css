@@ -946,6 +946,15 @@ label {
   --rail-w: 64px;
   grid-template-columns: minmax(0, 1fr) calc(var(--rail-w) + var(--safe-right));
   grid-template-rows: auto minmax(0, 1fr);
+  /* The rail runs the full height on the right, so all its buttons (>= 44 px each) fit above the home indicator. */
+  grid-template-areas:
+    "res side"
+    "map side";
+}
+
+/* A town screen or a battle covers the map and the rail cell: there the strip spans the width again. */
+.app[data-layout="compact-landscape"]:has(.town-screen),
+.app[data-layout="compact-landscape"][data-battle] {
   grid-template-areas:
     "res res"
     "map side";
@@ -973,7 +982,12 @@ label {
 
 [data-layout="compact-landscape"] .action-bar {
   flex-direction: column;
-  padding-right: calc(4px + var(--safe-right));
+  gap: 1px;
+  padding: calc(2px + var(--safe-top)) calc(4px + var(--safe-right)) calc(2px + var(--safe-bottom)) 4px;
+  min-height: 0;
+  /* Shorter screens than a phone in landscape scroll the rail instead of pushing buttons off screen. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-left: 3px solid #9a7434;
   box-shadow: inset 1px 0 0 #e2c784, inset 4px 0 6px rgba(0, 0, 0, 0.6);
 }
@@ -1183,12 +1197,17 @@ label {
 .app[data-layout="portrait"] .resource-bar {
   gap: 6px;
   height: auto;
-  padding: calc(3px + var(--safe-top)) calc(6px + var(--safe-right)) 3px calc(6px + var(--safe-left));
+  padding: calc(2px + var(--safe-top)) calc(6px + var(--safe-right)) 2px calc(6px + var(--safe-left));
   border-top: none;
   border-bottom: 2px solid #9a7434;
   box-shadow: inset 0 -1px 0 #e2c784, 0 2px 4px rgba(0, 0, 0, 0.5);
   font-size: 14px;
   z-index: 3;
+}
+
+/* Landscape map: the rail holds the right edge (and its safe area), so the strip stops short of it. */
+.app[data-layout="compact-landscape"]:not([data-battle]):not(:has(.town-screen)) .resource-bar {
+  padding-right: 6px;
 }
 
 [data-layout="compact-landscape"] .resources,
@@ -1208,22 +1227,28 @@ label {
   display: none;
 }
 
+/* Every entry of the phone strip is a full touch target (the amounts and the date open a toast). */
 [data-layout="compact-landscape"] .resource,
 [data-layout="portrait"] .resource {
   flex: none;
-  min-width: 0;
-  height: 26px;
+  min-width: var(--tap);
+  height: var(--tap);
   gap: 4px;
-  padding: 0 6px 0 3px;
+  padding: 0 8px 0 5px;
   cursor: pointer;
 }
 
 [data-layout="compact-landscape"] .date,
 [data-layout="portrait"] .date {
   flex: none;
+  display: flex;
+  align-items: center;
   margin-left: 0;
+  min-width: var(--tap);
+  height: var(--tap);
   padding: 0 8px;
   font-size: 14px;
+  cursor: pointer;
 }
 
 /* Status line: a little smaller on phones. */
