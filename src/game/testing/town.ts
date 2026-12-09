@@ -85,7 +85,6 @@ export function installTestFaction(): () => void {
 
   FACTIONS[TEST_FACTION] = {
     ...FACTIONS[firstFaction],
-    startingArmy: [],
     creatures: Object.fromEntries(TIERS.map((t) => [t, { base: testCreature(t), upgraded: testCreature(t, true) }])) as Record<Tier, { base: string; upgraded: string }>,
     buildings: Object.keys(tree),
     startingBuildings: ["villageHall", "fort", "tavern", "dwelling1"],

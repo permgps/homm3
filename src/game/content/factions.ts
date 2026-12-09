@@ -1,6 +1,6 @@
-// Factions: hero classes, native terrain, starting armies, and the town fields
+// Factions: hero classes, native terrain, and the town fields
 // (creature line-up, building tree, guild maximum). Names are in i18n (ru.factions).
-import type { ArmySlot, TerrainId, Tier } from "../core";
+import type { TerrainId, Tier } from "../core";
 import { TOWN_BUILDINGS, type BuildingId } from "./buildings";
 import type { HeroClassId } from "./heroClasses";
 import type { SpellId } from "./spells";
@@ -14,8 +14,6 @@ export interface FactionDef {
   heroClasses: { might: HeroClassId; magic: HeroClassId };
   /** Its creatures fight better here (config NATIVE_TERRAIN_BONUS). */
   nativeTerrain: TerrainId;
-  /** One army per starting hero, in order: the generator gives the i-th starting hero the i-th army. */
-  startingArmy: ArmySlot[][];
   /** The creature of each tier (keys of CREATURES): the basic one and its upgrade. */
   creatures: Record<Tier, { base: string; upgraded: string }>;
   /** The highest mage guild level the faction's town can build. */
@@ -35,17 +33,6 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   order: {
     heroClasses: { might: "marshal", magic: "chaplain" },
     nativeTerrain: "grass",
-    startingArmy: [
-      [
-        { creature: "militia", count: 30 },
-        { creature: "archer", count: 12 },
-        { creature: "swordsman", count: 6 },
-      ],
-      [
-        { creature: "militia", count: 16 },
-        { creature: "archer", count: 6 },
-      ],
-    ],
     // The order's line-up (S-6.1).
     creatures: {
       1: { base: "slinger", upgraded: "hurler" },
@@ -64,18 +51,6 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   forest: {
     heroClasses: { might: "hunter", magic: "seer" },
     nativeTerrain: "swamp",
-    // The same shape as the order's two armies (tiers 1–3, then tiers 1–2), with the faction's own creatures.
-    startingArmy: [
-      [
-        { creature: "hornetSwarm", count: 30 },
-        { creature: "falconer", count: 12 },
-        { creature: "boar", count: 6 },
-      ],
-      [
-        { creature: "hornetSwarm", count: 16 },
-        { creature: "falconer", count: 6 },
-      ],
-    ],
     // The forest's line-up (S-6.2).
     creatures: {
       1: { base: "hornetSwarm", upgraded: "royalSwarm" },

@@ -20,7 +20,7 @@ import { FACTIONS, HEROES } from "../content";
 import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, STARTING_RESOURCES_BY_DIFFICULTY, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
-import { refreshTavern, rollGuildLevel } from "../town";
+import { refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
 import { guardArmy, guardTotal, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { Builder } from "./scenery";
@@ -150,7 +150,8 @@ export function generateGame(options: MapGenOptions): GameState {
       chosen.add(defId);
     }
     reveal(map, player, town.x, town.y, SCOUT_RADIUS_TOWN);
-    return createHero({ id: player.id + 1, defId, owner: player.id, at: { x: town.x, y: town.y + 1 }, army: FACTIONS[player.faction].startingArmy[0] ?? [] });
+    // The hero's own default army, rolled by the tavern's rule from the generator's stream (docs/mechanics/tavern.md#what-we-adopt).
+    return createHero({ id: player.id + 1, defId, owner: player.id, at: { x: town.x, y: town.y + 1 }, army: rollHeroArmy(defId, rng) });
   });
 
   const state: GameState = {

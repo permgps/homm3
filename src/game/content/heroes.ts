@@ -27,7 +27,7 @@ export interface HeroDef {
   classId: HeroClassId;
   specialty: SpecialtySpec;
   startingSkills: { id: SkillId; level: 1 | 2 | 3 }[];
-  /** Army of a hero hired later (tavern): a random count in [min, max] of each creature. */
+  /** Default army of a new hero of this definition, a map's starting hero or a tavern hire (town rollHeroArmy): row k present with HERO_ARMY_STACK_CHANCE_PERCENT[k], a random count in [min, max]. */
   startingArmy: { creature: string; min: number; max: number }[];
   /** Semantic sprite name (render/sprites.ts). */
   portrait: string;

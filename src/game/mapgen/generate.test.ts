@@ -123,6 +123,25 @@ describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () =>
     }
   });
 
+  it("starting army: each starting hero leads its definition's own tier 1–3 creatures within their ranges", () => {
+    // brief: docs/mechanics/map-generator.md#what-we-adopt (Start zone) and tavern.md#what-we-adopt — tier 1 10–20 always, tier 2 4–7, tier 3 2–3.
+    const RANGES: Record<number, [number, number]> = { 1: [10, 20], 2: [4, 7], 3: [2, 3] };
+    for (const { label, state } of sweep)
+      for (const hero of state.heroes) {
+        const faction = state.players[hero.owner].faction;
+        const rows = HEROES[hero.defId].startingArmy;
+        expect(CREATURES[hero.army[0]?.creature]?.tier, `${label} ${hero.defId}: first stack`).toBe(1);
+        for (const s of hero.army) {
+          const where = `${label} ${hero.defId}: ${s.creature} ×${s.count}`;
+          expect(CREATURES[s.creature].faction, where).toBe(faction);
+          expect(rows.map((r) => r.creature), where).toContain(s.creature);
+          const [min, max] = RANGES[CREATURES[s.creature].tier];
+          expect(s.count, where).toBeGreaterThanOrEqual(min);
+          expect(s.count, where).toBeLessThanOrEqual(max);
+        }
+      }
+  });
+
   it("neutral towns: one of every faction, one with fort and citadel, and no summoned creature on the map", () => {
     for (const { label, state } of sweep) {
       const neutral = state.objects.filter((o) => o.kind === "town" && o.owner === null);

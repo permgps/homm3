@@ -1,9 +1,9 @@
 // The tavern: each player's two hero candidates, their weekly redraw and the
 // `hireHero` command. Draws use the game's stored RNG (rollState), so the same
 // seed and command log give the same heroes. docs/mechanics/tavern.md#what-we-adopt
-import { rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Tier } from "../core";
+import { rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Rng } from "../core";
 import { FACTIONS, HEROES, isWarMachineId } from "../content";
-import { HERO_ARMY_STACK_CHANCE_PERCENT, HERO_ARMY_STACK_COUNTS, HERO_HIRE_COST, MAX_HEROES_PER_PLAYER, TAVERN_REFILL_ARMY_COUNT, TAVERN_SLOTS, WAR_MACHINE_SPECIALIST_START_PERCENT } from "../config";
+import { HERO_ARMY_STACK_CHANCE_PERCENT, HERO_HIRE_COST, MAX_HEROES_PER_PLAYER, TAVERN_REFILL_ARMY_COUNT, TAVERN_SLOTS, WAR_MACHINE_SPECIALIST_START_PERCENT } from "../config";
 import { createHero, heroMovementPoints, maxMana } from "../hero";
 import { activeBuildings, buildingDef, getTown } from "./buildings";
 import type { TownEvent } from "./events";
@@ -78,24 +78,20 @@ function hasTavern(state: GameState, townId: number): boolean {
   return activeBuildings(state, townId).some((id) => buildingDef(town, id)?.effects.some((e) => e.kind === "tavern"));
 }
 
-/** A whole number in [min, max] from the stored RNG. */
-function rollCount(state: GameState, min: number, max: number): number {
-  return min + Math.floor(rollState(state) * (max - min + 1));
-}
-
 /**
- * The default army of a hired hero: the faction's tier 1, 2 and 3 basic
- * creatures, each present with its HERO_ARMY_STACK_CHANCE_PERCENT and with a
- * count in its HERO_ARMY_STACK_COUNTS range. Mutates (the stored RNG).
+ * The default army of a new hero — a map's starting hero (mapgen) and a tavern
+ * hire alike: row k of its definition's `startingArmy` (the faction's tier 1, 2
+ * and 3 basic creatures), present with HERO_ARMY_STACK_CHANCE_PERCENT[k] (the
+ * first always), with a count drawn uniformly in the row's [min, max]. Draws from
+ * `rng`: the generator's stream or the state's (rollState). Unknown id: no army.
+ * docs/mechanics/tavern.md#what-we-adopt
  */
-function rollHeroArmy(state: GameState, faction: string): ArmySlot[] {
+export function rollHeroArmy(defId: string, rng: Rng): ArmySlot[] {
   const army: ArmySlot[] = [];
-  HERO_ARMY_STACK_CHANCE_PERCENT.forEach((chance, i) => {
-    const creature = FACTIONS[faction]?.creatures[(i + 1) as Tier]?.base;
-    if (!creature) return;
-    if (chance < 100 && rollState(state) * 100 >= chance) return;
-    const [min, max] = HERO_ARMY_STACK_COUNTS[i];
-    army.push({ creature, count: rollCount(state, min, max) });
+  (HEROES[defId]?.startingArmy ?? []).forEach((row, i) => {
+    const chance = HERO_ARMY_STACK_CHANCE_PERCENT[i] ?? 100;
+    if (chance < 100 && rng() * 100 >= chance) return;
+    army.push({ creature: row.creature, count: row.min + Math.floor(rng() * (row.max - row.min + 1)) });
   });
   return army;
 }
@@ -117,8 +113,8 @@ function refillArmy(faction: string): ArmySlot[] {
  * has MAX_HEROES_PER_PLAYER heroes on the map (garrison heroes are not
  * counted, docs/mechanics/tavern.md#what-we-adopt); "resources" below
  * HERO_HIRE_COST gold. On success: pays, restores the hero's saved state or
- * creates it (createHero) with a default army rolled from its faction's
- * creatures (and its machine, for a war-machine specialist) — or, when the
+ * creates it (createHero) with the default army of its definition (rollHeroArmy)
+ * (and its machine, for a war-machine specialist) — or, when the
  * place was refilled after a hire this week, 1 tier-1 basic creature — at the
  * town's entrance as the visiting hero with full mana and a day's movement
  * points; the place is refilled at once by its own rule and marked as a
@@ -148,7 +144,7 @@ export function hireHero(state: GameState, cmd: { townId: number; slot: 0 | 1 })
   } else {
     const def = HEROES[defId];
     const refill = player.tavernRefill[cmd.slot] === true;
-    hero = createHero({ id: state.nextId++, defId, owner: player.id, at: { x: town.x, y: town.y }, army: refill ? refillArmy(def.faction) : rollHeroArmy(state, def.faction) });
+    hero = createHero({ id: state.nextId++, defId, owner: player.id, at: { x: town.x, y: town.y }, army: refill ? refillArmy(def.faction) : rollHeroArmy(defId, () => rollState(state)) });
     const machine = !refill && def.specialty.kind === "warMachine" ? def.specialty.machine : null;
     if (machine !== null && isWarMachineId(machine) && rollState(state) * 100 < WAR_MACHINE_SPECIALIST_START_PERCENT) hero.artifacts.equipped[machine] = machine;
   }

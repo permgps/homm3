@@ -125,7 +125,7 @@ export const TAVERN_SLOTS = 2; // fixed by the user (CL-109); brief: docs/mechan
 export const MAX_HEROES_PER_PLAYER = 8; // fixed by the user (CL-109); brief: docs/mechanics/tavern.md#configts-keys
 /** Chance in percent that a hired hero brings its first, second and third stack (tiers 1, 2, 3). */
 export const HERO_ARMY_STACK_CHANCE_PERCENT = [100, 88, 25]; // brief: docs/mechanics/tavern.md#configts-keys
-/** Creature counts [min, max] of a hired hero's first, second and third stack (the faction's tier 1, 2, 3 basic creature). */
+/** Creature counts [min, max] of a new hero's first, second and third default stack (the faction's tier 1, 2, 3 basic creature): the ranges of every HEROES[*].startingArmy row; read here by the prison's freed hero (its first stack). */
 export const HERO_ARMY_STACK_COUNTS: [number, number][] = [
   [10, 20],
   [4, 7],

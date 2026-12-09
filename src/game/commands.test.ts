@@ -1275,7 +1275,8 @@ describe("content extensibility", () => {
     const names = HERO_DEF_NAMES as Record<string, string>;
     const proto = heroes[Object.keys(HEROES)[0]];
     const classId = FACTIONS[TEST_FACTION].heroClasses.might;
-    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId };
+    const startingArmy = ([1, 2, 3] as const).map((tier, i) => ({ creature: testCreature(tier), ...[{ min: 10, max: 20 }, { min: 4, max: 7 }, { min: 2, max: 3 }][i] }));
+    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId, startingArmy };
     names.testHero = "testHero";
     try {
       const options = gameOptions(4);
@@ -1364,7 +1365,9 @@ describe("content extensibility", () => {
     const cleanup = installTestFaction();
     // Test-only class and hero: table rows and a generated-name entry, no rule code and no text.
     HERO_CLASSES.testClass = { ...HERO_CLASSES[FACTIONS[TEST_FACTION].heroClasses.might], faction: TEST_FACTION };
-    HEROES.testHero = { ...HEROES[Object.keys(HEROES)[0]], faction: TEST_FACTION, classId: "testClass", specialty: { kind: "speed", value: 1 } };
+    // Its default army rows are of its own faction's tiers 1–3, like every hero's (docs/mechanics/tavern.md#content-tables).
+    const army = ([1, 2, 3] as const).map((tier, i) => ({ creature: testCreature(tier), ...[{ min: 10, max: 20 }, { min: 4, max: 7 }, { min: 2, max: 3 }][i] }));
+    HEROES.testHero = { ...HEROES[Object.keys(HEROES)[0]], faction: TEST_FACTION, classId: "testClass", specialty: { kind: "speed", value: 1 }, startingArmy: army };
     HERO_DEF_NAMES.testHero = HERO_DEF_NAMES[Object.keys(HEROES)[0]];
     try {
       const { state } = small();
@@ -1397,7 +1400,8 @@ describe("content extensibility", () => {
     const names = HERO_DEF_NAMES as Record<string, string>;
     const proto = heroes[Object.keys(HEROES)[0]];
     const classId = FACTIONS[TEST_FACTION].heroClasses.magic;
-    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId };
+    const startingArmy = ([1, 2, 3] as const).map((tier, i) => ({ creature: testCreature(tier), ...[{ min: 10, max: 20 }, { min: 4, max: 7 }, { min: 2, max: 3 }][i] }));
+    heroes.testHero = { ...proto, faction: TEST_FACTION as typeof proto.faction, classId, startingArmy };
     names.testHero = "testHero";
     try {
       const human = gameOptions(6).players[0];
@@ -1415,6 +1419,8 @@ describe("content extensibility", () => {
       const hero = state.heroes.find((h) => h.owner === 1)!;
       expect(hero.defId).toBe("testHero");
       expect(Object.values(FACTIONS[TEST_FACTION].heroClasses)).toContain(hero.classId);
+      // The starting hero leads its definition's own army (docs/mechanics/map-generator.md#what-we-adopt, Start zone).
+      expect(hero.army[0]).toMatchObject({ creature: testCreature(1) });
     } finally {
       delete heroes.testHero;
       delete names.testHero;
