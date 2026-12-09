@@ -1595,10 +1595,38 @@ describe("aiStep", () => {
     expect(aiStep(world, 1)).toBeNull();
   });
 
-  it("the aiStep loop equals runAiTurn: the same commands and the same state", () => {
+  it("is null during a battle on the player's turn and changes nothing", () => {
+    const { world } = aiTurnWorld(STRONG_ARMY());
+    expect(runAiTurn(world, 1, { stopAtHumanBattle: true }).stoppedAt).toBe("humanBattle");
+    expect(world.state.battle).not.toBeNull();
+    expect(world.state.currentPlayer).toBe(1);
+    const before = JSON.stringify(world.state);
+    expect(aiStep(world, 1)).toBeNull();
+    expect(JSON.stringify(world.state)).toBe(before);
+  });
+
+  it("is null after game over on the player's turn and changes nothing", () => {
+    const { world, heroId } = aiTurnWorld(STRONG_ARMY());
+    const { state } = world;
+    // The human has only its town, undefended, a few steps from the computer's hero.
+    state.heroes = state.heroes.filter((h) => h.id !== heroId);
+    const town = state.objects.find((o) => o.kind === "town" && o.owner === 0)!;
+    town.x = 8;
+    town.y = 8;
+    refreshWorld(world);
+    expect(runAiTurn(world, 1, { stopAtHumanBattle: true }).stoppedAt).toBe("gameOver");
+    expect(state.session.phase).toBe("over");
+    expect(state.battle).toBeNull();
+    expect(state.currentPlayer).toBe(1);
+    const before = JSON.stringify(state);
+    expect(aiStep(world, 1)).toBeNull();
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it("the aiStep loop equals runAiTurn: the same commands and the same state", async () => {
     const a = aiTurnWorld([{ creature: "militia", count: 12 }]).world;
     const b = saved(a);
-    const loop = stepLoop(a, 1);
+    const loop = await stepLoop(a, 1);
     const run = runAiTurn(b, 1, { stopAtHumanBattle: true });
     expect(loop.stop).toBe(run.stoppedAt);
     expect(loop.commands).toEqual(run.commands);
@@ -1606,10 +1634,14 @@ describe("aiStep", () => {
   });
 });
 
-/** Loops aiStep until it stops (or finds nothing), collecting its commands; the step results must be accepted. */
-function stepLoop(world: World, playerId: number): { commands: Command[]; stop: string | null } {
+/**
+ * Loops aiStep as the shell does, yielding (`await Promise.resolve()`) between steps, until it stops (or finds
+ * nothing), collecting its commands; the step results must be accepted.
+ */
+async function stepLoop(world: World, playerId: number): Promise<{ commands: Command[]; stop: string | null }> {
   const commands: Command[] = [];
   for (let i = 0; i < 1000; i++) {
+    if (i > 0) await Promise.resolve();
     const step = aiStep(world, playerId);
     if (!step) return { commands, stop: null };
     expect(step.result.ok).toBe(true);
@@ -1704,7 +1736,7 @@ describe("AI resume", () => {
 });
 
 describe("AI determinism", () => {
-  it("two equal games give the same commands and states turn after turn, also through a save", () => {
+  it("two equal games give the same commands and states turn after turn, also through a save", async () => {
     const setup = (seed: number) => createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed, cheats: false }));
     const a = setup(7);
     let b = setup(7);
@@ -1715,7 +1747,7 @@ describe("AI determinism", () => {
       const p = a.state.currentPlayer;
       const run = runAiTurn(a, p, { stopAtHumanBattle: false });
       expect(runAiTurn(b, p, { stopAtHumanBattle: false })).toEqual(run);
-      const loop = stepLoop(c, p);
+      const loop = await stepLoop(c, p);
       expect(loop.commands).toEqual(run.commands);
       expect(loop.stop).toBe(run.stoppedAt);
       for (const cmd of run.commands) expect(dispatch(replay, cmd).ok).toBe(true);
