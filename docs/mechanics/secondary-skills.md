@@ -211,7 +211,7 @@ damage taken    : × (1 − total(ub, "damageReductionPercent") / 100), physical
 morale, luck    = total(ub, "morale"), total(ub, "luck"), each held within −3 … +3              // stage 2
 ```
 
-`hb` = `heroBonuses(state, heroId)`, `ub` = `unitBonuses(state, battle, unitId)`. A consumer of `rangedDamagePercent` from artifacts, of `eagleEyeChance` and of `necromancyPercent` reads the total only when the hero owns `archery`, `eagleEye` or `necromancy` respectively (*Edge cases*).
+`hb` = `heroBonuses(state, heroId)`, `ub` = `unitBonuses(state, battle, unitId)`. The morale total is held within −3 … +3, the range a stack's morale can take ([morale](https://heroes.thelazy.net/index.php/Morale)); luck is held within the same −3 … +3 ([luck](https://heroes.thelazy.net/index.php/Luck)). A consumer of `rangedDamagePercent` from artifacts, of `eagleEyeChance` and of `necromancyPercent` reads the total only when the hero owns `archery`, `eagleEye` or `necromancy` respectively (*Edge cases*).
 
 ### Level-up offers
 
@@ -444,8 +444,8 @@ In `hero/skills.test.ts -t effects`. The test table is *Content tables → Effec
 
 Task 07 writes these next to the code it builds (`hero/*.test.ts`).
 
-- **Logistics** (`heroMovementPoints`): slowest speed 6 → base **1700** (`core-numbers.md`): none **1700**, basic **1870**, advanced **2040**, expert **2210**. Slowest speed 11 or more → base **2000**: expert **2600** ([logistics](https://heroes.thelazy.net/index.php/Logistics)); basic 2200, advanced 2400.
-- **Pathfinding** (step cost, straight / diagonal): rough 125 → basic **100 / 141**, advanced **100 / 141**, expert **100 / 141**; sand 150 → basic **125 / 176**, advanced **100 / 141**, expert **100 / 141**; swamp 175 → basic **150 / 212**, advanced **125 / 176**, expert **100 / 141**; grass 100 → **100 / 141** at every level; a cobblestone road step → **50 / 70** at every level.
+- **Logistics** (`heroMovementPoints`): slowest speed 6 → base **1700** ([movement](https://heroes.thelazy.net/index.php/Movement), as in `core-numbers.md`): none **1700**, basic **1870**, advanced **2040**, expert **2210**. Slowest speed 11 or more → base **2000** ([movement](https://heroes.thelazy.net/index.php/Movement)): expert **2600** ([logistics](https://heroes.thelazy.net/index.php/Logistics)); basic 2200, advanced 2400.
+- **Pathfinding** (step cost, straight / diagonal): rough 125 → basic **100 / 141**, advanced **100 / 141**, expert **100 / 141**; sand 150 → basic **125 / 176**, advanced **100 / 141**, expert **100 / 141**; swamp 175 → basic **150 / 212**, advanced **125 / 176**, expert **100 / 141**; grass 100 → **100 / 141** at every level; a cobblestone road step → **50 / 70** at every level. The terrain costs grass 100, rough 125, sand 150 and swamp 175 come from [movement](https://heroes.thelazy.net/index.php/Movement); the cobblestone road step 50 / 70 from [road](https://heroes.thelazy.net/index.php/Road) and [movement](https://heroes.thelazy.net/index.php/Movement); the reductions 25 / 50 / 75 and the floor of 100 from [pathfinding](https://heroes.thelazy.net/index.php/Pathfinding).
 - **Scouting** (`scoutingRadius`): none **5**, basic **6**, advanced **7**, expert **8**.
 - **Estates** (daily gold at day start): one hero with each level adds **125**, **250**, **500**; two heroes, basic and expert (`example`), add **625** to the owner's income.
 - **Learning** (`addExperience`): a gain of 1000 (`example`) adds **1050**, **1100**, **1150**; a gain of 1005 (`example`) adds floor(1055.25) = **1055**, floor(1105.5) = **1105**, floor(1155.75) = **1155**.
@@ -490,7 +490,7 @@ In `hero/skills.test.ts`, through `rollSkillOffers`. The RNG is replaced by a li
 | owned weight-0 skill counts 1 | `hunter`, 2 | fireMagic 1, archery 1 | 0 / 0 | 0.95, 0.0 | fireMagic → 2, pathfinding → 1 | 2 | 0 / 2 |
 | the same, other value | `hunter`, 2 | fireMagic 1, archery 1 | 0 / 0 | 0.88, 0.0 | archery → 2, pathfinding → 1 | 2 | 0 / 0 |
 
-Pool sums behind these cases (derived from the weights of `primary-skills.md`): `marshal` with only leadership owned has a new pool of **94** (112 − 10 leadership − 8 navigation − 0 necromancy), so 0.5 gives r = 47, which falls in airMagic (cumulative 47 → 50); with nothing owned the new pool is **104** and 0.999 gives r = 103, the last skill `firstAid`; the `hunter` upgrade pool is archery 8 + fireMagic 1 = **9**, so 0.95 gives r = 8 (fireMagic) and 0.88 gives r = 7 (archery); the `seer` school draw is fire 1 + air 2 + water 4 + earth 4 = **11**, so 0.5 gives r = 5 (water); the 8-skill upgrade pool is logistics 5 + offense 7 + armorer 5 = **17**.
+Pool sums behind these cases (derived from the weights of `primary-skills.md`): `marshal` with only leadership owned has a new pool of **94** (112 − 10 leadership − 8 navigation − 0 necromancy), so 0.5 gives r = 47, which falls in airMagic (cumulative 47 → 50); with nothing owned the new pool is **104** (112 − 8 navigation − 0 necromancy), and the left draw 0.0 gives r = 0, the first skill `pathfinding` (weight 4); the right draw leaves out `pathfinding`, the skill already in the offers, so its W = 104 − 4 = **100** and 0.999 gives r = floor(99.9) = **99**, which falls in the last skill `firstAid` (cumulative 98 → 100); the `hunter` upgrade pool is archery 8 + fireMagic 1 = **9**, so 0.95 gives r = 8 (fireMagic) and 0.88 gives r = 7 (archery); the `seer` school draw is fire 1 + air 2 + water 4 + earth 4 = **11**, so 0.5 gives r = 5 (water); the 8-skill upgrade pool is logistics 5 + offense 7 + armorer 5 = **17**.
 
 Also:
 
