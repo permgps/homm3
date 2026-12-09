@@ -88,12 +88,6 @@ export function rollSkillOffers(state: GameState, hero: Hero, level: number = he
   return offers;
 }
 
-/** Whether the hero waits for a decision: a pending level-up or a pending visit choice (PD-1, PD-3, PD-4). Pure. */
-export function hasPendingChoice(state: GameState, heroId: number): boolean {
-  const hero = state.heroes.find((h) => h.id === heroId);
-  return !!hero && (hero.levelUps.length > 0 || (hero.pendingVisit ?? null) !== null);
-}
-
 /**
  * Resolves the hero's oldest pending level-up with the skill offer at index
  * `choice` (null only for a level-up without offers). Refused with "invalid",

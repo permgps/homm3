@@ -1,4 +1,4 @@
-// Timed hero effects (object visits, adventure spells). docs/mechanics/bonus-system.md#durations
+// Timed hero effects (object visits, adventure spells) and the pending-decision query. docs/mechanics/bonus-system.md#durations
 import type { BonusSource, BonusSpec, GameState } from "../core";
 import type { HeroEvent } from "./events";
 import { heroById } from "./lookup";
@@ -15,4 +15,10 @@ export function addEffect(state: GameState, heroId: number, bonus: BonusSpec, so
   );
   hero.effects.push({ ...bonus, source: { ...source } });
   return [{ type: "heroEffectAdded", heroId, bonusType: bonus.type, duration: bonus.duration }];
+}
+
+/** Whether the hero waits for a decision: a pending level-up or a pending visit choice (PD-1, PD-3, PD-4). Pure. */
+export function hasPendingChoice(state: GameState, heroId: number): boolean {
+  const hero = state.heroes.find((h) => h.id === heroId);
+  return !!hero && (hero.levelUps.length > 0 || (hero.pendingVisit ?? null) !== null);
 }
