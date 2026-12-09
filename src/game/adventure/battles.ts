@@ -129,10 +129,14 @@ function begin(state: GameState, heroId: number, target: BattleTarget, opening?:
  * state.battle until finished. Refused before any change: "invalid" for a
  * target that does not exist or is the hero's own, "rule" for an undefended
  * town. Events: battleStarted, then the battle's opening events (a tactics
- * phase), then those of round 1's start (a siege's tower volley when a
- * defender unit opens round 1, right before that unit's turn). A battle where
- * no side is human (sideController) is played out by the AI and applied to the
- * map in this same command.
+ * phase), then every event of round 1's start when there is no tactics phase
+ * (createBattle's `opening`: roundStarted, turns lost before the first unit
+ * acts, a siege's tower volley right before the first defender unit's turn,
+ * that unit's turnStarted). A battle where no side is human (sideController)
+ * is played out by the AI; a battle that is over — so played, or decided
+ * while it was built (a volley that kills every attacker) — is finished
+ * (finishBattle) and applied to the map in this same command, for human and
+ * AI sides alike.
  */
 export function startBattle(state: GameState, heroId: number, target: BattleTarget): CommandOutcome<BattleCommandEvent> {
   const refusal = targetRefusal(state, heroId, target);
@@ -141,10 +145,10 @@ export function startBattle(state: GameState, heroId: number, target: BattleTarg
   const b = begin(state, heroId, target, opening);
   state.battle = b;
   const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...openingEvents(b), ...opening];
-  if (sideController(state, b, 0) === "ai" && sideController(state, b, 1) === "ai") {
-    autoResolve(state, b);
-    events.push(...finishBattle(state, b));
-  }
+  if (b.winner === null && sideController(state, b, 0) === "ai" && sideController(state, b, 1) === "ai") autoResolve(state, b);
+  // A battle that is over — played out by the AI, or decided while it was built (a siege's round-1 volley) — is applied
+  // to the map now, whoever leads its sides, as after the battle action that ends one (commands.ts).
+  if (b.winner !== null) events.push(...finishBattle(state, b));
   return { ok: true, events };
 }
 

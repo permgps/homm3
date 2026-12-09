@@ -219,8 +219,10 @@ describe("siege", () => {
     const b = s.state.battle!;
     const garrison = b.units.find((u) => u.side === 1 && u.machine === null)!;
     expect([b.phase, b.round, b.activeId]).toEqual(["fight", 1, garrison.id]);
-    expect(out.events.map((e) => e.type)).toEqual(["battleStarted", "towerShot"]);
-    expect(out.events[1]).toMatchObject({ type: "towerShot", tower: "keep" });
+    // Every event of round 1's start, in order: the round, the keep's shot, then the garrison's turn.
+    expect(out.events.map((e) => e.type)).toEqual(["battleStarted", "roundStarted", "towerShot", "turnStarted"]);
+    expect(out.events[2]).toMatchObject({ type: "towerShot", tower: "keep" });
+    expect(out.events[3]).toEqual({ type: "turnStarted", unitId: garrison.id });
     // Once a round: the rest of round 1 has no volley; round 2's comes right before the garrison's turn.
     const played = playRound({ ...s, b });
     const round2 = played.findIndex((e) => e.type === "roundStarted");
@@ -229,6 +231,76 @@ describe("siege", () => {
     const shot = played.findIndex((e) => e.type === "towerShot");
     expect(shot).toBeGreaterThan(round2);
     expect(played.slice(shot + 1).find((e) => e.type === "turnStarted")).toMatchObject({ unitId: garrison.id });
+  });
+
+  /**
+   * Player 0's test hero (no skills, no tactics) with one creature of `attacker`
+   * attacks player 1's town with fort + citadel (the keep shoots), garrison 5 of
+   * `defender`, through startBattle; `humans` says which players are human. The
+   * ids are pinned (hero 291, town 292: the town's id salts the battle's random
+   * state), so a seed names one battle whatever this file's fixture template numbered.
+   */
+  function siegeStarted(opts: { attacker: Partial<CreatureDef>; defender: Partial<CreatureDef>; humans: [boolean, boolean]; seed?: number; morale?: number }) {
+    HEROES[TEST_HERO] = { faction: "order", classId: "marshal", specialty: { kind: "resource", resource: "gold", perDay: 0 }, startingSkills: [], startingArmy: [], portrait: "unitBlueKing" };
+    HERO_DEF_NAMES[TEST_HERO] = TEST_HERO;
+    const state = flatWorld(16, 16);
+    if (opts.seed !== undefined) state.seed = opts.seed;
+    state.players[0].isHuman = opts.humans[0];
+    state.players.push({ ...structuredClone(state.players[0]), id: 1, isHuman: opts.humans[1] });
+    state.nextId = 291;
+    const hero = addHero(state, { x: 2, y: 2, owner: 0, army: [{ creature: creature("tOpener", { hp: 1000, ...opts.attacker }), count: 1 }], defId: TEST_HERO });
+    hero.skills = [];
+    hero.primary = { attack: 0, defense: 0, power: 1, knowledge: 1 };
+    hero.artifacts = { equipped: {}, locked: [], backpack: [] };
+    hero.effects =
+      opts.morale === undefined ? [] : [{ type: "morale", value: opts.morale, mode: "add", source: { kind: "spell", id: "test" }, duration: { kind: "permanent" } } as Hero["effects"][number]];
+    const town = addTown(state, ORDER, ["villageHall", "fort", "citadel"], { x: 3, y: 2, owner: 1 });
+    town.garrison = [{ creature: creature("tGarrison", opts.defender), count: 5 }];
+    const out = startBattle(state, hero.id, { kind: "town", id: town.id });
+    if (!out.ok) throw new Error(out.reason);
+    return { state, hero, events: out.events as { type: string }[] };
+  }
+
+  it.each([
+    ["human attacker, human town", [true, true]],
+    ["AI attacker, human town", [false, true]],
+    ["human attacker, AI town", [true, false]],
+  ] as const)("tower-round-1-volley-ends-battle: a volley that kills every attacker ends the battle with its result (%s)", (_name, humans) => {
+    // The attacker's one creature (health 1, speed 2) is slower than the garrison (speed 12): the keep fires before the
+    // garrison's first turn and kills it. A defender win removes the attacker through finishBattle (U14), in startBattle itself.
+    const s = siegeStarted({ attacker: { hp: 1, speed: 2 }, defender: { speed: 12 }, humans: [...humans] });
+    const types = s.events.map((e) => e.type);
+    expect(types.slice(0, 3)).toEqual(["battleStarted", "roundStarted", "towerShot"]);
+    expect(s.events.find((e) => e.type === "battleEnded")).toEqual({ type: "battleEnded", winner: 1 });
+    expect(types).toContain("battleFinished");
+    expect(types).toContain("heroDefeated");
+    expect(s.state.battle).toBeNull();
+    expect(s.state.heroes.some((h) => h.id === s.hero.id)).toBe(false);
+  });
+
+  it.each([14, 18, 22])("tower-round-1-attacker-loses-turn: seed %i, the attacker opening round 1 freezes, the volley is returned", (seed) => {
+    // The attacker (speed 12, morale −3) opens round 1 and, at these seeds, loses its turn to bad morale; the garrison
+    // (speed 5) is next, so the keep shoots right before its turn — and startBattle returns all of it.
+    const s = siegeStarted({ attacker: { speed: 12 }, defender: { speed: 5 }, humans: [true, true], seed, morale: -3 });
+    const b = s.state.battle!;
+    const opener = b.units.find((u) => u.side === 0 && u.machine === null)!;
+    const garrison = b.units.find((u) => u.side === 1 && u.machine === null)!;
+    expect([b.round, b.activeId]).toEqual([1, garrison.id]);
+    expect(s.events.map((e) => e.type)).toEqual(["battleStarted", "roundStarted", "moraleTriggered", "towerShot", "turnStarted"]);
+    expect(s.events[2]).toEqual({ type: "moraleTriggered", unitId: opener.id, good: false });
+    expect(s.events[3]).toMatchObject({ type: "towerShot", tower: "keep", targetId: opener.id });
+    expect(s.events[4]).toEqual({ type: "turnStarted", unitId: garrison.id });
+  });
+
+  it.each([14, 18, 22])("tower-round-1-attacker-loses-turn: seed %i, an attacker of health 1 dies to that volley and the battle is finished", (seed) => {
+    const s = siegeStarted({ attacker: { hp: 1, speed: 12 }, defender: { speed: 5 }, humans: [true, true], seed, morale: -3 });
+    const types = s.events.map((e) => e.type);
+    expect(types.slice(0, 4)).toEqual(["battleStarted", "roundStarted", "moraleTriggered", "towerShot"]);
+    expect(types).toContain("unitDied");
+    expect(s.events.find((e) => e.type === "battleEnded")).toEqual({ type: "battleEnded", winner: 1 });
+    expect(types).toContain("battleFinished");
+    expect(s.state.battle).toBeNull();
+    expect(s.state.heroes.some((h) => h.id === s.hero.id)).toBe(false);
   });
 
   it("tower-destroyed-silent", () => {

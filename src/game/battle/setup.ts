@@ -9,7 +9,7 @@ import type { BattleEvent } from "./events";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
 import { random } from "./rng";
-import { nextTurn, startRound, tacticsSide, volleyBeforeTurn } from "./rules";
+import { nextTurn, startRound, tacticsSide } from "./rules";
 import { buildSiege } from "./siege";
 
 /**
@@ -100,9 +100,12 @@ function heroStacks(army: ArmySlot[], heroId: number): Deploy[] {
  * Tactics levels (TACTICS_COLUMNS_BY_LEVEL); when a side has them the battle
  * opens in the tactics phase and round 1 starts only at endTactics, otherwise
  * round 1 starts now. Throws for a setup naming what does not exist.
- * `opening`, when given, receives the events of that start the caller shows:
- * a siege's round-1 tower volley when a defender unit opens the round (the
- * towers shoot before that unit's turn, ./siege), with the deaths it causes.
+ * `opening`, when given, receives every event of that start, in order, for
+ * the caller to show: round 1's start, then the turn starts up to the first
+ * unit that acts — a turn lost to morale, fear or a spell, a siege's round-1
+ * tower volley right before the first defender unit's turn (./siege) with the
+ * deaths it causes, and battleEnded when that volley ends the battle (the
+ * caller then finishes it).
  * docs/mechanics/battle-heroes.md#what-we-adopt
  */
 export function createBattle(state: GameState, setup: BattleSetup, opening: BattleEvent[] = []): BattleState {
@@ -282,11 +285,11 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
     b.phase = "tactics";
     return b;
   }
-  startRound(state, b, []);
-  // A siege whose round 1 a defender unit opens: the towers shoot now, before that unit's turn (./rules volleyBeforeTurn).
-  const opener = b.units.find((u) => u.id === b.queue[0]);
-  if (opener && volleyBeforeTurn(state, b, opener, opening)) return b;
-  nextTurn(state, b, []);
+  // Round 1 starts now, and the order runs to the first unit that acts: every event of it goes to `opening`, whatever
+  // opens the round — a siege's volley when the order reaches the first defender unit (./rules volleyBeforeTurn), also
+  // after an attacker opening the round lost its turn (morale, fear, a spell); the battle may end there.
+  startRound(state, b, opening);
+  nextTurn(state, b, opening);
   return b;
 }
 
