@@ -170,6 +170,27 @@ describe("save format", () => {
     expect(copy).toEqual(state);
   });
 
+  it("keeps Player.tavernRefill through a save", () => {
+    const state = generateGame(gameOptions(11));
+    // Non-default marks: place 0 refilled after a hire, place 1 a week-start candidate.
+    state.players[0].tavernRefill = [true, false];
+    state.players[1].tavernRefill = [false, true];
+    const copy = deserializeGame(serializeGame(state));
+    expect(copy.players[0].tavernRefill).toEqual([true, false]);
+    expect(copy.players[1].tavernRefill).toEqual([false, true]);
+    expect(copy).toEqual(state);
+  });
+
+  it("refuses a version 5 save (before Player.tavern and tavernRefill existed) as incompatible", () => {
+    const state = generateGame(gameOptions(11));
+    const v5 = {
+      ...state,
+      players: state.players.map(({ tavern: _tavern, tavernRefill: _refill, ...p }) => p),
+      version: 5,
+    };
+    expect(failure(JSON.stringify(v5))?.reason).toBe("version");
+  });
+
   it("keeps rngState and cheats through a save", () => {
     for (const cheats of [true, false]) {
       const state = generateGame(gameOptions(11, { cheats }));

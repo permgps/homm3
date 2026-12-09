@@ -12,6 +12,7 @@
 //                   MonsterObject disposition, neverFlees, noGrowth, pendingReaction (added by task 12 under this version)
 //   6 → stage 3   → towns, players, hero pool: TownObject faction, built, builtToday, available, garrison, garrisonHeroId,
 //                   visitingHeroId, guild, visitedBy; Player faction, tavern; GameState.heroPool
+//                   (task 16 adds Player.tavernRefill under this version)
 //   7 → stage 4   → Hero.spells, Hero.spellUsesToday, guild spell lists (task 20); Player.revealed, the BattleState hero-cast
 //                   flag pair, BattleState.spellObstacles (tasks 21–22)
 //   8 → stage 5   → battle sides: BattleState.sides (BattleSideState: owner, heroId, monsterId, townId, castThisRound replacing
