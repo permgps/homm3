@@ -79,7 +79,8 @@ function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
     );
   const icon =
     row.status === "ok" ? (
-      <PaintedImage image={townPic(row.faction ?? "")} size={44} />
+      // 40 = the content box of `.slot.sv-icon` (54 px minus the slot's 7 px border on each side).
+      <PaintedImage image={townPic(row.faction ?? "")} size={40} />
     ) : (
       <Icon name={row.status === "incompatible" ? "settings" : "kingdom"} size={28} color="#8a7a60" />
     );
