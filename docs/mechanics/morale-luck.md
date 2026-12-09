@@ -27,7 +27,7 @@ This brief fixes where a battle unit's morale and luck come from, how they are c
 - **One good-morale action per round.** A unit that already got its extra action this round rolls no more until the next round ([combat](https://heroes.thelazy.net/index.php/Combat)).
 - **Waiting.** A unit that waits takes its turn later; bad morale is rolled when it first comes up from the round's queue, not again when it returns from waiting (`our value`).
 - **No roll at 0.** A chance of 0 draws nothing from the battle's random state (`our value`, it keeps replays short).
-- **War machines** have no morale (stage 5; the field `machine` is already on the battle unit).
+- **War machines** have no morale (`our value`, see **What we change and why**; stage 5 builds them, the field `machine` is already on the battle unit).
 - **Luck below 0** does nothing in this edition: negative luck exists only in the later edition ([luck](https://heroes.thelazy.net/index.php/Luck)).
 
 ## Reference edition vs later edition
@@ -43,7 +43,7 @@ Boundary: the chance tables, the −3…+3 range, the make-up rule with its valu
 
 - Morale and luck chances by rating as in the reference tables; ratings beyond the range are capped first.
 - Morale of a unit = its `morale` bonuses (hero skills, artifacts, specialties, the unit's own effects, creature auras) + its hero army's make-up, capped to −3…+3, then raised to its `moraleMinimum` if it has one.
-- Units with `undead` or `fearless`, and war machines, have morale 0 and never roll.
+- Units with `undead` or `fearless` have morale 0 and never roll ([morale](https://heroes.thelazy.net/index.php/Morale)); war machines have morale 0 too and never roll (`our value`).
 - Luck of a unit = its `luck` bonuses capped to −3…+3; 0 for a side without a hero. Only positive luck triggers.
 - Bad morale is rolled when a unit comes up from the round's queue; a frozen unit loses its turn. Good morale is rolled after a move, an attack or a shot of a unit still alive, if it has not had an extra action this round and the battle goes on; on success the same unit acts again at once.
 - A lucky strike adds +100 % of the base damage, as a damage increaser beside the attack bonus.
@@ -54,6 +54,7 @@ Boundary: the chance tables, the −3…+3 range, the make-up rule with its valu
 - **No new event types.** A frozen turn and an extra action are told by the existing `turnStarted` events (the same unit twice in a row, or the next unit at once); a lucky strike shows in the strike's damage. The battle presenter can mark them later from these facts without a save change.
 - **Faction mix beyond seven factions** uses the value for seven (`our value`); our game will have fewer factions than that.
 - **Neutral creatures** are the creatures with `faction: "neutral"`; they count together as one faction, as the reference does.
+- **War machines have no morale** (`our value`). The [morale](https://heroes.thelazy.net/index.php/Morale) page lists only golems, undead and elementals as unaffected and says nothing about war machines. We still give a war machine morale 0 and no roll (`our value`): it is a device served by a crew rather than a stack of fighters, and a bonus or a lost turn for it would add chance to the battle queue without a choice for the player. Stage 5, which builds the machines, keeps or revisits this value.
 
 ## Formula
 
@@ -66,7 +67,7 @@ armyMorale(army, hero):                                                   // [] 
     undeadInArmy = MORALE_UNDEAD_IN_ARMY (−1) if some stack is undead
     → the non-zero ones
 
-moraleOf(u) = 0                                                           if u is undead, fearless or a war machine
+moraleOf(u) = 0                                                           if u is undead, fearless or a war machine   // the war machine's 0 is our value
             = max( clamp( Σ morale bonuses of u + Σ armyMorale(u's side)  // undeadInArmy skipped for a nonLiving u
                           , MORALE_MIN, MORALE_MAX ),
                    moraleMinimum of u )                                   // the floor only if u has one
@@ -82,7 +83,7 @@ on each strike of u, before the damage roll:
     damage = base × (1 + attack bonus + (lucky ? LUCK_DAMAGE_INCREASER : 0)) × reductions   // rounded down as in core-numbers.md
 ```
 
-The numbers in the block are reference values: the faction-mix values (1 → +1, 2 → 0, 3 → −1, … 7 → −5), the undead penalty −1, the −3…+3 range and the morale chances ([morale](https://heroes.thelazy.net/index.php/Morale)); the luck chances and the +100 % of a lucky strike ([luck](https://heroes.thelazy.net/index.php/Luck)); the order of the checks follows [combat](https://heroes.thelazy.net/index.php/Combat). Drawing nothing at a chance of 0 is `our value` (see **Edge cases**).
+The numbers in the block are reference values: the faction-mix values (1 → +1, 2 → 0, 3 → −1, … 7 → −5), the undead penalty −1, the −3…+3 range and the morale chances ([morale](https://heroes.thelazy.net/index.php/Morale)); the luck chances and the +100 % of a lucky strike ([luck](https://heroes.thelazy.net/index.php/Luck)); the order of the checks follows [combat](https://heroes.thelazy.net/index.php/Combat). The morale 0 of undead and fearless units is the unaffected-kinds rule of [morale](https://heroes.thelazy.net/index.php/Morale); the morale 0 of a war machine is `our value` (see **What we change and why**). Drawing nothing at a chance of 0 is `our value` (see **Edge cases**).
 
 Worked example (`example`): 10 creatures of damage 3–3 with attack equal to the target's defense deal 30; with a lucky strike 30 × (1 + 1) = 60.
 
@@ -110,7 +111,7 @@ Worked example (`example`): 10 creatures of damage 3–3 with attack equal to th
 
 - **chances** — the ratings and their chances are the reference tables ([morale](https://heroes.thelazy.net/index.php/Morale), [luck](https://heroes.thelazy.net/index.php/Luck)): for morale +1, +2, +3 a first draw just under the chance gives the unit a second action (and a second success in the same round gives nothing), just over does not; for morale −1, −2, −3 just under freezes the unit, just over does not; for luck +1, +2, +3 just under makes the strike of 10 creatures of damage 3–3 (`example`) deal 60 instead of 30; with luck −1…−3 the damage stays 30 (no bad luck).
 - **sources** — faction mix: one faction +1, two 0, three −1 ([morale](https://heroes.thelazy.net/index.php/Morale); test creatures of three factions, `example`); no make-up without a hero. Leadership and luck skills at levels 1–3 give +1…+3 each ([morale](https://heroes.thelazy.net/index.php/Morale), [luck](https://heroes.thelazy.net/index.php/Luck)) to their own value only. An own-side morale aura gives +1 ([morale](https://heroes.thelazy.net/index.php/Morale)) to every own unit once however many carrier stacks, nothing to the enemy and nothing once the carriers are dead. Clamped (the inputs +5, −7, +6, −5 are `example`): +5 → +3, −7 → −3 for morale, +6 → +3 and −5 → −3 for luck, the −3…+3 range of [morale](https://heroes.thelazy.net/index.php/Morale) and [luck](https://heroes.thelazy.net/index.php/Luck).
-- **exceptions** — undead, fearless and war-machine units have morale 0, get no extra action at +3 and are not frozen at −3 (`example`); a side without a hero has luck 0, an undead unit led by a hero keeps its luck.
+- **exceptions** — undead and fearless units have morale 0 ([morale](https://heroes.thelazy.net/index.php/Morale)), and so do war-machine units (`our value`, see **What we change and why**); none of them gets an extra action at +3 or is frozen at −3 (`example`); a side without a hero has luck 0 ([luck](https://heroes.thelazy.net/index.php/Luck)), an undead unit led by a hero keeps its luck.
 
 ## Sources
 
