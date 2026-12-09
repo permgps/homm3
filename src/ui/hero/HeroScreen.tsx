@@ -5,7 +5,8 @@
 // a command through controller.hero. Everything is reachable by tap: tap or
 // long-press for information, tap and tap again to move. Desktop shows one
 // window; phones show full-screen tabs (src/ui/styles.css, `.app[data-layout]`).
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { controller } from "../../app/controller";
 import { useHeroUI } from "../../app/hero/heroController";
 import { warMachineCard } from "../../app/describe";
@@ -284,21 +285,27 @@ function Army({ game, hero, onCard, onSplit, onDismiss, onUpgrade }: { game: Gam
   );
 }
 
+const MACHINE_SLOTS = SLOT_IDS.filter((slot) => SLOT_KIND_OF[slot] === "warMachine");
+
 /**
- * The hero's four war-machine places, each showing the machine it holds (its
- * frame and name; long-press for its card) or that it is empty. The doll's own
- * drawing of these places is hidden in styles.css while this strip stands in.
+ * Fills the paper doll's four war-machine places with what the hero holds. The
+ * doll (PaperDoll.tsx) draws those places as empty frames; each one gets its
+ * machine cell rendered into it, so a held machine shows in its own doll slot
+ * (its frame and name; tap or long-press for its card).
  */
-function WarMachines({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+function DollMachines({ hero, pane, onCard }: { hero: Hero; pane: HTMLElement | null; onCard: (c: CardSpec) => void }) {
+  const [places, setPlaces] = useState<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    if (!pane) return;
+    setPlaces(MACHINE_SLOTS.map((slot) => pane.querySelector<HTMLElement>(`.hs-doll > .hs-slot.machine[data-slot="${slot}"]`)).filter((el): el is HTMLElement => el !== null));
+  }, [pane, hero.id]);
   return (
-    <section className="hs-section hs-machines-section" aria-label={t.town.machines.title}>
-      <h3 className="hs-h">{t.town.machines.title}</h3>
-      <div className="hs-machines">
-        {SLOT_IDS.filter((slot) => SLOT_KIND_OF[slot] === "warMachine").map((slot) => (
-          <MachineCell key={slot} hero={hero} slot={slot} onCard={onCard} />
-        ))}
-      </div>
-    </section>
+    <>
+      {places.map((place) => {
+        const slot = place.dataset.slot as SlotId;
+        return createPortal(<MachineCell hero={hero} slot={slot} onCard={onCard} />, place, slot);
+      })}
+    </>
   );
 }
 
@@ -313,7 +320,7 @@ function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard:
   const press = useLongPress(open, open);
   const size = usePictureSize("icon");
   return (
-    <button type="button" className={`slot hs-slot machine ${held ? "full" : ""}`} data-slot={slot} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
+    <button type="button" className={`hs-machine-fill ${held ? "full" : ""}`} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
       <span className="hs-slot-icon">
         {held ? <PaintedImage image={machinePic(held)} size={size} /> : <PaintedImage image={markPic(slotSprite(slot))} size={26} />}
       </span>
@@ -343,6 +350,7 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
   const [splitting, setSplitting] = useState(false);
   const [dismissing, setDismissing] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
+  const [artifactsPane, setArtifactsPane] = useState<HTMLDivElement | null>(null);
   const picked = useHeroUI((st) => st.picked);
   const subOpen = card !== null || splitting || dismissing || upgrading;
 
@@ -404,9 +412,9 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
             <Specialty hero={hero} onCard={setCard} />
             <Skills hero={hero} onCard={setCard} />
           </div>
-          <div className="hs-pane hs-pane-artifacts" data-pane="artifacts">
+          <div className="hs-pane hs-pane-artifacts" data-pane="artifacts" ref={setArtifactsPane}>
             <PaperDoll hero={hero} onCard={setCard} />
-            <WarMachines hero={hero} onCard={setCard} />
+            <DollMachines hero={hero} pane={artifactsPane} onCard={setCard} />
           </div>
           <div className="hs-pane hs-pane-army" data-pane="army">
             <Army game={game} hero={hero} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} onUpgrade={() => setUpgrading(true)} />
