@@ -9,11 +9,18 @@ const MOVE_PX = 10;
  * Handlers for an element with two meanings: a tap or click, and a long press
  * (an information card). A long press also answers a right click, so the mouse
  * reaches the same card; after a long press the click that follows it is
- * swallowed. Spread the result onto the element.
+ * swallowed.
+ *
+ * A pointer click counts only when its press began on this element: a tap
+ * that opens a screen (a map tap, say) is followed by the browser's
+ * compatibility click, which lands on whatever now lies under the finger and
+ * must not act there. Keyboard activation (Enter or Space, a click with
+ * `detail` 0) always counts. Spread the result onto the element.
  */
 export function useLongPress(onHold: () => void, onTap?: () => void) {
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
+  const pressed = useRef(false);
   const start = useRef<{ x: number; y: number } | null>(null);
 
   const clear = () => {
@@ -25,6 +32,7 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
     onPointerDown: (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       fired.current = false;
+      pressed.current = true;
       start.current = { x: e.clientX, y: e.clientY };
       clear();
       timer.current = window.setTimeout(() => {
@@ -39,7 +47,10 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
     },
     onPointerUp: clear,
     onPointerLeave: clear,
-    onPointerCancel: clear,
+    onPointerCancel: () => {
+      clear();
+      pressed.current = false;
+    },
     onContextMenu: (e: MouseEvent) => {
       e.preventDefault();
       if (fired.current) return;
@@ -47,11 +58,15 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
       fired.current = true;
       onHold();
     },
-    onClick: () => {
+    onClick: (e: MouseEvent) => {
+      const ownPress = pressed.current;
+      pressed.current = false;
       if (fired.current) {
         fired.current = false;
         return;
       }
+      // A pointer click without a press on this element is a ghost of a tap elsewhere.
+      if (e.detail !== 0 && !ownPress) return;
       onTap?.();
     },
   };
