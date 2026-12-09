@@ -360,10 +360,10 @@ ability("attackAllAdjacent", () => {
 
 ability("frontArcAttack", () => {
   it("hits the target and the enemies on the two hexes flanking it", () => {
-    // The brief left the hex set Stopped; the wiki page that defines the attack
-    // (https://heroes.thelazy.net/index.php/Hell_Hound_and_Cerberus) gives the
-    // target hex and the hexes to its left and right as seen from the attacker:
-    // the two hexes next to both the attacking hex and the target hex.
+    // The brief left the hex set Stopped; the creature page that its coverage
+    // row links (docs/mechanics/creature-abilities.md#coverage) gives the target
+    // hex and the hexes to its left and right as seen from the attacker: the two
+    // hexes next to both the attacking hex and the target hex.
     const state = world();
     const hound = creature("testHound", [{ id: "frontArcAttack" }], { hp: 1000 });
     const foe = creature("testFoe");
