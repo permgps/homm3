@@ -261,7 +261,7 @@ export const HANDLERS: Handlers = {
     toast(t.events.neutralFled, "battle");
   },
 
-  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.result),
+  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.target, e.result),
 
   heroDefeated: async (e, host) => {
     const { state } = host.world;
@@ -326,9 +326,16 @@ function encounterText(state: GameState, target: BattleTarget): string | null {
 /**
  * The end-of-battle dialog, from the human side's point of view: the side of
  * a human player (the current player's first, else side 0), its hero's name,
- * its losses and the enemy's.
+ * its losses and the enemy's. A side with no hero is a town's garrison (only a
+ * town's defenders fight without a hero): the texts name the garrison's town.
  */
-async function showBattleResult(state: GameState, attackerName: string, defenderName: string | null, r: BattleResult): Promise<void> {
+async function showBattleResult(
+  state: GameState,
+  attackerName: string,
+  defenderName: string | null,
+  target: BattleTarget,
+  r: BattleResult,
+): Promise<void> {
   const list = (losses: Record<string, number>) =>
     Object.entries(losses)
       .map(([c, n]) => t.battle.loss(creatureName(c), n))
@@ -336,13 +343,22 @@ async function showBattleResult(state: GameState, attackerName: string, defender
   const human = (owner: number | null) => owner !== null && state.players.some((p) => p.id === owner && p.isHuman);
   const side = r.owners[0] === state.currentPlayer ? 0 : r.owners[1] === state.currentPlayer ? 1 : human(r.owners[1]) && !human(r.owners[0]) ? 1 : 0;
   const other = 1 - side;
-  const heroName = (side === 0 ? attackerName : defenderName) ?? "";
+  const heroName = side === 0 ? attackerName : defenderName;
   const won = r.winner === side;
+  const ours = list(r.losses[side]);
+  const theirs = list(r.losses[other]);
+  let text: string;
+  if (heroName) text = won ? t.battle.victoryText(heroName, r.exp, ours, theirs) : t.battle.defeatText(heroName, theirs);
+  else {
+    const town = target.kind === "town" ? getObject(state, target.id) : undefined;
+    const townName = town?.kind === "town" ? town.name : "";
+    text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
+  }
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({
     title: won ? t.battle.victoryTitle : t.battle.defeatTitle,
-    text: won ? t.battle.victoryText(heroName, r.exp, list(r.losses[side]), list(r.losses[other])) : t.battle.defeatText(heroName, list(r.losses[other])),
+    text,
     icon: "battle",
     buttons: [{ label: t.battle.toMap, primary: true }],
   });

@@ -1585,6 +1585,11 @@ export const ru = {
     victoryText: (hero: string, exp: number, ours: string, theirs: string) =>
       `${hero} одерживает победу. Опыт: +${exp}.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,
     defeatText: (hero: string, theirs: string) => `${hero} пал в бою, армия героя уничтожена.\n\nПотери врага: ${theirs}.`,
+    // The human's side is a town garrison with no hero: the texts name the garrison and its town.
+    garrisonVictoryText: (town: string, ours: string, theirs: string) =>
+      `Гарнизон города ${town} отбил штурм, и стены устояли.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,
+    garrisonDefeatText: (town: string, theirs: string) =>
+      `Гарнизон города ${town} не выдержал натиска — город переходит к врагу.\n\nПотери врага: ${theirs}.`,
     loss: (creature: string, count: number) => `${creature}: ${count}`,
     toMap: "На карту",
     round: (n: number) => `Раунд ${n}`,
