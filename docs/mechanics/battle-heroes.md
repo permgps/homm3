@@ -63,7 +63,7 @@ Per level basic, advanced, expert (the values `secondary-skills.md` already reco
 - **Eagle eye and Wisdom**: a spell above the hero's Wisdom limit is not learned even when the roll succeeds ([eagle eye](https://heroes.thelazy.net/index.php/Eagle_Eye)).
 - **A side whose last real creatures die** while only summoned stacks remain loses; its hero counts as retreated ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)). The winner gets no hero bonus (derived: a retreated hero gives none, [experience](https://heroes.thelazy.net/index.php/Experience)).
 - **Two battles at one town.** When a visiting and a garrison hero defend, the attacker fights two battles; each is scored on its own (`garrison.md`, case 4).
-- **Siege won against a defending hero** gives the hero bonus and the capture bonus, **500** + **500** = **1000** (derived from [experience](https://heroes.thelazy.net/index.php/Experience), which names both; our reading that they add, `our value`).
+- **Siege won against a defending hero** gives the hero bonus and the capture bonus, **[500](https://heroes.thelazy.net/index.php/Experience)** + **[500](https://heroes.thelazy.net/index.php/Experience)** = **1000** (derived: the hero bonus plus the capture bonus, both linked). That the two add is our reading of the page, listed under *What we change and why*.
 
 ## Reference edition vs later edition
 
@@ -75,7 +75,7 @@ Per level basic, advanced, expert (the values `secondary-skills.md` already reco
 
 ## What we adopt
 
-Boundary: the two optional heroes, the hero's attack and defense added to its units, one hero cast per round, the tactics strips of 3, 5 and 7 columns and their level-for-level cancelling, the battle numbers of the eight battle skills, battle experience with its hero and capture bonus, and the artifacts that pass to the winner are game rules and numbers adopted as facts; no screen, picture, text, hero or other proper name of the reference game is copied — the descriptions here are ours, and every label in play is in `src/i18n/ru.ts`.
+Boundary: the two optional heroes, the hero's attack and defense added to its units, one hero cast per round, the tactics strips of [3](https://heroes.thelazy.net/index.php/Tactics), [5](https://heroes.thelazy.net/index.php/Tactics) and [7](https://heroes.thelazy.net/index.php/Tactics) columns and their level-for-level cancelling, the battle numbers of the eight battle skills, battle experience with its hero and capture bonus, and the artifacts that pass to the winner are game rules and numbers adopted as facts; no screen, picture, text, hero or other proper name of the reference game is copied — the descriptions here are ours, and every label in play is in `src/i18n/ru.ts`.
 
 - **Sides.** Every battle has two `BattleSideState`s (attacker 0 on the left, defender 1 on the right); each may have a hero (`heroId`) or none. The hero is not a unit: it has no hex, cannot be targeted, and is drawn behind its side's back edge.
 - **Hero attack and defense** reach every own unit, war machines included, through `heroBonuses` (primary attack/defense with the limiter `side: "own"`, task 06); a side without a hero adds nothing.
@@ -99,7 +99,7 @@ Boundary: the two optional heroes, the hero's attack and defense added to its un
 - **Two-hex stacks** must fit wholly inside the strip (`our value`). Reason: the strip is a column limit on every hex a stack occupies.
 - **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the run's task statement names the enemy hero, and creature casts are not stored per side.
 - **Eagle eye needs a spell book** (`our value`). Reason: a learned spell is kept in the book.
-- **Siege bonus adds to the hero bonus** — **1000** for a siege won against a defending hero (`our value`, the reading in *Edge cases*). Reason: the experience page names the two events separately and gives no rule that they share one bonus.
+- **Siege bonus adds to the hero bonus** (`our value`): a siege won against a defending hero gives both the hero bonus and the capture bonus, their sum derived in *Edge cases*. Reason: the experience page names the two events separately and gives no rule that they share one bonus.
 - **The defeated hero returns to the pool** with its level, skills, spells, book and mana, without its artifacts when the winner had a hero, and with a one-creature army on hire (`our value`). Reason: the pages read show that a hero beaten by wandering stacks comes back to the taverns with its artifacts, and that a winning hero takes the artifacts of a beaten hero; they say nothing more of the beaten hero itself, so we treat it like a retreated hero minus what the winner took. It goes back to the shared pool, not into a tavern place of its owner, because unlike a retreat it was not a choice of its player (`tavern.md` keeps the own-place return for a retreat).
 - **The defeated hero's war machines are lost** (`our value`). Reason: machines are not artifacts (`artifacts.md`), so the winner cannot take them, and they were in the battle that was lost.
 

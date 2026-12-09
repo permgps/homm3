@@ -70,7 +70,7 @@ The pages read show no turn-order strip on this screen: the acting stack is high
 
 ## Our design
 
-Boundary: we take the functions of the reference battle screen as facts — a field of 11 × 15 hexes with both sides, their heroes and machines; a bar of actions with cast, wait, defend, auto, retreat and surrender; a message log; information on a stack with its active spells, morale and luck; a tactics phase with a start button; a siege view with walls, gate and tower and an aimed catapult; aimed tent and ballista. Its expression is not copied: no reference image is stored, and the layout, proportions, frames, icons, colours, animations and every text are our own, in the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), with all labels in `src/i18n/ru.ts`.
+Boundary: we take the functions of the reference battle screen as facts — a field of [11](https://heroes.thelazy.net/index.php/Combat) × [15](https://heroes.thelazy.net/index.php/Combat) hexes with both sides, their heroes and machines; a bar of actions with cast, wait, defend, auto, retreat and surrender; a message log; information on a stack with its active spells, morale and luck; a tactics phase with a start button; a siege view with walls, gate and tower and an aimed catapult; aimed tent and ballista. Its expression is not copied: no reference image is stored, and the layout, proportions, frames, icons, colours, animations and every text are our own, in the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), with all labels in `src/i18n/ru.ts`.
 
 ### Battle panel and queue
 

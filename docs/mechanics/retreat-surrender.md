@@ -58,7 +58,7 @@ This brief fixes the two ways a hero leaves a battle before it is decided: retre
 
 ## What we adopt
 
-Boundary: when a hero may leave a battle, what it keeps and loses, its return to its player's tavern, the surrender price of half the gold cost of the surviving creatures, Diplomacy's 20, 40 and 60 % reduction and the gold paid to the enemy player are game rules and numbers adopted as facts; no window, text, video, picture or proper name of the reference game is copied — the buttons «Бежать» and «Сдаться» (`fixed by the user (CL-149)`), their confirmations and every message are our own, in `src/i18n/ru.ts`.
+Boundary: when a hero may leave a battle, what it keeps and loses, its return to its player's tavern, the surrender price of half the gold cost of the surviving creatures, Diplomacy's [20](https://heroes.thelazy.net/index.php/Diplomacy), [40](https://heroes.thelazy.net/index.php/Diplomacy) and [60](https://heroes.thelazy.net/index.php/Diplomacy) % reduction and the gold paid to the enemy player are game rules and numbers adopted as facts; no window, text, video, picture or proper name of the reference game is copied — the buttons «Бежать» and «Сдаться» (`fixed by the user (CL-149)`), their confirmations and every message are our own, in `src/i18n/ru.ts`.
 
 - **Who**: a side with a hero (`sides[s].heroId`) that is not defending a town (`sides[s].townId` unset on the defender side, task 25's `BattleSideState`).
 - **When**: in the battle phase (not the tactics phase), while the active unit belongs to the side — one of its creatures or its war machines (*What we change and why*).
@@ -78,6 +78,8 @@ Boundary: when a hero may leave a battle, what it keeps and loses, its return to
 - **Rounding**: the price is rounded down once, after the reduction (`our value`). Reason: the page gives no rounding; one rounding at the end keeps two-step and one-step computations equal.
 - **Floor of the reduction** at −100 % (`our value`). Reason: a negative price would pay the surrendering side.
 - **Mana is kept** by a retreating or surrendering hero (`our value`). Reason: it is the same hero (`tavern.md`), and the page lists nothing it loses but the army.
+- **A wounded top creature counts in full** in the surrender price (`our value`, *Edge cases*). Reason: the page prices creatures, not hit points; counting every living creature keeps the price equal to the count the player sees on the stack and needs no health arithmetic.
+- **Summoned stacks, clones and war machines are not priced** (`our value`, *Edge cases*). Reason: the page prices only the creatures of the hero's army; summoned stacks and clones exist for this battle only, and war machines are slot items, not army creatures — those still standing go with the hero (`war-machines.md`).
 
 No part of this brief was stopped. The study line's pages `Retreat` and `Surrender` are redirects to sections of `Combat`, read there.
 

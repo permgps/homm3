@@ -97,6 +97,9 @@ Boundary: the four machines' battle numbers, the ballista's scaled damage, unlim
 - **Machines that survive go with a retreating or surrendering hero** (`our value`). Reason: they are slot items like the artifacts the hero keeps.
 - **Ballista double damage adds to the base like luck** (`our value`): a double shot adds **1** to the increaser sum, as a lucky strike does (`LUCK_DAMAGE_INCREASER` **1**, `morale-luck.md`), so luck and a double together give **3** × base. Reason: the artillery page says the skill raises base damage and is not a final multiplier ([artillery](https://heroes.thelazy.net/index.php/Artillery)); the reference edition adds luck the same way ([damage](https://heroes.thelazy.net/index.php/Damage)).
 - **Machines beside nothing lose**: a side with only machines left has lost (`our value`, *Edge cases*). Reason: a battle is decided by the armies' creatures.
+- **The tent, the ammo cart and the catapult never retaliate** (`our value`, *Edge cases*). Reason: the reference page states it for the ballista only; the other three have no attack, so a retaliation from them would deal nothing.
+- **An uncontrolled tent with nothing to heal skips its turn** (`our value`, *Edge cases*). Reason: the reference names no other action for it, and a skip keeps the turn order unchanged without inventing one.
+- **A destroyed tent or ballista is lost from the hero's slot after the battle** (`our value`, *Edge cases*; the same rule as `blacksmith.md`). Reason: a machine destroyed in battle has to be bought again, as the ammo cart note reads; only the catapult, by the reference's siege note, is back after the battle.
 
 No part of this brief was stopped. The study line's page `War_machines` is a redirect to `War_Machine`; the machine pages `Ballista`, `Ammo_Cart`, `First_Aid_Tent` and `Catapult` are redirects to its sections; the cards were read on their template pages.
 
