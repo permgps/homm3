@@ -21,6 +21,90 @@ const APPEAR_MS = 450;
 const BUILDING_BOX = 92;
 /** Frames per second of the buildings' loops (flags, smoke, water). */
 const LOOP_FPS = 6;
+/** Every building owns a tap square at least this big on screen (CSS px), whatever the panorama's scale. */
+const TAP_MIN = 44;
+/** The side of a tap square on screen (CSS px): TAP_MIN and a pixel of slack on each side for sub-pixel placement. */
+const TAP_SIDE = TAP_MIN + 2;
+/** The share of a building's painted width and height its tap square must keep covering (see placeTapSquares). */
+const TAP_KEEP = 0.2;
+/** Passes of the solver that pulls overlapping tap squares apart. */
+const TAP_PASSES = 200;
+
+/** A building's tap target: its painted rectangle and its own tap square, in view units. */
+interface TapTarget {
+  node: Container;
+  /** Where the building's foot stands (the node's position before any rise tween). */
+  at: { x: number; y: number };
+  /** The painted part of the frame (or the plain shape), in view units. */
+  body: Rectangle;
+  /** The tap square, TAP_SIDE CSS px on a side at the current scale, set by `placeTapSquares`. */
+  square: Rectangle;
+  z: number;
+}
+
+/**
+ * Gives every building a tap square of `side` view units (TAP_SIDE CSS px at the current scale) that touches
+ * its painted part, lies inside `bounds` (the visible canvas) and, as far as the space allows, overlaps no other
+ * building's square. Each square starts centred on its building and the overlapping pairs are pushed apart
+ * along the axis of the smaller overlap, pass after pass; deterministic for the same input.
+ */
+function placeTapSquares(targets: TapTarget[], side: number, bounds: Rectangle): void {
+  const centre = targets.map((t) => ({ x: t.body.x + t.body.width / 2, y: t.body.y + t.body.height / 2 }));
+  const clamp = (i: number) => {
+    const b = targets[i].body;
+    // The square keeps a share of its building's painted width and height (TAP_KEEP of the smaller of the two
+    // sizes) inside it: it may slide off a small building to make room for a neighbour's, never leave it.
+    const kx = Math.min(b.width, side) * TAP_KEEP;
+    const ky = Math.min(b.height, side) * TAP_KEEP;
+    const c = centre[i];
+    c.x = Math.min(Math.max(c.x, b.x + kx - side / 2), b.x + b.width - kx + side / 2);
+    c.y = Math.min(Math.max(c.y, b.y + ky - side / 2), b.y + b.height - ky + side / 2);
+    c.x = Math.min(Math.max(c.x, bounds.x + side / 2), bounds.x + bounds.width - side / 2);
+    c.y = Math.min(Math.max(c.y, bounds.y + side / 2), bounds.y + bounds.height - side / 2);
+  };
+  targets.forEach((_, i) => clamp(i));
+  for (let pass = 0; pass < TAP_PASSES; pass++) {
+    let moved = false;
+    for (let i = 0; i < targets.length; i++)
+      for (let j = i + 1; j < targets.length; j++) {
+        const a = centre[i];
+        const b = centre[j];
+        const ox = side - Math.abs(a.x - b.x);
+        const oy = side - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        // A tie (one centre on the other) is broken by draw order, so the result does not depend on chance.
+        const sign = (d: number) => (d !== 0 ? Math.sign(d) : targets[i].z <= targets[j].z ? -1 : 1);
+        if (ox <= oy) {
+          const push = ox / 2 + 0.01;
+          const s = sign(a.x - b.x);
+          a.x += s * push;
+          b.x -= s * push;
+        } else {
+          const push = oy / 2 + 0.01;
+          const s = sign(a.y - b.y);
+          a.y += s * push;
+          b.y -= s * push;
+        }
+        clamp(i);
+        clamp(j);
+      }
+    if (!moved) break;
+  }
+  targets.forEach((t, i) => (t.square = new Rectangle(centre[i].x - side / 2, centre[i].y - side / 2, side, side)));
+}
+
+/**
+ * The building a tap at a view point lands on: the one whose tap square holds it (the front one if squares
+ * still overlap), else the front one whose painted part holds it, else none.
+ */
+function tapOwner(targets: TapTarget[], x: number, y: number): Container | null {
+  let best: TapTarget | null = null;
+  for (const t of targets) if (t.square.contains(x, y) && (!best || t.z >= best.z)) best = t;
+  if (best) return best.node;
+  for (const t of targets) if (t.body.contains(x, y) && (!best || t.z >= best.z)) best = t;
+  return best?.node ?? null;
+}
 
 /** A town atlas: its textures and animations, linked pages merged. */
 interface TownAtlas {
@@ -77,6 +161,8 @@ export class TownScene {
   private readonly world = new Container({ sortableChildren: true });
   private input: TownSceneInput | null = null;
   private appearing: { node: Container; startedAt: number; baseY: number } | null = null;
+  /** The buildings' tap targets; their squares are placed for the current scale in `layout`. */
+  private targets: TapTarget[] = [];
   private elapsed = 0;
 
   /** Creates the canvas inside `host`. Resolves when the scene is ready to draw. */
@@ -169,6 +255,7 @@ export class TownScene {
     const atlas = this.atlas;
     for (const child of this.world.removeChildren()) child.destroy({ children: true });
     this.appearing = null;
+    this.targets = [];
 
     const panorama = atlas?.textures[TOWN_PANORAMA_FRAME];
     if (panorama) {
@@ -195,15 +282,24 @@ export class TownScene {
           const anim = new AnimatedSprite({ textures: loop, autoPlay: true, animationSpeed: LOOP_FPS / 60 });
           node.addChild(anim);
         }
-        // Taps land on the painted part of the frame, not on its empty margin.
-        const trim = texture.trim ?? texture.frame;
-        const orig = texture.orig;
-        const anchor = texture.defaultAnchor ?? { x: 0, y: 0 };
-        node.hitArea = new Rectangle(trim.x - anchor.x * orig.width, trim.y - anchor.y * orig.height, trim.width, trim.height);
       } else {
         // A building without art: a plain shape standing for it.
         node.addChild(new Graphics().roundRect(-BUILDING_BOX / 2, -BUILDING_BOX * 0.7, BUILDING_BOX, BUILDING_BOX * 0.7, 6).fill(0x6b5233).stroke({ width: 2, color: 0xe9c46a }));
       }
+      // Taps land on the building's own tap square (TAP_SIDE CSS px, placed in `layout`) or on the
+      // painted part of its frame, never on the frame's empty margin.
+      let body = new Rectangle(-BUILDING_BOX / 2, -BUILDING_BOX * 0.7, BUILDING_BOX, BUILDING_BOX * 0.7);
+      if (texture) {
+        const trim = texture.trim ?? texture.frame;
+        const orig = texture.orig;
+        const anchor = texture.defaultAnchor ?? { x: 0, y: 0 };
+        body = new Rectangle(trim.x - anchor.x * orig.width, trim.y - anchor.y * orig.height, trim.width, trim.height);
+      }
+      const at = { x: node.x, y: node.y };
+      const target: TapTarget = { node, at, body: new Rectangle(at.x + body.x, at.y + body.y, body.width, body.height), square: new Rectangle(), z: node.zIndex };
+      this.targets.push(target);
+      const targets = this.targets;
+      node.hitArea = { contains: (lx: number, ly: number) => tapOwner(targets, at.x + lx, at.y + ly) === node };
       const label = new Text({
         text: input.names[id] ?? id,
         style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0xfff6dc, stroke: { color: 0x1a1008, width: 3 }, align: "center" },
@@ -276,6 +372,8 @@ export class TownScene {
     const y = (h - TOWN_VIEW.height * scale) / 2;
     this.world.scale.set(scale);
     this.world.position.set(x, y);
+    // The tap squares, TAP_SIDE CSS px at this scale, inside the visible canvas less a pixel (in view units).
+    placeTapSquares(this.targets, TAP_SIDE / scale, new Rectangle((1 - x) / scale, (1 - y) / scale, (w - 2) / scale, (h - 2) / scale));
     const color = this.input ? (FACTION_COLORS[this.input.faction] ?? 0x8a7a50) : 0x8a7a50;
     const sky = new FillGradient({ type: "linear", start: { x: 0, y: 0 }, end: { x: 0, y: 1 }, colorStops: [{ offset: 0, color: 0x23324a }, { offset: 1, color: 0x6c7f8c }], textureSpace: "local" });
     this.backdrop.clear();
