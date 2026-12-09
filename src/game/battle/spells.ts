@@ -21,7 +21,13 @@ import {
   type SpellObstacleKind,
 } from "../content";
 import { creatureBonuses, tickRounds, total, unitBonuses } from "../bonus";
-import { BERSERK_MAX_TURNS, DAMAGE_REFLECT_MIN_DAMAGE_TAKEN, HERO_CASTS_PER_ROUND, SPELL_VULNERABILITY_PERCENT } from "../config";
+import {
+  BERSERK_MAX_TURNS,
+  DAMAGE_REFLECT_MIN_DAMAGE_TAKEN,
+  HERO_CASTS_PER_ROUND,
+  SACRIFICE_RAISE_SPELL_LEVEL,
+  SPELL_VULNERABILITY_PERCENT,
+} from "../config";
 import {
   affectedUnits,
   hasSpellBook,
@@ -497,7 +503,7 @@ function sacrificeRaised(c: Cast): BattleUnit | undefined {
       raisable(c.b, u) &&
       !has(u, "undead") &&
       !has(u, "nonLiving") &&
-      num(u, "spellImmunity", "maxLevel") < 4,
+      num(u, "spellImmunity", "maxLevel") < SACRIFICE_RAISE_SPELL_LEVEL,
   );
 }
 

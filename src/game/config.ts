@@ -290,6 +290,14 @@ export const EXP_PER_KILLED_HP = 1;
 export const EXP_FOR_DEFEATED_HERO = 500;
 /** Safety net: an unfinished battle after this many rounds goes to the defender. */
 export const MAX_BATTLE_ROUNDS = 100;
+/**
+ * Random obstacles of a field battle (none in a siege): between MIN and MAX of them, each at least
+ * MARGIN columns away from either edge so the deployment columns stay free. Our values, kept from the
+ * prototype; no brief transcribes them yet.
+ */
+export const BATTLE_OBSTACLES_MIN = 3; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
+export const BATTLE_OBSTACLES_MAX = 6; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
+export const BATTLE_OBSTACLE_MARGIN = 3; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
 
 // --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
 
@@ -639,6 +647,8 @@ export const BERSERK_MAX_TURNS = 255; // brief: docs/mechanics/battle-spells.md#
 export const SPELL_VULNERABILITY_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
 /** A melee blow reflects fire damage (fire shield, damageReflect) only when the damage taken is at least this much. */
 export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battle-spells-fire.md#config-ts-keys
+/** Sacrifice's raising part counts as a spell of this level: a stack immune to it is not raised (reference edition). */
+export const SACRIFICE_RAISE_SPELL_LEVEL = 4; // brief: docs/mechanics/battle-spells.md#edge-cases
 
 // --- Heroes in battle (docs/mechanics/battle-heroes.md) --------------------------------
 /**
@@ -997,6 +1007,9 @@ export const AI_DIFFICULTY: Record<Difficulty, AiDifficulty> = {
  * reference's seven days. brief: docs/mechanics/victory-loss.md#configts-keys
  */
 export const TOWNLESS_DAYS = 7;
+/** Seats of a new game: at least MIN, at most MAX players. */
+export const MIN_PLAYERS = 2; // brief: docs/mechanics/map-generator.md#what-we-adopt
+export const MAX_PLAYERS = 4; // brief: docs/mechanics/map-generator.md#what-we-adopt
 
 // --- Adventure AI (docs/mechanics/adventure-ai.md): every value is our own (the reference gives no numbers) ---
 

@@ -1,6 +1,7 @@
 // A new game from the setup screen's choices (docs/mechanics/difficulty.md#what-we-adopt): validated here,
 // built by the map generator, which also sets the session and the starting resources by difficulty.
 import type { Difficulty, GameState, MapSize } from "../core";
+import { MAX_PLAYERS, MIN_PLAYERS } from "../config";
 import { FACTIONS, HEROES } from "../content";
 import { generateGame, type PlayerSetup } from "../mapgen";
 
@@ -19,7 +20,9 @@ export interface GameSetup {
 /** Throws an Error naming the broken rule when the setup cannot make a game. */
 function validate(setup: GameSetup): void {
   const { players } = setup;
-  if (players.length < 2 || players.length > 4) throw new Error(`newGame: 2 to 4 players are required, got ${players.length}`);
+  if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
+    throw new Error(`newGame: ${MIN_PLAYERS} to ${MAX_PLAYERS} players are required, got ${players.length}`);
+  }
   if (players.filter((pl) => pl.isHuman).length > 1) throw new Error("newGame: at most one player may be human");
   const colors = new Set<string>();
   for (const pl of players) {

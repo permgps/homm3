@@ -4,7 +4,17 @@
 import { tileAt, type ArmySlot, type BattleSideState, type BattleState, type BonusSpec, type GameState, type Side } from "../core";
 import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
-import { BATTLE_HEIGHT, BATTLE_WIDTH, MAX_NEUTRAL_STACKS, NEUTRAL_SPLIT, TACTICS_COLUMNS_BY_LEVEL, WAR_MACHINE_ROWS } from "../config";
+import {
+  BATTLE_HEIGHT,
+  BATTLE_OBSTACLE_MARGIN,
+  BATTLE_OBSTACLES_MAX,
+  BATTLE_OBSTACLES_MIN,
+  BATTLE_WIDTH,
+  MAX_NEUTRAL_STACKS,
+  NEUTRAL_SPLIT,
+  TACTICS_COLUMNS_BY_LEVEL,
+  WAR_MACHINE_ROWS,
+} from "../config";
 import type { BattleEvent } from "./events";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
@@ -264,9 +274,9 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
 
   // A few obstacles in the middle of the field (none in a siege: the wall is its obstacle).
   const taken = new Set(b.units.flatMap((u) => occupiedHexes(u).map((h) => hexIndex(b, h.x, h.y))));
-  const wanted = b.siege ? 0 : 3 + Math.floor(random(b) * 4);
+  const wanted = b.siege ? 0 : BATTLE_OBSTACLES_MIN + Math.floor(random(b) * (BATTLE_OBSTACLES_MAX - BATTLE_OBSTACLES_MIN + 1));
   for (let tries = 0; b.obstacles.length < wanted && tries < 100; tries++) {
-    const x = 3 + Math.floor(random(b) * (b.width - 6));
+    const x = BATTLE_OBSTACLE_MARGIN + Math.floor(random(b) * (b.width - 2 * BATTLE_OBSTACLE_MARGIN));
     const y = Math.floor(random(b) * b.height);
     const i = hexIndex(b, x, y);
     if (!taken.has(i)) {
