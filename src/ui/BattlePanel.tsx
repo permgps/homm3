@@ -35,7 +35,7 @@ function playerTactics(game: GameState, battle: BattleState): boolean {
   return battle.phase === "tactics" && battle.winner === null && side !== null && sideController(game, battle, side) === "human";
 }
 
-/** «Тактика: начать бой» and the tactics hint: ends the player's tactics phase (shown only while it lasts). */
+/** The tactics start button (t.battle.tacticsStart) and the tactics hint: ends the player's tactics phase (shown only while it lasts). */
 function TacticsButton({ game, battle, auto, className }: { game: GameState; battle: BattleState; auto: boolean; className: string }) {
   if (battle.phase !== "tactics" || battle.winner !== null) return null;
   if (!playerTactics(game, battle)) return <div className={`${className} muted tactics-hint`}>{t.battle.tacticsEnemy}</div>;
@@ -68,14 +68,14 @@ function useBattleView(): BattleView | null {
   if (!battle || !game) return null;
   const tactics = battle.phase === "tactics";
   const active = battle.winner === null && !tactics ? activeUnit(battle) : null;
-  // In the tactics phase only «Тактика: начать бой» acts; every other command waits for round 1.
+  // In the tactics phase only the tactics start button (t.battle.tacticsStart) acts; every other command waits for round 1.
   const canAct = controller.battlePlayerTurn && !auto && !tactics;
   return { game, battle, side: playerSide(game, battle), active, canAct, auto };
 }
 
 const reasonText = (r: ExitRefusal) => t.battle.exitBlocked[r];
 
-/** The state of «Бежать» and «Сдаться» for the player's side: exitCheck decides; the label carries the price. */
+/** The state of retreat and surrender (t.battle.retreat, t.battle.surrender) for the player's side: exitCheck decides; the label carries the price. */
 function exitState(v: BattleView) {
   const retreat = exitCheck(v.game, v.battle, v.side, "retreat");
   const surrender = exitCheck(v.game, v.battle, v.side, "surrender");
@@ -91,7 +91,7 @@ function exitState(v: BattleView) {
   };
 }
 
-/** «Бежать» with its reason when it cannot be pressed now (visible text, not a tooltip). */
+/** The retreat button (t.battle.retreat) with its reason when it cannot be pressed now (visible text, not a tooltip). */
 function RetreatButton({ v, className = "" }: { v: BattleView; className?: string }) {
   const reason = exitState(v).retreat;
   return (
@@ -104,7 +104,7 @@ function RetreatButton({ v, className = "" }: { v: BattleView; className?: strin
   );
 }
 
-/** «Сдаться — N» with its reason when it cannot be pressed now. */
+/** The surrender button with its price (t.battle.surrenderPrice) and its reason when it cannot be pressed now. */
 function SurrenderButton({ v, className = "" }: { v: BattleView; className?: string }) {
   const s = exitState(v);
   return (
@@ -118,7 +118,7 @@ function SurrenderButton({ v, className = "" }: { v: BattleView; className?: str
 }
 
 /**
- * The spell buttons of the battle panel: «Колдовать» for the player's side's hero
+ * The spell buttons of the battle panel: the cast button (t.battle.cast) for the player's side's hero
  * (disabled with its reason as text: no book, no mana for any known battle
  * spell, already cast this round, not the player's turn), the creature cast button for
  * an acting creature caster with casts left, and the cancel button while a spell waits
@@ -335,9 +335,9 @@ function EnemyHeroCardButton({ v }: { v: BattleView }) {
 /**
  * Phones: a slim panel — the active stack in one line (tap for its card), the
  * turn queue as a strip of icons and the command buttons. compact-landscape:
- * a column on the right («Колдовать», «Ждать», «Защита», «Бежать», «…»);
- * portrait: a bar under the field («Колдовать», «Бежать», «Сдаться», «…»).
- * The rest is in the «…» sheet.
+ * a column on the right (cast, wait, defend, retreat, more);
+ * portrait: a bar under the field (cast, retreat, surrender, more).
+ * The rest is in the more sheet (t.battle.more).
  */
 function CompactBattlePanel({ v }: { v: BattleView }) {
   const portrait = useUI((s) => s.layout === "portrait");
@@ -402,7 +402,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
           ))}
         </ol>
         {tactics ? (
-          // The tactics phase: «Тактика: начать бой» (or the enemy's placing) replaces the bar.
+          // The tactics phase: the tactics start button (or the enemy's placing) replaces the bar.
           <div className="battle-bar bar-tactics">
             <TacticsButton game={game} battle={battle} auto={auto} className="tactics-bar" />
             <MoreButton />

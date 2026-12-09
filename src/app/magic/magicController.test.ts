@@ -102,8 +102,8 @@ describe("controller.magic when the human is side 1", () => {
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 const QUAKE = "earthquake";
-/** The placeholder text the quake card showed before the siege existed: never shown again. */
-const LATER = "Это заклинание заработает позже";
+/** The placeholder reason the quake card showed before the siege existed; its text is gone from the i18n table. */
+const LATER_KEY = "later";
 
 /**
  * The human hero (side 0, book, the quake spell, mana for it) in a battle whose own unit acts: `siege` — against
@@ -165,7 +165,7 @@ describe("DF-59 the quake card agrees with the core's castRefusal", () => {
     expect(coreRefusal(state, battle), "core castRefusal").toBe("illegal");
     const card = cardRefusal(state, battleBook(heroId), QUAKE, true);
     expect(card, "book card refusal").toBe(t.magic.reason.rule);
-    expect(card, "book card refusal").not.toBe(LATER);
+    expect(Object.keys(t.magic.reason), "the refusal reasons have no placeholder").not.toContain(LATER_KEY);
   });
 
   it("DF-59 siege with every wall segment down: the core refuses and the card shows the rule text", () => {
@@ -174,7 +174,7 @@ describe("DF-59 the quake card agrees with the core's castRefusal", () => {
     expect(coreRefusal(state, battle), "core castRefusal").toBe("illegal");
     const card = cardRefusal(state, battleBook(heroId), QUAKE, true);
     expect(card, "book card refusal").toBe(t.magic.reason.rule);
-    expect(card, "book card refusal").not.toBe(LATER);
+    expect(Object.keys(t.magic.reason), "the refusal reasons have no placeholder").not.toContain(LATER_KEY);
   });
 
   it("DF-59 the quake cast from the book (two card taps, a field tap) reaches the core: wall segments lose points", async () => {
