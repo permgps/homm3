@@ -8,6 +8,7 @@
 import {
   dailyIncome,
   dispatch,
+  isBattleEvent,
   FACTIONS,
   findPath,
   footprint,
@@ -25,6 +26,7 @@ import {
   total,
   CELL_MONSTER,
   CELL_VISIT,
+  type BattleState,
   type BattleTarget,
   type Command,
   type CommandResult,
@@ -47,7 +49,7 @@ import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Came
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
 import { AiDriver, type RunEnd } from "./ai/aiDriver";
 import { audio } from "./audio";
-import { BattleSession } from "./battle/session";
+import { BattleSession, endedSiege } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
@@ -875,28 +877,40 @@ export class GameController implements PresenterHost {
       await this.run({ type: "quickBattle", heroId, target });
       return;
     }
+    // A siege can end inside the command (its round-1 volley kills every attacker): the state before it lets the
+    // battle screen still show that volley (endedSiege).
+    const prior = target.kind === "town" ? structuredClone(this.state) : null;
     const start = this.exec({ type: "startBattle", heroId, target }, "byCaller");
     if (!start.ok) {
       this.refuse();
       return;
     }
-    // A battle with no human side was fought out inside the command: only its result is shown.
     if (!this.state.battle) {
+      // A player-led siege ended by its opening volley: the volley on the battle screen, then the result.
+      const ended = prior ? endedSiege(prior, heroId, target, start.events) : null;
+      if (ended) {
+        await this.playBattle(start.events, ended);
+        return;
+      }
+      // A battle with no human side was fought out inside the command: only its result is shown.
       this.syncScene(start.events);
       await presentEvents(this.presenterHost(), start.events);
       return;
     }
-    await this.playBattle();
+    // The battle screen opens with the command's own opening events: a tactics phase, or a siege's round-1 tower volley.
+    await this.playBattle(start.events);
   }
 
   /**
    * Plays the battle in progress on the battle screen (SessionHost): the human side by input, a computer side
    * by chooseAction; then its result and the events after it (level-ups) are presented. Used for the player's
-   * own attacks, for a computer player's attack on the human (after its run stopped) and after a load.
+   * own attacks, for a computer player's attack on the human (after its run stopped) and after a load. `opening`:
+   * the events of the startBattle command that opened it (played first); without them, the battle's own opening.
+   * `ended`: a battle that command already finished (endedSiege): its opening is played, then its result.
    */
-  async playBattle(): Promise<void> {
+  async playBattle(opening?: GameEvent[], ended?: BattleState): Promise<void> {
     const renderer = await this.rendererReady();
-    const battle = this.state.battle;
+    const battle = ended ?? this.state.battle;
     if (!battle) return;
 
     let session: BattleSession | null = null;
@@ -925,7 +939,9 @@ export class GameController implements PresenterHost {
     useUI.setState({ battle, battleLog: [], battleAuto: false, status: "", drawerOpen: false });
     this.bump();
 
-    const events = await session.run();
+    const played = await session.run(opening);
+    // A finished battle plays no turn: its result and what follows are the command's own adventure events.
+    const events = ended ? (opening ?? []).filter((e) => !isBattleEvent(e)) : played;
     this.magic.reset();
 
     // The result dialog is shown over the battlefield; the rest after returning to the map.
@@ -953,6 +969,11 @@ export class GameController implements PresenterHost {
     // A command picked in the «…» sheet closes it.
     battleUI.setSheet(false);
     this.battle?.command(kind);
+  }
+
+  /** A battle card, an exit confirmation or the «…» sheet is open (the battle hotkeys wait for its own buttons). */
+  battleModalOpen(): boolean {
+    return battleUI.modalOpen();
   }
 
   /** «Бежать» / «Сдаться»: asks for the confirmation first (the dialog's button sends the exit). */

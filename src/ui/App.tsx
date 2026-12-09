@@ -6,7 +6,6 @@ import { useTown } from "../app/town/townController";
 import { useUI } from "../app/store";
 import { t } from "../i18n";
 import { PLAYER_COLORS, cssColor } from "../render/sprites";
-import { battleUI } from "../app/battle/battleUI";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
 import { KingdomDialog } from "./KingdomDialog";
@@ -117,7 +116,7 @@ export function App() {
       // Physical keys (e.code), so hotkeys work in any keyboard layout.
       if (useUI.getState().battle) {
         // A battle card, an exit confirmation or the «…» sheet is open: its own buttons answer.
-        if (battleUI.modalOpen()) return;
+        if (controller.battleModalOpen()) return;
         if (e.code === "KeyW") controller.battleCommand("wait");
         else if (e.code === "KeyD") controller.battleCommand("defend");
         else if (e.code === "KeyA") controller.battleCommand("auto");

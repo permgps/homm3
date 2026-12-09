@@ -7,11 +7,13 @@ import {
   TOWER_HP,
   activeUnit,
   attackHexes,
+  battleSetup,
   canHeal,
   canShoot,
   castRefusal,
   catapultHitChance,
   chooseAction,
+  createBattle,
   damageRange,
   healPreview,
   isBattleEvent,
@@ -27,7 +29,9 @@ import {
   tacticsSide,
   unitAt,
   type BattleAction,
+  type BattleEvent,
   type BattleState,
+  type BattleTarget,
   type BattleUnit,
   type GameEvent,
   type GameState,
@@ -78,6 +82,22 @@ const game = (): GameState => useUI.getState().game!;
 /** The side the player commands: a human side of the battle (side 0 when none or both are). */
 export function playerSide(state: GameState, b: BattleState): Side {
   return sideController(state, b, 0) === "human" ? 0 : sideController(state, b, 1) === "human" ? 1 : 0;
+}
+
+/**
+ * A siege that its round-1 tower volley ended inside the startBattle command (no battle is left in the state after
+ * it): the battle as that command built it, made again by the core's own `createBattle` on `prior`, a copy of the
+ * state taken before the command, so that the battle screen can show the volley before the result. Null when the
+ * events hold no volley, no human side led the battle, or the copy's volley is not the command's own.
+ */
+export function endedSiege(prior: GameState, heroId: number, target: BattleTarget, events: GameEvent[]): BattleState | null {
+  if (target.kind !== "town" || !events.some((e) => e.type === "towerShot")) return null;
+  const copy = structuredClone(prior);
+  const opening: BattleEvent[] = [];
+  const b = createBattle(copy, battleSetup(copy, heroId, target), opening);
+  if (b.winner === null || (sideController(copy, b, 0) !== "human" && sideController(copy, b, 1) !== "human")) return null;
+  const shots = (list: GameEvent[]) => JSON.stringify(list.filter((e) => e.type === "towerShot"));
+  return shots(opening) === shots(events) ? b : null;
 }
 
 /** A siege target's Russian name. */
@@ -131,13 +151,17 @@ export class BattleSession implements BattlePlaybackHost {
    * adventure map. Each turn belongs to a side — the active unit's, or in the
    * tactics phase the tactics side's; a human side (sideController) waits for
    * the player, an AI side's action comes from chooseAction and is sent as a
-   * battle command like the player's.
+   * battle command like the player's. `opening`: the events of the startBattle command that opened the battle
+   * (its tactics phase, or a siege's round-1 tower volley fired before a defender's first turn); without them
+   * (a loaded battle), the battle's own opening events.
    */
-  async run(): Promise<GameEvent[]> {
+  async run(opening?: GameEvent[]): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
     battleUI.reset();
-    await this.play(openingEvents(this.b));
-    if (this.b.phase === "fight") this.write(t.battle.round(this.b.round), true);
+    const first = opening ?? openingEvents(this.b);
+    // The round line comes first (a round-1 volley is part of that round), unless the opening reports the round's start.
+    if (this.b.phase === "fight" && !first.some((e) => e.type === "roundStarted")) this.write(t.battle.round(this.b.round), true);
+    await this.play(first);
     while (this.b.winner === null) {
       const tactics = this.b.phase === "tactics";
       const side: Side = tactics ? (tacticsSide(this.b) ?? 0) : activeUnit(this.b).side;

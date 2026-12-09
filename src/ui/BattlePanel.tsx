@@ -210,7 +210,8 @@ export function BattlePanel() {
 
         <div className="panel">
           <div className="panel-title">{t.ui.battle.queue}</div>
-          <ol className="turn-queue">
+          {/* Keyed by the active stack: a new turn shows the list from its top (the stack that acts now). */}
+          <ol className="turn-queue" key={battle.activeId}>
             {order.map((u, i) => (
               <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
                 <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}>
