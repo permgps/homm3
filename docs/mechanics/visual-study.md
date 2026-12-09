@@ -84,6 +84,12 @@ Stopped: the corpse, the projectile, the idle loop and the turn towards the enem
 
 Stopped: looping water, smoke and town flags — not described on the pages opened; our choices below are `our value`.
 
+Stopped: object size relative to a tile — the objects list opened gives no footprints, and sourcing them would take one page per object, more than the two pages left of the page budget of about 30 (28 opened, see Sources); our frame sizes per footprint below are `our value`.
+
+Stopped: looping objects besides the mill — of the pages opened only the windmill's records an animation, and checking the other objects would take one page each, more than the two pages left of the page budget of about 30 (28 opened, see Sources); which of our objects loop (`turn` below) is `our value`.
+
+Stopped: upgraded buildings replacing their predecessors in the town view — the town page lists each upgraded dwelling with its cost and growth but does not say how the panorama shows it; our rule is `our value`: a later level of a chain (hall, fort, guild, an upgraded dwelling) stands on its predecessor's spot and replaces it on the screen.
+
 ### Scale (from the existing art)
 
 - Map: one tile is 64 world px (`TILE` in `src/render/sprites.ts`) = 128 output px in an atlas of `scale: "2"`; the nature atlas's trees use 256 output px frames with the foot at (190, 452) internal px.
