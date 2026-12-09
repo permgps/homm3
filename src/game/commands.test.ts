@@ -1782,7 +1782,11 @@ describe("AI resume", () => {
 });
 
 describe("AI determinism", () => {
-  it("two equal games give the same commands and states turn after turn, also through a save", async () => {
+  // Four games of 12 AI turns each (two by runAiTurn, one by aiStep, one replayed) plus a save round trip
+  // per turn: the work is inherent. Measured on an Apple M4: 3.6–4.1 s alone (once 7.1 s under load), and
+  // 6.3–11.2 s inside a full parallel `npm test`, where vitest's 5000 ms default timed it out in every run.
+  // 60 s is more than 3× the slowest measured run (11.2 s).
+  it("two equal games give the same commands and states turn after turn, also through a save", { timeout: 60_000 }, async () => {
     const setup = (seed: number) => createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed, cheats: false }));
     const a = setup(7);
     let b = setup(7);
