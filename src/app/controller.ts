@@ -297,8 +297,7 @@ export class GameController implements PresenterHost {
    * Of its events the human is shown only SHOWN_FROM_AI, plus the loss of one of its towns.
    */
   private async dispatchAi(cmd: Command): Promise<CommandResult> {
-    const viewer = this.viewer;
-    const ownTowns = new Set(this.state.objects.filter((o) => o.kind === "town" && o.owner === viewer).map((o) => o.id));
+    const ownTowns = this.viewerTowns();
     const result = this.exec(cmd, "byCaller");
     if (!result.ok) return result;
     const renderer = this.renderer;
@@ -308,12 +307,23 @@ export class GameController implements PresenterHost {
       await renderer.animateHeroStep(e.heroId, e.from, e.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
     }
     this.syncScene(result.events);
-    for (const e of result.events) if (e.type === "townCaptured" && ownTowns.has(e.objectId)) toast(t.events.townLost(e.name), "town");
+    this.toastLostTowns(result.events, ownTowns);
     await presentEvents(
       this.presenterHost(),
       result.events.filter((e) => SHOWN_FROM_AI.has(e.type)),
     );
     return result;
+  }
+
+  /** The ids of the towns the human player owns now (to tell, after a command, which of them it lost). */
+  private viewerTowns(): Set<number> {
+    const viewer = this.viewer;
+    return new Set(this.state.objects.filter((o) => o.kind === "town" && o.owner === viewer).map((o) => o.id));
+  }
+
+  /** Toasts the loss of each of `ownTowns` (the human's towns before the events) that the events capture. */
+  private toastLostTowns(events: readonly GameEvent[], ownTowns: ReadonlySet<number>): void {
+    for (const e of events) if (e.type === "townCaptured" && ownTowns.has(e.objectId)) toast(t.events.townLost(e.name), "town");
   }
 
   /** Whether the human player has explored the tile (an AI move there is shown). */
@@ -913,6 +923,8 @@ export class GameController implements PresenterHost {
     const renderer = await this.rendererReady();
     const battle = ended ?? this.state.battle;
     if (!battle) return;
+    // A computer player's siege of the human's town: its loss is toasted after the result, as on the walk-in path.
+    const ownTowns = this.viewerTowns();
 
     let session: BattleSession | null = null;
     // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
@@ -953,6 +965,7 @@ export class GameController implements PresenterHost {
     this.battle = null;
     useUI.setState({ battle: null, battleLog: [], battleAuto: false, battleLogOpen: false });
     this.syncScene(events);
+    this.toastLostTowns(events, ownTowns);
     await presentEvents(this.presenterHost(), events.slice(split));
     this.driver.poke();
   }
