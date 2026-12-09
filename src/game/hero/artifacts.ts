@@ -74,17 +74,6 @@ const unlock = (hero: Hero, slots: SlotId[]): void => {
   hero.artifacts.locked = hero.artifacts.locked.filter((s) => !slots.includes(s));
 };
 
-/** The combination (other than an assembled one) that equipping `id` would complete on this hero, if any. */
-function completes(hero: Hero, id: string, equippedAfter: Partial<Record<SlotId, string>>): { id: string; def: ArtifactDef } | null {
-  const table = ARTIFACTS as Record<string, ArtifactDef>;
-  for (const [cid, def] of Object.entries(table)) {
-    if (!def.parts || def.parts.length === 0 || !def.parts.includes(id) || mainIndex(def) < 0) continue;
-    const worn = Object.entries(equippedAfter).filter(([slot]) => !hero.artifacts.locked.includes(slot as SlotId));
-    if (def.parts.every((p) => worn.some(([, a]) => a === p))) return { id: cid, def };
-  }
-  return null;
-}
-
 /** Where an artifact leaves from: its id and definition, or null when the location holds nothing movable. */
 function sourceOf(hero: Hero, from: ArtifactLocation): { id: string; def: ArtifactDef } | null {
   let id: string | undefined;
@@ -291,23 +280,18 @@ export function transferArtifact(
 
 /**
  * Puts an artifact on the hero: into the first free, unlocked fitting slot (doll
- * order), else onto the end of the backpack; returns where it went. An artifact
- * whose equipping would complete a combination goes to the backpack, so
- * assembly happens through equip, unless `opts.assemble` is set: then it is
- * equipped like any other and the caller runs assembleCompleted. Never assembles itself. The caller has validated the hero and
+ * order), else onto the end of the backpack; returns where it went. A part that
+ * completes a combination is put on like any other: giveArtifact never
+ * assembles, so a caller that may have put on a last part runs assembleCompleted
+ * straight after and passes on its events. The caller has validated the hero and
  * the id. Emits no event. Mutates.
  */
-export function giveArtifact(state: GameState, heroId: number, artifact: string, opts: { assemble?: boolean } = {}): ArtifactLocation {
+export function giveArtifact(state: GameState, heroId: number, artifact: string): ArtifactLocation {
   const hero = state.heroes.find((h) => h.id === heroId);
   const def = artifactDef(artifact);
   if (!hero || !def) throw new Error(`Cannot give artifact ${artifact} to hero ${heroId}`);
   const slot = SLOT_IDS.find((s) => isFree(hero, s) && fits(def, s));
-  if (slot) {
-    const after = { ...hero.artifacts.equipped, [slot]: artifact };
-    // `assemble`: a part that completes a combination is equipped too, for the caller to run assembleCompleted (a map pick-up).
-    const completing = !opts.assemble && !def.parts?.length && completes(hero, artifact, after);
-    if (!completing && place(hero, slot, artifact, def)) return { slot };
-  }
+  if (slot && place(hero, slot, artifact, def)) return { slot };
   hero.artifacts.backpack.push(artifact);
   return { backpack: hero.artifacts.backpack.length - 1 };
 }

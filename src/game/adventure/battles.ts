@@ -7,7 +7,7 @@ import { FACTIONS, HEROES, SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../con
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
 import { expire, heroBonuses, total } from "../bonus";
-import { addExperience, applyNecromancy, giveArtifact, type HeroEvent } from "../hero";
+import { addExperience, applyNecromancy, assembleCompleted, giveArtifact, type HeroEvent } from "../hero";
 import { hasSpellBook, learnableSpellLevel, learnSpell, type MagicEvent } from "../magic";
 import { activeBuildings, dropCapitolOnCapture, getTown, isGarrisonHero, townDefenders } from "../town";
 import type { AdventureEvent } from "./events";
@@ -163,9 +163,12 @@ const LOST_MACHINES = ["ballista", "ammoCart", "firstAidTent"] as const;
  * order, combinations whole, then the backpack; each by giveArtifact), its war
  * machines but the catapult are lost, and it goes back to GameState.heroPool as
  * a saved hero with level, skills, spells, book and mana, to be hired again
- * with RETREAT_ARMY_COUNT creatures of its first default stack.
+ * with RETREAT_ARMY_COUNT creatures of its first default stack. A looted last
+ * part completes its combination on the winner (assembleCompleted): returns
+ * those artifactAssembled events.
  */
-function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): void {
+function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): HeroEvent[] {
+  const events: HeroEvent[] = [];
   if (winner) {
     // Doll order; a war machine and the spell book stay (machines are no artifacts).
     for (const slot of SLOT_IDS) {
@@ -176,9 +179,11 @@ function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): vo
     }
     loser.artifacts.locked = [];
     for (const id of loser.artifacts.backpack.splice(0)) giveArtifact(state, winner.id, id);
+    events.push(...assembleCompleted(state, winner.id));
   }
   for (const machine of LOST_MACHINES) delete loser.artifacts.equipped[machine];
   toPool(state, loser, true);
+  return events;
 }
 
 /**
@@ -253,7 +258,8 @@ function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): Ma
  * survivors go back to the army they came from — a hero's army[slot], the
  * town's garrison[slot], a wandering stack's count — and armies without
  * survivors in a stack lose it (dense lists in their old order); the losing
- * side's hero leaves the map (defeatHero) and a beaten wandering stack too;
+ * side's hero leaves the map (defeatHero; its loot may complete a combination
+ * on the winner: artifactAssembled after heroDefeated) and a beaten wandering stack too;
  * when the attacker beats the last defenders of a town, the town changes
  * owner (townCaptured) and its garrison is empty. The winning hero raises the
  * dead (Necromancy, at the skill level held when the battle started), gains
@@ -319,8 +325,8 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
 
   // The beaten side leaves the map (a hero that retreated or surrendered: to its tavern); a wandering stack that won keeps its survivors.
   if (beaten && b.sides[loser].exit === null) {
-    defeatHero(state, beaten, victor);
-    events.push({ type: "heroDefeated", heroId: beaten.id, name: beaten.name, owner: beaten.owner, target });
+    const assembled = defeatHero(state, beaten, victor);
+    events.push({ type: "heroDefeated", heroId: beaten.id, name: beaten.name, owner: beaten.owner, target }, ...assembled);
   } else if (beaten) exitHero(state, b, loser, beaten);
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);

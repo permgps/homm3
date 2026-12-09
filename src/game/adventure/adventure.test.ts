@@ -356,6 +356,26 @@ describe("battle results on the map", () => {
     const m = lose.objects.find((o) => o.id === 99000);
     expect(m?.kind === "monster" && m.count > 0 && m.count <= 60).toBe(true);
   });
+
+  it("loot that completes a combination assembles it on the winner (artifactAssembled after heroDefeated)", () => {
+    // brief: docs/mechanics/artifacts.md — a caller that may have put on a last part runs assembleCompleted and passes on its events
+    const s = flatWorld(8, 8);
+    const p0 = s.players[0];
+    s.players.push({ ...p0, id: p0.id + 1, color: "red", isHuman: false, explored: [...p0.explored] });
+    const winner = addHero(s, { x: 2, y: 2 });
+    const loser = addHero(s, { x: 3, y: 2, owner: p0.id + 1 });
+    winner.artifacts.equipped = { torso: "starRobe", shoulders: "mossCloak" };
+    loser.artifacts.equipped = { head: "sageHood" };
+    const b = createBattle(s, { attacker: { heroId: winner.id }, defender: { kind: "hero", heroId: loser.id } });
+    for (const u of b.units) if (u.side === 1) u.count = 0;
+    b.winner = 0;
+    const types = finishBattle(s, b).map((e) => (e.type === "artifactAssembled" ? `${e.type}:${e.artifact}:${e.slot}` : e.type));
+    expect(types.filter((t) => t.startsWith("artifactAssembled"))).toEqual(["artifactAssembled:stargazerRegalia:torso"]);
+    expect(types.indexOf("artifactAssembled:stargazerRegalia:torso")).toBe(types.indexOf("heroDefeated") + 1);
+    expect(winner.artifacts.equipped).toEqual({ torso: "stargazerRegalia" });
+    expect([...winner.artifacts.locked].sort()).toEqual(["head", "shoulders"]);
+    expect(winner.artifacts.backpack).toEqual([]);
+  });
 });
 
 describe("step costs", () => {

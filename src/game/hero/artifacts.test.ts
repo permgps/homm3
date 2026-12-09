@@ -1,7 +1,7 @@
 // Artifacts: equipping, taking off, combinations, transfer, slots.
 // Test artifacts are injected into ARTIFACTS and removed again after each case.
 import { afterEach, describe, expect, it } from "vitest";
-import { disassembleArtifact, equip, giveArtifact, transferArtifact, unequip } from ".";
+import { assembleCompleted, disassembleArtifact, equip, giveArtifact, transferArtifact, unequip } from ".";
 import { SLOT_IDS, type GameState, type Hero, type SlotId } from "../core";
 import { ARTIFACTS, SLOT_KIND_OF, type ArtifactDef } from "../content";
 import { heroBonuses, total } from "../bonus";
@@ -148,13 +148,18 @@ describe("equip", () => {
     expect(hero.artifacts.backpack).toEqual(["ringD"]);
   });
 
-  it("giving the last part of a combination does not assemble it", () => {
+  it("giveArtifact puts on the last part of a combination without assembling it; the caller's assembleCompleted does", () => {
     const { state, hero } = world();
     hero.artifacts.equipped = { head: "helmA" };
-    // brief: docs/mechanics/artifacts.md#tests — amuletB given to a hero wearing helmA goes to the backpack, no assembly
-    expect(giveArtifact(state, hero.id, "amuletB")).toEqual({ backpack: 0 });
-    expect(hero.artifacts.equipped).toEqual({ head: "helmA" });
+    // brief: docs/mechanics/artifacts.md#tests — amuletB given to a hero wearing helmA with neck free → neck, no event
+    // and no assembly by giveArtifact itself; the caller's assembleCompleted then gives crownC in head, neck locked
+    expect(giveArtifact(state, hero.id, "amuletB")).toEqual({ slot: "neck" });
+    expect(hero.artifacts.equipped).toEqual({ head: "helmA", neck: "amuletB" });
     expect(hero.artifacts.locked).toEqual([]);
+    expect(hero.artifacts.backpack).toEqual([]);
+    expect(assembleCompleted(state, hero.id)).toEqual([{ type: "artifactAssembled", heroId: hero.id, artifact: "crownC", slot: "head" }]);
+    expect(hero.artifacts.equipped).toEqual({ head: "crownC" });
+    expect(hero.artifacts.locked).toEqual(["neck"]);
   });
 });
 
