@@ -96,7 +96,7 @@ No new key. The rules use the existing `BATTLE_WIDTH` (15) and `BATTLE_HEIGHT` (
 
 - **deploys on both sides** — a hero army and a neutral stack of the test creature: every side-0 large unit stands with head `(1, y)`, tail `(0, y)`, `facing = 1`; every side-1 large unit with head `(13, y)`, tail `(14, y)`, `facing = 0`; no two units share a hex and no obstacle lies under a unit.
 - **tail blocked by obstacle** — a large unit at `(5, 5)` looking right, an obstacle on `(7, 5)` (`example`): head `(8, 5)` is not reachable and the move is illegal; head `(8, 4)` is reachable; without the obstacle `(8, 5)` is reachable.
-- **tail blocked by field edge** — a large unit at `(3, 5)` looking right: head `(0, 5)` is not reachable (tail outside), head `(1, 5)` is.
+- **tail blocked by field edge** — a large unit at `(3, 5)` looking right (`example`): head `(0, 5)` is not reachable (tail outside), head `(1, 5)` is.
 - **attacked via the tail** — a large unit of side 1 at head `(8, 5)`, tail `(9, 5)`; an enemy at `(10, 5)`, next to the tail only (`example`): `unitAt(9, 5)` is the large unit, `(10, 5)` is an attack hex, the attack is legal and deals damage.
 - **retaliates** — the same attack: the large unit strikes back, and has no retaliation left that round.
 - **turns to face** — the same attack comes from behind: the large unit's `facing` becomes 1, its head `(9, 5)` and tail `(8, 5)`, the same two hexes; the attacker, which had the target on its left, turns too.

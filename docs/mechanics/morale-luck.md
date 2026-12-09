@@ -82,6 +82,8 @@ on each strike of u, before the damage roll:
     damage = base × (1 + attack bonus + (lucky ? LUCK_DAMAGE_INCREASER : 0)) × reductions   // rounded down as in core-numbers.md
 ```
 
+The numbers in the block are reference values: the faction-mix values (1 → +1, 2 → 0, 3 → −1, … 7 → −5), the undead penalty −1, the −3…+3 range and the morale chances ([morale](https://heroes.thelazy.net/index.php/Morale)); the luck chances and the +100 % of a lucky strike ([luck](https://heroes.thelazy.net/index.php/Luck)); the order of the checks follows [combat](https://heroes.thelazy.net/index.php/Combat). Drawing nothing at a chance of 0 is `our value` (see **Edge cases**).
+
 Worked example (`example`): 10 creatures of damage 3–3 with attack equal to the target's defense deal 30; with a lucky strike 30 × (1 + 1) = 60.
 
 ## config.ts keys
@@ -99,16 +101,16 @@ Worked example (`example`): 10 creatures of damage 3–3 with attack equal to th
 ## Content tables
 
 - No new table. Creature abilities that touch morale and luck (`moraleAura`, `luckAura`, `minimumMorale`, `fearless`, `undead`, `nonLiving`) are in `src/game/content/abilities.ts` per `creature-abilities.md`; the skills `leadership` and `luck` already give `morale` and `luck` bonuses (`secondary-skills.md`).
-- `BattleUnit.goodMoraleUsed` (reset each round) and `BattleUnit.machine` carry the battle state of the rules.
+- `BattleUnit.goodMoraleUsed: boolean` (reset each round) is persisted with the battle: it is one of the stage-2 battle-unit fields of save version 5 (`src/game/save.ts`). With `BattleUnit.machine` it carries the battle state of the rules.
 - Player-facing text: `ru.hero.moraleSources` (the make-up rows of the morale card).
 
 ## Tests
 
 `src/game/battle/morale.test.ts`; rolls are forced with `rngStateFor`, which finds a battle RNG state whose first draw meets a condition:
 
-- **chances** — for morale +1, +2, +3 a first draw just under the chance gives the unit a second action (and a second success in the same round gives nothing), just over does not; for morale −1, −2, −3 just under freezes the unit, just over does not; for luck +1, +2, +3 just under makes the strike of 10 creatures of damage 3–3 (`example`) deal 60 instead of 30; with luck −1…−3 the damage stays 30 (no bad luck).
-- **sources** — faction mix: one faction +1, two 0, three −1 (test creatures of three factions, `example`); no make-up without a hero. Leadership and luck skills at levels 1–3 give +1…+3 each to their own value only. An own-side morale aura gives +1 to every own unit once however many carrier stacks, nothing to the enemy and nothing once the carriers are dead. Clamped: +5 → +3, −7 → −3 for morale, +6 → +3 and −5 → −3 for luck.
-- **exceptions** — undead, fearless and war-machine units have morale 0, get no extra action at +3 and are not frozen at −3; a side without a hero has luck 0, an undead unit led by a hero keeps its luck.
+- **chances** — the ratings and their chances are the reference tables ([morale](https://heroes.thelazy.net/index.php/Morale), [luck](https://heroes.thelazy.net/index.php/Luck)): for morale +1, +2, +3 a first draw just under the chance gives the unit a second action (and a second success in the same round gives nothing), just over does not; for morale −1, −2, −3 just under freezes the unit, just over does not; for luck +1, +2, +3 just under makes the strike of 10 creatures of damage 3–3 (`example`) deal 60 instead of 30; with luck −1…−3 the damage stays 30 (no bad luck).
+- **sources** — faction mix: one faction +1, two 0, three −1 ([morale](https://heroes.thelazy.net/index.php/Morale); test creatures of three factions, `example`); no make-up without a hero. Leadership and luck skills at levels 1–3 give +1…+3 each ([morale](https://heroes.thelazy.net/index.php/Morale), [luck](https://heroes.thelazy.net/index.php/Luck)) to their own value only. An own-side morale aura gives +1 ([morale](https://heroes.thelazy.net/index.php/Morale)) to every own unit once however many carrier stacks, nothing to the enemy and nothing once the carriers are dead. Clamped (the inputs +5, −7, +6, −5 are `example`): +5 → +3, −7 → −3 for morale, +6 → +3 and −5 → −3 for luck, the −3…+3 range of [morale](https://heroes.thelazy.net/index.php/Morale) and [luck](https://heroes.thelazy.net/index.php/Luck).
+- **exceptions** — undead, fearless and war-machine units have morale 0, get no extra action at +3 and are not frozen at −3 (`example`); a side without a hero has luck 0, an undead unit led by a hero keeps its luck.
 
 ## Sources
 
