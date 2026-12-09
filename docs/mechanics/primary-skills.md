@@ -26,7 +26,7 @@ A hero has four primary skills. Its class sets their starting values, the chance
 
 - **Zero power or knowledge** acts as 1, and the first point gained keeps it at 1 ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)). None of our four classes starts with 0 power or knowledge (*Content tables*); the floor still applies to every total (*Formula*).
 - **The wrap at 129** is an overflow of the original program ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)). Not copied: totals stop at 99.
-- **Negative totals.** An artifact can lower a skill (one reference weapon gives −3 defense; [artifact table, weapons](https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Weapon)). The pages read do not say what a total below the floor shows. We clamp the total to the floor (`our value`); the bonuses themselves stay as they are, so removing the artifact restores the old value.
+- **Negative totals.** An artifact can lower a skill (one reference weapon gives −3 defense; [artifact table, weapons](https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Weapon)). The pages read do not say what a total below the floor shows. We clamp the total to the floor (`our value`); the bonuses themselves stay as they are, so removing the artifact restores the old value. The clamp is on the total the hero shows and uses for spell points; a unit of its army adds the hero's bonuses as they are (`bonus-system.md` → *Propagation*, `our value`).
 - **Band boundary.** The level-up that reaches level 9 uses the 2–9 band; the one that reaches level 10 uses the 10+ band ([hero class](https://heroes.thelazy.net/index.php/Hero_class)). Several levels gained at once roll one by one, each with the band of the level it reaches (`mana-and-experience.md`).
 - **An owned banned skill** counts with weight 1 ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). With our four classes this concerns skills of weight 0, for example fire magic for the hunter, learned from a map object (stage 7).
 - **Map-maker changes** of starting skills ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) do not exist for us: our maps are generated.
@@ -95,8 +95,9 @@ rollPrimary(state, hero):                              // hero.level is already 
 ### Unit attack and defense
 
 ```
-unit attack  = creature attack  + primary(hero, attack)    (+ other unit bonuses)
-unit defense = creature defense + primary(hero, defense)
+unit attack  = total(unitBonuses(unit), attack)     // creature attack + the hero's attack bonuses, each passed once
+unit defense = total(unitBonuses(unit), defense)    // (bonus-system.md → Formula → Propagation)
+   = creature attack / defense + primary(hero, attack / defense) while the hero's total is at or above its floor
 damage: core-numbers.md → Formula → Damage formula, with these two values
 ```
 

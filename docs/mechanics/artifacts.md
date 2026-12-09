@@ -49,7 +49,7 @@ This brief gives the artifact mechanics: the slots of the hero's paper doll and 
 - **A part in the backpack** does not count: all parts must be equipped.
 - **One part of an assembled combination** cannot be moved alone; the combination moves as one artifact, and taking it off frees the slots it held ([artifact](https://heroes.thelazy.net/index.php/Artifact)).
 - **Equipping an assembled combination from the backpack.** Not covered by the pages read. Our rule: allowed only when its own slot and one free slot for each other part are empty; those slots then become locked.
-- **Picking up the last part** (stage 7 map artifacts, `giveArtifact`): see *What we change and why* — it goes to the backpack, so assembly always happens through the player's `equip`.
+- **Picking up the last part** (stage 7 map artifacts, `giveArtifact`): with its slot free it is put on like any artifact. `giveArtifact` emits no event and does not assemble by itself; the caller runs `assembleCompleted` and forwards its `artifactAssembled` events (a map pick-up after `artifactFound`) — see *What we change and why*.
 - **Two copies of one artifact equipped** (two equal rings): its bonuses count once (`bonus-system.md` → *Stacking*); resource artifacts are the exception and add up.
 - **A dismissed or defeated hero.** In the reference a dismissed hero keeps its artifacts and may come back in a tavern, and a defeated hero's artifacts go to the winner ([artifact](https://heroes.thelazy.net/index.php/Artifact)). These belong to the tavern brief (stage 3) and the battle-heroes brief (stage 5).
 - **A negative bonus.** Some reference artifacts lower one primary skill while raising another ([artifact table, weapons](https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Weapon)); totals are clamped by `primary-skills.md`.
@@ -80,13 +80,14 @@ Boundary: we take as facts the slot layout of the paper doll (`fixed by the user
 - **Unlimited backpack.** The reference stops at 64 ([artifact](https://heroes.thelazy.net/index.php/Artifact)). Our backpack has no limit (the run's interface fixes "the unlimited bag"); with 36 artifacts and one combination in our set the limit could never matter, and no pick-up is ever lost.
 - **Backpack order.** New and unequipped artifacts go to the end; taking one out keeps the order of the rest (`our value`).
 - **Swap.** Equipping onto an occupied slot swaps: the artifact that was there goes where the new one came from — its backpack place, or the other slot if it fits there, else the end of the backpack (`our value`).
-- **No completion by pick-up.** `giveArtifact` (picking up, rewards) emits no event, so it never assembles: an artifact whose equipping would complete a combination goes to the backpack, and the player's `equip` then assembles it (`our value`).
+- **Assembly after a gift is the caller's.** `giveArtifact` (pick-ups, rewards, loot) puts the artifact into the first free fitting slot, else at the end of the backpack, and emits no event, as the run's interface fixes it for tasks 08 and 31; a part that completes a combination is put on like any other. It never assembles by itself: a caller that may have put on a last part runs `assembleCompleted` straight after and passes on its `artifactAssembled` events (a map pick-up after `artifactFound`, stage 7). So the F-65 rule holds for gifts too, and `giveArtifact`'s result type stays a location (`our value`).
 - **Disassembly on the doll only.** `disassembleArtifact` takes apart an equipped combination; the parts go back to the combination's slot and the slots it locked. A combination in the backpack must be equipped first (`our value`, as the reference's action is on the figure).
-- **Transfer.** Between two own heroes on adjacent tiles (8 neighbours), from a slot or the backpack to the receiver's backpack or to a matching empty slot; a part put on the receiver's doll goes through the same `equip` rule and may assemble. No allied one-way trade (no alliances in this run). Trade between a garrison hero and a visiting hero in a town comes with the garrison rules (stage 3, `garrison.md`).
+- **Transfer.** Between two own heroes on adjacent tiles (8 neighbours), from a slot or the backpack to the receiver's backpack or to a matching empty slot; a part put on the receiver's doll goes through the same `equip` rule and may assemble. No allied one-way trade (no alliances in this run).
+- **Town transfer.** In a town, the garrison hero and the visiting hero trade artifacts through the same `transferArtifact`, with the same refusals and the same `equip` rule on the receiver's doll, as if they stood on adjacent tiles (`our value`; `garrison.md` fixes it for the town screen, stage 3).
 - **The spell book is an artifact entry (`ARTIFACTS.spellbook`, slot `spellbook`)** that cannot be unequipped, put into the backpack or transferred.
 - **War machines are not artifacts in our tables.** They occupy their slots but are defined in `WAR_MACHINES` (stage 5, `war-machines.md`); `equip`, `unequip` and `transferArtifact` refuse the four machine slots, and trading machines is `war-machines.md`'s.
 
-No part of this brief was stopped.
+Stopped: the reference rule for an artifact trade between a town's garrison hero and its visiting hero — the pages read do not describe one, and the item's budget of about 30 page loads is spent (28 by the first attempt, 10 more by the review repair: `Town`, `Garrison`, `Town_screen` (no page) and manual pages 35–38 and 40–42, none of which covers it). Our rule is the *Town transfer* line above (`our value`).
 
 ## Formula
 
@@ -126,10 +127,10 @@ disassembleArtifact(hero, slot):
   for each part P in C.parts order: put P in the first slot of free that fits P; remove that slot from free
   event artifactDisassembled { heroId, artifact: C }
 
-giveArtifact(hero, id):           // no event
-  if a free unlocked slot of its kind exists and placing it there would not complete a combination:
-    place it in the first such slot (slot order of SlotId)
+giveArtifact(hero, id):           // no event; never assembles by itself
+  if a free unlocked slot of its kind exists: place it in the first such slot (slot order of SlotId)
   else: end of the backpack
+  // a caller that may have put on a last part runs assembleCompleted(hero) and passes on its events
 ```
 
 ### Bonuses of equipped artifacts
@@ -147,6 +148,7 @@ The parts' bonuses stay and the combination's add ([combination artifact](https:
 ```
 transferArtifact(from hero F, to hero T, location in F, target: T's backpack | slot of T):
   refuse unless F and T belong to the current player and are on adjacent tiles (Chebyshev distance 1)
+         or are the garrison hero and the visiting hero of one town
   refuse if the location is empty, locked, a machine slot, or holds the spell book
   target backpack: append; target slot: must be empty and fit, then the equip rule (may assemble)
   moving an assembled combination moves it as one artifact and unlocks F's slots
@@ -274,9 +276,9 @@ Hand-computed; inputs `example`. Tests in `src/game/hero/*.test.ts` through `equ
 - **Assembly with interchangeable slots**: a combination of three misc parts (`example`) in `misc2`, `misc4`, `misc5` (the last equipped into `misc5`) → the combination in `misc2`, `misc4` and `misc5` locked.
 - **`disassembleArtifact`**: on `crownC` in `head` → event **`artifactDisassembled`**; `helmA` in `head`, `amuletB` in `neck`, nothing locked; attack **−2** back to the base, knowledge and spell power stay **+1**; no new `artifactAssembled`. Unequip `amuletB` and equip it again → assembles again.
 - **An assembled combination moves as one**: unequip `crownC` → backpack holds `[crownC]`, `head` and `neck` free and unlocked. Equip `crownC` to `head` with `amuletB2` (`example`, neck) in `neck` → refused; with `neck` empty → `crownC` in `head`, `neck` locked.
-- **Transfer**: heroes A and B on adjacent tiles; `charmE` from A's backpack to B's backpack → moved; the same with B two tiles away → refused; A's `spellbook` → refused; a transfer of `amuletB` into B's empty `neck` while B wears `helmA` → B assembles `crownC` (event `artifactAssembled`).
+- **Transfer**: heroes A and B on adjacent tiles; `charmE` from A's backpack to B's backpack → moved; the same with B two tiles away → refused; A's `spellbook` → refused; a transfer of `amuletB` into B's empty `neck` while B wears `helmA` → B assembles `crownC` (event `artifactAssembled`). The garrison hero and the visiting hero of one own town: `charmE` from the garrison hero's backpack to the visiting hero's backpack → moved (a transfer between them, at distance 0).
 - **Spell book**: `unequip(spellbook)` → refused; equipping anything into `spellbook` → refused.
-- **giveArtifact**: `ringD` with both rings free → `ring1`; with both rings full → end of the backpack; `amuletB` given to a hero wearing `helmA` with `neck` free → backpack (it would complete `crownC`), no event.
+- **giveArtifact**: `ringD` with both rings free → `ring1`; with both rings full → end of the backpack; `amuletB` given to a hero wearing `helmA` with `neck` free → `neck`, no event and no assembly by `giveArtifact` itself; the caller's `assembleCompleted` then gives `crownC` in `head`, `neck` locked (event `artifactAssembled`).
 
 ## Sources
 
@@ -292,3 +294,4 @@ The study line of T-15 (CL-617) is `Artifacts`, `Combination_artifacts`, `Artifa
 - Hero_meeting and Trade: no pages (empty answers); the trade screen is described in the original manual: https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_32
 - Original manual, hero inventory and the slots: https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_31
 - Mage guild (spell book price): https://heroes.thelazy.net/index.php/Mage_Guild (opened for `mana-and-experience.md`)
+- Review repair (town transfer), 10 more loads, none describing a garrison/visiting trade: https://heroes.thelazy.net/index.php/Town, https://heroes.thelazy.net/index.php/Garrison (the map location), https://heroes.thelazy.net/index.php/Town_screen (no page), manual pages https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_35 to https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_38 and https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_40 to https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42 (secondary skills)

@@ -126,15 +126,15 @@ heroBonuses(state, heroId) =
 unitBonuses(state, battle, unitId) =
     creatureBonuses(unit.creature)                   (base stats; abilities from stage 2)
   + if the unit's side has a hero H:
-        add bonuses of H's totals for attack and defense      (source hero H; value = total(heroBonuses(H), attack|defense))
-        H's bonuses of a UNIT_BONUS_TYPES type with no side limiter or side "own" (limiters kept, evaluated by total)
+        H's bonuses of a UNIT_BONUS_TYPES type with no side limiter or side "own", each passed once as it is
+            (mode, source and limiter kept; the primary skills arrive as base bonuses, so they join the creature's base)
   + if the other side has a hero E: E's bonuses of a UNIT_BONUS_TYPES type with side "enemy"
   + the unit's battle effects (spells, stage 4)
   + terrain bonuses of the battlefield (native terrain, stage 2)
   + in a siege, the town's building bonuses with siegeDefender (stage 5)
 ```
 
-The attack and defense of a hero reach each creature of its army as one `add` bonus each (source the hero), which is the reference rule ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)). Hero bonuses of other types that carry a unit limiter (creature, tier, faction, terrain, ranged, living) are passed one by one and evaluated against the unit. `UNIT_BONUS_TYPES` is the list of types that act on a battle unit (the last column of *Content tables → Bonus types*).
+A hero's bonuses reach each unit of its army one at a time, and each of them only once. The hero's own attack and defense are `base` bonuses, so they add to the creature's base value; an artifact's or a skill's `add` comes after the percentage step, as on the hero. The unit's attack is therefore the creature's attack plus the hero's attack, which is the reference rule ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)), and no part of the hero's attack is counted twice (*Tests → Propagation*: 7 + 2 + 1 = **10**). Every limiter (creature, tier, faction, terrain, ranged, living) is evaluated against the unit: a creature-limited bonus reaches that creature only, an unlimited one (a morale bonus, say) reaches every unit of the army. The hero's bonuses reach the unit unclamped: `primary-skills.md` clamps the hero's own total to its floor for what the hero shows and for spell points, and the two agree whenever that total is at or above the floor (`our value`). `UNIT_BONUS_TYPES` is the list of types that act on a battle unit (the last column of *Content tables → Bonus types*).
 
 ### Durations
 
