@@ -356,6 +356,18 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
 }
 
 /**
+ * A siege's tower volley (./siege): the towers shoot when the round's order
+ * first reaches a defender unit, before that unit acts. Fires it when `unit`,
+ * the unit the order reaches now, is due (volleyDue); returns whether the
+ * volley ended the battle. Mutates.
+ */
+export function volleyBeforeTurn(state: GameState, b: BattleState, unit: BattleUnit, events: BattleEvent[]): boolean {
+  if (unit.count <= 0 || !volleyDue(b, unit)) return false;
+  events.push(...towerVolley(state, b));
+  return checkEnd(b, events);
+}
+
+/**
  * Activates the next unit. At the start of its turn in the round (not again
  * after waiting) its turn-start abilities act, then a unit with negative morale
  * rolls and, frozen, loses the turn; then fear may take the turn.
@@ -376,11 +388,7 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     const u = getUnit(b, id);
     if (u.count <= 0) continue;
     u.defending = false;
-    // A siege: the towers shoot when the round's order first reaches a defender unit, before it acts (./siege).
-    if (fromQueue && volleyDue(b, u)) {
-      events.push(...towerVolley(state, b));
-      if (checkEnd(b, events)) return;
-    }
+    if (fromQueue && volleyBeforeTurn(state, b, u, events)) return;
     if (fromQueue) {
       events.push(...onTurnStart(state, b, u));
       const morale = moraleOf(state, b, u);

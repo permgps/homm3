@@ -18,7 +18,7 @@ import {
 } from ".";
 import { CREATURES, FACTIONS, HERO_DEF_NAMES, HEROES, SIEGE_LAYOUTS, type CreatureDef, type SiegeLayoutDef } from "../content";
 import { total, unitBonuses } from "../bonus";
-import { battleSetup, finishBattle } from "../adventure";
+import { battleSetup, finishBattle, startBattle } from "../adventure";
 import { generateGame } from "../mapgen";
 import type { BattleState, BattleUnit, BonusSpec, GameState, Hero, TownObject } from "../core";
 import { addHero, addTown, flatWorld, gameOptions, rngStateFor } from "../testing";
@@ -206,6 +206,29 @@ describe("siege", () => {
     expect(unit?.side).toBe(1);
     // The damage of every shot lies in 22–44 (10 + 6 × 2 … 20 + 6 × 4).
     for (const v of volleys) expect(v.type === "towerShot" && v.damage >= 22 && v.damage <= 44).toBe(true);
+  });
+
+  it("tower-round-1-defender-opens", () => {
+    // No tactics phase; the garrison's stack (speed 12) outruns the attacker (speed 3), so a defender opens round 1:
+    // the keep shoots right before that stack's turn, and startBattle returns the volley after battleStarted.
+    const built = ["villageHall", "fort", "citadel"];
+    const s = besiege({ built, fortLevel: 2, garrison: creature("tFastDefender", { speed: 12 }), army: creature("tSlowAttacker", { speed: 3, hp: 1000 }) });
+    s.state.battle = null;
+    const out = startBattle(s.state, s.hero.id, { kind: "town", id: s.town.id });
+    if (!out.ok) throw new Error(out.reason);
+    const b = s.state.battle!;
+    const garrison = b.units.find((u) => u.side === 1 && u.machine === null)!;
+    expect([b.phase, b.round, b.activeId]).toEqual(["fight", 1, garrison.id]);
+    expect(out.events.map((e) => e.type)).toEqual(["battleStarted", "towerShot"]);
+    expect(out.events[1]).toMatchObject({ type: "towerShot", tower: "keep" });
+    // Once a round: the rest of round 1 has no volley; round 2's comes right before the garrison's turn.
+    const played = playRound({ ...s, b });
+    const round2 = played.findIndex((e) => e.type === "roundStarted");
+    expect(played[round2]).toEqual({ type: "roundStarted", round: 2 });
+    expect(played.slice(0, round2).filter((e) => e.type === "towerShot")).toEqual([]);
+    const shot = played.findIndex((e) => e.type === "towerShot");
+    expect(shot).toBeGreaterThan(round2);
+    expect(played.slice(shot + 1).find((e) => e.type === "turnStarted")).toMatchObject({ unitId: garrison.id });
   });
 
   it("tower-destroyed-silent", () => {

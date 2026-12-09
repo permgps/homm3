@@ -115,10 +115,13 @@ export function battleTarget(b: BattleState): BattleTarget {
   return { kind: "hero", id: d.heroId ?? -1 };
 }
 
-/** Builds and stores the battle (after validation); a wandering stack's stored reaction ends. */
-function begin(state: GameState, heroId: number, target: BattleTarget): BattleState {
+/**
+ * Builds the battle (after validation); a wandering stack's stored reaction
+ * ends. `opening` receives the events of round 1's start (createBattle).
+ */
+function begin(state: GameState, heroId: number, target: BattleTarget, opening?: BattleEvent[]): BattleState {
   if (target.kind === "monster") clearReaction(state, target.id);
-  return createBattle(state, battleSetup(state, heroId, target));
+  return createBattle(state, battleSetup(state, heroId, target), opening);
 }
 
 /**
@@ -126,15 +129,18 @@ function begin(state: GameState, heroId: number, target: BattleTarget): BattleSt
  * state.battle until finished. Refused before any change: "invalid" for a
  * target that does not exist or is the hero's own, "rule" for an undefended
  * town. Events: battleStarted, then the battle's opening events (a tactics
- * phase). A battle where no side is human (sideController) is played out by
- * the AI and applied to the map in this same command.
+ * phase), then those of round 1's start (a siege's tower volley when a
+ * defender unit opens round 1, right before that unit's turn). A battle where
+ * no side is human (sideController) is played out by the AI and applied to the
+ * map in this same command.
  */
 export function startBattle(state: GameState, heroId: number, target: BattleTarget): CommandOutcome<BattleCommandEvent> {
   const refusal = targetRefusal(state, heroId, target);
   if (refusal) return { ok: false, reason: refusal };
-  const b = begin(state, heroId, target);
+  const opening: BattleEvent[] = [];
+  const b = begin(state, heroId, target, opening);
   state.battle = b;
-  const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...openingEvents(b)];
+  const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...openingEvents(b), ...opening];
   if (sideController(state, b, 0) === "ai" && sideController(state, b, 1) === "ai") {
     autoResolve(state, b);
     events.push(...finishBattle(state, b));

@@ -9,7 +9,7 @@ import type { BattleEvent } from "./events";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
 import { random } from "./rng";
-import { nextTurn, startRound, tacticsSide } from "./rules";
+import { nextTurn, startRound, tacticsSide, volleyBeforeTurn } from "./rules";
 import { buildSiege } from "./siege";
 
 /**
@@ -100,9 +100,12 @@ function heroStacks(army: ArmySlot[], heroId: number): Deploy[] {
  * Tactics levels (TACTICS_COLUMNS_BY_LEVEL); when a side has them the battle
  * opens in the tactics phase and round 1 starts only at endTactics, otherwise
  * round 1 starts now. Throws for a setup naming what does not exist.
+ * `opening`, when given, receives the events of that start the caller shows:
+ * a siege's round-1 tower volley when a defender unit opens the round (the
+ * towers shoot before that unit's turn, ./siege), with the deaths it causes.
  * docs/mechanics/battle-heroes.md#what-we-adopt
  */
-export function createBattle(state: GameState, setup: BattleSetup): BattleState {
+export function createBattle(state: GameState, setup: BattleSetup, opening: BattleEvent[] = []): BattleState {
   const hero = state.heroes.find((h) => h.id === setup.attacker.heroId);
   if (!hero) throw new Error("Invalid battle: no attacking hero");
   const d = setup.defender;
@@ -280,9 +283,9 @@ export function createBattle(state: GameState, setup: BattleSetup): BattleState 
     return b;
   }
   startRound(state, b, []);
-  // createBattle returns no events: a round-1 volley before a defender that opens the battle would go unseen,
-  // so the towers start shooting from round 2 then (docs/mechanics/siege.md#edge-cases).
-  if (b.siege && b.queue.length > 0 && b.units.find((u) => u.id === b.queue[0])?.side === 1) b.siege.volleyRound = b.round;
+  // A siege whose round 1 a defender unit opens: the towers shoot now, before that unit's turn (./rules volleyBeforeTurn).
+  const opener = b.units.find((u) => u.id === b.queue[0]);
+  if (opener && volleyBeforeTurn(state, b, opener, opening)) return b;
   nextTurn(state, b, []);
   return b;
 }
