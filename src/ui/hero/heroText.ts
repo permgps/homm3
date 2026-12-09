@@ -3,6 +3,7 @@ import type { BonusSource, Hero, SpecialtySpec } from "../../game";
 import { HEROES, type ArtifactDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { SkillId } from "../../game";
+import { spellName } from "../magic/spellText";
 
 /** A value as the screen writes it: a sign, whole numbers as they are, others with one decimal. */
 export function signed(value: number): string {
@@ -33,7 +34,7 @@ export function artifactName(id: string): string {
   return t.artifacts[id]?.name ?? id;
 }
 
-/** What the hero's specialty does, in words. */
+/** What the hero's specialty does, in words; a spell specialty names its spell by its Russian name. */
 export function specialtyText(spec: SpecialtySpec): string {
   const s = t.specialties;
   switch (spec.kind) {
@@ -44,7 +45,7 @@ export function specialtyText(spec: SpecialtySpec): string {
     case "skill":
       return s.skill(t.skills[spec.skill]?.name ?? spec.skill);
     case "spell":
-      return s.spell(spec.spell);
+      return s.spell(spellName(spec.spell));
     case "speed":
       return s.speed(spec.value);
     case "warMachine":

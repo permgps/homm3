@@ -6,11 +6,9 @@ import {
   PLAYER_COLOR_IDS,
   type Difficulty,
   type GameSetup,
-  type HeroDef,
   type MapSize,
   type PlayerColor,
   type PlayerSetup,
-  type SpellId,
 } from "../../game";
 import { audio } from "../../app/audio";
 import { sessionController } from "../../app/session/sessionController";
@@ -37,13 +35,6 @@ interface Row {
   faction: string;
   /** A HEROES key of the row's faction or RANDOM. */
   hero: string;
-}
-
-/** A hero definition's specialty in words; a spell specialty names the spell by its Russian name. */
-function specialtyLine(def: HeroDef): string {
-  const spec = def.specialty;
-  if (spec.kind === "spell") return t.specialties.spell(t.spells[spec.spell as SpellId]?.name ?? spec.spell);
-  return specialtyText(spec);
 }
 
 const heroesOf = (faction: string) => Object.keys(HEROES).filter((id) => HEROES[id].faction === faction);
@@ -295,7 +286,7 @@ function HeroPicker(props: { faction: string; value: string; taken: string[]; on
                       {s.heroClass}: {t.heroClasses[def.classId] ?? def.classId}
                     </span>
                     <span>
-                      {s.specialty}: {specialtyLine(def)}
+                      {s.specialty}: {specialtyText(def.specialty)}
                     </span>
                   </span>
                 </button>
