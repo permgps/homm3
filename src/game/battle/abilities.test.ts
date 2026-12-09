@@ -7,7 +7,7 @@
 // blow (only for its carrier), then the damage roll.
 import { afterEach, describe, expect, it } from "vitest";
 import { applyAction, attackHexes, canRevive, castRefusal, castSpell, channelMana, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
-import { ABILITIES, ABILITY_IDS, CREATURES, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
+import { ABILITIES, ABILITY_IDS, CREATURES, hasAbility, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import type { BattleAction, BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
 import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
@@ -895,6 +895,32 @@ ability("mindImmunity", () => {
     heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
     // brief: docs/mechanics/battle-spells.md#magicarrow-at-power-5 — 60 at none
     expect(healthOf(b.units[1], 10000)).toBe(10000 - 60);
+  });
+
+  it("the four summoned spirits carry it: a mind spell cast on them is refused, and a mind-penalty attacker deals them half damage", () => {
+    // brief: docs/mechanics/creature-abilities.md#coverage — elementals carry fearless, nonLiving and mindImmunity;
+    // battle-spells-{air,fire,earth,water}.md "Our creature": each spirit carries the elemental's ability ids
+    for (const spirit of ["airSpirit", "fireSpirit", "earthSpirit", "waterSpirit"]) {
+      expect(hasAbility(CREATURES[spirit], "mindImmunity"), spirit).toBe(true);
+      // Mind spells of the air and earth schools: no spirit's spellImmunity names them, so only the mind rule refuses them.
+      for (const spell of ["hypnotize", "sorrow"]) {
+        const state = world();
+        const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, spirit, 1, 12, 5)]);
+        caster(state, b, [spell]);
+        const before = JSON.stringify(b);
+        // brief: docs/mechanics/battle-spells.md#rule-cases — a mind spell on a mindImmunity target: refused, no effect
+        expect(heroSpell(state, b, spell, { x: 12, y: 5 }).refusal, `${spell} on ${spirit}`).toBe("illegal");
+        expect(JSON.stringify(b), `${spell} on ${spirit}`).toBe(before);
+      }
+      // Attack equal to the spirit's defense: no attack/defense term, damage 40 per strike as the brief's example.
+      const state = world();
+      const stats = { attack: CREATURES[spirit].defense, minDamage: 40, maxDamage: 40 };
+      const penalty = creature(`testPenalty_${spirit}`, [{ id: "immuneTargetPenalty", params: { immunity: "mind", percent: 50 } }], stats);
+      const plain = creature(`testPlain_${spirit}`, [], stats);
+      // brief: docs/mechanics/creature-abilities.md#coverage — immunity = "mind", percent = 50, damage 40: 20 against a mindImmunity target
+      expect(damageOf(oneBlow(state, penalty, spirit)), spirit).toBe(20);
+      expect(damageOf(oneBlow(state, plain, spirit)), spirit).toBe(40);
+    }
   });
 });
 
