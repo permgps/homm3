@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Side } from "../core";
+import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Side, type SlotId } from "../core";
 import { FACTIONS, HEROES, SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -171,15 +171,21 @@ function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): He
   const events: HeroEvent[] = [];
   if (winner) {
     // Doll order; a war machine and the spell book stay (machines are no artifacts).
+    const placed: SlotId[] = [];
+    const take = (id: string) => {
+      const at = giveArtifact(state, winner.id, id);
+      if ("slot" in at) placed.push(at.slot);
+    };
     for (const slot of SLOT_IDS) {
       const id = loser.artifacts.equipped[slot];
       if (!id || slot === "spellbook" || SLOT_KIND_OF[slot] === "warMachine") continue;
       delete loser.artifacts.equipped[slot];
-      giveArtifact(state, winner.id, id);
+      take(id);
     }
     loser.artifacts.locked = [];
-    for (const id of loser.artifacts.backpack.splice(0)) giveArtifact(state, winner.id, id);
-    events.push(...assembleCompleted(state, winner.id));
+    for (const id of loser.artifacts.backpack.splice(0)) take(id);
+    // Only a combination one of whose looted parts was put on assembles (the winner's own parts taken apart stay apart).
+    events.push(...assembleCompleted(state, winner.id, placed));
   }
   for (const machine of LOST_MACHINES) delete loser.artifacts.equipped[machine];
   toPool(state, loser, true);

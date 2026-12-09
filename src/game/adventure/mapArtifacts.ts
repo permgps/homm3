@@ -19,7 +19,8 @@ function take(state: GameState, hero: Hero, obj: ArtifactObject | ChestObject, a
   state.objects = state.objects.filter((o) => o.id !== obj.id);
   return [
     { type: "artifactFound", heroId: hero.id, objectId: obj.id, artifact, location },
-    ...assembleCompleted(state, hero.id),
+    // Only the combination of the part just put on may assemble (a backpack landing puts nothing on).
+    ...("slot" in location ? assembleCompleted(state, hero.id, [location.slot]) : []),
     { type: "objectsChanged" },
   ];
 }

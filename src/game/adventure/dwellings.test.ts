@@ -62,10 +62,14 @@ describe("weekly stock", () => {
   });
 
   it("does not change before the week start", () => {
+    // brief: docs/mechanics/creature-dwellings.md#formula — the stock changes only at the week start (example: 2 left, growth 4)
     const { state } = world();
     const d = place(state, testCreature(4), { available: 2 });
     while (state.day < 6) startNewDay(state);
     expect(d.available).toBe(2);
+    // The next day starts the week: only then is the stock set again.
+    startNewDay(state);
+    expect(d.available).toBe(4);
   });
 
   it("restores the guard of a strong tier in full and gives a weak tier none", () => {
@@ -241,6 +245,11 @@ describe("guarded dwelling", () => {
     const r = stepOnto(state, hero);
     expect(r.ok && r.events.some((e) => e.type === "encounter")).toBe(false);
     expect({ x: hero.x, y: hero.y }).toEqual({ x: d.x, y: d.y });
+    // The same guard stops a hero of another player: the guard is there, only the owner passes.
+    const other = world();
+    const foreign = place(other.state, testCreature(7), { owner: 1, guard: dwellingGuard(testCreature(7)) });
+    const stopped = stepOnto(other.state, other.hero);
+    expect(stopped.ok && stopped.events).toEqual([{ type: "encounter", heroId: other.hero.id, target: { kind: "guard", id: foreign.id }, reaction: null }]);
   });
 });
 
@@ -294,6 +303,9 @@ describe("guard battles", () => {
     state.objects.push(monster);
     expect(startBattle(state, hero.id, { kind: "monster", id: monster.id }).ok).toBe(true);
     expect(state.battle!.sides.map((s) => s.guardObjectId)).toEqual([null, null]);
+    // Only a guard battle names an object: the same hero against a guarded dwelling does.
+    const { state: guarded, d } = fight(10);
+    expect(guarded.battle!.sides.map((s) => s.guardObjectId)).toEqual([null, d.id]);
   });
 
   it("a battle in progress survives a JSON round trip; on the copy an attacker win clears the guard and flags the dwelling", () => {

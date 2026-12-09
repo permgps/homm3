@@ -7,7 +7,7 @@ import type { ArtifactObject, ChestObject, GameState, Hero } from "../core";
 import { COMMAND_TYPES } from "../core";
 import { MAP_OBJECTS, TOWN_BUILDINGS } from "../content";
 import { CHEST_ARTIFACT_WEIGHT, CHEST_CONTENTS } from "../config";
-import { equip } from "../hero";
+import { disassembleArtifact, equip, unequip } from "../hero";
 import { addHero, flatWorld } from "../testing";
 import { createWorld, refreshWorld } from "../world";
 import { finishBattle, planRoute, resolveChest, startBattle, stepHero } from ".";
@@ -105,6 +105,38 @@ describe("combination", () => {
     expect(r.ok && names(r.events)).toEqual(["artifactEquipped", "artifactAssembled"]);
     expect(hero.artifacts.equipped.torso).toBe("stargazerRegalia");
     expect(hero.artifacts.backpack).toEqual(["scholarCap"]);
+    expect([...hero.artifacts.locked].sort()).toEqual(["head", "shoulders"]);
+  });
+
+  it("taken apart, the parts stay apart when an unrelated artifact is equipped or picked up; putting a part on again assembles", () => {
+    // brief: docs/mechanics/artifacts.md#formula — only the combination that has the equipped artifact among its parts
+    // assembles; disassembleArtifact's parts stay apart until one of them is put on (fixed by the user, CL-76)
+    const { state, hero } = wearing();
+    lying(state, "sageHood");
+    expect(names(stepOnto(state, hero))).toContain("artifactAssembled");
+    expect(disassembleArtifact(state, hero.id, "torso").ok).toBe(true);
+    const apart = { torso: "starRobe", shoulders: "mossCloak", head: "sageHood" };
+    expect(hero.artifacts.equipped).toEqual(apart);
+    // An unrelated equip.
+    hero.artifacts.backpack = ["oakCudgel"];
+    const r = equip(state, hero.id, { backpack: 0 }, "rightHand");
+    expect(r.ok && names(r.events)).toEqual(["artifactEquipped"]);
+    // An unrelated pick-up from the map (the hero now stands at (3, 2); the next artifact lies at (4, 2)).
+    const shield: ArtifactObject = { id: state.nextId++, kind: "artifact", x: 4, y: 2, artifact: "wickerShield" };
+    state.objects.push(shield);
+    const w = createWorld(state);
+    expect(planRoute(w, hero.id, { x: 4, y: 2 })).toBe(true);
+    const step = stepHero(w, hero.id);
+    refreshWorld(w);
+    expect(step.ok && step.events).toContainEqual({ type: "artifactFound", heroId: hero.id, objectId: shield.id, artifact: "wickerShield", location: { slot: "leftHand" } });
+    expect(step.ok && names(step.events)).not.toContain("artifactAssembled");
+    expect(hero.artifacts.equipped).toEqual({ ...apart, rightHand: "oakCudgel", leftHand: "wickerShield" });
+    expect(hero.artifacts.locked).toEqual([]);
+    // One of its own parts put on again: the combination assembles.
+    expect(unequip(state, hero.id, "head").ok).toBe(true);
+    const again = equip(state, hero.id, { backpack: hero.artifacts.backpack.indexOf("sageHood") }, "head");
+    expect(again.ok && names(again.events)).toEqual(["artifactEquipped", "artifactAssembled"]);
+    expect(hero.artifacts.equipped.torso).toBe("stargazerRegalia");
     expect([...hero.artifacts.locked].sort()).toEqual(["head", "shoulders"]);
   });
 });

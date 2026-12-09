@@ -117,18 +117,27 @@ function place(hero: Hero, slot: SlotId, id: string, def: ArtifactDef): boolean 
 /**
  * The assembly step: while the hero's worn parts (unlocked equipped artifacts) complete a combination, the
  * parts leave the doll, the combination takes its main part's slot and locks one slot per other part; returns
- * one artifactAssembled per combination assembled, or [] when none is complete. Equipping and a map pick-up
- * both end here, so artifactAssembled is built by this module only. Mutates.
+ * one artifactAssembled per combination assembled, or [] when none is complete. `placed` names the slots that
+ * were just filled (an equip, a pick-up, loot): then only a combination that has the artifact now in one of
+ * them among its parts assembles, so parts taken apart by disassembleArtifact stay apart until one of them is
+ * put on again (docs/mechanics/artifacts.md#formula: "the combination that has this artifact among its parts").
+ * Equipping and a map pick-up both end here, so artifactAssembled is built by this module only. Mutates.
  */
-export function assembleCompleted(state: GameState, heroId: number): HeroEvent[] {
+export function assembleCompleted(state: GameState, heroId: number, placed?: readonly SlotId[]): HeroEvent[] {
   const hero = state.heroes.find((h) => h.id === heroId);
   if (!hero) return [];
   const events: HeroEvent[] = [];
   const table = ARTIFACTS as Record<string, ArtifactDef>;
+  // The artifacts just put on (worn, not locked): a combination must have one of them among its parts.
+  const fresh = placed
+    ?.filter((s) => !hero.artifacts.locked.includes(s))
+    .map((s) => hero.artifacts.equipped[s])
+    .filter((a): a is string => a !== undefined);
   for (let again = true; again; ) {
     again = false;
     for (const [cid, def] of Object.entries(table)) {
       if (!def.parts?.length || mainIndex(def) < 0) continue;
+      if (fresh && !def.parts.some((p) => fresh.includes(p))) continue;
       const worn = Object.entries(hero.artifacts.equipped).filter(([slot]) => !hero.artifacts.locked.includes(slot as SlotId));
       if (!def.parts.every((p) => worn.some(([, a]) => a === p))) continue;
       const slotOf = (part: string) => SLOT_IDS.find((s) => hero.artifacts.equipped[s] === part && !hero.artifacts.locked.includes(s));
@@ -187,8 +196,8 @@ export function equip(state: GameState, heroId: number, from: ArtifactLocation, 
   place(hero, to, id, def);
   events.push({ type: "artifactEquipped", heroId, artifact: id, slot: to });
 
-  // The equipped part may have completed a combination.
-  if (!def.parts?.length) events.push(...assembleCompleted(state, heroId));
+  // The equipped part may have completed its combination (only that one: parts taken apart stay apart).
+  if (!def.parts?.length) events.push(...assembleCompleted(state, heroId, [to]));
   return { ok: true, events };
 }
 
@@ -283,7 +292,7 @@ export function transferArtifact(
  * order), else onto the end of the backpack; returns where it went. A part that
  * completes a combination is put on like any other: giveArtifact never
  * assembles, so a caller that may have put on a last part runs assembleCompleted
- * straight after and passes on its events. The caller has validated the hero and
+ * straight after with the slot it went to, and passes on its events. The caller has validated the hero and
  * the id. Emits no event. Mutates.
  */
 export function giveArtifact(state: GameState, heroId: number, artifact: string): ArtifactLocation {
