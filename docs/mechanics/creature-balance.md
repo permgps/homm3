@@ -376,7 +376,28 @@ There is one row per reference creature, 141 in total: town 1: 14, town 2: 14, t
 | 0 | 7 | false | 3 | 40 | 40 | 60 | 75 | 800 | 16 | 0 | 20000 | 1 | 39338 | 30260 | false | false | false | [Crystal Dragon](https://heroes.thelazy.net/index.php/Crystal_Dragon) |
 | 0 | 7 | false | 4 | 50 | 50 | 70 | 80 | 1000 | 19 | 0 | 30000 | 1 | 78845 | 56315 | true | false | false | [Azure Dragon](https://heroes.thelazy.net/index.php/Azure_Dragon) |
 
-Other resources (not in `cost`), by key: `1/7/false/1` gems x1; `1/7/true/1` gems x3; `2/7/false/1` crystal x1; `2/7/true/1` crystal x2; `3/7/false/1` gems x1; `3/7/true/1` gems x2; `4/7/false/1` mercury x1; `4/7/true/1` mercury x2; `5/7/true/1` mercury x1; `6/7/false/1` sulfur x1; `6/7/true/1` sulfur x2; `7/7/true/1` crystal x1; `8/7/true/1` sulfur x1; `9/7/true/1` mercury x1; `0/7/false/1` gems x8; `0/7/false/2` sulfur x14; `0/7/false/3` crystal x10; `0/7/false/4` mercury x20 — from the town and neutral list pages.
+Other resources (not in `cost`), by key. Each amount comes from the list page linked in its row; the creature link is the same row of the reference table above.
+
+| key | resource | amount | source |
+|---|---|---|---|
+| `1/7/false/1` | gems | 1 | [Castle list](https://heroes.thelazy.net/index.php/Template:Castle_creature_table) — [Angel](https://heroes.thelazy.net/index.php/Angel) |
+| `1/7/true/1` | gems | 3 | [Castle list](https://heroes.thelazy.net/index.php/Template:Castle_creature_table) — [Archangel](https://heroes.thelazy.net/index.php/Archangel) |
+| `2/7/false/1` | crystal | 1 | [Rampart list](https://heroes.thelazy.net/index.php/Template:Rampart_creature_table) — [Green Dragon](https://heroes.thelazy.net/index.php/Green_Dragon) |
+| `2/7/true/1` | crystal | 2 | [Rampart list](https://heroes.thelazy.net/index.php/Template:Rampart_creature_table) — [Gold Dragon](https://heroes.thelazy.net/index.php/Gold_Dragon) |
+| `3/7/false/1` | gems | 1 | [Tower list](https://heroes.thelazy.net/index.php/Template:Tower_creature_table) — [Giant](https://heroes.thelazy.net/index.php/Giant) |
+| `3/7/true/1` | gems | 2 | [Tower list](https://heroes.thelazy.net/index.php/Template:Tower_creature_table) — [Titan](https://heroes.thelazy.net/index.php/Titan) |
+| `4/7/false/1` | mercury | 1 | [Inferno list](https://heroes.thelazy.net/index.php/Template:Inferno_creature_table) — [Devil](https://heroes.thelazy.net/index.php/Devil) |
+| `4/7/true/1` | mercury | 2 | [Inferno list](https://heroes.thelazy.net/index.php/Template:Inferno_creature_table) — [Arch Devil](https://heroes.thelazy.net/index.php/Arch_Devil) |
+| `5/7/true/1` | mercury | 1 | [Necropolis list](https://heroes.thelazy.net/index.php/Template:Necropolis_creature_table) — [Ghost Dragon](https://heroes.thelazy.net/index.php/Ghost_Dragon) |
+| `6/7/false/1` | sulfur | 1 | [Dungeon list](https://heroes.thelazy.net/index.php/Template:Dungeon_creature_table) — [Red Dragon](https://heroes.thelazy.net/index.php/Red_Dragon) |
+| `6/7/true/1` | sulfur | 2 | [Dungeon list](https://heroes.thelazy.net/index.php/Template:Dungeon_creature_table) — [Black Dragon](https://heroes.thelazy.net/index.php/Black_Dragon) |
+| `7/7/true/1` | crystal | 1 | [Stronghold list](https://heroes.thelazy.net/index.php/Template:Stronghold_creature_table) — [Ancient Behemoth](https://heroes.thelazy.net/index.php/Ancient_Behemoth) |
+| `8/7/true/1` | sulfur | 1 | [Fortress list](https://heroes.thelazy.net/index.php/Template:Fortress_creature_table) — [Chaos Hydra](https://heroes.thelazy.net/index.php/Chaos_Hydra) |
+| `9/7/true/1` | mercury | 1 | [Conflux list](https://heroes.thelazy.net/index.php/Template:Conflux_creature_table) — [Phoenix](https://heroes.thelazy.net/index.php/Phoenix) |
+| `0/7/false/1` | gems | 8 | [Neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table) — [Faerie Dragon](https://heroes.thelazy.net/index.php/Faerie_Dragon) |
+| `0/7/false/2` | sulfur | 14 | [Neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table) — [Rust Dragon](https://heroes.thelazy.net/index.php/Rust_Dragon) |
+| `0/7/false/3` | crystal | 10 | [Neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table) — [Crystal Dragon](https://heroes.thelazy.net/index.php/Crystal_Dragon) |
+| `0/7/false/4` | mercury | 20 | [Neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table) — [Azure Dragon](https://heroes.thelazy.net/index.php/Azure_Dragon) |
 
 ### Corridor table
 
