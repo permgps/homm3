@@ -7,6 +7,7 @@
 // on side 0, test creatures added to CREATURES and removed after each case.
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  actionRefusal,
   applyAction,
   buildSiege,
   castRefusal,
@@ -306,10 +307,10 @@ describe("spell table", () => {
     const held = s.E.effects.find((e) => e.type === "control");
     expect(held).toMatchObject({ subtype: "blind", value: percent, duration: { kind: "rounds", rounds: 5 } });
   });
-  obstacleCase("fireWall", [[2, 60], [2, 60], [3, 70], [3, 100]], 2);
+  obstacleCase("fireWall", [[2, 60], [2, 60], [3, 70], [3, 100]], 2, false);
   // brief: docs/mechanics/battle-spells-fire.md#tests — every stack within 1 hex (7 hexes)
   damageCase("fireball", [65, 65, 80, 110], at);
-  obstacleCase("landMine", [[4, 75], [4, 75], [6, 100], [8, 150]], null);
+  obstacleCase("landMine", [[4, 75], [4, 75], [6, 100], [8, 150]], null, true);
   // brief: docs/mechanics/battle-spells-fire.md#tests
   bonusCase("misfortune", "luck", [-1, -1, -2, -2], { side: "enemy", massAtExpert: true });
   // brief: docs/mechanics/battle-spells-fire.md#tests — every stack, both sides
@@ -400,14 +401,14 @@ describe("spell table", () => {
     expect(damageRange(s.state, s.b, s.E, s.A, true)[0]).toBe(100);
     expect(roundsOf(s.A, "shield")).toBe(5);
   });
-  obstacleCase("quicksand", [[4, 0], [4, 0], [6, 0], [8, 0]], null);
+  obstacleCase("quicksand", [[4, 0], [4, 0], [6, 0], [8, 0]], null, true);
   // brief: docs/mechanics/battle-spells-earth.md#tests — every stack that is not undead, both sides
   damageCase("deathRipple", [35, 35, 45, 55], () => null);
   // brief: docs/mechanics/battle-spells-earth.md#tests — health restored to an own undead stack, for good
   raiseCase("animateDead", [280, 280, 310, 410], [true, true, true, true], [{ id: "undead" }]);
   // brief: docs/mechanics/battle-spells-earth.md#tests — immune to spell levels 1–3 / 1–3 / 1–4 / 1–5, 5 rounds
   bonusCase("antiMagic", "spellLevelImmunity", [3, 3, 4, 5], { side: "ally", massAtExpert: false });
-  obstacleCase("forceField", [[2, 0], [2, 0], [3, 0], [3, 0]], 2);
+  obstacleCase("forceField", [[2, 0], [2, 0], [3, 0], [3, 0]], 2, false);
   // brief: docs/mechanics/battle-spells-earth.md#tests
   bonusCase("protectionFromEarth", "spellSchoolProtectionPercent", [30, 30, 50, 50], { subtype: "earth", side: "ally", massAtExpert: true });
   // brief: docs/mechanics/battle-spells-earth.md#tests — every stack on the 7 hexes
@@ -590,15 +591,21 @@ function summonCase(spell: string, kind: string): void {
   });
 }
 
-/** An obstacle spell: `hexes` obstacles, each with its damage per entry, for `rounds` rounds (null: no limit). */
-function obstacleCase(spell: string, rows: Four<[number, number]>, rounds: number | null): void {
+/**
+ * An obstacle spell: `hexes` obstacles, each with its damage per entry, for `rounds` rounds (null: no limit),
+ * each naming the spell that made it; a `hidden` kind starts unrevealed (the enemy does not see it), the
+ * others are shown to both sides from the start.
+ */
+function obstacleCase(spell: string, rows: Four<[number, number]>, rounds: number | null, hidden: boolean): void {
   // brief: docs/mechanics/battle-spells-fire.md#tests, battle-spells-earth.md#tests — hexes, damage at power 5, rounds
+  // brief: docs/mechanics/battle-spells.md#obstacles (mines invisible to the enemy), battle-spells-earth.md#quicksand (the enemy does not see an unrevealed pit)
   spellCases(spell, rows, (level, [hexes, damage]) => {
     const s = field(spell, level, creature("tOwn"), creature("tFoe"));
     const line = (SPELLS as Record<string, SpellDef>)[spell].target.area[level] === "hex";
     const events = cast(s, spell, line ? { x: 7, y: 2 } : null);
     expect(s.b.spellObstacles).toHaveLength(hexes);
     expect(s.b.spellObstacles.every((o) => o.damage === damage && o.roundsLeft === rounds && o.side === 0)).toBe(true);
+    expect(s.b.spellObstacles.map((o) => [o.spell, o.revealed])).toEqual(Array.from({ length: hexes }, () => [spell, !hidden]));
     if (line) expect(s.b.spellObstacles.map((o) => o.hex)).toEqual(Array.from({ length: hexes }, (_, i) => 7 + (2 + i) * s.b.width));
     expect(ofType(events, "hexObstacleCreated")).toHaveLength(hexes);
   });
@@ -963,6 +970,38 @@ describe("rules", () => {
     s.hero.mana = 999;
     delete s.hero.artifacts.equipped.spellbook;
     expect(refused(s, "magicArrow", at(E))).toBe("illegal");
+  });
+
+  it("teleport and sacrifice: the battle action without `to` is refused and changes nothing; with `to` it acts", () => {
+    // The cast action's optional `to` is the second hex of a two-step spell (interfaces.md, review-phase ruling DF-24).
+    // brief: docs/mechanics/battle-spells-water.md#tests — the own stack stands on the chosen free hex
+    const t = field("teleport", 0, creature("tOwn"), creature("tFoe"));
+    const move: BattleAction = { type: "cast", spell: "teleport", target: at(t.A) };
+    const before = JSON.stringify(t.state);
+    expect(actionRefusal(t.state, t.b, move)).toBe("illegal");
+    expect(applyAction(t.state, t.b, move)).toEqual([]);
+    expect(JSON.stringify(t.state)).toBe(before);
+    expect(actionRefusal(t.state, t.b, { ...move, to: { x: 10, y: 9 } })).toBeNull();
+    applyAction(t.state, t.b, { ...move, to: { x: 10, y: 9 } });
+    expect(at(t.A)).toEqual({ x: 10, y: 9 });
+
+    // brief: docs/mechanics/battle-spells-fire.md#tests — 10 victims of health 10 raise the dead own stack by 180 health at none
+    const victim = creature("tVictim", [], { hp: 10 });
+    const s = setup([unit(0, creature("tOwn"), 1, 2, 7), unit(0, victim, 10, 2, 5), unit(0, victim, 40, 2, 3), unit(1, creature("tFoe"), 1, 12, 5)], {
+      spells: ["sacrifice"],
+      school: "fire",
+    });
+    const [, V, D] = s.b.units;
+    D.count = 0;
+    D.hp = 0;
+    const trade: BattleAction = { type: "cast", spell: "sacrifice", target: at(V) };
+    const kept = JSON.stringify(s.state);
+    expect(actionRefusal(s.state, s.b, trade)).toBe("illegal");
+    expect(applyAction(s.state, s.b, trade)).toEqual([]);
+    expect(JSON.stringify(s.state)).toBe(kept);
+    expect(actionRefusal(s.state, s.b, { ...trade, to: at(D) })).toBeNull();
+    applyAction(s.state, s.b, { ...trade, to: at(D) });
+    expect([V.count, D.count]).toEqual([0, 18]);
   });
 });
 

@@ -898,6 +898,49 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
+  it("PD-10: cast obstacles keep their spell, damage and revealed flag through a save; the next round start gives equal states", () => {
+    // SpellObstacle.spell, .damage and .revealed are part of the agreed persisted shape (interfaces.md, review-phase ruling DF-24).
+    const { world } = spellBattle(["fireWall", "landMine"]);
+    let placed = false;
+    for (let y = 0; y < 10 && !placed; y++) placed = dispatch(world, { type: "battleAction", action: { type: "cast", spell: "fireWall", target: { x: 7, y } } }).ok;
+    expect(placed).toBe(true);
+    // The next round (every unit defends, so nothing walks into the fire): hidden mines on random free hexes.
+    const round = world.state.battle!.round;
+    for (let i = 0; i < 200 && world.state.battle && world.state.battle.round === round; i++) {
+      expect(dispatch(world, { type: "battleAction", action: { type: "defend" } }).ok).toBe(true);
+    }
+    toOwnTurn(world);
+    expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "landMine", target: null } }).ok).toBe(true);
+    const b = world.state.battle!;
+    const wall = b.spellObstacles.filter((o) => o.spell === "fireWall");
+    const mines = b.spellObstacles.filter((o) => o.spell === "landMine");
+    expect(wall.length).toBeGreaterThan(0);
+    expect(mines.length).toBeGreaterThan(0);
+    expect(wall.length + mines.length).toBe(b.spellObstacles.length);
+    // A wall of fire burns and is seen by both sides; a mine burns and is hidden from the enemy until touched.
+    expect(wall.every((o) => o.obstacle === "fire" && o.damage > 0 && o.revealed)).toBe(true);
+    expect(mines.every((o) => o.obstacle === "mine" && o.damage > 0 && !o.revealed)).toBe(true);
+
+    const copy = createWorld(deserializeGame(serializeGame(world.state)));
+    expect(copy.state).toEqual(world.state);
+    const stored = copy.state.battle!.spellObstacles;
+    expect(stored).toEqual(b.spellObstacles);
+    for (const o of stored) expect(Object.keys(o).sort()).toEqual(["damage", "hex", "obstacle", "revealed", "roundsLeft", "side", "spell"]);
+    expect(stored.map((o) => [o.spell, o.damage, o.revealed])).toEqual(b.spellObstacles.map((o) => [o.spell, o.damage, o.revealed]));
+
+    // Resolving: the same actions up to the next round start give the same results and states.
+    const next = b.round + 1;
+    for (let i = 0; i < 200 && world.state.battle && world.state.battle.round < next; i++) {
+      const action = { type: "defend" } as const;
+      const ra = dispatch(world, { type: "battleAction", action });
+      const rb = dispatch(copy, { type: "battleAction", action });
+      expect(ra.ok).toBe(true);
+      expect(rb).toEqual(ra);
+    }
+    expect(world.state.battle?.round).toBe(next);
+    expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
+  });
+
   it("PD-11: a siege in progress survives a save; the next action gives equal results and states", () => {
     const { world } = siegeWorld();
     // A catapult shot first, so a wall part may already be damaged.
