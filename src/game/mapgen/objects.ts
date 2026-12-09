@@ -26,6 +26,7 @@ import {
   INTERMEDIATE_ZONE_RARE_MINES,
   MINE_VALUE,
   NEUTRAL_TOWN_FORT_BUILDINGS,
+  NEUTRAL_TOWN_FORT_CHANCE_PERCENT,
   NEUTRAL_TOWN_GARRISON_TIERS,
   NEUTRAL_TOWN_GARRISON_WEEKS,
   PRISON_HERO_EXPERIENCE,
@@ -91,10 +92,25 @@ function withPrerequisites(faction: string, id: string, built: string[]): void {
   built.push(id);
 }
 
-/** A new town's fields: the faction's starting buildings, their stock, the guild's shelves; a neutral town's garrison. */
-function townFields(faction: string, owner: number | null, fortified: boolean) {
-  const built = [...FACTIONS[faction].startingBuildings];
-  if (fortified) for (const id of NEUTRAL_TOWN_FORT_BUILDINGS) withPrerequisites(faction, id, built);
+/**
+ * A new town's buildings. A player's town has its faction's starting buildings. A neutral town has them without the
+ * tavern; the fortified one adds fort and citadel; every other one keeps its fort only on a roll of
+ * NEUTRAL_TOWN_FORT_CHANCE_PERCENT from the generator's stream, and has no citadel
+ * (docs/mechanics/map-generator.md#what-we-adopt).
+ */
+function startingBuilt(faction: string, owner: number | null, fortified: boolean, rng: Rng): string[] {
+  const start = FACTIONS[faction].startingBuildings;
+  if (owner !== null) return [...start];
+  const kind = (id: string) => TOWN_BUILDINGS[faction]?.[id]?.kind;
+  const fort = fortified || randInt(rng, 1, 100) <= NEUTRAL_TOWN_FORT_CHANCE_PERCENT;
+  const built = start.filter((id) => kind(id) !== "tavern" && (fort || kind(id) !== "fort"));
+  // The fort is the first of NEUTRAL_TOWN_FORT_BUILDINGS; the fortified town gets them all.
+  for (const id of fortified ? NEUTRAL_TOWN_FORT_BUILDINGS : fort ? NEUTRAL_TOWN_FORT_BUILDINGS.slice(0, 1) : []) withPrerequisites(faction, id, built);
+  return built;
+}
+
+/** A new town's fields: its buildings, their stock, the guild's shelves; a neutral town's garrison. */
+function townFields(faction: string, owner: number | null, built: string[]) {
   // A neutral town holds a garrison of its faction's basic lower tiers, a week's growth each (docs/mechanics/siege.md#what-we-adopt).
   const garrison =
     owner === null
@@ -120,8 +136,9 @@ function townFields(faction: string, owner: number | null, fortified: boolean) {
 
 /**
  * Towns: a start zone's town of its player's faction, owned by the player; intermediate zone k's town of the
- * k-th faction of FACTIONS (round the table), unowned, the first of them fortified with fort and citadel. Each
- * town stands near its zone's site on grass ground. Players' towns are named first.
+ * k-th faction of FACTIONS (round the table), unowned, without a tavern, the first of them fortified with fort and
+ * citadel, each other one with its fort by a roll (startingBuilt). Each town stands near its zone's site on grass
+ * ground. Players' towns are named first.
  */
 export function placeTowns(p: Placement, options: MapGenOptions): void {
   const factionIds = Object.keys(FACTIONS);
@@ -140,7 +157,8 @@ export function placeTowns(p: Placement, options: MapGenOptions): void {
     const faction = z.owner !== null ? options.players[z.owner].faction : factionIds[neutral % factionIds.length];
     const fortified = z.owner === null && neutral === 0;
     if (z.owner === null) neutral++;
-    p.zoneTown[z.id] = p.gen.add({ kind: "town", x: spot.x, y: spot.y, name, owner: z.owner, ...townFields(faction, z.owner, fortified) });
+    const built = startingBuilt(faction, z.owner, fortified, p.rng);
+    p.zoneTown[z.id] = p.gen.add({ kind: "town", x: spot.x, y: spot.y, name, owner: z.owner, ...townFields(faction, z.owner, built) });
     p.placed[z.id]++;
   });
 }

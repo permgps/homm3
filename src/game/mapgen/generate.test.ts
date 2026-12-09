@@ -132,6 +132,22 @@ describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () =>
     }
   });
 
+  it("neutral town buildings: no tavern, no citadel but in the fortified town, the others' fort on a 50 % roll", () => {
+    // brief: docs/mechanics/map-generator.md#what-we-adopt — "the faction's starting buildings without the tavern",
+    // "each other neutral town has its fort with 50 % chance … and no citadel".
+    const others: { label: string; fort: boolean }[] = [];
+    for (const { label, state } of sweep)
+      for (const t of state.objects) {
+        if (t.kind !== "town" || t.owner !== null) continue;
+        expect(t.built.includes("tavern"), `${label} ${t.name}: tavern`).toBe(false);
+        if (!t.built.includes("citadel")) others.push({ label, fort: t.built.includes("fort") });
+      }
+    const forts = others.filter((o) => o.fort).length;
+    expect(forts, `forts of ${others.length} other neutral towns`).toBeGreaterThan(0);
+    expect(others.length - forts, `no fort of ${others.length} other neutral towns`).toBeGreaterThan(0);
+    expect(Math.abs(forts / others.length - 0.5), `fort rate ${forts}/${others.length}`).toBeLessThanOrEqual(0.25);
+  });
+
   it("every town, mine, dwelling, visitable object, map artifact and chest can be reached from every start", () => {
     const kinds = new Set(["town", "mine", "dwelling", "visitable", "artifact", "chest"]);
     for (const { label, state } of sweep) {

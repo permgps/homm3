@@ -555,11 +555,15 @@ describe("generator: towns, players and the hero pool (stage 3)", () => {
       for (const town of towns) {
         if (town.kind !== "town") continue;
         expect(Object.keys(factions), `seed ${seed} town ${town.id}`).toContain(town.faction);
-        // A neutral town also stands fortified with a garrison (docs/mechanics/siege.md#what-we-adopt; siege.test.ts).
+        // A neutral town has a garrison (docs/mechanics/siege.md#what-we-adopt; siege.test.ts), no tavern, and its fort
+        // only by the generator's roll (docs/mechanics/map-generator.md#what-we-adopt).
         if (town.owner !== null) {
           expect(town.built).toEqual(factions[town.faction].startingBuildings);
           expect(town.garrison).toEqual([]);
-        } else expect(town.built).toEqual(expect.arrayContaining(factions[town.faction].startingBuildings));
+        } else {
+          expect(town.built).not.toContain("tavern");
+          expect(town.built).toEqual(expect.arrayContaining(factions[town.faction].startingBuildings.filter((b) => b !== "tavern" && b !== "fort")));
+        }
         expect(town).toMatchObject({ builtToday: false, garrisonHeroId: null, visitingHeroId: null, guild: [], visitedBy: [] });
         expect(town.available).toHaveLength(7);
       }
