@@ -144,10 +144,16 @@ export function cardRefusal(state: GameState, book: BookState, spell: string, pl
   if (!hero || !hasSpellBook(hero)) return r.noBook;
   if (book.mode === "battle") {
     if (def.kind !== "battle") return r.mapOnly;
-    if (def.effects[schoolLevel(state, hero.id, spell)].some((e) => e.kind === "wallDamage")) return r.later;
     if (book.castDone) return r.castDone;
     if (hero.mana < manaCost(state, hero.id, spell)) return r.noMana;
-    return playerTurn ? null : r.notTurn;
+    if (!playerTurn) return r.notTurn;
+    // A siege spell (the quake) names no target: the core's own refusal of that cast decides the card exactly
+    // (its "illegal" — no siege, or no wall segment standing — shows the rule text).
+    if (def.effects[schoolLevel(state, hero.id, spell)].some((e) => e.kind === "wallDamage")) {
+      const battle = state.battle;
+      return battle && castRefusal(state, battle, { type: "cast", spell, target: null }) === null ? null : r.rule;
+    }
+    return null;
   }
   if (def.kind !== "adventure") return r.battleOnly;
   // A jump's tile is chosen later: only the payment and the spell's own limits decide the card.
@@ -292,9 +298,11 @@ export class MagicController {
     this.host.showBattleSpell({ valid, hex, affected: units.filter((u) => !isImmune(u, targeting.spell)).map((u) => u.id) });
     useMagicUI.setState({ targeting: { ...targeting, preview: hex, ok } });
     const name = t.spells[targeting.spell as keyof typeof t.spells]?.name ?? targeting.spell;
+    // A spell without a target: the confirmation names what it reaches (the walls for the quake, else the marked units).
+    const reaches = def.effects[level].some((e) => e.kind === "wallDamage") ? t.magic.target.battleConfirmWalls : t.magic.target.battleConfirmAll;
     if (!ok) setStatus(units.length === 0 && !destination ? t.magic.target.battleNoOne : t.magic.battleCastRefused.illegal);
     else if (destination) setStatus(t.magic.target.battlePickTo);
-    else if (hex === null) setStatus(`${t.magic.target.preview(name, lines.join("; ") || t.magic.target.battleConfirmAll)}`);
+    else if (hex === null) setStatus(t.magic.target.preview(name, lines.join("; ") || reaches));
     else setStatus(t.magic.target.preview(name, lines.join("; ")));
   }
 

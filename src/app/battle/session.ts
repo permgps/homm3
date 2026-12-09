@@ -103,6 +103,17 @@ export function endedSiege(prior: GameState, heroId: number, target: BattleTarge
 /** A siege target's Russian name. */
 const partName = (id: string): string => t.battle.siegeParts[id] ?? id;
 
+/** The fortification's points by part (wall segments, the gate, the towers); empty outside a siege. */
+function siegePoints(b: BattleState): Map<string, number> {
+  const points = new Map<string, number>();
+  const siege = b.siege;
+  if (!siege) return points;
+  for (const w of siege.walls) points.set(w.id, w.hp);
+  points.set("gate", siege.gate.hp);
+  for (const tower of siege.towers) points.set(tower.id, tower.hp);
+  return points;
+}
+
 /** The catapult target standing on hex `h` (a wall segment, the gate, or a tower by its layout hex), or null. */
 export function siegePartAt(b: BattleState, h: Hex): string | null {
   const siege = b.siege;
@@ -193,6 +204,8 @@ export class BattleSession implements BattlePlaybackHost {
       setStatus("");
       this.hooks.setCursor(CURSORS.default);
       if (action.type === "tacticsMove") battleUI.pickTactics(null);
+      // A cast may shake the walls (the quake): no event names the parts it hit, so the log compares the points.
+      const walls = action.type === "cast" ? siegePoints(this.b) : null;
       const events = this.hooks.act(action);
       if (!events) {
         audio.play("error", 0.3);
@@ -200,6 +213,7 @@ export class BattleSession implements BattlePlaybackHost {
         continue;
       }
       await this.play(events);
+      if (walls) this.logWallsHit(walls);
       // The battle command that ends the fight also applies its result to the map.
       if (this.b.winner !== null) after.push(...events.filter((e) => !isBattleEvent(e)));
     }
@@ -517,6 +531,15 @@ export class BattleSession implements BattlePlaybackHost {
 
   animateHeroLeaves(side: Side): Promise<void> {
     return this.scene.animateHeroLeaves(side);
+  }
+
+  /** The log lines of the fortification parts a cast damaged since `before` (and of those it brought down). */
+  private logWallsHit(before: Map<string, number>): void {
+    const after = siegePoints(this.b);
+    const hit = [...before].filter(([id, hp]) => (after.get(id) ?? hp) < hp).map(([id]) => id);
+    if (hit.length === 0) return;
+    this.write(t.battle.log.wallsShaken(hit.map(partName).join(", ")));
+    for (const id of hit) if ((after.get(id) ?? 0) <= 0) this.write(id === "gate" ? t.battle.log.gateDestroyed : t.battle.log.partDestroyed(partName(id)));
   }
 
   write(text: string, round = false): void {

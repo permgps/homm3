@@ -1195,7 +1195,6 @@ export const ru = {
       castDone: "Герой уже колдовал в этом раунде",
       notTurn: "Дождитесь своего хода",
       noTarget: "Сейчас для него нет подходящей цели",
-      later: "Это заклинание заработает позже",
       rule: "Здесь и сейчас это заклинание не прочесть",
       resources: "Не хватает маны или запаса хода",
     },
@@ -1226,6 +1225,7 @@ export const ru = {
     target: {
       battlePick: "Выберите цель: касание — прицел, второе касание — колдовать",
       battleConfirmAll: "Чары коснутся всех отмеченных отрядов — коснитесь поля ещё раз, чтобы колдовать",
+      battleConfirmWalls: "Толчки ударят по стенам города",
       battleNoOne: "Здесь чарам не на кого подействовать",
       battlePickTo: "Куда перенести отряд? Касание — прицел, второе касание — колдовать",
       damage: (who: string, damage: number, kills: number) => `${who}: урон ${damage}, погибнет ${kills}`,
@@ -1620,6 +1620,8 @@ export const ru = {
       luckGood: (who: string) => `${who} бьют на редкость метко: урон вырос.`,
       luckBad: (who: string) => `${who} промахиваются с досады: урон упал.`,
       partDestroyed: (part: string) => `Обломки осыпаются: ${part} разрушена до основания.`,
+      /** A spell shook the fortification (the quake): the parts it damaged, comma-separated. */
+      wallsShaken: (parts: string) => `Земля содрогается, по кладке бегут трещины: ${parts}.`,
       gateDestroyed: "Створки ворот разбиты в щепки: путь в город открыт.",
       tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
       tacticsEnded: "Войска расставлены, начинается бой.",
