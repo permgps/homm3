@@ -125,6 +125,8 @@ describe("exchange", () => {
     a.mp = 900; // example
     b.mp = 700; // example
     expect(moveStack(state, { kind: "hero", heroId: a.id }, 1, { kind: "hero", heroId: b.id }, 1).ok).toBe(true);
+    // The stack did change hands (positive control: a move that changes nothing cannot pass this case).
+    expect(b.army).toEqual([{ creature: "swordsman", count: 4 }, { creature: "archer", count: 5 }]);
     expect([a.mp, b.mp]).toEqual([900, 700]);
   });
 
@@ -189,9 +191,13 @@ describe("scholar", () => {
   });
 
   it("a learner without a book learns nothing", () => {
-    const { state, a, b } = scholars(3, 3, false);
+    const { state, a, b, s } = scholars(3, 3, false);
     expect(scholarExchange(state, a.id, b.id)).toEqual([]);
     expect(b.spells).toEqual([]);
+    // Positive control: the same learner with a book learns the levels expert Scholar passes on.
+    b.artifacts.equipped.spellbook = "spellbook";
+    // brief: docs/mechanics/hero-meeting.md#tests — expert scholar 4
+    expect(scholarExchange(state, a.id, b.id)).toEqual([{ type: "spellsLearned", heroId: b.id, spells: [s[1], s[3], s[4]] }]);
   });
 
   it("basic Scholar (level 2) does not teach a level-3 spell; advanced (3) does", () => {
@@ -217,10 +223,14 @@ describe("scholar", () => {
   });
 
   it("neither hero with Scholar: no spell moves", () => {
-    const { state, a, b } = scholars(0, 3);
+    const { state, a, b, s } = scholars(0, 3);
     const before = JSON.stringify(state);
     expect(scholarExchange(state, a.id, b.id)).toEqual([]);
     expect(JSON.stringify(state)).toBe(before);
+    // Positive control: basic Scholar on one of the same two heroes passes on level 1 (not 3, 4, 5).
+    a.skills.push({ id: "scholar", level: 1 });
+    // brief: docs/mechanics/hero-meeting.md#what-we-adopt — scholarSpellLevel 2 at basic
+    expect(scholarExchange(state, a.id, b.id)).toEqual([{ type: "spellsLearned", heroId: b.id, spells: [s[1]] }]);
   });
 
   it("the meeting forwards Scholar's spellsLearned after heroesMet", () => {

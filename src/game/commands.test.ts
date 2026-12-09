@@ -1465,6 +1465,9 @@ describe("visit pending", () => {
     const { world, heroId, objectId } = visitWorld("arena");
     expectRefused(world, { type: "resolveVisit", heroId, objectId: objectId + 1, choice: 0 }, "invalid");
     expectRefused(world, { type: "resolveVisit", heroId, objectId, choice: 2 }, "invalid");
+    // Positive control: the valid choice for the same pending visit is accepted and clears it.
+    expect(dispatch(world, { type: "resolveVisit", heroId, objectId, choice: 0 }).ok).toBe(true);
+    expect(world.state.heroes[0].pendingVisit).toBeNull();
   });
 });
 

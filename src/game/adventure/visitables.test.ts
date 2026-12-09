@@ -71,7 +71,10 @@ describe("windmill", () => {
   it("the same seed gives the same yield", () => {
     const a = world();
     const b = world();
-    expect(visit(a.state, a.hero, place(a.state, "windmill"))).toEqual(visit(b.state, b.hero, place(b.state, "windmill")));
+    const first = visit(a.state, a.hero, place(a.state, "windmill"));
+    // There is a yield to compare (two empty visits would agree without any yield).
+    expect(types(first)).toContain("pickup");
+    expect(first).toEqual(visit(b.state, b.hero, place(b.state, "windmill")));
   });
 });
 
@@ -109,7 +112,7 @@ describe("learningStone", () => {
     const pct = total(heroBonuses(state, hero.id), "experiencePercent");
     const gained = visit(state, hero, place(state, "learningStone")).find((e) => e.type === "expGained");
     expect(pct).toBeGreaterThan(0);
-    expect(gained && gained.amount).toBeGreaterThan(1000);
+    expect(gained?.amount ?? 0).toBeGreaterThan(1000);
   });
 });
 
@@ -527,6 +530,11 @@ describe("pending visit", () => {
       expect(resolveVisit(state, hero.id, objectId, choice)).toEqual({ ok: false, reason: "invalid" });
       expect(JSON.stringify(state)).toBe(before);
     }
+    // Positive control: after the refusals the arena's own valid choice is still accepted (a resolveVisit that
+    // refuses everything cannot pass this case).
+    const attack = hero.primary.attack;
+    expect(resolveVisit(state, hero.id, arena.id, 0).ok).toBe(true);
+    expect(hero.primary.attack).toBe(attack + 2);
     // A chest's pending visit is resolved only by resolveChest.
     const chest = { id: state.nextId++, kind: "chest" as const, x: 2, y: 2, gold: 1000, exp: 500 };
     state.objects.push(chest);
