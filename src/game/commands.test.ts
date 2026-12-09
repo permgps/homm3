@@ -3,6 +3,7 @@ import {
   COMMAND_TYPES,
   CREATURES,
   FACTION_SPELL_WEIGHTS,
+  DAYS_PER_WEEK,
   FACTIONS,
   HERO_CLASSES,
   HERO_DEF_NAMES,
@@ -10,6 +11,7 @@ import {
   MAP_OBJECTS,
   SPELLS,
   TOWN_BUILDINGS,
+  WEEKS_PER_MONTH,
   activeUnit,
   addExperience,
   aiStep,
@@ -20,6 +22,7 @@ import {
   deserializeGame,
   dispatch,
   generateGame,
+  hashSeed,
   manaCost,
   newGame,
   serializeGame,
@@ -1840,13 +1843,25 @@ function expectClean(value: unknown, path = "state"): void {
   }
 }
 
+/** What `playGame` counted: the days on which a player took a turn, and the save round trips it made. */
+interface PlayStats {
+  days: number;
+  trips: number;
+}
+
 /**
  * Plays the game until `lastDay` or its end: computer players by runAiTurn (human battles played headlessly),
- * a human player by ending its turn; each new day the state survives a save round trip with nothing lost.
+ * a human player by ending its turn. At the end of every played day (a new day begins, or the game ends) the
+ * state survives a save round trip with nothing lost; `stats` counts the played days and the round trips.
  */
-function playGame(world: World, lastDay: number): World {
+function playGame(world: World, lastDay: number, stats: PlayStats = { days: 0, trips: 0 }): World {
   let day = world.state.day;
+  let counted = -1;
   while (world.state.session.phase === "playing" && world.state.day < lastDay) {
+    if (world.state.day !== counted) {
+      counted = world.state.day;
+      stats.days++;
+    }
     const p = world.state.currentPlayer;
     if (world.state.players.find((pl) => pl.id === p)!.isHuman) {
       for (const h of world.state.heroes.filter((x) => x.owner === p)) {
@@ -1856,10 +1871,11 @@ function playGame(world: World, lastDay: number): World {
     } else {
       runAiTurn(world, p, { stopAtHumanBattle: false });
     }
-    if (world.state.day !== day) {
+    if (world.state.day !== day || world.state.session.phase !== "playing") {
       day = world.state.day;
       expectClean(world.state);
       world = saved(world);
+      stats.trips++;
     }
   }
   return world;
@@ -1870,15 +1886,38 @@ function report(line: string): void {
   (globalThis as unknown as { process: { stdout: { write(text: string): void } } }).process.stdout.write(line);
 }
 
+/** Game days each smoke seed covers: three game months (R19). */
+const SMOKE_DAYS = 3 * WEEKS_PER_MONTH * DAYS_PER_WEEK;
+
 describe("AI smoke", () => {
   for (const seed of [1, 2, 3]) {
-    it(`seed ${seed}: two computer players play a small map to day 84 or the end`, { timeout: 600_000 }, () => {
-      let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed, cheats: false }));
-      world = playGame(world, 84);
-      const { state } = world;
-      const winner = state.session.winner ?? "none";
-      report(`AI smoke seed ${seed}: day ${state.day}, phase ${state.session.phase}, winner ${winner}\n`);
-      expect(state.day >= 84 || state.session.phase === "over").toBe(true);
+    // A game that ends with a winner is followed by a new game on the same map size (map seed derived from the
+    // smoke seed and the game number) until the played days (days on which a player took a turn) add up to
+    // SMOKE_DAYS; the last game stops when its next day would exceed them.
+    it(`seed ${seed}: two computer players play small maps for 84 game days in total, a new game after each win`, { timeout: 600_000 }, () => {
+      let played = 0;
+      let game = 0;
+      while (played < SMOKE_DAYS) {
+        game++;
+        const mapSeed = game === 1 ? seed : hashSeed(seed, game);
+        let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 0), difficulty: 1, seed: mapSeed, cheats: false }));
+        const first = world.state.day;
+        const stats: PlayStats = { days: 0, trips: 0 };
+        world = playGame(world, first + SMOKE_DAYS - played, stats);
+        const { state } = world;
+        played += stats.days;
+        const computers = state.players.filter((p) => !p.isHuman).length;
+        report(
+          `AI smoke seed ${seed} game ${game} (map seed ${mapSeed}, size ${state.session.size} ${state.map.width}x${state.map.height}, ` +
+            `${computers} computer players): days ${stats.days} (day ${first} to ${state.day}), phase ${state.session.phase}, ` +
+            `winner ${state.session.winner ?? "none"}, round trips ${stats.trips}\n`,
+        );
+        expect(stats.trips).toBe(stats.days);
+        if (state.session.phase === "over") expect(state.session.winner).not.toBeNull();
+        else expect(played).toBe(SMOKE_DAYS);
+      }
+      report(`AI smoke seed ${seed}: ${game} games, ${played} days in total\n`);
+      expect(played).toBe(SMOKE_DAYS);
     });
   }
 
