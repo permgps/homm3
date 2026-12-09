@@ -303,15 +303,20 @@ function DollMachines({ hero, pane, onCard }: { hero: Hero; pane: HTMLElement | 
     <>
       {places.map((place) => {
         const slot = place.dataset.slot as SlotId;
-        return createPortal(<MachineCell hero={hero} slot={slot} onCard={onCard} />, place, slot);
+        return createPortal(<MachineCell hero={hero} slot={slot} place={place} onCard={onCard} />, place, slot);
       })}
     </>
   );
 }
 
-function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard: (c: CardSpec) => void }) {
+function MachineCell({ hero, slot, place, onCard }: { hero: Hero; slot: SlotId; place: HTMLElement; onCard: (c: CardSpec) => void }) {
   const held = hero.artifacts.equipped[slot];
   const name = held ? (t.warMachines[held as keyof typeof t.warMachines]?.name ?? held) : t.slots[slot];
+  const label = `${t.slots[slot]}: ${held ? name : t.town.machines.empty}`;
+  // The doll draws the place with a fixed "no machine yet" name; give the place the name of what it shows.
+  useLayoutEffect(() => {
+    place.setAttribute("aria-label", label);
+  }, [place, label]);
   const open = () => {
     if (!held) return onCard({ title: t.slots[slot], text: t.hero.screen.machineEmpty });
     const card = warMachineCard(held);
@@ -320,7 +325,7 @@ function MachineCell({ hero, slot, onCard }: { hero: Hero; slot: SlotId; onCard:
   const press = useLongPress(open, open);
   const size = usePictureSize("icon");
   return (
-    <button type="button" className={`hs-machine-fill ${held ? "full" : ""}`} data-machine={held ?? ""} aria-label={`${t.slots[slot]}: ${held ? name : t.town.machines.empty}`} {...press}>
+    <button type="button" className={`hs-machine-fill ${held ? "full" : ""}`} data-machine={held ?? ""} aria-label={label} {...press}>
       <span className="hs-slot-icon">
         {held ? <PaintedImage image={machinePic(held)} size={size} /> : <PaintedImage image={markPic(slotSprite(slot))} size={26} />}
       </span>

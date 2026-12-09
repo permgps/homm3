@@ -2989,6 +2989,13 @@ label {
   opacity: 1;
 }
 
+/* The whole drawn slot is the tap target, as for the doll's other slots: the machine cell reaches over the
+   slot's 7 px frame and 2 px padding (negative margin, same padding back), so a narrow phone-landscape doll
+   column still gives a target of at least 44 px (F-7) and the picture and name stay where they were. */
+.hs-doll > .hs-slot.machine:has(> .hs-machine-fill) {
+  overflow: visible;
+}
+
 .hs-machine-fill {
   display: flex;
   flex: 1 1 auto;
@@ -2998,7 +3005,9 @@ label {
   align-self: stretch;
   gap: 1px;
   min-width: 0;
-  padding: 0;
+  margin: -9px;
+  padding: 9px;
+  overflow: hidden;
   border: 0;
   font: inherit;
   color: inherit;
