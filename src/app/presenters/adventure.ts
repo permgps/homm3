@@ -14,7 +14,7 @@ import {
   type World,
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
-import { visitableName } from "../describe";
+import { viewerId, visitableName } from "../describe";
 import { audio } from "../audio";
 import { haptic } from "../haptics";
 import { ask, toast } from "../feedback";
@@ -107,7 +107,11 @@ export const HANDLERS: Handlers = {
     });
   },
 
+  // Only the human player's own capture is a win to show. The loss of the human's town is the controller's
+  // townLost toast; a capture between computer players is only the change on the map.
   townCaptured: async (e, host) => {
+    const { state } = host.world;
+    if (state.heroes.find((h) => h.id === e.heroId)?.owner !== viewerId(state)) return;
     audio.play("confirm");
     await ask({
       title: e.name,
