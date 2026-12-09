@@ -990,6 +990,17 @@ export class MapRenderer {
   }
 
   private battleGesture(e: GestureEvent, battle: { scene: BattleScene; input: BattleInput }): void {
+    // Phones: a pinch zooms the field around the fingers and a drag pans the enlarged field (the scene ignores
+    // both on the desktop view). Neither is a tap, so neither moves, attacks or casts.
+    if (e.type === "pinch") {
+      battle.scene.zoomAt(e.scale, e.x, e.y);
+      battle.scene.panBy(e.dx, e.dy);
+      return;
+    }
+    if (e.type === "pan") {
+      battle.scene.panBy(e.dx, e.dy);
+      return;
+    }
     if (e.type !== "tap" && e.type !== "info") return;
     const hit = battle.scene.hexAt(e.x, e.y);
     if (!hit) return;

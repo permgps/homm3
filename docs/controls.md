@@ -342,8 +342,10 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet |
+| Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
+| Move the zoomed field | Drag with one finger (two fingers also drag while pinching). A pinch or drag never moves, attacks or casts |
 
-On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed).
+On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed), and the field can be zoomed so every hex is a comfortable touch target. The battle starts with the whole field in view; the zoom stays through the turns. On a desktop the field always fits the window.
 
 ## Right-hand panel buttons
 

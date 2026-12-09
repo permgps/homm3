@@ -54,6 +54,10 @@ const HERO_SCALE = 1;
 const HERO_X = MARGIN * 0.5 + HERO_STRIP / 2 + 10;
 /** Margin kept around the hexes on phones, where every pixel counts. */
 const COMPACT_MARGIN = 6;
+/** Hex width (screen px) of the most enlarged phone view: above the 44 px touch target. */
+const MAX_HEX_PX = 60;
+/** A pinch that leaves the field within this factor of its fitted view snaps back to the fit. */
+const ZOOM_SNAP = 1.03;
 
 /** How the field is fitted: desktop (centered, full margin), compact (thin margin), portrait (thin, top-aligned). */
 export type BattleFit = "desktop" | "compact" | "portrait";
@@ -389,17 +393,85 @@ export class BattleScene {
     return MARGIN * 2 + ROW_H * (this.battle.height - 1) + R * 2;
   }
 
-  /** Fits the field into the screen; on phones the outer margin is trimmed. */
+  /**
+   * Fits the field into the screen; on phones the outer margin is trimmed. A phone view that was zoomed in
+   * keeps its zoom and the field point at the screen centre (a resize or rotation), clamped to the new fit.
+   */
   layout(width: number, height: number, fit: BattleFit = "desktop"): void {
     const trim = fit === "desktop" ? 0 : MARGIN - COMPACT_MARGIN;
     const coreW = this.fieldW - trim * 2;
     const coreH = this.fieldH - trim * 2;
     const s = Math.min(width / coreW, height / coreH, 1.6);
-    const y = fit === "portrait" ? 0 : (height - coreH * s) / 2;
+    const zoom = this.view.zoomable && fit !== "desktop" ? this.field.scale.x / this.view.scale : 1;
+    const centre = this.field.toLocal({ x: this.view.width / 2, y: this.view.height / 2 });
+    this.view = { scale: s, width, height, trim, top: fit === "portrait", zoomable: fit !== "desktop" };
     this.field.scale.set(s);
-    this.field.position.set((width - coreW * s) / 2 - trim * s, y - trim * s);
+    this.field.position.set((width - coreW * s) / 2 - trim * s, (fit === "portrait" ? 0 : (height - coreH * s) / 2) - trim * s);
+    if (zoom > 1) {
+      const z = Math.min(s * zoom, this.maxScale);
+      this.field.scale.set(z);
+      this.field.position.set(width / 2 - centre.x * z, height / 2 - centre.y * z);
+      this.clampView();
+    }
     this.backdropSize = { width, height };
     this.drawBackdrop();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Zoom and pan on phones: the fitted view is the smallest; a pinch enlarges the field up to a hex of
+  // MAX_HEX_PX screen px, and a drag pans the enlarged field within the screen. The desktop view stays fitted.
+
+  /** The fitted view of the last layout(): its scale, the screen size and how the field is aligned. */
+  private view = { scale: 1, width: 0, height: 0, trim: 0, top: false, zoomable: false };
+
+  /** The largest field scale: a hex MAX_HEX_PX screen px wide (never below the fit). */
+  private get maxScale(): number {
+    return Math.max(this.view.scale, MAX_HEX_PX / HEX_W);
+  }
+
+  /** How many times the field is enlarged over its fitted view (1: fitted). */
+  get zoom(): number {
+    return this.field.scale.x / this.view.scale;
+  }
+
+  /**
+   * Zooms the field by `factor` around a screen point (the point stays under the fingers), between the fitted
+   * view and MAX_HEX_PX; close to the fit it snaps back to the fitted view. False on the desktop view.
+   */
+  zoomAt(factor: number, sx: number, sy: number): boolean {
+    if (!this.view.zoomable || !(factor > 0)) return false;
+    const s0 = this.field.scale.x;
+    let s = Math.max(this.view.scale, Math.min(this.maxScale, s0 * factor));
+    if (s <= this.view.scale * ZOOM_SNAP) s = this.view.scale;
+    if (s === s0) return false;
+    const p = this.field.position;
+    this.field.position.set(sx - ((sx - p.x) / s0) * s, sy - ((sy - p.y) / s0) * s);
+    this.field.scale.set(s);
+    this.clampView();
+    return true;
+  }
+
+  /** Moves an enlarged field by a screen offset, clamped so the field keeps covering the screen. */
+  panBy(dx: number, dy: number): void {
+    if (!this.view.zoomable || this.zoom <= 1) return;
+    this.field.position.set(this.field.position.x + dx, this.field.position.y + dy);
+    this.clampView();
+  }
+
+  /**
+   * Keeps the field on the screen: along an axis where the trimmed field is longer than the screen its edges
+   * stay outside the screen; where it is shorter, it is placed as the fitted view places it.
+   */
+  private clampView(): void {
+    const { width, height, trim, top } = this.view;
+    const s = this.field.scale.x;
+    const axis = (pos: number, length: number, screen: number, start: boolean): number => {
+      const size = (length - trim * 2) * s;
+      const edge = pos + trim * s;
+      const placed = size <= screen ? (start ? 0 : (screen - size) / 2) : Math.min(0, Math.max(screen - size, edge));
+      return placed - trim * s;
+    };
+    this.field.position.set(axis(this.field.position.x, this.fieldW, width, false), axis(this.field.position.y, this.fieldH, height, top));
   }
 
   private backdropSize = { width: 0, height: 0 };
@@ -878,6 +950,20 @@ export class BattleScene {
     if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill({ color: 0x000000, alpha: 0.22 });
     const u = this.battle.units.find((x) => x.id === activeId);
     if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
+    // A zoomed phone view brings the player's acting stack onto the screen when it is off it.
+    if (u && playerControlled) this.keepInView(BattleScene.centerOf(occupiedHexes(u)));
+  }
+
+  /** Pans an enlarged field so a field point lies at least a hex inside the screen (centred when it was not). */
+  private keepInView(c: { x: number; y: number }): void {
+    if (!this.view.zoomable || this.zoom <= 1) return;
+    const s = this.field.scale.x;
+    const x = this.field.position.x + c.x * s;
+    const y = this.field.position.y + c.y * s;
+    const m = HEX_W * s;
+    const { width, height } = this.view;
+    if (x >= m && x <= width - m && y >= m && y <= height - m) return;
+    this.panBy(width / 2 - x, height / 2 - y);
   }
 
   clearTurn(): void {
