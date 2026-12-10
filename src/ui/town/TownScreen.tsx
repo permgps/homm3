@@ -3,7 +3,7 @@
 // construction grid and the service dialogs open over it. It reads the town
 // from the game state on every render, so a build, a hire or a move shows at
 // once; every action is a command through controller.town.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { controller } from "../../app/controller";
 import { useTown } from "../../app/town/townController";
 import { useUI } from "../../app/store";
@@ -102,6 +102,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
   const card = useTown((st) => st.card);
   const rev = useTown((st) => st.rev);
   const justBuilt = useTown((st) => st.justBuilt);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   const active = activeBuildings(game, town.id);
   const kinds = activeKinds(game, town);
@@ -114,6 +115,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
     void scene.init(hostRef.current!, {
       onBuilding: openBuilding,
       onInfo: (building) => controller.town.openDialog("building", { building }),
+      onHover: setHovered,
     });
     return () => {
       sceneRef.current = null;
@@ -126,8 +128,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
     let appeared: string | null = null;
     if (justBuilt && justBuilt.seq !== seenBuilt.current && justBuilt.townId === town.id) appeared = justBuilt.building;
     seenBuilt.current = justBuilt?.seq ?? seenBuilt.current;
-    const names = Object.fromEntries(active.map((id) => [id, t.buildings[town.faction]?.[id]?.name ?? id]));
-    sceneRef.current?.setTown({ faction: town.faction, buildings: active, names, appeared });
+    sceneRef.current?.setTown({ faction: town.faction, buildings: active, appeared });
     // active is derived from activeKey; rev bumps on every town event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [town.id, town.faction, activeKey, rev, justBuilt]);
@@ -150,7 +151,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
       </header>
       <div className="ts-pano" ref={hostRef} role="img" aria-label={`${s.panorama}. ${s.panoramaHint}`} />
       <div className="ts-army">
-        <GarrisonRows game={game} town={town} />
+        <GarrisonRows game={game} town={town} hint={hovered ? (t.buildings[town.faction]?.[hovered]?.name ?? null) : null} />
       </div>
       <nav className="ts-side" aria-label={s.label(town.name)}>
         <QuickButtons kinds={kinds} />

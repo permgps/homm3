@@ -55,7 +55,8 @@ function Badge({ hero, town, label }: { hero: Hero | undefined; town: TownObject
   );
 }
 
-export function GarrisonRows({ game, town }: { game: GameState; town: TownObject }) {
+/** `hint`, when given, replaces the line under the rows (the town screen names the building under the mouse there). */
+export function GarrisonRows({ game, town, hint = null }: { game: GameState; town: TownObject; hint?: string | null }) {
   const r = t.town.rows;
   const selected = useTown((s) => s.selected);
   const dialog = useTown((s) => s.dialog);
@@ -85,7 +86,7 @@ export function GarrisonRows({ game, town }: { game: GameState; town: TownObject
         </div>
       </div>
       <p className="muted ts-rows-hint" data-hint>
-        {pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint}
+        {hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint)}
       </p>
       {error && dialog === null ? (
         <p className="ts-reason" role="alert" data-reason>

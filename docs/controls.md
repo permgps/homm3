@@ -151,6 +151,7 @@ Entering a monster's zone of control or attacking it opens a choice: «В бой
 |--------|--------------------|-------|
 | Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects, second opens), or click its row in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice, or tap its row in the kingdom overview |
 | Functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница») | The quick buttons (on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip and the buttons and lists are the main path; a tap on a building opens its function |
+| Building name | The panorama has no labels: hover a building and its name shows in the hint line under the army rows | Long-press the building (its card carries the name) |
 | Information | Right-click, or hold ~0.5 s, a building or a creature | Long-press a building or a creature |
 | Leave | «Выйти» or `Esc` (a card or dialog on top first); other hotkeys are blocked while the screen is open | «Выйти» |
 

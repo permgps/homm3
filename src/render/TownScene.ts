@@ -1,15 +1,15 @@
 // The town panorama (PixiJS): a backdrop and every active building of the town
 // at its place; a tap on a building reports its id, a long press (or a right
-// click) asks for its card. It knows no rules and no texts: the screen tells it
-// which buildings stand and what to label them. Created when the town screen
+// click) asks for its card, and the mouse over a building reports it (the screen
+// names it in its hint line; the panorama carries no labels). It knows no rules
+// and no texts: the screen tells it which buildings stand. Created when the town screen
 // opens and destroyed when it closes: the faction's town atlas (painted
 // panorama, buildings, their loops) is loaded when a town of that faction is
 // shown, never at app start, and unloaded with the scene.
-import { AnimatedSprite, Application, Assets, Container, FillGradient, Graphics, Rectangle, Sprite, Text, type Spritesheet, type Texture } from "pixi.js";
+import { AnimatedSprite, Application, Assets, Container, FillGradient, Graphics, Rectangle, Sprite, type Spritesheet, type Texture } from "pixi.js";
 import { BUILDING_SPRITES, FACTION_COLORS, TOWN_ART, TOWN_PANORAMA_FRAME, TOWN_VIEW, type BuildingSprite } from "./sprites";
 
 const BASE = import.meta.env.BASE_URL;
-const FONT = ["Alegreya", "Georgia", "serif"];
 
 /** How long a press must last to ask for a building's card (ms). */
 const HOLD_MS = 500;
@@ -133,6 +133,8 @@ export interface TownSceneCallbacks {
   onBuilding(building: string): void;
   /** A long press or a right click on a building. */
   onInfo(building: string): void;
+  /** The mouse came over a building (its id) or left it (null). */
+  onHover(building: string | null): void;
 }
 
 /** What the scene draws. */
@@ -140,8 +142,6 @@ export interface TownSceneInput {
   faction: string;
   /** The active buildings of the town (built and not replaced). */
   buildings: string[];
-  /** Label of each building (its name). */
-  names: Record<string, string>;
   /** A building that was just built: it fades and rises into place. */
   appeared?: string | null;
 }
@@ -254,6 +254,8 @@ export class TownScene {
     }
     const atlas = this.atlas;
     for (const child of this.world.removeChildren()) child.destroy({ children: true });
+    // The building under the mouse may be gone: forget it until the mouse comes over one again.
+    this.cb?.onHover(null);
     this.appearing = null;
     this.targets = [];
 
@@ -300,14 +302,6 @@ export class TownScene {
       this.targets.push(target);
       const targets = this.targets;
       node.hitArea = { contains: (lx: number, ly: number) => tapOwner(targets, at.x + lx, at.y + ly) === node };
-      const label = new Text({
-        text: input.names[id] ?? id,
-        style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0xfff6dc, stroke: { color: 0x1a1008, width: 3 }, align: "center" },
-        anchor: { x: 0.5, y: 1 },
-        resolution: 2,
-      });
-      label.position.set(0, 2);
-      node.addChild(label);
       this.bindInput(node, id);
       this.world.addChild(node);
       if (input.appeared === id) {
@@ -359,8 +353,14 @@ export class TownScene {
       fired = true;
       this.cb?.onInfo(id);
     });
-    node.on("pointerover", () => (node.alpha = this.appearing?.node === node ? node.alpha : 0.82));
-    node.on("pointerout", () => (node.alpha = this.appearing?.node === node ? node.alpha : 1));
+    node.on("pointerover", (e) => {
+      node.alpha = this.appearing?.node === node ? node.alpha : 0.82;
+      if (e.pointerType === "mouse") this.cb?.onHover(id);
+    });
+    node.on("pointerout", (e) => {
+      node.alpha = this.appearing?.node === node ? node.alpha : 1;
+      if (e.pointerType === "mouse") this.cb?.onHover(null);
+    });
   }
 
   /** Fits the drawing space into the canvas and paints the backdrop over all of it. */
