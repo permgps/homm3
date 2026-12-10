@@ -27,7 +27,7 @@
 //       bone, ivory, greyFur, brownFur, tawnyFur, blackFur, chitin, chitinDark,
 //       royalChitin, wing, feather, serpentScale, jadeScale, timber, canvas, mist,
 //       glowGreen, arcane
-//     appended for paint-portraits.mjs and paint-icons-game.mjs (gems, parchment):
+//     appended for paint-icons-game.mjs (gems, parchment):
 //       amber, ruby, emerald, parchment
 //     appended for paint-town.mjs, paint-heroes.mjs and paint-map-objects.mjs
 //     (buildings, horses, owner flags; paint/architecture.mjs):

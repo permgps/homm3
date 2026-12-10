@@ -22,6 +22,7 @@
 //                      -alpha_q 100 -m 6; json { frames, meta: { image, format:
 //                      "RGBA8888", size: { w, h }, scale: "2" } } with trimmed frames
 //                      and their `anchor`.
+//                      options.quality: cwebp -q (default 92; painted pictures use less).
 //                      options.animations: { <animation>: [frame names in order] }
 //                      written as the json's `animations` (only animations whose
 //                      frames the page holds).
@@ -175,7 +176,7 @@ function paginate(frames, animations) {
 }
 
 /** Writes one page: PNG → cwebp → <file>.webp, plus <file>.json. */
-function writePage(dir, file, frames, animations, related) {
+function writePage(dir, file, frames, animations, related, quality = 92) {
   const H = pack(frames);
   const img = new Uint8Array(ATLAS_W * H * 4);
   const json = { frames: {}, meta: { image: `${file}.webp`, format: "RGBA8888", size: { w: ATLAS_W, h: H }, scale: "2" } };
@@ -203,7 +204,7 @@ function writePage(dir, file, frames, animations, related) {
   mkdirSync(dir, { recursive: true });
   const tmp = join(dir, `${file}.png`);
   writeFileSync(tmp, pngRGBA(ATLAS_W, H, img));
-  execFileSync("cwebp", ["-quiet", "-q", "92", "-alpha_q", "100", "-m", "6", tmp, "-o", join(dir, `${file}.webp`)]);
+  execFileSync("cwebp", ["-quiet", "-q", String(quality), "-alpha_q", "100", "-m", "6", tmp, "-o", join(dir, `${file}.webp`)]);
   rmSync(tmp);
   writeFileSync(join(dir, `${file}.json`), JSON.stringify(json, null, 1));
   return H;
@@ -218,7 +219,7 @@ export function writeAtlas(name, frames, options = {}) {
   const files = pages.map((_, k) => (k === 0 ? name : `${name}-${k}`));
   pages.forEach((page, k) => {
     const related = k === 0 ? files.slice(1).map((f) => `${f}.json`) : [];
-    const H = writePage(dir, files[k], page, animations, related);
+    const H = writePage(dir, files[k], page, animations, related, options.quality);
     console.log(`${files[k]}: atlas ${ATLAS_W}×${H}, ${page.length} frames`);
   });
 }

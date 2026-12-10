@@ -406,9 +406,11 @@ export interface AtlasRef {
   frame: string;
 }
 
-/** The portraits atlas (scripts/paint-portraits.mjs) and the game icons atlas (scripts/paint-icons-game.mjs). */
+/** The portraits atlas (painted pictures, scripts/pack-art.mjs) and the game icons atlas (scripts/paint-icons-game.mjs). */
 const PORTRAITS_ATLAS = "portraits/portraits";
 const ICONS_ATLAS = "icons/game";
+/** The painted icons atlas (pictures packed by scripts/pack-art.mjs). */
+const PAINTED_ICONS_ATLAS = "icons/painted";
 
 /** One frame per id: `<prefix><id>` of `atlas`. */
 function painted(atlas: string, prefix: string, ids: string[]): Record<string, AtlasRef> {
@@ -452,8 +454,11 @@ export const ICONS: {
   artifacts: painted(ICONS_ATLAS, "icon_artifact_", Object.keys(ARTIFACTS)),
   machines: painted(ICONS_ATLAS, "icon_machine_", Object.keys(WAR_MACHINES)),
   objects: painted(ICONS_ATLAS, "icon_object_", [...Object.keys(MAP_OBJECTS), "dwelling", "chest"]),
-  towns: painted(ICONS_ATLAS, "icon_town_", Object.keys(FACTIONS)),
+  towns: painted(PAINTED_ICONS_ATLAS, "icon_town_", Object.keys(FACTIONS)),
 };
+
+/** The town list picture of every faction (FACTIONS id): 2:1, it covers the whole list slot (PaintedCover). */
+export const TOWN_LIST_PICS: Record<string, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "list_town_", Object.keys(FACTIONS));
 
 /** Battle spell targeting: valid hexes, the previewed hex and the units a cast reaches (placeholder colours). */
 export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affected: 0xb48cff, effect: 0xc9a2ff } as const;

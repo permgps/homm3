@@ -1,0 +1,109 @@
+{
+ "frames": {
+  "icon_town_forest": {
+   "frame": {
+    "x": 588,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_town_order": {
+   "frame": {
+    "x": 688,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "list_town_forest": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 288,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.25
+   }
+  },
+  "list_town_order": {
+   "frame": {
+    "x": 296,
+    "y": 4,
+    "w": 288,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 288
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.25
+   }
+  }
+ },
+ "meta": {
+  "image": "painted.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 152
+  },
+  "scale": "2"
+ }
+}

@@ -31,6 +31,7 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | `scripts/paint/lib.mjs` | — | Shared noise, color and PNG helpers |
 | `scripts/convert-kenney-atlas.mjs` | `npm run atlas` | Kenney XML → Pixi atlas JSON |
 | `scripts/pack-town-art.mjs` | `node scripts/pack-town-art.mjs <faction> <dir>` | Packs finished town images (panorama 2000×860, cut-out buildings at atlas scale with their foot anchors, 96 px icons) into the faction's town atlas and prints its `BUILDING_SPRITES` places; used for both factions, whose towns `paint:town` now skips |
+| `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px icons, 288 × 144 town list pictures that cover the list slot) |
 
 The terrain and nature scripts accept `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
 

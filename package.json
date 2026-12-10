@@ -18,7 +18,6 @@
     "paint:ui": "node scripts/paint-ui.mjs",
     "paint:icon": "node scripts/paint-icon.mjs",
     "paint:creatures": "node scripts/paint-creatures.mjs",
-    "paint:portraits": "node scripts/paint-portraits.mjs",
     "paint:icons": "node scripts/paint-icons-game.mjs",
     "paint:town": "node scripts/paint-town.mjs",
     "paint:heroes": "node scripts/paint-heroes.mjs",

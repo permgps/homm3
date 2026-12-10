@@ -37,6 +37,7 @@ import {
   SPRITES,
   TOWER_PROJECTILE,
   TOWN_ART,
+  TOWN_LIST_PICS,
   TOWN_PANORAMA_FRAME,
   type AtlasRef,
 } from "./sprites";
@@ -266,6 +267,18 @@ describe("portraits", () => {
   it("every HERO_CLASSES id has CLASS_ICONS[id]", () => {
     expectPainted(Object.keys(HERO_CLASSES), CLASS_ICONS, "portraits/portraits", "hero class");
   });
+
+  it("the portraits atlas holds only portraits and class emblems, at the sizes the display table assumes", () => {
+    const sheet = loadAtlas("portraits/portraits") ?? [];
+    const frames = sheet.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
+    expect(frames.length).toBe(Object.keys(CREATURES).length + Object.keys(HEROES).length + Object.keys(HERO_CLASSES).length);
+    for (const [name, frame] of frames) {
+      // Portraits 192 output px (96 CSS px), emblems 96 (48 CSS px), all square (scale 2).
+      const size = name.startsWith("class_") ? 96 : 192;
+      expect(name, "a portrait or a class emblem").toMatch(/^(portrait_creature_|portrait_hero_|class_)/);
+      expect(frame.sourceSize, `${name} size`).toEqual({ w: size, h: size });
+    }
+  });
 });
 
 describe("icons", () => {
@@ -291,7 +304,16 @@ describe("icons", () => {
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {
-    expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/game", "town");
+    expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/painted", "town");
+  });
+
+  it("every FACTIONS id has its 2:1 town list picture (it covers the list slot)", () => {
+    expectPainted(Object.keys(FACTIONS), TOWN_LIST_PICS, "icons/painted", "town list picture");
+    const frames = (loadAtlas("icons/painted") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { frame: { w: number; h: number } }>));
+    for (const faction of Object.keys(FACTIONS)) {
+      const frame = frames.find(([name]) => name === `list_town_${faction}`)?.[1].frame;
+      expect(frame, `list_town_${faction}`).toEqual(expect.objectContaining({ w: 288, h: 144 }));
+    }
   });
 });
 

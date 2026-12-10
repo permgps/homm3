@@ -170,6 +170,23 @@ label {
   background-repeat: no-repeat;
 }
 
+/* A painted picture covering its positioned parent (PaintedCover): centred, cropped to the box. */
+.painted-cover {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.painted-cover > span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+}
+
 /* A hero class emblem before the class or the name. */
 .class-icon {
   margin-right: 4px;

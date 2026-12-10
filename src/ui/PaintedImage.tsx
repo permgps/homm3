@@ -55,12 +55,8 @@ function loadAtlas(atlas: string): Promise<Frames> {
   return p;
 }
 
-/**
- * A frame of one of our painted atlases (portraits, game icons) fitted into a
- * `size`×`size` box. Until its atlas has loaded it is an empty box of the
- * same size, so the layout does not move.
- */
-export function PaintedImage({ image, size, className }: { image: AtlasRef; size: number; className?: string }) {
+/** The frame of `image` once its atlas has loaded (the component redraws then), else undefined. */
+function useFrame(image: AtlasRef): PaintedFrame | undefined {
   const [, setLoads] = useState(0);
   const frames = loaded.get(image.atlas);
   useEffect(() => {
@@ -71,8 +67,43 @@ export function PaintedImage({ image, size, className }: { image: AtlasRef; size
       live = false;
     };
   }, [image.atlas]);
+  return frames?.get(image.frame);
+}
+
+/**
+ * A frame of one of our painted atlases that covers its parent box (the parent is positioned) at any aspect: the
+ * picture keeps its proportions, fills the box and is cropped at the centre (the town list pictures, 2:1, in the
+ * wide panel slot and the square drawer slot). Pure CSS: the box is a size container and the picture's span is
+ * the larger of the box's width and its height × the picture's aspect, with percentage background coordinates.
+ */
+export function PaintedCover({ image }: { image: AtlasRef }) {
+  const f = useFrame(image);
+  if (!f) return <span className="painted-cover" />;
+  const { frame, page } = f;
+  const pct = (at: number, size: number, total: number) => (total === size ? 0 : (at / (total - size)) * 100);
+  return (
+    <span className="painted-cover">
+      <span
+        style={{
+          aspectRatio: `${frame.w} / ${frame.h}`,
+          width: `max(100cqw, calc(100cqh * ${frame.w / frame.h}))`,
+          backgroundImage: `url(${f.image})`,
+          backgroundSize: `${(page.w / frame.w) * 100}% ${(page.h / frame.h) * 100}%`,
+          backgroundPosition: `${pct(frame.x, frame.w, page.w)}% ${pct(frame.y, frame.h, page.h)}%`,
+        }}
+      />
+    </span>
+  );
+}
+
+/**
+ * A frame of one of our painted atlases (portraits, game icons) fitted into a
+ * `size`×`size` box. Until its atlas has loaded it is an empty box of the
+ * same size, so the layout does not move.
+ */
+export function PaintedImage({ image, size, className }: { image: AtlasRef; size: number; className?: string }) {
+  const f = useFrame(image);
   const cls = className ? `painted-img ${className}` : "painted-img";
-  const f = frames?.get(image.frame);
   if (!f) return <span className={cls} style={{ width: size, height: size }} />;
   const k = size / Math.max(f.source.w, f.source.h);
   return (

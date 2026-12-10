@@ -66,7 +66,7 @@ The table lists every item of the roadmap, one row each:
 | T-84 | saves | — | not needed | no HoMM3 mechanic beyond the autosave convention; the saves-list layout study is in `session-screens.md` | — | |
 | T-85 | kingdom overview | `kingdom-overview.md` | implemented | | reference kingdom overview screen by function | kingdom overview |
 | T-90 | creatures in battle | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-creatures.mjs` | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
-| T-91 | portraits | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-portraits.mjs` | as T-90 |  |
+| T-91 | portraits | `visual-study.md` | implemented | note row — covered by `visual-study.md`; painted pictures packed by `scripts/pack-art.mjs` | as T-90 |  |
 | T-92 | town | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-town.mjs` | as T-90 |  |
 | T-93 | icons | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-icons-game.mjs` (primary-skill, artifact-slot and specialty icons are painted frames) | as T-90 |  |
 | T-94 | adventure map | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-heroes.mjs` and `scripts/paint-map-objects.mjs` (the heroes' battlefield figures are painted `battlehero_*` frames) | as T-90 |  |

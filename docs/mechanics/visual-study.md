@@ -146,7 +146,7 @@ Figures drawn on the map or the battlefield (creatures, heroes, map objects, pan
 | Painter | Atlas (`public/assets/<dir>/<name>.{webp,json}`) | Contents |
 |---|---|---|
 | `paint-creatures.mjs` | `creatures/creatures` | battle figures, both facings, shadows, missiles, war machines |
-| `paint-portraits.mjs` | `portraits/portraits` | creature and hero portraits |
+| `pack-art.mjs` (painted pictures) | `portraits/portraits` | creature and hero portraits, hero class emblems |
 | `paint-icons-game.mjs` | `icons-game/icons-game` | skill (per level), spell, artifact, resource, primary-skill, specialty and war-machine icons |
 | `paint-town.mjs` | `town/town` | panorama buildings per faction with their loops, building icons for the grid |
 | `paint-heroes.mjs` | `heroes/heroes` | mounted heroes in eight directions, hero flags |
