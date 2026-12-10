@@ -27,7 +27,7 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
   return (
     <TownModal title={text?.name ?? building} className="ts-building-card" onClose={() => controller.town.closeDialog()}
       footer={
-        <button type="button" className="btn primary ts-build" disabled={check !== "ok"} onClick={() => void controller.town.build(building).then((ok) => ok && controller.town.closeDialog())}>
+        <button type="button" className="btn primary ts-build" disabled={check !== "ok"} onClick={() => void controller.town.build(building)}>
           {g.build}
         </button>
       }

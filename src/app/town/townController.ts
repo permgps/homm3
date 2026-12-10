@@ -192,9 +192,16 @@ export class TownController {
     return result.ok;
   }
 
-  build(building: string): Promise<boolean> {
+  /**
+   * Builds in the open town. Once built every dialog closes (not back to the grid: a town builds once a
+   * day), so the player watches the new building appear on the panorama.
+   */
+  async build(building: string): Promise<boolean> {
     const town = this.townObject;
-    return town ? this.send({ type: "build", townId: town.id, building }) : Promise.resolve(false);
+    if (!town) return false;
+    const ok = await this.send({ type: "build", townId: town.id, building });
+    if (ok) useTown.setState({ dialog: null, arg: null, error: null });
+    return ok;
   }
 
   recruit(tier: Tier, upgraded: boolean, count: number, to: "garrison" | "visiting"): Promise<boolean> {
