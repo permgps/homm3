@@ -8,7 +8,7 @@ import { useTown } from "../../app/town/townController";
 import { MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { MAP_OBJECTS_ATLAS, TOWN_ART } from "../../render/sprites";
-import { PaintedImage, Picture } from "../PaintedImage";
+import { PaintedCover, PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
 import { useLongPress } from "../hero/useLongPress";
 
@@ -27,7 +27,8 @@ function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "visit
     <button type="button" className={`slot ts-slot ${stack ? "full" : ""} ${picked ? "selected" : ""}`} data-row={row} data-slot={index} data-creature={stack?.creature} data-count={stack?.count} aria-pressed={picked} aria-label={label} disabled={disabled} {...press}>
       {stack ? (
         <>
-          <Picture image={creaturePic(stack.creature)} kind="small" />
+          {/* Covers the inside of the slot's frame (an opaque square of the "small" size would spill out of it). */}
+          <PaintedCover image={creaturePic(stack.creature)} />
           <b className="ts-slot-count">{stack.count}</b>
         </>
       ) : null}
@@ -39,7 +40,7 @@ function Badge({ hero, town, label }: { hero: Hero | undefined; town: TownObject
   if (hero) {
     return (
       <button type="button" className="slot portrait ts-badge-hero" data-hero={hero.id} aria-label={t.town.rows.heroOpen(hero.name)} onClick={() => controller.hero.showHero(hero.id)}>
-        <Picture image={heroPic(hero.defId)} kind="small" />
+        <PaintedCover image={heroPic(hero.defId)} />
       </button>
     );
   }

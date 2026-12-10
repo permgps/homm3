@@ -2522,6 +2522,7 @@ label {
 }
 
 .ts-row-line > .slot.portrait {
+  position: relative;
   width: 54px;
   height: 54px;
   flex: none;
@@ -2568,6 +2569,7 @@ label {
 
 .ts-slot-count {
   position: absolute;
+  z-index: 1;
   right: 1px;
   bottom: 0;
   font-size: 13px;
