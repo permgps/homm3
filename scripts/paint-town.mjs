@@ -308,7 +308,7 @@ function writeTownPreview(dir, faction, sink) {
 }
 
 /** Factions whose town atlas scripts/pack-town-art.mjs writes from finished images. */
-const PACKED = new Set(["forest"]);
+const PACKED = new Set(["forest", "order"]);
 
 const { previewDir, names } = parseArgs();
 const factions = names.length ? names : Object.keys(TOWN_BUILDINGS).filter((f) => !PACKED.has(f));
