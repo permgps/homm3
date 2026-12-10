@@ -29,6 +29,9 @@
 // Output: public/assets/town/<faction>.{webp,json} (webp + json PixiJS
 // spritesheets, pages over 4096 px split by atlas.mjs into <faction>-<k>).
 //
+// Factions whose town art is packed from finished images by scripts/pack-town-art.mjs
+// (PACKED) are skipped unless named: painting them would overwrite that atlas.
+//
 // Usage: npm run paint:town [-- <faction>…]
 //        node scripts/paint-town.mjs --preview <dir> [<faction>…]
 //        (town-<faction>-preview.png: the panorama with every building built,
@@ -304,8 +307,11 @@ function writeTownPreview(dir, faction, sink) {
   sheet.write(`${dir}/town-${faction}-preview.png`);
 }
 
+/** Factions whose town atlas scripts/pack-town-art.mjs writes from finished images. */
+const PACKED = new Set(["forest"]);
+
 const { previewDir, names } = parseArgs();
-const factions = names.length ? names : Object.keys(TOWN_BUILDINGS);
+const factions = names.length ? names : Object.keys(TOWN_BUILDINGS).filter((f) => !PACKED.has(f));
 for (const faction of factions) {
   if (!TOWN_BUILDINGS[faction]) throw new Error(`paint-town: unknown faction ${faction}`);
   const sink = paintFaction(faction);

@@ -30,6 +30,7 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | `scripts/paint-icon.mjs` | `npm run paint:icon` | App icons: a gilded tower on a shield over stained wood, lit height field with 2×2 supersampling; regular (framed) and maskable (emblem inside the safe zone) |
 | `scripts/paint/lib.mjs` | — | Shared noise, color and PNG helpers |
 | `scripts/convert-kenney-atlas.mjs` | `npm run atlas` | Kenney XML → Pixi atlas JSON |
+| `scripts/pack-town-art.mjs` | `node scripts/pack-town-art.mjs <faction> <dir>` | Packs finished town images (panorama 2000×860, cut-out buildings at atlas scale with their foot anchors, 96 px icons) into the faction's town atlas and prints its `BUILDING_SPRITES` places; used for the Forest union, whose town `paint:town` skips |
 
 The terrain and nature scripts accept `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
 

@@ -304,7 +304,7 @@ describe("buildings", () => {
     }
   });
 
-  it("every building of both trees has its sprite and shadow in the town atlas, and its loop is a 4–8-frame animation", () => {
+  it("every building of both trees has its sprite in the town atlas, and its loop is a 4–8-frame animation", () => {
     for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
       const atlas = loadAtlas(TOWN_ART[faction]?.panorama ?? "");
       expect(atlas, `town atlas of ${faction}`).not.toBeNull();
@@ -314,7 +314,6 @@ describe("buildings", () => {
         expect(sprite, `building ${faction} ${id}: sprite`).toBeDefined();
         if (!sprite) continue;
         expect(hasAtlasFrame(atlas, sprite.frame), `building ${faction} ${id}: frame ${sprite.frame}`).toBe(true);
-        expect(hasAtlasFrame(atlas, `${sprite.frame}_shadow`), `building ${faction} ${id}: shadow`).toBe(true);
         if (sprite.anim) checkAnimation(atlas, sprite.anim, `building ${faction} ${id}`);
       }
     }
