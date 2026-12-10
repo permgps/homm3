@@ -1592,6 +1592,8 @@ export const ru = {
       `Гарнизон города ${town} не выдержал натиска — город переходит к врагу.\n\nПотери врага: ${theirs}.`,
     loss: (creature: string, count: number) => `${creature}: ${count}`,
     toMap: "На карту",
+    // While the battlefield and the creatures' pictures load (the battle waits behind it).
+    loading: "Готовим поле боя…",
     round: (n: number) => `Раунд ${n}`,
     // The tactics phase before round 1 (CL-149: «Тактика: начать бой»).
     tacticsStart: "Тактика: начать бой",

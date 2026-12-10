@@ -203,7 +203,20 @@ function GameView() {
       <MapSpellBar />
       <SpellBook />
       <TownPortalDialog />
+      <BattleLoading />
     </>
+  );
+}
+
+/** «Готовим поле боя…» over the whole screen while the battle's pictures load (the first turn waits; input is held). */
+function BattleLoading() {
+  const loading = useUI((s) => s.battleLoading && s.battle !== null);
+  if (!loading) return null;
+  return (
+    <div className="battle-loading" role="status" aria-live="polite">
+      <span className="battle-loading-spinner" aria-hidden="true" />
+      {t.battle.loading}
+    </div>
   );
 }
 

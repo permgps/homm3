@@ -4480,6 +4480,43 @@ button.unit-card {
   }
 }
 
+/* --- Battle loading: the battle's pictures load before its first turn --- */
+
+.battle-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font: 700 18px "Alegreya", serif;
+  color: var(--gold);
+  background: rgba(20, 12, 6, 0.94);
+}
+
+.battle-loading-spinner {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 4px solid rgba(233, 196, 106, 0.25);
+  border-top-color: var(--gold);
+  animation: battle-loading-spin 0.9s linear infinite;
+}
+
+@keyframes battle-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-loading-spinner {
+    animation-duration: 3s;
+  }
+}
+
 /* --- Kingdom overview: tabs and rows ------------------------------------- */
 
 .dialog.kingdom {

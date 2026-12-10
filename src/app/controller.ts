@@ -69,6 +69,8 @@ import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
 
 const STEP_MS = 150;
+/** The longest the battle waits for its pictures before the first turn (a failed atlas resolves at once; this caps a hang). */
+const BATTLE_LOAD_CAP_MS = 15000;
 
 /**
  * The events of a computer player's command the human is shown: the session's (turn starts, defeats, the
@@ -951,8 +953,12 @@ export class GameController implements PresenterHost {
       pace: () => PACE_FACTOR[this.settings.battlePace],
     });
     this.battle = session;
-    useUI.setState({ battle, battleLog: [], battleAuto: false, status: "", drawerOpen: false });
+    useUI.setState({ battle, battleLog: [], battleAuto: false, battleLoading: true, status: "", drawerOpen: false });
     this.bump();
+    // The scene loads the battlefield and the creatures' atlases when it is built: the first turn waits for them
+    // behind «Готовим поле боя…», so no unit acts as a placeholder. A load that hangs stops waiting after a cap.
+    await Promise.race([scene.ready, new Promise((r) => setTimeout(r, BATTLE_LOAD_CAP_MS))]);
+    useUI.setState({ battleLoading: false });
 
     const played = await session.run(opening);
     // A finished battle plays no turn: its result and what follows are the command's own adventure events.

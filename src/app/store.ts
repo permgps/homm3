@@ -55,6 +55,8 @@ export interface UIState {
   battle: BattleState | null;
   battleLog: BattleLogLine[];
   battleAuto: boolean;
+  /** The battle screen waits for its pictures (battlefield, creatures, heroes) before the first turn. */
+  battleLoading: boolean;
   /** Screen layout picked from the viewport (src/app/layout.ts). */
   layout: Layout;
   /** Primary input device: decides gestures, hints and two-tap confirmation. */
@@ -91,6 +93,7 @@ export const useUI = create<UIState>()(() => ({
   battle: null,
   battleLog: [],
   battleAuto: false,
+  battleLoading: false,
   layout: "desktop",
   inputMode: "mouse",
   drawerOpen: false,
