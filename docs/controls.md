@@ -109,7 +109,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | Click the selected hero in the list, or «Герой» in the hero panel | Tap the selected hero in the list, or «Герой» in the panel |
+| Open | Click a hero of the list twice (the first click selects it and centres the map on it, the second opens the screen), or «Герой» in the hero panel | Tap a hero in the list twice (first: select and centre, second: open), or «Герой» in the panel |
 | Close | `Esc` (a card or dialog on top first) or «Закрыть» | «Закрыть»; tabs «Герой», «Артефакты», «Армия» |
 | Move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) | Tap it, then tap the destination; tap the picked one again to cancel |
 | Information card (value sources, artifact, stack) | Right-click, or hold the button down ~0.5 s | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |

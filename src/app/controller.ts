@@ -642,6 +642,8 @@ export class GameController implements PresenterHost {
 
   selectHero(id: number, center = true): void {
     if (useUI.getState().moving) return;
+    // Any selection forgets the hero list's first tap; the list's own tap arms it again right after.
+    this.hero.forgetListHero();
     useUI.setState({ selectedHeroId: id });
     const hero = getHero(this.state, id);
     if (center) this.renderer?.centerOnTile(hero.x, hero.y, true);

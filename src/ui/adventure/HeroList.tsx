@@ -20,9 +20,8 @@ export function HeroList({ heroes, selectedId, variant, onPick }: {
 
 function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; onPick?: () => void }) {
   const pick = () => {
-    // A tap on the already selected hero opens its screen (the portrait in the info window centres the map).
-    if (selected) controller.hero.showHero(hero.id);
-    else controller.selectHero(hero.id);
+    // A first tap selects the hero and centres the map on it; a second tap on the same hero opens its screen.
+    controller.hero.tapListHero(hero.id);
     onPick?.();
   };
   return (

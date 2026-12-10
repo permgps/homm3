@@ -20,9 +20,11 @@ export interface HeroUIState {
   heroScreenId: number | null;
   /** The stack or artifact waiting for its destination. */
   picked: Picked;
+  /** The hero a first tap in the hero list selected and centred on; a second tap opens its screen. */
+  listHero: number | null;
 }
 
-export const useHeroUI = create<HeroUIState>(() => ({ levelUpHeroId: null, heroScreenId: null, picked: null }));
+export const useHeroUI = create<HeroUIState>(() => ({ levelUpHeroId: null, heroScreenId: null, picked: null, listHero: null }));
 
 /** What the hero controller needs from the game controller. */
 export interface HeroControllerHost {
@@ -93,6 +95,27 @@ export class HeroController {
     const hero = this.host.state.heroes.find((h) => h.id === heroId);
     if (!hero || hero.owner !== this.host.state.currentPlayer) return;
     useHeroUI.setState({ heroScreenId: heroId, picked: null });
+  }
+
+  /**
+   * The hero list, like the town list: a first tap selects the hero and centres the map on it, a second
+   * tap on the same hero opens its screen (true when it opened). Being the selected hero already is not
+   * enough: the turn's active hero is selected without the player having looked at it.
+   */
+  tapListHero(heroId: number): boolean {
+    if (useHeroUI.getState().listHero === heroId) {
+      useHeroUI.setState({ listHero: null });
+      this.showHero(heroId);
+      return true;
+    }
+    this.host.selectHero(heroId, true);
+    useHeroUI.setState({ listHero: heroId });
+    return false;
+  }
+
+  /** A hero was selected outside the list (map, next hero): its next tap in the list centres again. */
+  forgetListHero(): void {
+    if (useHeroUI.getState().listHero !== null) useHeroUI.setState({ listHero: null });
   }
 
   closeHero(): void {
