@@ -524,6 +524,25 @@ label {
   text-shadow: 0 0 2px #000, 0 0 2px #000;
 }
 
+/* The status window's army: seven equal square slots sharing the panel width (the panel is narrower than
+   seven fixed 40 px slots); the creature picture covers the slot (PaintedCover). */
+.info-window .army {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.info-window .army-slot {
+  height: auto;
+  aspect-ratio: 1;
+  border-width: 3px;
+  border-image-width: 3px;
+}
+
+.info-window .army-slot b {
+  right: 1px;
+  bottom: -2px;
+  z-index: 1;
+}
+
 .hero-route {
   margin-top: 8px;
   text-align: center;
@@ -1213,9 +1232,6 @@ label {
   flex: none;
 }
 
-.drawer .army-slot {
-  height: 46px;
-}
 
 /* Compact resource strip at the top. */
 .app[data-layout="compact-landscape"] .resource-bar,

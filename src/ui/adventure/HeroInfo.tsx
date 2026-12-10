@@ -1,7 +1,7 @@
 import { controller } from "../../app/controller";
 import { planTurns, type GameState, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { PaintedImage } from "../PaintedImage";
+import { PaintedCover, PaintedImage } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
 import { Icon } from "../Icon";
 
@@ -36,7 +36,7 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
               aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
               onClick={() => controller.showArmyStack(hero.id, i)}
             >
-              <PaintedImage image={creaturePic(s.creature)} size={30} />
+              <PaintedCover image={creaturePic(s.creature)} />
               <b>{s.count}</b>
             </button>
           ) : (
