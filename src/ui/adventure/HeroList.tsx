@@ -33,7 +33,7 @@ function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; o
       title={t.ui.side.heroSlot(hero.name, !!hero.asleep, hero.mp, hero.maxMp)}
       aria-label={t.ui.side.heroSlot(hero.name, !!hero.asleep, hero.mp, hero.maxMp)}
     >
-      <Picture image={heroPic(hero.defId)} kind="small" />
+      <Picture image={heroPic(hero.defId)} kind="list" />
       <span className="mp-bar vertical">
         <span style={{ height: `${(100 * hero.mp) / hero.maxMp}%` }} />
       </span>

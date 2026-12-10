@@ -26,7 +26,7 @@ function TownSlot({ town, onPick }: { town: TownObject; onPick?: () => void }) {
   };
   return (
     <button className={`slot town-slot ${selected ? "selected" : ""}`} onClick={pick} title={town.name} aria-label={town.name} aria-pressed={selected}>
-      <Picture image={townPic(town.faction)} kind="icon" />
+      <Picture image={townPic(town.faction)} kind="list" />
     </button>
   );
 }

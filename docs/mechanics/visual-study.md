@@ -173,7 +173,8 @@ Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the f
 | Picture | `desktop` | `compact-landscape` | `portrait` |
 |---|---|---|---|
 | large portrait (hero screen, creature card, recruit) | 96 | 64 | 80 |
-| small portrait (army rows, hero list, tavern list) | 56 | 44 | 48 |
+| small portrait (army rows, tavern list) | 56 | 44 | 48 |
+| picture in a hero or town list slot (side panel, drawer) — inside the slot's 7 px frame | 40 | 44 | 44 |
 | icon (skills, spells, artifacts in slots, resources, map-object info) | 48 | 44 | 44 |
 | building icon in the construction grid | 96 × 64 | 72 × 48 | 84 × 56 |
 

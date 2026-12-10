@@ -21,14 +21,19 @@ export const townPic = (faction: string): AtlasRef => ICONS.towns[faction] ?? NO
 /** A hero screen mark by its SPRITES key: `primary<Skill>`, `slot<SlotId>` (an empty paper-doll slot), `specialty<Kind>`. */
 export const markPic = (key: string): AtlasRef => markIcon(key);
 
-/** large portrait (hero screen, creature card, recruit), small portrait (rows, lists) or icon (skills, spells, artifacts, machines, objects). */
-export type PictureKind = "large" | "small" | "icon";
+/**
+ * large portrait (hero screen, creature card, recruit), small portrait (army rows, tavern list), icon (skills,
+ * spells, artifacts, machines, objects) or list (the hero and town list slots of the side panel and the drawer).
+ */
+export type PictureKind = "large" | "small" | "icon" | "list";
 
 /** Display sizes of the painted pictures per layout (docs/mechanics/visual-study.md § Display sizes). */
 const PICTURE_SIZES: Record<PictureKind, Record<Layout, number>> = {
   large: { desktop: 96, "compact-landscape": 64, portrait: 80 },
   small: { desktop: 56, "compact-landscape": 44, portrait: 48 },
   icon: { desktop: 48, "compact-landscape": 44, portrait: 44 },
+  // Fits inside the list slot's 7 px frame: 54 px panel slot (desktop), 58 px drawer slot (touch layouts).
+  list: { desktop: 40, "compact-landscape": 44, portrait: 44 },
 };
 
 /** The CSS size of a painted picture of `kind` in the current layout. */
