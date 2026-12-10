@@ -2,6 +2,7 @@ import { controller } from "../../app/controller";
 import { useTown } from "../../app/town/townController";
 import type { TownObject } from "../../game";
 import { t } from "../../i18n";
+import { Icon } from "../Icon";
 import { Picture } from "../PaintedImage";
 import { townPic } from "../pictures";
 import { ScrollList, SlotRow } from "./ScrollList";
@@ -24,9 +25,12 @@ function TownSlot({ town, onPick }: { town: TownObject; onPick?: () => void }) {
     controller.centerOnTile(town.x, town.y);
     onPick?.();
   };
+  const label = t.ui.side.townSlot(town.name, town.builtToday);
   return (
-    <button className={`slot town-slot ${selected ? "selected" : ""}`} onClick={pick} title={town.name} aria-label={town.name} aria-pressed={selected}>
+    <button className={`slot town-slot ${selected ? "selected" : ""}`} data-built-today={town.builtToday || undefined} onClick={pick} title={label} aria-label={label} aria-pressed={selected}>
       <Picture image={townPic(town.faction)} kind="list" />
+      {/* Already built today: nothing more can be built here until tomorrow. */}
+      {town.builtToday ? <Icon name="built" size={14} color="#e9c46a" /> : null}
     </button>
   );
 }

@@ -1810,6 +1810,7 @@ export const ru = {
       nextHero: "След. герой",
       endTurnTitle: "Конец хода (E)",
       endTurn: "Конец хода",
+      townSlot: (name: string, builtToday: boolean) => `${name}${builtToday ? " — сегодня здесь уже строили" : ""}`,
       heroSlot: (name: string, asleep: boolean, mp: number, maxMp: number) =>
         `${name}${asleep ? " (спит)" : ""} — очки движения ${mp} / ${maxMp}`,
       levelExp: (level: number, exp: number) => `Уровень ${level} · опыт ${exp}`,
