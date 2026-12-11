@@ -463,8 +463,7 @@ npm run paint:nature # перерисовать атласы деревьев и
 npm run paint:ui   # перерисовать текстуры интерфейса в public/assets/ui/painted (нужен cwebp)
 npm run paint:icon # перерисовать иконки приложения в public/icons
 npm run paint:creatures # перерисовать существа и их анимации
-npm run paint:portraits # перерисовать портреты существ, героев и классов
-npm run paint:icons # перерисовать значки игры (заклинания, навыки, артефакты, машины, постройки)
+npm run paint:icons # перерисовать отметки экрана героя (первичные навыки, специализации, пустые ячейки)
 npm run paint:town # перерисовать панорамы и виды городов
 npm run paint:heroes # перерисовать фигуры героев на карте и в бою
 npm run paint:objects # перерисовать объекты карты

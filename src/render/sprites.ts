@@ -406,10 +406,10 @@ export interface AtlasRef {
   frame: string;
 }
 
-/** The portraits atlas (painted pictures, scripts/pack-art.mjs) and the game icons atlas (scripts/paint-icons-game.mjs). */
+/** The portraits atlas (painted pictures, scripts/pack-art.mjs) and the hero screen marks atlas (scripts/paint-icons-game.mjs). */
 const PORTRAITS_ATLAS = "portraits/portraits";
-const ICONS_ATLAS = "icons/game";
-/** The painted icons atlas (pictures packed by scripts/pack-art.mjs). */
+const MARKS_ATLAS = "icons/game";
+/** The painted icons atlas (pictures packed by scripts/pack-art.mjs): spells, skills, artifacts, machines, objects, towns. */
 const PAINTED_ICONS_ATLAS = "icons/painted";
 
 /** One frame per id: `<prefix><id>` of `atlas`. */
@@ -432,7 +432,7 @@ export const CLASS_ICONS: Record<string, AtlasRef> = painted(PORTRAITS_ATLAS, "c
  */
 export function markIcon(key: string): AtlasRef {
   const name = SPRITES[key] ?? "";
-  return { atlas: ICONS_ATLAS, frame: name.startsWith("icon_") ? name : "" };
+  return { atlas: MARKS_ATLAS, frame: name.startsWith("icon_") ? name : "" };
 }
 
 /**
@@ -449,11 +449,11 @@ export const ICONS: {
   objects: Record<string, AtlasRef>;
   towns: Record<string, AtlasRef>;
 } = {
-  spells: painted(ICONS_ATLAS, "icon_spell_", Object.keys(SPELLS)),
-  skills: painted(ICONS_ATLAS, "icon_skill_", Object.keys(SKILLS)),
-  artifacts: painted(ICONS_ATLAS, "icon_artifact_", Object.keys(ARTIFACTS)),
-  machines: painted(ICONS_ATLAS, "icon_machine_", Object.keys(WAR_MACHINES)),
-  objects: painted(ICONS_ATLAS, "icon_object_", [...Object.keys(MAP_OBJECTS), "dwelling", "chest"]),
+  spells: painted(PAINTED_ICONS_ATLAS, "icon_spell_", Object.keys(SPELLS)),
+  skills: painted(PAINTED_ICONS_ATLAS, "icon_skill_", Object.keys(SKILLS)),
+  artifacts: painted(PAINTED_ICONS_ATLAS, "icon_artifact_", Object.keys(ARTIFACTS)),
+  machines: painted(PAINTED_ICONS_ATLAS, "icon_machine_", Object.keys(WAR_MACHINES)),
+  objects: painted(PAINTED_ICONS_ATLAS, "icon_object_", [...Object.keys(MAP_OBJECTS), "dwelling", "chest"]),
   towns: painted(PAINTED_ICONS_ATLAS, "icon_town_", Object.keys(FACTIONS)),
 };
 

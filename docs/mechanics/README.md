@@ -68,7 +68,7 @@ The table lists every item of the roadmap, one row each:
 | T-90 | creatures in battle | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-creatures.mjs` | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
 | T-91 | portraits | `visual-study.md` | implemented | note row — covered by `visual-study.md`; painted pictures packed by `scripts/pack-art.mjs` | as T-90 |  |
 | T-92 | town | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-town.mjs` | as T-90 |  |
-| T-93 | icons | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-icons-game.mjs` (primary-skill, artifact-slot and specialty icons are painted frames) | as T-90 |  |
+| T-93 | icons | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art: painted pictures packed by `scripts/pack-art.mjs` (`icons/painted`: spell, skill, artifact, war-machine, map-object and town icons) and `scripts/paint-icons-game.mjs` (`icons/game`: primary-skill, artifact-slot and specialty marks) | as T-90 |  |
 | T-94 | adventure map | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-heroes.mjs` and `scripts/paint-map-objects.mjs` (the heroes' battlefield figures are painted `battlehero_*` frames) | as T-90 |  |
 | T-95 | spell effects | `visual-study.md` | implemented | note row — covered by `visual-study.md`; effects in `src/render/effects/spellEffects.ts` | as T-90 |  |
 | T-96 | sound | `visual-study.md` | implemented | note row — covered by `visual-study.md`; the CC0 files listed in `CREDITS.md` | as T-90 |  |

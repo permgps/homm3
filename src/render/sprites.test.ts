@@ -283,28 +283,48 @@ describe("portraits", () => {
 
 describe("icons", () => {
   it("every SPELLS id has ICONS.spells[id]", () => {
-    expectPainted(Object.keys(SPELLS), ICONS.spells, "icons/game", "spell");
+    expectPainted(Object.keys(SPELLS), ICONS.spells, "icons/painted", "spell");
   });
 
   it("every SKILLS id has ICONS.skills[id]", () => {
-    expectPainted(Object.keys(SKILLS), ICONS.skills, "icons/game", "skill");
+    expectPainted(Object.keys(SKILLS), ICONS.skills, "icons/painted", "skill");
   });
 
   it("every ARTIFACTS id, the spell book included, has ICONS.artifacts[id]", () => {
     expect(Object.keys(ARTIFACTS)).toContain("spellbook");
-    expectPainted(Object.keys(ARTIFACTS), ICONS.artifacts, "icons/game", "artifact");
+    expectPainted(Object.keys(ARTIFACTS), ICONS.artifacts, "icons/painted", "artifact");
   });
 
   it("every WAR_MACHINES id has ICONS.machines[id]", () => {
-    expectPainted(Object.keys(WAR_MACHINES), ICONS.machines, "icons/game", "war machine");
+    expectPainted(Object.keys(WAR_MACHINES), ICONS.machines, "icons/painted", "war machine");
   });
 
   it("every MAP_OBJECTS key, the dwelling and the chest have ICONS.objects[key]", () => {
-    expectPainted([...Object.keys(MAP_OBJECTS), "dwelling", "chest"], ICONS.objects, "icons/game", "map object");
+    expectPainted([...Object.keys(MAP_OBJECTS), "dwelling", "chest"], ICONS.objects, "icons/painted", "map object");
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {
     expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/painted", "town");
+  });
+
+  it("icons/game holds only the hero screen marks and icons/painted none of them", () => {
+    // A family served from the wrong atlas would draw a stale or empty picture.
+    const names = (atlas: string) => (loadAtlas(atlas) ?? []).flatMap((page) => Object.keys(page.frames as Record<string, unknown>));
+    const isMark = (name: string) => /^icon_(primary|slot|specialty)_/.test(name);
+    const marks = names("icons/game");
+    expect(marks.length).toBeGreaterThan(0);
+    expect(marks.filter((name) => !isMark(name)), "non-mark frames in icons/game").toEqual([]);
+    expect(names("icons/painted").filter(isMark), "mark frames in icons/painted").toEqual([]);
+  });
+
+  it("every painted icon is a 96 px square (48 CSS px), the town list pictures 288 × 144", () => {
+    const frames = (loadAtlas("icons/painted") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
+    expect(frames.length).toBeGreaterThan(0);
+    for (const [name, frame] of frames) {
+      if (name.startsWith("list_town_")) continue;
+      expect(name, "a painted icon").toMatch(/^icon_(spell|skill|artifact|machine|object|town)_/);
+      expect(frame.sourceSize, `${name} size`).toEqual({ w: 96, h: 96 });
+    }
   });
 
   it("every FACTIONS id has its 2:1 town list picture (it covers the list slot)", () => {

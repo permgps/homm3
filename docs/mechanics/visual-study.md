@@ -147,7 +147,8 @@ Figures drawn on the map or the battlefield (creatures, heroes, map objects, pan
 |---|---|---|
 | `paint-creatures.mjs` | `creatures/creatures` | battle figures, both facings, shadows, missiles, war machines |
 | `pack-art.mjs` (painted pictures) | `portraits/portraits` | creature and hero portraits, hero class emblems |
-| `paint-icons-game.mjs` | `icons-game/icons-game` | skill (per level), spell, artifact, resource, primary-skill, specialty and war-machine icons |
+| `pack-art.mjs` (painted pictures) | `icons/painted` | spell, skill, artifact, war-machine, map-object and town icons, town list pictures |
+| `paint-icons-game.mjs` | `icons/game` | hero screen marks: primary-skill, specialty and empty paper-doll slot icons |
 | `paint-town.mjs` | `town/town` | panorama buildings per faction with their loops, building icons for the grid |
 | `paint-heroes.mjs` | `heroes/heroes` | mounted heroes in eight directions, hero flags |
 | `paint-map-objects.mjs` | `map-objects/map-objects` | dwellings, visitable objects, artifacts and chests on the map, object flags and loops |
@@ -165,7 +166,7 @@ Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the f
 - Map atlases (`heroes`, `map-objects`, with the existing `nature`, `relief`, terrain) load with the adventure map.
 - Battle atlases (`creatures`) load when a battle starts; the battle screen waits for them before the first round.
 - Town atlases (`town`) load when a town opens.
-- `portraits` and `icons-game` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
+- `portraits`, `icons/painted` and `icons/game` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
 - Nothing of it is imported by the main chunk: atlases are fetched by `Assets.load` at run time.
 
 ### Display sizes of portraits and icons (CSS px, `our value`)

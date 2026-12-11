@@ -27,11 +27,12 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | `scripts/paint-terrain.mjs` | `npm run paint [terrain…]` | Noise, lit height map, faceted pebbles; seamless 512 px textures covering 4×4 tiles |
 | `scripts/paint-nature.mjs` | `npm run paint:nature [group]` | Each tree/rock is a tiny 3D scene with z-buffer, normals, self-shadowing, 2× supersampling and a baked drop shadow; relief is a height map rendered back-to-front |
 | `scripts/paint-ui.mjs` | `npm run paint:ui` | Lit height maps for wood, frames, buttons; 2× images used via CSS `border-image` |
+| `scripts/paint-icons-game.mjs` | `npm run paint:icons` | Hero screen marks (primary skills, specialty kinds, empty paper-doll slots): embossed height fields lit like the 3D figures, in `icons/game`; the other game icons are painted pictures in `icons/painted` |
 | `scripts/paint-icon.mjs` | `npm run paint:icon` | App icons: a gilded tower on a shield over stained wood, lit height field with 2×2 supersampling; regular (framed) and maskable (emblem inside the safe zone) |
 | `scripts/paint/lib.mjs` | — | Shared noise, color and PNG helpers |
 | `scripts/convert-kenney-atlas.mjs` | `npm run atlas` | Kenney XML → Pixi atlas JSON |
 | `scripts/pack-town-art.mjs` | `node scripts/pack-town-art.mjs <faction> <dir>` | Packs finished town images (panorama 2000×860, cut-out buildings at atlas scale with their foot anchors, 96 px icons) into the faction's town atlas and prints its `BUILDING_SPRITES` places; used for both factions, whose towns `paint:town` now skips |
-| `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px icons, 288 × 144 town list pictures that cover the list slot) |
+| `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px spell, skill, artifact, war machine, map object and town icons, 288 × 144 town list pictures that cover the list slot) |
 
 The terrain and nature scripts accept `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
 

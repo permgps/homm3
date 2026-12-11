@@ -1694,11 +1694,11 @@ label {
   outline-offset: -4px;
 }
 
+/* Sized by its picture plus the slot frame: an opaque painted icon must not spill out of a fixed box. */
 .levelup-card-icon {
   display: inline-grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  flex: none;
 }
 
 .levelup-card-body {
@@ -1747,11 +1747,6 @@ label {
   flex-direction: row;
   text-align: left;
   padding: 4px;
-}
-
-.app[data-layout="compact-landscape"] .levelup-card-icon {
-  width: 48px;
-  height: 48px;
 }
 
 .app[data-layout="compact-landscape"] .levelup-card-text {
@@ -3219,12 +3214,13 @@ label {
   opacity: 0.62;
 }
 
+/* Sized by its picture (the icon size of the layout): an opaque painted icon must not spill out of a fixed box. */
 .sb-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
 }
 
 .sb-card-text {

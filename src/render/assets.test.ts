@@ -40,6 +40,16 @@ const ALLOWED_RASTER = [
   "public/assets/ui/painted/thin.png",
 ];
 
+/**
+ * Weight budget of the painted picture atlases, all pages together (KB): pictures are
+ * sized for their slots and packed at a painted-art webp quality (scripts/pack-art.mjs),
+ * so a heavier atlas means an oversized or badly compressed frame. ~20 % headroom.
+ */
+const PAINTED_BUDGET_KB: Record<string, number> = {
+  "portraits/portraits": 560,
+  "icons/painted": 480,
+};
+
 const RASTER_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".avif"]);
 const MAX_SIDE = 4096;
 
@@ -86,6 +96,17 @@ describe("assets", () => {
     const allowed = new Set(ALLOWED_RASTER);
     const offending = files.filter((f) => RASTER_EXT.has(path.extname(f).toLowerCase()) && !allowed.has(f));
     expect(offending, `raster files outside the allow-list: ${offending.join(", ")}`).toEqual([]);
+  });
+
+  it("painted picture atlases stay within their weight budget", () => {
+    for (const [atlas, budget] of Object.entries(PAINTED_BUDGET_KB)) {
+      const json = path.join(ROOT, `${atlas}.json`);
+      const page0 = JSON.parse(fs.readFileSync(json, "utf8")) as { meta: { image: string; related_multi_packs?: string[] } };
+      const dir = path.join(ROOT, atlas, "..");
+      const pages = [page0, ...(page0.meta.related_multi_packs ?? []).map((name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as typeof page0)];
+      const kb = pages.reduce((sum, page) => sum + fs.readFileSync(path.join(dir, page.meta.image)).length, 0) / 1024;
+      expect(Math.round(kb), `${atlas}: ${Math.round(kb)} KB of ${budget} KB`).toBeLessThanOrEqual(budget);
+    }
   });
 
   it("atlas pages fit 4096", () => {
