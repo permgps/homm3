@@ -772,8 +772,8 @@ const asImage = (f) => ({ w: f.out, h: f.out, data: f.px, anchor: f.anchor });
 /** The comparison sheet and the animation sheet of one atlas. */
 function writePreviews(dir, name, sink, layout) {
   const grass = readWebp("public/assets/terrain/grass.webp");
-  const natureImg = readWebp("public/assets/nature/nature.webp");
-  const natureJson = JSON.parse(readFileSync("public/assets/nature/nature.json", "utf8"));
+  const natureImg = readWebp("public/assets/nature/painted.webp");
+  const natureJson = JSON.parse(readFileSync("public/assets/nature/painted.json", "utf8"));
   const tree = atlasFrame(natureImg, natureJson, "oak_0");
   const treeShadow = atlasFrame(natureImg, natureJson, "oak_0_shadow");
   const boulder = atlasFrame(natureImg, natureJson, "boulder_0");

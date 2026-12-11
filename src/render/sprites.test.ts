@@ -24,7 +24,9 @@ import {
   ICONS,
   MACHINE_ANIMATIONS,
   MAP_ARTIFACT_SPRITES,
+  MAP_FLAG,
   MAP_OBJECT_SPRITES,
+  MAP_PAINTED_ATLAS,
   MAP_OBJECTS_ATLAS,
   MONSTER_SPRITES,
   PLACEHOLDER_FRAMES,
@@ -95,7 +97,7 @@ describe("sprites", () => {
     for (const [id, def] of Object.entries(MAP_OBJECTS)) {
       expect(hasFrame(def.sprite), `map object ${id}: ${def.sprite}`).toBe(true);
       expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
-      expect(SPRITES[def.sprite], `map object ${id}`).toBe(MAP_OBJECT_SPRITES[id]?.frame);
+      expect(SPRITES[def.sprite], `map object ${id}`).toBe(MAP_OBJECT_SPRITES[id]);
     }
   });
 
@@ -389,28 +391,28 @@ describe("map", () => {
     }
   });
 
-  it("every MAP_OBJECTS type has its own frame and shadow, loops are 4–8-frame animations, none a placeholder", () => {
-    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+  it("every MAP_OBJECTS type has its own painted frame and shadow, none a placeholder", () => {
+    const atlas = atlasOf(MAP_PAINTED_ATLAS);
     for (const [id, def] of Object.entries(MAP_OBJECTS)) {
       const sprite = MAP_OBJECT_SPRITES[id];
       expect(sprite, `map object ${id}: sprite`).toBeDefined();
       if (!sprite) continue;
-      expect(hasAtlasFrame(atlas, sprite.frame), `map object ${id}: frame ${sprite.frame}`).toBe(true);
-      expect(hasAtlasFrame(atlas, `${sprite.frame}_shadow`), `map object ${id}: shadow`).toBe(true);
-      if (sprite.anim) checkAnimation(atlas, sprite.anim, `map object ${id}`);
+      expect(hasAtlasFrame(atlas, sprite), `map object ${id}: frame ${sprite}`).toBe(true);
+      expect(hasAtlasFrame(atlas, `${sprite}_shadow`), `map object ${id}: shadow`).toBe(true);
       expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
     }
   });
 
   it("every creature not summoned only has a dwelling of its faction and tier and a 4–8-frame wandering idle with a shadow", () => {
     const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    const stills = atlasOf(MAP_PAINTED_ATLAS);
     for (const [id, c] of Object.entries(CREATURES)) {
       if (c.summonOnly) continue;
       const dwelling = DWELLING_SPRITES[c.faction]?.[c.tier];
       expect(dwelling, `creature ${id}: dwelling ${c.faction} ${c.tier}`).toBeDefined();
       if (dwelling) {
-        expect(hasAtlasFrame(atlas, dwelling), `creature ${id}: frame ${dwelling}`).toBe(true);
-        expect(hasAtlasFrame(atlas, `${dwelling}_shadow`), `creature ${id}: dwelling shadow`).toBe(true);
+        expect(hasAtlasFrame(stills, dwelling), `creature ${id}: frame ${dwelling}`).toBe(true);
+        expect(hasAtlasFrame(stills, `${dwelling}_shadow`), `creature ${id}: dwelling shadow`).toBe(true);
       }
       const monster = MONSTER_SPRITES[id];
       expect(monster, `creature ${id}: monster`).toBeDefined();
@@ -422,7 +424,7 @@ describe("map", () => {
   });
 
   it("every artifact class lies on the map in its own frame, and the chest has one", () => {
-    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+    const atlas = atlasOf(MAP_PAINTED_ATLAS);
     for (const cls of new Set(Object.values(ARTIFACTS).map((a) => a.class))) {
       const name = MAP_ARTIFACT_SPRITES[cls];
       expect(name !== undefined && hasAtlasFrame(atlas, name) && hasAtlasFrame(atlas, `${name}_shadow`), `artifact class ${cls}: ${name}`).toBe(true);
@@ -430,14 +432,16 @@ describe("map", () => {
     expect(hasAtlasFrame(atlas, CHEST_SPRITE) && hasAtlasFrame(atlas, `${CHEST_SPRITE}_shadow`), "chest").toBe(true);
   });
 
-  it("every faction's town has its map frame, a shadow and a 4–8-frame owner flag animation", () => {
-    const atlas = atlasOf(MAP_OBJECTS_ATLAS);
+  it("every faction's town has its painted map frame and a shadow; the owner flag is the shared 4–8-frame pole flag", () => {
+    const atlas = atlasOf(MAP_PAINTED_ATLAS);
     for (const faction of Object.keys(FACTIONS)) {
       const name = TOWN_ART[faction]?.mapFrame ?? "";
       expect(hasAtlasFrame(atlas, name), `town ${faction}: map frame ${name}`).toBe(true);
       expect(hasAtlasFrame(atlas, `${name}_shadow`), `town ${faction}: shadow`).toBe(true);
-      checkAnimation(atlas, `${name}_flag`, `town ${faction} flag`);
     }
+    const figures = atlasOf(MAP_OBJECTS_ATLAS);
+    expect(hasAtlasFrame(figures, MAP_FLAG.pole), "flag pole").toBe(true);
+    checkAnimation(figures, MAP_FLAG.anim, "owner flag");
   });
 });
 

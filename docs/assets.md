@@ -9,8 +9,10 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | Path | Content |
 |------|---------|
 | `public/assets/terrain/*.webp` | Terrain and road textures (own, `npm run paint`) |
-| `public/assets/nature/nature.{webp,json}` | Trees, bushes, boulders, rocks and their shadows (own, `npm run paint:nature`) |
-| `public/assets/relief/relief.{webp,json}` | Mountains, hills, mesas, volcanoes, craters, stalagmites (own, `npm run paint:nature -- relief`) |
+| `public/assets/nature/painted.{webp,json}` | Trees, bushes, boulders, rocks, stone scatters, stump and log with their shadows (own painted pictures, packed by `scripts/pack-art.mjs`) |
+| `public/assets/relief/painted.{webp,json}` | Mountains, peaks, hills, mesas, volcanoes, craters, stalagmites with shadows (own painted pictures) |
+| `public/assets/map/painted.{webp,json}` | Mines, resource piles, campfire, visitable objects, dwellings, artifacts on the ground, chest and towns on the map with shadows (own painted pictures) |
+| `public/assets/map-objects/map-objects.{webp,json}` | Owner flag pole and cloth, wandering monsters (own, animated, `npm run paint:objects`) |
 | `public/assets/ui/painted/` | Panel wood, gilded frames, bronze buttons, cells (own, `npm run paint:ui`) |
 | `public/assets/icons/` | Own SVG icons + game-icons.net icons (CC BY 3.0) |
 | `public/icons/` | App icons for the installable web app (own, `npm run paint:icon`) |
@@ -25,16 +27,15 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | Script | Command | Technique |
 |--------|---------|-----------|
 | `scripts/paint-terrain.mjs` | `npm run paint [terrain…]` | Noise, lit height map, faceted pebbles; seamless 512 px textures covering 4×4 tiles |
-| `scripts/paint-nature.mjs` | `npm run paint:nature [group]` | Each tree/rock is a tiny 3D scene with z-buffer, normals, self-shadowing, 2× supersampling and a baked drop shadow; relief is a height map rendered back-to-front |
 | `scripts/paint-ui.mjs` | `npm run paint:ui` | Lit height maps for wood, frames, buttons; 2× images used via CSS `border-image` |
 | `scripts/paint-icons-game.mjs` | `npm run paint:icons` | Hero screen marks (primary skills, specialty kinds, empty paper-doll slots): embossed height fields lit like the 3D figures, in `icons/game`; the other game icons are painted pictures in `icons/painted` |
 | `scripts/paint-icon.mjs` | `npm run paint:icon` | App icons: a gilded tower on a shield over stained wood, lit height field with 2×2 supersampling; regular (framed) and maskable (emblem inside the safe zone) |
 | `scripts/paint/lib.mjs` | — | Shared noise, color and PNG helpers |
 | `scripts/convert-kenney-atlas.mjs` | `npm run atlas` | Kenney XML → Pixi atlas JSON |
 | `scripts/pack-town-art.mjs` | `node scripts/pack-town-art.mjs <faction> <dir>` | Packs finished town images (panorama 2000×860, cut-out buildings at atlas scale with their foot anchors, 96 px icons) into the faction's town atlas and prints its `BUILDING_SPRITES` places; used for both factions, whose towns `paint:town` now skips |
-| `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px spell, skill, artifact, war machine, map object and town icons, 288 × 144 town list pictures that cover the list slot) |
+| `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px spell, skill, artifact, war machine, map object and town icons, 288 × 144 town list pictures that cover the list slot); a folder with an `anchors.json` gives its frames their foot anchors, `<frame>_shadow` follows `<frame>` (the painted map, nature and relief atlases) |
 
-The terrain and nature scripts accept `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
+The terrain script accepts `--preview <dir>` to write previews instead of the final output. All painters need `cwebp`.
 
 ## Installable web app
 

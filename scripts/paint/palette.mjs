@@ -9,8 +9,8 @@
 //
 // Exports
 //   MATERIALS       ramps by material key:
-//     from paint-nature.mjs (its MATERIALS[key].ramp; the material flags and
-//     the foliage and fruit ramps stay in that script):
+//     natural materials (first made for the procedural trees and rocks, now
+//     painted by an image model; the 3D figures and buildings still use them):
 //       bark, stone, sandstone, stoneSnow, moss, cliff, turf, scree, snowcap,
 //       dune, basalt, ash, magma, cave, crystal
 //     from paint-terrain.mjs (the base ramp of each terrain function):
@@ -41,7 +41,7 @@
 //                   with; the atlases themselves keep the neutral `pennant` grey.
 
 export const MATERIALS = {
-  // paint-nature.mjs
+  // natural materials
   bark: [0x1c120b, 0x3a2617, 0x5e3f25, 0x87603a, 0xa98256],
   stone: [0x1a1918, 0x353130, 0x57514c, 0x7f776d, 0xaba190, 0xd8cfbd],
   sandstone: [0x2a1209, 0x5a2a13, 0x8e4b24, 0xc07a42, 0xe2aa6e, 0xf6d6a2],

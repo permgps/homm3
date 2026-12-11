@@ -8,7 +8,9 @@
 //
 // A square picture is centre-anchored; a wide one (the town list pictures) lies
 // at the top of a square box, its frame rect is the picture (PaintedCover reads
-// the frame rect, not the box).
+// the frame rect, not the box). A folder with an anchors.json ({ <frame>: [x, y] },
+// written by the map art tools) gives its frames their anchor (the foot of the
+// object); a frame <x>_shadow takes the anchor of <x> and stays on its page.
 //
 // Output: webp + json PixiJS spritesheet (scale 2, trimmed frames) at
 // public/assets/<atlas>.{webp,json}, compressed at --quality (default 70:
@@ -17,7 +19,8 @@
 //
 // Usage: node scripts/pack-art.mjs <atlas> <folder>… [--only <prefix>,<prefix>…] [--quality <q>]
 //        e.g. node scripts/pack-art.mjs portraits/portraits ../art/portraits/out --only portrait_,class_
-import { readdirSync } from "node:fs";
+//             node scripts/pack-art.mjs map/painted ../art/map/out/map/painted
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { trim, writeAtlas } from "./paint/atlas.mjs";
 import { readPng } from "./paint/preview.mjs";
@@ -42,6 +45,16 @@ const files = folders.flatMap((dir) =>
 );
 if (!files.length) throw new Error(`pack-art: no pictures in ${folders.join(", ")}`);
 const names = new Set();
+/** Foot anchors by frame name, from the folders' anchors.json files. */
+const anchors = Object.assign(
+  {},
+  ...folders.map((dir) => (existsSync(join(dir, "anchors.json")) ? JSON.parse(readFileSync(join(dir, "anchors.json"), "utf8")) : {})),
+);
+const anchorOf = (name, img, out) => {
+  const a = anchors[name] ?? anchors[name.replace(/_shadow$/, "")];
+  if (a) return { x: a[0], y: a[1] };
+  return { x: 0.5, y: img.w === img.h ? 0.5 : img.h / out / 2 };
+};
 
 const frames = files
   .sort((a, b) => a.file.localeCompare(b.file))
@@ -55,7 +68,7 @@ const frames = files
     for (let y = 0; y < img.h; y++) px.set(img.data.subarray(y * img.w * 4, (y + 1) * img.w * 4), y * out * 4);
     const box = trim(px, out);
     if (box.w <= 0) throw new Error(`pack-art: ${file} is empty`);
-    return { name, px, out, anchor: { x: 0.5, y: img.w === img.h ? 0.5 : img.h / out / 2 }, box };
+    return { name, px, out, anchor: anchorOf(name, img, out), box };
   });
 
 writeAtlas(basename(atlas), frames, { dir: join("public/assets", dirname(atlas)), quality });

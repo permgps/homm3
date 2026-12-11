@@ -31,6 +31,10 @@ import {
   MAP_ARTIFACT_SPRITES,
   MAP_FLAG,
   MAP_OBJECTS_ATLAS,
+  MAP_PAINTED_ATLAS,
+  NATURE_ATLAS,
+  RELIEF_ATLAS,
+  CAMPFIRE_SPRITE,
   MAP_OBJECT_SPRITES,
   MAP_SPELL_COLORS,
   MINE_SPRITES,
@@ -243,14 +247,17 @@ export class MapRenderer {
     );
     this.ground = Object.fromEntries(groundEntries.map(([k], i) => [k, ground[i]])) as GroundTextures;
     [this.nature, this.relief] = await Promise.all(
-      ["nature", "relief"].map((name) =>
+      [NATURE_ATLAS, RELIEF_ATLAS].map((atlas) =>
         Assets.load<Spritesheet>({
-          src: `${BASE}assets/${name}/${name}.json`,
+          src: `${BASE}assets/${atlas}.json`,
           data: { textureOptions: { autoGenerateMipmaps: true, scaleMode: "linear" } },
         }),
       ),
     );
-    [this.heroArt, this.objectArt] = await Promise.all([loadPainted(HEROES_ATLAS), loadPainted(MAP_OBJECTS_ATLAS)]);
+    const [heroArt, figures, stills] = await Promise.all([loadPainted(HEROES_ATLAS), loadPainted(MAP_OBJECTS_ATLAS), loadPainted(MAP_PAINTED_ATLAS)]);
+    // One lookup for the map's figures (monsters, flags) and its painted stills.
+    this.heroArt = heroArt;
+    this.objectArt = { textures: { ...figures.textures, ...stills.textures }, animations: { ...figures.animations, ...stills.animations } };
     if (this.destroyed) return;
 
     this.gridG.visible = false;
@@ -457,6 +464,15 @@ export class MapRenderer {
     return new Sprite(this.objectArt.textures[name] ?? Texture.EMPTY);
   }
 
+  /** The owner's flag (MAP_FLAG pole and tinted cloth) beside a dwelling, mine or town; (x, y) is the pole's foot. */
+  private addOwnerFlag(parent: Container, shade: Container, owner: number | null, x: number, y: number, phase: number, scale = 0.7): void {
+    const pole = this.addArt(parent, shade, MAP_FLAG.pole, { x, y, scale });
+    const cloth = this.ownerFlag(MAP_FLAG.anim, owner, phase);
+    cloth.position.copyFrom(pole.position);
+    cloth.scale.set(scale);
+    parent.addChild(cloth);
+  }
+
   /** An owner's flag cloth (a looping animation of light grey frames) tinted with the owner's colour. */
   private ownerFlag(anim: string, owner: number | null, phase: number): Sprite {
     const s = this.artSprite(anim, anim, phase);
@@ -477,21 +493,8 @@ export class MapRenderer {
     return s;
   }
 
-  private shadow(w: number, h: number): Graphics {
-    return new Graphics().ellipse(0, -6, w, h).fill({ color: 0x000000, alpha: 0.22 });
-  }
-
   private ownerColor(owner: number | null): number {
     return owner === null ? NEUTRAL_COLOR : (this.playerColors[owner] ?? NEUTRAL_COLOR);
-  }
-
-  private flag(color: number, height = 34): Graphics {
-    return new Graphics()
-      .rect(-1.5, -height, 3, height)
-      .fill(0x4a3320)
-      .poly([1.5, -height, 20, -height + 6, 1.5, -height + 12])
-      .fill(color)
-      .stroke({ width: 1.5, color: 0x1b1410, alpha: 0.8 });
   }
 
   private buildObject(obj: MapObject, shade: Container): Container {
@@ -535,48 +538,27 @@ export class MapRenderer {
         break;
       }
       case "decor": {
-        if (isPainted(obj.sprite)) {
-          this.addPainted(c, shade, obj.sprite, (hash2(obj.x, obj.y, 1) - 0.5) * 24, -14 - hash2(obj.x, obj.y, 2) * 20, hash2(obj.x, obj.y, 3), 0.75);
-          break;
-        }
-        const s = this.sprite(obj.sprite);
-        s.scale.set(Math.min(1, 26 / Math.max(s.texture.width, s.texture.height)));
-        s.x = (hash2(obj.x, obj.y, 1) - 0.5) * 24;
-        s.y = -14 - hash2(obj.x, obj.y, 2) * 20;
-        c.addChild(s);
+        this.addPainted(c, shade, obj.sprite, (hash2(obj.x, obj.y, 1) - 0.5) * 24, -14 - hash2(obj.x, obj.y, 2) * 20, hash2(obj.x, obj.y, 3), 0.75);
         break;
       }
       case "town": {
         // The faction's town (three tiles wide, its gate on the visit tile) with its owner flags tinted.
-        const mapFrame = TOWN_ART[obj.faction]?.mapFrame ?? "";
-        this.addArt(c, shade, mapFrame);
-        c.addChild(this.ownerFlag(`${mapFrame}_flag`, obj.owner, hash2(obj.x, obj.y, 7)));
+        const art = TOWN_ART[obj.faction];
+        if (art) {
+          this.addArt(c, shade, art.mapFrame);
+          this.addOwnerFlag(c, shade, obj.owner, art.flag.x, art.flag.y, hash2(obj.x, obj.y, 7), 1.1);
+        }
         break;
       }
       case "mine": {
-        const def = MINE_SPRITES[obj.resource];
-        c.addChild(this.shadow(TILE * 0.5, 9));
-        const b = this.sprite(def.building, 50);
-        if (def.tint) b.tint = def.tint;
-        c.addChild(b);
-        if (def.prop) {
-          const p = this.sprite(def.prop);
-          p.scale.set(22 / Math.max(p.texture.width, p.texture.height));
-          p.position.set(20, 2);
-          c.addChild(p);
-        }
-        const f = this.flag(this.ownerColor(obj.owner), 30);
-        f.position.set(-22, -36);
-        c.addChild(f);
+        // The mine of its resource with the owner's flag (unowned: neutral grey).
+        this.addArt(c, shade, MINE_SPRITES[obj.resource]);
+        this.addOwnerFlag(c, shade, obj.owner, -TILE * 0.5, -2, hash2(obj.x, obj.y, 7));
         break;
       }
       case "pile": {
-        const def = PILE_SPRITES[obj.resource];
-        const s = this.sprite(def.sprite);
-        s.scale.set(30 / Math.max(s.texture.width, s.texture.height));
-        s.y = -14;
-        if (def.tint) s.tint = def.tint;
-        c.addChild(this.shadow(18, 6), s, this.badge(obj.resource, -50));
+        this.addArt(c, shade, PILE_SPRITES[obj.resource], { y: -4 });
+        c.addChild(this.badge(obj.resource, -50));
         break;
       }
       case "chest": {
@@ -586,7 +568,7 @@ export class MapRenderer {
       case "visitable": {
         // A visitable object: its type's painted frame (looping where it moves); an unknown type gets a plain marker.
         const art = MAP_OBJECT_SPRITES[obj.type];
-        if (art) this.addArt(c, shade, art.frame, { anim: art.anim, phase: hash2(obj.x, obj.y, 5) });
+        if (art) this.addArt(c, shade, art);
         else c.addChild(new Graphics().circle(0, -18, 14).fill(0x6a4f8a).stroke({ width: 2, color: 0x241830 }));
         break;
       }
@@ -595,11 +577,7 @@ export class MapRenderer {
         const def = CREATURES[obj.creature];
         const name = def ? DWELLING_SPRITES[def.faction]?.[def.tier] : undefined;
         if (name) this.addArt(c, shade, name);
-        const pole = this.addArt(c, shade, MAP_FLAG.pole, { x: -TILE * 0.45, y: -2, scale: 0.7 });
-        const cloth = this.ownerFlag(MAP_FLAG.anim, obj.owner, hash2(obj.x, obj.y, 7));
-        cloth.position.copyFrom(pole.position);
-        cloth.scale.set(0.7);
-        c.addChild(cloth);
+        this.addOwnerFlag(c, shade, obj.owner, -TILE * 0.45, -2, hash2(obj.x, obj.y, 7));
         break;
       }
       case "artifact": {
@@ -610,9 +588,7 @@ export class MapRenderer {
         break;
       }
       case "campfire": {
-        const s = this.sprite("campfire", 30);
-        s.y = -10;
-        c.addChild(this.shadow(16, 5), s);
+        const s = this.addArt(c, shade, CAMPFIRE_SPRITE, { y: -2 });
         this.animated.push({ node: s, kind: "flicker", phase: hash2(obj.x, obj.y, 1) * 6, baseY: s.y });
         break;
       }

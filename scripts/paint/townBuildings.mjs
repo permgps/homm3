@@ -12,11 +12,6 @@
 //                      design is { big?: true, draw(b, live) }: `b` is a Kit in design
 //                      units (1 unit = 2 internal px of a panorama frame), `live(fn)`
 //                      runs fn only when the moving parts (flags, smoke, water) are drawn.
-//   drawMapTown(b, faction, live)
-//                      the faction's town as it stands on the adventure map (a keep,
-//                      towers, walls and houses about three tiles wide); its owner flags
-//                      are drawn by live() in the `pennant` cloth.
-//   BANNER             the banner material of each faction (a loop material).
 import { mulberry32 } from "./lib.mjs";
 
 export const BANNER = { order: "bannerOrder", forest: "bannerForest" };
@@ -505,36 +500,3 @@ for (let t = 1; t <= 7; t++) {
 }
 
 export const TOWN_DESIGNS = { order: ORDER, forest: FOREST };
-
-// ---------------------------------------------------------------------------
-// The town on the adventure map
-
-/** The faction's town on the map: walls, a keep, towers and roofs; owner flags in `pennant` (drawn by live). */
-export function drawMapTown(b, faction, live) {
-  if (faction === "order") {
-    curtain(b, { x: 0, z: 40, w: 220, h: 40, gate: 30 });
-    for (const s of [-1, 1]) {
-      curtain(b, { x: s * 110, z: -10, w: 10, h: 40, d: 100 });
-      tower(b, live, { x: s * 110, z: 40, r: 18, h: 66, roof: "slate", flag: s < 0 ? "pennant" : null });
-      tower(b, live, { x: s * 110, z: -60, r: 16, h: 60, roof: "slate" });
-    }
-    curtain(b, { x: 0, z: -60, w: 220, h: 40 });
-    house(b, live, { x: -55, z: -5, w: 60, d: 50, h: 40, windows: 1 });
-    house(b, live, { x: 60, z: 0, w: 50, d: 44, h: 36, windows: 1, roof: "slate" });
-    const top = keep(b, live, { x: 0, z: -25, w: 56, h: 110 });
-    b.flag(0, top, -25, 0, 30, 0);
-    live(() => b.cloth(0, top + 30, -25, 34, 20, live.t, "pennant"));
-    return;
-  }
-  b.palisade(-110, 40, 110, 40, 46, 6);
-  b.palisade(-110, 40, -110, -60, 44, 6);
-  b.palisade(110, 40, 110, -60, 44, 6);
-  b.palisade(-110, -60, 110, -60, 44, 6);
-  b.box(0, 0, 46, 30, 32, 4, "stainedWood");
-  for (const s of [-1, 1]) tower(b, live, { x: s * 110, z: 40, r: 18, h: 70, wall: "timber", roof: "moss", flag: s < 0 ? "pennant" : null });
-  b.tree(0, 0, -20, 1.6, "foliage", 141);
-  house(b, live, { x: -60, z: 0, w: 60, d: 44, h: 34, wall: "timber", roof: "thatch", roofH: 34, windows: 1 });
-  house(b, live, { x: 62, z: -4, w: 54, d: 44, h: 32, wall: "timber", roof: "thatch", roofH: 32, windows: 1 });
-  b.flag(0, 0, 10, 0, 175, 0);
-  live(() => b.cloth(0, 175, 10, 34, 20, live.t, "pennant"));
-}

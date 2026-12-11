@@ -1,32 +1,23 @@
-// Paints the objects of the adventure map: every visitable object type of
-// MAP_OBJECTS (windmills, wheels and fountains with looping animations), a
-// creature dwelling for every (faction, tier) that has a hireable creature, an
-// artifact for every artifact class, the treasure chest, the owner flag pole,
-// each faction's town (its owner flags a layer of their own) and the wandering
-// monster of every creature that is not summoned only (a looping idle at map
-// scale). Each comes with its cast shadow. Our own art, no third-party images.
+// Paints the animated pieces of the adventure map: the owner flag pole (its
+// cloth a looping layer of its own) and the wandering monster of every creature
+// that is not summoned only (a looping idle at map scale). Each comes with its
+// cast shadow. Our own art, no third-party images. The still map art (mines,
+// piles, campfire, visitable objects, dwellings, artifacts, chest, towns) is the
+// painted atlas map/painted, drawn locally by an image model (docs/assets.md).
 //
-// Each frame is a small 3D scene (scripts/paint/mapObjects.mjs and
-// scripts/paint/townBuildings.mjs designs on the scripts/paint/architecture.mjs
-// kit; monsters from scripts/paint/creatures.mjs buildCreature) rendered at 2×
-// the output size (render3d.mjs SS; the monsters are the battle figures) and downsampled by paint/atlas.mjs,
-// lit by one light from the top left (render3d.mjs: wrap-around diffuse,
-// self-shadow, depth AO), with a baked soft cast shadow towards the bottom
-// right (paint/shadow.mjs) as its own frame. Owner flags are cut out in light
-// neutral grey (palette.mjs `pennant`) for a runtime tint. Colours come from
-// paint/palette.mjs. Seeds come from the ids, so a second run writes the same
-// json.
+// Each frame is a small 3D scene (scripts/paint/mapObjects.mjs flag pole on the
+// scripts/paint/architecture.mjs kit; monsters from scripts/paint/creatures.mjs
+// buildCreature) rendered at 2× the output size (render3d.mjs SS; the monsters
+// are the battle figures) and downsampled by paint/atlas.mjs, lit by one light
+// from the top left (render3d.mjs: wrap-around diffuse, self-shadow, depth AO),
+// with a baked soft cast shadow towards the bottom right (paint/shadow.mjs) as
+// its own frame. The flag cloth is cut out in light neutral grey (palette.mjs
+// `pennant`) for a runtime tint. Seeds come from the ids, so a second run
+// writes the same json.
 //
 // Frames (anchor at the bottom centre of the visit tile; `<x>_shadow` each):
-//   object_<type>                  a MAP_OBJECTS type; looping ones also have the
-//                                  animation object_<type>_loop (6 or 4 frames)
-//   dwelling_<faction>_<tier>      a creature dwelling (neutral, order, forest)
-//   artifact_<class>               an artifact on the ground (treasure, minor, major, relic)
-//   chest                          the treasure chest
 //   flag_pole, flag (animation, 4 frames)
-//                                  an owner's flag for dwellings (tinted cloth)
-//   town_<faction>, town_<faction>_flag (animation, 4 frames)
-//                                  the town (3 × 2 tiles) and its tinted owner flags
+//                                  an owner's flag for dwellings, mines and towns (tinted cloth)
 //   monster_<id>_idle (animation, 6 frames), monster_<id>_shadow
 //                                  the wandering monster, facing left
 //
@@ -35,63 +26,29 @@
 //
 // Usage: npm run paint:objects [-- <frame prefix>…]
 //        node scripts/paint-map-objects.mjs --preview <dir> [<frame prefix>…]
-//        (map-objects-preview.png: every object, dwelling, artifact, town and
-//        monster on grass beside trees and rocks of the nature atlas for scale,
-//        flags tinted blue; nothing is written under public/)
+//        (map-objects-preview.png: the flag and every monster on grass beside
+//        an oak and a boulder of the painted nature atlas for scale, flags tinted
+//        blue; nothing is written under public/)
 import { Scene, SS } from "./paint/render3d.mjs";
 import { parseArgs, writeAtlas } from "./paint/atlas.mjs";
 import { Rig, buildCreature, battleFrame } from "./paint/creatures.mjs";
 import { ARCH_MATERIALS, Kit, MAP_ELEV, frameOf, pushFrame, pushShadow, renderLayers, renderPx, seedFrom } from "./paint/architecture.mjs";
-import { ARTIFACT_DESIGNS, MAP_K, SMALL_K, NEUTRAL_DWELLINGS, OBJECT_DESIGNS, drawChest, drawFlagPole } from "./paint/mapObjects.mjs";
-import { TOWN_DESIGNS, drawMapTown } from "./paint/townBuildings.mjs";
+import { MAP_K, drawFlagPole } from "./paint/mapObjects.mjs";
 import { Sheet, imageOf, readAtlas } from "./paint/sheet.mjs";
 import { PREVIEW_TINTS } from "./paint/palette.mjs";
-import { MAP_OBJECTS } from "../src/game/content/mapObjects.ts";
 import { CREATURES } from "../src/game/content/creatures.ts";
-import { ARTIFACTS } from "../src/game/content/artifacts.ts";
-import { TOWN_BUILDINGS } from "../src/game/content/buildings.ts";
 
 const OUT_DIR = "public/assets/map-objects";
 const YAW = 0.3;
 const FLAG_FRAMES = 4;
 const IDLE_FRAMES = 6;
-/** Town designs on the map: 1 unit = 3 internal px (the 240-unit town is three tiles wide). */
-const TOWN_K = 3;
-/** Town dwellings on the map: their panorama designs at this many internal px per unit. */
-const DWELLING_K = 1.9;
 
-const objectFrame = frameOf(352, SS, 0.4, 0.84);
-const townFrame = frameOf(640, SS, 0.44, 0.86);
 const smallFrame = frameOf(160, SS, 0.4, 0.8);
 
 function scene(frame, k, draw) {
   const sc = new Scene(frame, ARCH_MATERIALS);
   draw(new Kit(new Rig(sc, { yaw: YAW, elev: MAP_ELEV }), k));
   return sc;
-}
-
-/** A still object: frame and shadow. */
-function still(sink, name, frame, k, draw) {
-  const sc = scene(frame, k, draw);
-  pushFrame(sink.frames, name, renderPx(sc, seedFrom(name)), frame, name);
-  pushShadow(sink.frames, `${name}_shadow`, sc, name);
-}
-
-/** A looping object: frame 0 under `name`, the loop `<name>_loop`, one shadow. */
-function looping(sink, name, frame, k, frames, draw) {
-  const seed = seedFrom(name);
-  const names = [];
-  for (let i = 0; i < frames; i++) {
-    const sc = scene(frame, k, (b) => draw(b, i / frames));
-    const px = renderPx(sc, seed);
-    if (i === 0) {
-      pushFrame(sink.frames, name, px, frame, name);
-      pushShadow(sink.frames, `${name}_shadow`, sc, name);
-    }
-    pushFrame(sink.frames, `${name}_loop_${i}`, px, frame, name);
-    names.push(`${name}_loop_${i}`);
-  }
-  sink.animations[`${name}_loop`] = names;
 }
 
 /** A still body with a waving `pennant` layer: `base` (the rest), animation `flag` (the cloth), one shadow. */
@@ -128,42 +85,7 @@ function monster(sink, id) {
 
 /** Every unit of the atlas as [name, paint()] in a fixed order. */
 function units() {
-  const list = [];
-  for (const type of Object.keys(MAP_OBJECTS)) {
-    const d = OBJECT_DESIGNS[type];
-    if (!d) throw new Error(`paint-map-objects: no design for ${type}`);
-    const name = `object_${type}`;
-    list.push([name, (sink) => (d.loop ? looping(sink, name, objectFrame, MAP_K, d.loop, d.draw) : still(sink, name, objectFrame, MAP_K, (b) => d.draw(b, 0)))]);
-  }
-  const pairs = new Set();
-  for (const c of Object.values(CREATURES)) if (!c.summonOnly) pairs.add(`${c.faction}_${c.tier}`);
-  for (const pair of [...pairs].sort()) {
-    const [faction, tier] = pair.split("_");
-    const name = `dwelling_${pair}`;
-    if (faction === "neutral") list.push([name, (sink) => still(sink, name, objectFrame, MAP_K, NEUTRAL_DWELLINGS[tier])]);
-    else {
-      const design = TOWN_DESIGNS[faction][`dwelling${tier}`];
-      // The panorama designs stand on their origin; on the map they stand a little behind the visit tile.
-      list.push([name, (sink) => still(sink, name, objectFrame, DWELLING_K, (b) => b.rig.at([0, 0, 0], { move: [0, 0, -40 * DWELLING_K] }, () => design.draw(b, () => {})))]);
-    }
-  }
-  const classes = [...new Set(Object.values(ARTIFACTS).map((a) => a.class))].sort();
-  for (const cls of classes) list.push([`artifact_${cls}`, (sink) => still(sink, `artifact_${cls}`, smallFrame, SMALL_K, ARTIFACT_DESIGNS[cls])]);
-  list.push(["chest", (sink) => still(sink, "chest", smallFrame, SMALL_K, drawChest)]);
-  list.push(["flag_pole", (sink) => flagged(sink, "flag_pole", "flag", smallFrame, MAP_K, drawFlagPole)]);
-  for (const faction of Object.keys(TOWN_BUILDINGS)) {
-    const name = `town_${faction}`;
-    list.push([
-      name,
-      (sink) =>
-        flagged(sink, name, `${name}_flag`, townFrame, TOWN_K, (b, t) => {
-          const live = (fn) => fn();
-          live.t = t;
-          // The front wall stands on the visit tile's lower edge.
-          b.rig.at([0, 0, 0], { move: [0, 0, -50 * TOWN_K] }, () => drawMapTown(b, faction, live));
-        }),
-    ]);
-  }
+  const list = [["flag_pole", (sink) => flagged(sink, "flag_pole", "flag", smallFrame, MAP_K, drawFlagPole)]];
   for (const [id, c] of Object.entries(CREATURES)) if (!c.summonOnly) list.push([`monster_${id}`, (sink) => monster(sink, id)]);
   return list;
 }
@@ -173,7 +95,7 @@ function writeObjectsPreview(dir, sink) {
   const K = 0.6;
   const W = 1500;
   const byName = new Map(sink.frames.map((f) => [f.name, f]));
-  const nature = readAtlas("public/assets/nature/nature.json");
+  const nature = readAtlas("public/assets/nature/painted.json");
   const items = [
     { name: "oak_0", img: nature("oak_0"), shadow: nature("oak_0_shadow") },
     { name: "boulder_0", img: nature("boulder_0"), shadow: nature("boulder_0_shadow") },

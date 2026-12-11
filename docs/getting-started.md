@@ -31,7 +31,6 @@ A new game with a random seed starts immediately.
 | `npm run preview` | Serve the production build locally |
 | `npm run atlas` | Rebuild the Kenney atlas JSON from its XML |
 | `npm run paint` | Re-paint terrain textures (`public/assets/terrain`) |
-| `npm run paint:nature` | Re-render trees/rocks and relief atlases; one group: `npm run paint:nature -- relief` |
 | `npm run paint:ui` | Re-paint UI textures (`public/assets/ui/painted`) |
 
 Details on the painting scripts: [Assets](assets.md).

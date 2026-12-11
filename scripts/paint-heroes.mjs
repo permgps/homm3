@@ -72,7 +72,7 @@ function paintClass(classId, sink) {
 /** Every direction of every class on grass, frame 0 and frame 4, flags in blue and red, next to a tree and a boulder. */
 function writeHeroPreview(dir, sink, classes) {
   const byName = new Map(sink.frames.map((f) => [f.name, f]));
-  const nature = readAtlas("public/assets/nature/nature.json");
+  const nature = readAtlas("public/assets/nature/painted.json");
   const cell = 150;
   const sheet = new Sheet(cell * (DIRS.length + 2), cell * classes.length * 2, 0x3f8a2a);
   classes.forEach((classId, row) => {

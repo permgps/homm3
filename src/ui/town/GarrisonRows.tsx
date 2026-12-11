@@ -7,7 +7,7 @@ import { creatureCard } from "../../app/describe";
 import { useTown } from "../../app/town/townController";
 import { MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { MAP_OBJECTS_ATLAS, TOWN_ART } from "../../render/sprites";
+import { MAP_PAINTED_ATLAS, TOWN_ART } from "../../render/sprites";
 import { PaintedCover, PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
 import { useLongPress } from "../hero/useLongPress";
@@ -49,7 +49,7 @@ function Badge({ hero, town, label }: { hero: Hero | undefined; town: TownObject
       {town && TOWN_ART[town.faction] ? (
         // Wrapped: a slot whose direct child is a painted image takes the image's size, this one keeps the slot's.
         <span className="atlas-img">
-          <PaintedImage image={{ atlas: MAP_OBJECTS_ATLAS, frame: TOWN_ART[town.faction].mapFrame }} size={36} />
+          <PaintedImage image={{ atlas: MAP_PAINTED_ATLAS, frame: TOWN_ART[town.faction].mapFrame }} size={36} />
         </span>
       ) : null}
     </span>

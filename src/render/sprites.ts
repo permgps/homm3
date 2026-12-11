@@ -10,6 +10,7 @@ import {
   HERO_CLASSES,
   HEROES,
   MAP_OBJECTS,
+  RESOURCE_IDS,
   SKILLS,
   SLOT_IDS,
   SPELLS,
@@ -70,9 +71,13 @@ export const ROAD_TINTS: Record<RoadKind, number> = {
   dirt: 0xb07a4a,
 };
 
+/** Painted trees, bushes, rocks and ground decor (stump, log) of the adventure map and the battlefield edge. */
+export const NATURE_ATLAS = "nature/painted";
+/** Painted relief: mountains, peaks, mesas, volcanoes, hills, craters, stalagmites. */
+export const RELIEF_ATLAS = "relief/painted";
+
 /**
- * Our own painted trees, bushes and rocks (scripts/paint-nature.mjs,
- * `npm run paint:nature`): kind → number of variants in assets/nature/nature.json.
+ * Painted trees, bushes, rocks and ground decor (NATURE_ATLAS): kind → number of variants.
  * Frames are named `<kind>_<k>` with a matching `<kind>_<k>_shadow`; the anchor
  * is the foot of the trunk or the front of the rock.
  */
@@ -99,10 +104,12 @@ export const ROCK_VARIANTS: Record<string, number> = {
   stonesLava: 2,
   boulderCave: 2,
   stonesCave: 2,
+  stump: 1,
+  log: 1,
 };
 
 /**
- * Painted relief (assets/relief/relief.json, same script): kind → variants.
+ * Painted relief (RELIEF_ATLAS): kind → variants.
  * The anchor is the centre of the footprint on the ground; footprints are in
  * config RELIEF.
  */
@@ -598,21 +605,29 @@ export const BUILDING_ICONS: Record<FactionId, Record<string, AtlasRef>> = Objec
 /**
  * Town art per faction: `panorama` is the town atlas (path under public/assets without the
  * extension; its frame TOWN_PANORAMA_FRAME is the backdrop, anchored at its top left, and it holds
- * the BUILDING_SPRITES frames), `mapFrame` the town's frame in MAP_OBJECTS_ATLAS (its owner flags
- * are the animation `<mapFrame>_flag`, tinted), `music` the town's own track in public/assets/music
+ * the BUILDING_SPRITES frames), `mapFrame` the town's frame in MAP_PAINTED_ATLAS, `flag` where the
+ * owner's MAP_FLAG stands relative to the town's anchor (world px), `music` the town's own track in public/assets/music
  * (absent: the common town theme).
  */
-export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string; music?: string }> = {
-  order: { panorama: "town/order", mapFrame: "town_order", music: "town-order" },
-  forest: { panorama: "town/forest", mapFrame: "town_forest", music: "town-forest" },
+export const TOWN_ART: Record<FactionId, { panorama: string; mapFrame: string; flag: { x: number; y: number }; music?: string }> = {
+  order: { panorama: "town/order", mapFrame: "town_order", flag: { x: -TILE * 1.1, y: -6 }, music: "town-order" },
+  forest: { panorama: "town/forest", mapFrame: "town_forest", flag: { x: -TILE * 1.1, y: -6 }, music: "town-forest" },
 };
 
 /** The backdrop frame of every town atlas. */
 export const TOWN_PANORAMA_FRAME = "panorama";
 
-/** The atlases of the adventure map's heroes and objects (scripts/paint-heroes.mjs, scripts/paint-map-objects.mjs). */
+/**
+ * The atlases of the adventure map's figures: heroes (scripts/paint-heroes.mjs) and the animated pieces of
+ * scripts/paint-map-objects.mjs (wandering monsters, the flag pole and cloth).
+ */
 export const HEROES_ATLAS = "heroes/heroes";
 export const MAP_OBJECTS_ATLAS = "map-objects/map-objects";
+/**
+ * The painted stills of the adventure map: mines, resource piles, the campfire, visitable objects, dwellings,
+ * artifacts, the chest and the towns; every frame `<x>` has its cast shadow `<x>_shadow`.
+ */
+export const MAP_PAINTED_ATLAS = "map/painted";
 
 /** The eight map directions; screen up is n. */
 export type Dir8 = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
@@ -638,13 +653,8 @@ export const HERO_WALK: Record<string, { atlas: string; walk: Record<Dir8, strin
     }),
   );
 
-/** Map objects that loop (sails, wheels, water): they also have the animation `<frame>_loop`. */
-const LOOPING_OBJECTS = new Set(["windmill", "waterWheel", "manaWell", "fountain"]);
-
-/** Every MAP_OBJECTS type: its frame in MAP_OBJECTS_ATLAS (shadow `<frame>_shadow`) and its loop, if any. */
-export const MAP_OBJECT_SPRITES: Record<string, { frame: string; anim?: string }> = Object.fromEntries(
-  Object.keys(MAP_OBJECTS).map((type) => [type, LOOPING_OBJECTS.has(type) ? { frame: `object_${type}`, anim: `object_${type}_loop` } : { frame: `object_${type}` }]),
-);
+/** Every MAP_OBJECTS type: its frame in MAP_PAINTED_ATLAS (shadow `<frame>_shadow`). */
+export const MAP_OBJECT_SPRITES: Record<string, string> = Object.fromEntries(Object.keys(MAP_OBJECTS).map((type) => [type, `object_${type}`]));
 
 /** Creature dwellings on the map by the creature's faction and tier (every pair with a creature that is not summoned only). */
 export const DWELLING_SPRITES: Record<string, Record<number, string>> = (() => {
@@ -661,7 +671,7 @@ export const MAP_ARTIFACT_SPRITES: Record<string, string> = Object.fromEntries(
 /** The treasure chest on the map. */
 export const CHEST_SPRITE = "chest";
 
-/** The owner's flag beside a dwelling: the pole frame and the cloth animation (tinted). */
+/** The owner's flag beside a dwelling, mine or town: the pole frame and the cloth animation (tinted), in MAP_OBJECTS_ATLAS. */
 export const MAP_FLAG = { pole: "flag_pole", anim: "flag" } as const;
 
 /** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`). */
@@ -681,27 +691,14 @@ export function frame(name: string): string {
   return SPRITES[name] ?? name;
 }
 
-/** Ground piece under a resource pile, plus an optional tint. */
-export const PILE_SPRITES: Record<ResourceId, { sprite: string; tint?: number }> = {
-  gold: { sprite: "rockGold" },
-  wood: { sprite: "log" },
-  ore: { sprite: "rockPile" },
-  crystal: { sprite: "rockCrystal", tint: 0xffb0b8 },
-  gems: { sprite: "rockSandOre", tint: 0xb0f0ff },
-  sulfur: { sprite: "rockSandPile", tint: 0xfff070 },
-  mercury: { sprite: "rockSmall", tint: 0xd0d8ff },
-};
+/** A resource pile on the map, by resource: its frame in MAP_PAINTED_ATLAS. */
+export const PILE_SPRITES = Object.fromEntries(RESOURCE_IDS.map((r) => [r, `pile_${r}`])) as Record<ResourceId, string>;
 
-/** Building and a prop next to it for each mine type. */
-export const MINE_SPRITES: Record<ResourceId, { building: string; prop?: string; tint?: number }> = {
-  gold: { building: "mineShaft", prop: "rockGold" },
-  wood: { building: "sawmill", prop: "log" },
-  ore: { building: "mineShaft", prop: "rockPile" },
-  crystal: { building: "mineShaft", prop: "rockCrystal" },
-  gems: { building: "mineShaft", prop: "rockSandOre" },
-  sulfur: { building: "mineShaft", prop: "rockSandPile", tint: 0xfff4a0 },
-  mercury: { building: "workshop" },
-};
+/** A mine on the map, by resource (the sawmill, the quicksilver works…): its frame in MAP_PAINTED_ATLAS. */
+export const MINE_SPRITES = Object.fromEntries(RESOURCE_IDS.map((r) => [r, `mine_${r}`])) as Record<ResourceId, string>;
+
+/** The campfire on the map (MAP_PAINTED_ATLAS); the renderer makes it flicker. */
+export const CAMPFIRE_SPRITE = "campfire";
 
 /** Flag and minimap color of each player color id. */
 export const PLAYER_COLORS: Record<PlayerColor, number> = {
