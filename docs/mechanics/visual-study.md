@@ -147,11 +147,12 @@ Figures drawn on the map or the battlefield (creatures, heroes, map objects, pan
 |---|---|---|
 | `paint-creatures.mjs` | `creatures/creatures` | battle figures, both facings, shadows, missiles, war machines |
 | `pack-art.mjs` (painted pictures) | `portraits/portraits` | creature and hero portraits, hero class emblems |
-| `pack-art.mjs` (painted pictures) | `icons/painted` | spell, skill, artifact, war-machine, map-object and town icons, town list pictures |
-| `paint-icons-game.mjs` | `icons/game` | hero screen marks: primary-skill, specialty and empty paper-doll slot icons |
+| `pack-art.mjs` (painted pictures) | `icons/painted` | spell, skill, artifact, war-machine, map-object, town and resource icons, hero screen marks (primary skills, specialties, empty paper-doll slots), town list pictures |
+| `pack-art.mjs` (painted pictures, `anchors.json`) | `map/painted`, `nature/painted`, `relief/painted` | mines, resource piles, campfire, visitable objects, dwellings, map artifacts, chest, towns; trees, rocks, stump, log; mountains and other relief — each with its `_shadow` frame |
+| `pack-art.mjs` (painted pictures, `anchors.json`) | `battle/painted` | siege walls, gates, towers, rubble, still spell obstacles with shadows |
 | `paint-town.mjs` | `town/town` | panorama buildings per faction with their loops, building icons for the grid |
 | `paint-heroes.mjs` | `heroes/heroes` | mounted heroes in eight directions, hero flags |
-| `paint-map-objects.mjs` | `map-objects/map-objects` | dwellings, visitable objects, artifacts and chests on the map, object flags and loops |
+| `paint-map-objects.mjs` | `map-objects/map-objects` | owner flag pole and cloth loop, wandering monsters |
 
 Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the frames need more, page 0 stays `<name>.{webp,json}` and lists the others (`<name>-1.json`, …) in `meta.related_multi_packs`, which PixiJS 8 loads with the first page. The frames of one animation, a figure's `_shadow` frames and all frames with the same `group` (the figure's id) stay on one page, and a page's `animations` lists only animations it holds. `src/render/assets.test.ts` keeps every page within 4096 px a side and allows no new non-webp raster file.
 
@@ -163,10 +164,10 @@ Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the f
 
 ### Loading per screen (`our value`)
 
-- Map atlases (`heroes`, `map-objects`, with the existing `nature`, `relief`, terrain) load with the adventure map.
+- Map atlases (`heroes`, `map-objects`, `map/painted`, `nature/painted`, `relief/painted`, terrain) load with the adventure map.
 - Battle atlases (`creatures`) load when a battle starts; the battle screen waits for them before the first round.
 - Town atlases (`town`) load when a town opens.
-- `portraits`, `icons/painted` and `icons/game` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
+- `portraits` and `icons/painted` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
 - Nothing of it is imported by the main chunk: atlases are fetched by `Assets.load` at run time.
 
 ### Display sizes of portraits and icons (CSS px, `our value`)

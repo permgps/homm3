@@ -4,8 +4,7 @@ import { useState } from "react";
 import { controller } from "../../app/controller";
 import { RESOURCE_IDS, marketCount, marketRate, type GameState, type ResourceId, type TownObject } from "../../game";
 import { t } from "../../i18n";
-import { RESOURCE_COLORS, cssColor } from "../../render/sprites";
-import { Icon } from "../Icon";
+import { ResourceIcon } from "../PaintedImage";
 import { AmountControl, TownModal, ownerResources } from "./shared";
 
 function Column({ title, picked, other, have, onPick }: { title: string; picked: ResourceId | null; other: ResourceId | null; have: Record<ResourceId, number> | null; onPick: (r: ResourceId) => void }) {
@@ -23,7 +22,7 @@ function Column({ title, picked, other, have, onPick }: { title: string; picked:
           disabled={false}
           onClick={() => onPick(r)}
         >
-          <Icon name={r} size={22} color={cssColor(RESOURCE_COLORS[r])} />
+          <ResourceIcon resource={r} size={24} />
           <span className="ts-res-name">{t.resources[r]}</span>
           {have ? <span className="muted ts-res-have">{t.town.market.owned(have[r])}</span> : other === r ? <span className="muted ts-res-have">=</span> : null}
         </button>

@@ -22,6 +22,7 @@ import {
 import { BattleScene, type BattleFit } from "./BattleScene";
 import { Camera } from "./Camera";
 import { GestureTracker, type GestureEvent, type PointerKind } from "./gestures";
+import { missingTexture } from "./missingTexture";
 import {
   CHEST_SPRITE,
   DWELLING_SPRITES,
@@ -44,18 +45,17 @@ import {
   PLAYER_COLORS,
   TILE,
   TOWN_ART,
-  frame,
   isPainted,
   isRelief,
   isTree,
   paintedFrame,
+  RESOURCE_ICONS,
   stepDir,
   type Dir8,
 } from "./sprites";
 import { TerrainLayer, type GroundTextures } from "./TerrainLayer";
 
 const BASE = import.meta.env.BASE_URL;
-const ICON_NAMES = [...RESOURCE_IDS];
 
 /** A painted atlas with its linked pages merged: textures and animations by name. */
 interface PaintedAtlas {
@@ -153,7 +153,6 @@ export class MapRenderer {
   private destroyed = false;
   private host!: HTMLElement;
   private cb!: RendererCallbacks;
-  private sheet!: Spritesheet;
   private icons: Record<string, Texture> = {};
 
   private world = new Container({ isRenderGroup: true });
@@ -223,19 +222,6 @@ export class MapRenderer {
     observer.observe(this.host);
     this.cleanup.push(() => observer.disconnect());
 
-    this.sheet = await Assets.load<Spritesheet>(`${BASE}assets/atlas/medieval@2x.json`);
-    // A missing icon must not break the map: fall back to an empty texture.
-    const icons = await Promise.allSettled(
-      ICON_NAMES.map((n) => Assets.load<Texture>({ src: `${BASE}assets/icons/${n}.svg`, data: { resolution: 2 } })),
-    );
-    ICON_NAMES.forEach((n, i) => {
-      const r = icons[i];
-      if (r.status === "fulfilled") this.icons[n] = r.value;
-      else {
-        console.warn(`Icon ${n} failed to load`, r.reason);
-        this.icons[n] = Texture.WHITE;
-      }
-    });
     const groundEntries = Object.entries(GROUND_TEXTURES) as [keyof GroundTextures, string][];
     const ground = await Promise.all(
       groundEntries.map(([, file]) =>
@@ -254,7 +240,14 @@ export class MapRenderer {
         }),
       ),
     );
-    const [heroArt, figures, stills] = await Promise.all([loadPainted(HEROES_ATLAS), loadPainted(MAP_OBJECTS_ATLAS), loadPainted(MAP_PAINTED_ATLAS)]);
+    const [heroArt, figures, stills, icons] = await Promise.all([
+      loadPainted(HEROES_ATLAS),
+      loadPainted(MAP_OBJECTS_ATLAS),
+      loadPainted(MAP_PAINTED_ATLAS),
+      loadPainted(RESOURCE_ICONS.gold.atlas),
+    ]);
+    // The resource pictures for the badge over a pile; a missing one must not break the map.
+    for (const r of RESOURCE_IDS) this.icons[r] = icons.textures[RESOURCE_ICONS[r].frame] ?? Texture.EMPTY;
     // One lookup for the map's figures (monsters, flags) and its painted stills.
     this.heroArt = heroArt;
     this.objectArt = { textures: { ...figures.textures, ...stills.textures }, animations: { ...figures.animations, ...stills.animations } };
@@ -423,7 +416,7 @@ export class MapRenderer {
   private addPainted(parent: Container, shade: Container, kind: string, x: number, y: number, pick: number, scale: number): Sprite {
     const name = paintedFrame(kind, pick);
     const sheet = isRelief(kind) ? this.relief : this.nature;
-    const s = new Sprite(sheet.textures[name]);
+    const s = new Sprite(sheet.textures[name] ?? missingTexture(name));
     s.position.set(x, y);
     s.scale.set(scale);
     parent.addChild(s);
@@ -461,7 +454,7 @@ export class MapRenderer {
       a.gotoAndPlay(Math.floor(phase * frames.length) % frames.length);
       return a;
     }
-    return new Sprite(this.objectArt.textures[name] ?? Texture.EMPTY);
+    return new Sprite(this.objectArt.textures[name] ?? missingTexture(name));
   }
 
   /** The owner's flag (MAP_FLAG pole and tinted cloth) beside a dwelling, mine or town; (x, y) is the pole's foot. */
@@ -480,17 +473,11 @@ export class MapRenderer {
     return s;
   }
 
-  /** Texture by semantic name; painted kinds take a variant pick in [0, 1). */
+  /** Texture of a painted tree, rock or relief kind; `pick` in [0, 1) chooses the variant. */
   texture(name: string, pick = 0): Texture {
-    if (!isPainted(name)) return this.sheet.textures[frame(name)];
-    return (isRelief(name) ? this.relief : this.nature).textures[paintedFrame(name, pick)];
-  }
-
-  private sprite(name: string, height?: number, anchorY = 1): Sprite {
-    const s = new Sprite(this.sheet.textures[frame(name)]);
-    s.anchor.set(0.5, anchorY);
-    if (height) s.scale.set(height / s.texture.height);
-    return s;
+    if (!isPainted(name)) return missingTexture(name);
+    const f = paintedFrame(name, pick);
+    return (isRelief(name) ? this.relief : this.nature).textures[f] ?? missingTexture(f);
   }
 
   private ownerColor(owner: number | null): number {
@@ -510,29 +497,14 @@ export class MapRenderer {
           this.addPainted(c, shade, obj.sprites[0], (w / 2 - 0.5) * TILE, -(h / 2) * TILE, hash2(obj.x, obj.y, 31), 1);
           break;
         }
-        if (obj.sprites.every(isPainted)) {
-          const slots = TREE_SLOTS[Math.min(3, n)];
-          obj.sprites.slice(0, 3).forEach((name, i) => {
-            const [sx, sy] = slots[i];
-            const jx = (hash2(obj.x, obj.y, i + 21) - 0.5) * 12;
-            const jy = (hash2(obj.x, obj.y, i + 23) - 0.5) * 8;
-            const scale = (isTree(name) && name !== "bush" ? 0.82 : 0.95) + hash2(obj.x, obj.y, i + 25) * 0.3;
-            this.addPainted(c, shade, name, sx + jx, sy + jy, hash2(obj.x, obj.y, i + 27), scale);
-          });
-          c.children.sort((a, b) => a.y - b.y);
-          break;
-        }
-        obj.sprites.forEach((name, i) => {
-          if (isPainted(name)) {
-            this.addPainted(c, shade, name, (i - (n - 1) / 2) * 18, -14 - (i % 2) * 12, hash2(obj.x, obj.y, i + 27), 0.9);
-            return;
-          }
-          const s = this.sprite(name);
-          s.scale.set((TILE * 0.85) / Math.max(s.texture.width, s.texture.height));
-          const spread = n === 1 ? 0 : 16;
-          s.x = (i - (n - 1) / 2) * spread + (hash2(obj.x, obj.y, i + 3) - 0.5) * 10;
-          s.y = -6 - (i % 2) * 10 + (hash2(obj.x, obj.y, i + 5) - 0.5) * 6;
-          c.addChild(s);
+        // Trees, bushes and rocks: up to three painted pieces on fixed slots, jittered.
+        const slots = TREE_SLOTS[Math.min(3, n)];
+        obj.sprites.slice(0, 3).forEach((name, i) => {
+          const [sx, sy] = slots[i];
+          const jx = (hash2(obj.x, obj.y, i + 21) - 0.5) * 12;
+          const jy = (hash2(obj.x, obj.y, i + 23) - 0.5) * 8;
+          const scale = (isTree(name) && name !== "bush" ? 0.82 : 0.95) + hash2(obj.x, obj.y, i + 25) * 0.3;
+          this.addPainted(c, shade, name, sx + jx, sy + jy, hash2(obj.x, obj.y, i + 27), scale);
         });
         c.children.sort((a, b) => a.y - b.y);
         break;
@@ -594,7 +566,7 @@ export class MapRenderer {
       }
       case "monster": {
         // The creature's painted figure idling, 1–3 of them by the stack's size, each at its own phase.
-        const anim = MONSTER_SPRITES[obj.creature];
+        const anim = MONSTER_SPRITES[obj.creature] ?? `monster_${obj.creature}_idle`;
         const n = this.monsterFigures(this.state, obj.id);
         const offsets = [
           [0, -4],
@@ -603,12 +575,7 @@ export class MapRenderer {
         ].slice(0, n);
         offsets.sort((a, b) => a[1] - b[1]);
         offsets.forEach(([ox, oy], i) => {
-          if (anim) this.addArt(c, shade, anim, { anim, shadow: `monster_${obj.creature}_shadow`, x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
-          else {
-            const s = this.sprite(monsterSprite(obj.creature), 40);
-            s.position.set(ox, oy);
-            c.addChild(s);
-          }
+          this.addArt(c, shade, anim, { anim, shadow: `monster_${obj.creature}_shadow`, x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
         });
         break;
       }
@@ -622,8 +589,8 @@ export class MapRenderer {
     const bg = new Graphics().circle(0, 0, 11).fill({ color: 0x1a140e, alpha: 0.75 }).stroke({ width: 1.5, color: 0xe9c46a });
     const icon = new Sprite(this.icons[resource]);
     icon.anchor.set(0.5);
-    icon.width = 15;
-    icon.height = 15;
+    icon.width = 18;
+    icon.height = 18;
     b.addChild(bg, icon);
     b.y = y;
     this.animated.push({ node: b, kind: "bob", phase: Math.random() * 6, baseY: y });
@@ -1151,10 +1118,6 @@ export class MapRenderer {
   setCursor(cursor: string): void {
     if (this.app.canvas) this.app.canvas.style.cursor = cursor;
   }
-}
-
-function monsterSprite(creature: string): string {
-  return CREATURES[creature]?.sprite ?? "unitGreySoldier";
 }
 
 function isDescendant(node: Container, root: Container): boolean {

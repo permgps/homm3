@@ -151,7 +151,7 @@ The screen opens when the moving hero reaches the other one and closes with the 
 
 ## Our design
 
-The exchange screen's functions — both heroes' skills, armies, slots and backpacks, the cross-army stack moves, the split control and the artifact moves — are taken as facts; the look, the proportions, the frames and every label are our own, built from the project's painted interface pieces (stained wood panels, gilt frames, bronze buttons of `scripts/paint-ui.mjs`), with texts in `src/i18n/ru.ts`. Every value in this section is `our value`.
+The exchange screen's functions — both heroes' skills, armies, slots and backpacks, the cross-army stack moves, the split control and the artifact moves — are taken as facts; the look, the proportions, the frames and every label are our own, built from the project's painted interface pieces (stained wood panels, gilt frames, buttons), with texts in `src/i18n/ru.ts`. Every value in this section is `our value`.
 
 - **Component**: `src/ui/hero/HeroExchangeScreen.tsx` (interfaces stage 7), opened by `PresenterHost.showExchange(a, b)` on `heroesMet`; the pair lives in `useExchangeUI.pair` (`src/app/controller.ts`). It reuses the hero screen's parts: `HeroHeader` (portrait, name, level), `PrimaryStats`, `SecondarySkills`, `ArmyRow`, `PaperDoll`, `Backpack`, `SplitDialog`, `InfoCard`.
 - **Per hero panel**: portrait and name, level; the four primary skills; the secondary skills as icons with level; the army row of 7 slots; the paper doll with its slots (the spell book slot shown, never movable; the machine slots); the backpack strip.

@@ -1,7 +1,7 @@
-// Visual mapping of the game: semantic sprite names → frames of the Kenney
-// "Medieval RTS" atlas (CC0) and our painted atlases, plus every color that
-// stands for a game id (players, resources, minimap terrain). When we switch
-// to our own art, only this file (and the atlases) changes.
+// Visual mapping of the game: game ids and semantic sprite names → frames of
+// our painted atlases, plus every color that stands for a game id (players,
+// resources, minimap terrain). To swap art, only this file (and the atlases)
+// changes.
 import type { EffectId } from "./effects/spellEffects";
 import {
   ARTIFACTS,
@@ -29,10 +29,6 @@ import {
 
 export const TILE = 64;
 
-const env = (n: number) => `medievalEnvironment_${String(n).padStart(2, "0")}`;
-const str = (n: number) => `medievalStructure_${String(n).padStart(2, "0")}`;
-const unit = (n: number) => `medievalUnit_${String(n).padStart(2, "0")}`;
-
 /** The primary skills and the specialty kinds that have a mark on the hero screen. */
 const PRIMARY_MARKS: (keyof PrimarySkills)[] = ["attack", "defense", "power", "knowledge"];
 const SPECIALTY_KINDS: SpecialtySpec["kind"][] = ["creature", "resource", "skill", "spell", "speed", "warMachine"];
@@ -44,7 +40,7 @@ const marks = (prefix: string, ids: readonly string[]): Record<string, string> =
 export const TERRAIN_ORDER: TerrainId[] = ["grass", "dirt", "sand", "rough", "snow", "swamp", "water", "lava", "subterranean"];
 
 /**
- * Our own painted ground textures (scripts/paint-terrain.mjs, `npm run paint`).
+ * Our own painted ground textures (painted pictures made seamless by minimum-error cuts).
  * Each is seamless, 512 px, and covers GROUND_TEXTURE_TILES × GROUND_TEXTURE_TILES map tiles.
  */
 export const GROUND_TEXTURES: Record<TerrainId | "road", string> = {
@@ -123,7 +119,7 @@ export const RELIEF_VARIANTS: Record<string, number> = {
   hills: 2,
   crater: 2,
   lavaCrater: 1,
-  stalagmites: 2,
+  stalagmites: 1,
 };
 
 export const isRelief = (name: string): boolean => name in RELIEF_VARIANTS;
@@ -165,114 +161,26 @@ export const TERRAIN_ROCKS: Record<TerrainId, { big: string; small: string }> = 
   subterranean: { big: "boulderCave", small: "stonesCave" },
 };
 
+/**
+ * Semantic sprite keys that are not content ids: the heroes on the battlefield and the hero screen marks.
+ */
 export const SPRITES: Record<string, string> = {
-  treeRoundTall: env(1),
-  treePineTall: env(2),
-  treePine: env(3),
-  stump: env(4),
-  log: env(5),
-  rockSmall: env(6),
-  rock: env(7),
-  rockPile: env(8),
-  rockBig: env(9),
-  rockOre: env(10),
-  rockCrystal: env(11),
-  bush: env(12),
-  rockSandSmall: env(13),
-  rockSand: env(14),
-  rockSandPile: env(15),
-  rockSandBig: env(16),
-  rockSandOre: env(17),
-  rockGold: env(18),
-  berryBush: env(19),
-  campfire: env(20),
-  treeRound: env(21),
-
-  towerRed: str(1),
-  castleRed: str(2),
-  sawmill: str(3),
-  chapel: str(4),
-  keepGrey: str(5),
-  castleGrey: str(6),
-  mineShaft: str(8),
-  tavern: str(9),
-  houseGreen: str(17),
-  houseSmall: str(18),
-  workshop: str(20),
-
-  // Visitable map objects (MapObjectDef.sprite): their painted frames in the map-objects atlas
-  // (MAP_OBJECTS_ATLAS; MapRenderer draws them through MAP_OBJECT_SPRITES).
-  ...Object.fromEntries(Object.entries(MAP_OBJECTS).map(([type, def]) => [def.sprite, `object_${type}`])),
-
-  unitBlueScout: unit(1),
-  unitBlueMage: unit(2),
-  unitBlueSoldier: unit(3),
-  unitBlueKnight: unit(4),
-  unitBlueKing: unit(5),
-  unitRedMage: unit(8),
-  unitRedSoldier: unit(9),
-  unitGreenWarden: unit(14),
-  unitGreySoldier: unit(21),
-  unitGreySentinel: unit(22),
-
   // Heroes on the battlefield (HeroDef.portrait = Hero.sprite; BattleScene): the mounted figure of the
   // hero's class in BATTLEFIELD_ATLAS (scripts/paint/battleHeroes.mjs), with `_l`, `_flag` and `_shadow`
   // frames. The map draws HERO_WALK, the interface PORTRAITS.heroes.
   ...Object.fromEntries(Object.values(HEROES).map((h) => [h.portrait, `battlehero_${h.classId}`])),
 
-  // Creatures without their own art yet.
-  boneWarrior: unit(24),
-  airSpirit: unit(14),
-  fireSpirit: unit(8),
-  earthSpirit: unit(22),
-  waterSpirit: unit(2),
-  // Provisional faction creatures (keys are the creature ids): placeholder unit frames.
-  slinger: unit(1),
-  hurler: unit(1),
-  shieldbearer: unit(3),
-  ironclad: unit(21),
-  wolfhound: unit(9),
-  warhound: unit(9),
-  crossbowman: unit(1),
-  heavyCrossbowman: unit(1),
-  standardBearer: unit(4),
-  guardCaptain: unit(4),
-  templar: unit(4),
-  paladin: unit(5),
-  sunLion: unit(22),
-  giantLion: unit(22),
-  hornetSwarm: unit(14),
-  royalSwarm: unit(14),
-  falconer: unit(14),
-  masterFalconer: unit(14),
-  boar: unit(21),
-  tusker: unit(21),
-  brownBear: unit(22),
-  rogueBear: unit(22),
-  druid: unit(8),
-  archdruid: unit(2),
-  werewolf: unit(9),
-  packLeader: unit(9),
-  emeraldSerpent: unit(22),
-  ancientSerpent: unit(22),
-
-
-  // Hero screen marks, frames of the game icons atlas (scripts/paint-icons-game.mjs; the interface draws
-  // them through markIcon): "primary" + the skill name, "slot" + the slot id with a capital letter (empty
+  // Hero screen marks, painted frames of the icons atlas (the interface draws them through markIcon): "primary" + the skill name, "slot" + the slot id with a capital letter (empty
   // paper-doll slots), "specialty" + the kind.
   ...marks("primary", PRIMARY_MARKS),
   ...marks("slot", SLOT_IDS),
   ...marks("specialty", SPECIALTY_KINDS),
-  // War machines (keyed by WarMachineId): the battle's fallback frame when the painted animations are missing
-  // (BattleScene); the battle draws MACHINE_ANIMATIONS and the interface ICONS.machines.
-  ballista: env(7),
-  ammoCart: str(3),
-  firstAidTent: str(6),
-  catapult: str(20),
 };
 
-/** The painted battlefield atlas: war machines, siege pieces, spell obstacles and projectiles. */
+/** The 3D-painted battlefield atlas: war machines, the burning-ground loop, projectiles and battle heroes. */
 export const BATTLEFIELD_ATLAS = "creatures/battlefield";
+/** The painted battle stills: siege pieces and the still spell obstacles, each with `<frame>_shadow`. */
+export const BATTLE_PAINTED_ATLAS = "battle/painted";
 
 /** Frame of each look of a siege part in BATTLEFIELD_ATLAS; each has a `<frame>_shadow` frame. */
 export const SIEGE_FRAMES: Record<string, string> = {
@@ -286,14 +194,14 @@ export const SIEGE_FRAMES: Record<string, string> = {
 };
 
 /**
- * Spell obstacles by obstacle kind in BATTLEFIELD_ATLAS: `frame` is a still frame
- * or, with `animated`, an animation of the atlas (a loop); `shadow` its shadow frame.
+ * Spell obstacles by obstacle kind: `frame` is a still frame of BATTLE_PAINTED_ATLAS or, with `animated`, an
+ * animation of BATTLEFIELD_ATLAS (a loop); `shadow` its shadow frame. The battle scene looks both atlases up as one.
  */
 export const SPELL_OBSTACLE_FRAMES: Record<string, { frame: string; animated?: boolean; shadow?: string }> = {
   fire: { frame: "obstacle_fire", animated: true },
   mine: { frame: "obstacle_mine", shadow: "obstacle_mine_shadow" },
   force: { frame: "obstacle_force", shadow: "obstacle_force_shadow" },
-  quicksand: { frame: "obstacle_quicksand" },
+  quicksand: { frame: "obstacle_quicksand", shadow: "obstacle_quicksand_shadow" },
 };
 
 /** Projectile frames in BATTLEFIELD_ATLAS (all point right). */
@@ -398,12 +306,6 @@ export const MACHINE_ANIMATIONS: Record<WarMachineId, CreatureAnimations> = {
 };
 
 /**
- * SPRITES keys whose entry is a placeholder frame. Empty since stage 9: sprites.test.ts ("no
- * placeholders") asserts that no id of the game resolves to a frame of the Kenney atlas.
- */
-export const PLACEHOLDER_FRAMES: string[] = [];
-
-/**
  * A frame of one of our painted interface atlases (PaintedImage draws it):
  * `atlas` is its path under public/assets without the extension, `frame` the
  * frame name in that atlas (on whichever of its pages holds it).
@@ -413,11 +315,13 @@ export interface AtlasRef {
   frame: string;
 }
 
-/** The portraits atlas (painted pictures, scripts/pack-art.mjs) and the hero screen marks atlas (scripts/paint-icons-game.mjs). */
+/** The portraits atlas (painted pictures, scripts/pack-art.mjs). */
 const PORTRAITS_ATLAS = "portraits/portraits";
-const MARKS_ATLAS = "icons/game";
-/** The painted icons atlas (pictures packed by scripts/pack-art.mjs): spells, skills, artifacts, machines, objects, towns. */
-const PAINTED_ICONS_ATLAS = "icons/painted";
+/**
+ * The painted icons atlas (pictures packed by scripts/pack-art.mjs): spells, skills, artifacts, machines, objects,
+ * towns, resources and the hero screen marks (primary skills, specialty kinds, empty paper-doll slots).
+ */
+export const PAINTED_ICONS_ATLAS = "icons/painted";
 
 /** One frame per id: `<prefix><id>` of `atlas`. */
 function painted(atlas: string, prefix: string, ids: string[]): Record<string, AtlasRef> {
@@ -435,12 +339,15 @@ export const CLASS_ICONS: Record<string, AtlasRef> = painted(PORTRAITS_ATLAS, "c
 
 /**
  * A hero screen mark by its SPRITES key (`primaryAttack`, `slotHead`, `specialtySpell`, …): its frame
- * in the game icons atlas (an unknown key gets an empty frame, drawn as an empty box).
+ * in the painted icons atlas (an unknown key gets an empty frame, drawn as an empty box).
  */
 export function markIcon(key: string): AtlasRef {
   const name = SPRITES[key] ?? "";
-  return { atlas: MARKS_ATLAS, frame: name.startsWith("icon_") ? name : "" };
+  return { atlas: PAINTED_ICONS_ATLAS, frame: name.startsWith("icon_") ? name : "" };
 }
+
+/** The picture of every resource (RESOURCE_IDS): resource bar, costs, market, the badge over a pile on the map. */
+export const RESOURCE_ICONS: Record<ResourceId, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "icon_resource_", [...RESOURCE_IDS]) as Record<ResourceId, AtlasRef>;
 
 /**
  * Game icons by family: spells (SPELLS ids), skills (SKILLS ids; the interface
@@ -687,6 +594,7 @@ export const FACTION_COLORS: Record<FactionId, number> = {
   forest: 0x4f8f3a, // palette.mjs FACTION_COLORS.forest
 };
 
+/** The frame of a SPRITES key (a hero's battlefield figure, a hero screen mark); any other name is itself. */
 export function frame(name: string): string {
   return SPRITES[name] ?? name;
 }

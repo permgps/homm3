@@ -13,9 +13,10 @@
 // figure of its class from the battlefield atlas, its banner tinted with the
 // side's colour.
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
-import { CREATURES, SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
+import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BATTLEFIELD_ATLAS,
+  BATTLE_PAINTED_ATLAS,
   CREATURE_ANIMATIONS,
   GROUND_TEXTURE_TILES,
   MACHINE_ANIMATIONS,
@@ -30,9 +31,9 @@ import {
   TERRAIN_TREES,
   TOWER_PROJECTILE,
   frame,
-  isPainted,
   type CreatureAnimations,
 } from "./sprites";
+import { missingTexture } from "./missingTexture";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -107,7 +108,7 @@ interface UnitView {
   body: Container;
   badge: Container;
   label: Text;
-  /** The painted art, once its atlas has loaded (null: the placeholder sprite). */
+  /** The painted art, once its atlas has loaded (null: no art, an empty body). */
   anim: AnimatedSprite | null;
   shadow: Sprite | null;
   art: CreatureAnimations | null;
@@ -161,7 +162,7 @@ export class BattleScene {
   readonly ready: Promise<void>;
 
   constructor(
-    /** Texture by semantic sprite name (painted trees take a variant pick in [0, 1)). */
+    /** Texture of a painted tree or rock kind; `pick` in [0, 1) chooses the variant. */
     private tex: (name: string, pick?: number) => Texture,
     private ground: GroundTextures,
     battle: BattleState,
@@ -187,9 +188,12 @@ export class BattleScene {
     this.drawSpellObstacles();
     this.drawSiege();
     for (const u of battle.units) if (u.count > 0) this.addUnit(u);
-    const field = this.loadAtlas(BATTLEFIELD_ATLAS).then((art) => {
-      if (this.destroyed || !art) return;
-      this.battlefield = art;
+    // One lookup for the 3D-painted pieces (machines, fire, projectiles, heroes) and the painted stills (siege, obstacles).
+    const field = Promise.all([this.loadAtlas(BATTLEFIELD_ATLAS), this.loadAtlas(BATTLE_PAINTED_ATLAS)]).then(([figures, stills]) => {
+      if (this.destroyed || !figures) return;
+      this.battlefield = stills
+        ? { textures: { ...figures.textures, ...stills.textures }, animations: { ...figures.animations, ...stills.animations } }
+        : figures;
       this.drawSpellObstacles();
       this.drawSiege();
       this.dressHero(0);
@@ -203,7 +207,7 @@ export class BattleScene {
   // ---------------------------------------------------------------------------
   // Painted art
 
-  /** Loads a painted atlas (all its pages) once; null when it fails (the placeholders stay). */
+  /** Loads a painted atlas (all its pages) once; null when it fails (the bodies stay empty). */
   private loadAtlas(atlas: string): Promise<AtlasArt | null> {
     let p = this.atlases.get(atlas);
     if (!p) {
@@ -291,7 +295,7 @@ export class BattleScene {
     if (v.action && v.anim.loop) void this.play(v, v.action, true, v.anim.currentFrame);
   }
 
-  /** Builds a view's body: the painted animation over its shadow, or the placeholder sprite. */
+  /** Builds a view's body: the painted animation over its shadow (an empty body without art). */
   private async dress(v: UnitView, u: BattleUnit): Promise<void> {
     const art = BattleScene.artOf(u);
     const sheet = art ? await this.loadAtlas(art.atlas) : null;
@@ -314,11 +318,8 @@ export class BattleScene {
       this.idle(v);
       return;
     }
-    // No painted art: the placeholder frame of the interface.
-    const s = new Sprite(this.tex(u.machine ?? CREATURES[u.creature]?.sprite ?? ""));
-    s.anchor.set(0.5, 0.92);
-    s.scale.set(44 / s.texture.height);
-    v.body.addChild(s);
+    // No painted art (an unknown id or an atlas that failed to load): an empty body.
+    v.body.addChild(new Sprite(missingTexture(art?.idle ?? `${u.machine ?? u.creature}_idle`)));
   }
 
   /** Removes a unit's view and its animation. */
@@ -545,8 +546,7 @@ export class BattleScene {
       const y = top ? 4 + hash2(i, 5, 11) * 10 : this.fieldH - 2 - hash2(i, 5, 11) * 8;
       const name = decor[i % decor.length];
       const s = new Sprite(this.tex(name, hash2(i, 7, 11)));
-      if (!isPainted(name)) s.anchor.set(0.5, 1);
-      s.scale.set(isPainted(name) ? 0.55 : 0.6);
+      s.scale.set(0.55);
       s.position.set(x, y + (top ? 16 : 0));
       s.alpha = 0.95;
       this.groundLayer.addChild(s);
@@ -559,14 +559,8 @@ export class BattleScene {
       const tree = trees.length ? trees[Math.floor(hash2(h.x, h.y, 5) * trees.length)] : rocks.small;
       const name = hash2(h.x, h.y, 3) < 0.5 ? rocks.big : hash2(h.x, h.y, 4) < 0.6 ? tree : rocks.small;
       const s = new Sprite(this.tex(name, hash2(h.x, h.y, 6)));
-      if (isPainted(name)) {
-        s.scale.set(0.85);
-        s.position.set(c.x, c.y + R * 0.35);
-      } else {
-        s.anchor.set(0.5, 0.85);
-        s.scale.set(0.95);
-        s.position.set(c.x, c.y + R * 0.4);
-      }
+      s.scale.set(0.85);
+      s.position.set(c.x, c.y + R * 0.35);
       s.zIndex = c.y;
       this.unitLayer.addChild(s);
     }
@@ -631,7 +625,7 @@ export class BattleScene {
       done: null,
       dressed: Promise.resolve(),
     };
-    // The body (painted or placeholder) is built once its atlas has loaded.
+    // The body is built once its atlas has loaded.
     view.dressed = this.dress(view, u);
     this.views.set(u.id, view);
     this.refreshBadge(u);

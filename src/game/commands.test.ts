@@ -1208,7 +1208,6 @@ describe("content extensibility", () => {
     table.testShrine = {
       visitRule: "always",
       effects: [{ kind: "bonus", bonus: { type: "luck", value: 2, mode: "add", duration: { kind: "untilNextBattle" } } }],
-      sprite: "testShrine",
       blocksTile: false,
       value: 1500,
       frequency: 100,

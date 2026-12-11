@@ -2,7 +2,7 @@
  "frames": {
   "icon_artifact_amberBead": {
    "frame": {
-    "x": 104,
+    "x": 1104,
     "y": 652,
     "w": 61,
     "h": 88
@@ -26,8 +26,8 @@
   },
   "icon_artifact_apprenticeRing": {
    "frame": {
-    "x": 734,
-    "y": 752,
+    "x": 1098,
+    "y": 844,
     "w": 88,
     "h": 56
    },
@@ -50,7 +50,7 @@
   },
   "icon_artifact_campPennant": {
    "frame": {
-    "x": 169,
+    "x": 1169,
     "y": 652,
     "w": 39,
     "h": 88
@@ -74,7 +74,7 @@
   },
   "icon_artifact_courierBoots": {
    "frame": {
-    "x": 212,
+    "x": 1212,
     "y": 652,
     "w": 87,
     "h": 88
@@ -98,7 +98,7 @@
   },
   "icon_artifact_dawnAmulet": {
    "frame": {
-    "x": 274,
+    "x": 1498,
     "y": 752,
     "w": 88,
     "h": 87
@@ -122,7 +122,7 @@
   },
   "icon_artifact_dawnPlate": {
    "frame": {
-    "x": 303,
+    "x": 1303,
     "y": 652,
     "w": 41,
     "h": 88
@@ -146,7 +146,7 @@
   },
   "icon_artifact_embroideredVest": {
    "frame": {
-    "x": 348,
+    "x": 1348,
     "y": 652,
     "w": 56,
     "h": 88
@@ -170,8 +170,8 @@
   },
   "icon_artifact_fletcherMantle": {
    "frame": {
-    "x": 550,
-    "y": 752,
+    "x": 546,
+    "y": 844,
     "w": 88,
     "h": 73
    },
@@ -194,7 +194,7 @@
   },
   "icon_artifact_frostCharm": {
    "frame": {
-    "x": 408,
+    "x": 1408,
     "y": 652,
     "w": 78,
     "h": 88
@@ -218,8 +218,8 @@
   },
   "icon_artifact_heartstone": {
    "frame": {
-    "x": 458,
-    "y": 752,
+    "x": 202,
+    "y": 844,
     "w": 88,
     "h": 79
    },
@@ -242,7 +242,7 @@
   },
   "icon_artifact_kingsCoffer": {
    "frame": {
-    "x": 490,
+    "x": 1490,
     "y": 652,
     "w": 87,
     "h": 88
@@ -266,7 +266,7 @@
   },
   "icon_artifact_kiteShield": {
    "frame": {
-    "x": 581,
+    "x": 1581,
     "y": 652,
     "w": 67,
     "h": 88
@@ -290,7 +290,7 @@
   },
   "icon_artifact_luckyHorseshoe": {
    "frame": {
-    "x": 652,
+    "x": 1652,
     "y": 652,
     "w": 84,
     "h": 88
@@ -314,7 +314,7 @@
   },
   "icon_artifact_marchingBoots": {
    "frame": {
-    "x": 740,
+    "x": 1740,
     "y": 652,
     "w": 78,
     "h": 88
@@ -338,7 +338,7 @@
   },
   "icon_artifact_minerRing": {
    "frame": {
-    "x": 822,
+    "x": 1822,
     "y": 652,
     "w": 86,
     "h": 88
@@ -362,7 +362,7 @@
   },
   "icon_artifact_mossCloak": {
    "frame": {
-    "x": 912,
+    "x": 1912,
     "y": 652,
     "w": 68,
     "h": 88
@@ -386,8 +386,8 @@
   },
   "icon_artifact_oakCudgel": {
    "frame": {
-    "x": 984,
-    "y": 652,
+    "x": 4,
+    "y": 752,
     "w": 71,
     "h": 88
    },
@@ -410,8 +410,8 @@
   },
   "icon_artifact_oracleCirclet": {
    "frame": {
-    "x": 826,
-    "y": 752,
+    "x": 1190,
+    "y": 844,
     "w": 88,
     "h": 53
    },
@@ -434,8 +434,8 @@
   },
   "icon_artifact_owlFeather": {
    "frame": {
-    "x": 1059,
-    "y": 652,
+    "x": 79,
+    "y": 752,
     "w": 48,
     "h": 88
    },
@@ -458,8 +458,8 @@
   },
   "icon_artifact_ravagerAxe": {
    "frame": {
-    "x": 1111,
-    "y": 652,
+    "x": 131,
+    "y": 752,
     "w": 51,
     "h": 88
    },
@@ -482,8 +482,8 @@
   },
   "icon_artifact_sageHood": {
    "frame": {
-    "x": 1166,
-    "y": 652,
+    "x": 186,
+    "y": 752,
     "w": 67,
     "h": 88
    },
@@ -506,8 +506,8 @@
   },
   "icon_artifact_sandglassPendant": {
    "frame": {
-    "x": 1237,
-    "y": 652,
+    "x": 257,
+    "y": 752,
     "w": 44,
     "h": 88
    },
@@ -530,8 +530,8 @@
   },
   "icon_artifact_scaleCoat": {
    "frame": {
-    "x": 1285,
-    "y": 652,
+    "x": 305,
+    "y": 752,
     "w": 49,
     "h": 88
    },
@@ -554,8 +554,8 @@
   },
   "icon_artifact_scholarCap": {
    "frame": {
-    "x": 918,
-    "y": 752,
+    "x": 1282,
+    "y": 844,
     "w": 88,
     "h": 51
    },
@@ -578,8 +578,8 @@
   },
   "icon_artifact_spellbook": {
    "frame": {
-    "x": 1338,
-    "y": 652,
+    "x": 358,
+    "y": 752,
     "w": 78,
     "h": 88
    },
@@ -602,8 +602,8 @@
   },
   "icon_artifact_stagGreaves": {
    "frame": {
-    "x": 1420,
-    "y": 652,
+    "x": 440,
+    "y": 752,
     "w": 47,
     "h": 88
    },
@@ -626,8 +626,8 @@
   },
   "icon_artifact_stargazerRegalia": {
    "frame": {
-    "x": 1471,
-    "y": 652,
+    "x": 491,
+    "y": 752,
     "w": 52,
     "h": 88
    },
@@ -650,8 +650,8 @@
   },
   "icon_artifact_starRobe": {
    "frame": {
-    "x": 1527,
-    "y": 652,
+    "x": 547,
+    "y": 752,
     "w": 52,
     "h": 88
    },
@@ -674,8 +674,8 @@
   },
   "icon_artifact_steelMace": {
    "frame": {
-    "x": 1583,
-    "y": 652,
+    "x": 603,
+    "y": 752,
     "w": 69,
     "h": 88
    },
@@ -698,8 +698,8 @@
   },
   "icon_artifact_stormVestment": {
    "frame": {
-    "x": 1656,
-    "y": 652,
+    "x": 676,
+    "y": 752,
     "w": 43,
     "h": 88
    },
@@ -722,8 +722,8 @@
   },
   "icon_artifact_sunBlade": {
    "frame": {
-    "x": 1703,
-    "y": 652,
+    "x": 723,
+    "y": 752,
     "w": 29,
     "h": 88
    },
@@ -746,8 +746,8 @@
   },
   "icon_artifact_tollCasket": {
    "frame": {
-    "x": 1736,
-    "y": 652,
+    "x": 756,
+    "y": 752,
     "w": 87,
     "h": 88
    },
@@ -770,8 +770,8 @@
   },
   "icon_artifact_towerShield": {
    "frame": {
-    "x": 1827,
-    "y": 652,
+    "x": 847,
+    "y": 752,
     "w": 36,
     "h": 88
    },
@@ -794,8 +794,8 @@
   },
   "icon_artifact_truceCape": {
    "frame": {
-    "x": 1867,
-    "y": 652,
+    "x": 887,
+    "y": 752,
     "w": 81,
     "h": 88
    },
@@ -818,8 +818,8 @@
   },
   "icon_artifact_wardingTorc": {
    "frame": {
-    "x": 1010,
-    "y": 752,
+    "x": 1458,
+    "y": 844,
     "w": 88,
     "h": 49
    },
@@ -842,8 +842,8 @@
   },
   "icon_artifact_watchmanLantern": {
    "frame": {
-    "x": 1952,
-    "y": 652,
+    "x": 972,
+    "y": 752,
     "w": 49,
     "h": 88
    },
@@ -866,7 +866,7 @@
   },
   "icon_artifact_wickerShield": {
    "frame": {
-    "x": 4,
+    "x": 1025,
     "y": 752,
     "w": 88,
     "h": 88
@@ -890,7 +890,7 @@
   },
   "icon_artifact_windRing": {
    "frame": {
-    "x": 96,
+    "x": 1117,
     "y": 752,
     "w": 83,
     "h": 88
@@ -914,7 +914,7 @@
   },
   "icon_machine_ammoCart": {
    "frame": {
-    "x": 366,
+    "x": 1590,
     "y": 752,
     "w": 88,
     "h": 84
@@ -938,8 +938,8 @@
   },
   "icon_machine_ballista": {
    "frame": {
-    "x": 1102,
-    "y": 752,
+    "x": 1550,
+    "y": 844,
     "w": 88,
     "h": 49
    },
@@ -962,7 +962,7 @@
   },
   "icon_machine_catapult": {
    "frame": {
-    "x": 183,
+    "x": 1204,
     "y": 752,
     "w": 87,
     "h": 88
@@ -986,8 +986,8 @@
   },
   "icon_machine_firstAidTent": {
    "frame": {
-    "x": 642,
-    "y": 752,
+    "x": 730,
+    "y": 844,
     "w": 88,
     "h": 70
    },
@@ -1440,9 +1440,273 @@
     "y": 0.5
    }
   },
-  "icon_skill_airMagic": {
+  "icon_primary_attack": {
    "frame": {
     "x": 404,
+    "y": 152,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_defense": {
+   "frame": {
+    "x": 504,
+    "y": 152,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_knowledge": {
+   "frame": {
+    "x": 604,
+    "y": 152,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_primary_power": {
+   "frame": {
+    "x": 704,
+    "y": 152,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_crystal": {
+   "frame": {
+    "x": 1295,
+    "y": 752,
+    "w": 66,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 15,
+    "y": 4,
+    "w": 66,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_gems": {
+   "frame": {
+    "x": 822,
+    "y": 844,
+    "w": 88,
+    "h": 67
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 14,
+    "w": 88,
+    "h": 67
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_gold": {
+   "frame": {
+    "x": 1365,
+    "y": 752,
+    "w": 75,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 4,
+    "w": 75,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_mercury": {
+   "frame": {
+    "x": 1444,
+    "y": 752,
+    "w": 50,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 23,
+    "y": 4,
+    "w": 50,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_ore": {
+   "frame": {
+    "x": 638,
+    "y": 844,
+    "w": 88,
+    "h": 71
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 12,
+    "w": 88,
+    "h": 71
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_sulfur": {
+   "frame": {
+    "x": 914,
+    "y": 844,
+    "w": 88,
+    "h": 66
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 15,
+    "w": 88,
+    "h": 66
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_resource_wood": {
+   "frame": {
+    "x": 1006,
+    "y": 844,
+    "w": 88,
+    "h": 62
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 17,
+    "w": 88,
+    "h": 62
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_skill_airMagic": {
+   "frame": {
+    "x": 804,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1466,7 +1730,7 @@
   },
   "icon_skill_archery": {
    "frame": {
-    "x": 504,
+    "x": 904,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1490,7 +1754,7 @@
   },
   "icon_skill_armorer": {
    "frame": {
-    "x": 604,
+    "x": 1004,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1514,7 +1778,7 @@
   },
   "icon_skill_artillery": {
    "frame": {
-    "x": 704,
+    "x": 1104,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1538,7 +1802,7 @@
   },
   "icon_skill_ballistics": {
    "frame": {
-    "x": 804,
+    "x": 1204,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1562,7 +1826,7 @@
   },
   "icon_skill_diplomacy": {
    "frame": {
-    "x": 904,
+    "x": 1304,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1586,7 +1850,7 @@
   },
   "icon_skill_eagleEye": {
    "frame": {
-    "x": 1004,
+    "x": 1404,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1610,7 +1874,7 @@
   },
   "icon_skill_earthMagic": {
    "frame": {
-    "x": 1104,
+    "x": 1504,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1634,7 +1898,7 @@
   },
   "icon_skill_estates": {
    "frame": {
-    "x": 1204,
+    "x": 1604,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1658,7 +1922,7 @@
   },
   "icon_skill_fireMagic": {
    "frame": {
-    "x": 1304,
+    "x": 1704,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1682,7 +1946,7 @@
   },
   "icon_skill_firstAid": {
    "frame": {
-    "x": 1404,
+    "x": 1804,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1706,7 +1970,7 @@
   },
   "icon_skill_intelligence": {
    "frame": {
-    "x": 1504,
+    "x": 1904,
     "y": 152,
     "w": 96,
     "h": 96
@@ -1730,8 +1994,8 @@
   },
   "icon_skill_leadership": {
    "frame": {
-    "x": 1604,
-    "y": 152,
+    "x": 4,
+    "y": 252,
     "w": 96,
     "h": 96
    },
@@ -1754,8 +2018,8 @@
   },
   "icon_skill_learning": {
    "frame": {
-    "x": 1704,
-    "y": 152,
+    "x": 104,
+    "y": 252,
     "w": 96,
     "h": 96
    },
@@ -1778,8 +2042,8 @@
   },
   "icon_skill_logistics": {
    "frame": {
-    "x": 1804,
-    "y": 152,
+    "x": 204,
+    "y": 252,
     "w": 96,
     "h": 96
    },
@@ -1802,8 +2066,8 @@
   },
   "icon_skill_luck": {
    "frame": {
-    "x": 1904,
-    "y": 152,
+    "x": 304,
+    "y": 252,
     "w": 96,
     "h": 96
    },
@@ -1826,7 +2090,7 @@
   },
   "icon_skill_mysticism": {
    "frame": {
-    "x": 4,
+    "x": 404,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1850,7 +2114,7 @@
   },
   "icon_skill_navigation": {
    "frame": {
-    "x": 104,
+    "x": 504,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1874,7 +2138,7 @@
   },
   "icon_skill_necromancy": {
    "frame": {
-    "x": 204,
+    "x": 604,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1898,7 +2162,7 @@
   },
   "icon_skill_offense": {
    "frame": {
-    "x": 304,
+    "x": 704,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1922,7 +2186,7 @@
   },
   "icon_skill_pathfinding": {
    "frame": {
-    "x": 404,
+    "x": 804,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1946,7 +2210,7 @@
   },
   "icon_skill_resistance": {
    "frame": {
-    "x": 504,
+    "x": 904,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1970,7 +2234,7 @@
   },
   "icon_skill_scholar": {
    "frame": {
-    "x": 604,
+    "x": 1004,
     "y": 252,
     "w": 96,
     "h": 96
@@ -1994,7 +2258,7 @@
   },
   "icon_skill_scouting": {
    "frame": {
-    "x": 704,
+    "x": 1104,
     "y": 252,
     "w": 96,
     "h": 96
@@ -2018,7 +2282,7 @@
   },
   "icon_skill_sorcery": {
    "frame": {
-    "x": 804,
+    "x": 1204,
     "y": 252,
     "w": 96,
     "h": 96
@@ -2042,7 +2306,7 @@
   },
   "icon_skill_tactics": {
    "frame": {
-    "x": 904,
+    "x": 1304,
     "y": 252,
     "w": 96,
     "h": 96
@@ -2066,7 +2330,7 @@
   },
   "icon_skill_waterMagic": {
    "frame": {
-    "x": 1004,
+    "x": 1404,
     "y": 252,
     "w": 96,
     "h": 96
@@ -2090,102 +2354,6 @@
   },
   "icon_skill_wisdom": {
    "frame": {
-    "x": 1104,
-    "y": 252,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_airShield": {
-   "frame": {
-    "x": 1204,
-    "y": 252,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_animateDead": {
-   "frame": {
-    "x": 1304,
-    "y": 252,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_antiMagic": {
-   "frame": {
-    "x": 1404,
-    "y": 252,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_armageddon": {
-   "frame": {
     "x": 1504,
     "y": 252,
     "w": 96,
@@ -2208,7 +2376,463 @@
     "y": 0.5
    }
   },
-  "icon_spell_berserk": {
+  "icon_slot_ammoCart": {
+   "frame": {
+    "x": 1682,
+    "y": 752,
+    "w": 53,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 21,
+    "y": 8,
+    "w": 53,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ballista": {
+   "frame": {
+    "x": 294,
+    "y": 844,
+    "w": 80,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 8,
+    "w": 80,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_catapult": {
+   "frame": {
+    "x": 1739,
+    "y": 752,
+    "w": 63,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 16,
+    "y": 8,
+    "w": 63,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_feet": {
+   "frame": {
+    "x": 1806,
+    "y": 752,
+    "w": 73,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 8,
+    "w": 73,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_firstAidTent": {
+   "frame": {
+    "x": 1374,
+    "y": 844,
+    "w": 80,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_head": {
+   "frame": {
+    "x": 1883,
+    "y": 752,
+    "w": 58,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 19,
+    "y": 8,
+    "w": 58,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_leftHand": {
+   "frame": {
+    "x": 1945,
+    "y": 752,
+    "w": 66,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 15,
+    "y": 8,
+    "w": 66,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc1": {
+   "frame": {
+    "x": 1642,
+    "y": 844,
+    "w": 80,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc2": {
+   "frame": {
+    "x": 1726,
+    "y": 844,
+    "w": 80,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc3": {
+   "frame": {
+    "x": 1810,
+    "y": 844,
+    "w": 80,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc4": {
+   "frame": {
+    "x": 1894,
+    "y": 844,
+    "w": 80,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_misc5": {
+   "frame": {
+    "x": 4,
+    "y": 928,
+    "w": 80,
+    "h": 49
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 23,
+    "w": 80,
+    "h": 49
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_neck": {
+   "frame": {
+    "x": 2015,
+    "y": 752,
+    "w": 27,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 34,
+    "y": 8,
+    "w": 27,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_rightHand": {
+   "frame": {
+    "x": 4,
+    "y": 844,
+    "w": 21,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 37,
+    "y": 8,
+    "w": 21,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ring1": {
+   "frame": {
+    "x": 378,
+    "y": 844,
+    "w": 80,
+    "h": 75
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 10,
+    "w": 80,
+    "h": 75
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_ring2": {
+   "frame": {
+    "x": 462,
+    "y": 844,
+    "w": 80,
+    "h": 75
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 8,
+    "y": 10,
+    "w": 80,
+    "h": 75
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_shoulders": {
+   "frame": {
+    "x": 29,
+    "y": 844,
+    "w": 53,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 21,
+    "y": 8,
+    "w": 53,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_spellbook": {
+   "frame": {
+    "x": 86,
+    "y": 844,
+    "w": 65,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 15,
+    "y": 8,
+    "w": 65,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_slot_torso": {
+   "frame": {
+    "x": 155,
+    "y": 844,
+    "w": 43,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 26,
+    "y": 8,
+    "w": 43,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_creature": {
    "frame": {
     "x": 1604,
     "y": 252,
@@ -2232,7 +2856,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_bless": {
+  "icon_specialty_resource": {
    "frame": {
     "x": 1704,
     "y": 252,
@@ -2256,7 +2880,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_blind": {
+  "icon_specialty_skill": {
    "frame": {
     "x": 1804,
     "y": 252,
@@ -2280,7 +2904,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_bloodlust": {
+  "icon_specialty_speed": {
    "frame": {
     "x": 1904,
     "y": 252,
@@ -2304,9 +2928,249 @@
     "y": 0.5
    }
   },
-  "icon_spell_chainLightning": {
+  "icon_specialty_spell": {
    "frame": {
     "x": 4,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_specialty_warMachine": {
+   "frame": {
+    "x": 104,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_airShield": {
+   "frame": {
+    "x": 204,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_animateDead": {
+   "frame": {
+    "x": 304,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_antiMagic": {
+   "frame": {
+    "x": 404,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_armageddon": {
+   "frame": {
+    "x": 504,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_berserk": {
+   "frame": {
+    "x": 604,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_bless": {
+   "frame": {
+    "x": 704,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_blind": {
+   "frame": {
+    "x": 804,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_bloodlust": {
+   "frame": {
+    "x": 904,
+    "y": 352,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_chainLightning": {
+   "frame": {
+    "x": 1004,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2330,7 +3194,7 @@
   },
   "icon_spell_clone": {
    "frame": {
-    "x": 104,
+    "x": 1104,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2354,7 +3218,7 @@
   },
   "icon_spell_counterstrike": {
    "frame": {
-    "x": 204,
+    "x": 1204,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2378,7 +3242,7 @@
   },
   "icon_spell_cure": {
    "frame": {
-    "x": 304,
+    "x": 1304,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2402,7 +3266,7 @@
   },
   "icon_spell_curse": {
    "frame": {
-    "x": 404,
+    "x": 1404,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2426,7 +3290,7 @@
   },
   "icon_spell_deathRipple": {
    "frame": {
-    "x": 504,
+    "x": 1504,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2450,7 +3314,7 @@
   },
   "icon_spell_destroyUndead": {
    "frame": {
-    "x": 604,
+    "x": 1604,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2474,7 +3338,7 @@
   },
   "icon_spell_dimensionDoor": {
    "frame": {
-    "x": 704,
+    "x": 1704,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2498,7 +3362,7 @@
   },
   "icon_spell_disguise": {
    "frame": {
-    "x": 804,
+    "x": 1804,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2522,7 +3386,7 @@
   },
   "icon_spell_dispel": {
    "frame": {
-    "x": 904,
+    "x": 1904,
     "y": 352,
     "w": 96,
     "h": 96
@@ -2546,8 +3410,8 @@
   },
   "icon_spell_disruptingRay": {
    "frame": {
-    "x": 1004,
-    "y": 352,
+    "x": 4,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2570,8 +3434,8 @@
   },
   "icon_spell_earthquake": {
    "frame": {
-    "x": 1104,
-    "y": 352,
+    "x": 104,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2594,8 +3458,8 @@
   },
   "icon_spell_fireball": {
    "frame": {
-    "x": 1204,
-    "y": 352,
+    "x": 204,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2618,8 +3482,8 @@
   },
   "icon_spell_fireBlast": {
    "frame": {
-    "x": 1304,
-    "y": 352,
+    "x": 304,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2642,8 +3506,8 @@
   },
   "icon_spell_fireShield": {
    "frame": {
-    "x": 1404,
-    "y": 352,
+    "x": 404,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2666,8 +3530,8 @@
   },
   "icon_spell_fireWall": {
    "frame": {
-    "x": 1504,
-    "y": 352,
+    "x": 504,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2690,8 +3554,8 @@
   },
   "icon_spell_fly": {
    "frame": {
-    "x": 1604,
-    "y": 352,
+    "x": 604,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2714,8 +3578,8 @@
   },
   "icon_spell_forceField": {
    "frame": {
-    "x": 1704,
-    "y": 352,
+    "x": 704,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2738,8 +3602,8 @@
   },
   "icon_spell_forgetfulness": {
    "frame": {
-    "x": 1804,
-    "y": 352,
+    "x": 804,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2762,8 +3626,8 @@
   },
   "icon_spell_fortune": {
    "frame": {
-    "x": 1904,
-    "y": 352,
+    "x": 904,
+    "y": 452,
     "w": 96,
     "h": 96
    },
@@ -2786,7 +3650,7 @@
   },
   "icon_spell_frenzy": {
    "frame": {
-    "x": 4,
+    "x": 1004,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2810,7 +3674,7 @@
   },
   "icon_spell_frostRing": {
    "frame": {
-    "x": 104,
+    "x": 1104,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2834,7 +3698,7 @@
   },
   "icon_spell_haste": {
    "frame": {
-    "x": 204,
+    "x": 1204,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2858,7 +3722,7 @@
   },
   "icon_spell_hypnotize": {
    "frame": {
-    "x": 304,
+    "x": 1304,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2882,7 +3746,7 @@
   },
   "icon_spell_iceBolt": {
    "frame": {
-    "x": 404,
+    "x": 1404,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2906,7 +3770,7 @@
   },
   "icon_spell_implosion": {
    "frame": {
-    "x": 504,
+    "x": 1504,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2930,7 +3794,7 @@
   },
   "icon_spell_landMine": {
    "frame": {
-    "x": 604,
+    "x": 1604,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2954,7 +3818,7 @@
   },
   "icon_spell_lightningBolt": {
    "frame": {
-    "x": 704,
+    "x": 1704,
     "y": 452,
     "w": 96,
     "h": 96
@@ -2978,7 +3842,7 @@
   },
   "icon_spell_magicArrow": {
    "frame": {
-    "x": 804,
+    "x": 1804,
     "y": 452,
     "w": 96,
     "h": 96
@@ -3002,7 +3866,7 @@
   },
   "icon_spell_magicMirror": {
    "frame": {
-    "x": 904,
+    "x": 1904,
     "y": 452,
     "w": 96,
     "h": 96
@@ -3026,246 +3890,6 @@
   },
   "icon_spell_meteorShower": {
    "frame": {
-    "x": 1004,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_mirth": {
-   "frame": {
-    "x": 1104,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_misfortune": {
-   "frame": {
-    "x": 1204,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_prayer": {
-   "frame": {
-    "x": 1304,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_precision": {
-   "frame": {
-    "x": 1404,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_protectionFromAir": {
-   "frame": {
-    "x": 1504,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_protectionFromEarth": {
-   "frame": {
-    "x": 1604,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_protectionFromFire": {
-   "frame": {
-    "x": 1704,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_protectionFromWater": {
-   "frame": {
-    "x": 1804,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_quicksand": {
-   "frame": {
-    "x": 1904,
-    "y": 452,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "icon_spell_removeObstacle": {
-   "frame": {
     "x": 4,
     "y": 552,
     "w": 96,
@@ -3288,7 +3912,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_resurrection": {
+  "icon_spell_mirth": {
    "frame": {
     "x": 104,
     "y": 552,
@@ -3312,7 +3936,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_sacrifice": {
+  "icon_spell_misfortune": {
    "frame": {
     "x": 204,
     "y": 552,
@@ -3336,7 +3960,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_shield": {
+  "icon_spell_prayer": {
    "frame": {
     "x": 304,
     "y": 552,
@@ -3360,7 +3984,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_slayer": {
+  "icon_spell_precision": {
    "frame": {
     "x": 404,
     "y": 552,
@@ -3384,7 +4008,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_slow": {
+  "icon_spell_protectionFromAir": {
    "frame": {
     "x": 504,
     "y": 552,
@@ -3408,7 +4032,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_sorrow": {
+  "icon_spell_protectionFromEarth": {
    "frame": {
     "x": 604,
     "y": 552,
@@ -3432,7 +4056,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_stoneSkin": {
+  "icon_spell_protectionFromFire": {
    "frame": {
     "x": 704,
     "y": 552,
@@ -3456,7 +4080,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_summonAirSpirit": {
+  "icon_spell_protectionFromWater": {
    "frame": {
     "x": 804,
     "y": 552,
@@ -3480,7 +4104,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_summonEarthSpirit": {
+  "icon_spell_quicksand": {
    "frame": {
     "x": 904,
     "y": 552,
@@ -3504,7 +4128,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_summonFireSpirit": {
+  "icon_spell_removeObstacle": {
    "frame": {
     "x": 1004,
     "y": 552,
@@ -3528,7 +4152,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_summonWaterSpirit": {
+  "icon_spell_resurrection": {
    "frame": {
     "x": 1104,
     "y": 552,
@@ -3552,7 +4176,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_teleport": {
+  "icon_spell_sacrifice": {
    "frame": {
     "x": 1204,
     "y": 552,
@@ -3576,7 +4200,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_townPortal": {
+  "icon_spell_shield": {
    "frame": {
     "x": 1304,
     "y": 552,
@@ -3600,7 +4224,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_viewAir": {
+  "icon_spell_slayer": {
    "frame": {
     "x": 1404,
     "y": 552,
@@ -3624,7 +4248,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_viewEarth": {
+  "icon_spell_slow": {
    "frame": {
     "x": 1504,
     "y": 552,
@@ -3648,7 +4272,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_visions": {
+  "icon_spell_sorrow": {
    "frame": {
     "x": 1604,
     "y": 552,
@@ -3672,7 +4296,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_waterWalk": {
+  "icon_spell_stoneSkin": {
    "frame": {
     "x": 1704,
     "y": 552,
@@ -3696,7 +4320,7 @@
     "y": 0.5
    }
   },
-  "icon_spell_weakness": {
+  "icon_spell_summonAirSpirit": {
    "frame": {
     "x": 1804,
     "y": 552,
@@ -3720,7 +4344,7 @@
     "y": 0.5
    }
   },
-  "icon_town_forest": {
+  "icon_spell_summonEarthSpirit": {
    "frame": {
     "x": 1904,
     "y": 552,
@@ -3744,9 +4368,249 @@
     "y": 0.5
    }
   },
-  "icon_town_order": {
+  "icon_spell_summonFireSpirit": {
    "frame": {
     "x": 4,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_summonWaterSpirit": {
+   "frame": {
+    "x": 104,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_teleport": {
+   "frame": {
+    "x": 204,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_townPortal": {
+   "frame": {
+    "x": 304,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_viewAir": {
+   "frame": {
+    "x": 404,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_viewEarth": {
+   "frame": {
+    "x": 504,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_visions": {
+   "frame": {
+    "x": 604,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_waterWalk": {
+   "frame": {
+    "x": 704,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_spell_weakness": {
+   "frame": {
+    "x": 804,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_town_forest": {
+   "frame": {
+    "x": 904,
+    "y": 652,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "icon_town_order": {
+   "frame": {
+    "x": 1004,
     "y": 652,
     "w": 96,
     "h": 96
@@ -3822,7 +4686,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 2048,
-   "h": 844
+   "h": 981
   },
   "scale": "2"
  }

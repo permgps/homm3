@@ -3,9 +3,9 @@
 // which PaintedImage draws as an empty box of the same size.
 import type { Layout } from "../app/layout";
 import { useUI } from "../app/store";
-import { CLASS_ICONS, ICONS, PORTRAITS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
+import { CLASS_ICONS, ICONS, PAINTED_ICONS_ATLAS, PORTRAITS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
 
-const NONE: AtlasRef = { atlas: "icons/game", frame: "" };
+const NONE: AtlasRef = { atlas: PAINTED_ICONS_ATLAS, frame: "" };
 
 export const creaturePic = (id: string): AtlasRef => PORTRAITS.creatures[id] ?? NONE;
 /** A hero's portrait by its HeroDef id (Hero.defId). */

@@ -1,16 +1,18 @@
-// Every content id resolves to a frame: a map or battlefield sprite name is a
-// key of SPRITES with a non-empty frame, and every interface portrait and icon
-// is a frame of our painted atlases (PORTRAITS, CLASS_ICONS, ICONS). The tests
+// Every content id resolves to a frame of our painted atlases: battle animations,
+// map figures and stills, the heroes' battlefield figures and hero screen marks
+// (SPRITES), every interface portrait and icon (PORTRAITS, CLASS_ICONS, ICONS),
+// and every scenery name the map generator and the battlefield use. The tests
 // iterate the tables through the game's public API, so an id added later is
 // checked without editing this file. The painted battle animations, portraits
 // and icons are checked against the atlas json under public/assets (read with
 // node:fs; the project has no Node type declarations, so the one signature
 // used is declared here).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, type School, type SpellDef } from "../game";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef } from "../game";
 import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
+  BATTLE_PAINTED_ATLAS,
   BUILDING_ICONS,
   BUILDING_SPRITES,
   CHEST_SPRITE,
@@ -23,34 +25,40 @@ import {
   HERO_WALK,
   ICONS,
   MACHINE_ANIMATIONS,
+  markIcon,
   MAP_ARTIFACT_SPRITES,
   MAP_FLAG,
   MAP_OBJECT_SPRITES,
   MAP_PAINTED_ATLAS,
   MAP_OBJECTS_ATLAS,
   MONSTER_SPRITES,
-  PLACEHOLDER_FRAMES,
+  NATURE_ATLAS,
   PORTRAITS,
   PROJECTILES,
+  RELIEF_ATLAS,
+  RELIEF_VARIANTS,
+  RESOURCE_ICONS,
+  ROCK_VARIANTS,
   SCHOOL_COLORS,
   SIEGE_FRAMES,
   SPELL_OBSTACLE_FRAMES,
   SPELL_EFFECTS,
   SPRITES,
+  TERRAIN_ROCKS,
+  TERRAIN_TREES,
   TOWER_PROJECTILE,
   TOWN_ART,
   TOWN_LIST_PICS,
   TOWN_PANORAMA_FRAME,
+  TREE_VARIANTS,
+  isPainted,
+  paintedFrame,
   type AtlasRef,
 } from "./sprites";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
 
 describe("sprites", () => {
-  it("every creature has a frame", () => {
-    for (const [id, def] of Object.entries(CREATURES)) expect(hasFrame(def.sprite), `creature ${id}: ${def.sprite}`).toBe(true);
-  });
-
   it("every hero has a portrait frame", () => {
     for (const [id, def] of Object.entries(HEROES)) expect(hasFrame(def.portrait), `hero ${id}: ${def.portrait}`).toBe(true);
   });
@@ -59,10 +67,6 @@ describe("sprites", () => {
     for (const id of Object.keys(HERO_CLASSES)) expect(CLASS_ICONS[id], `hero class ${id}`).toBeDefined();
     for (const id of Object.keys(SKILLS)) expect(ICONS.skills[id], `skill ${id}`).toBeDefined();
     for (const id of Object.keys(ARTIFACTS)) expect(ICONS.artifacts[id], `artifact ${id}`).toBeDefined();
-  });
-
-  it("every war machine has a frame under its own id", () => {
-    for (const id of Object.keys(WAR_MACHINES)) expect(hasFrame(id), `war machine ${id}`).toBe(true);
   });
 
   it("every paper-doll slot has a frame", () => {
@@ -86,28 +90,13 @@ describe("sprites", () => {
     }
   });
 
-  it("every spell has its painted image, no placeholder", () => {
-    for (const id of Object.keys(SPELLS)) {
-      expect(ICONS.spells[id], `spell ${id}`).toBeDefined();
-      expect(PLACEHOLDER_FRAMES, `spell ${id}`).not.toContain(id);
-    }
-  });
-
-  it("every map object type resolves to its painted frame, no placeholder", () => {
-    for (const [id, def] of Object.entries(MAP_OBJECTS)) {
-      expect(hasFrame(def.sprite), `map object ${id}: ${def.sprite}`).toBe(true);
-      expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
-      expect(SPRITES[def.sprite], `map object ${id}`).toBe(MAP_OBJECT_SPRITES[id]);
-    }
+  it("every spell has its painted image", () => {
+    for (const id of Object.keys(SPELLS)) expect(ICONS.spells[id], `spell ${id}`).toBeDefined();
   });
 
   it("every school has a color", () => {
     const schools: School[] = ["air", "earth", "fire", "water"];
     for (const school of schools) expect(typeof SCHOOL_COLORS[school], `school ${school}`).toBe("number");
-  });
-
-  it("every placeholder is a key of SPRITES", () => {
-    for (const name of PLACEHOLDER_FRAMES) expect(hasFrame(name), `placeholder ${name}`).toBe(true);
   });
 });
 
@@ -125,7 +114,7 @@ describe("factions", () => {
   });
 
   it("every creature, hero, class, artifact, spell, skill and war-machine id resolves to a frame", () => {
-    for (const [id, def] of Object.entries(CREATURES)) expect(hasFrame(def.sprite), `creature ${id}`).toBe(true);
+    for (const id of Object.keys(CREATURES)) expect(CREATURE_ANIMATIONS[id], `creature ${id}`).toBeDefined();
     for (const [id, def] of Object.entries(HEROES)) expect(hasFrame(def.portrait), `hero ${id}`).toBe(true);
     const painted: [Record<string, unknown>, Record<string, AtlasRef>][] = [
       [HERO_CLASSES, CLASS_ICONS],
@@ -222,25 +211,23 @@ describe("animations", () => {
     }
   });
 
-  it("siege pieces, spell obstacles and projectiles are frames of the battlefield atlas", () => {
+  it("siege pieces and still obstacles are painted stills with shadows; the burning loop and projectiles are battlefield frames", () => {
     const atlas = loadAtlas(BATTLEFIELD_ATLAS);
+    const stills = loadAtlas(BATTLE_PAINTED_ATLAS);
     expect(atlas).not.toBeNull();
-    if (!atlas) return;
+    expect(stills).not.toBeNull();
+    if (!atlas || !stills) return;
     for (const frame of Object.values(SIEGE_FRAMES)) {
-      expect(hasAtlasFrame(atlas, frame), frame).toBe(true);
-      expect(hasAtlasFrame(atlas, `${frame}_shadow`), `${frame}_shadow`).toBe(true);
+      expect(hasAtlasFrame(stills, frame), frame).toBe(true);
+      expect(hasAtlasFrame(stills, `${frame}_shadow`), `${frame}_shadow`).toBe(true);
+      expect(hasAtlasFrame(atlas, frame), `${frame} left in ${BATTLEFIELD_ATLAS}`).toBe(false);
     }
     for (const [kind, o] of Object.entries(SPELL_OBSTACLE_FRAMES)) {
       if (o.animated) checkAnimation(atlas, o.frame, `obstacle ${kind}`);
-      else expect(hasAtlasFrame(atlas, o.frame), `obstacle ${kind}`).toBe(true);
-      if (o.shadow) expect(hasAtlasFrame(atlas, o.shadow), `obstacle ${kind} shadow`).toBe(true);
+      else expect(hasAtlasFrame(stills, o.frame), `obstacle ${kind}`).toBe(true);
+      if (o.shadow) expect(hasAtlasFrame(o.animated ? atlas : stills, o.shadow), `obstacle ${kind} shadow`).toBe(true);
     }
     for (const frame of [...Object.values(PROJECTILES), TOWER_PROJECTILE]) expect(hasAtlasFrame(atlas, frame), frame).toBe(true);
-  });
-
-  it("no creature, war machine or siege frame is left a placeholder", () => {
-    for (const id of [...Object.keys(CREATURES), ...Object.keys(WAR_MACHINES)]) expect(PLACEHOLDER_FRAMES, id).not.toContain(id);
-    for (const name of PLACEHOLDER_FRAMES) expect(name.startsWith("siege"), name).toBe(false);
   });
 });
 
@@ -309,14 +296,8 @@ describe("icons", () => {
     expectPainted(Object.keys(FACTIONS), ICONS.towns, "icons/painted", "town");
   });
 
-  it("icons/game holds only the hero screen marks and icons/painted none of them", () => {
-    // A family served from the wrong atlas would draw a stale or empty picture.
-    const names = (atlas: string) => (loadAtlas(atlas) ?? []).flatMap((page) => Object.keys(page.frames as Record<string, unknown>));
-    const isMark = (name: string) => /^icon_(primary|slot|specialty)_/.test(name);
-    const marks = names("icons/game");
-    expect(marks.length).toBeGreaterThan(0);
-    expect(marks.filter((name) => !isMark(name)), "non-mark frames in icons/game").toEqual([]);
-    expect(names("icons/painted").filter(isMark), "mark frames in icons/painted").toEqual([]);
+  it("every resource has its painted picture (RESOURCE_ICONS)", () => {
+    expectPainted([...RESOURCE_IDS], RESOURCE_ICONS, "icons/painted", "resource");
   });
 
   it("every painted icon is a 96 px square (48 CSS px), the town list pictures 288 × 144", () => {
@@ -324,7 +305,7 @@ describe("icons", () => {
     expect(frames.length).toBeGreaterThan(0);
     for (const [name, frame] of frames) {
       if (name.startsWith("list_town_")) continue;
-      expect(name, "a painted icon").toMatch(/^icon_(spell|skill|artifact|machine|object|town)_/);
+      expect(name, "a painted icon").toMatch(/^icon_(spell|skill|artifact|machine|object|town|resource|primary|slot|specialty)_/);
       expect(frame.sourceSize, `${name} size`).toEqual({ w: 96, h: 96 });
     }
   });
@@ -391,15 +372,14 @@ describe("map", () => {
     }
   });
 
-  it("every MAP_OBJECTS type has its own painted frame and shadow, none a placeholder", () => {
+  it("every MAP_OBJECTS type has its own painted frame and shadow", () => {
     const atlas = atlasOf(MAP_PAINTED_ATLAS);
-    for (const [id, def] of Object.entries(MAP_OBJECTS)) {
+    for (const id of Object.keys(MAP_OBJECTS)) {
       const sprite = MAP_OBJECT_SPRITES[id];
       expect(sprite, `map object ${id}: sprite`).toBeDefined();
       if (!sprite) continue;
       expect(hasAtlasFrame(atlas, sprite), `map object ${id}: frame ${sprite}`).toBe(true);
       expect(hasAtlasFrame(atlas, `${sprite}_shadow`), `map object ${id}: shadow`).toBe(true);
-      expect(PLACEHOLDER_FRAMES, `map object ${id}`).not.toContain(def.sprite);
     }
   });
 
@@ -442,6 +422,37 @@ describe("map", () => {
     const figures = atlasOf(MAP_OBJECTS_ATLAS);
     expect(hasAtlasFrame(figures, MAP_FLAG.pole), "flag pole").toBe(true);
     checkAnimation(figures, MAP_FLAG.anim, "owner flag");
+  });
+
+  it("every painted kind has each variant and its shadow in its atlas", () => {
+    const nature = atlasOf(NATURE_ATLAS);
+    const relief = atlasOf(RELIEF_ATLAS);
+    const kinds: [Record<string, number>, Atlas][] = [
+      [TREE_VARIANTS, nature],
+      [ROCK_VARIANTS, nature],
+      [RELIEF_VARIANTS, relief],
+    ];
+    for (const [variants, atlas] of kinds) {
+      for (const [kind, n] of Object.entries(variants)) {
+        for (let k = 0; k < n; k++) {
+          const f = paintedFrame(kind, (k + 0.5) / n);
+          expect(hasAtlasFrame(atlas, f) && hasAtlasFrame(atlas, `${f}_shadow`), `${kind}: ${f}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("every scenery name the generator lays and the battlefield draws is a painted kind", () => {
+    for (const kind of Object.keys(RELIEF)) expect(isPainted(kind), `relief ${kind}`).toBe(true);
+    for (const trees of Object.values(TERRAIN_TREES)) for (const kind of trees) expect(isPainted(kind), `battlefield tree ${kind}`).toBe(true);
+    for (const { big, small } of Object.values(TERRAIN_ROCKS)) for (const kind of [big, small]) expect(isPainted(kind), `battlefield rock ${kind}`).toBe(true);
+    for (let seed = 1; seed <= 4; seed++) {
+      const state = generateGame({ seed, size: "S", players: [{ color: "blue", faction: "order", isHuman: true }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1 });
+      for (const o of state.objects) {
+        const names = o.kind === "obstacle" ? o.sprites : o.kind === "decor" ? [o.sprite] : [];
+        for (const name of names) expect(isPainted(name), `seed ${seed}: ${o.kind} ${name}`).toBe(true);
+      }
+    }
   });
 });
 
@@ -486,7 +497,9 @@ describe("effects", () => {
   });
 });
 
-describe("no placeholders", () => {
+// The third-party Kenney "Medieval RTS" atlas (public/assets/atlas/medieval@2x.*, frames
+// `medievalEnvironment_NN`, `medievalStructure_NN`, `medievalUnit_NN`) was removed: no table may name it again.
+describe("no third-party atlas", () => {
   /** Every string inside a table value: atlas paths and frame names alike. */
   function strings(value: unknown, out: string[] = []): string[] {
     if (typeof value === "string") out.push(value);
@@ -497,8 +510,19 @@ describe("no placeholders", () => {
   const isKenney = (name: string) => name.includes("atlas/medieval@2x") || name.startsWith("medieval");
   const kenneyIn = (value: unknown) => strings(value).filter(isKenney);
 
-  it("PLACEHOLDER_FRAMES is empty", () => {
-    expect(PLACEHOLDER_FRAMES.length).toBe(0);
+  it("no SPRITES value is a Kenney frame: each is a battlefield hero figure or a hero screen mark", () => {
+    expect(Object.values(SPRITES).filter((name) => name.startsWith("medieval"))).toEqual([]);
+    for (const [key, name] of Object.entries(SPRITES)) expect(name, key).toMatch(/^(battlehero_|icon_)/);
+  });
+
+  it("no source file under src refers to the removed atlas or its frames", () => {
+    const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const offending = Object.entries(sources)
+      .filter(([path]) => !path.endsWith("/sprites.test.ts"))
+      .filter(([, code]) => /atlas\/medieval|medieval(Environment|Structure|Unit)_/.test(code))
+      .map(([path]) => path);
+    expect(offending).toEqual([]);
   });
 
   it("every creature and war machine plays painted animations", () => {
@@ -542,8 +566,7 @@ describe("no placeholders", () => {
     expect(kenneyIn([DWELLING_SPRITES, MAP_ARTIFACT_SPRITES, CHEST_SPRITE, MONSTER_SPRITES])).toEqual([]);
   });
 
-  // The strict case, split per family: together the same oracle as one list of
-  // the 45 SPRITES keys, plus the painted frame each key now names.
+  // The SPRITES keys, split per family, with the painted frame each key names.
   it("the heroes' battlefield figures are not Kenney frames either", () => {
     const names = Object.values(HEROES).map((h) => h.portrait);
     const kenney = names.filter((name) => isKenney(SPRITES[name] ?? ""));
@@ -565,9 +588,12 @@ describe("no placeholders", () => {
     ];
     const kenney = names.filter((name) => isKenney(SPRITES[name] ?? ""));
     expect(kenney, "interface mark SPRITES keys that still resolve to a Kenney frame").toEqual([]);
-    const atlas = loadAtlas("icons/game");
-    expect(atlas, "icons/game.json exists").not.toBeNull();
+    const atlas = loadAtlas("icons/painted");
+    expect(atlas, "icons/painted.json exists").not.toBeNull();
     if (!atlas) return;
-    for (const name of names) expect(hasAtlasFrame(atlas, SPRITES[name] ?? ""), `mark ${name}: ${SPRITES[name]} in icons/game.json`).toBe(true);
+    for (const name of names) {
+      expect(hasAtlasFrame(atlas, SPRITES[name] ?? ""), `mark ${name}: ${SPRITES[name]} in icons/painted.json`).toBe(true);
+      expect(markIcon(name).atlas, `mark ${name} atlas`).toBe("icons/painted");
+    }
   });
 });

@@ -2,8 +2,7 @@ import { controller } from "../app/controller";
 import { useUI } from "../app/store";
 import { RESOURCE_IDS, calendar } from "../game";
 import { t } from "../i18n";
-import { RESOURCE_COLORS, cssColor } from "../render/sprites";
-import { Icon } from "./Icon";
+import { ResourceIcon } from "./PaintedImage";
 
 /**
  * Desktop: a classic bottom bar — the seven resources in a row and the date at the right end.
@@ -32,7 +31,7 @@ export function ResourceBar() {
             role={tappable ? "button" : undefined}
             onClick={tappable ? () => controller.showResourceInfo(r) : undefined}
           >
-            <Icon name={r} size={compact ? 16 : 20} color={cssColor(RESOURCE_COLORS[r])} />
+            <ResourceIcon resource={r} size={compact ? 18 : 22} />
             <span className="amount">{player.resources[r].toLocaleString(t.ui.locale)}</span>
             {!compact && income[r] > 0 ? <span className="income">+{income[r]}</span> : null}
           </div>

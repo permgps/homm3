@@ -1,0 +1,493 @@
+{
+ "frames": {
+  "obstacle_force_shadow": {
+   "frame": {
+    "x": 395,
+    "y": 175,
+    "w": 73,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 72,
+    "y": 164,
+    "w": 73,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "obstacle_force": {
+   "frame": {
+    "x": 1041,
+    "y": 4,
+    "w": 54,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 72,
+    "y": 136,
+    "w": 54,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "obstacle_mine_shadow": {
+   "frame": {
+    "x": 472,
+    "y": 175,
+    "w": 61,
+    "h": 24
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 71,
+    "y": 132,
+    "w": 61,
+    "h": 24
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "obstacle_mine": {
+   "frame": {
+    "x": 341,
+    "y": 175,
+    "w": 50,
+    "h": 26
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 71,
+    "y": 119,
+    "w": 50,
+    "h": 26
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "obstacle_quicksand_shadow": {
+   "frame": {
+    "x": 537,
+    "y": 175,
+    "w": 145,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 41,
+    "y": 169,
+    "w": 145,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "obstacle_quicksand": {
+   "frame": {
+    "x": 802,
+    "y": 4,
+    "w": 135,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 28,
+    "y": 102,
+    "w": 135,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.75
+   }
+  },
+  "siege_gate_shadow": {
+   "frame": {
+    "x": 1721,
+    "y": 4,
+    "w": 203,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 45,
+    "y": 218,
+    "w": 203,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_gate": {
+   "frame": {
+    "x": 395,
+    "y": 4,
+    "w": 135,
+    "h": 137
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 60,
+    "y": 98,
+    "w": 135,
+    "h": 137
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_gateDamaged_shadow": {
+   "frame": {
+    "x": 1512,
+    "y": 4,
+    "w": 205,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 47,
+    "y": 216,
+    "w": 205,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_gateDamaged": {
+   "frame": {
+    "x": 260,
+    "y": 4,
+    "w": 131,
+    "h": 141
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 62,
+    "y": 94,
+    "w": 131,
+    "h": 141
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_rubble_shadow": {
+   "frame": {
+    "x": 1928,
+    "y": 4,
+    "w": 116,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 81,
+    "y": 208,
+    "w": 116,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_rubble": {
+   "frame": {
+    "x": 941,
+    "y": 4,
+    "w": 96,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 82,
+    "y": 167,
+    "w": 96,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_tower_shadow": {
+   "frame": {
+    "x": 1303,
+    "y": 4,
+    "w": 205,
+    "h": 35
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 51,
+    "y": 213,
+    "w": 205,
+    "h": 35
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_tower": {
+   "frame": {
+    "x": 126,
+    "y": 4,
+    "w": 130,
+    "h": 154
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 63,
+    "y": 76,
+    "w": 130,
+    "h": 154
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_towerDamaged_shadow": {
+   "frame": {
+    "x": 1099,
+    "y": 4,
+    "w": 200,
+    "h": 36
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 52,
+    "y": 213,
+    "w": 200,
+    "h": 36
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_towerDamaged": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 118,
+    "h": 167
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 66,
+    "y": 63,
+    "w": 118,
+    "h": 167
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_wall_shadow": {
+   "frame": {
+    "x": 4,
+    "y": 175,
+    "w": 160,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 73,
+    "y": 217,
+    "w": 160,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_wall": {
+   "frame": {
+    "x": 670,
+    "y": 4,
+    "w": 128,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 64,
+    "y": 136,
+    "w": 128,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_wallDamaged_shadow": {
+   "frame": {
+    "x": 168,
+    "y": 175,
+    "w": 169,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 56,
+    "y": 217,
+    "w": 169,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  },
+  "siege_wallDamaged": {
+   "frame": {
+    "x": 534,
+    "y": 4,
+    "w": 132,
+    "h": 103
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 58,
+    "y": 131,
+    "w": 132,
+    "h": 103
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.8203125
+   }
+  }
+ },
+ "meta": {
+  "image": "painted.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 211
+  },
+  "scale": "2"
+ }
+}

@@ -13,22 +13,21 @@
 //     painted by an image model; the 3D figures and buildings still use them):
 //       bark, stone, sandstone, stoneSnow, moss, cliff, turf, scree, snowcap,
 //       dune, basalt, ash, magma, cave, crystal
-//     from paint-terrain.mjs (the base ramp of each terrain function):
+//     ground ramps (first made for the procedural terrain textures, now painted
+//     by an image model; the figures and buildings still use them):
 //       grassGround (grass() stops), dirtGround (dirt() stops),
 //       sandGround (sand() stops), roughGround (rough() earth),
 //       snowGround (snow() stops), swampGround (swamp() ground),
 //       swampWater (swamp() water), waterGround (water() stops),
 //       lavaCrust (lava() crust), subterraneanGround (subterranean() stone),
 //       roadGround (road() stone)
-//     from paint-ui.mjs:
-//       stainedWood (its WOOD), gilt (its GOLD)
+//     interface materials (the earlier procedural interface; still used by the figures):
+//       stainedWood, gilt
 //     appended for paint-creatures.mjs (battle figures, war machines, siege pieces):
 //       steel, darkSteel, leather, linen, wool, crimsonCloth, violetCloth, skin,
 //       bone, ivory, greyFur, brownFur, tawnyFur, blackFur, chitin, chitinDark,
 //       royalChitin, wing, feather, serpentScale, jadeScale, timber, canvas, mist,
 //       glowGreen, arcane
-//     appended for paint-icons-game.mjs (gems, parchment):
-//       amber, ruby, emerald, parchment
 //     appended for paint-town.mjs, paint-heroes.mjs and paint-map-objects.mjs
 //     (buildings, horses, owner flags; paint/architecture.mjs):
 //       plaster, terracotta, slate, thatch, glass, horseBay, horseGrey, pennant
@@ -57,7 +56,7 @@ export const MATERIALS = {
   magma: [0x4a0800, 0x9a1a02, 0xe04a08, 0xff8a1a, 0xffd050, 0xfff4b0],
   cave: [0x15110f, 0x2c2420, 0x4a3d35, 0x6c5c50, 0x928070, 0xb6a592],
   crystal: [0x10183a, 0x22357a, 0x3f63c4, 0x6fa0f0, 0xb4d8ff, 0xffffff],
-  // paint-terrain.mjs
+  // ground ramps
   grassGround: [0x24561a, 0x347624, 0x4b942b, 0x6cae35],
   dirtGround: [0x55331a, 0x6f4524, 0x8a5a31, 0xa5713f],
   sandGround: [0xc88d3c, 0xdba651, 0xe8bf6c, 0xf3d690, 0xf9e7b2],
@@ -69,7 +68,7 @@ export const MATERIALS = {
   lavaCrust: [0x17110e, 0x271d18, 0x3a2c24, 0x4f3d31],
   subterraneanGround: [0x3a302a, 0x52453b, 0x6a5b4e, 0x806f60],
   roadGround: [0x8c7a60, 0xa89272, 0xbea886, 0xd2c09c],
-  // paint-ui.mjs
+  // interface materials, used by the figures and the app icons
   stainedWood: [0x120a06, 0x1f130b, 0x2d1c10, 0x3b2616, 0x4a311c],
   gilt: [0x1c1106, 0x3d280e, 0x684719, 0x93692d, 0xbd954d, 0xe2c784],
   // paint-creatures.mjs
@@ -99,10 +98,6 @@ export const MATERIALS = {
   mist: [0x3d5a78, 0x6a8fb3, 0x9dc0dc, 0xc8e2f2, 0xe8f5fc, 0xffffff],
   glowGreen: [0x0a3a10, 0x1f7a22, 0x4cc23a, 0x9cf06a, 0xe0ffb0, 0xffffff],
   arcane: [0x2a0a4a, 0x5a1a9a, 0x9a4ae0, 0xc890ff, 0xf0d8ff, 0xffffff],
-  amber: [0x3a1a02, 0x7a3a06, 0xb8660e, 0xe09a2a, 0xf6c766, 0xfff0c0],
-  ruby: [0x2a0208, 0x5e0814, 0x9a1426, 0xd0303e, 0xf07a80, 0xffd8d8],
-  emerald: [0x02200e, 0x064a20, 0x0e7a36, 0x2aac56, 0x7ad890, 0xd8ffe0],
-  parchment: [0x4a3a22, 0x7a6440, 0xa8905e, 0xcdb784, 0xe8d8ac, 0xfaf0d4],
   // paint-town.mjs, paint-heroes.mjs, paint-map-objects.mjs
   plaster: [0x3a3128, 0x6e6152, 0xa49580, 0xcfc1a8, 0xebdfc8, 0xfbf4e6],
   terracotta: [0x2a0d06, 0x5c1f0e, 0x93391a, 0xc25a2c, 0xe08a52, 0xf4bc8a],

@@ -1,9 +1,9 @@
 import { controller } from "../app/controller";
 import { useUI } from "../app/store";
+import { RESOURCE_IDS, type ResourceId } from "../game";
 import { t } from "../i18n";
-import { RESOURCE_COLORS, cssColor } from "../render/sprites";
 import { Icon } from "./Icon";
-import { Picture } from "./PaintedImage";
+import { Picture, ResourceIcon } from "./PaintedImage";
 import { dialogPicture } from "./dialogPictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
@@ -23,6 +23,13 @@ export function DialogView() {
   );
 }
 
+const isResourceId = (name: string): name is ResourceId => (RESOURCE_IDS as readonly string[]).includes(name);
+
+/** A dialog or toast icon: the painted picture of a resource, otherwise an interface SVG icon. */
+function DialogIcon({ name, size, color }: { name: string; size: number; color: string }) {
+  return isResourceId(name) ? <ResourceIcon resource={name} size={size} /> : <Icon name={name} size={size} color={color} />;
+}
+
 function EventDialog() {
   const dialog = useUI((s) => s.dialog);
   if (!dialog) return null;
@@ -31,7 +38,7 @@ function EventDialog() {
     <div className="dialog-backdrop">
       <div className="dialog" role="dialog" aria-label={dialog.title}>
         <div className="dialog-title">
-          {picture ? <Picture image={picture.image} kind={picture.kind} /> : dialog.icon && <Icon name={dialog.icon} size={28} color="#e9c46a" />}
+          {picture ? <Picture image={picture.image} kind={picture.kind} /> : dialog.icon && <DialogIcon name={dialog.icon} size={28} color="#e9c46a" />}
           <span>{dialog.title}</span>
         </div>
         <div className="dialog-text">{dialog.text}</div>
@@ -39,7 +46,7 @@ function EventDialog() {
           <div className="rewards">
             {dialog.rewards.map((r, i) => (
               <span key={i} className="reward">
-                {r.resource !== "exp" && <Icon name={r.resource} size={22} color={cssColor(RESOURCE_COLORS[r.resource])} />}
+                {r.resource !== "exp" && <ResourceIcon resource={r.resource} size={24} />}
                 {r.amount}
               </span>
             ))}
@@ -63,7 +70,7 @@ export function Toasts() {
     <div className="toasts">
       {toasts.map((toast) => (
         <div key={toast.id} className="toast">
-          {toast.icon && <Icon name={toast.icon} size={18} color="#f2d68a" />}
+          {toast.icon && <DialogIcon name={toast.icon} size={20} color="#f2d68a" />}
           {toast.text}
         </div>
       ))}

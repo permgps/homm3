@@ -200,7 +200,7 @@ Described by function only, from the object pages read (each page lists the mess
 
 ## Our design
 
-Every value in this section is `our value`; the look is our own (stained wood panel, gilt frame, bronze buttons of `scripts/paint-ui.mjs`); all labels are in `src/i18n/ru.ts`. Task 30 builds the dialog in `src/ui/adventure/` and the card's text in `src/app/describe.ts`.
+Every value in this section is `our value`; the look is our own (stained wood panel, gilt frame, buttons: painted interface pieces); all labels are in `src/i18n/ru.ts`. Task 30 builds the dialog in `src/ui/adventure/` and the card's text in `src/app/describe.ts`.
 
 - **Visit message**: a toast or small dialog with the object's icon, our name and one line of what was gained or why nothing was (each refusal reason its own line); one «OK» button when it is a dialog.
 - **Visit-choice dialog** (arena, paying tree): a modal over the map with the object's icon and name, one line of explanation and one button per option, each at least **44 × 44** CSS px and wide enough for its label: arena «+2 к атаке» and «+2 к защите», no decline and no close button (the map's Escape does nothing while it is open; hotkeys blocked); paying tree «Заплатить 2000 золота» (or «10 самоцветов») and «Отказаться», the pay button disabled with the reason when the player cannot pay. The free tree and the witch hut use the visit message (no choice: the reference allows none). The chest uses its existing dialog.

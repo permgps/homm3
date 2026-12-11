@@ -1,7 +1,7 @@
 // Paints the app icons for the installable web app: our own art, no
 // third-party images. A gilded watchtower on a blue heater shield over dark
-// stained wood, framed by a gilded moulding — the same materials and light as
-// the interface (scripts/paint-ui.mjs).
+// stained wood, framed by a gilded moulding — materials and light of the earlier
+// procedural interface.
 //
 // Every pixel is a small lit height field (2×2 supersampled): the frame, the
 // shield rim and the tower are raised and catch a light from the top left.

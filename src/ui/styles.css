@@ -1,6 +1,6 @@
-/* Interface textures are our own, painted by scripts/paint-ui.mjs at 2×:
-   wood.webp (panel wood), frame/thin/panel.png (gilded mouldings, 9-slice),
-   button(-down).png (bronze plates), slot.png (sunken slots). */
+/* Interface textures are our own painted pictures at 2×:
+   wood.webp (panel wood, seamless), frame/thin.png (gilded mouldings, 9-slice),
+   button(-down).png (buttons), slot.png (sunken slots). */
 :root {
   --gold: #e9c46a;
   --gold-dim: #b8954e;

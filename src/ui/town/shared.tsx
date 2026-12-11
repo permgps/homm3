@@ -6,8 +6,7 @@ import { costText } from "../../app/describe";
 import { useTown } from "../../app/town/townController";
 import { RESOURCE_IDS, type Resources, type TownObject } from "../../game";
 import { t } from "../../i18n";
-import { RESOURCE_COLORS, cssColor } from "../../render/sprites";
-import { Icon } from "../Icon";
+import { ResourceIcon } from "../PaintedImage";
 
 /** A modal of the town screen: a title, a body that scrolls inside, the reason line and the buttons. */
 export function TownModal({
@@ -58,7 +57,7 @@ export function CostChips({ cost, have }: { cost: Partial<Resources>; have?: Res
         const short = have !== undefined && have[r] < need;
         return (
           <span key={r} className={`ts-chip ${short ? "short" : ""}`} data-res={r} data-short={short || undefined}>
-            <Icon name={r} size={18} color={cssColor(RESOURCE_COLORS[r])} />
+            <ResourceIcon resource={r} size={20} />
             <b>{need}</b>
             {have === undefined ? null : <span className="ts-have">{t.town.grid.have(have[r])}</span>}
           </span>

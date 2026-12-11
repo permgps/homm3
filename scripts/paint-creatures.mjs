@@ -1,6 +1,7 @@
 // Paints the battlefield: every creature of CREATURES, the four war machines,
-// the siege pieces, the spell obstacles and the projectiles. Our own art, no
-// third-party images.
+// the burning-ground obstacle loop and the projectiles. Our own art, no
+// third-party images. (The siege pieces and the still spell obstacles are
+// painted pictures in public/assets/battle/painted, packed by pack-art.mjs.)
 //
 // Each figure is a tiny 3D scene (scripts/paint/creatures.mjs models, posed per
 // frame) rendered the way pre-rendered strategy sprites were made: z-buffered
@@ -19,9 +20,8 @@
 // War machines: idle 6, hit 4, death 6 and shoot 6 (bolt and stone throwers) or
 // attack 6 (the healing tent). Names: animation `<id>_<action>` (`_l` appended
 // for the left facing), frames `<animation>_<k>`, shadows `<id>_shadow`,
-// `<id>_shadow_l`; projectiles `projectile_<kind>` (pointing right); siege
-// pieces `siege_<piece>` with `_shadow`; spell obstacles `obstacle_<kind>` (fire
-// is the 6-frame animation `obstacle_fire`). Heroes beside the field, one
+// `<id>_shadow_l`; projectiles `projectile_<kind>` (pointing right); the
+// burning ground is the 6-frame animation `obstacle_fire`. Heroes beside the field, one
 // mounted figure per hero class (paint/battleHeroes.mjs): `battlehero_<class>`,
 // its banner layer `battlehero_<class>_flag` (light grey, tinted with the side's
 // colour at runtime) and `battlehero_<class>_shadow`, each also with `_l`.
@@ -42,7 +42,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { TAU, clamp, hex, mulberry32, pngRGBA } from "./paint/lib.mjs";
 import { MATERIALS as PALETTE } from "./paint/palette.mjs";
-import { Scene, makeFrame, rockPlanes, shade } from "./paint/render3d.mjs";
+import { Scene, makeFrame, shade } from "./paint/render3d.mjs";
 import { castShadow, downsampleShadow } from "./paint/shadow.mjs";
 import { downsample, parseArgs, trim, writeAtlas } from "./paint/atlas.mjs";
 import { CREATURE_MODELS, FIGURE_MATERIALS, Rig, battleFrame, buildCreature, drawFalcon, seedOf } from "./paint/creatures.mjs";
@@ -379,103 +379,8 @@ function buildMachine(id, action, t, facing) {
 }
 
 // ---------------------------------------------------------------------------
-// Siege pieces (the battle's 3/4 view, built with the rig) and spell obstacles
-
-const PIECE_YAW = 0.5;
-
-function pieceRig() {
-  const sc = new Scene(battleFrame(2), FIGURE_MATERIALS);
-  return [sc, new Rig(sc, { yaw: PIECE_YAW })];
-}
-
-/** A rough block of masonry, turned by a seeded random rotation. */
-function block(rig, rnd, c, half, mat = "stone", tone = 0) {
-  rig.at(c, { pitch: (rnd() - 0.5) * 0.9, roll: (rnd() - 0.5) * 0.9, yaw: rnd() * TAU }, () => rig.box(c, half, mat, tone + (rnd() - 0.5) * 0.08));
-}
-
-function rubble(rig, rnd, n, spread, size) {
-  for (let i = 0; i < n; i++) {
-    const r = size * (0.45 + rnd() * 0.6);
-    const a = rnd() * TAU;
-    const d = Math.sqrt(rnd()) * spread;
-    block(rig, rnd, [Math.cos(a) * d, r * 0.5, Math.sin(a) * d * 0.8], [r, r * 0.7, r * 0.85], i % 3 ? "stone" : "cliff");
-  }
-}
-
-/** Merlons along the top of a wall running along D, from d0 to d1 at height y. */
-function merlons(rig, y, d0, d1, thick, skip = () => false) {
-  const n = Math.max(2, Math.round((d1 - d0) / 44));
-  for (let k = 0; k < n; k++) {
-    if (skip(k)) continue;
-    const d = d0 + ((k + 0.5) * (d1 - d0)) / n;
-    rig.box([0, y + 18, d], [thick, 18, (d1 - d0) / n / 2 - 7], "stone", 0.04);
-  }
-}
-
-function wallPiece(damaged) {
-  const [sc, rig] = pieceRig();
-  const rnd = mulberry32(damaged ? 412 : 411);
-  const h = damaged ? 140 : 190;
-  rig.box([0, 14, 0], [52, 14, 118], "cliff", -0.05);
-  rig.box([0, h / 2, 0], [44, h / 2, 110], "stone");
-  // Courses of masonry: thin darker joints on the faces.
-  for (let y = 40; y < h - 10; y += 38) rig.box([0, y, 0], [45, 1.5, 111], "cliff", -0.12);
-  if (damaged) {
-    for (let k = 0; k < 6; k++) block(rig, rnd, [(rnd() - 0.5) * 40, h + 4 + rnd() * 18, -90 + k * 36], [16 + rnd() * 10, 14, 16], "stone");
-    rubble(rig, rnd, 10, 120, 24);
-  } else merlons(rig, h, -110, 110, 46);
-  return sc;
-}
-
-function gatePiece(damaged) {
-  const [sc, rig] = pieceRig();
-  const rnd = mulberry32(damaged ? 422 : 421);
-  rig.box([0, 14, 0], [56, 14, 122], "cliff", -0.05);
-  for (const d of [-88, 88]) rig.box([0, 115, d], [48, 115, 30], "stone");
-  rig.box([0, 205, 0], [48, 25, 118], "stone", 0.02);
-  merlons(rig, 230, -118, 118, 50);
-  // The archway's shadow, then the gate leaves (or what is left of them).
-  rig.box([-6, 90, 0], [36, 90, 58], "cave", -0.3);
-  const leaf = (d0, d1, top, tone) => {
-    rig.box([34, top / 2, (d0 + d1) / 2], [6, top / 2, (d1 - d0) / 2], "timber", tone);
-    for (const y of [36, 96, 150]) if (y < top) rig.box([41, y, (d0 + d1) / 2], [2, 5, (d1 - d0) / 2], "darkSteel");
-  };
-  if (damaged) {
-    leaf(-58, -4, 110, -0.08);
-    for (let k = 0; k < 4; k++) block(rig, rnd, [60 + rnd() * 40, 8, -30 + k * 22], [26, 4, 7], "timber", -0.1);
-    rubble(rig, rnd, 6, 100, 20);
-  } else {
-    leaf(-58, 0, 178, 0);
-    leaf(0, 58, 178, -0.05);
-  }
-  return sc;
-}
-
-function towerPiece(damaged) {
-  const [sc, rig] = pieceRig();
-  const rnd = mulberry32(damaged ? 432 : 431);
-  const h = damaged ? 230 : 310;
-  rig.cylinder([0, 12, 0], [0, 1, 0], 104, 12, "cliff", -0.05, 16);
-  rig.cylinder([0, h / 2, 0], [0, 1, 0], 92, h / 2, "stone", 0, 16);
-  for (let y = 46; y < h - 20; y += 42) rig.cylinder([0, y, 0], [0, 1, 0], 93, 1.5, "cliff", -0.12, 16);
-  rig.cylinder([0, h - 8, 0], [0, 1, 0], 102, 12, "stone", 0.05, 16);
-  const n = 10;
-  for (let k = 0; k < n; k++) {
-    if (damaged && k % 3 === 0) continue;
-    const a = (k / n) * TAU;
-    rig.at([0, 0, 0], { yaw: a }, () => rig.box([94, h + 20, 0], [9, 16, 15], "stone", 0.04));
-  }
-  // Arrow slits.
-  for (const y of [110, 200]) if (y < h - 30) rig.at([0, 0, 0], { yaw: -0.2 }, () => rig.box([0, y, 89], [5, 18, 5], "cave", -0.4));
-  if (damaged) rubble(rig, rnd, 10, 130, 26);
-  return sc;
-}
-
-function rubblePiece() {
-  const [sc, rig] = pieceRig();
-  rubble(rig, mulberry32(441), 16, 110, 30);
-  return sc;
-}
+// Spell obstacles: the burning ground loop (the still obstacles and the siege pieces are painted pictures,
+// public/assets/battle/painted)
 
 const OBSTACLE_FRAME = () => makeFrame(192, 192, Math.round(384 * 0.75));
 
@@ -492,42 +397,6 @@ function fireObstacle(t) {
     rig.limb([x, 8, d], 16 + rnd() * 6, [x - 8 + 10 * Math.sin(TAU * t + ph), 8 + h * f, d], 1.5, "magma", 0.05 + 0.1 * f);
   }
   for (let k = 0; k < 6; k++) rig.sphere([(rnd() - 0.5) * 120, 6, (rnd() - 0.5) * 90], 10, "basalt");
-  return sc;
-}
-
-function mineObstacle() {
-  const sc = new Scene(OBSTACLE_FRAME(), FIGURE_MATERIALS);
-  const rig = new Rig(sc, { yaw: 0.3 });
-  rig.sphere([0, 26, 0], 26, "darkSteel");
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * TAU;
-    const up = k % 2 ? 0.6 : -0.1;
-    rig.limb([0, 26, 0], 6, [Math.cos(a) * 44, 26 + up * 30, Math.sin(a) * 44], 1, "darkSteel");
-  }
-  rig.sphere([0, 50, 0], 8, "arcane", 0.25);
-  return sc;
-}
-
-function forceObstacle() {
-  const sc = new Scene(OBSTACLE_FRAME(), FIGURE_MATERIALS);
-  const rnd = mulberry32(461);
-  for (let k = 0; k < 5; k++) {
-    const y = -80 + k * 40;
-    const h = 150 + rnd() * 60;
-    sc.hull(rockPlanes(rnd, (rnd() - 0.5) * 30, y, h * 0.45, 26, 22, h * 0.55, 8), "crystal", 0.05);
-  }
-  return sc;
-}
-
-function quicksandObstacle() {
-  const sc = new Scene(OBSTACLE_FRAME(), FIGURE_MATERIALS);
-  const hf = (X, Y) => {
-    const r = Math.hypot(X / 150, Y / 110);
-    if (r > 1) return { z: 0, fade: 0 };
-    const swirl = Math.sin(Math.atan2(Y, X) * 3 + r * 12) * 4;
-    return { z: -26 * (1 - r * r) + swirl * (1 - r) + 12 * Math.exp(-Math.pow((r - 0.85) / 0.1, 2)), fade: clamp((1 - r) * 4) };
-  };
-  sc.heightfield(hf, 160, 120, (X, Y, Z) => [Z < -12 ? "leather" : "dune", Z < -12 ? -0.1 : 0]);
   return sc;
 }
 
@@ -612,13 +481,6 @@ function paintBattlefield(sink, only) {
     pushFrame(sink.frames, name, render(sc, seed), sc.frame, name);
     if (withShadow) pushFrame(sink.frames, `${name}_shadow`, downsampleShadow(sc.frame, castShadow(sc)), sc.frame, name);
   };
-  still("siege_wall", wallPiece(false), true);
-  still("siege_wallDamaged", wallPiece(true), true);
-  still("siege_gate", gatePiece(false), true);
-  still("siege_gateDamaged", gatePiece(true), true);
-  still("siege_tower", towerPiece(false), true);
-  still("siege_towerDamaged", towerPiece(true), true);
-  still("siege_rubble", rubblePiece(), true);
   const fire = [];
   for (let k = 0; k < 6; k++) {
     const name = `obstacle_fire_${k}`;
@@ -627,9 +489,6 @@ function paintBattlefield(sink, only) {
     fire.push(name);
   }
   sink.animations.obstacle_fire = fire;
-  still("obstacle_mine", mineObstacle(), true);
-  still("obstacle_force", forceObstacle(), true);
-  still("obstacle_quicksand", quicksandObstacle(), false);
   for (const kind of ["arrow", "stone", "bolt", "druidBolt", "falcon"]) still(`projectile_${kind}`, projectile(kind), false);
   paintBattleHeroes(Object.keys(HERO_CLASSES), sink);
   console.log("battlefield pieces done");
@@ -865,8 +724,7 @@ function battlefieldLayout() {
   for (const id of Object.keys(WAR_MACHINES)) rows.push([{ frame: `${id}_idle_0`, shadow: `${id}_shadow` }, { frame: `${id}_idle_l_0`, shadow: `${id}_shadow_l` }]);
   const pairs = [];
   for (let i = 0; i < rows.length; i += 2) pairs.push([...rows[i], ...(rows[i + 1] ?? [])]);
-  const pieces = ["siege_wall", "siege_wallDamaged", "siege_gate", "siege_gateDamaged", "siege_tower", "siege_towerDamaged", "siege_rubble"].map((n) => ({ frame: n, shadow: `${n}_shadow` }));
-  const obstacles = [{ frame: "obstacle_fire_0" }, { frame: "obstacle_mine", shadow: "obstacle_mine_shadow" }, { frame: "obstacle_force", shadow: "obstacle_force_shadow" }, { frame: "obstacle_quicksand" }];
+  const obstacles = [{ frame: "obstacle_fire_0" }];
   const proj = ["arrow", "stone", "bolt", "druidBolt", "falcon"].map((k) => ({ frame: `projectile_${k}`, hex: false }));
   const chunk = (list) => {
     const out = [];
@@ -881,7 +739,7 @@ function battlefieldLayout() {
       { frame: `${b}_l`, shadow: `${b}_shadow_l`, flag: `${b}_flag_l`, tint: 0xc0392b },
     ];
   });
-  return [...pairs, ...chunk(pieces), ...chunk(obstacles), ...chunk(proj), ...chunk(heroes)];
+  return [...pairs, ...chunk(obstacles), ...chunk(proj), ...chunk(heroes)];
 }
 
 // ---------------------------------------------------------------------------

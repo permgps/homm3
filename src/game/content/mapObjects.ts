@@ -40,8 +40,6 @@ export type MapObjectEffect =
 export interface MapObjectDef {
   visitRule: VisitRule;
   effects: MapObjectEffect[];
-  /** SPRITES key of the object's frame. */
-  sprite: string;
   /** The object stands on its tile (a hero visits it from next to it) instead of being stepped on. */
   blocksTile: boolean;
   /** The generator's value of the object: the treasure range it fits and its guard. */
@@ -54,7 +52,6 @@ export const MAP_OBJECTS = {
   windmill: {
     visitRule: "oncePerWeek", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "resources", pool: ["mercury", "ore", "sulfur", "crystal", "gems"], min: 3, max: 6 }], // brief: docs/mechanics/map-objects.md#configts-keys
-    sprite: "windmill",
     blocksTile: false,
     value: 2500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 90, // brief: docs/mechanics/map-generator.md#content-tables
@@ -62,7 +59,6 @@ export const MAP_OBJECTS = {
   waterWheel: {
     visitRule: "oncePerWeek", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "resources", pool: ["gold"], min: 1000, max: 1000, firstWeek: 500 }], // brief: docs/mechanics/map-objects.md#configts-keys
-    sprite: "waterWheel",
     blocksTile: false,
     value: 750, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 30, // brief: docs/mechanics/map-generator.md#content-tables
@@ -70,7 +66,6 @@ export const MAP_OBJECTS = {
   learningStone: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "experience", amount: 1000 }], // brief: docs/mechanics/map-objects.md#configts-keys
-    sprite: "learningStone",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 200, // brief: docs/mechanics/map-generator.md#content-tables
@@ -78,7 +73,6 @@ export const MAP_OBJECTS = {
   treeOfKnowledge: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "levelUp", fee: [{}, { gold: 2000 }, { gems: 10 }] }], // brief: docs/mechanics/map-objects.md#configts-keys
-    sprite: "treeOfKnowledge",
     blocksTile: false,
     value: 2500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
@@ -86,7 +80,6 @@ export const MAP_OBJECTS = {
   arena: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primaryChoice", options: ["attack", "defense"], amount: 2 }], // fixed by the user (CL-162)
-    sprite: "arena",
     blocksTile: false,
     value: 3000, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
@@ -94,7 +87,6 @@ export const MAP_OBJECTS = {
   attackShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "attack", amount: 1 }], // fixed by the user (CL-162)
-    sprite: "attackShrine",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -102,7 +94,6 @@ export const MAP_OBJECTS = {
   defenseShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "defense", amount: 1 }], // fixed by the user (CL-162)
-    sprite: "defenseShrine",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -110,7 +101,6 @@ export const MAP_OBJECTS = {
   powerShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "power", amount: 1 }], // fixed by the user (CL-162)
-    sprite: "powerShrine",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -118,7 +108,6 @@ export const MAP_OBJECTS = {
   knowledgeShrine: {
     visitRule: "oncePerHero", // fixed by the user (CL-162)
     effects: [{ kind: "primary", skill: "knowledge", amount: 1 }], // fixed by the user (CL-162)
-    sprite: "knowledgeShrine",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -126,7 +115,6 @@ export const MAP_OBJECTS = {
   witchHut: {
     visitRule: "oncePerHero", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "learnSkill" }],
-    sprite: "witchHut",
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 80, // brief: docs/mechanics/map-generator.md#content-tables
@@ -134,7 +122,6 @@ export const MAP_OBJECTS = {
   spellShrine: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "learnSpell" }],
-    sprite: "spellShrine",
     blocksTile: false,
     value: 2000, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -147,7 +134,6 @@ export const MAP_OBJECTS = {
       // always-rule turns away a second well the same day.
       { kind: "bonus", bonus: { type: "manaRegen", value: 0, mode: "add", duration: { kind: "untilEndOfDay" } } },
     ],
-    sprite: "manaWell",
     blocksTile: false,
     value: 250, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -158,7 +144,6 @@ export const MAP_OBJECTS = {
       // brief: docs/mechanics/map-objects.md#configts-keys (+400); duration fixed by the user (CL-162)
       { kind: "bonus", bonus: { type: "movementLand", value: 400, mode: "add", duration: { kind: "untilEndOfWeek" } }, addNow: true },
     ],
-    sprite: "stables",
     blocksTile: false,
     value: 200, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 40, // brief: docs/mechanics/map-generator.md#content-tables
@@ -169,7 +154,6 @@ export const MAP_OBJECTS = {
       // brief: docs/mechanics/map-objects.md#configts-keys (+1, +2 on day 7); duration fixed by the user (CL-162)
       { kind: "bonus", bonus: { type: "morale", value: 1, mode: "add", duration: { kind: "untilNextBattle" } }, lastDayOfWeek: 2 },
     ],
-    sprite: "temple",
     blocksTile: false,
     value: 100, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -180,7 +164,6 @@ export const MAP_OBJECTS = {
       // Always +1 luck until the next battle: user decision 2026-12-08 (docs/mechanics/map-objects.md#what-we-change-and-why).
       { kind: "bonus", bonus: { type: "luck", value: 1, mode: "add", duration: { kind: "untilNextBattle" } } },
     ],
-    sprite: "fountain",
     blocksTile: false,
     value: 100, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -188,7 +171,6 @@ export const MAP_OBJECTS = {
   prison: {
     visitRule: "single", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [{ kind: "freeHero" }],
-    sprite: "prison",
     blocksTile: false,
     value: 5000, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 30, // brief: docs/mechanics/map-generator.md#content-tables

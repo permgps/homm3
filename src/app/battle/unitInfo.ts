@@ -4,7 +4,6 @@
 // Pure reads of the state through the core queries; the cards are React (src/ui/battle).
 import {
   CREATURES,
-  HEROES,
   WAR_MACHINES,
   heroBonuses,
   isWarMachineId,
@@ -40,15 +39,14 @@ export function armyStackDialog(creature: string, count: number): Dialog {
 }
 
 /** The base numbers of a battle unit: its creature's, or its war machine's (a machine has no CREATURES row). */
-export function unitBase(unit: BattleUnit): { attack: number; defense: number; minDamage: number; maxDamage: number; hp: number; speed: number; shots: number; sprite: string } {
+export function unitBase(unit: BattleUnit): { attack: number; defense: number; minDamage: number; maxDamage: number; hp: number; speed: number; shots: number } {
   if (unit.machine !== null && isWarMachineId(unit.machine)) {
-    const m = WAR_MACHINES[unit.machine].creatureStats;
-    return { ...m, sprite: unit.machine };
+    return { ...WAR_MACHINES[unit.machine].creatureStats };
   }
   const d = CREATURES[unit.creature];
   return d
-    ? { attack: d.attack, defense: d.defense, minDamage: d.minDamage, maxDamage: d.maxDamage, hp: d.hp, speed: d.speed, shots: d.shots, sprite: d.sprite }
-    : { attack: 0, defense: 0, minDamage: 0, maxDamage: 0, hp: 1, speed: 0, shots: 0, sprite: "" };
+    ? { attack: d.attack, defense: d.defense, minDamage: d.minDamage, maxDamage: d.maxDamage, hp: d.hp, speed: d.speed, shots: d.shots }
+    : { attack: 0, defense: 0, minDamage: 0, maxDamage: 0, hp: 1, speed: 0, shots: 0 };
 }
 
 /** A battle unit's display name: its war machine's, or its creature's. */
@@ -74,7 +72,6 @@ export interface UnitCardModel {
   unitId: number;
   side: Side;
   name: string;
-  sprite: string;
   count: number;
   /** A war machine: what it does and who controls it. */
   machine: { acts: string; control: string } | null;
@@ -129,7 +126,6 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     unitId: unit.id,
     side: ownerSide(unit),
     name: unitLabel(unit),
-    sprite: base.sprite,
     count: unit.count,
     machine,
     stats,
@@ -144,7 +140,6 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
 export interface HeroCardModel {
   side: Side;
   name: string;
-  sprite: string;
   classLevel: string;
   primary: { label: string; value: number }[];
   mana: string;
@@ -174,7 +169,6 @@ export function heroCardModel(game: GameState, battle: BattleState, side: Side):
   return {
     side,
     name: hero.name,
-    sprite: HEROES[hero.defId]?.portrait ?? hero.sprite,
     classLevel: h.classLevel(cls, hero.level),
     primary: (["attack", "defense", "power", "knowledge"] as const).map((k) => ({ label: t.primary[k], value: total(b, k === "power" ? "spellPower" : k) })),
     mana: h.mana(hero.mana, maxMana(game, hero)),

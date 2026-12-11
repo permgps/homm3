@@ -1,8 +1,8 @@
 // Comparison sheets of interface images (portraits and icons) on the painted
 // interface: the stained-wood panel (public/assets/ui/painted/wood.webp, decoded
 // with `dwebp`), every image inside a sunken slot (slot.png, 9-slice), and the
-// gilt frame and the bronze button (frame.png, button.png) beside them, all made
-// by scripts/paint-ui.mjs. A small PNG reader on node:zlib reads the PNG pieces.
+// gilt frame and the button (frame.png, button.png) beside them (the painted
+// interface pieces). A small PNG reader on node:zlib reads the PNG pieces.
 //
 // Exports
 //   readPng(path) -> { w, h, data }   8-bit RGB or RGBA PNG (non-interlaced) as RGBA.

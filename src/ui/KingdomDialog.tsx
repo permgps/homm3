@@ -20,8 +20,8 @@ import {
   type TownObject,
 } from "../game";
 import { creatureName, t } from "../i18n";
-import { BUILDING_ICONS, RESOURCE_COLORS, cssColor } from "../render/sprites";
-import { PaintedImage, Picture } from "./PaintedImage";
+import { BUILDING_ICONS } from "../render/sprites";
+import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
 import { useLongPress } from "./hero/useLongPress";
@@ -156,7 +156,7 @@ function IncomeTable({ income }: { income: Record<"towns" | "mines" | "silos" | 
           {RESOURCE_IDS.map((r) => (
             <tr key={r} data-resource={r}>
               <th scope="row">
-                <Icon name={r} size={20} color={cssColor(RESOURCE_COLORS[r])} /> {t.resources[r]}
+                <ResourceIcon resource={r} size={22} /> {t.resources[r]}
               </th>
               <Cell value={income.towns[r]} />
               <Cell value={income.mines[r]} />

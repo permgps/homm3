@@ -27,12 +27,11 @@ const path = (await import(/* @vite-ignore */ "node:path" as string)) as NodePat
 const CWD = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
 const ROOT = path.join(CWD, "public/assets");
 
-/** Raster files allowed outside webp: the cursors and the third-party atlas, and the painted interface PNGs. */
+/** Raster files allowed outside webp: the cursors and the painted interface PNGs. */
 const ALLOWED_RASTER = [
-  "public/assets/atlas/medieval@2x.png",
-  "public/assets/ui/cursorGauntlet_bronze.png",
-  "public/assets/ui/cursorHand_beige.png",
-  "public/assets/ui/cursorSword_bronze.png",
+  "public/assets/ui/cursor-gauntlet.png",
+  "public/assets/ui/cursor-hand.png",
+  "public/assets/ui/cursor-sword.png",
   "public/assets/ui/painted/button.png",
   "public/assets/ui/painted/button-down.png",
   "public/assets/ui/painted/frame.png",
@@ -47,7 +46,11 @@ const ALLOWED_RASTER = [
  */
 const PAINTED_BUDGET_KB: Record<string, number> = {
   "portraits/portraits": 560,
-  "icons/painted": 480,
+  "icons/painted": 560,
+  "map/painted": 520,
+  "nature/painted": 400,
+  "relief/painted": 440,
+  "battle/painted": 64,
 };
 
 const RASTER_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".avif"]);

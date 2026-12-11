@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ICONS, type AtlasRef } from "../render/sprites";
+import type { ResourceId } from "../game";
+import { ICONS, RESOURCE_ICONS, type AtlasRef } from "../render/sprites";
 import { usePictureSize, type PictureKind } from "./pictures";
 
 const BASE = import.meta.env.BASE_URL;
@@ -121,6 +122,11 @@ export function PaintedImage({ image, size, className }: { image: AtlasRef; size
       />
     </span>
   );
+}
+
+/** The painted picture of a resource (resource bar, costs, market, kingdom overview, reward lines). */
+export function ResourceIcon({ resource, size }: { resource: ResourceId; size: number }) {
+  return <PaintedImage image={RESOURCE_ICONS[resource]} size={size} />;
 }
 
 /** A skill icon with its level as 1-3 pips along the bottom (no text). */
