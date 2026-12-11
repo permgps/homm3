@@ -56,19 +56,27 @@ export function generateTerrain(width: number, height: number, salt: number): Ti
 /**
  * Big relief by terrain, as in genre maps: green mountains and hills in the
  * meadows, snowy ranges in the north, mesas in the desert, volcanoes and fire
- * craters on lava, stalagmites in caverns. Repeats weight the choice.
+ * craters on lava. Stalagmites are sandstone pillars: they stand only on sand,
+ * whose colour they share, and rarely (RELIEF_KEEP); on the dark cavern ground
+ * they looked out of place. Repeats weight the choice.
  */
 const RELIEF_BY_TERRAIN: Record<TerrainId, string[]> = {
   grass: ["mountain", "hills", "mountain", "peak"],
   dirt: ["hills", "peak", "crater"],
-  sand: ["mesa", "mesa", "crater"],
+  sand: ["mesa", "mesa", "crater", "mesa", "stalagmites"],
   rough: ["peak", "mountain", "crater", "peak"],
   snow: ["snowMountain", "snowPeak", "snowMountain"],
   swamp: [],
   water: [],
   lava: ["volcano", "lavaCrater", "volcano"],
-  subterranean: ["stalagmites", "stalagmites", "crater"],
+  subterranean: ["crater"],
 };
+
+/**
+ * Share of the spots where a picked relief kind is really placed (default 1). A small kind fits where the big
+ * ones do not, so its pick weight alone would not keep it rare.
+ */
+const RELIEF_KEEP: Record<string, number> = { stalagmites: 0.25 };
 
 /**
  * Mountains, hills and craters: big impassable relief on open ground of one
@@ -83,6 +91,7 @@ export function placeRelief(gen: Builder, rng: Rng, salt: number): void {
     const kinds = RELIEF_BY_TERRAIN[terrain];
     if (!kinds.length || fractalNoise(x, y, 7, salt + 23) < 0.52) continue;
     const kind = kinds[Math.floor(hash2(x, y, salt + 29) * kinds.length)];
+    if (hash2(x, y, salt + 31) >= (RELIEF_KEEP[kind] ?? 1)) continue;
     const { w, h } = RELIEF[kind];
     if (!gen.fitsRelief(x, y, w, h, terrain)) continue;
     gen.add({ kind: "obstacle", x, y, sprites: [kind], w, h });

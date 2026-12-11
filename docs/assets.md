@@ -8,7 +8,7 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 
 | Path | Content |
 |------|---------|
-| `public/assets/terrain/*.webp` | Terrain and road textures, seamless 512 px covering 4×4 tiles (own painted pictures) |
+| `public/assets/terrain/*.webp` | Terrain textures, seamless 512 px covering 4×4 tiles (own painted pictures); `road.webp` is the procedural cobblestone of the former `scripts/paint-terrain.mjs` (in the history) |
 | `public/assets/nature/painted.{webp,json}` | Trees, bushes, boulders, rocks, stone scatters, stump and log with their shadows (own painted pictures, packed by `scripts/pack-art.mjs`) |
 | `public/assets/relief/painted.{webp,json}` | Mountains, peaks, hills, mesas, volcanoes, craters, stalagmites with shadows (own painted pictures) |
 | `public/assets/map/painted.{webp,json}` | Mines, resource piles, campfire, visitable objects, dwellings, artifacts on the ground, chest and towns on the map with shadows (own painted pictures) |

@@ -214,6 +214,24 @@ describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () =>
     }
   });
 
+  it("puts stalagmites only on sand, the ground of their colour, and as the rarest sand relief", () => {
+    let stalagmites = 0;
+    let sandRelief = 0;
+    for (const { label, state } of sweep) {
+      const { width, tiles } = state.map;
+      for (const o of state.objects) {
+        if (o.kind !== "obstacle" || !(o.w || o.h)) continue;
+        const terrain = tiles[o.y * width + o.x].terrain;
+        if (o.sprites[0] === "stalagmites") expect(terrain, `${label}: stalagmites at ${o.x},${o.y}`).toBe("sand");
+        if (terrain !== "sand") continue;
+        sandRelief++;
+        if (o.sprites[0] === "stalagmites") stalagmites++;
+      }
+    }
+    expect(sandRelief).toBeGreaterThan(0);
+    expect(stalagmites / sandRelief, "share of stalagmites among sand relief").toBeLessThan(0.35);
+  });
+
   it("generates an L map within 5 s", () => {
     const start = performance.now();
     generateGame(options("L", 4, 9));
