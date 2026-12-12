@@ -272,10 +272,15 @@ export function effectLine(effect: BuildingEffect): string {
   }
 }
 
-/** The effects of a building as lines ("Налог: 500 золота в день"); one line saying there are none otherwise. */
+/**
+ * What a building gives as lines ("Налог: 500 золота в день"): its effects, then the level of a fortification;
+ * one line saying there is nothing special otherwise. The only source of these lines for every card.
+ */
 export function effectLines(faction: string, building: string): string[] {
-  const effects = TOWN_BUILDINGS[faction]?.[building]?.effects ?? [];
-  return effects.length === 0 ? [t.town.grid.noEffects] : effects.map(effectLine);
+  const def = TOWN_BUILDINGS[faction]?.[building];
+  const lines = (def?.effects ?? []).map(effectLine);
+  if (def?.kind === "fort" && def.level !== undefined) lines.push(t.town.grid.fortLevel(def.level));
+  return lines.length === 0 ? [t.town.grid.noEffects] : lines;
 }
 
 /** Card of a building: name, description and what it does. */

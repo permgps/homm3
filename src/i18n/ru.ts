@@ -342,7 +342,6 @@ export const ru = {
       close: "Закрыть",
       have: (have: number) => `есть ${have}`,
       fortLevel: (level: number) => `Укрепление города: уровень ${level}`,
-      wallsLevel: (level: number) => `Стены: уровень ${level}`,
       noEffects: "Особых свойств нет",
     },
 

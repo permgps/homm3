@@ -23,7 +23,6 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
   const state = cellState(check);
   const have = ownerResources(game, town);
   const g = t.town.grid;
-  const walls = def.effects.find((e) => e.kind === "walls");
   return (
     <TownModal title={text?.name ?? building} className="ts-building-card" onClose={() => controller.town.closeDialog()}
       footer={
@@ -49,8 +48,6 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
         {effectLines(town.faction, building).map((l, i) => (
           <li key={i}>{l}</li>
         ))}
-        {def.kind === "fort" && def.level !== undefined ? <li data-fort-level>{g.fortLevel(def.level)}</li> : null}
-        {walls && walls.kind === "walls" && def.kind === "fort" ? <li data-walls-level>{g.wallsLevel(walls.level)}</li> : null}
       </ul>
       <h3 className="hs-h">{g.cost}</h3>
       <CostChips cost={def.cost} have={have} />
