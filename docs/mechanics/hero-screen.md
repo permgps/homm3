@@ -68,7 +68,7 @@ Boundary: we take the functions of the reference hero screen as facts — which 
 
 ### Opening and closing
 
-- **Open**: a tap (click) on the selected hero's entry in the hero list, and the «Герой» button of the hero info window (`HeroInfo`); both exist in every layout — on `compact-landscape` and `portrait` the hero list and the info window are in the drawer and the action bar's hero panel. A tap on the hero portrait in the info window keeps its current meaning (centre on the hero). No new hotkey: `H` keeps its meaning (next hero / centre on hero, `docs/controls.md`) and does not open this screen.
+- **Open**: two taps (clicks) on a hero's entry in the hero list, the first selecting it and centring the map, the second, with no other hero or town chosen in between, opening the screen; and the «Герой» button of the hero info window (`HeroInfo`); both exist in every layout — on `compact-landscape` and `portrait` the hero list and the info window are in the drawer and the action bar's hero panel. A tap on the hero portrait in the info window keeps its current meaning (centre on the hero). No new hotkey: `H` keeps its meaning (next hero / centre on hero, `docs/controls.md`) and does not open this screen.
 - **Close**: «Закрыть» (and `Esc` on desktop, with the same effect). While the screen is open the adventure hotkeys are blocked.
 - The screen shows the hero by id; it is read from the state on every render, so a change made on it (a split, an equip) shows at once.
 

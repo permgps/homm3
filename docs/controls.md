@@ -90,7 +90,7 @@ After «Конец хода» the computer players move one after another. A ban
 |--------|-------|
 | Plan a route | Left-click a tile |
 | Move along the route | Left-click the same tile again, the «Идти» (Move) button, or `M` |
-| Stop moving | Left-click while the hero walks |
+| Stop moving | Press any mouse button anywhere in the window while the hero walks: it stops after the step under way. The press does nothing else, nor do quick clicks right after it (less than 0.4 s apart). The route stays: «Идти», `M` or a click on the target goes on |
 | Meet another own hero | With a hero selected, left-click the other hero (route), then again (go); the hero exchange screen opens next to it. A hero no route reaches is selected instead |
 | Object info | Right-click (a visitable object shows «посещено» / «не посещено» for the selected hero) |
 | Scroll | Arrow keys, drag with the mouse, or move the cursor to the map edge |
@@ -109,7 +109,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | Click a hero of the list twice (the first click selects it and centres the map on it, the second opens the screen), or «Герой» in the hero panel | Tap a hero in the list twice (first: select and centre, second: open), or «Герой» in the panel |
+| Open | Click a hero of the list twice (the first click selects it and centres the map on it, the second opens the screen; after another hero or a town was chosen the next click is a first one again), or «Герой» in the hero panel | Tap a hero in the list twice (first: select and centre, second: open; the same rule after another choice), or «Герой» in the panel |
 | Close | `Esc` (a card or dialog on top first) or «Закрыть» | «Закрыть»; tabs «Герой», «Артефакты», «Армия» |
 | Move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) | Tap it, then tap the destination; tap the picked one again to cancel |
 | Information card (value sources, artifact, stack) | Right-click, or hold the button down ~0.5 s | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
@@ -149,7 +149,7 @@ Entering a monster's zone of control or attacking it opens a choice: «В бой
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects, second opens), or click its row in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice, or tap its row in the kingdom overview |
+| Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects it and centres the map on it, second opens; after a hero or another town was chosen the next click is a first one again), or click its row in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice (the same rule), or tap its row in the kingdom overview |
 | Functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница») | The quick buttons (on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip and the buttons and lists are the main path; a tap on a building opens its function |
 | Building name | The panorama has no labels: hover a building and its name shows in the hint line under the army rows | Long-press the building (its card carries the name) |
 | Information | Right-click, or hold ~0.5 s, a building or a creature | Long-press a building or a creature |
@@ -256,7 +256,7 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 |--------|-------|
 | Plan a route | Tap a tile (the status line shows what it is and how many days it takes) |
 | Move along the route | Tap the same tile again, or «Идти» (Move) |
-| Stop moving | Tap while the hero walks |
+| Stop moving | Touch anywhere, buttons and the drawer included, while the hero walks: it stops after the step under way. The touch does nothing else, nor do quick taps right after it. The route stays: «Идти» or a tap on the target goes on |
 | Meet another own hero | With a hero selected, tap the other hero (route), then tap it again (go); the exchange screen opens |
 | Object info | Long-press a tile (~0.5 s); a visitable object shows «посещено» / «не посещено» for the selected hero |
 | Scroll / zoom | Drag with one finger / pinch with two fingers (two-finger drag also scrolls) |
