@@ -351,27 +351,36 @@ describe("home mines: a sawmill and an ore pit near every town (S/M/L × 2–4 s
     }
   });
 
-  it("no water lies close to a town", () => {
+  it("no water lies in a town's sight circle", () => {
     for (const { state, towns: own } of maps) {
       const { width, height, tiles } = state.map;
       for (const { label, town } of own) {
         let water = 0;
         for (let y = Math.max(0, town.y - DRY_RADIUS); y <= Math.min(height - 1, town.y + DRY_RADIUS); y++)
           for (let x = Math.max(0, town.x - DRY_RADIUS); x <= Math.min(width - 1, town.x + DRY_RADIUS); x++)
-            if (Math.hypot(x - town.x, y - town.y) <= DRY_RADIUS && tiles[y * width + x].terrain === "water") water++;
+            if ((x - town.x) ** 2 + (y - town.y) ** 2 <= DRY_RADIUS ** 2 + DRY_RADIUS && tiles[y * width + x].terrain === "water") water++;
         expect(water, label).toBe(0);
       }
     }
   });
 
-  it("the passages between zones keep their guards: at least half of the connections have one", () => {
+  it("the passages between zones keep their guards", () => {
+    // Passage guards on these same maps before every town got home mines. Roads run a little differently since, so
+    // one size and player count may lose a few; all the maps together may not.
+    const before: Record<string, number> = { S2: 69, S3: 96, S4: 114, M2: 105, M3: 118, M4: 138, L2: 40, L3: 44, L4: 49 };
+    const now: Record<string, number> = {};
     for (const { label, state, options: opts } of maps) {
       // Passage guards are placed before every mine, so their ids come first.
       const firstMine = Math.min(...state.objects.filter((o) => o.kind === "mine").map((o) => o.id));
       const passageGuards = state.objects.filter((o) => o.kind === "monster" && o.id < firstMine).length;
       const ring = zoneLayout(opts).zones.filter((z) => z.kind !== "centre").length;
-      expect(passageGuards, label).toBeGreaterThanOrEqual(ring); // two connections per ring zone
+      expect(passageGuards, label).toBeGreaterThanOrEqual(ring); // two connections per ring zone: at least half are guarded
+      const group = `${opts.size}${opts.players.length}`;
+      now[group] = (now[group] ?? 0) + passageGuards;
     }
+    const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+    for (const group of Object.keys(before)) expect(now[group], group).toBeGreaterThanOrEqual(before[group] * 0.95);
+    expect(sum(now)).toBeGreaterThanOrEqual(sum(before));
   });
 });
 
