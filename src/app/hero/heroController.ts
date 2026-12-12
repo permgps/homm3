@@ -5,6 +5,7 @@
 // state and every change is a command.
 import { create } from "zustand";
 import type { ArmyRef, ArtifactLocation, Command, GameState, SlotId } from "../../game";
+import { useUI } from "../store";
 
 /** What the player has picked on the hero screen, waiting for a destination (tap, then tap). */
 export type Picked =
@@ -20,19 +21,17 @@ export interface HeroUIState {
   heroScreenId: number | null;
   /** The stack or artifact waiting for its destination. */
   picked: Picked;
-  /** The hero a first tap in the hero list selected and centred on; a second tap opens its screen. */
-  listHero: number | null;
 }
 
-export const useHeroUI = create<HeroUIState>(() => ({ levelUpHeroId: null, heroScreenId: null, picked: null, listHero: null }));
+export const useHeroUI = create<HeroUIState>(() => ({ levelUpHeroId: null, heroScreenId: null, picked: null }));
 
 /** What the hero controller needs from the game controller. */
 export interface HeroControllerHost {
   readonly state: GameState;
   /** Dispatches a command and presents its events. */
   run(cmd: Command): Promise<void>;
-  /** Selects one of the current player's heroes on the map. */
-  selectHero(heroId: number, center?: boolean): void;
+  /** Selects one of the current player's heroes on the map; false when it cannot now (a hero is walking). */
+  selectHero(heroId: number, center?: boolean): boolean;
 }
 
 const sameLocation = (a: ArtifactLocation, b: ArtifactLocation): boolean =>
@@ -100,22 +99,18 @@ export class HeroController {
   /**
    * The hero list, like the town list: a first tap selects the hero and centres the map on it, a second
    * tap on the same hero opens its screen (true when it opened). Being the selected hero already is not
-   * enough: the turn's active hero is selected without the player having looked at it.
+   * enough: the turn's active hero is selected without the player having looked at it, and a town tapped in
+   * between took the map elsewhere (UIState.listTap is shared with the town list).
    */
   tapListHero(heroId: number): boolean {
-    if (useHeroUI.getState().listHero === heroId) {
-      useHeroUI.setState({ listHero: null });
+    const last = useUI.getState().listTap;
+    if (last?.kind === "hero" && last.id === heroId) {
+      useUI.setState({ listTap: null });
       this.showHero(heroId);
       return true;
     }
-    this.host.selectHero(heroId, true);
-    useHeroUI.setState({ listHero: heroId });
+    if (this.host.selectHero(heroId, true)) useUI.setState({ listTap: { kind: "hero", id: heroId } });
     return false;
-  }
-
-  /** A hero was selected outside the list (map, next hero): its next tap in the list centres again. */
-  forgetListHero(): void {
-    if (useHeroUI.getState().listHero !== null) useHeroUI.setState({ listHero: null });
   }
 
   closeHero(): void {

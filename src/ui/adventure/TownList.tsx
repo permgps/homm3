@@ -1,5 +1,5 @@
 import { controller } from "../../app/controller";
-import { useTown } from "../../app/town/townController";
+import { useUI } from "../../app/store";
 import type { TownObject } from "../../game";
 import { t } from "../../i18n";
 import { Icon } from "../Icon";
@@ -15,7 +15,7 @@ export function TownList({ towns, variant, onPick }: { towns: TownObject[]; vari
 }
 
 function TownSlot({ town, onPick }: { town: TownObject; onPick?: () => void }) {
-  const selected = useTown((s) => s.listSelected === town.id);
+  const selected = useUI((s) => s.listTap?.kind === "town" && s.listTap.id === town.id);
   // A first tap selects the town and centres the map on it; a second tap on the selected town opens it.
   const pick = () => {
     if (controller.town.tapListTown(town.id)) {

@@ -17,6 +17,7 @@ import {
 import { t } from "../../i18n";
 import { playTownMusic } from "../audio";
 import type { CardText } from "../describe";
+import { useUI } from "../store";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
 
@@ -53,8 +54,6 @@ export interface TownUIState {
   rev: number;
   /** The building the last `buildingBuilt` event added (the panorama lets it appear). */
   justBuilt: { townId: number; building: string; seq: number } | null;
-  /** The town a first tap selected in the town list; a second tap opens it. */
-  listSelected: number | null;
   /** An information card over the town screen (a long press), or null. */
   card: CardText | null;
   /** The map dwelling whose hire dialog is open (outside the town screen), or null. */
@@ -69,7 +68,6 @@ export const useTown = create<TownUIState>(() => ({
   error: null,
   rev: 0,
   justBuilt: null,
-  listSelected: null,
   card: null,
   dwellingId: null,
 }));
@@ -173,13 +171,17 @@ export class TownController {
     if (useTown.getState().error !== null) useTown.setState({ error: null });
   }
 
-  /** The town list: a first tap selects, a second tap on the selected town opens it (true when it opened). */
+  /**
+   * The town list: a first tap selects, a second tap on the selected town opens it (true when it opened). A
+   * hero chosen in between makes the next tap a first one again (UIState.listTap is shared with the hero list).
+   */
   tapListTown(townId: number): boolean {
-    if (useTown.getState().listSelected === townId) {
-      useTown.setState({ listSelected: null });
+    const last = useUI.getState().listTap;
+    if (last?.kind === "town" && last.id === townId) {
+      useUI.setState({ listTap: null });
       return this.open(townId);
     }
-    useTown.setState({ listSelected: townId });
+    useUI.setState({ listTap: { kind: "town", id: townId } });
     return false;
   }
 

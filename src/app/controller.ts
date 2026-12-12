@@ -233,7 +233,7 @@ export class GameController implements PresenterHost {
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
-    useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, dialog: null, moving: false });
+    useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });
     if (this.renderer) {
       this.renderer.setState(this.state);
@@ -394,7 +394,7 @@ export class GameController implements PresenterHost {
     const selected = useUI.getState().selectedHeroId;
     if (!this.state.heroes.some((h) => h.id === selected && h.owner === this.viewer)) {
       const next = this.state.heroes.find((h) => h.owner === this.viewer);
-      useUI.setState({ selectedHeroId: next?.id ?? null });
+      useUI.setState({ selectedHeroId: next?.id ?? null, listTap: null });
       if (next) this.renderer?.centerOnTile(next.x, next.y, true);
     }
     if (events.some((e) => e.type === "fogChanged")) this.renderer?.updateFog(this.state);
@@ -642,15 +642,16 @@ export class GameController implements PresenterHost {
     return this.state.heroes.find((h) => h.id === id) ?? null;
   }
 
-  selectHero(id: number, center = true): void {
-    if (useUI.getState().moving) return;
-    // Any selection forgets the hero list's first tap; the list's own tap arms it again right after.
-    this.hero.forgetListHero();
-    useUI.setState({ selectedHeroId: id });
+  /** Selects a hero and centres the map on it; false (nothing happens) while a hero is walking. */
+  selectHero(id: number, center = true): boolean {
+    if (useUI.getState().moving) return false;
+    // Any selection forgets the first tap in the lists; the hero list's own tap sets it again right after.
+    useUI.setState({ selectedHeroId: id, listTap: null });
     const hero = getHero(this.state, id);
     if (center) this.renderer?.centerOnTile(hero.x, hero.y, true);
     this.refreshScene();
     audio.play("click", 0.5);
+    return true;
   }
 
   nextHero(): void {
@@ -660,7 +661,10 @@ export class GameController implements PresenterHost {
 
   centerOnSelected(): void {
     const hero = this.selectedHero();
-    if (hero) this.renderer?.centerOnTile(hero.x, hero.y, true);
+    if (!hero) return;
+    // The map leaves a town tapped in the list: its next tap centres again.
+    useUI.setState({ listTap: null });
+    this.renderer?.centerOnTile(hero.x, hero.y, true);
   }
 
   /** Puts the selected hero to sleep or wakes it; sleeping heroes are skipped by "next hero". */
@@ -1147,7 +1151,7 @@ export class GameController implements PresenterHost {
   focusHumanTurn(): void {
     const selected = this.selectedHero();
     const hero = selected && selected.owner === this.viewer ? selected : this.state.heroes.find((h) => h.owner === this.viewer);
-    useUI.setState({ selectedHeroId: hero?.id ?? null });
+    useUI.setState({ selectedHeroId: hero?.id ?? null, listTap: null });
     this.bump();
     this.refreshScene();
     if (hero) this.renderer?.centerOnTile(hero.x, hero.y, true);

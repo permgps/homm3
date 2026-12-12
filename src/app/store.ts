@@ -38,10 +38,15 @@ export interface Toast {
   icon?: string;
 }
 
+/** The entry of the hero or town list tapped last: a second tap on it opens its screen. One for both lists. */
+export type ListTap = { kind: "hero" | "town"; id: number } | null;
+
 export interface UIState {
   game: GameState | null;
   version: number;
   selectedHeroId: number | null;
+  /** Set by a first tap in the hero or town list, forgotten when another hero or town is chosen. */
+  listTap: ListTap;
   dialog: Dialog | null;
   toasts: Toast[];
   status: string;
@@ -82,6 +87,7 @@ export const useUI = create<UIState>()(() => ({
   game: null,
   version: 0,
   selectedHeroId: null,
+  listTap: null,
   dialog: null,
   toasts: [],
   status: "",

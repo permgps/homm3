@@ -12,10 +12,13 @@ vi.mock("./presenters", () => ({
   },
 }));
 vi.mock("./feedback", () => ({ ask: () => Promise.resolve(), toast: () => {}, showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
-vi.mock("./audio", () => ({ audio: new Proxy({}, { get: () => () => {} }) }));
+vi.mock("./audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("./haptics", () => ({ haptic: () => {} }));
 
 const { GameController } = await import("./controller");
+const { useUI } = await import("./store");
+const { useHeroUI } = await import("./hero/heroController");
+const { useTown } = await import("./town/townController");
 
 /** A two-player game whose human player (0) has just handed its towns to the computer player. */
 function townlessGame(): GameState {
@@ -73,5 +76,54 @@ describe("controller command events", () => {
     controller.toggleSleep();
     controller.toggleSleep();
     expect(warnings()).toEqual([{ type: "townlessWarning", playerId: 0, daysLeft: 7 }]);
+  });
+});
+
+// The hero and town lists share one rule: a first tap centres, a second tap on the same entry opens, and
+// anything chosen in between makes the next tap a first one again.
+describe("hero and town list taps", () => {
+  /** A controller with a game, its human hero and a town given to the human. */
+  function setup() {
+    const controller = new GameController();
+    const state = townlessGame();
+    const town = state.objects.find((o) => o.kind === "town")!;
+    if (town.kind === "town") town.owner = 0;
+    controller.setWorld(createWorld(state));
+    useHeroUI.setState({ heroScreenId: null });
+    useTown.setState({ townId: null });
+    return { controller, state, hero: controller.selectedHero()!, town };
+  }
+
+  it("hero, town, hero: the last tap centres on the hero, one more opens its screen", () => {
+    const { controller, hero, town } = setup();
+    controller.hero.tapListHero(hero.id);
+    controller.town.tapListTown(town.id);
+    expect(controller.hero.tapListHero(hero.id)).toBe(false);
+    expect(useHeroUI.getState().heroScreenId).toBeNull();
+    expect(controller.hero.tapListHero(hero.id)).toBe(true);
+    expect(useHeroUI.getState().heroScreenId).toBe(hero.id);
+  });
+
+  it("town, hero, town: the last tap centres on the town, one more opens it", () => {
+    const { controller, hero, town } = setup();
+    controller.town.tapListTown(town.id);
+    controller.hero.tapListHero(hero.id);
+    expect(controller.town.tapListTown(town.id)).toBe(false);
+    expect(useTown.getState().townId).toBeNull();
+    expect(controller.town.tapListTown(town.id)).toBe(true);
+    expect(useTown.getState().townId).toBe(town.id);
+  });
+
+  it("selecting a hero elsewhere, centring on it and a new world forget the first tap", () => {
+    const { controller, state, hero, town } = setup();
+    controller.hero.tapListHero(hero.id);
+    controller.selectHero(hero.id);
+    expect(useUI.getState().listTap).toBeNull();
+    controller.town.tapListTown(town.id);
+    controller.centerOnSelected();
+    expect(useUI.getState().listTap).toBeNull();
+    controller.town.tapListTown(town.id);
+    controller.setWorld(createWorld(state));
+    expect(useUI.getState().listTap).toBeNull();
   });
 });
