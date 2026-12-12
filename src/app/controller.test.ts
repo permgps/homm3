@@ -2,13 +2,16 @@
 // the events of the accepted command to the presenters, like every other player command: the session's
 // townless warning raised on the first command after the player lost its last town is shown at once.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { MapRenderer } from "../render/MapRenderer";
 import { createWorld, dispatch, generateGame, isExplored, tileIndex, type GameEvent, type GameState } from "../game";
 
 const presented: GameEvent[][] = [];
+/** What presenting a command's events waits for (a dialog on screen); resolved by default. */
+let presenting: Promise<void> = Promise.resolve();
 vi.mock("./presenters", () => ({
   presentEvents: (_host: unknown, events: GameEvent[]) => {
     presented.push(events);
-    return Promise.resolve();
+    return presenting;
   },
 }));
 vi.mock("./feedback", () => ({ ask: () => Promise.resolve(), toast: () => {}, showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
@@ -16,6 +19,7 @@ vi.mock("./audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playT
 vi.mock("./haptics", () => ({ haptic: () => {} }));
 
 const { GameController } = await import("./controller");
+const { STOP_BURST_MS } = await import("./walkStop");
 const { useUI } = await import("./store");
 const { useHeroUI } = await import("./hero/heroController");
 const { useTown } = await import("./town/townController");
@@ -125,5 +129,83 @@ describe("hero and town list taps", () => {
     controller.town.tapListTown(town.id);
     controller.setWorld(createWorld(state));
     expect(useUI.getState().listTap).toBeNull();
+  });
+});
+
+// Any press stops the walking hero after the step under way and does nothing else; the route is kept.
+describe("stopping the walking hero", () => {
+  beforeEach(() => {
+    presenting = Promise.resolve();
+  });
+
+  /** Lets the walk go on until it waits for something again. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  /** A hero with a route of several steps for today, over a renderer whose steps end when the test says so. */
+  function walk() {
+    const controller = new GameController();
+    const state = townlessGame();
+    controller.setWorld(createWorld(state));
+    const hero = controller.selectedHero()!;
+    let steps = 0;
+    let endStep = () => {};
+    const renderer = new Proxy({}, {
+      get: (_target, name) =>
+        name === "animateHeroStep"
+          ? () => {
+              steps++;
+              return new Promise<void>((resolve) => (endStep = resolve));
+            }
+          : () => {},
+    });
+    controller.attach(renderer as unknown as MapRenderer);
+    const copy = createWorld(JSON.parse(JSON.stringify(state)) as GameState);
+    const target = state.map.tiles
+      .map((_, i) => ({ x: i % state.map.width, y: Math.floor(i / state.map.width) }))
+      .find((tile) => dispatch(copy, { type: "planRoute", heroId: hero.id, target: tile }).ok && [3, 4].includes(copy.state.heroes.find((h) => h.id === hero.id)!.path.length))!;
+    expect(dispatch(controller.world, { type: "planRoute", heroId: hero.id, target }).ok).toBe(true);
+    const route = hero.path.map(({ x, y }) => ({ x, y }));
+    const done = controller.moveSelected();
+    return { controller, hero, route, done, steps: () => steps, endStep: () => endStep() };
+  }
+
+  it("a press during a step ends the walk on the next tile and keeps the rest of the route", async () => {
+    const { controller, hero, route, done, steps, endStep } = walk();
+    expect(controller.pressDuringWalk(1000)).toBe(true);
+    endStep();
+    await done;
+    expect(steps()).toBe(1);
+    expect({ x: hero.x, y: hero.y }).toEqual(route[0]);
+    expect(hero.path).toHaveLength(route.length - 1);
+    expect(useUI.getState().moving).toBe(false);
+    // The impatient next click belongs to the same stop; a later one is an ordinary click again.
+    expect(controller.pressDuringWalk(1000 + STOP_BURST_MS - 1)).toBe(true);
+    expect(controller.pressDuringWalk(1000 + 3 * STOP_BURST_MS)).toBe(false);
+  });
+
+  it("without a press the hero walks the whole route", async () => {
+    const { hero, route, done, endStep } = walk();
+    for (let i = 0; i < route.length; i++) {
+      endStep();
+      await settle();
+    }
+    await done;
+    expect({ x: hero.x, y: hero.y }).toEqual(route[route.length - 1]);
+  });
+
+  it("a press while a step's dialog is on screen goes to the dialog", async () => {
+    const { controller, endStep } = walk();
+    presenting = new Promise(() => {});
+    endStep();
+    await settle();
+    expect(useUI.getState().moving).toBe(true);
+    expect(controller.pressDuringWalk(1000)).toBe(false);
+  });
+
+  it("the map takes no orders while a hero walks", () => {
+    const { controller, hero } = walk();
+    const route = hero.path.length;
+    controller.onTileClick(hero.x, hero.y);
+    expect(hero.path).toHaveLength(route);
   });
 });

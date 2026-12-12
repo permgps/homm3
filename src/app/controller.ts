@@ -67,6 +67,7 @@ import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { sessionController } from "./session/sessionController";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
+import { WalkStop } from "./walkStop";
 
 const STEP_MS = 150;
 /** The longest the battle waits for its pictures before the first turn (a failed atlas resolves at once; this caps a hang). */
@@ -90,6 +91,9 @@ export class GameController implements PresenterHost {
   world!: World;
   private renderer: MapRenderer | null = null;
   private stopRequested = false;
+  /** A step of the player's hero is being animated; false while its events (a dialog, a battle) are presented. */
+  private stepping = false;
+  private readonly walkStop = new WalkStop();
   private hover: Point | null = null;
   private cameraListeners = new Set<() => void>();
   private battle: BattleSession | null = null;
@@ -169,6 +173,8 @@ export class GameController implements PresenterHost {
 
   detach(): void {
     this.renderer = null;
+    // The step's animation ends with its renderer and never reports back.
+    this.stepping = false;
   }
 
   /**
@@ -230,6 +236,8 @@ export class GameController implements PresenterHost {
   setWorld(world: World): void {
     this.driver.reset();
     this.world = world;
+    this.stepping = false;
+    this.walkStop.reset();
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
@@ -688,10 +696,8 @@ export class GameController implements PresenterHost {
       void this.magic.onMapTileTap(x, y);
       return;
     }
-    if (useUI.getState().moving) {
-      this.stopRequested = true;
-      return;
-    }
+    // No orders while a hero walks; the press that stops it comes through pressDuringWalk.
+    if (useUI.getState().moving) return;
     const player = this.state.players[this.state.currentPlayer];
     if (!isExplored(this.state.map, player, x, y)) {
       this.refuse();
@@ -807,6 +813,16 @@ export class GameController implements PresenterHost {
   // ---------------------------------------------------------------------------
   // Movement
 
+  /**
+   * Every press in the window comes here first (src/ui/useWalkStop.ts), at time `t` in ms. While the player's
+   * hero walks, the press stops it after the step under way and keeps the rest of the route; true means the
+   * press must do nothing else.
+   */
+  pressDuringWalk(t: number): boolean {
+    if (this.stepping) this.stopRequested = true;
+    return this.walkStop.press(this.stepping, t);
+  }
+
   async moveSelected(): Promise<void> {
     const hero = this.selectedHero();
     if (!hero || hero.path.length === 0 || useUI.getState().moving || this.inputLocked) return;
@@ -835,7 +851,12 @@ export class GameController implements PresenterHost {
       if (moved) {
         audio.play("step", 0.35);
         this.refreshPath();
-        await this.renderer?.animateHeroStep(hero.id, moved.from, moved.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
+        this.stepping = true;
+        try {
+          await this.renderer?.animateHeroStep(hero.id, moved.from, moved.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
+        } finally {
+          this.stepping = false;
+        }
       }
       this.syncScene(r.events);
       await presentEvents(this, r.events);

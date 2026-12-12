@@ -26,6 +26,7 @@ import { GameSummary } from "./session/GameSummary";
 import { NewGameScreen } from "./session/NewGameScreen";
 import { SidePanel } from "./SidePanel";
 import { useLayoutWatcher } from "./useLayoutWatcher";
+import { useWalkStop } from "./useWalkStop";
 
 /**
  * The app by screen: the main menu, the new-game setup, the game (map, panels, battle, the game's screens and
@@ -39,6 +40,7 @@ export function App() {
   const inputMode = useUI((s) => s.inputMode);
   const inGame = screen === "game" || screen === "summary";
   useLayoutWatcher();
+  useWalkStop();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.
