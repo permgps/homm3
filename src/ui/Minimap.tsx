@@ -10,6 +10,9 @@ const SIZE = 216;
 export function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const baseRef = useRef<HTMLCanvasElement | null>(null);
+  // The press being dragged, set only when it began here: not one that came from outside or only stopped a
+  // walking hero (useWalkStop). Pointer capture cannot tell: a touch is captured by its target on its own.
+  const dragId = useRef<number | null>(null);
   const version = useUI((s) => s.version);
   const game = useUI((s) => s.game);
 
@@ -83,9 +86,16 @@ export function Minimap() {
     }
   }
 
+  function endDrag() {
+    dragId.current = null;
+  }
+
   function onPointer(e: React.PointerEvent<HTMLCanvasElement>) {
-    if (e.type === "pointermove" && e.buttons !== 1) return;
-    if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.type === "pointermove" && (e.buttons !== 1 || dragId.current !== e.pointerId)) return;
+    if (e.type === "pointerdown") {
+      dragId.current = e.pointerId;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
     const g = useUI.getState().game;
     if (!g) return;
     // The canvas may be shown larger than its SIZE pixels (CSS --minimap-size).
@@ -102,6 +112,8 @@ export function Minimap() {
       height={SIZE}
       onPointerDown={onPointer}
       onPointerMove={onPointer}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
     />
   );
 }

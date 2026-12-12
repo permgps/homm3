@@ -204,8 +204,10 @@ describe("stopping the walking hero", () => {
 
   it("the map takes no orders while a hero walks", () => {
     const { controller, hero } = walk();
-    const route = hero.path.length;
-    controller.onTileClick(hero.x, hero.y);
-    expect(hero.path).toHaveLength(route);
+    const route = structuredClone(hero.path);
+    const other = reachableTile(controller.state, hero.id);
+    expect(other).not.toMatchObject({ x: route[route.length - 1].x, y: route[route.length - 1].y });
+    controller.onTileClick(other.x, other.y);
+    expect(hero.path).toEqual(route);
   });
 });
