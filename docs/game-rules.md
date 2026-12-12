@@ -132,7 +132,7 @@ Sixteen object types are visited by a hero under a visit rule (once per hero, on
 
 ## Map generator and difficulty
 
-The generator lays out zones (starting, intermediate, central) on a map of the chosen size, joins them by guarded passages, fills each by value with mines, piles, chests, objects, dwellings and artifacts, guards them by value and checks that every important object can be reached. A game has two to four players and one of five difficulty levels, which set the starting resources and the computer players' income and behavior. Briefs: [map-generator](mechanics/map-generator.md), [difficulty](mechanics/difficulty.md).
+The generator lays out zones (starting, intermediate, central) on a map of the chosen size, joins them by guarded passages, fills each by value with mines, piles, chests, objects, dwellings and artifacts, guards them by value and checks that every important object can be reached. Every town, a player's or a neutral one, has a sawmill and an ore pit in its sight, unguarded and at most 430 movement points from its gate, so the slowest hero takes both in one day; the land around a town is dry. A game has two to four players and one of five difficulty levels, which set the starting resources and the computer players' income and behavior. Briefs: [map-generator](mechanics/map-generator.md), [difficulty](mechanics/difficulty.md).
 
 ## Adventure AI
 
