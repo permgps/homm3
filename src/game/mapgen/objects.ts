@@ -23,6 +23,10 @@ import {
   DWELLING_GUARD_TIERS,
   DWELLING_SHARE,
   GROUP_VALUE_DIVISOR,
+  HOME_MINE_COST_SPREAD,
+  HOME_MINE_DISTANCE,
+  HOME_MINE_MAX_COST,
+  HOME_MINES,
   INTERMEDIATE_ZONE_RARE_MINES,
   MINE_VALUE,
   NEUTRAL_TOWN_FORT_BUILDINGS,
@@ -34,9 +38,8 @@ import {
   RESOURCE_PILE_FREQUENCY,
   RESOURCE_PILE_GOLD_STEP,
   RESOURCE_PILE_VALUE,
+  SCOUT_RADIUS_TOWN,
   SPELL_SHRINE_LEVELS,
-  START_MINE_DISTANCE,
-  START_ZONE_MINES,
   WITCH_HUT_EXCLUDED_SKILLS,
   ZONE_GUARD_TIERS,
   ZONE_TILES_PER_TREASURE_GROUP,
@@ -147,7 +150,7 @@ export function placeTowns(p: Placement, options: MapGenOptions): void {
   const spots = new Map<number, Point>();
   for (const z of order) {
     const spot = p.gen.findTownSpot(p.plan.sites[z.id], 3);
-    p.gen.prepareTownGround(spot);
+    p.gen.prepareTownGround(spot, (options.seed >>> 0) % 100000);
     spots.set(z.id, spot);
   }
   let neutral = 0;
@@ -197,32 +200,77 @@ function addMine(p: Placement, zone: number, at: Point, resource: ResourceId): v
   guardBeside(p, zone, at, MINE_VALUE[resource]);
 }
 
+/** The places a town's home mine may take, under the limits; without the zone border when the zone has none. */
+function homeMineSpots(p: Placement, zone: number): HomeMineSpot[] {
+  const town = p.zoneTown[zone]!;
+  const [min, max] = HOME_MINE_DISTANCE;
+  const within = (only: number | null) => p.gen.homeMineSpots(town, min, max, SCOUT_RADIUS_TOWN, only).filter((s) => s.way.price <= HOME_MINE_MAX_COST);
+  const own = within(zone);
+  return own.length > 0 ? own : within(null);
+}
+
+type HomeMineSpot = ReturnType<Builder["homeMineSpots"]>[number];
+
+/** The price one map aims at for a resource: drawn from the prices every player's town can offer. */
+function homeMineTarget(p: Placement, spots: Map<number, HomeMineSpot[]>): number {
+  const ranges = p.plan.zones
+    .filter((z) => z.kind === "start" && spots.get(z.id)!.length > 0)
+    .map((z) => spots.get(z.id)!.map((s) => s.way.price));
+  if (ranges.length === 0) return HOME_MINE_MAX_COST;
+  const low = Math.max(...ranges.map((prices) => Math.min(...prices)));
+  const high = Math.min(...ranges.map((prices) => Math.max(...prices)));
+  return low < high ? randInt(p.rng, low, high) : low;
+}
+
+/** The old rule, for a town with no place under the limits: any free place near it, else anywhere in its zone. */
+function placeHomeMineAnywhere(p: Placement, zone: number, resource: ResourceId): void {
+  const near = p.gen.findFreeNear(p.zoneTown[zone]!, 3, 9, zone);
+  const found = near ? { zone, at: near } : spotIn(p, zone);
+  if (!found) return;
+  addMine(p, found.zone, found.at, resource);
+  p.gen.road(zoneAnchor(p, zone), { x: found.at.x, y: found.at.y + 1 }, "local");
+}
+
 /**
- * Mines: each start zone's START_ZONE_MINES near its town, joined to it by local roads; each intermediate zone
- * INTERMEDIATE_ZONE_RARE_MINES rare mines taken in turn over the rare resources; the centre's CENTRE_ZONE_MINES.
- * Each mine is guarded by its value at its zone's index.
+ * Home mines: HOME_MINES near every town, a player's or a neutral one. A mine stands where the walk from the gate
+ * costs at most HOME_MINE_MAX_COST and about the map's target price, in sight of its town, at the end of a road
+ * that later objects, obstacles and wandering stacks leave open (docs/mechanics/map-generator.md#what-we-adopt).
+ */
+export function placeHomeMines(p: Placement): void {
+  const zones = p.plan.zones.filter((z) => p.zoneTown[z.id]).map((z) => z.id);
+  for (const resource of HOME_MINES) {
+    const target = homeMineTarget(p, new Map(zones.map((zone) => [zone, homeMineSpots(p, zone)])));
+    for (const zone of zones) {
+      // Asked again: the mine of a neighbouring town may have taken a place.
+      const spots = homeMineSpots(p, zone);
+      if (spots.length === 0) {
+        placeHomeMineAnywhere(p, zone, resource);
+        continue;
+      }
+      const off = (s: HomeMineSpot) => Math.abs(s.way.price - target);
+      const nearest = Math.min(...spots.map(off));
+      const { at, way } = pick(p.rng, spots.filter((s) => off(s) <= Math.max(nearest, HOME_MINE_COST_SPREAD)));
+      addMine(p, zone, at, resource);
+      p.gen.openWay(way, at);
+    }
+  }
+}
+
+/**
+ * The other mines: each intermediate zone's INTERMEDIATE_ZONE_RARE_MINES rare mines, taken in turn over the rare
+ * resources, and the centre's CENTRE_ZONE_MINES. Each mine is guarded by its value at its zone's index.
  */
 export function placeMines(p: Placement): void {
-  const rare = RESOURCE_IDS.filter((r) => !START_ZONE_MINES.includes(r) && !CENTRE_ZONE_MINES.includes(r));
+  const rare = RESOURCE_IDS.filter((r) => !HOME_MINES.includes(r) && !CENTRE_ZONE_MINES.includes(r));
   let k = 0;
   for (const z of p.plan.zones) {
-    if (z.kind === "start") {
-      const town = p.zoneTown[z.id]!;
-      const gate = zoneAnchor(p, z.id);
-      for (const resource of START_ZONE_MINES) {
-        const near = p.gen.findFreeNear(town, START_MINE_DISTANCE[0], START_MINE_DISTANCE[1], z.id);
-        const found = near ? { zone: z.id, at: near } : spotIn(p, z.id);
-        if (!found) continue;
-        addMine(p, found.zone, found.at, resource);
-        p.gen.road(gate, { x: found.at.x, y: found.at.y + 1 }, "local");
-      }
-    } else if (z.kind === "intermediate") {
+    if (z.kind === "intermediate") {
       for (let m = 0; m < INTERMEDIATE_ZONE_RARE_MINES; m++) {
         const found = spotIn(p, z.id);
         if (found) addMine(p, found.zone, found.at, rare[(k * INTERMEDIATE_ZONE_RARE_MINES + m) % rare.length]);
       }
       k++;
-    } else {
+    } else if (z.kind === "centre") {
       for (const resource of CENTRE_ZONE_MINES) {
         const near = p.gen.findFreeNear(p.plan.sites[z.id], 0, 8, z.id);
         const found = near ? { zone: z.id, at: near } : spotIn(p, z.id);

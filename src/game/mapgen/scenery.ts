@@ -3,15 +3,28 @@
 // zone connections, dirt elsewhere), obstacles, decor, and the pass that cuts
 // through obstacles until everything is reachable from every start.
 // docs/mechanics/map-generator.md#what-we-adopt
-import { DIRS8, fractalNoise, hash2, inBounds, pick, randInt, tileIndex, type GameMap, type MapObject, type Point, type RoadKind, type Rng, type TerrainId } from "../core";
+import { DIRS8, fractalNoise, hash2, inBounds, pick, randInt, tileIndex, type GameMap, type MapObject, type Point, type RoadKind, type Rng, type TerrainId, type Tile } from "../core";
 import { TERRAIN } from "../content";
-import { TOWN_ROAD_RADIUS } from "../config";
-import { footprint } from "../world";
+import { DIAGONAL_FACTOR, ROAD_COST, TOWN_LAND_RADIUS, TOWN_ROAD_RADIUS } from "../config";
+import { footprint, inSightCircle } from "../world";
 
 type NewObject = MapObject extends infer O ? (O extends MapObject ? Omit<O, "id"> : never) : never;
 
 /** Which roads a laid road is: a zone connection's (gravel away from towns) or a local one (dirt away from towns). */
 export type RoadUse = "connection" | "local";
+
+/** A way from a town's gate to a mine: its road tiles from the gate on, and the movement points the walk costs. */
+export interface GateWay {
+  tiles: number[];
+  price: number;
+}
+
+/** Price of a straight and of a diagonal step on a road near a town, as the movement rule counts them. */
+const TOWN_ROAD_STEP = ROAD_COST.cobblestone;
+const TOWN_ROAD_DIAGONAL = Math.floor(ROAD_COST.cobblestone * DIAGONAL_FACTOR);
+
+/** How far beyond TOWN_LAND_RADIUS the noise may push a lake's shore. */
+const SHORE_BEND = 2.5;
 
 const OBSTACLE_SPRITES: Record<TerrainId, string[][]> = {
   grass: [
@@ -109,6 +122,8 @@ export class Builder {
   private zoneAnchors: Point[][] = [];
   /** Tiles that objects occupy (1) or that should stay clear (2). */
   private taken: Uint8Array;
+  /** Tiles of the ways to home mines (1): no wandering stack stands on them or beside them. */
+  private open: Uint8Array;
   /** Tiles reachable from the first start over passable terrain. */
   private reach: Uint8Array | null = null;
   private rng: Rng;
@@ -118,6 +133,7 @@ export class Builder {
     this.rng = rng;
     this.tileZone = tileZone;
     this.taken = new Uint8Array(map.width * map.height);
+    this.open = new Uint8Array(map.width * map.height);
     tileZone.forEach((z, i) => {
       while (this.zoneTiles.length <= z) {
         this.zoneTiles.push([]);
@@ -141,11 +157,12 @@ export class Builder {
     return full;
   }
 
-  /** Marks a tile taken (1) or to keep clear (2); a tile keeps its highest mark. */
+  /** Marks a tile taken (1) or to keep clear (2); a taken tile stays taken. */
   take(x: number, y: number, value = 1): void {
     if (inBounds(this.map, x, y)) {
       const i = tileIndex(this.map, x, y);
-      this.taken[i] = Math.max(this.taken[i], value);
+      if (this.taken[i] === 1 || value === 0) return;
+      this.taken[i] = value;
     }
   }
 
@@ -198,8 +215,35 @@ export class Builder {
     return near; // prepareTownGround forces land anyway
   }
 
-  /** Flattens the ground around a town into grass so it never sits in water or a swamp. */
-  prepareTownGround(at: Point): void {
+  /**
+   * Dries the land within TOWN_LAND_RADIUS of a town: water becomes the commonest ground of the circle, and a
+   * noise term bends the shore beyond it (docs/mechanics/map-generator.md#what-we-adopt).
+   */
+  private dryTownLand(at: Point, salt: number): void {
+    const counts = new Map<TerrainId, number>();
+    const water: Tile[] = [];
+    const reach = Math.ceil(TOWN_LAND_RADIUS + SHORE_BEND);
+    for (let y = at.y - reach; y <= at.y + reach; y++) {
+      for (let x = at.x - reach; x <= at.x + reach; x++) {
+        if (!inBounds(this.map, x, y)) continue;
+        const tile = this.map.tiles[tileIndex(this.map, x, y)];
+        const inside = inSightCircle(at, { x, y }, TOWN_LAND_RADIUS);
+        if (tile.terrain !== "water") {
+          if (inside) counts.set(tile.terrain, (counts.get(tile.terrain) ?? 0) + 1);
+        } else if (inside || Math.hypot(x - at.x, y - at.y) <= TOWN_LAND_RADIUS + SHORE_BEND * fractalNoise(x, y, 3, salt + 37)) {
+          water.push(tile);
+        }
+      }
+    }
+    let ground: TerrainId = "grass";
+    let most = 0;
+    for (const [terrain, n] of counts) if (n > most) [ground, most] = [terrain, n];
+    for (const tile of water) tile.terrain = ground;
+  }
+
+  /** Dries the land around a town and flattens its own ground into grass, so it never sits in water or a swamp. */
+  prepareTownGround(at: Point, salt: number): void {
+    this.dryTownLand(at, salt);
     for (let y = at.y - 3; y <= at.y + 3; y++) {
       for (let x = at.x - 3; x <= at.x + 3; x++) {
         if (!inBounds(this.map, x, y)) continue;
@@ -248,7 +292,7 @@ export class Builder {
     return { x: best % width, y: Math.floor(best / width) };
   }
 
-  /** A free spot next to `target` (8 neighbours, in random order), or null. */
+  /** A free spot next to `target` for its guard (8 neighbours, in random order), off the ways to home mines; or null. */
   findBeside(target: Point): Point | null {
     const dirs = [...DIRS8];
     for (let i = dirs.length - 1; i > 0; i--) {
@@ -257,7 +301,7 @@ export class Builder {
     }
     for (const d of dirs) {
       const p = { x: target.x + d.x, y: target.y + d.y };
-      if (this.isFree(p.x, p.y) && this.taken[tileIndex(this.map, p.x, p.y)] !== 1) return p;
+      if (this.isFree(p.x, p.y) && !this.touchesOpenWay(p)) return p;
     }
     return null;
   }
@@ -318,13 +362,105 @@ export class Builder {
     const path: number[] = [];
     for (let i = goal; i !== -1; i = came[i]) {
       path.push(i);
+      if (i === start) break;
+    }
+    path.reverse();
+    this.layRoad(path, use);
+    return path;
+  }
+
+  /** Lays a road on these tiles: water becomes dirt, a tile keeps the best kind laid on it. */
+  private layRoad(path: readonly number[], use: RoadUse): void {
+    const { width, tiles } = this.map;
+    for (const i of path) {
       const t = tiles[i];
       if (t.terrain === "water") t.terrain = "dirt";
       const kind = this.roadKindAt(i % width, Math.floor(i / width), use);
       if (!t.road || ROAD_RANK[kind] > ROAD_RANK[t.road]) t.road = kind;
-      if (i === start) break;
     }
-    return path.reverse();
+  }
+
+  /** Whether the tile is on a way to a home mine or beside one: a stack there would reach the way. */
+  private touchesOpenWay(p: Point): boolean {
+    if (this.open[tileIndex(this.map, p.x, p.y)]) return true;
+    return DIRS8.some((d) => inBounds(this.map, p.x + d.x, p.y + d.y) && this.open[tileIndex(this.map, p.x + d.x, p.y + d.y)] === 1);
+  }
+
+  /**
+   * Places for a home mine of `town` at Chebyshev distance minR…maxR, seen from it, each with the way that ends on
+   * the tile below it: the way stays within TOWN_ROAD_RADIUS of the town on free land out of reach of every
+   * wandering stack. Only places of `zone` when given. The price counts the way as a cobblestone road and the step
+   * off it onto the mine at the ground's price, so it is what the walk costs at most once the road is laid
+   * (docs/mechanics/map-generator.md#formula).
+   */
+  homeMineSpots(town: Point, minR: number, maxR: number, sight: number, zone: number | null): { at: Point; way: GateWay }[] {
+    const { width, height, tiles } = this.map;
+    const near = (x: number, y: number) => inBounds(this.map, x, y) && Math.max(Math.abs(x - town.x), Math.abs(y - town.y)) <= TOWN_ROAD_RADIUS;
+    const stacks = new Uint8Array(width * height);
+    for (const o of this.objects) {
+      if (o.kind !== "monster") continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inBounds(this.map, o.x + dx, o.y + dy)) stacks[tileIndex(this.map, o.x + dx, o.y + dy)] = 1;
+    }
+    const n = width * height;
+    const weight = new Float64Array(n).fill(Infinity);
+    const price = new Float64Array(n);
+    const came = new Int32Array(n).fill(-1);
+    const gate = tileIndex(this.map, town.x, town.y + 1);
+    const open = new TileHeap();
+    weight[gate] = 0;
+    open.push(gate, 0);
+    while (open.size) {
+      const cur = open.pop();
+      for (const d of DIRS8) {
+        const nx = (cur % width) + d.x;
+        const ny = Math.floor(cur / width) + d.y;
+        if (!near(nx, ny) || !this.isLand(nx, ny)) continue;
+        const ni = ny * width + nx;
+        if (this.taken[ni] === 1 || stacks[ni]) continue;
+        const diagonal = d.x !== 0 && d.y !== 0;
+        // Straight roads look better; a road already there is shared.
+        const next = weight[cur] + (diagonal ? 1.5 : 1) * (tiles[ni].road ? 0.6 : 1);
+        if (next >= weight[ni]) continue;
+        weight[ni] = next;
+        price[ni] = price[cur] + (diagonal ? TOWN_ROAD_DIAGONAL : TOWN_ROAD_STEP);
+        came[ni] = cur;
+        open.push(ni, next);
+      }
+    }
+    const spots: { at: Point; way: GateWay }[] = [];
+    for (let y = town.y - maxR; y <= town.y + maxR; y++) {
+      for (let x = town.x - maxR; x <= town.x + maxR; x++) {
+        if (Math.max(Math.abs(x - town.x), Math.abs(y - town.y)) < minR || !near(x, y + 1) || !inSightCircle(town, { x, y }, sight)) continue;
+        if (!this.isSpot(x, y) || stacks[tileIndex(this.map, x, y)]) continue;
+        if (zone !== null && this.zoneAt(x, y) !== zone) continue;
+        const end = tileIndex(this.map, x, y + 1);
+        if (weight[end] === Infinity) continue;
+        const way: number[] = [];
+        for (let i = end; i !== -1; i = came[i]) way.push(i);
+        if (way.includes(tileIndex(this.map, x, y))) continue; // the road would run over the mine
+        // The hero steps off the road onto the mine from whichever of its tiles is cheapest.
+        let cheapest = Infinity;
+        for (const i of way) {
+          const dx = Math.abs((i % width) - x);
+          const dy = Math.abs(Math.floor(i / width) - y);
+          if (Math.max(dx, dy) !== 1) continue;
+          const ground = TERRAIN[tiles[i].terrain].moveCost;
+          cheapest = Math.min(cheapest, price[i] + (dx + dy === 2 ? Math.floor(ground * DIAGONAL_FACTOR) : ground));
+        }
+        spots.push({ at: { x, y }, way: { tiles: way.reverse(), price: cheapest } });
+      }
+    }
+    return spots;
+  }
+
+  /** Lays the road to a home mine standing at `mine` and keeps it open: no stack in reach, other objects a tile away. */
+  openWay(way: GateWay, mine: Point): void {
+    const { width } = this.map;
+    this.layRoad(way.tiles, "local");
+    for (const i of [...way.tiles, tileIndex(this.map, mine.x, mine.y)]) {
+      this.open[i] = 1;
+      for (const d of DIRS8) this.take((i % width) + d.x, Math.floor(i / width) + d.y, 2);
+    }
   }
 
   /** Cobblestone near a town; elsewhere gravel on a connection, dirt on a local road (docs/mechanics/map-generator.md#what-we-adopt). */

@@ -842,10 +842,16 @@ export const ZONE_GUARD_TIERS: Record<"start" | "intermediate" | "centre", reado
 export const ZONE_TILES_PER_TREASURE_GROUP = 64; // brief: docs/mechanics/map-generator.md#configts-keys
 /** A treasure group's object is worth between the group's total divided by this and the total. */
 export const GROUP_VALUE_DIVISOR = 4; // brief: docs/mechanics/map-generator.md#configts-keys
-/** The mines of every start zone, near its town. */
-export const START_ZONE_MINES: readonly ResourceId[] = ["wood", "ore"]; // brief: docs/mechanics/map-generator.md#configts-keys
-/** A start mine stands this many tiles (min, max) from its town. Our value. */
-export const START_MINE_DISTANCE: readonly [number, number] = [5, 9]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The home mines: every town, a player's or a neutral one, has one of each near its gate. */
+export const HOME_MINES: readonly ResourceId[] = ["wood", "ore"]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A home mine stands this many tiles (min, max) from its town. Our value. */
+export const HOME_MINE_DISTANCE: readonly [number, number] = [4, 6]; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The most movement points the way from a town's gate to its home mine may cost: there, back and to the other mine fits into the slowest hero's day. Our value. */
+export const HOME_MINE_MAX_COST = 430; // brief: docs/mechanics/map-generator.md#configts-keys
+/** A home mine's way costs the map's target price give or take this, so players walk about equally. Our value. */
+export const HOME_MINE_COST_SPREAD = 50; // brief: docs/mechanics/map-generator.md#configts-keys
+/** No water within this many tiles of a town (the town's sight radius). Our value. */
+export const TOWN_LAND_RADIUS = 7; // brief: docs/mechanics/map-generator.md#configts-keys
 /** Rare-resource mines in each intermediate zone. Our value. */
 export const INTERMEDIATE_ZONE_RARE_MINES = 2; // brief: docs/mechanics/map-generator.md#configts-keys
 /** The mines of the centre zone. Our value. */

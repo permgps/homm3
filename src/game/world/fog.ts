@@ -1,17 +1,21 @@
-import { inBounds, type GameMap, type Player } from "../core";
+import { inBounds, type GameMap, type Player, type Point } from "../core";
+
+/** Whether `p` lies in the sight circle of this radius around `center` (slightly rounder than r²). */
+export function inSightCircle(center: Point, p: Point, radius: number): boolean {
+  const dx = p.x - center.x;
+  const dy = p.y - center.y;
+  return dx * dx + dy * dy <= radius * radius + radius;
+}
 
 /**
  * Marks tiles within a circle as explored. Returns true if anything changed.
  */
 export function reveal(map: GameMap, player: Player, cx: number, cy: number, radius: number): boolean {
   let changed = false;
-  const r2 = radius * radius + radius; // slightly rounder circle than r²
   for (let y = cy - radius; y <= cy + radius; y++) {
     for (let x = cx - radius; x <= cx + radius; x++) {
       if (!inBounds(map, x, y)) continue;
-      const dx = x - cx;
-      const dy = y - cy;
-      if (dx * dx + dy * dy > r2) continue;
+      if (!inSightCircle({ x: cx, y: cy }, { x, y }, radius)) continue;
       const i = y * map.width + x;
       if (!player.explored[i]) {
         player.explored[i] = 1;

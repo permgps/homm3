@@ -22,7 +22,7 @@ import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
 import { guardArmy, guardTotal, placeMonster } from "./guards";
-import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
+import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { Builder } from "./scenery";
 import { generateTerrain, placeRelief } from "./terrain";
 import { ZONE_KINDS, zonePlan } from "./zones";
@@ -106,6 +106,7 @@ export function generateGame(options: MapGenOptions): GameState {
   const firstStart = plan.zones.find((z) => z.kind === "start" && z.owner === 0)!;
   const startGate = zoneAnchor(placement, firstStart.id);
   gen.computeReach(startGate);
+  placeHomeMines(placement);
   placeMines(placement);
   placeStartKits(placement);
   placeEveryVisitable(placement);

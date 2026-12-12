@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DIRS8, type ArmySlot, type GameState, type MapObject, type MapSize, type Tier } from "../core";
+import { DIRS8, type ArmySlot, type GameState, type MapObject, type MapSize, type MineObject, type Point, type Tier, type TownObject } from "../core";
+import { findPath, stepCost } from "../adventure";
 import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN } from "../content";
 import { armyStrength } from "../hero";
-import { footprint } from "../world";
+import { createWorld, footprint, isExplored } from "../world";
 import { artifactPlacementPool, dwellingPool, generateGame, guardPool, zoneLayout, type MapGenOptions, type PlayerSetup } from "./index";
 
 // brief: docs/mechanics/map-generator.md#configts-keys — map sizes fixed by the user (CL-…, F-100).
@@ -236,6 +237,141 @@ describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () =>
     const start = performance.now();
     generateGame(options("L", 4, 9));
     expect(performance.now() - start).toBeLessThan(5000); // brief: docs/mechanics/map-generator.md#tests-we-need
+  });
+});
+
+describe("home mines: a sawmill and an ore pit near every town (S/M/L × 2–4 seats × seeds 1–15, on L 1–5)", () => {
+  // brief: docs/mechanics/map-generator.md#tests — limits of the walk, the day's walk, the players' difference and the dry land.
+  const MAX_WALK = 430;
+  const DAY = 1300;
+  const MAX_DIFFERENCE = 1.5;
+  const DRY_RADIUS = 7;
+
+  interface HomeTown {
+    label: string;
+    town: TownObject;
+    mines: { resource: string; mine: MineObject | undefined; walk: number; guarded: boolean }[];
+    /** Gate to one mine and on to the other, in the better order. */
+    both: number;
+  }
+  interface HomeMap {
+    label: string;
+    state: GameState;
+    options: MapGenOptions;
+    towns: HomeTown[];
+  }
+
+  /** The walk the game itself would plan between two tiles with every wandering stack in place. */
+  function walker(state: GameState): (from: Point, to: Point) => { cost: number; guarded: boolean } {
+    const free = structuredClone(state);
+    free.heroes = []; // a hero at its gate would block the tile for others
+    const { occ } = createWorld(free);
+    return (from, to) => {
+      const path = findPath(state.map, occ, { ...state.heroes[0], x: from.x, y: from.y }, to);
+      if (!path) return { cost: Infinity, guarded: false };
+      let cost = 0;
+      let prev = from;
+      for (const step of path) {
+        cost += stepCost(state.map, prev, step);
+        prev = step;
+      }
+      return { cost, guarded: path.some((s) => occ.guard[s.y * state.map.width + s.x] !== -1) };
+    };
+  }
+
+  function homeMap(opts: MapGenOptions): HomeMap {
+    const label = `${opts.size}/${opts.players.length}p/seed ${opts.seed}`;
+    const state = generateGame(opts);
+    const { tileZone, width } = zoneLayout(opts);
+    const zoneOf = (o: Point) => tileZone[o.y * width + o.x];
+    const walk = walker(state);
+    const towns = state.objects.filter((o): o is TownObject => o.kind === "town").map((town) => {
+      const gate = { x: town.x, y: town.y + 1 };
+      const mines = ["wood", "ore"].map((resource) => {
+        const mine = state.objects.find((o): o is MineObject => o.kind === "mine" && o.resource === resource && zoneOf(o) === zoneOf(town));
+        const { cost, guarded } = mine ? walk(gate, mine) : { cost: Infinity, guarded: false };
+        return { resource, mine, walk: cost, guarded };
+      });
+      const [a, b] = mines;
+      const both = a.mine && b.mine ? Math.min(a.walk + walk(a.mine, b.mine).cost, b.walk + walk(b.mine, a.mine).cost) : Infinity;
+      return { label: `${label} ${town.name} (${town.owner === null ? "neutral" : `player ${town.owner}`})`, town, mines, both };
+    });
+    return { label, state, options: opts, towns };
+  }
+
+  const maps: HomeMap[] = [];
+  for (const size of SIZES) for (const n of PLAYER_COUNTS) for (let seed = 1; seed <= (size === "L" ? 5 : 15); seed++) maps.push(homeMap(options(size, n, seed)));
+  const towns = maps.flatMap((m) => m.towns);
+
+  it("every town, owned or neutral, has both in its own zone, one of each; the centre has neither", () => {
+    for (const { label, mines } of towns) for (const m of mines) expect(m.mine, `${label}: ${m.resource}`).toBeDefined();
+    for (const { label, state, options: opts, towns: own } of maps) {
+      const { zones, tileZone, width } = zoneLayout(opts);
+      const home = state.objects.filter((o): o is MineObject => o.kind === "mine" && (o.resource === "wood" || o.resource === "ore"));
+      expect(home, label).toHaveLength(own.length * 2);
+      expect(home.filter((o) => zones[tileZone[o.y * width + o.x]].kind === "centre"), label).toEqual([]);
+    }
+  });
+
+  it("each is a short walk from the gate, with no wandering stack in reach of the way", () => {
+    for (const { label, mines } of towns)
+      for (const m of mines) {
+        expect(m.walk, `${label}: ${m.resource}`).toBeLessThanOrEqual(MAX_WALK);
+        expect(m.guarded, `${label}: ${m.resource} way is guarded`).toBe(false);
+      }
+  });
+
+  it("the slowest hero walks to both in one day", () => {
+    for (const { label, both } of towns) expect(both, label).toBeLessThanOrEqual(DAY);
+  });
+
+  it("every player sees both on day 1", () => {
+    for (const { state, towns: own } of maps)
+      for (const { label, town, mines } of own) {
+        if (town.owner === null) continue;
+        for (const m of mines) expect(isExplored(state.map, state.players[town.owner], m.mine!.x, m.mine!.y), `${label}: ${m.resource}`).toBe(true);
+      }
+  });
+
+  it("the players of a map walk about equally far", () => {
+    for (const { label, towns: own } of maps) {
+      const walks = own.filter((t) => t.town.owner !== null).map((t) => t.mines[0].walk + t.mines[1].walk);
+      expect(Math.max(...walks) / Math.min(...walks), `${label}: ${walks.join(", ")}`).toBeLessThanOrEqual(MAX_DIFFERENCE);
+    }
+  });
+
+  it("no wandering stack stands next to a home mine", () => {
+    for (const { state, towns: own } of maps) {
+      const stacks = state.objects.filter((o) => o.kind === "monster");
+      for (const { label, mines } of own)
+        for (const { resource, mine } of mines) {
+          const beside = stacks.filter((s) => Math.max(Math.abs(s.x - mine!.x), Math.abs(s.y - mine!.y)) <= 1);
+          expect(beside, `${label}: ${resource}`).toEqual([]);
+        }
+    }
+  });
+
+  it("no water lies close to a town", () => {
+    for (const { state, towns: own } of maps) {
+      const { width, height, tiles } = state.map;
+      for (const { label, town } of own) {
+        let water = 0;
+        for (let y = Math.max(0, town.y - DRY_RADIUS); y <= Math.min(height - 1, town.y + DRY_RADIUS); y++)
+          for (let x = Math.max(0, town.x - DRY_RADIUS); x <= Math.min(width - 1, town.x + DRY_RADIUS); x++)
+            if (Math.hypot(x - town.x, y - town.y) <= DRY_RADIUS && tiles[y * width + x].terrain === "water") water++;
+        expect(water, label).toBe(0);
+      }
+    }
+  });
+
+  it("the passages between zones keep their guards: at least half of the connections have one", () => {
+    for (const { label, state, options: opts } of maps) {
+      // Passage guards are placed before every mine, so their ids come first.
+      const firstMine = Math.min(...state.objects.filter((o) => o.kind === "mine").map((o) => o.id));
+      const passageGuards = state.objects.filter((o) => o.kind === "monster" && o.id < firstMine).length;
+      const ring = zoneLayout(opts).zones.filter((z) => z.kind !== "centre").length;
+      expect(passageGuards, label).toBeGreaterThanOrEqual(ring); // two connections per ring zone
+    }
   });
 });
 
