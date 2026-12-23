@@ -303,14 +303,16 @@ export const HANDLERS: Handlers = {
 };
 
 /**
- * What the window of the human's last hero says: with captives or towns left the game goes on and they are named,
- * and the way on is to continue; with neither, a new map.
+ * What the window of the human's last hero says. The core has already decided in the same command whether the human
+ * is still in the game (checkSession): when it is out, or the game is over, a new map; while the game goes on, its
+ * captives and towns are named, and the way on is to continue.
  */
 function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<typeof ask>[0], "icon"> {
+  const over = state.session.phase === "over" || state.players[state.currentPlayer].eliminated;
   const held = state.captives.some((c) => c.hero.owner === state.currentPlayer);
   const towns = state.objects.some((o) => o.kind === "town" && o.owner === state.currentPlayer);
   const newMap = { label: t.events.newMap, action: newGame };
-  if (!held && !towns) {
+  if (over) {
     return { title: t.events.allHeroesLostTitle, text: t.events.allHeroesLostText, buttons: [{ ...newMap, primary: true }, { label: t.common.close }] };
   }
   const c = t.captivity;
