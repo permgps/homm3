@@ -309,7 +309,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Hero card | Click a hero beside the field or in the panel's hero row |
 | Leave spell targeting | «Отмена» or `Esc` |
 
-The status line previews damage and expected kills; the right panel shows the log and turn queue.
+The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)».
 
 ### Casting in battle
 
@@ -361,6 +361,7 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Action | Touch |
 |--------|-------|
 | Move / attack / shoot | Tap a hex to aim: it is highlighted and the status line shows the action and damage. Tap the same hex again to act. For a melee attack, the side is taken from where you tap inside the target hex; tapping another side re-aims |
+| Surround forecast | The first tap on the target shows the «Окружение +N%» window and outlines the helping stacks; the second tap strikes. The window lets touches through |
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |

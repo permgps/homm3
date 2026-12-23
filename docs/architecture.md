@@ -37,13 +37,13 @@ Outside code imports the core only from `src/game/index.ts`.
 | Module | Contents | Depends on |
 |--------|----------|------------|
 | `core/` | State schema (`types.ts`, `SAVE_VERSION`), command data types (`commands.ts`: `Command`, `BattleAction`, `Rejection`, `CommandOutcome`), grid geometry, RNG | — |
-| `content/` | Definition tables by id: creatures, factions, town building trees, hero classes, heroes, secondary skills, spells, terrain, relief, resources, name pools | `core` |
+| `content/` | Definition tables by id: creatures, factions, town building trees, hero classes, heroes, secondary skills, spells, errands (`errands.ts`), terrain, relief, resources, name pools | `core` |
 | `config.ts` | Scalar balance numbers | `core` |
 | `world/` | `World` = state + `Occupancy` cache; fog of war | `core`, `content`, `config` |
 | `bonus/` | Bonus records: collecting them for a hero or a battle unit, totals, breakdowns, durations | `core`, `content`, `config` |
 | `hero/` | Hero construction, experience and level-ups with skill offers, secondary skills, spell points, timed effects, raising the dead, movement points, sight, `HeroEvent` | `core`, `content`, `config`, `world`, `bonus` |
 | `magic/` | Spell book, school level and mana cost, spell power, spell targets, immunity and resistance, learning spells, `MagicEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero` |
-| `battle/` | Hex geometry, setup, rules, AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic` |
+| `battle/` | Hex geometry, setup, rules, the damage a surrounded target takes (`surround.ts`), AI, result, `BattleEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic` |
 | `town/` | Building tree and `build`, hall income, weekly growth, recruitment, stack upgrades, visit bonuses, town defenders, the tavern and the return of a hero to it, held heroes (`captivity.ts`), errands and the heroes away (`errands.ts`), guild spell rolls and the spell book purchase, `TownEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic` |
 | `adventure/` | Movement, routes, objects, heroes, calendar/income, battle bridge, `AdventureEvent` | `core`, `content`, `config`, `world`, `battle`, `bonus`, `hero`, `town`, `magic` |
 | `mapgen/` | Seeded zone generator from `MapGenOptions` (size, 2–4 players, difficulty): `generate.ts` (validation, step order, players and heroes), `zones.ts` (zone layout), `terrain.ts`, `objects.ts` (towns, mines, objects by zone value, placement pools), `guards.ts` (guard pools and totals), `scenery.ts` (builder, roads by zone, obstacles, reachability) | `core`, `content`, `config`, `world`, `bonus`, `hero`, `town` |
@@ -61,6 +61,10 @@ Every modifier of a hero or a creature stack is a bonus: a record with a type, a
 
 Rules never read a creature's base attack, defense, speed or hit points, or a hero's primary skills, directly: they ask for a total (`src/game/bonus/bypass.test.ts` checks this).
 
+## Where a hero is
+
+A hero that has been in play, until it is dismissed, is in exactly one place of `GameState`: on the map (`heroes`), held by another player (`captives`), away on an errand (`absences`), or saved in the pool (`heroPool`), from which a tavern place may offer it. A map prison holds a hero that has not played yet. Each player also keeps its errand board and chains (`errands`, `errandChain`, `errandChainsDone`), the marks of its tavern places (`tavernMarks`) and the week it last released a captive (`mercyWeek`). The rules that move a hero between these places are in `town/captivity.ts`, `town/errands.ts` and `town/tavern.ts`; the day start runs the escapes and the returns.
+
 ## Data flow
 
 1. The player clicks or taps the map; `MapRenderer` recognises the gesture and reports the tile to the controller.
@@ -70,6 +74,8 @@ Rules never read a creature's base attack, defense, speed or hit points, or a he
 5. A choice in a dialog becomes another command (`resolveChest`, `startBattle`, `quickBattle`, `chooseLevelUpSkill`).
 
 A decision the game waits for is part of the state, never only of the shell: a level-up waits in `Hero.levelUps` until `chooseLevelUpSkill` resolves it, and `dispatch` refuses the hero's other commands and its owner's end of turn meanwhile (`"pendingChoice"`). The level-up dialog is opened by the hero presenter through `app/hero/heroController.ts` (its own store `useHeroUI`), which rebuilds the dialogs from the state after a new game or a load. The town screen is driven the same way by `app/town/townController.ts` (its store `useTown`: the open town, the dialog over it, the picked stack); its actions are commands sent through the game controller, and a refused command's reason is shown as text in the dialog. The spell book and spell targeting are driven by `app/magic/magicController.ts` (its store `useMagicUI`: the open book, the spell being aimed and its previewed hex or tile, the town jump's list); a battle cast is a battle action sent through the battle session, a map cast a `castAdventureSpell` command, and the first tap only previews through the core's pure queries (`validTargets`, `affectedUnits`, `adventureSpellCheck`).
+
+What happens between two turns of the human is told in windows, not only in toasts. `app/captivity/news.ts` and `app/errands/news.ts` collect from each command's events what concerns the human (captures, ransoms, escapes and a captive ready to serve; heroes back from errands) into their own stores, and `ui/NewsWindow.tsx` shows them at the start of the human's turn, also when the day started inside a computer player's run. When several come on one day, the order is: the new week's dialog, the captivity messages, the returns, the level-ups. The screens of both rules are views of the state (`app/captivity/models.ts`, `app/errands/models.ts`): prices, chances and refusals are asked of the core.
 
 Battles follow the same path: the battle lives in `GameState.battle`; `app/battle/session.ts` asks the player or `chooseAction` (AI) for an action and sends it as `{ type: "battleAction", action }`, then plays the battle events through `BATTLE_HANDLERS` (`app/presenters/battle.ts`); the command that ends the battle also applies the result to the map.
 
