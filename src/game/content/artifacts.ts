@@ -91,11 +91,12 @@ export function artifactDef(id: string): ArtifactDef | undefined {
 
 /**
  * The artifacts of value class `cls` that chance may give, on a map or for an errand: every artifact of the class but
- * the spell book and the combinations (reached through their parts). docs/mechanics/map-artifacts.md#what-we-adopt
+ * the spell book and the combinations (reached through their parts), and those of `except` (goalParts of the game's
+ * challenge). docs/mechanics/map-artifacts.md#what-we-adopt
  */
-export function randomArtifacts(cls: string): string[] {
+export function randomArtifacts(cls: string, except: readonly string[] = []): string[] {
   return Object.entries(ARTIFACTS as Record<string, ArtifactDef>)
-    .filter(([, def]) => def.class === cls && def.slot !== "spellbook" && !def.parts?.length)
+    .filter(([id, def]) => def.class === cls && def.slot !== "spellbook" && !def.parts?.length && !except.includes(id))
     .map(([id]) => id);
 }
 

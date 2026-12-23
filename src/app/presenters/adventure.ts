@@ -16,7 +16,7 @@ import {
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
 import { showBattleScene, sceneLinesOf, tellMeeting } from "../bonds/news";
-import { viewerId, visitableName } from "../describe";
+import { placeText, viewerId, visitableName } from "../describe";
 import { audio } from "../audio";
 import { noteOf } from "../captivity/news";
 import type { BattleNote } from "../captivity/models";
@@ -153,6 +153,12 @@ export const HANDLERS: Handlers = {
     const name = t.artifacts[e.artifact as keyof typeof t.artifacts]?.name ?? e.artifact;
     audio.play("pickup");
     toast("slot" in e.location ? t.events.artifactFoundSlot(name) : t.events.artifactFoundBackpack(name), "hero");
+  },
+
+  // The human hears which part it is; where it lies only when it has explored that tile.
+  regaliaPartFell: (e, host) => {
+    const { state } = host.world;
+    toast(t.challenges.partFell(t.artifacts[e.artifact as keyof typeof t.artifacts]?.name ?? e.artifact, placeText(state, viewerId(state), e)), "map");
   },
 
   townVisited: (e, host) => {

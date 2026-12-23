@@ -58,6 +58,7 @@ All of them are our own rule (`our value`).
 
 - Experience is what the hero really gained, with its own experience bonus and up to the highest level.
 - An artifact goes to a free slot, else to the backpack; it may complete a combination.
+- In the challenge of the combination an errand brings none of its parts, and a carrier back to no town leaves its parts at the entrance of the town it left ([challenges](challenges.md)).
 - Creatures: the hero's army (the same creature or a free slot), else the garrison of the town where the hero is back, else gold at their hiring price.
 - A new hero: see *A new hero*.
 - The computer's difficulty does not multiply errand rewards.

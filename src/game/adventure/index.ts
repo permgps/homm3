@@ -14,6 +14,7 @@ export * from "./move";
 export * from "./movement";
 export * from "./objects";
 export * from "./rankLoss";
+export * from "./regalia";
 export * from "./spells";
 export * from "./turn";
 export { isArmyStack } from "./veterans";

@@ -30,6 +30,7 @@ import { canEngage } from "./encounter";
 import { findHero } from "./heroes";
 import { pickUpArtifact } from "./mapArtifacts";
 import { getObject, removeObject } from "./objects";
+import { dropGoalParts } from "./regalia";
 import { battleGain, isArmyStack, ranksWon, returnStack, type ReturnedStack } from "./veterans";
 
 /** Every event the end of a battle may bring: its result on the map, and what becomes of heroes and towns. */
@@ -243,11 +244,11 @@ function settleBeaten(state: GameState, b: BattleState, loser: Side, hero: Hero,
  * hero leaves the map — after a retreat with its army lost, after a surrender
  * with its surviving stacks — and takes its player's tavern place 1
  * (returnToTavern: a saved hero, hired again as it left). It gains no
- * experience.
+ * experience. Parts of the challenge's combination stay behind on the map.
  */
-function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): void {
+function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): AdventureEvent[] {
   const exit = b.sides[side].exit;
-  if (exit === null) return;
+  if (exit === null) return [];
   if (exit.kind === "surrender") {
     const payer = state.players.find((p) => p.id === b.sides[side].owner);
     const payee = state.players.find((p) => p.id === b.sides[side === 0 ? 1 : 0].owner);
@@ -256,7 +257,9 @@ function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): voi
   }
   leaveMap(state, hero);
   if (exit.kind === "retreat") hero.army = firstTierArmy(hero.defId, RETREAT_ARMY_COUNT);
+  const events = dropGoalParts(state, [hero]);
   returnToTavern(state, hero.owner, hero, "left");
+  return events;
 }
 
 /**
@@ -295,7 +298,8 @@ function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): Ma
  * when the attacker beats the last defenders of a town, the town changes
  * owner (townCaptured), its garrison is empty and the captives held there are
  * settled; only then the beaten hero is held by the winning player or goes back
- * to the pool (settleBeaten: heroCaptured). The winning hero raises the
+ * to the pool (settleBeaten: heroCaptured); the parts of the challenge's combination
+ * that no hero took lie on the map (dropGoalParts). The winning hero raises the
  * dead (Necromancy, at the skill level held when the battle started), gains
  * the battle's experience (the defeated hero's value included) and may learn
  * enemy spells (Eagle Eye). state.battle is cleared.
@@ -342,11 +346,10 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
 
   const attacker = heroes[0];
   const defenderName = heroes[1]?.name ?? null;
-  const events: FinishEvent[] = [
-    { type: "battleFinished", heroId: b.sides[0].heroId ?? -1, heroName: attacker?.name ?? "", defenderName, target, result },
-  ];
   const victor = heroes[winner];
   const beaten = heroes[loser];
+  const finished: Extract<AdventureEvent, { type: "battleFinished" }> = { type: "battleFinished", heroId: b.sides[0].heroId ?? -1, heroName: attacker?.name ?? "", defenderName, target, result };
+  const events: FinishEvent[] = [finished];
   const monster = b.sides[1].monsterId === null ? undefined : getObject(state, b.sides[1].monsterId);
   if (victor) {
     const foes = b.units.filter((u) => u.side === loser);
@@ -365,7 +368,7 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
   if (defeated) {
     const assembled = defeatHero(state, defeated, victor);
     events.push({ type: "heroDefeated", heroId: defeated.id, name: defeated.name, owner: defeated.owner, target, winnerPlayerId: b.sides[winner].owner }, ...assembled);
-  } else if (beaten) exitHero(state, b, loser, beaten);
+  } else if (beaten) events.push(...exitHero(state, b, loser, beaten));
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);
     else monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
@@ -381,7 +384,14 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
     events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name }, ...captivesOfTakenTown(state, town.id));
   }
   // The battle was where the defender stood: its hero, or the town.
-  if (defeated) events.push(...settleBeaten(state, b, loser, defeated, victor, town ?? heroes[1] ?? defeated));
+  if (defeated) {
+    // What no hero took of the challenge's combination falls before its carrier is held or saved.
+    events.push(...dropGoalParts(state, [defeated]), ...settleBeaten(state, b, loser, defeated, victor, town ?? heroes[1] ?? defeated));
+  }
+  if (beaten) {
+    const left = b.sides[loser].exit?.kind ?? (state.captives.some((c) => c.hero.id === beaten.id) ? "captured" : "pool");
+    finished.beaten = { defId: beaten.defId, owner: beaten.owner, winner: b.sides[winner].owner, left };
+  }
   events.push({ type: "objectsChanged" });
 
   // A guarded dwelling or map artifact: the attacker's win clears the guard and applies the visit that was waiting

@@ -1,7 +1,7 @@
 // Errands: the board of a player, sending a hero away and what happens when it comes back — the outcome, its reward
 // and the wound. A hero away is in GameState.absences and nowhere else. docs/mechanics/errands.md
 import { addStack, newStack, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Rejection, type TownObject } from "../core";
-import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, randomArtifacts, type ErrandReward } from "../content";
+import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, goalParts, randomArtifacts, type ErrandReward } from "../content";
 import {
   DAYS_PER_WEEK,
   ERRAND_CHANCE_BASE,
@@ -197,7 +197,7 @@ function giveReward(state: GameState, player: Player, hero: Hero, town: TownObje
       return { gain: giveCreatures(state, player, hero, town, creature, reward.weeks * CREATURES[creature].growth), events: [] };
     }
     case "artifact": {
-      const artifact = draw(state, randomArtifacts(reward.class));
+      const artifact = draw(state, randomArtifacts(reward.class, goalParts(state.session.challenge.id)));
       const location = giveArtifact(state, hero.id, artifact);
       return { gain: { kind: "artifact", artifact }, events: "slot" in location ? assembleCompleted(state, hero.id, [location.slot]) : [] };
     }

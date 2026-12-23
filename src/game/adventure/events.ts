@@ -1,4 +1,4 @@
-import type { ArtifactLocation, BattleTarget, NeutralReaction, Point, ResourceId, Resources, VeteranRank } from "../core";
+import type { ArtifactLocation, BattleTarget, BeatenHero, NeutralReaction, Point, ResourceId, Resources, VeteranRank } from "../core";
 import type { BattleResult } from "../battle";
 
 /** Where the scene of a bond plays: before a battle of the two, or at a day start in one town. */
@@ -38,8 +38,8 @@ export type AdventureEvent =
   | { type: "neutralFled"; heroId: number; monsterId: number }
   /** The attacking hero `heroId` started a battle against `target`. */
   | { type: "battleStarted"; heroId: number; target: BattleTarget }
-  /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated); names: the attacking and the defending hero (null without one). */
-  | { type: "battleFinished"; heroId: number; heroName: string; defenderName: string | null; target: BattleTarget; result: BattleResult }
+  /** A battle is over and its result is applied to the map (followed by battleWon / heroDefeated); names: the attacking and the defending hero (null without one); `beaten`: the hero of the losing side, when it had one. */
+  | { type: "battleFinished"; heroId: number; heroName: string; defenderName: string | null; target: BattleTarget; result: BattleResult; beaten?: BeatenHero }
   /** The winning side's hero beat the other side (`creature`: the beaten wandering stack's creature, else ""; `count`: the enemy creatures at the start). */
   | { type: "battleWon"; heroId: number; target: BattleTarget; creature: string; count: number; exp: number }
   /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map; `winnerPlayerId`: the player that won it (null: neutrals). */
@@ -73,6 +73,8 @@ export type AdventureEvent =
   | { type: "bondScene"; bond: string; occasion: BondOccasion; heroIds: [number, number] }
   /** The bond's meeting in the town `townId` gave its effect (once a game); `heroIds` as in bondScene. */
   | { type: "bondMet"; bond: string; townId: number; heroIds: [number, number] }
+  /** A part of the challenge's combination (an ARTIFACTS id) lost its carrier and lies unguarded on the tile now. */
+  | { type: "regaliaPartFell"; artifact: string; x: number; y: number }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
   | { type: "income"; resources: Resources };
@@ -109,6 +111,7 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   artifactFound: true,
   bondScene: true,
   bondMet: true,
+  regaliaPartFell: true,
   newDay: true,
   newWeek: true,
   income: true,

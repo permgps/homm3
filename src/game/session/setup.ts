@@ -2,8 +2,9 @@
 // built by the map generator, which also sets the session and the starting resources by difficulty.
 import type { Difficulty, GameState, MapSize } from "../core";
 import { MAX_PLAYERS, MIN_PLAYERS } from "../config";
-import { FACTIONS, HEROES } from "../content";
+import { DEFAULT_CHALLENGE, FACTIONS, HEROES, challengeDef } from "../content";
 import { generateGame, type PlayerSetup } from "../mapgen";
+import { newChallenge } from "./challenge";
 
 /**
  * What the new-game setup decided: map size, 2–4 seats (at most one human, the human first), difficulty,
@@ -15,6 +16,10 @@ export interface GameSetup {
   difficulty: Difficulty;
   seed: number;
   cheats: boolean;
+  /** The human's goal: a CHALLENGES id; absent: DEFAULT_CHALLENGE. */
+  challenge?: string;
+  /** The days the human has for it, at least 1; null or absent: no limit. */
+  dayLimit?: number | null;
 }
 
 /** Throws an Error naming the broken rule when the setup cannot make a game. */
@@ -33,15 +38,22 @@ function validate(setup: GameSetup): void {
       throw new Error(`newGame: ${pl.heroDefId} is not a hero of faction ${pl.faction}`);
     }
   }
+  if (setup.challenge !== undefined && !challengeDef(setup.challenge)) throw new Error(`newGame: unknown challenge ${setup.challenge}`);
+  const { dayLimit = null } = setup;
+  if (dayLimit !== null && !(Number.isInteger(dayLimit) && dayLimit >= 1)) throw new Error(`newGame: the day limit must be a whole number of days from 1 on, got ${dayLimit}`);
 }
 
 /**
  * A new game: every seat's town and starting hero, the starting resources of its difficulty, the session
- * (turn order = seat order, the first seat moves first). Deterministic: the same setup, the same state.
+ * (turn order = seat order, the first seat moves first) with the human's challenge; a game without a human has
+ * the default one and no limit. Deterministic: the same setup, the same state.
  */
 export function newGame(setup: GameSetup): GameState {
   validate(setup);
-  const state = generateGame({ seed: setup.seed, size: setup.size, players: setup.players, difficulty: setup.difficulty, cheats: setup.cheats });
+  const played = setup.players.some((pl) => pl.isHuman);
+  const challenge = (played ? setup.challenge : undefined) ?? DEFAULT_CHALLENGE;
+  const state = generateGame({ seed: setup.seed, size: setup.size, players: setup.players, difficulty: setup.difficulty, cheats: setup.cheats, challenge });
+  state.session.challenge = newChallenge(state, challenge, played ? (setup.dayLimit ?? null) : null);
   state.currentPlayer = state.session.turnOrder[0];
   return state;
 }

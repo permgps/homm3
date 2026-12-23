@@ -50,7 +50,7 @@ Boundary: that commanders know each other and speak before a battle is an idea a
 | rivals in battle | luck **+1** to both sides | both fight their best; equal for both, so it does not shift the balance |
 | kin in a town | knowledge **+1** to both, once | one point, as a map object gives |
 | friends in a town | morale **+1** to both until the next battle, once | a short gain, as of a map object |
-| pupil in a town | **500** experience, once | about the first levels of a hero; the mentor teaches and gains nothing |
+| pupil in a town | **500** experience, once | half of the first level-up; the mentor teaches and gains nothing |
 | rivals in a town | nothing | they only talk |
 | ransom between kin, friends, mentor and pupil | **50** %, rounded down | a tie softens the price; rivals ask it in full |
 | scenes | one of each occasion a game | a line read a second time only delays |

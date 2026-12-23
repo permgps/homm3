@@ -16,7 +16,9 @@ import {
   addExperience,
   aiStep,
   attackHexes,
+  battleSetup,
   chooseAction,
+  createBattle,
   createWorld,
   finishBattle,
   deserializeGame,
@@ -1073,6 +1075,47 @@ describe("replay", () => {
     expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
   });
 
+  it("a log with a challenge replays byte-identically, also through a save after every command", () => {
+    const start = (): World => {
+      const { state } = captivityWorld();
+      state.session.challenge = { id: "collector", dayLimit: 5, daysHeld: 0, hunts: [] };
+      const loser = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 10, y: 10 });
+      loser.artifacts.backpack = ["mossCloak", "starRobe"];
+      const spare = placeHero(state, { defId: ORDER_HEROES[1], owner: 0, x: 15, y: 15 });
+      spare.artifacts.backpack = ["sageHood"];
+      addMonster(state, { x: 11, y: 10, creature: "militia", count: 900 });
+      return createWorld(state);
+    };
+    const a = start();
+    const [loser, spare] = a.state.heroes.map((h) => h.id);
+    const monster = a.state.objects.find((o) => o.kind === "monster")!.id;
+    const log: Command[] = [
+      { type: "quickBattle", heroId: loser, target: { kind: "monster", id: monster } },
+      { type: "dismissHero", heroId: spare },
+      ...Array.from({ length: 15 }, (): Command => ({ type: "endTurn" })),
+    ];
+    const falls: unknown[] = [];
+    for (const cmd of log) {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) falls.push(...r.events.filter((e) => e.type === "regaliaPartFell"));
+    }
+    expect(falls).toEqual([
+      { type: "regaliaPartFell", artifact: "starRobe", x: 10, y: 10 },
+      { type: "regaliaPartFell", artifact: "mossCloak", x: 9, y: 9 },
+      { type: "regaliaPartFell", artifact: "sageHood", x: 15, y: 15 },
+    ]);
+    expect(a.state.day).toBe(5);
+    expect(a.state.session.outcome).toEqual({ reason: "timeLimit", winner: null });
+
+    let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
   it("a siege of the fortified neutral town, with catapult shots and the capture, replays byte-identically", () => {
     const a = siegeWorld();
     const b = siegeWorld();
@@ -1091,6 +1134,87 @@ describe("replay", () => {
     expect(a.world.state.battle).toBeNull();
     const town = a.world.state.objects.find((o) => o.id === a.townId);
     expect(town?.kind === "town" && town.owner).toBe(a.world.state.heroes.find((h) => h.id === a.heroId)?.owner);
+  });
+});
+
+describe("challenges through dispatch", () => {
+  /** The human's strong hero beside the weak ruler of player 1, whose second hero stands far away; the ruler of player 2 elsewhere. */
+  function hunt(): { world: World; mine: Hero; ruler: Hero; second: Hero; third: Hero } {
+    const { state } = captivityWorld();
+    const army = (count: number) => [{ creature: "militia", count }];
+    // Fast and many: the ruler is beaten before its first turn, in which it might retreat.
+    const fastest = Object.keys(CREATURES).reduce((a, b) => (CREATURES[b].speed > CREATURES[a].speed ? b : a));
+    const swift = () => [{ creature: fastest, count: 500 }];
+    const mine = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 10, y: 10, army: swift() });
+    const ruler = placeHero(state, { defId: FOREST_HEROES[0], owner: 1, x: 11, y: 10, army: army(5) });
+    const second = placeHero(state, { defId: FOREST_HEROES[1], owner: 1, x: 20, y: 20, army: army(5) });
+    const third = placeHero(state, { defId: FOREST_HEROES[2], owner: 2, x: 12, y: 10, army: swift() });
+    state.session.challenge = { id: "huntRuler", dayLimit: null, daysHeld: 0, hunts: [ruler, third].map((h) => ({ playerId: h.owner, heroDefId: h.defId, daysOff: 0 })) };
+    return { world: createWorld(state), mine, ruler, second, third };
+  }
+  const fight = (world: World, hero: Hero, foe: Hero) => dispatch(world, { type: "quickBattle", heroId: hero.id, target: { kind: "hero", id: foe.id } });
+
+  it("the ruler taken captive wins the hunt in that command; so it does with no town to hold it", () => {
+    for (const homeless of [false, true]) {
+      const { world, mine, ruler } = hunt();
+      for (const o of world.state.objects) if (homeless && o.kind === "town" && o.owner === 0) o.owner = null;
+      const r = fight(world, mine, ruler);
+      expect(r.ok && r.events.at(-1)).toEqual({ type: "gameOver", winner: 0 });
+      expect(world.state.session.outcome).toEqual({ reason: "challenge", winner: 0 });
+      expect(world.state.captives.map((c) => c.hero.id)).toEqual(homeless ? [] : [ruler.id]);
+    }
+  });
+
+  it("the ruler beaten by another opponent: its player's strongest hero is hunted, told in that command", () => {
+    const { world, ruler, second, third } = hunt();
+    world.state.currentPlayer = 2;
+    const r = fight(world, third, ruler);
+    expect(r.ok && r.events.at(-1)).toEqual({ type: "huntTargetChanged", playerId: 1, heroDefId: second.defId });
+    expect(world.state.session.phase).toBe("playing");
+  });
+
+  it("the ruler that loses its own attack on neutrals is replaced too", () => {
+    const { world, ruler, second } = hunt();
+    const stack = addMonster(world.state, { x: 11, y: 11, creature: "militia", count: 900 });
+    refreshWorld(world);
+    world.state.currentPlayer = 1;
+    const r = dispatch(world, { type: "quickBattle", heroId: ruler.id, target: { kind: "monster", id: stack.id } });
+    expect(r.ok && r.events.at(-1)).toEqual({ type: "huntTargetChanged", playerId: 1, heroDefId: second.defId });
+  });
+
+  it("the battle's end names its beaten hero and how it left, and no hero when a stack lost", () => {
+    const left = (exit: "retreat" | "surrender" | null, winner: 0 | 2) => {
+      const { world, mine, ruler, third } = hunt();
+      const b = createBattle(world.state, battleSetup(world.state, (winner === 0 ? mine : third).id, { kind: "hero", id: ruler.id }));
+      b.winner = 0;
+      if (exit) b.sides[1].exit = exit === "retreat" ? { kind: exit } : { kind: exit, cost: 10 };
+      return finishBattle(world.state, b).flatMap((e) => (e.type === "battleFinished" ? [e.beaten] : []));
+    };
+    const { ruler } = hunt();
+    expect(left(null, 0)).toEqual([{ defId: ruler.defId, owner: 1, winner: 0, left: "captured" }]);
+    expect(left("retreat", 2)).toEqual([{ defId: ruler.defId, owner: 1, winner: 2, left: "retreat" }]);
+    expect(left("surrender", 0)).toEqual([{ defId: ruler.defId, owner: 1, winner: 0, left: "surrender" }]);
+    const { world, mine } = hunt();
+    const stack = addMonster(world.state, { x: 9, y: 9, creature: "militia", count: 5 });
+    refreshWorld(world);
+    const r = dispatch(world, { type: "quickBattle", heroId: mine.id, target: { kind: "monster", id: stack.id } });
+    expect(r.ok && r.events.filter((e) => e.type === "battleFinished" && "beaten" in e)).toEqual([]);
+  });
+
+  it("a dismissed carrier leaves its part where it stood, a refused dismissal leaves everything", () => {
+    const { world, mine } = hunt();
+    world.state.session.challenge.id = "collector";
+    mine.artifacts.backpack = ["sageHood", "courierBoots"];
+    const parts = () => world.state.objects.filter((o) => o.kind === "artifact").map((o) => [o.artifact, o.x, o.y]);
+    const town = world.state.objects.find((o) => o.kind === "town" && o.owner === 0);
+    if (town?.kind !== "town") throw new Error("no town");
+    town.owner = null;
+    expect(dispatch(world, { type: "dismissHero", heroId: mine.id })).toEqual({ ok: false, reason: "rule" });
+    expect(parts()).toEqual([]);
+    town.owner = 0;
+    const r = dispatch(world, { type: "dismissHero", heroId: mine.id });
+    expect(r.ok && r.events.map((e) => e.type)).toEqual(["heroDismissed", "regaliaPartFell", "objectsChanged"]);
+    expect(parts()).toEqual([["sageHood", 10, 10]]);
   });
 });
 

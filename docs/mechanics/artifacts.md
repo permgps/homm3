@@ -53,6 +53,7 @@ This brief gives the artifact mechanics: the slots of the hero's paper doll and 
 - **Two copies of one artifact equipped** (two equal rings): its bonuses count once (`bonus-system.md` → *Stacking*); resource artifacts are the exception and add up.
 - **A dismissed or defeated hero.** In the reference a dismissed hero keeps its artifacts and may come back in a tavern, and a defeated hero's artifacts go to the winner ([artifact](https://heroes.thelazy.net/index.php/Artifact)). These belong to the tavern brief (stage 3) and the battle-heroes brief (stage 5).
 - **A negative bonus.** Some reference artifacts lower one primary skill while raising another ([artifact table, weapons](https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Weapon)); totals are clamped by `primary-skills.md`.
+- **The challenge of the combination** (`our value`, [challenges](challenges.md)): the three parts of `stargazerRegalia` lie guarded on the map and come from nowhere else. A part whose carrier leaves the map, with no winning hero to take it, falls on the map again; the combination falls as its three parts and releases the slots it held. In every other game artifacts stay with their hero.
 
 ## Reference edition vs later edition
 

@@ -29,6 +29,7 @@ This brief fixes how a new map is made for a game of 2–4 players: the map size
 - **A faction with no hero of its own in the table** (a test faction): the starting hero is drawn from the heroes of that faction only; without one, generation throws.
 - **No place for a home mine under the limits** (other objects, guards or the map edge leave none): the zone border is ignored first, then the old rule takes any free place 3–9 tiles from the town, then any free place of the zone. The tests find no map that needs the last two.
 - **Water between zones**: a road that crosses water lays a causeway of dirt ground, so no zone is cut off by a lake.
+- **The challenge of the combination** (`our value`, [challenges](challenges.md)): its three parts are placed after the mines and before every drawn object, outside the start zones, and checked once more on the finished map. In every other challenge a seed gives the same map as without one.
 
 ## Reference edition vs later edition
 

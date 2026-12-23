@@ -152,6 +152,18 @@ export function ownerName(world: World, owner: number | null): string {
   return owner === null ? t.map.neutralOwner : t.playerColors[world.state.players[owner].color];
 }
 
+/** Where a tile lies, in words: its direction from the nearest town the player has explored. Null for an unexplored tile. */
+export function placeText(state: GameState, playerId: number, at: Point): string | null {
+  const player = state.players[playerId];
+  if (!isExplored(state.map, player, at.x, at.y)) return null;
+  const far = (o: Point) => Math.hypot(o.x - at.x, o.y - at.y);
+  const [town] = state.objects.filter((o) => o.kind === "town" && isExplored(state.map, player, o.x, o.y)).sort((a, b) => far(a) - far(b) || a.id - b.id);
+  if (town?.kind !== "town" || far(town) === 0) return t.places.onMap;
+  // Eighths of a turn, clockwise from the north; y grows to the south.
+  const direction = (Math.round(Math.atan2(at.x - town.x, town.y - at.y) / (Math.PI / 4)) + 8) % 8;
+  return t.places.fromTown(direction, town.name);
+}
+
 /**
  * Status line for a tile; with `routeFrom`, also how many days the selected
  * hero needs to get there; with `threatFor` (the info card only), a line with

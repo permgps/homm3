@@ -46,6 +46,7 @@ This brief fixes the two ways a hero leaves a battle before it is decided: retre
 - **Diplomacy and artifacts stack** by adding their percentages (the `surrenderCostPercent` total, `bonus-system.md`); a total below −100 % is held at −100 % so the price never turns negative (`our value`).
 - **Retreat while only summoned stacks remain** is the reference's automatic retreat (above); `battle-heroes.md` applies it.
 - **The last day of a week**: the returning hero keeps its tavern place through the coming refresh when its player's turn was over (`tavern.md`; `Player.tavernMarks`).
+- **The challenge of the combination**: a hero that retreats or surrenders leaves the parts of the combination on the map at its last tile and keeps its other artifacts (`our value`, [challenges](challenges.md)): otherwise a retreat would carry a part out of everybody's reach.
 - **A protected hero in place 1**: a hero that came back the same day, or one whose hire is free, is not pushed into the pool by a retreat; it moves to place 2 ([captivity](captivity.md), *Return to a tavern*).
 - **No tavern town**: the hero still goes to its player's tavern places, which belong to the player, not to a town (`tavern.md`); it can be hired once the player has a town with a tavern.
 - **Experience**: the leaving hero gets none; the winner gets the points of the creatures it killed, without the **500** hero bonus ([experience](https://heroes.thelazy.net/index.php/Experience)).

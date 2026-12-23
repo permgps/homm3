@@ -71,7 +71,7 @@ describe("newGame", () => {
         expect(towns[0]).toMatchObject({ faction: players[p.id].faction });
         expect(state.heroes.filter((h) => h.owner === p.id)).toHaveLength(1);
       }
-      expect(state.session).toEqual({ difficulty: 1, size: "M", phase: "playing", winner: null, turnOrder: players.map((_, i) => i) });
+      expect(state.session).toEqual({ difficulty: 1, size: "M", phase: "playing", winner: null, turnOrder: players.map((_, i) => i), challenge: { id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null });
       expect(state.currentPlayer).toBe(0);
       expect(state.commandCount).toBe(0);
       expect(state.players.every((p) => p.eliminated === false && p.daysWithoutTown === null)).toBe(true);

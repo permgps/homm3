@@ -55,10 +55,11 @@ const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
 /**
  * The artifacts a map may hold of value class `cls`: every artifact of the class but the spell book and the
- * combinations (reached through their parts), weight 1 each (docs/mechanics/map-artifacts.md#what-we-adopt).
+ * combinations (reached through their parts), and without `except` (the parts a challenge places by itself), weight 1
+ * each (docs/mechanics/map-artifacts.md#what-we-adopt).
  */
-export function artifactPlacementPool(cls: string): PoolEntry[] {
-  return randomArtifacts(cls).map((id) => ({ id, weight: 1 }));
+export function artifactPlacementPool(cls: string, except: readonly string[] = []): PoolEntry[] {
+  return randomArtifacts(cls, except).map((id) => ({ id, weight: 1 }));
 }
 
 /**
@@ -80,6 +81,8 @@ export interface Placement {
   zoneTown: (TownObject | null)[];
   /** Objects placed so far in each zone, by zone id (placement spreads over the zones of a kind). */
   placed: number[];
+  /** The parts of the challenge's combination (goalParts): placed by parts.ts, drawn by nothing else. */
+  parts: readonly string[];
 }
 
 const kindOf = (p: Placement, zone: number): ZoneKind => p.plan.zones[zone].kind;
@@ -323,16 +326,21 @@ function addVisitable(p: Placement, zone: number, at: Point, type: string, def: 
   guardBeside(p, zone, at, def.value);
 }
 
-/** A map artifact of class `cls` from its pool, carrying a guard sized by its class value at the zone's index. */
+/** A map artifact of class `cls` from its pool, guarded as addGuardedArtifact does. */
 function addArtifact(p: Placement, zone: number, at: Point, cls: string): boolean {
-  const pool = artifactPlacementPool(cls);
+  const pool = artifactPlacementPool(cls, p.parts);
   if (pool.length === 0) return false;
+  addGuardedArtifact(p, zone, at, cls, () => weightedPick(p.rng, pool));
+  return true;
+}
+
+/** An artifact of class `cls`, chosen after its guard is drawn, carrying a guard sized by its class value at the zone's index. */
+export function addGuardedArtifact(p: Placement, zone: number, at: Point, cls: string, choose: () => string): void {
   const kind = kindOf(p, zone);
   const total = guardTotal((ARTIFACT_CLASS_AI_VALUE as Record<string, number>)[cls] ?? 0, zoneProtectionIndex(kind));
   const guard = guardArmy(p.rng, total, ZONE_GUARD_TIERS[kind]);
-  p.gen.add({ kind: "artifact", x: at.x, y: at.y, artifact: weightedPick(p.rng, pool), ...(guard.length ? { guard } : {}) });
+  p.gen.add({ kind: "artifact", x: at.x, y: at.y, artifact: choose(), ...(guard.length ? { guard } : {}) });
   p.placed[zone]++;
-  return true;
 }
 
 /** A dwelling of a basic creature with a week's stock; tiers of DWELLING_GUARD_TIERS carry their own guard. */
@@ -361,14 +369,14 @@ function dwellingValue(p: Placement, creature: string): number {
 }
 
 /** Chest contents drawn by the chances of map-artifacts.md: a gold-or-experience pair, or a treasure artifact. */
-function chestFields(rng: Rng): { gold: number; exp: number; artifact?: string } {
+function chestFields({ rng, parts }: Placement): { gold: number; exp: number; artifact?: string } {
   const sum = CHEST_CONTENTS.reduce((s, c) => s + c.weight, 0) + CHEST_ARTIFACT_WEIGHT;
   let r = rng() * sum;
   for (const row of CHEST_CONTENTS) {
     r -= row.weight;
     if (r < 0) return { gold: row.gold, exp: row.exp };
   }
-  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS);
+  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS, parts);
   const row = CHEST_CONTENTS[0];
   return pool.length ? { gold: row.gold, exp: row.exp, artifact: weightedPick(rng, pool) } : { gold: row.gold, exp: row.exp };
 }
@@ -450,7 +458,7 @@ function candidates(p: Placement, zone: number): Candidate[] {
     value: CHEST_VALUE,
     frequency: CHEST_FREQUENCY,
     place: (z, at) => {
-      p.gen.add({ kind: "chest", x: at.x, y: at.y, ...chestFields(rng) });
+      p.gen.add({ kind: "chest", x: at.x, y: at.y, ...chestFields(p) });
       p.placed[z]++;
       guardBeside(p, z, at, CHEST_VALUE);
     },
@@ -467,7 +475,7 @@ function candidates(p: Placement, zone: number): Candidate[] {
     },
   });
   for (const [cls, value] of Object.entries(ARTIFACT_CLASS_AI_VALUE as Record<string, number>)) {
-    if (artifactPlacementPool(cls).length > 0) out.push({ value, frequency: ARTIFACT_FREQUENCY, place: (z, at) => void addArtifact(p, z, at, cls) });
+    if (artifactPlacementPool(cls, p.parts).length > 0) out.push({ value, frequency: ARTIFACT_FREQUENCY, place: (z, at) => void addArtifact(p, z, at, cls) });
   }
   for (const [type, def] of Object.entries(MAP_OBJECTS as Record<string, MapObjectDef>)) {
     // A prison needs a free hero of the pool: only the one of placeEveryVisitable.
@@ -508,7 +516,7 @@ export function placeTreasure(p: Placement): void {
 export function ensureChestArtifact(p: Placement): void {
   const chests = p.gen.objects.filter((o): o is Extract<MapObject, { kind: "chest" }> => o.kind === "chest");
   if (chests.some((c) => c.artifact !== undefined)) return;
-  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS);
+  const pool = artifactPlacementPool(CHEST_ARTIFACT_CLASS, p.parts);
   if (pool.length === 0) return;
   if (chests.length > 0) {
     chests[0].artifact = weightedPick(p.rng, pool);

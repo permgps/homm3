@@ -7,6 +7,7 @@ import {
   acceptJoin,
   castAdventureSpell,
   declineJoin,
+  dropGoalParts,
   finishBattle,
   findHero,
   grantExperience,
@@ -51,7 +52,8 @@ export function dispatch(world: World, cmd: Command): CommandResult {
   const result = execute(world, cmd);
   if (!result.ok) return result;
   world.state.commandCount += 1;
-  const events = [...result.events, ...checkSession(world.state)];
+  const beaten = result.events.flatMap((e) => (e.type === "battleFinished" && e.beaten ? [e.beaten] : []));
+  const events = [...result.events, ...checkSession(world.state, beaten)];
   refreshWorld(world);
   return done(events);
 }
@@ -173,8 +175,11 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot));
     case "splitArmyStack":
       return outcome(splitArmyStack(state, cmd.ref, cmd.fromSlot, cmd.toSlot, cmd.count));
-    case "dismissHero":
-      return outcome(dismissHero(state, cmd.heroId));
+    case "dismissHero": {
+      const leaving = findHero(state, cmd.heroId);
+      const dismissed = dismissHero(state, cmd.heroId);
+      return dismissed.ok && leaving ? done([...dismissed.events, ...dropGoalParts(state, [leaving])]) : outcome(dismissed);
+    }
     case "build":
       return outcome(build(state, cmd.townId, cmd.building));
     case "recruit":

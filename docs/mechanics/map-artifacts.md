@@ -28,6 +28,7 @@ This brief fixes how artifacts appear on the map and reach a hero: artifacts lyi
 - **Experience from a chest** is earned experience and gets the learning skill's bonus (`mana-and-experience.md`).
 - **A guard total under 2000** means no guard: a treasure-class artifact on a normal map is free (*How*, derived row).
 - **The average count rounds half up**: a tie between two whole numbers goes to the larger ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)).
+- **The challenge of the combination** (`our value`, [challenges](challenges.md)): the pools of map artifacts and chests leave out its three parts, which the generator places by itself with the guard of their class; a part that fell lies on the map without a guard.
 
 ## Reference edition vs later edition
 

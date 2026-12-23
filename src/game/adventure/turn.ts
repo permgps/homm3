@@ -8,6 +8,7 @@ import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, erra
 import { bondMeetings } from "./bonds";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
+import { dropGoalParts } from "./regalia";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
   return {
@@ -164,7 +165,13 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
   // Captives escape, after the taverns' redraw so that they keep their place (docs/mechanics/captivity.md#formula).
   events.push(...captivesDayStart(state));
   // Then heroes come back from errands, and a new week brings new boards, players in order (docs/mechanics/errands.md#formula).
-  events.push(...errandsDayStart(state));
+  const returns = errandsDayStart(state);
+  events.push(...returns);
+  // A hero back to no town is saved in the pool: the parts of the challenge's combination it carried return to the map.
+  for (const e of returns) {
+    const saved = e.type === "heroReturned" && e.outcome === "noTown" ? state.heroPool.find((p) => p.defId === e.defId)?.saved : undefined;
+    if (saved) events.push(...dropGoalParts(state, [saved]));
+  }
   if (newWeek) for (const player of state.players) events.push(...refreshErrands(state, player.id));
   // Bonded heroes together in a town meet, those just back included (docs/mechanics/hero-bonds.md#formula).
   events.push(...bondMeetings(state));

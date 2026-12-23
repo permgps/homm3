@@ -6,6 +6,7 @@ import {
   HEROES,
   SAVE_VERSION,
   canReadSave,
+  challengeProgress,
   chooseAction,
   createWorld,
   deserializeGame,
@@ -70,9 +71,11 @@ describe("version 10 samples", () => {
         expect([player.errands, player.errandChain, player.errandChainsDone]).toEqual([[], null, []]);
       }
       const raw = JSON.parse(text) as Raw;
-      const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, players, heroes, heroPool, objects: _objects, ...rest } = state;
+      const { challenge, outcome, ...session } = state.session;
+      expect([challenge, outcome]).toEqual([{ id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, null]);
+      const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, session: _session, players, heroes, heroPool, objects: _objects, ...rest } = state;
       const { version: _v, players: rawPlayers, heroes: rawHeroes, heroPool: rawPool, objects: _rawObjects, ...rawRest } = raw;
-      expect(rest).toEqual(rawRest);
+      expect({ ...rest, session }).toEqual(rawRest);
       expect(heroes.map(untitled)).toEqual(rawHeroes);
       const saved = heroPool.flatMap((e) => (e.saved ? [untitled(e.saved)] : []));
       expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [e.saved] : [])));
@@ -80,6 +83,16 @@ describe("version 10 samples", () => {
         players.map(({ tavernMarks: _marks, mercyWeek: _week, errands: _errands, errandChain: _chain, errandChainsDone: _done, ...player }) => player),
       ).toEqual(rawPlayers);
       expect(misplacedHeroes(state)).toEqual([]);
+    });
+
+    it(`${name}: has the goal of the last ruler without a limit, whatever the day`, () => {
+      const world = createWorld(deserializeGame(text));
+      const human = world.state.players.find((p) => p.isHuman)!;
+      world.state.day = 200;
+      human.resources.gold = 200_000;
+      finishPending(world);
+      expect(challengeProgress(world.state)).toEqual({ id: "lastRuler", done: 0, goal: world.state.players.length - 1, daysLeft: null, towns: null, targets: [] });
+      expect(world.state.session).toMatchObject({ phase: "playing", outcome: null });
     });
 
     it(`${name}: every stack is one of recruits, without a field for it, and a won battle writes the first experience`, () => {

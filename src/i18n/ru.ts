@@ -1512,6 +1512,29 @@ export const ru = {
     aiFailed: "Ход соперника прервался из-за ошибки",
   },
 
+  /** The human's goal of a game (docs/mechanics/challenges.md): every CHALLENGES id by name and rule, and the messages about it. */
+  challenges: {
+    entries: {
+      lastRuler: { name: "Последний правитель", description: "Победите всех соперников: останьтесь единственным, у кого есть города и герои." },
+      crownLands: { name: "Земли короны", description: "Удержите больше половины городов карты семь дней подряд. Потеряете большинство — счёт дней начнётся заново." },
+      collector: { name: "Собиратель", description: "Соберите на одном герое «Облачение звездочёта». Три его части под охраной лежат на карте." },
+      treasury: { name: "Казна", description: "Накопите в казне столько золота, сколько требует размер карты." },
+      huntRuler: { name: "Охота на правителя", description: "Победите в бою и возьмите в плен правителя любого из соперников." },
+    } as Record<string, { name: string; description: string }>,
+    /** Another hero of the opponent (its colour name, plural) is hunted now; where the hero is, nobody tells. */
+    huntTarget: (hero: string, color: string) => `Новая цель охоты: ${hero} (${color.toLowerCase()})`,
+    /** The opponent has no hero to hunt. */
+    huntGone: (color: string) => `${color}: охотиться не на кого. Новую цель назовут, когда у них появится герой`,
+    /** A part of the combination lies on the map again: `place` when the human has explored its tile. */
+    partFell: (part: string, place: string | null) => (place === null ? `Артефакт снова на карте: ${part}. Где он, неизвестно` : `Артефакт снова на карте: ${part}, ${place}`),
+  },
+
+  /** Where something lies, seen from a town: the eight directions from the north on, clockwise. */
+  places: {
+    fromTown: (direction: number, town: string) => `${["к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"][direction]} от города ${town}`,
+    onMap: "на разведанных землях",
+  },
+
   saves: {
     saved: "Игра сохранена",
     loaded: "Игра загружена",

@@ -799,6 +799,33 @@ export interface BattleState {
 // Whole game
 
 /**
+ * The human's goal of this game (docs/mechanics/challenges.md): the CHALLENGES id, the time limit in days (null:
+ * none), and what the state cannot tell otherwise — the day starts in a row the human held the majority of the towns,
+ * and the hero hunted of each opponent.
+ */
+export interface ChallengeState {
+  id: string;
+  dayLimit: number | null;
+  daysHeld: number;
+  /** Per opponent still in the game: its hunted hero (a HEROES id; null while it has none) and the day starts in a row that hero was off the map. */
+  hunts: { playerId: number; heroDefId: string | null; daysOff: number }[];
+}
+
+/** How the game ended: why, and the player who won it (null: nobody). */
+export interface SessionOutcome {
+  reason: "conquest" | "challenge" | "timeLimit" | "defeat";
+  winner: number | null;
+}
+
+/** A hero that lost a battle in this command: its definition and player, the player that won (null: neutrals), and where it went. */
+export interface BeatenHero {
+  defId: string;
+  owner: number;
+  winner: number | null;
+  left: "captured" | "pool" | "retreat" | "surrender";
+}
+
+/**
  * The game session (docs/mechanics/victory-loss.md#what-we-adopt): the setup's difficulty and map size, whether
  * the game is still played, its winner (a player id, or null for none or for the human's defeat) and the order
  * in which the players take their turns (player ids, setup order).
@@ -809,6 +836,9 @@ export interface SessionState {
   phase: "playing" | "over";
   winner: number | null;
   turnOrder: number[];
+  challenge: ChallengeState;
+  /** Set when the game ends; null while it is played (and for a game that ended in a save of version 10). */
+  outcome: SessionOutcome | null;
 }
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */

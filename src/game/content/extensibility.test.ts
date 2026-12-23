@@ -5,14 +5,16 @@
 // name, so a table that a later stage adds is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
-import type { CreatureDef, ErrandDef, RankTitleDef } from ".";
+import type { ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";
 import { bestRank, rankWeight } from "../ai";
 import { heroBonuses, total } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
 import { chooseRank, pendingRank } from "../hero";
-import { battleSetup, startNewDay } from "../adventure";
+import { battleSetup, dropGoalParts, startNewDay } from "../adventure";
 import { createBattle } from "../battle";
-import { captivityWorld, comeBack, placeHero, returnOf } from "../testing";
+import { generateGame } from "../mapgen";
+import { challengeProgress, checkSession } from "../session";
+import { captivityWorld, comeBack, gameOptions, placeHero, returnOf } from "../testing";
 import { errandChance, refreshErrands, sendOnErrand } from "../town";
 
 /** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
@@ -27,7 +29,7 @@ const table = (name: string): Record<string, unknown> | undefined => (content as
 /** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
 function contentIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES", "HERO_BONDS"]) {
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES", "HERO_BONDS", "CHALLENGES"]) {
     for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
   }
   // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
@@ -208,6 +210,35 @@ describe("a new entry is data only", () => {
     } finally {
       for (const id of Object.keys(added)) delete table[id];
       Object.assign(table, Object.fromEntries(own));
+    }
+  });
+});
+
+describe("a challenge added as data alone", () => {
+  it("another combination as the goal: its parts are guarded on the map, fall and win by the rules as they are", () => {
+    const table = content.CHALLENGES as Record<string, ChallengeDef>;
+    const artifacts = content.ARTIFACTS as Record<string, content.ArtifactDef>;
+    const parts = ["steelMace", "sunBlade"];
+    try {
+      artifacts.fixtureCombination = { slot: "hand", class: "relic", value: 1, bonuses: [], parts };
+      table.fixtureGoal = { kind: "assemble", artifact: "fixtureCombination", lands: false };
+      const map = generateGame({ ...gameOptions(1), challenge: "fixtureGoal" });
+      const lying = map.objects.flatMap((o) => ((o.kind === "artifact" || o.kind === "chest") && parts.includes(o.artifact ?? "") ? [o] : []));
+      expect(lying.map((o) => o.kind === "artifact" && [parts.includes(o.artifact), (o.guard?.length ?? 0) > 0])).toEqual([[true, true], [true, true]]);
+
+      const { state } = captivityWorld();
+      state.session.challenge.id = "fixtureGoal";
+      const hero = placeHero(state, { defId: Object.keys(content.HEROES)[0], owner: 0, x: 10, y: 10 });
+      hero.artifacts.backpack = [...parts];
+      expect(challengeProgress(state)).toMatchObject({ id: "fixtureGoal", done: 2, goal: 2 });
+      expect(dropGoalParts(state, [hero]).filter((e) => e.type === "regaliaPartFell").map((e) => "artifact" in e && e.artifact)).toEqual(parts);
+      hero.artifacts.equipped.rightHand = "fixtureCombination";
+      placeHero(state, { defId: Object.keys(content.HEROES)[1], owner: 1, x: 12, y: 10 });
+      expect(checkSession(state)).toEqual([{ type: "gameOver", winner: 0 }]);
+      expect(state.session.outcome).toEqual({ reason: "challenge", winner: 0 });
+    } finally {
+      delete table.fixtureGoal;
+      delete artifacts.fixtureCombination;
     }
   });
 });

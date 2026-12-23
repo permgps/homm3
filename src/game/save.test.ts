@@ -109,7 +109,7 @@ describe("save format", () => {
     state.players[1].daysWithoutTown = 2;
     const copy = deserializeGame(serializeGame(state));
     expect(copy).toEqual(state);
-    expect(copy.session).toEqual({ difficulty: 3, size: "S", phase: "playing", winner: null, turnOrder: [0, 1] });
+    expect(copy.session).toEqual({ difficulty: 3, size: "S", phase: "playing", winner: null, turnOrder: [0, 1], challenge: { id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null });
     expect(copy.commandCount).toBe(17);
   });
 

@@ -6,6 +6,7 @@ import { TOWNLESS_DAYS } from "../config";
 import type { HeroEvent } from "../hero";
 import type { TownEvent } from "../town";
 import { startNewDay, type AdventureEvent } from "../adventure";
+import { countChallengeDay } from "./challenge";
 import type { SessionEvent } from "./events";
 
 /** What an end of turn reports: the day start's events on a wrap, the townless warnings and the next turn's start. */
@@ -13,7 +14,7 @@ export type EndTurnEvent = SessionEvent | AdventureEvent | TownEvent | HeroEvent
 
 /**
  * Ends the current player's turn: `currentPlayer` passes to the next player of `session.turnOrder` that is not
- * eliminated; when the order wraps past its end, the day starts (`startNewDay`) and every counting player's
+ * eliminated; when the order wraps past its end, the day starts (`startNewDay`, then `countChallengeDay`) and every counting player's
  * `daysWithoutTown` grows by one, with a warning while days are left. Ends with `playerTurnStarted`.
  */
 export function endTurn(state: GameState): CommandOutcome<EndTurnEvent> {
@@ -31,7 +32,7 @@ export function endTurn(state: GameState): CommandOutcome<EndTurnEvent> {
   }
   const events: EndTurnEvent[] = [];
   if (wrapped) {
-    events.push(...startNewDay(state));
+    events.push(...startNewDay(state), ...countChallengeDay(state));
     for (const player of state.players) {
       if (player.eliminated || player.daysWithoutTown === null) continue;
       player.daysWithoutTown += 1;

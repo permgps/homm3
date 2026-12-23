@@ -1,6 +1,6 @@
 // A new game from its options: validation, the order of the generation steps
-// (zones, terrain, towns, roads and connection guards, mines, objects by zone
-// value, scenery, reachability), players and their starting heroes, and the
+// (zones, terrain, towns, roads and connection guards, mines, the parts of a
+// challenge's combination, objects by zone value, scenery, reachability), players and their starting heroes, and the
 // returned state. Deterministic for the same options.
 // docs/mechanics/map-generator.md#what-we-adopt
 import {
@@ -16,13 +16,14 @@ import {
   type Player,
   type PlayerColor,
 } from "../core";
-import { FACTIONS, HEROES } from "../content";
+import { DEFAULT_CHALLENGE, FACTIONS, HEROES, challengeDef, goalParts } from "../content";
 import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, STARTING_RESOURCES_BY_DIFFICULTY, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { refreshErrands, refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
 import { guardArmy, guardTotal, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
+import { ensureGoalParts, placeGoalParts } from "./parts";
 import { Builder } from "./scenery";
 import { generateTerrain, placeRelief } from "./terrain";
 import { ZONE_KINDS, zonePlan } from "./zones";
@@ -45,11 +46,14 @@ export interface MapGenOptions {
   players: PlayerSetup[];
   /** The game's difficulty: the players' starting resources by it, and stored in the session (docs/mechanics/difficulty.md). */
   difficulty: Difficulty;
+  /** The human's challenge (a CHALLENGES id; absent: DEFAULT_CHALLENGE); one of a combination puts its parts on the map (docs/mechanics/challenges.md). */
+  challenge?: string;
 }
 
 /** Throws an Error naming the broken rule when the options cannot make a game. */
 function validate(options: MapGenOptions): void {
-  const { players } = options;
+  const { players, challenge } = options;
+  if (challenge !== undefined && !challengeDef(challenge)) throw new Error(`generateGame: unknown challenge ${challenge}`);
   if (!(options.size in MAP_SIZE_TILES)) throw new Error(`generateGame: unknown map size ${String(options.size)}`);
   if (players.length < 2 || players.length > 4) throw new Error(`generateGame: 2 to 4 players are required, got ${players.length}`);
   if (players.filter((pl) => pl.isHuman).length > 1) throw new Error("generateGame: at most one player may be human");
@@ -72,6 +76,7 @@ function validate(options: MapGenOptions): void {
 export function generateGame(options: MapGenOptions): GameState {
   validate(options);
   const seed = options.seed >>> 0;
+  const challenge = options.challenge ?? DEFAULT_CHALLENGE;
   const rng = createRng(seed);
   const salt = seed % 100000;
   const plan = zonePlan({ ...options, seed });
@@ -79,7 +84,7 @@ export function generateGame(options: MapGenOptions): GameState {
 
   const map: GameMap = { width, height, tiles: generateTerrain(width, height, salt) };
   const gen = new Builder(map, rng, plan.tileZone);
-  const placement: Placement = { gen, rng, plan, zoneTown: plan.zones.map(() => null), placed: plan.zones.map(() => 0) };
+  const placement: Placement = { gen, rng, plan, zoneTown: plan.zones.map(() => null), placed: plan.zones.map(() => 0), parts: goalParts(challenge) };
 
   // --- Towns, then the roads of the zone connections with their guards ------
   placeTowns(placement, options);
@@ -108,6 +113,7 @@ export function generateGame(options: MapGenOptions): GameState {
   gen.computeReach(startGate);
   placeHomeMines(placement);
   placeMines(placement);
+  placeGoalParts(placement);
   placeStartKits(placement);
   placeEveryVisitable(placement);
   placeDwellingShare(placement, options);
@@ -119,6 +125,7 @@ export function generateGame(options: MapGenOptions): GameState {
   gen.placeObstacles(salt);
   gen.placeDecor(salt);
   gen.ensureReachable(startGate);
+  ensureGoalParts(placement, startGate);
 
   // --- Players and their starting heroes ----------------------------------
   // Normal difficulty when a caller leaves it out (docs/mechanics/difficulty.md#what-we-adopt).
@@ -184,7 +191,7 @@ export function generateGame(options: MapGenOptions): GameState {
     bondsMet: [],
     scenesShown: [],
     // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
-    session: { difficulty, size: options.size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id) },
+    session: { difficulty, size: options.size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id), challenge: { id: challenge, dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null },
     commandCount: 0,
   };
   // Movement points and sight come from the hero rules, once the state exists.

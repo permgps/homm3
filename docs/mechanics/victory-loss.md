@@ -27,6 +27,7 @@ This brief fixes how a game of 2–4 players runs from its first turn to its end
 - **A computer-only game** (only core tests make one): it runs until one player remains.
 - **A defeated player in the turn order** is skipped; its heroes no longer exist, so nothing of it moves.
 - **A one-player state** (test fixtures with one player) is never won or lost: the rules compare players, and with one there is no rival.
+- **A challenge**: the human may have another goal beside the ordinary victory, and a time limit; which end counts when several meet, and `SessionState.outcome`, are in [challenges](challenges.md).
 
 ## Reference edition vs later edition
 
@@ -55,7 +56,7 @@ Boundary: the turn order with one day start after every player's turn, the stand
 - **The countdown advances at the day start, not inside the check after a command**: `checkSession` runs after every command and cannot tell a day start from any other command without a new persisted marker; the end of turn that starts a day already knows it. The observable rule is the reference's (seven day starts).
 - **The human's defeat ends the game** even when computers remain: there is nothing left for the person to play. The reference shows its defeat at the same moment.
 - **Remaining property becomes unowned and heroes return to the pool**: the pages read are silent; unowned towns and mines can be taken by anyone, and the heroes stay available to the taverns, as a hero defeated in battle does.
-- **No special conditions, no score, no victory or defeat sequence**: random maps have the standard conditions only; the summary screen of `session-screens.md` shows the result instead.
+- **No special conditions of a map, no score, no victory or defeat sequence**: a random map has the standard conditions, and the human may choose a goal beside them ([challenges](challenges.md)); the summary screen of `session-screens.md` shows the result instead.
 - **No per-player day start**: the reference starts each day once, for all players, after the last turn; so does ours. The pages read show no per-player difference.
 
 ## Formula

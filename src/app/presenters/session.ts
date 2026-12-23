@@ -1,7 +1,7 @@
 // Session events → toasts, dialogs and the session controller (the AI's runs, the
 // summary screen). Every SessionEvent type has an entry in HANDLERS (the compiler
 // enforces it).
-import { type GameState, type SessionEvent } from "../../game";
+import { HERO_DEF_NAMES, type GameState, type SessionEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
 import { showDialog, toast } from "../feedback";
@@ -42,6 +42,14 @@ export const HANDLERS: Handlers = {
     if (!playerOf(host.world.state, e.playerId)?.isHuman) return;
     audio.play("error", 0.6);
     showDialog({ title: t.summary.townlessTitle, text: t.summary.townlessText(e.daysLeft), icon: "town", buttons: [{ label: t.summary.understood, primary: true }] });
+  },
+
+  // Whom the human hunts now, never where that hero is.
+  huntTargetChanged: (e, host) => {
+    const player = playerOf(host.world.state, e.playerId);
+    if (!player) return;
+    const color = t.playerColors[player.color];
+    toast(e.heroDefId === null ? t.challenges.huntGone(color) : t.challenges.huntTarget(HERO_DEF_NAMES[e.heroDefId] ?? e.heroDefId, color), "hero");
   },
 
   // The summary screen replaces the map once the event dialogs still open are closed.

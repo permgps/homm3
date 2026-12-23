@@ -136,7 +136,7 @@ Four machines (ballista, ammunition cart, first aid tent, catapult) stand on the
 
 ## Retreat and surrender
 
-During the fight phase (not in tactics, not when defending a town) a hero may leave. Retreat loses the army; the hero keeps level, skills and artifacts, goes to its player's tavern and is not held by the winner. Surrender is possible only against a hero, costs half the gold value of the surviving stacks (reduced by diplomacy) and keeps the army. Brief: [retreat-surrender](mechanics/retreat-surrender.md).
+During the fight phase (not in tactics, not when defending a town) a hero may leave. Retreat loses the army; the hero keeps level, skills and artifacts (parts of a challenge's combination fall on the map), goes to its player's tavern and is not held by the winner. Surrender is possible only against a hero, costs half the gold value of the surviving stacks (reduced by diplomacy) and keeps the army. Brief: [retreat-surrender](mechanics/retreat-surrender.md).
 
 ## Siege
 
@@ -161,6 +161,8 @@ A computer player uses the same commands as a human. For each hero it scores goa
 ## Victory and defeat
 
 Players take turns in a fixed order and a day starts once after the last one. A player with neither heroes nor towns is defeated; a player with heroes but no town has seven days to take one. The last player standing wins, and the human's defeat ends the game when at least two computer players remain. After the end every command is refused with `"gameOver"`. Brief: [victory-loss](mechanics/victory-loss.md).
+
+The human may play for another goal, chosen with the new game, and against a time limit of days: hold more than half of the towns for seven day starts in a row, assemble one combination artifact on one hero, gather an amount of gold by map size, or take the starting hero of any opponent in battle. The ordinary victory stays under every goal; computer players have no other. A hunted hero that others beat, or that is off the map for seven day starts, gives way to the strongest of its player. The goal of the combination puts its three parts under guard outside the starting zones, and a part whose carrier leaves the map falls near where it stood. `SessionState.challenge` holds the goal, `SessionState.outcome` how the game ended, `challengeProgress` what the screens show. Brief: [challenges](mechanics/challenges.md).
 
 ## Constraints
 

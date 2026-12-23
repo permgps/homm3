@@ -304,3 +304,23 @@ export function giveArtifact(state: GameState, heroId: number, artifact: string)
   hero.artifacts.backpack.push(artifact);
   return { backpack: hero.artifacts.backpack.length - 1 };
 }
+
+/**
+ * Takes every artifact of `ids` off the hero, worn or in the backpack, and returns them in the order of `ids`; a
+ * combination made of them comes off whole and counts as its parts. The caller decides where they go. Mutates.
+ */
+export function stripArtifacts(hero: Hero, ids: readonly string[]): string[] {
+  const taken: string[] = [];
+  const take = (from: ArtifactLocation, id: string | undefined): boolean => {
+    const def = id === undefined ? undefined : artifactDef(id);
+    if (id === undefined || !def) return false;
+    const parts = def.parts?.length ? def.parts : [id];
+    if (!parts.every((part) => ids.includes(part))) return false;
+    remove(hero, from, def);
+    taken.push(...parts);
+    return true;
+  };
+  for (const slot of SLOT_IDS) take({ slot }, hero.artifacts.equipped[slot]);
+  for (let i = 0; i < hero.artifacts.backpack.length; ) if (!take({ backpack: i }, hero.artifacts.backpack[i])) i++;
+  return taken.sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
+}

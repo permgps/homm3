@@ -9,6 +9,8 @@ export type SessionEvent =
   | { type: "playerDefeated"; playerId: number }
   /** The player holds no town: it is defeated unless it takes one within `daysLeft` day starts. */
   | { type: "townlessWarning"; playerId: number; daysLeft: number }
+  /** Another hero of the opponent `playerId` is hunted now (a HEROES id), or none while that opponent has no hero on the map. */
+  | { type: "huntTargetChanged"; playerId: number; heroDefId: string | null }
   /** The game is over: the winner's player id, or null (no winner, or the human player was defeated). */
   | { type: "gameOver"; winner: number | null };
 
@@ -17,5 +19,6 @@ export const SESSION_EVENT_TYPES: Record<SessionEvent["type"], true> = {
   playerTurnStarted: true,
   playerDefeated: true,
   townlessWarning: true,
+  huntTargetChanged: true,
   gameOver: true,
 };
