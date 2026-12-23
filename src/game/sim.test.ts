@@ -1,0 +1,193 @@
+// The balance bench: one seed gives one report, whatever the number of parts the run was split into, and the
+// battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
+import { describe, expect, it } from "vitest";
+import { CREATURES, FACTIONS } from "./content";
+import { drawBattle, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
+
+const [FIRST, SECOND] = Object.keys(FACTIONS);
+
+describe("bench battles", () => {
+  const options = { n: 16, seed: 3, ranks: false };
+
+  it("counts every battle once, half in the field and half as sieges", () => {
+    const { tally, figures } = simBattles(options);
+    expect(figures.field.battles).toBe(8);
+    expect(figures.siege.battles).toBe(8);
+    expect(figures.total.battles).toBe(16);
+    for (const kind of ["field", "siege"] as const) {
+      expect(Object.keys(tally[kind].wins)).toEqual([FIRST, SECOND]);
+      expect(tally[kind].wins[FIRST] + tally[kind].wins[SECOND]).toBe(8);
+    }
+  });
+
+  it("one seed gives one report, another seed another", () => {
+    const report = simBattles(options);
+    expect(report.figures.total.battles).toBe(16);
+    expect(JSON.stringify(simBattles(options))).toBe(JSON.stringify(report));
+    expect(simBattles({ ...options, seed: 4 }).tally).not.toEqual(report.tally);
+  });
+
+  it("the report does not depend on the parts the run was split into, nor on their order", () => {
+    const whole = simBattles(options);
+    const part = (from: number, to: number) => simBattles({ ...options, from, to });
+    expect(whole.figures.total.battles).toBe(16);
+    expect(JSON.stringify(mergeReports([part(0, 5), part(5, 6), part(6, 16)]))).toBe(JSON.stringify(whole));
+    expect(JSON.stringify(mergeReports([part(9, 16), part(0, 9)]))).toBe(JSON.stringify(whole));
+  });
+});
+
+describe("the draw of a bench battle", () => {
+  const draws = Array.from({ length: 48 }, (_, i) => drawBattle(7, i));
+
+  it("battles go in pairs of one draw with the sides swapped", () => {
+    for (let i = 0; i < draws.length; i += 2) {
+      const [a, b] = [draws[i], draws[i + 1]];
+      expect([b.kind, b.fortLevel, b.terrain, b.budget, b.tiers]).toEqual([a.kind, a.fortLevel, a.terrain, a.budget, a.tiers]);
+      expect(b.sides).toEqual([a.sides[1], a.sides[0]]);
+      expect(a.sides.map((s) => s.faction)).toEqual([FIRST, SECOND]);
+    }
+  });
+
+  it("pairs in the field and pairs of sieges take turns, the sieges with fort levels 1, 2, 3 in turn", () => {
+    const pairs = draws.filter((_, i) => i % 2 === 0);
+    expect(pairs.slice(0, 8).map((d) => `${d.kind} ${d.fortLevel}`)).toEqual([
+      "field 0", "siege 1", "field 0", "siege 2", "field 0", "siege 3", "field 0", "siege 1",
+    ]);
+  });
+
+  it("draws a budget of 3 000 to 30 000, five different tiers and any terrain but water", () => {
+    for (const d of draws) {
+      expect(d.budget).toBeGreaterThanOrEqual(3000);
+      expect(d.budget).toBeLessThanOrEqual(30000);
+      expect(new Set(d.tiers).size).toBe(5);
+      expect(d.terrain).not.toBe("water");
+    }
+    expect(new Set(draws.map((d) => d.terrain)).size).toBeGreaterThan(4);
+  });
+
+  it("gives each side the basic creature of every drawn tier, as many as come nearest to a fifth of the budget, at least one", () => {
+    let filled = 0;
+    for (const d of draws) {
+      d.sides.forEach(({ faction, army }) => {
+        expect(army.map((s) => s.creature)).toEqual(d.tiers.map((t) => FACTIONS[faction].creatures[t].base));
+        army.forEach((s, i) => {
+          const each = CREATURES[s.creature].aiValue;
+          const off = s.count * each - d.budget / 5;
+          expect(s.count).toBeGreaterThanOrEqual(1);
+          if (s.count > 1) expect(off).toBeGreaterThanOrEqual(-each / 2);
+          // Only the cheapest tier may hold more: the creatures that evened the two strengths out.
+          if (i > 0 && s.count > 1) expect(off).toBeLessThanOrEqual(each / 2);
+          if (i === 0 && off > each / 2) filled++;
+        });
+      });
+      // The two armies end no further apart than half of a cheapest creature.
+      const value = (side: number) => d.sides[side].army.reduce((sum, s) => sum + CREATURES[s.creature].aiValue * s.count, 0);
+      const cheapest = Math.max(...d.sides.map(({ army }) => CREATURES[army[0].creature].aiValue));
+      expect(Math.abs(value(0) - value(1))).toBeLessThanOrEqual(cheapest / 2 + 1);
+    }
+    expect(filled).toBeGreaterThan(0);
+  });
+});
+
+describe("bench games", () => {
+  const options = { n: 2, seed: 2, days: 6 };
+
+  it("one seed gives one report, whatever the parts the run was split into", { timeout: 120_000 }, () => {
+    const whole = simGames(options);
+    expect(whole.tally.games).toBe(2);
+    expect(whole.tally.withoutWinner).toEqual({ 6: 2 });
+    const parts = [simGames({ ...options, from: 1 }), simGames({ ...options, to: 1 })];
+    expect(JSON.stringify(mergeReports(parts))).toBe(JSON.stringify(whole));
+  });
+});
+
+/** Two hand-made parts of one battles run: eight field battles, two sieges. */
+const BATTLE_PARTS = [
+  { field: { wins: { a: 3, b: 1 }, rounds: { 5: 2, 7: 1, 13: 1 } }, siege: { wins: { a: 0, b: 1 }, rounds: { 9: 1 } } },
+  { field: { wins: { a: 2, b: 2 }, rounds: { 6: 1, 7: 1, 8: 1, 20: 1 } }, siege: { wins: { a: 0, b: 1 }, rounds: { 12: 1 } } },
+].map((tally) => ({ mode: "battles", n: 10, seed: 1, ranks: false, tally }) as unknown as BattlesReport);
+
+const GAME_PART = {
+  mode: "games",
+  n: 4,
+  seed: 1,
+  days: 112,
+  tally: {
+    games: 4,
+    withoutWinner: { 28: 4, 56: 3, 84: 2, 112: 1 },
+    bestLevels: { 28: { 3: 5, 6: 3 }, 56: { 4: 1, 7: 2, 9: 3 }, 84: { 8: 2, 11: 2 } },
+    defeats: 10,
+    retreats: 3,
+    surrenders: 0,
+    firstBattleGames: 3,
+    firstBattleWinnerWon: 2,
+  },
+  counters: { example: 6 },
+} as unknown as GamesReport;
+
+/** The printed cells of the row that starts with `label`, without the label. */
+function cells(text: string, label: string): string[] {
+  const line = text.split("\n").find((l) => l.startsWith(`${label}  `));
+  if (line === undefined) throw new Error(`no row "${label}" in\n${text}`);
+  return line.slice(label.length).trim().split(/\s+/);
+}
+
+describe("the printed report", () => {
+  it("battles: win shares, median, 90th percentile and long battles per kind and in total", () => {
+    const text = formatReport(mergeReports(BATTLE_PARTS));
+    expect(text.split("\n")[0]).toBe("battles: n 10, seed 1, ranks off");
+    expect(cells(text, "field: battles")).toEqual(["8"]);
+    expect(cells(text, "field: a wins")).toEqual(["62.50%"]);
+    expect(cells(text, "field: b wins")).toEqual(["37.50%"]);
+    expect(cells(text, "field: median of rounds")).toEqual(["7"]);
+    expect(cells(text, "field: 90th percentile of rounds")).toEqual(["20"]);
+    expect(cells(text, "field: longer than 12 rounds")).toEqual(["25.00%"]);
+    expect(cells(text, "siege: median of rounds")).toEqual(["10.5"]);
+    expect(cells(text, "siege: longer than 12 rounds")).toEqual(["0.00%"]);
+    expect(cells(text, "total: battles")).toEqual(["10"]);
+    expect(cells(text, "total: a wins")).toEqual(["50.00%"]);
+    expect(cells(text, "total: 90th percentile of rounds")).toEqual(["13"]);
+  });
+
+  it("games: games without a winner, best heroes, defeats, the first battle of two heroes and the counters", () => {
+    const text = formatReport(mergeReports([GAME_PART]));
+    expect(text.split("\n")[0]).toBe("games: n 4, seed 1, days 112");
+    expect(cells(text, "without a winner by day 112: games")).toEqual(["1"]);
+    expect(cells(text, "without a winner by day 112: share")).toEqual(["25.00%"]);
+    expect(cells(text, "without a winner by day 56: share")).toEqual(["75.00%"]);
+    expect(cells(text, "best hero on day 28: median level")).toEqual(["3"]);
+    expect(cells(text, "best hero on day 28: highest level")).toEqual(["6"]);
+    expect(cells(text, "best hero on day 56: median level")).toEqual(["8"]);
+    expect(cells(text, "best hero on day 84: median level")).toEqual(["9.5"]);
+    expect(cells(text, "hero defeats per game")).toEqual(["2.50"]);
+    expect(cells(text, "hero retreats per game")).toEqual(["0.75"]);
+    expect(cells(text, "hero surrenders per game")).toEqual(["0.00"]);
+    expect(cells(text, "first battle of two heroes: games with a winner")).toEqual(["3"]);
+    expect(cells(text, "first battle of two heroes: its winner won the game")).toEqual(["66.67%"]);
+    expect(cells(text, "counter: example")).toEqual(["6"]);
+  });
+
+  it("adds the baseline's figure and the difference", () => {
+    const now = formatReport(mergeReports(BATTLE_PARTS), mergeReports([BATTLE_PARTS[1]]));
+    expect(cells(now, "field: a wins")).toEqual(["62.50%", "50.00%", "+12.50"]);
+    expect(cells(now, "field: median of rounds")).toEqual(["7", "7.5", "-0.5"]);
+    expect(cells(now, "siege: b wins")).toEqual(["100.00%", "100.00%", "0.00"]);
+  });
+
+  it("a counter the baseline does not know has no figure to compare with", () => {
+    const baseline = { ...GAME_PART, counters: {} } as GamesReport;
+    expect(cells(formatReport(mergeReports([GAME_PART]), mergeReports([baseline])), "counter: example")).toEqual(["6", "-", "-"]);
+  });
+
+  it("says when the baseline was measured with another number or seed, and refuses one of another mode", () => {
+    const other = { ...BATTLE_PARTS[1], seed: 2 };
+    expect(formatReport(mergeReports(BATTLE_PARTS), mergeReports([other]))).toContain("not comparable");
+    expect(formatReport(mergeReports(BATTLE_PARTS), mergeReports([BATTLE_PARTS[1]]))).not.toContain("not comparable");
+    expect(() => formatReport(mergeReports([GAME_PART]), mergeReports([BATTLE_PARTS[1]]))).toThrow("mode");
+  });
+
+  it("refuses to merge parts of different runs", () => {
+    expect(() => mergeReports([BATTLE_PARTS[0], { ...BATTLE_PARTS[1], seed: 2 }])).toThrow("different runs");
+    expect(() => mergeReports([])).toThrow("no parts");
+  });
+});

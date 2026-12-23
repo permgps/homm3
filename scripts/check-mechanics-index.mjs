@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, "docs", "mechanics");
 const INDEX = join(DIR, "README.md");
 
-/** Every T-item of stages 0–9, in index order. */
+/** Every T-item, in index order: stages 0–9, then the layer of heroes, veterans, battlefield and regions (T-110 on). */
 const T_IDS = [
   "T-00", "T-01", "T-02",
   "T-10", "T-11", "T-12", "T-13", "T-14", "T-15", "T-16",
@@ -28,6 +28,10 @@ const T_IDS = [
   "T-70", "T-71", "T-72", "T-73", "T-74",
   "T-80", "T-81", "T-82", "T-83", "T-84", "T-85",
   "T-90", "T-91", "T-92", "T-93", "T-94", "T-95", "T-96",
+  "T-110", "T-111", "T-112", "T-113", "T-114", "T-115", "T-116", "T-117", "T-118",
+  "T-120", "T-121", "T-122", "T-123", "T-124", "T-125", "T-126",
+  "T-130", "T-131", "T-132", "T-133", "T-134", "T-135",
+  "T-140", "T-141", "T-142", "T-143", "T-144", "T-145",
 ];
 
 const STATES = ["planned", "researched", "implemented", "not needed"];
@@ -73,7 +77,7 @@ function parseArgs(argv) {
 function readRows(text) {
   const rows = [];
   for (const line of text.split("\n")) {
-    const m = /^\|\s*(T-\d\d)\s*\|/.exec(line);
+    const m = /^\|\s*(T-\d{2,3})\s*\|/.exec(line);
     if (!m) continue;
     const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
     const [id, topic, brief, state, note, sources, ui] = cells;

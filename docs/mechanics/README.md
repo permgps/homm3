@@ -72,3 +72,31 @@ The table lists every item of the roadmap, one row each:
 | T-94 | adventure map | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-heroes.mjs` and `scripts/paint-map-objects.mjs` (the heroes' battlefield figures are painted `battlehero_*` frames) | as T-90 |  |
 | T-95 | spell effects | `visual-study.md` | implemented | note row — covered by `visual-study.md`; effects in `src/render/effects/spellEffects.ts` | as T-90 |  |
 | T-96 | sound | `visual-study.md` | implemented | note row — covered by `visual-study.md`; the CC0 files listed in `CREDITS.md` | as T-90 |  |
+| T-110 | surround: rule | `surround.md` | planned | | — | |
+| T-111 | surround: display | `surround.md` | planned | | — | |
+| T-112 | captivity: rule | `captivity.md` | planned | | — | |
+| T-113 | captivity: computer player | `captivity.md` | planned | | — | |
+| T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | planned | | — | |
+| T-115 | errands: rule | `errands.md` | planned | | — | |
+| T-116 | errands: content | `errands.md` | planned | | — | |
+| T-117 | errands: computer player | `errands.md` | planned | | — | |
+| T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | planned | | — | |
+| T-120 | rank titles: rule | `rank-titles.md` | planned | | — | |
+| T-121 | rank titles: screen and computer player | `rank-titles.md` | planned | | — | |
+| T-122 | veterans: rule | `stack-experience.md` | planned | | — | |
+| T-123 | veterans: display | `stack-experience.md` | planned | | — | |
+| T-124 | bonds of heroes | `hero-bonds.md` | planned | | — | |
+| T-125 | challenges: goals | `challenges.md` | planned | | — | |
+| T-126 | challenges: score and screens | `victory-loss.md`, `challenges.md` | planned | | — | |
+| T-130 | banner: rule | `battle-banner.md` | planned | | — | |
+| T-131 | banner: display and computer player | `battle-banner.md` | planned | | — | |
+| T-132 | relief: rule | `battle-relief.md` | planned | | — | |
+| T-133 | relief: display and computer player | `battle-relief.md` | planned | | — | |
+| T-134 | upgrade fork: data | `upgrade-variants.md` | planned | | — | |
+| T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | planned | | — | |
+| T-140 | regions: model | `war-of-lands.md` | planned | | — | |
+| T-141 | regions: turn | `war-of-lands.md` | planned | | — | |
+| T-142 | regions: battle and capture | `war-of-lands.md` | planned | | — | |
+| T-143 | regions: computer player | `war-of-lands.md` | planned | | — | |
+| T-144 | regions: screen | `war-of-lands.md` | planned | | — | |
+| T-145 | regions: game and saves | `war-of-lands.md` | planned | | — | |

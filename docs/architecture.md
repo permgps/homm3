@@ -50,7 +50,7 @@ Outside code imports the core only from `src/game/index.ts`.
 | `session/` | A new game from its setup (`newGame`: size, players, difficulty, seed), the players' turn order and the day start (`endTurn`), victory and defeat with the seven days without a town (`checkSession`, run by `dispatch` after every accepted command), the debug elimination of a player, `SessionEvent` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic`, `battle`, `town`, `adventure`, `mapgen` |
 | `ai/` | The adventure AI: `nextAiCommand(world, playerId)` — a computer player's next command from a read-only world (pending choices, then towns, then heroes walking to scored goals), or `null` when its turn is done; pure, no events, ties drawn from `createRng(hashSeed(seed, day, player, commandCount))` | `core`, `content`, `config`, `world`, `bonus`, `hero`, `magic`, `battle`, `town`, `adventure`, `session` |
 | `testing/` | Test-only fixtures, reference creature rows, balance method; imported only by `*.test.ts` files under `src/game/`; never re-exported by `index.ts` | `core`, `content`, `config`, `world`, `battle`, `adventure`, `mapgen`, `bonus`, `hero`, `town`, `magic`, `session`, `ai` |
-| root | `commands.ts` (`dispatch()`, `aiStep()`, `runAiTurn()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent \| TownEvent \| MagicEvent \| SessionEvent`, `GAME_EVENT_TYPES`), `save.ts`, `index.ts` | all modules |
+| root | `commands.ts` (`dispatch()`, `aiStep()`, `runAiTurn()`), `events.ts` (`GameEvent` = `AdventureEvent \| BattleEvent \| HeroEvent \| TownEvent \| MagicEvent \| SessionEvent`, `GAME_EVENT_TYPES`), `save.ts`, `sim.ts` (the balance bench, see [Balance bench](#balance-bench)), `index.ts` | all modules |
 
 ### Heroes and bonuses
 
@@ -109,6 +109,16 @@ A computer player plays with the same commands as the human; no AI code writes t
 - **`aiStep(world, playerId)`** (root `commands.ts`) dispatches exactly one such command, or `endTurn` when there is none, and reports a stop: `endTurn`, `humanBattle` (a battle with a human side started and stays in progress), `gameOver` or `refused`. **`runAiTurn`** is the synchronous loop over `aiStep` that the tests use.
 - **In the browser** `src/app/ai/aiWorker.ts` runs in a Web Worker: it deserializes the serialized real state (`createWorld(deserializeGame(text))`), loops `aiStep` on that copy and posts each command. The main thread (`src/app/ai/aiDriver.ts`) dispatches the posted commands on the real state in order and animates the moves the human can see. Without Worker support `aiDriver.ts` loops on such a copy on the main thread and yields to the event loop after every step.
 - **While a run is active** the controller holds every other command and dispatches it after the run. After a `humanBattle` stop the battle and the human's level-up choices are resolved first, and the next run starts from a fresh serialization of the current real state, never from the stopped copy.
+
+## Balance bench
+
+`src/game/sim.ts` plays the computer against itself and counts what happened: `simBattles` (single battles between equal heroes with armies of equal strength, in the field and as sieges), `simGames` (whole games of two computer players on size S), `mergeReports` (one report from the parts of a run) and `formatReport` (the printed text). It is a root file of the core, pure like the rest: the seed comes from the options, and one seed gives one report however the run was split. `index.ts` does not export it, so the shell cannot import it (`src/architecture.test.ts`).
+
+`scripts/sim.mjs` is its command line; it loads the core through Vite's `ssrLoadModule` and spreads the work over parallel processes. It is not part of `npm test`:
+
+- `npm run sim -- battles [--n 1200] [--seed 1] [--ranks]`
+- `npm run sim -- games [--n 160] [--seed 1] [--days 112]`
+- both: `--jobs k` processes, `--json <file>`, and `--baseline`, which sets every figure beside the one in `scripts/sim/baseline.json`. The baseline was measured once, before the rules of the new mechanics; it is never measured anew.
 
 ## Saves
 

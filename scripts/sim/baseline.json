@@ -1,0 +1,202 @@
+{
+  "about": "The baseline of the balance bench: both modes measured once, before the first change of a rule. Every later comparison (--baseline) reads it. Never measure it anew and never edit it.",
+  "commit": "4b24cfc32f24776cbbe16ddb7d68bc921a1bf8cd",
+  "code": "the rules of that commit plus the bench alone (src/game/sim.ts, scripts/sim.mjs)",
+  "measured": "2026-12-23",
+  "node": "v26.12.1",
+  "battles": {
+    "command": "npm run sim -- battles --n 1200 --seed 1",
+    "seed": 1,
+    "armies": "Computer against computer, the first two factions of FACTIONS (order, forest). Both heroes have attack, defense, power and knowledge 2, no secondary skills, no artifacts, no spell book, and a specialty without an effect in battle (the resource specialist of each faction, level 1). Battles go in pairs of one draw, the second with attacker and defender swapped; pairs in the field and pairs of sieges take turns, the sieges with fort levels 1, 2, 3 in turn. The seed and the pair's number draw a terrain (any but water), one budget of 3000 to 30000 AI value and five of the seven tiers, the same for both sides. Each side gets of the basic creature of every drawn tier the number nearest to a fifth of the budget, at least 1. Then the side with the smaller armyStrength gets single creatures of its cheapest drawn tier while each one brings the two strengths nearer. The dice of a battle come from the seed and the battle's own number. A besieged town has its fortifications and nothing else: no garrison beside the hero, no other building. No player has a town with a tavern to flee to, so nobody retreats or surrenders.",
+    "report": {
+      "mode": "battles",
+      "n": 1200,
+      "seed": 1,
+      "ranks": false,
+      "tally": {
+        "field": {
+          "wins": {
+            "order": 448,
+            "forest": 152
+          },
+          "rounds": {
+            "3": 3,
+            "4": 18,
+            "5": 94,
+            "6": 110,
+            "7": 109,
+            "8": 69,
+            "9": 53,
+            "10": 41,
+            "11": 38,
+            "12": 30,
+            "13": 17,
+            "14": 4,
+            "15": 7,
+            "16": 2,
+            "17": 1,
+            "18": 3,
+            "20": 1
+          }
+        },
+        "siege": {
+          "wins": {
+            "order": 370,
+            "forest": 230
+          },
+          "rounds": {
+            "4": 1,
+            "5": 16,
+            "6": 31,
+            "7": 35,
+            "8": 41,
+            "9": 37,
+            "10": 60,
+            "11": 45,
+            "12": 83,
+            "13": 100,
+            "14": 90,
+            "15": 33,
+            "16": 14,
+            "17": 9,
+            "18": 2,
+            "19": 2,
+            "21": 1
+          }
+        }
+      },
+      "figures": {
+        "field": {
+          "battles": 600,
+          "winPercent": {
+            "order": 74.66666666666667,
+            "forest": 25.333333333333332
+          },
+          "medianRounds": 7,
+          "p90Rounds": 12,
+          "longPercent": 5.833333333333333
+        },
+        "siege": {
+          "battles": 600,
+          "winPercent": {
+            "order": 61.666666666666664,
+            "forest": 38.333333333333336
+          },
+          "medianRounds": 12,
+          "p90Rounds": 15,
+          "longPercent": 41.833333333333336
+        },
+        "total": {
+          "battles": 1200,
+          "winPercent": {
+            "order": 68.16666666666667,
+            "forest": 31.833333333333332
+          },
+          "medianRounds": 9,
+          "p90Rounds": 14,
+          "longPercent": 23.833333333333332
+        }
+      }
+    }
+  },
+  "games": {
+    "command": "npm run sim -- games --n 160 --seed 1",
+    "seed": 1,
+    "setup": "Size S, two computer players, order in the first seat and forest in the second, swapped in every second game; the map and the starting heroes are drawn from the seed and the game's number; difficulty 1, cheats off; a game stops when it has a winner or when day 112 begins.",
+    "report": {
+      "mode": "games",
+      "n": 160,
+      "seed": 1,
+      "days": 112,
+      "tally": {
+        "games": 160,
+        "withoutWinner": {
+          "28": 85,
+          "56": 45,
+          "84": 30,
+          "112": 26
+        },
+        "bestLevels": {
+          "28": {
+            "1": 27,
+            "2": 33,
+            "3": 33,
+            "4": 23,
+            "5": 19,
+            "6": 2,
+            "7": 2,
+            "8": 4,
+            "9": 2,
+            "10": 7,
+            "11": 6,
+            "12": 6,
+            "13": 3
+          },
+          "56": {
+            "1": 15,
+            "2": 13,
+            "3": 16,
+            "4": 11,
+            "5": 9,
+            "6": 4,
+            "7": 2,
+            "8": 3,
+            "9": 2,
+            "10": 4,
+            "11": 2,
+            "12": 5,
+            "13": 3
+          },
+          "84": {
+            "1": 10,
+            "2": 11,
+            "3": 11,
+            "4": 3,
+            "5": 6,
+            "6": 3,
+            "7": 2,
+            "8": 2,
+            "9": 1,
+            "10": 3,
+            "11": 2,
+            "12": 4,
+            "13": 1,
+            "14": 1
+          }
+        },
+        "defeats": 385,
+        "retreats": 81,
+        "surrenders": 338,
+        "firstBattleGames": 134,
+        "firstBattleWinnerWon": 88
+      },
+      "counters": {},
+      "figures": {
+        "withoutWinnerPercent": {
+          "28": 53.125,
+          "56": 28.125,
+          "84": 18.75,
+          "112": 16.25
+        },
+        "bestLevel": {
+          "28": {
+            "median": 3,
+            "max": 13
+          },
+          "56": {
+            "median": 4,
+            "max": 13
+          },
+          "84": {
+            "median": 3,
+            "max": 14
+          }
+        },
+        "defeatsPerGame": 2.40625,
+        "retreatsPerGame": 0.50625,
+        "surrendersPerGame": 2.1125,
+        "firstBattleWinnerWonPercent": 65.67164179104478
+      }
+    }
+  }
+}

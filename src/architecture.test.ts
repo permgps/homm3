@@ -21,7 +21,7 @@ const CORE_DEPS: Record<string, string[]> = {
   testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic", "session", "ai"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
-const CORE_ROOT = ["commands", "events", "save", "index"];
+const CORE_ROOT = ["commands", "events", "save", "sim", "index"];
 
 /** Allowed dependencies between top-level layers of src/. */
 const LAYER_DEPS: Record<string, string[]> = {
@@ -139,6 +139,13 @@ describe("architecture", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it("the balance bench stays outside the game", () => {
+    // src/game/sim.ts is run by scripts/sim.mjs only: neither index.ts nor any other source file imports it, tests apart.
+    expect(sources.some((s) => s.rel === "game/sim.ts")).toBe(true);
+    const importers = sources.filter((s) => !isTest(s) && s.imports.some((spec) => resolveImport(s, spec) === "game/sim"));
+    expect(importers.map((s) => s.rel)).toEqual([]);
   });
 
   it("layers outside the core follow the dependency direction and use the core's public API", () => {
