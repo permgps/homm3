@@ -949,22 +949,20 @@ export class GameController implements PresenterHost {
       this.refuse();
       return;
     }
-    if (!this.state.battle) {
-      // A player-led siege ended by its opening volley: the volley on the battle screen, then the result.
-      const ended = prior ? endedSiege(prior, heroId, target, start.events) : null;
-      if (ended) {
-        await this.playBattle(start.events, ended);
-        return;
-      }
-      // A battle with no human side was fought out inside the command: only its result is shown.
-      this.syncScene(start.events);
-      await presentEvents(this.presenterHost(), start.events);
-      return;
-    }
-    // Two bonded heroes speak before their battle opens (app/bonds/news.ts).
-    await presentEvents(this.presenterHost(), start.events.filter((e) => e.type === "bondScene"));
+    const { world } = this;
+    // Two bonded heroes speak before their battle opens (app/bonds/news.ts); the panels do not tell its end meanwhile.
+    const scenes = start.events.filter((e) => e.type === "bondScene");
+    if (prior && scenes.length > 0 && !this.state.battle) useUI.setState({ game: prior });
+    await presentEvents(this.presenterHost(), scenes);
+    if (this.world !== world) return;
+    this.bump();
     // The battle screen opens with the command's own opening events: a tactics phase, or a siege's round-1 tower volley.
-    await this.playBattle(start.events);
+    // A player-led siege ended by that volley: the volley on the battle screen, then the result.
+    const ended = prior && !this.state.battle ? endedSiege(prior, heroId, target, start.events) : null;
+    if (this.state.battle || ended) return this.playBattle(start.events, ended ?? undefined);
+    // A battle with no human side was fought out inside the command: only its result is shown.
+    this.syncScene(start.events);
+    await presentEvents(this.presenterHost(), start.events);
   }
 
   /**
