@@ -1,7 +1,7 @@
 // The tavern: each player's two hero candidates, their weekly redraw and the
 // `hireHero` command. Draws use the game's stored RNG (rollState), so the same
 // seed and command log give the same heroes. docs/mechanics/tavern.md#what-we-adopt
-import { rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Player, type Rejection, type Rng, type TavernMark } from "../core";
+import { appendStack, newStack, rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Player, type Rejection, type Rng, type TavernMark } from "../core";
 import { FACTIONS, HEROES, isWarMachineId } from "../content";
 import { DAYS_PER_WEEK, HERO_ARMY_STACK_CHANCE_PERCENT, HERO_HIRE_COST, MAX_HEROES_PER_PLAYER, TAVERN_REFILL_ARMY_COUNT, TAVERN_SLOTS, WAR_MACHINE_SPECIALIST_START_PERCENT } from "../config";
 import { createHero, heroMovementPoints, maxMana } from "../hero";
@@ -130,7 +130,7 @@ export function rollHeroArmy(defId: string, rng: Rng): ArmySlot[] {
   (HEROES[defId]?.startingArmy ?? []).forEach((row, i) => {
     const chance = HERO_ARMY_STACK_CHANCE_PERCENT[i] ?? 100;
     if (chance < 100 && rng() * 100 >= chance) return;
-    army.push({ creature: row.creature, count: row.min + Math.floor(rng() * (row.max - row.min + 1)) });
+    appendStack(army, newStack(row.creature, row.min + Math.floor(rng() * (row.max - row.min + 1))));
   });
   return army;
 }
@@ -142,7 +142,7 @@ export function rollHeroArmy(defId: string, rng: Rng): ArmySlot[] {
  */
 function refillArmy(faction: string): ArmySlot[] {
   const creature = FACTIONS[faction]?.creatures[1]?.base;
-  return creature ? [{ creature, count: TAVERN_REFILL_ARMY_COUNT }] : [];
+  return creature ? [newStack(creature, TAVERN_REFILL_ARMY_COUNT)] : [];
 }
 
 /**

@@ -3,10 +3,12 @@
 // click) for the stack's card.
 import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
+import { stackLabel, veteranLines } from "../../app/veterans";
 import { CREATURES, MAX_ARMY_SLOTS, type ArmySlot, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, usePictureSize } from "../pictures";
+import { Stars } from "../Stars";
 import type { CardSpec } from "./InfoCard";
 import { useLongPress } from "./useLongPress";
 
@@ -19,6 +21,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
     title: creatureName(stack.creature),
     icon: <Picture image={creaturePic(stack.creature)} kind="large" />,
     text: t.hero.screen.stackCard(creatureName(stack.creature), stack.count),
+    numbers: true,
     rows: def
       ? [
           { label: b.attack, value: String(def.attack) },
@@ -28,6 +31,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
           { label: b.speed, value: String(def.speed) },
         ]
       : undefined,
+    lines: veteranLines(stack.exp),
   };
 }
 
@@ -44,12 +48,13 @@ function Cell({ hero, index, picked, onCard, readOnly }: { hero: Hero; index: nu
       className={`slot hs-cell ${stack ? "full" : ""} ${selected ? "selected" : ""}`}
       data-army={index}
       aria-pressed={selected}
-      aria-label={stack ? t.hero.screen.stackCard(creatureName(stack.creature), stack.count) : t.hero.screen.armyEmpty}
+      aria-label={stack ? stackLabel(stack) : t.hero.screen.armyEmpty}
       {...press}
     >
       {stack ? (
         <>
           <PaintedImage image={creaturePic(stack.creature)} size={size} />
+          <Stars exp={stack.exp} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>

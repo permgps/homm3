@@ -412,8 +412,8 @@ function nearestFreeHead(b: BattleState, unit: BattleUnit): Hex | null {
   return best;
 }
 
-/** A new stack on the field (a summon or a copy): full health, acting from the next round. */
-function addUnit(state: GameState, b: BattleState, side: Side, creature: string, count: number, head: Hex): BattleUnit {
+/** A new stack on the field (a summon, or a copy with the experience `exp` of its original): full health, acting from the next round. */
+function addUnit(state: GameState, b: BattleState, side: Side, creature: string, count: number, head: Hex, exp?: number): BattleUnit {
   const def = CREATURES[creature];
   const unit: BattleUnit = {
     id: Math.max(0, ...b.units.map((u) => u.id)) + 1,
@@ -436,6 +436,7 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     waited: false,
     slot: -1,
     ownerHeroId: null,
+    ...(exp !== undefined && { exp }),
     effects: [],
   };
   b.units.push(unit);
@@ -676,7 +677,7 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
     unit: (c, u, e, _v, _index, events) => {
       const head = nearestFreeHead(c.b, u);
       if (!head) return;
-      const copy = addUnit(c.state, c.b, u.side, u.creature, u.count, head);
+      const copy = addUnit(c.state, c.b, u.side, u.creature, u.count, head, u.exp);
       copy.cloneOf = u.id;
       const rounds = spellRounds(c.state, c.caster, e.durationBase, e.durationPerPower, c.b) ?? 1;
       copy.effects.push({ type: "control", subtype: LIFETIME, value: 0, mode: "add", source: { kind: "spell", id: c.spell }, duration: { kind: "rounds", rounds } });

@@ -567,8 +567,9 @@ describe("hero vs hero", () => {
     for (const u of b.units) if (u.side === 0) u.count = 0;
     b.winner = 1;
     finishBattle(state, b);
-    expect(town.garrison).toEqual([{ creature: c, count: 2 }]);
-    expect(d.army).toEqual([{ creature: c2, count: 4 }]);
+    // brief: docs/mechanics/stack-experience.md#formula — a won battle against a weaker army gives 10 to every living stack.
+    expect(town.garrison).toEqual([{ creature: c, count: 2, exp: 10 }]);
+    expect(d.army).toEqual([{ creature: c2, count: 4, exp: 10 }]);
     expect(town.owner).toBe(1);
     expect(state.heroes.some((h) => h.id === a.id)).toBe(false);
   });

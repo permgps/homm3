@@ -1,8 +1,8 @@
 // The two heroes of a town: the garrison hero (inside, off the map) and the
 // visiting hero (at the entrance), and the command that exchanges them.
 // docs/mechanics/garrison.md#what-we-adopt
-import type { ArmySlot, CommandOutcome, GameState, TownObject } from "../core";
-import { MAX_ARMY_SLOTS, MAX_HEROES_PER_PLAYER } from "../config";
+import { addStack, type ArmySlot, type CommandOutcome, type GameState, type TownObject } from "../core";
+import { MAX_HEROES_PER_PLAYER } from "../config";
 import { getTown } from "./buildings";
 import { garrisonHero, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
@@ -32,17 +32,15 @@ export function visitingPlaceTaken(state: GameState, town: TownObject): boolean 
 
 /**
  * The army after merging `incoming` into `army`: a stack of a creature already
- * there adds to it, another one is appended in order. Null when the result
+ * there adds to it (their experience becomes the average, core/army.ts), another one is appended in order. Null when the result
  * needs more than MAX_ARMY_SLOTS stacks. Pure.
  */
 export function joinedArmy(army: ArmySlot[], incoming: ArmySlot[]): ArmySlot[] | null {
   const merged = army.map((s) => ({ ...s }));
   for (const stack of incoming) {
-    const same = merged.find((s) => s.creature === stack.creature);
-    if (same) same.count += stack.count;
-    else merged.push({ ...stack });
+    if (!addStack(merged, stack)) return null;
   }
-  return merged.length > MAX_ARMY_SLOTS ? null : merged;
+  return merged;
 }
 
 /**

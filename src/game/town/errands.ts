@@ -1,6 +1,6 @@
 // Errands: the board of a player, sending a hero away and what happens when it comes back — the outcome, its reward
 // and the wound. A hero away is in GameState.absences and nowhere else. docs/mechanics/errands.md
-import { rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Rejection, type TownObject } from "../core";
+import { addStack, newStack, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Rejection, type TownObject } from "../core";
 import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, randomArtifacts, type ErrandReward } from "../content";
 import {
   DAYS_PER_WEEK,
@@ -12,7 +12,6 @@ import {
   ERRAND_EXPERIENCE,
   ERRAND_OFFERS,
   HERO_HIRE_COST,
-  MAX_ARMY_SLOTS,
   MAX_HEROES_PER_PLAYER,
   WOUND_DAYS,
   WOUND_MOVEMENT_PERCENT,
@@ -171,10 +170,7 @@ export function sendOnErrand(state: GameState, playerId: number, cmd: ErrandComm
 /** Creatures for the hero: its army, else the garrison of the town, else their hiring price in gold. Mutates. */
 function giveCreatures(state: GameState, player: Player, hero: Hero, town: TownObject, creature: string, count: number): ErrandGain {
   for (const [army, to] of [[hero.army, "army"], [garrisonRow(state, town), "garrison"]] as const) {
-    const same = army.find((s) => s.creature === creature);
-    if (!same && army.length >= MAX_ARMY_SLOTS) continue;
-    if (same) same.count += count;
-    else army.push({ creature, count });
+    if (!addStack(army, newStack(creature, count))) continue;
     return { kind: "creatures", creature, count, to };
   }
   return giveGold(player, count * (CREATURES[creature].cost.gold ?? 0));

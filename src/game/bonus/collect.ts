@@ -1,7 +1,7 @@
 // Collecting bonuses: the flat lists that totals are computed from, gathered
 // on demand from the JSON state (nothing derived is stored).
 // docs/mechanics/bonus-system.md#propagation
-import type { BattleState, Bonus, BonusLimiter, BonusSpec, BonusType, GameState, Hero, Side, TerrainId, Tier } from "../core";
+import { veteranRank, type BattleState, type Bonus, type BonusLimiter, type BonusSpec, type BonusType, type GameState, type Hero, type Side, type TerrainId, type Tier } from "../core";
 import { total } from "./total";
 import {
   ABILITIES,
@@ -30,6 +30,7 @@ import {
   SPECIALTY_SKILL_PERCENT_PER_LEVEL,
   SPECIALTY_WAR_MACHINE_LEVEL_STEP,
   SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP,
+  VETERAN_BONUSES,
 } from "../config";
 
 
@@ -150,6 +151,17 @@ export function creatureBonuses(creature: string): Bonus[] {
   const source = { kind: "creature", id: creature } as const;
   const base = (type: BonusType, value: number): Bonus => ({ type, value, mode: "base", source, duration: PERMANENT });
   return [base("attack", def.attack), base("defense", def.defense), base("speed", def.speed), base("hp", def.hp)];
+}
+
+/** What the veteran rank of a stack with experience `exp` gives to it, with the rank ("1" to "3") as the source; none for recruits. docs/mechanics/stack-experience.md#formula */
+export function veteranBonuses(exp: number | undefined): Bonus[] {
+  const rank = veteranRank(exp);
+  if (rank === 0) return [];
+  const source = { kind: "veteran", id: String(rank) } as const;
+  return (["attack", "defense", "morale", "speed"] as const).flatMap((type) => {
+    const value = VETERAN_BONUSES[rank - 1][type];
+    return value ? [{ type, value, mode: "add" as const, source, duration: PERMANENT }] : [];
+  });
 }
 
 /** The upgraded form of a faction creature: the creature of the same faction and tier with `upgraded` set. Neutrals and upgraded creatures have none. */
@@ -331,7 +343,7 @@ function admitsUnit(
 }
 
 /**
- * The bonuses that act on one battle unit: its creature's base stats, its own
+ * The bonuses that act on one battle unit: its creature's base stats, its veteran rank's, its own
  * side's hero bonuses (no side limiter or "own"), the other side's hero bonuses
  * limited to "enemy", the side-wide `battle.sides[side].bonuses` likewise, its timed effects, the modifier abilities of the units on
  * the field that reach it (its own, its side's auras, the other side's auras)
@@ -342,7 +354,7 @@ export function unitBonuses(state: GameState, battle: BattleState, unitId: numbe
   const unit = battle.units.find((u) => u.id === unitId);
   if (!unit) return [];
   const def = CREATURES[unit.creature];
-  const out: Bonus[] = creatureBonuses(unit.creature);
+  const out: Bonus[] = [...creatureBonuses(unit.creature), ...veteranBonuses(unit.exp)];
 
   // Each side's hero reaches its own units; a bonus limited to "enemy" reaches the other side's units.
   const own = battle.sides[unit.side].heroId;

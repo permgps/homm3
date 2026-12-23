@@ -343,7 +343,8 @@ function ClassAndRanks({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => 
   const line = (
     <>
       <PaintedImage image={classPic(hero.classId)} size={32} className="class-icon" />
-      {t.heroClasses[hero.classId] ?? hero.classId} · {t.hero.screen.level(hero.level)}
+      {/* The dot goes with the level: a line that breaks never ends with it. */}
+      {t.heroClasses[hero.classId] ?? hero.classId} <span className="hs-level">· {t.hero.screen.level(hero.level)}</span>
     </>
   );
   const open = () => onCard({ title: t.ranks.label, ranks: hero.ranks });

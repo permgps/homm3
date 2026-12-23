@@ -6,6 +6,7 @@ import {
   CREATURES,
   WAR_MACHINES,
   heroBonuses,
+  isArmyStack,
   isWarMachineId,
   luckOf,
   machineControlled,
@@ -16,6 +17,8 @@ import {
   suppliedByCart,
   total,
   unitBonuses,
+  veteranRank,
+  type ArmySlot,
   type BattleState,
   type BattleUnit,
   type GameState,
@@ -23,9 +26,10 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
+import { veteranLines } from "../veterans";
 
 /** Info card of a stack in a hero's army (outside battle): full health and ammunition. */
-export function armyStackDialog(creature: string, count: number): Dialog {
+export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
   const d = CREATURES[creature];
   const s = t.battle.unitInfo;
   const lines = [
@@ -35,6 +39,7 @@ export function armyStackDialog(creature: string, count: number): Dialog {
     s.health(d.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
+  lines.push("", ...veteranLines(exp));
   return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
 }
 
@@ -81,6 +86,8 @@ export interface UnitCardModel {
   effects: EffectRow[];
   abilities: string[];
   retaliation: string | null;
+  /** Stack experience: the rank with its bonuses and the way to the next one; empty for those who have and gain none. */
+  veteran: string[];
 }
 
 /** The spell behind an effect (a ray's per-cast source id "<spell>:<n>" gives its spell); null for a bonus that is no spell. */
@@ -88,6 +95,12 @@ function effectSpell(source: { kind: string; id?: string }): string | null {
   if (source.kind !== "spell" || typeof source.id !== "string") return null;
   const cut = source.id.indexOf(":");
   return cut < 0 ? source.id : source.id.slice(0, cut);
+}
+
+/** A player's stack tells its rank and the way to the next one; a copy only the rank it fights with; others nothing. */
+function unitVeteranLines(battle: BattleState, unit: BattleUnit): string[] {
+  const gains = isArmyStack(unit) && battle.sides[unit.side].owner !== null;
+  return gains || veteranRank(unit.exp) > 0 ? veteranLines(unit.exp, gains) : [];
 }
 
 /** The stack card of a battle unit: stats with bonuses (base in brackets), effects, morale, luck, abilities. */
@@ -134,6 +147,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     effects,
     abilities,
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
+    veteran: unitVeteranLines(battle, unit),
   };
 }
 

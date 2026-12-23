@@ -24,7 +24,8 @@
 //                   Player.daysWithoutTown, GameState.commandCount
 //  11 → people and goals → GameState.captives, GameState.absences, Player.tavernMarks, Player.mercyWeek; a hero of a map
 //                   prison is nowhere else, a player out of the game offers and keeps no hero; Player.errands,
-//                   Player.errandChain, Player.errandChainsDone, the bonus duration in days, Hero.ranks (migration 10 → 11).
+//                   Player.errandChain, Player.errandChainsDone, the bonus duration in days, Hero.ranks (migration 10 → 11);
+//                   ArmySlot.exp and BattleUnit.exp, where no field means no experience, so a save of version 10 needs no default.
 //                   This branch adds all its persisted fields under version 11 and extends that one migration with
 //                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";

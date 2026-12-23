@@ -942,6 +942,64 @@ describe("replay", () => {
     expect(live.state.heroes).toMatchObject([{ id: hero.id, x: 4, y: 4 }]);
   });
 
+  it("a log with veterans replays byte-identically, also through a save after every command and in the middle of a battle", () => {
+    const start = (): World => {
+      const { state, towns } = captivityWorld();
+      towns[0].built.push("dwelling1", "upgradedDwelling1", "dwelling2");
+      towns[0].available = [40, 40, 0, 0, 0, 0, 0];
+      const { x, y } = towns[0];
+      const guest = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x, y, army: [{ creature: "slinger", count: 60, exp: 25 }, { creature: "shieldbearer", count: 20 }] });
+      const inside = placeHero(state, { defId: ORDER_HEROES[1], owner: 0, x, y, army: [{ creature: "slinger", count: 5 }] });
+      towns[0].visitingHeroId = guest.id;
+      towns[0].garrisonHeroId = inside.id;
+      for (const creature of ["militia", "slinger"]) addMonster(state, { x: x + 1, y: y + 1, creature, count: 50 });
+      return createWorld(state);
+    };
+    const a = start();
+    const [guest, inside] = a.state.heroes.map((h) => h.id);
+    const home = a.state.objects[0].id;
+    const monsters = a.state.objects.filter((o) => o.kind === "monster").map((o) => o.id);
+    const [mine, his] = [guest, inside].map((heroId) => ({ kind: "hero" as const, heroId }));
+    const log: Command[] = [];
+    const ranked: GameEvent[] = [];
+    const record = (cmd: Command) => {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) ranked.push(...r.events.filter((e) => e.type === "stacksRanked"));
+      log.push(cmd);
+    };
+    const army = (heroId: number) => a.state.heroes.find((h) => h.id === heroId)!.army;
+    const pending = () => {
+      for (const hero of a.state.heroes) for (let cmd = answer(hero); cmd; cmd = answer(hero)) record(cmd);
+    };
+    record({ type: "startBattle", heroId: guest, target: { kind: "monster", id: monsters[0] } });
+    expect(a.state.battle!.units.filter((u) => u.side === 0 && u.machine === null).map((u) => u.exp)).toEqual([25, undefined]);
+    while (a.state.battle) record({ type: "battleAction", action: chooseAction(a.state, a.state.battle) });
+    pending();
+    const [, gained] = army(guest).map((s) => s.exp!);
+    expect([10, 20]).toContain(gained);
+    expect(army(guest)[0].exp).toBe(25 + gained);
+    expect(ranked).toEqual([{ type: "stacksRanked", owner: 0, stacks: [{ creature: "slinger", before: 0, gained: 1, now: 1 }] }]);
+    // Split, exchange, hire, upgrade, a second battle and the change of the two heroes.
+    record({ type: "splitArmyStack", ref: mine, fromSlot: 0, toSlot: 2, count: 10 });
+    record({ type: "moveStack", from: mine, fromSlot: 2, to: his, toSlot: 0 });
+    expect(army(inside)).toEqual([{ creature: "slinger", count: 15, exp: Math.floor((10 * (25 + gained)) / 15) }]);
+    record({ type: "recruit", townId: home, tier: 2, upgraded: false, count: 7, to: "visiting" });
+    record({ type: "upgradeStack", townId: home, ref: mine, slot: 0, count: army(guest)[0].count });
+    record({ type: "quickBattle", heroId: guest, target: { kind: "monster", id: monsters[1] } });
+    pending();
+    record({ type: "swapTownHeroes", townId: home });
+    expect(army(guest)[0].creature).toBe("hurler");
+    expect(army(guest)[0].exp).toBeGreaterThan(25 + gained);
+
+    let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
   it("a battle with surrounded strikes replays byte-identically, also through a save in its middle", () => {
     const build = (): World => {
       const state = flatWorld(16, 16);

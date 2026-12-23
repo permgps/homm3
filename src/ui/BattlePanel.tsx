@@ -4,6 +4,7 @@ import { playerSide } from "../app/battle/session";
 import { unitBase, unitLabel } from "../app/battle/unitInfo";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
+import { withStars } from "../app/veterans";
 import {
   CREATURES,
   DEFEND_BONUS,
@@ -29,6 +30,7 @@ import { heroPic, unitPic } from "./pictures";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { StrikeForecast } from "./battle/StrikeForecast";
 import { Icon } from "./Icon";
+import { Stars } from "./Stars";
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
 function playerTactics(game: GameState, battle: BattleState): boolean {
@@ -215,9 +217,10 @@ export function BattlePanel() {
           <ol className="turn-queue" key={battle.activeId}>
             {order.map((u, i) => (
               <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
-                <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}>
+                <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={withStars(t.ui.battle.unitCard(unitLabel(u), u.count), u.exp)}>
                   <span className="dot" />
                   <span className="name">{unitLabel(u)}</span>
+                  <Stars exp={u.exp} />
                   <span className="count">{u.count}</span>
                 </button>
               </li>
@@ -395,9 +398,10 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
               <button
                 className={`queue-icon side-${u.side} ${i === 0 ? "current" : ""}`}
                 onClick={() => controller.showBattleUnit(u.id)}
-                aria-label={t.ui.battle.unitCard(unitLabel(u), u.count)}
+                aria-label={withStars(t.ui.battle.unitCard(unitLabel(u), u.count), u.exp)}
               >
                 <PaintedImage image={unitPic(u)} size={32} />
+                <Stars exp={u.exp} />
                 <b>{u.count}</b>
               </button>
             </li>

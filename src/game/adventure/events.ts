@@ -1,5 +1,13 @@
-import type { ArtifactLocation, BattleTarget, NeutralReaction, Point, ResourceId, Resources } from "../core";
+import type { ArtifactLocation, BattleTarget, NeutralReaction, Point, ResourceId, Resources, VeteranRank } from "../core";
 import type { BattleResult } from "../battle";
+
+/** What a battle's gain made of one stack's veteran rank. */
+export interface RankedStack {
+  creature: string;
+  before: VeteranRank;
+  gained: VeteranRank;
+  now: VeteranRank;
+}
 
 /**
  * What happened on the adventure map. Type names are unique across all core
@@ -33,6 +41,11 @@ export type AdventureEvent =
   | { type: "battleWon"; heroId: number; target: BattleTarget; creature: string; count: number; exp: number }
   /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map; `winnerPlayerId`: the player that won it (null: neutrals). */
   | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget; winnerPlayerId: number | null }
+  /**
+   * The battle just finished took stacks of its winner, the player `owner`, to a higher veteran rank: for each the rank
+   * before the battle, the one the gain reached and the one it has now, after raised creatures joined its stack.
+   */
+  | { type: "stacksRanked"; owner: number; stacks: RankedStack[] }
   | { type: "goldGained"; heroId: number; amount: number }
   /** Two heroes of one player met (`heroId` came to `otherId`): the exchange may begin. */
   | { type: "heroesMet"; heroId: number; otherId: number }
@@ -74,6 +87,7 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   battleFinished: true,
   battleWon: true,
   heroDefeated: true,
+  stacksRanked: true,
   goldGained: true,
   heroesMet: true,
   objectVisited: true,

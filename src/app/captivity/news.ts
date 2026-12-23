@@ -5,6 +5,7 @@ import { create } from "zustand";
 import type { GameEvent, GameState } from "../../game";
 import { battleNote, type BattleNote } from "./models";
 import { captivityMessage, isCaptivityEvent } from "./messages";
+import { rankedLine } from "../veterans";
 
 export interface CaptivityNewsState {
   /** The messages not yet read, in the order they happened. */
@@ -57,10 +58,9 @@ export function collectNews(state: GameState, events: readonly GameEvent[], befo
   let shownHero: number | null = null;
   if (finished) {
     const note = battleNote(state, events, me);
-    if (note) {
-      notes.set(finished, note);
-      shownHero = events.find((e) => e.type === "heroDefeated")?.heroId ?? null;
-    }
+    const ranked = rankedLine(events, me);
+    if (note || ranked) notes.set(finished, { ...(note ?? { line: "", ourHeroLives: false }), ...(ranked ? { ranked } : {}) });
+    if (note) shownHero = events.find((e) => e.type === "heroDefeated")?.heroId ?? null;
   }
   const lines: string[] = [];
   for (const e of events) {

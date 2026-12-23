@@ -25,6 +25,7 @@ import {
   tileAt,
   tileIndex,
   total,
+  veteranRank,
   visibleArmy,
   type ArmyView,
   type BuildingEffect,
@@ -38,6 +39,7 @@ import {
   type World,
 } from "../game";
 import { creatureName, stackSizeWord, t } from "../i18n";
+import { starsText, veteranLines } from "./veterans";
 import { isTree } from "../render/sprites";
 
 /**
@@ -225,7 +227,7 @@ export function armyCountText(view: ArmyView[number]): string {
 export function heroInfoText(world: World, viewerPlayerId: number, heroId: number): string {
   const hero = getHero(world.state, heroId);
   const army = visibleArmy(world.state, viewerPlayerId, { kind: "hero", heroId })
-    .map((v) => t.info.armySlotText(creatureName(v.creature), armyCountText(v)))
+    .map((v) => `${t.info.armySlotText(creatureName(v.creature), armyCountText(v))} ${starsText(veteranRank(v.exp))}`.trimEnd())
     .join("\n");
   return t.info.hero(hero.level, hero.exp, hero.mp, hero.maxMp, army);
 }
@@ -238,6 +240,8 @@ export interface CardText {
   title: string;
   text?: string;
   rows?: { label: string; value: string }[];
+  /** The rows are the short numbers of a creature. */
+  numbers?: boolean;
   lines?: string[];
 }
 
@@ -298,13 +302,14 @@ export function buildingCard(faction: string, building: string): CardText {
   return { title: text?.name ?? building, text: text?.description, lines: effectLines(faction, building) };
 }
 
-/** Card of a creature: name and its numbers. */
-export function creatureCard(id: string, count?: number): CardText {
+/** Card of a creature: name and its numbers; with a `count` the card of a stack, which tells its experience too. */
+export function creatureCard(id: string, count?: number, exp?: number): CardText {
   const def = CREATURES[id];
   const b = t.ui.battle;
   return {
     title: creatureName(id),
     text: count === undefined ? undefined : t.town.rows.stackLabel(creatureName(id), count),
+    numbers: true,
     rows: def
       ? [
           { label: b.attack, value: String(def.attack) },
@@ -315,6 +320,7 @@ export function creatureCard(id: string, count?: number): CardText {
           ...(def.shots > 0 ? [{ label: b.shots, value: String(def.shots) }] : []),
         ]
       : undefined,
+    lines: count === undefined ? undefined : veteranLines(exp),
   };
 }
 

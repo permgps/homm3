@@ -3,7 +3,7 @@
 // contents and prisoners, and the placement pools of artifacts and dwellings.
 // Reads content tables, their classes, tiers and effect kinds, never an id.
 // docs/mechanics/map-generator.md#what-we-adopt
-import { pick, randInt, shuffle, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
+import { newStack, pick, randInt, shuffle, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
 import { CREATURES, FACTIONS, MAP_OBJECTS, RESOURCE_IDS, SKILLS, SPELLS, TOWN_BUILDINGS, GENERATED_TOWN_NAMES, randomArtifacts, spellDef, type MapObjectDef } from "../content";
 import {
   ARTIFACT_CLASS_AI_VALUE,
@@ -118,7 +118,7 @@ function townFields(faction: string, owner: number | null, built: string[]) {
       ? NEUTRAL_TOWN_GARRISON_TIERS.flatMap((tier) => {
           const creature = FACTIONS[faction].creatures[tier]?.base;
           const def = creature === undefined ? undefined : CREATURES[creature];
-          return creature && def ? [{ creature, count: def.growth * NEUTRAL_TOWN_GARRISON_WEEKS }] : [];
+          return creature && def ? [newStack(creature, def.growth * NEUTRAL_TOWN_GARRISON_WEEKS)] : [];
         })
       : [];
   return {
@@ -338,7 +338,7 @@ function addArtifact(p: Placement, zone: number, at: Point, cls: string): boolea
 /** A dwelling of a basic creature with a week's stock; tiers of DWELLING_GUARD_TIERS carry their own guard. */
 function addDwelling(p: Placement, zone: number, at: Point, creature: string): void {
   const def = CREATURES[creature];
-  const guard = DWELLING_GUARD_TIERS.includes(def.tier) ? [{ creature, count: DWELLING_GUARD_GROWTH_FACTOR * def.growth }] : null;
+  const guard = DWELLING_GUARD_TIERS.includes(def.tier) ? [newStack(creature, DWELLING_GUARD_GROWTH_FACTOR * def.growth)] : null;
   p.gen.add({ kind: "dwelling", x: at.x, y: at.y, creature, owner: null, available: def.growth, ...(guard ? { guard } : {}) });
   p.placed[zone]++;
 }

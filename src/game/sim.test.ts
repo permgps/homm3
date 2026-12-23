@@ -1,10 +1,11 @@
 // The balance bench: one seed gives one report, whatever the number of parts the run was split into, and the
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
 import { describe, expect, it } from "vitest";
-import { CREATURES, FACTIONS } from "./content";
+import { CREATURES, FACTIONS, HEROES } from "./content";
+import { veteranRank, type VeteranRank } from "./core";
 import type { GameEvent } from "./events";
 import { captivityWorld, placeHero } from "./testing";
-import { captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
+import { benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simBattles, simGames, veteranCounters, type BattlesReport, type GamesReport } from "./sim";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
@@ -64,6 +65,56 @@ describe("bench battles with titles", () => {
     expect([off.ranks, on.ranks]).toEqual([false, true]);
     expect(on.figures.total.battles).toBe(off.figures.total.battles);
     expect(on.tally).not.toEqual(off.tally);
+  });
+});
+
+describe("bench battles with veterans", () => {
+  it("give the stacks ranks 0 to 3 in turn, the same on both sides, and the turn goes on from pair to pair", () => {
+    const ranks = (index: number) => {
+      const { sides } = drawBattle(7, index);
+      const before = structuredClone(sides);
+      season(sides.map((s) => s.army), index);
+      expect(sides.map((s) => s.army.map(({ creature, count }) => ({ creature, count })))).toEqual(before.map((s) => s.army));
+      return sides.map((s) => s.army.map((stack) => veteranRank(stack.exp)));
+    };
+    const [first, second, third, last] = [[0, 1, 2, 3, 0], [1, 2, 3, 0, 1], [2, 3, 0, 1, 2], [3, 0, 1, 2, 3]];
+    expect([0, 1, 2, 3, 4, 6, 8].map(ranks)).toEqual([first, first, second, second, third, last, first].map((r) => [r, r]));
+  });
+
+  it("the rank a stack is given is the least experience of that rank; recruits have no field", () => {
+    const army = drawBattle(7, 0).sides[0].army;
+    season([army], 0);
+    expect(army.map((s) => s.exp)).toEqual([undefined, 30, 80, 150, undefined]);
+    expect(army[0]).not.toHaveProperty("exp");
+  });
+});
+
+describe("bench battles led by the classes of might", () => {
+  it("a marshal leads the Order and a hunter the Forest, chosen by data; their specialty acts in no battle without its skill", () => {
+    expect(benchHeroes("might").map((id) => HEROES[id].classId)).toEqual(["marshal", "hunter"]);
+    for (const id of benchHeroes("might")) expect(HEROES[id].specialty.kind).toBe("skill");
+    // The usual pair stays: the resource specialists.
+    expect(benchHeroes().map((id) => HEROES[id].specialty.kind)).toEqual(["resource", "resource"]);
+    expect([...benchHeroes("might"), ...benchHeroes()].map((id) => HEROES[id].faction)).toEqual([FIRST, SECOND, FIRST, SECOND]);
+  });
+
+  it("the same battles without titles, others with them; the usual report has no mark of the option", { timeout: 60_000 }, () => {
+    const options = { n: 16, seed: 3 };
+    const [plain, plainMight] = [undefined, "might" as const].map((heroes) => simBattles({ ...options, ranks: false, heroes }));
+    // Without titles and skills the two pairs are the same heroes to a battle.
+    expect(plainMight.tally).toEqual(plain.tally);
+    expect(plain).not.toHaveProperty("heroes");
+    const [titled, titledMight] = [undefined, "might" as const].map((heroes) => simBattles({ ...options, ranks: true, heroes }));
+    expect(titledMight.tally).not.toEqual(titled.tally);
+  });
+
+  it("the first line names the option, no baseline stands beside the figures, and its parts merge with no other", () => {
+    const might = { ...BATTLE_PARTS[0], heroes: "might" as const };
+    const text = formatReport(mergeReports([might]), mergeReports(BATTLE_PARTS));
+    expect(text.split("\n")[0]).toBe("battles: n 10, seed 1, ranks off, heroes might");
+    expect(text).toContain("no baseline");
+    expect(cells(text, "field: a wins")).toHaveLength(1);
+    expect(() => mergeReports([BATTLE_PARTS[0], might])).toThrow("different runs");
   });
 });
 
@@ -131,7 +182,7 @@ describe("bench games", () => {
     expect(JSON.stringify(mergeReports(parts))).toBe(JSON.stringify(whole));
     // The figures of captivity, errands and income stand in every report, also in one of a few quiet days.
     expect(Object.keys(whole.counters)).toEqual([
-      "captures", "errands sent", "errands succeeded", "escapes", "income from errands", "income from map objects", "income from mines", "income from towns", "ransoms", "releases", "services", "titles chosen",
+      "captures", "errands sent", "errands succeeded", "escapes", "income from errands", "income from map objects", "income from mines", "income from towns", "ransoms", "releases", "services", "titles chosen", "veteranRank1", "veteranRank2", "veteranRank3",
     ]);
     // Two games, two towns with a village hall of 500 gold at least, five day starts.
     expect(whole.counters["income from towns"]).toBeGreaterThanOrEqual(2 * 2 * 5 * 500);
@@ -178,6 +229,18 @@ describe("bench games", () => {
       { type: "primaryChanged", heroId: 1, skill: "attack", amount: 1 },
     ];
     expect(errandCounts(found, state)).toEqual({ "income from map objects": 1250 + 2400 + 1500 + 9 * price + 2000 });
+  });
+
+  it("counts a stack once for each rank its gain reaches, a jump and a regained rank included, whatever joins it later", () => {
+    const stack = (before: VeteranRank, gained: VeteranRank, now: VeteranRank = gained) => ({ creature: "militia", before, gained, now });
+    const counters: Record<string, number> = {};
+    const count = (...stacks: ReturnType<typeof stack>[]) => {
+      for (const name of veteranCounters({ type: "stacksRanked", owner: 0, stacks })) counters[name] = (counters[name] ?? 0) + 1;
+    };
+    count(stack(0, 1), stack(0, 1, 0), stack(1, 2));
+    count(stack(0, 1), stack(0, 2), stack(2, 3, 1));
+    expect(counters).toEqual({ veteranRank1: 3, veteranRank2: 2, veteranRank3: 1 });
+    expect(veteranCounters({ type: "newDay", day: 1 })).toEqual([]);
   });
 
   it("counts captures from battles only and releases by the command only, besides ransoms, services and escapes", () => {

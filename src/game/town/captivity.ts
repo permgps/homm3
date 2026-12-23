@@ -1,7 +1,21 @@
 // Heroes held after a lost battle: their capture, the holder's and the former owner's commands, the escape, what
 // happens when a town changes hands or a player leaves the game, and the return of a hero to its tavern (after a
 // retreat or a surrender too). docs/mechanics/captivity.md
-import type { ArmySlot, BonusSpec, Captive, Command, CommandOutcome, GameState, Hero, Player, Point, Rejection, TavernMark, TownObject } from "../core";
+import {
+  newStack,
+  type ArmySlot,
+  type BonusSpec,
+  type Captive,
+  type Command,
+  type CommandOutcome,
+  type GameState,
+  type Hero,
+  type Player,
+  type Point,
+  type Rejection,
+  type TavernMark,
+  type TownObject,
+} from "../core";
 import { FACTIONS, HEROES } from "../content";
 import {
   CAPTIVE_ARMY_COUNT,
@@ -34,7 +48,7 @@ const byId = (captives: readonly Captive[]): Captive[] => [...captives].sort((a,
 /** `count` creatures of the first tier of the hero's faction, the army of a hero that comes back without one. */
 export function firstTierArmy(defId: string, count: number): ArmySlot[] {
   const creature = FACTIONS[HEROES[defId]?.faction ?? ""]?.creatures[1]?.base;
-  return creature ? [{ creature, count }] : [];
+  return creature ? [newStack(creature, count)] : [];
 }
 
 /** The captive's ransom in gold. Pure. docs/mechanics/captivity.md#formula */

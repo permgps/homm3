@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
+import { veteranLines } from "../../app/veterans";
 import { garrisonRow, MAX_ARMY_SLOTS, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
@@ -79,6 +80,9 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
             </>
           ) : null}
         </div>
+        <p className="ts-line" data-veteran>
+          {veteranLines(stack.exp).join(". ")}
+        </p>
         {check.ok ? (
           <p className="ts-line" data-up-cost>
             {u.cost}: <CostChips cost={check.cost} have={game.players[game.currentPlayer].resources} />

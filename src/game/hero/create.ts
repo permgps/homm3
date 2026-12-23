@@ -1,5 +1,5 @@
 // The single constructor of a Hero, from its definition in HEROES.
-import type { ArmySlot, Hero, Point } from "../core";
+import { newStack, type ArmySlot, type Hero, type Point } from "../core";
 import { HERO_CLASSES, HERO_DEF_NAMES, HEROES } from "../content";
 import { MANA_PER_KNOWLEDGE, STARTING_SPELLBOOK_CLASS_KINDS } from "../config";
 
@@ -45,7 +45,7 @@ export function createHero(spec: { id: number; defId: string; owner: number; at:
     level: 1,
     exp: 0,
     sprite: def.portrait,
-    army: spec.army.map((s) => ({ creature: s.creature, count: s.count })),
+    army: spec.army.map((s) => newStack(s.creature, s.count, s.exp)),
     path: [],
   };
 }

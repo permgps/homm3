@@ -13,7 +13,7 @@
 // figure of its class from the battlefield atlas, its banner tinted with the
 // side's colour.
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
-import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
+import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, veteranRank, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BATTLEFIELD_ATLAS,
   BATTLE_PAINTED_ATLAS,
@@ -34,6 +34,7 @@ import {
   frame,
   type CreatureAnimations,
 } from "./sprites";
+import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
 import { missingTexture } from "./missingTexture";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
@@ -107,8 +108,7 @@ interface UnitView {
   side: Side;
   root: Container;
   body: Container;
-  badge: Container;
-  label: Text;
+  badge: BattleBadge;
   /** The painted art, once its atlas has loaded (null: no art, an empty body). */
   anim: AnimatedSprite | null;
   shadow: Sprite | null;
@@ -147,6 +147,7 @@ export class BattleScene {
   private helperG = new Graphics();
   private helperMarksG = new Graphics();
   private unitLayer = new Container({ sortableChildren: true });
+  private badges = new BadgeLayers();
   private fxLayer = new Container();
   /** Painted spell obstacles over their hex tint. */
   private obstacleLayer = new Container();
@@ -185,6 +186,8 @@ export class BattleScene {
       this.targetLayer,
       this.heroLayer,
       this.unitLayer,
+      this.badges.stars,
+      this.badges.numbers,
       this.helperMarksG,
       this.fxLayer,
     );
@@ -420,6 +423,7 @@ export class BattleScene {
       this.field.position.set(width / 2 - centre.x * z, height / 2 - centre.y * z);
       this.clampView();
     }
+    this.scaleBadges();
     this.backdropSize = { width, height };
     this.drawBackdrop();
   }
@@ -454,6 +458,7 @@ export class BattleScene {
     const p = this.field.position;
     this.field.position.set(sx - ((sx - p.x) / s0) * s, sy - ((sy - p.y) / s0) * s);
     this.field.scale.set(s);
+    this.scaleBadges();
     this.clampView();
     return true;
   }
@@ -605,15 +610,8 @@ export class BattleScene {
     root.addChild(base);
     root.addChild(body);
 
-    const badge = new Container();
-    const label = new Text({
-      text: String(u.count),
-      style: { fontFamily: FONT, fontSize: 13, fontWeight: "700", fill: 0xfff6dc },
-      anchor: 0.5,
-      resolution: 2,
-    });
-    const bg = new Graphics();
-    badge.addChild(bg, label);
+    const badge = new BattleBadge(this.badges);
+    badge.scale.set(badgeScale(this.field.scale.x));
     root.addChild(badge);
     const view: UnitView = {
       id: u.id,
@@ -621,7 +619,6 @@ export class BattleScene {
       root,
       body,
       badge,
-      label,
       anim: null,
       shadow: null,
       art: null,
@@ -640,17 +637,12 @@ export class BattleScene {
   }
 
   private refreshBadge(u: BattleUnit): void {
-    const v = this.views.get(u.id);
-    if (!v) return;
-    v.label.text = String(u.count);
-    const w = Math.max(22, v.label.width + 10);
-    const bg = v.badge.getChildAt(0) as Graphics;
-    bg.clear()
-      .roundRect(-w / 2, -9, w, 18, 4)
-      .fill(u.side === 0 ? 0x1d3f7a : 0x6e1f17)
-      .stroke({ width: 1.5, color: 0xe9c46a });
-    // A unit under spell effects carries a small gem on its badge.
-    if (u.effects.some((e) => e.source.kind === "spell")) bg.circle(w / 2, -9, 5).fill(SPELL_TARGET_COLORS.effect).stroke({ width: 1.5, color: 0x2a1840 });
+    this.views.get(u.id)?.badge.show({ count: u.count, side: u.side, stars: veteranRank(u.exp), spell: u.effects.some((e) => e.source.kind === "spell") });
+  }
+
+  /** The badges keep a readable size on the screen whatever the scale of the field (battleBadge.ts). */
+  private scaleBadges(): void {
+    for (const v of this.views.values()) v.badge.scale.set(badgeScale(this.field.scale.x));
   }
 
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */

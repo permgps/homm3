@@ -2,7 +2,7 @@
 // choices that wait as Hero.pendingVisit. The code reads visit rules and effect
 // kinds from MAP_OBJECTS and never names an object type, so a new object is
 // added as data. docs/mechanics/map-objects.md#formula
-import { inBounds, rollState, tileIndex, type CommandOutcome, type GameState, type Hero, type Resources, type VisitableObject } from "../core";
+import { inBounds, newStack, rollState, tileIndex, type CommandOutcome, type GameState, type Hero, type Resources, type VisitableObject } from "../core";
 import {
   CREATURES,
   FACTIONS,
@@ -233,7 +233,7 @@ function freePrisoner(state: GameState, visitor: Hero, obj: VisitableObject): Vi
   // The first stack of a hired hero's default army: the faction's tier-1 basic creature (docs/mechanics/tavern.md).
   const creature = FACTIONS[HEROES[defId].faction]?.creatures[1]?.base;
   const [min, max] = HERO_ARMY_STACK_COUNTS[0];
-  const army = creature && CREATURES[creature] ? [{ creature, count: min + Math.floor(rollState(state) * (max - min + 1)) }] : [];
+  const army = creature && CREATURES[creature] ? [newStack(creature, min + Math.floor(rollState(state) * (max - min + 1)))] : [];
   const freed = createHero({ id: state.nextId++, defId, owner: visitor.owner, at, army });
   state.heroPool = state.heroPool.filter((e) => e.defId !== defId);
   for (const player of state.players) player.tavern = player.tavern.map((id) => (id === defId ? null : id));

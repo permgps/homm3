@@ -71,6 +71,7 @@ import { sessionController } from "./session/sessionController";
 import { skipDays } from "./skipDays";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
+import { askMerge } from "./veterans";
 import { WalkStop } from "./walkStop";
 
 const STEP_MS = 150;
@@ -286,13 +287,18 @@ export class GameController implements PresenterHost {
     return result;
   }
 
-  /** Runs a command, updates the scene and presents its events (PresenterHost). */
+  /**
+   * Runs a command, updates the scene and presents its events (PresenterHost). One that would cost a stack its
+   * veteran rank is asked about first (askMerge) and not sent when the player declines.
+   */
   async run(cmd: Command): Promise<void> {
+    const asked = askMerge(this.state, cmd);
+    if (asked && !(await asked)) return;
     await this.runResult(cmd);
   }
 
   /**
-   * Like `run`, and returns the outcome so a screen can show the reason of a refusal. While a computer
+   * Like `run` without its question, and returns the outcome so a screen can show the reason of a refusal. While a computer
    * player's run is in progress the command is held and sent after the run's last command (the AI driver's
    * ordering rule); the promise resolves then.
    */
@@ -1142,7 +1148,7 @@ export class GameController implements PresenterHost {
   showArmyStack(heroId: number, slot: number): void {
     const stack = getHero(this.state, heroId).army[slot];
     if (!stack) return;
-    showDialog(armyStackDialog(stack.creature, stack.count));
+    showDialog(armyStackDialog(stack));
     audio.play("open", 0.4);
   }
 

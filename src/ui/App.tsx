@@ -61,8 +61,8 @@ export function App() {
         controller.magic.cancel();
         return;
       }
-      // The hero screen is modal: Esc closes it, no other hotkey acts while it is open.
-      if (useHeroUI.getState().heroScreenId !== null) {
+      // The hero screen is modal: Esc closes it, no other hotkey acts while it is open; a question over it answers the keys itself.
+      if (useHeroUI.getState().heroScreenId !== null && !useUI.getState().dialog) {
         if (e.key === "Escape") controller.hero.closeHero();
         return;
       }

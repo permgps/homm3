@@ -35,7 +35,7 @@ describe("the weight of a title grows by its condition", () => {
   });
 
   it("breachCommander, abbot, houndmaster: the share of melee troops by AI value", () => {
-    for (const [title, base, add] of [["breachCommander", 10, 8], ["abbot", 10, 5], ["houndmaster", 11, 4]] as const) {
+    for (const [title, base, add] of [["breachCommander", 10, 8], ["abbot", 10, 5], ["houndmaster", 6, 4]] as const) {
       expect(weight(hero("marshal", { army: MELEE }), title), title).toBe(base + add);
       expect(weight(hero("marshal", { army: SHOOTERS }), title), title).toBe(base);
       expect(weight(hero("marshal", { army: MIXED }), title), title).toBeCloseTo(base + add / 4, 9);
@@ -121,8 +121,8 @@ describe("the computer player's choice", () => {
     expect(choice(hero("chaplain", { army: MELEE, spells: ["magicArrow"] }), 10)).toBe("luminary");
     expect(choice(hero("hunter", { army: SHOOTERS }), 5)).toBe("archerSergeant");
     expect(choice(hero("hunter", { army: MELEE }), 5)).toBe("pathguide");
-    expect(choice(hero("hunter", { army: MELEE }), 10)).toBe("houndmaster");
-    expect(choice(hero("hunter", { army: SHOOTERS }), 10)).toBe("thicketMaster");
+    // On the bench speed makes the computer's army lose more, whatever it is made of, so it takes no «Ловчий».
+    for (const army of [MELEE, MIXED, SHOOTERS]) expect(choice(hero("hunter", { army }), 10)).toBe("thicketMaster");
     expect(choice(hero("seer", { spells: ["magicArrow"] }), 5)).toBe("stormcaller");
     expect(choice(hero("seer", { spells: ["bless", "haste", "slow"] }), 5)).toBe("herbalist");
     expect(choice(hero("seer"), 10)).toBe("circleKeeper");

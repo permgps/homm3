@@ -731,6 +731,7 @@ export const ru = {
         captivity: "Милость к пленнику",
         errand: "Рана",
         rank: "Звание",
+        veteran: "Ветераны",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -1925,6 +1926,24 @@ export const ru = {
     endTitle: "Завершить ход?",
     idleHeroes: (names: string[]) => `Герои ещё не ходили сегодня: ${names.join(", ")}.`,
     end: "Завершить",
+  },
+
+  /** Stack experience: the stars stand on a stack's picture, these words on its card (docs/mechanics/stack-experience.md). */
+  veterans: {
+    /** The stars read aloud after a stack's name and number, by rank. */
+    aloud: ["", "одна звезда", "две звезды", "три звезды"],
+    none: "Звёзд пока нет",
+    rank: (stars: string, gives: string) => `Ветераны ${stars}: ${gives}`,
+    bonuses: { attack: "атака", defense: "защита", morale: "боевой дух", speed: "скорость" },
+    next: (exp: number, stars: string, left: number) => `Опыт ${exp}, до ${stars} ещё ${left}`,
+    top: (exp: number) => `Опыт ${exp}, это высший ранг`,
+    // Before a merge that leaves a stack with fewer stars.
+    askTitle: "Ветераны потеряют звёзды",
+    loss: (creature: string, from: string, to: string) => `${creature}: ${from} → ${to || "без звёзд"}`,
+    askText: "Опыт разделится на всех бойцов отряда. Объединить?",
+    merge: "Объединить",
+    /** The line of the result window: the stacks with a new rank. */
+    ranked: (stacks: string) => `Новые звёзды: ${stacks}.`,
   },
 
   info: {

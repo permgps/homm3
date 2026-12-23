@@ -9,6 +9,8 @@ import {
   createRng,
   hashSeed,
   inBounds,
+  newStack,
+  stackFits,
   tileIndex,
   type ArmySlot,
   type GameState,
@@ -34,7 +36,6 @@ import {
   AI_THREAT_DAYS,
   HERO_HIRE_COST,
   LEVEL_EXP,
-  MAX_ARMY_SLOTS,
   MAX_HEROES_PER_PLAYER,
   MAX_SECONDARY_SKILLS,
   SPELL_BOOK_PRICE,
@@ -127,7 +128,7 @@ export function aiHeroStrength(ctx: AiContext, hero: Hero): number {
 
 /** An army as the player sees it (visibleArmy), as stacks: the count the view gives, also when not exact. */
 function viewStacks(ctx: AiContext, ref: { kind: "hero"; heroId: number } | { kind: "monster"; monsterId: number }): ArmySlot[] {
-  return visibleArmy(ctx.state, ctx.playerId, ref).map((s) => ({ creature: s.creature, count: s.count }));
+  return visibleArmy(ctx.state, ctx.playerId, ref).map((s) => newStack(s.creature, s.count, s.exp));
 }
 
 /** A rival hero's army as the player sees it, rated without its hero, times the difficulty's enemyStrengthPercent. */
@@ -209,7 +210,7 @@ export function aiAffordableCount(ctx: AiContext, cost: Partial<Resources>, cap:
 
 /** Whether `army` can take a stack of `creature`: a stack of it to merge into, or a free slot. */
 export function aiArmyFits(army: readonly ArmySlot[], creature: string): boolean {
-  return army.some((s) => s.creature === creature) || army.length < MAX_ARMY_SLOTS;
+  return stackFits(army, creature);
 }
 
 // ---------------------------------------------------------------------------

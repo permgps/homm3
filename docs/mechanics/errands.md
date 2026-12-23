@@ -29,7 +29,7 @@ All of them are our own rule (`our value`).
 - A step that succeeds during a week with no empty place on the board: the next step comes with the next week start, in the first place.
 - The chain of a player is the active one from the sending on its first step until its last step succeeds. A failed step stays the next one; with a full board it waits for the week start as well.
 - A player without a tavern has a board and nobody to read it. A player out of the game gets no board.
-- A step that succeeds on the first day of a week: the week start has drawn the new board already, the next step stands on it, and the player hears of one new board, not of two.
+- A step that succeeds on the first day of a week: the hero returns first and the new boards of the week are drawn after that, so the next step stands on the new board already, and the player hears of one new board, not of two.
 
 **The sending.**
 

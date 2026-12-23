@@ -3,7 +3,7 @@
 // war machine its hero does not control. It only reads the state and returns
 // an action (applying it is a command); it never draws from the battle RNG.
 // Every threshold and weight comes from docs/mechanics/battle-ai.md (config.ts).
-import type { ArmySlot, BattleState, BattleUnit, GameState, Hex, Side } from "../core";
+import { newStack, type ArmySlot, type BattleState, type BattleUnit, type GameState, type Hex, type Side } from "../core";
 import { CREATURES, WAR_MACHINES, hasAbility, isWarMachineId, spellDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import {
@@ -137,9 +137,9 @@ function better(x: Scored, best: Scored | null): boolean {
 // ---------------------------------------------------------------------------
 // Leaving a hopeless battle (docs/mechanics/battle-ai.md#what-we-adopt, step 2)
 
-/** The side's living creature stacks (summoned ones included, war machines not) as an army of { creature, count }. */
+/** The side's living creature stacks (summoned ones included, war machines not) as an army, with their experience. */
 function sideArmy(b: BattleState, side: Side): ArmySlot[] {
-  return b.units.filter((u) => u.count > 0 && u.machine === null && ownerSide(u) === side).map((u) => ({ creature: u.creature, count: u.count }));
+  return b.units.filter((u) => u.count > 0 && u.machine === null && ownerSide(u) === side).map((u) => newStack(u.creature, u.count, u.exp));
 }
 
 /** The x of the town wall in row y (a segment, the gate or a fixed wall piece), or null without a wall there. */

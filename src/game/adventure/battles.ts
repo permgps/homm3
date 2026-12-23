@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
+import { SLOT_IDS, newStack, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
 import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -29,6 +29,7 @@ import { canEngage } from "./encounter";
 import { findHero } from "./heroes";
 import { pickUpArtifact } from "./mapArtifacts";
 import { getObject, removeObject } from "./objects";
+import { battleGain, isArmyStack, ranksWon, returnStack, type ReturnedStack } from "./veterans";
 
 /** Every event the end of a battle may bring: its result on the map, and what becomes of heroes and towns. */
 export type FinishEvent = AdventureEvent | HeroEvent | MagicEvent | TownEvent;
@@ -282,7 +283,9 @@ function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): Ma
  * Applies a finished battle to the map, from the battle's own context only
  * (`sides`, each unit's ownerHeroId and slot), in the command that ended it:
  * survivors go back to the army they came from — a hero's army[slot], the
- * town's garrison[slot], a wandering stack's count — and armies without
+ * town's garrison[slot], a wandering stack's count — with the experience the
+ * battle gives a winning player's stacks (./veterans; stacksRanked names those
+ * that got a rank, after the raised dead joined), and armies without
  * survivors in a stack lose it (dense lists in their old order); the losing
  * side's hero leaves the map (defeatHero; its loot may complete a combination
  * on the winner: artifactAssembled after heroDefeated) and a beaten wandering stack too;
@@ -305,6 +308,8 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
     return id === null ? undefined : findHero(state, id);
   };
   const heroes = [heroOf(0), heroOf(1)] as const;
+  // Judged by the armies as they came, with everything that acted on their heroes in the battle.
+  const gain = battleGain(state, b, winner);
   // Effects that last until the next battle, or to the end of this one, are over.
   for (const hero of heroes) {
     if (!hero) continue;
@@ -315,11 +320,12 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
   // Survivors back where they came from.
   const town = b.sides[1].townId === null ? undefined : getTown(state, b.sides[1].townId);
   const touched = new Set<ArmySlot[]>();
+  const returned: ReturnedStack[] = [];
   for (const u of b.units) {
-    if (u.summoned || u.machine !== null || u.cloneOf !== undefined || u.slot < 0) continue;
+    if (!isArmyStack(u)) continue;
     const army = u.ownerHeroId !== null ? findHero(state, u.ownerHeroId)?.army : u.side === 1 ? town?.garrison : undefined;
     if (!army?.[u.slot]) continue;
-    army[u.slot].count = u.count;
+    returned.push(returnStack(army, u, u.side === winner ? gain : 0));
     touched.add(army);
   }
   for (const hero of heroes) if (hero && touched.has(hero.army)) hero.army = hero.army.filter((s) => s.count > 0);
@@ -384,15 +390,18 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
       events.push(...(guarded.kind === "dwelling" ? visitDwelling(attacker, guarded) : pickUpArtifact(state, attacker, guarded)));
     } else {
       guarded.guard = b.units
-        .filter((u) => u.side === 1 && u.slot >= 0 && u.machine === null && !u.summoned && u.cloneOf === undefined && u.count > 0)
+        .filter((u) => u.side === 1 && isArmyStack(u) && u.count > 0)
         .sort((a, c) => a.slot - c.slot)
-        .map((u) => ({ creature: u.creature, count: u.count }));
+        .map((u) => newStack(u.creature, u.count));
     }
   }
 
   if (victor) {
-    const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => ({ creature: u.creature, count: u.initialCount - u.count }));
+    const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => newStack(u.creature, u.initialCount - u.count));
     events.push(...applyNecromancy(state, victor.id, killed));
+  }
+  events.push(...ranksWon(b.sides[winner].owner, returned));
+  if (victor) {
     events.push(...addExperience(state, victor.id, result.exp + (winner === 0 ? captureExp : 0)));
     events.push(...eagleEye(state, victor, b.sides[loser].spellsCast));
   }

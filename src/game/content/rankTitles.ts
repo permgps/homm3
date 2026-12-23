@@ -53,7 +53,7 @@ export const RANK_TITLES = {
 
   pathguide: title("hunter", 5, [plus("movementLandPercent", 10), plus("scoutingRadius", 1)], 10, 6, { kind: "strongest", is: false }),
   archerSergeant: title("hunter", 5, [plus("rangedDamagePercent", 10)], 8, 12, { kind: "armyShare", of: "shooters" }),
-  houndmaster: title("hunter", 10, [{ ...plus("speed", 1), limiter: { side: "own" } }], 11, 4, { kind: "armyShare", of: "melee" }),
+  houndmaster: title("hunter", 10, [{ ...plus("speed", 1), limiter: { side: "own" } }], 6, 4, { kind: "armyShare", of: "melee" }),
   thicketMaster: title("hunter", 10, [plus("luck", 1), plus("damageReductionPercent", 5)], 11, 4, { kind: "armyShare", of: "shooters" }),
 
   herbalist: title("seer", 5, [plus("manaRegen", 3)], 10, 4, { kind: "spells", atLeast: 3 }),

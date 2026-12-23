@@ -14,6 +14,7 @@ import {
   runAiTurn,
   serializeGame,
   tavernCandidates,
+  veteranRank,
   visitObject,
   type GameState,
   type Hero,
@@ -77,6 +78,23 @@ describe("version 10 samples", () => {
         players.map(({ tavernMarks: _marks, mercyWeek: _week, errands: _errands, errandChain: _chain, errandChainsDone: _done, ...player }) => player),
       ).toEqual(rawPlayers);
       expect(misplacedHeroes(state)).toEqual([]);
+    });
+
+    it(`${name}: every stack is one of recruits, without a field for it, and a won battle writes the first experience`, () => {
+      const world = createWorld(deserializeGame(text));
+      const { state } = world;
+      const stacks = () => [...state.heroes.map((h) => h.army), ...state.heroPool.map((e) => e.saved?.army ?? []), ...state.objects.map((o) => (o.kind === "town" ? o.garrison : []))].flat();
+      expect(stacks().length).toBeGreaterThan(0);
+      expect([...stacks(), ...(state.battle?.units ?? [])].filter((s) => "exp" in s)).toEqual([]);
+      expect(stacks().map((s) => veteranRank(s.exp))).toEqual(stacks().map(() => 0));
+      finishPending(world);
+      const [hero] = state.heroes;
+      hero.army = [{ creature: "militia", count: 500 }];
+      const id = state.nextId++;
+      state.objects.push({ id, kind: "monster", x: hero.x, y: hero.y, creature: "militia", count: 400, disposition: "hostile", pendingReaction: null });
+      expect(dispatch(world, { type: "quickBattle", heroId: hero.id, target: { kind: "monster", id } }).ok).toBe(true);
+      expect(hero.army.find((s) => s.creature === "militia")).toMatchObject({ exp: 10 });
+      expect(deserializeGame(serializeGame(state))).toEqual(state);
     });
 
     it(`${name}: plays a week and saves as version 11`, { timeout: 120_000 }, () => {

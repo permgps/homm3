@@ -2,10 +2,9 @@
 // join for gold, flee), drawn once per hero and day and kept until resolved,
 // the threat a stack poses to a hero, and the commands that resolve a reaction.
 // docs/mechanics/neutral-creatures.md
-import { rollState, type CommandOutcome, type GameState, type Hero, type MonsterObject, type NeutralReaction } from "../core";
+import { addStack, newStack, rollState, stackFits, type CommandOutcome, type GameState, type Hero, type MonsterObject, type NeutralReaction } from "../core";
 import { CREATURES } from "../content";
 import {
-  MAX_ARMY_SLOTS,
   NEUTRAL_DIPLOMACY_BASE,
   NEUTRAL_JOIN_FOR_GOLD_MARGIN,
   NEUTRAL_JOIN_GOLD_SHARE,
@@ -77,7 +76,7 @@ export function predictNeutralReaction(state: GameState, heroId: number, monster
   const stored = storedToday(state, monster, heroId);
   if (stored) return [{ reaction: stored, chance: 1 }];
 
-  const stack = armyStrength(state, [{ creature: monster.creature, count: monster.count }], null);
+  const stack = armyStrength(state, [newStack(monster.creature, monster.count)], null);
   const own = armyStrength(state, hero.army, heroId);
   const k = stack > 0 ? own / stack : Number.POSITIVE_INFINITY;
   const diplomacy = NEUTRAL_DIPLOMACY_BASE + total(heroBonuses(state, heroId), "neutralJoin");
@@ -142,7 +141,7 @@ export function threatLevel(state: GameState, heroId: number, monsterId: number)
   const monster = findMonster(state, monsterId);
   const hero = findHero(state, heroId);
   if (!monster || !hero) return 0;
-  const stack = armyStrength(state, [{ creature: monster.creature, count: monster.count }], null);
+  const stack = armyStrength(state, [newStack(monster.creature, monster.count)], null);
   const own = armyStrength(state, hero.army, heroId);
   const ratio = own > 0 ? stack / own : stack > 0 ? Number.POSITIVE_INFINITY : 0;
   return THREAT_BANDS.filter((threshold) => threshold <= ratio).length;
@@ -179,12 +178,10 @@ export function acceptJoin(state: GameState, heroId: number, monsterId: number, 
   const cost = reaction.kind === "joinForGold" ? reaction.cost : 0;
   const resources = state.players[hero.owner].resources;
   if (resources.gold < cost) return { ok: false, reason: "resources" };
-  const same = hero.army.find((slot) => slot.creature === monster.creature);
-  if (!same && hero.army.length >= MAX_ARMY_SLOTS) return { ok: false, reason: "rule" };
+  if (!stackFits(hero.army, monster.creature)) return { ok: false, reason: "rule" };
 
   resources.gold -= cost;
-  if (same) same.count += monster.count;
-  else hero.army.push({ creature: monster.creature, count: monster.count });
+  addStack(hero.army, newStack(monster.creature, monster.count));
   monster.pendingReaction = null;
   removeObject(state, monster.id);
   return {

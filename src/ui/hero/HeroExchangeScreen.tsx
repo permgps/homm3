@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { controller, useExchangeUI } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
 import { useUI } from "../../app/store";
+import { stackLabel } from "../../app/veterans";
 import {
   MAX_ARMY_SLOTS,
   SLOT_IDS,
@@ -28,6 +29,7 @@ import {
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { artifactPic, classPic, creaturePic, heroPic, machinePic, markPic } from "../pictures";
+import { Stars } from "../Stars";
 import { stackCard } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { artifactCard, slotSprite } from "./PaperDoll";
@@ -83,12 +85,13 @@ function StackCell({ hero, index, pick, onTap, onCard }: { hero: Hero; index: nu
       className={`slot hs-cell ${stack ? "full" : ""} ${selected ? "selected" : ""}`}
       data-army={index}
       aria-pressed={selected}
-      aria-label={stack ? t.hero.screen.stackCard(creatureName(stack.creature), stack.count) : t.hero.screen.armyEmpty}
+      aria-label={stack ? stackLabel(stack) : t.hero.screen.armyEmpty}
       {...press}
     >
       {stack ? (
         <>
           <Picture image={creaturePic(stack.creature)} kind="small" />
+          <Stars exp={stack.exp} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>
@@ -270,7 +273,7 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
     }
     setPick(null);
     if (pick.heroId === heroId && pick.slot === slot) return;
-    void controller.runResult({
+    void controller.run({
       type: "moveStack",
       from: { kind: "hero", heroId: pick.heroId },
       fromSlot: pick.slot,

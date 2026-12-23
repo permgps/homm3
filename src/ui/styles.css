@@ -524,6 +524,32 @@ label {
   text-shadow: 0 0 2px #000, 0 0 2px #000;
 }
 
+/* The stars of a veteran stack (src/ui/Stars.tsx): the upper left corner of its picture, the number has the lower right one. */
+.vet-stars {
+  --star: 13px;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.vet-stars svg {
+  width: var(--star);
+  height: var(--star);
+  margin-right: -2px;
+  filter: drop-shadow(0 0 1px #000);
+}
+
+.vet-stars path {
+  fill: #ffe15a;
+  stroke: #2a1608;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 /* The status window's army: seven equal square slots sharing the panel width (the panel is narrower than
    seven fixed 40 px slots); the creature picture covers the slot (PaintedCover). */
 .info-window .army {
@@ -535,6 +561,15 @@ label {
   aspect-ratio: 1;
   border-width: 3px;
   border-image-width: 3px;
+}
+
+.info-window .vet-stars {
+  --star: 10px;
+}
+
+/* The drawer of an upright phone gives the seven slots their full 44 px and more. */
+.app[data-layout="portrait"] .info-window .vet-stars {
+  --star: 13px;
 }
 
 .info-window .army-slot b {
@@ -793,6 +828,11 @@ label {
 
 .turn-queue .name {
   flex: 1;
+}
+
+/* In a row of names the stars stand in the line. */
+.turn-queue .vet-stars {
+  position: static;
 }
 
 .turn-queue .count {
@@ -1954,6 +1994,10 @@ label {
   font-size: 15px;
 }
 
+.hs-level {
+  white-space: nowrap;
+}
+
 /* The class line and the titles under it are one target: a tap tells what the titles give. */
 .hs-ranks {
   display: block;
@@ -2321,6 +2365,12 @@ label {
   color: var(--gold);
 }
 
+.app[data-layout="compact-landscape"] .hs-card-rows.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+}
+
 .hs-card-lines li {
   padding: 2px 4px;
   text-align: center;
@@ -2485,6 +2535,33 @@ label {
 
 .app[data-layout="portrait"] .hs-name {
   font-size: 19px;
+}
+
+/*
+ * The name stands beside the close button, the class and the titles below both over the width that is left of
+ * the portrait: the header stays low, and every slot of the doll is on a phone of 360 × 640.
+ */
+.app[data-layout="portrait"] .hs-head:not(.xs-head) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 12px;
+}
+
+.app[data-layout="portrait"] .hs-head:not(.xs-head) > .slot.portrait {
+  grid-row: 1 / span 2;
+}
+
+.app[data-layout="portrait"] .hs-head:not(.xs-head) > .hs-head-text {
+  display: contents;
+}
+
+.app[data-layout="portrait"] .hs-head:not(.xs-head) .hs-close {
+  grid-area: 1 / 3;
+}
+
+.app[data-layout="portrait"] .hs-head-text > :is(.hs-class, .hs-ranks) {
+  grid-area: 2 / 2 / auto / span 2;
+  justify-self: start;
 }
 
 .app[data-layout="portrait"] .hs-ranks .rank-names {
@@ -3884,9 +3961,15 @@ button.unit-card {
 
 .battle-card-count,
 .battle-card-machine,
+.battle-card-veteran,
 .battle-card-mana {
   text-align: center;
   margin-bottom: 6px;
+}
+
+.battle-card-veteran {
+  font-size: 14px;
+  color: var(--gold);
 }
 
 .battle-card-stats {

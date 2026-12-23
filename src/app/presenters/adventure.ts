@@ -54,6 +54,8 @@ export const HANDLERS: Handlers = {
   battleStarted: ignore,
   battleWon: ignore,
   mineVisited: ignore,
+  // Named in the window with the battle's result (the battle's note, app/captivity/news.ts).
+  stacksRanked: ignore,
 
   routeBlocked: () => toast(t.map.routeBlocked),
 
@@ -386,7 +388,7 @@ async function showBattleResult(
     const townName = town?.kind === "town" ? town.name : "";
     text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
   }
-  if (note?.line) text = `${text}\n\n${note.line}`;
+  for (const line of [note?.line, note?.ranked]) if (line) text = `${text}\n\n${line}`;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({

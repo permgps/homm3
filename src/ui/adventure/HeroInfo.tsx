@@ -1,9 +1,11 @@
 import { controller } from "../../app/controller";
 import { planTurns, type GameState, type Hero } from "../../game";
-import { creatureName, t } from "../../i18n";
+import { stackLabel } from "../../app/veterans";
+import { t } from "../../i18n";
 import { PaintedCover, PaintedImage } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
 import { Icon } from "../Icon";
+import { Stars } from "../Stars";
 
 /** The status window: the selected hero, or the map when no hero is selected. */
 export function InfoWindow({ hero, game }: { hero: Hero | null; game: GameState }) {
@@ -32,11 +34,12 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
             <button
               key={i}
               className="slot army-slot"
-              title={t.info.armySlot(creatureName(s.creature), s.count)}
-              aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
+              title={stackLabel(s)}
+              aria-label={stackLabel(s)}
               onClick={() => controller.showArmyStack(hero.id, i)}
             >
               <PaintedCover image={creaturePic(s.creature)} />
+              <Stars exp={s.exp} />
               <b>{s.count}</b>
             </button>
           ) : (

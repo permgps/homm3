@@ -1,16 +1,17 @@
 // Army strength: the one estimate of what an army is worth, with the hero who
 // leads it. Neutral reactions, the threat shown for a stack and the adventure
 // AI all read it. docs/mechanics/neutral-creatures.md#army-strength
-import type { ArmySlot, GameState } from "../core";
+import { veteranRank, type ArmySlot, type GameState } from "../core";
 import { CREATURES } from "../content";
-import { ARMY_STRENGTH_SKILL_STEP } from "../config";
+import { ARMY_STRENGTH_SKILL_STEP, VETERAN_STRENGTH_PERCENT } from "../config";
 import { heroBonuses, total } from "../bonus";
 
 /** Absorbs floating-point noise before rounding down. */
 const EPSILON = 1e-9;
 
 /**
- * The army's strength: Σ aiValue × count over its non-empty stacks; a leading
+ * The army's strength: Σ aiValue × count over its non-empty stacks, each more by VETERAN_STRENGTH_PERCENT
+ * per veteran rank and rounded down (docs/mechanics/stack-experience.md#formula); a leading
  * hero (heroId not null) multiplies it by
  * sqrt((1 + step × attack) × (1 + step × defense)) of its own attack and
  * defense totals, rounded down. An unknown creature counts 0. Pure.
@@ -19,7 +20,8 @@ export function armyStrength(state: GameState, army: ArmySlot[], heroId: number 
   let sum = 0;
   for (const slot of army) {
     if (slot.count <= 0) continue;
-    sum += (CREATURES[slot.creature]?.aiValue ?? 0) * slot.count;
+    const percent = 100 + VETERAN_STRENGTH_PERCENT * veteranRank(slot.exp);
+    sum += Math.floor(((CREATURES[slot.creature]?.aiValue ?? 0) * slot.count * percent) / 100);
   }
   if (heroId === null) return sum;
   const bonuses = heroBonuses(state, heroId);

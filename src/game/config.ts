@@ -628,8 +628,28 @@ export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary
 export const NO_PENALTY_STEP_COST = 100;
 /** Movement points at sea before the sea-movement skill (no boats yet). */
 export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
-/** Stacks a hero's army can hold. */
-export const MAX_ARMY_SLOTS = 7; // brief: docs/mechanics/hero-screen.md#parts
+/**
+ * Two numbers of the stacks themselves, which core/army.ts needs and core may not read from here: the stacks an army
+ * can hold (docs/mechanics/hero-screen.md#parts) and the experience of the three veteran ranks (docs/mechanics/stack-experience.md#configts-keys).
+ */
+export { MAX_ARMY_SLOTS, VETERAN_RANKS } from "./core";
+
+// --- Veterans (docs/mechanics/stack-experience.md#what-we-change-and-why) ----------
+
+/** What a stack of the rank has: totals, not sums over the ranks; index rank − 1. Speed acts in battle only. */
+export const VETERAN_BONUSES: readonly Partial<Record<"attack" | "defense" | "morale" | "speed", number>>[] = [
+  { attack: 1, defense: 1 },
+  { attack: 2, defense: 2, morale: 1 },
+  { attack: 3, defense: 3, morale: 1, speed: 1 },
+];
+/** Stack experience of a won battle: 10 points are one battle. */
+export const VETERAN_EXP_WIN = 10;
+/** The same against an enemy whose army was at least as strong at the start. */
+export const VETERAN_EXP_HARD_WIN = 20;
+/** A win over an army below this percentage of the own strength brings nothing. */
+export const VETERAN_MIN_ENEMY_PERCENT = 25;
+/** armyStrength counts a stack stronger by this percentage per veteran rank. */
+export const VETERAN_STRENGTH_PERCENT = 5;
 
 // --- Specialties (docs/mechanics/specialties.md#config-ts-keys) --------------------
 

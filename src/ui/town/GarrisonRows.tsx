@@ -5,11 +5,13 @@
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
 import { useTown } from "../../app/town/townController";
+import { stackLabel } from "../../app/veterans";
 import { MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { MAP_PAINTED_ATLAS, TOWN_ART } from "../../render/sprites";
 import { PaintedCover, PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
+import { Stars } from "../Stars";
 import { useLongPress } from "../hero/useLongPress";
 
 const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
@@ -17,18 +19,19 @@ const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
 function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean }) {
   const selected = useTown((s) => s.selected);
   const picked = refTo !== null && selected !== null && selected.slot === index && (selected.ref.kind === "garrison" ? refTo.kind === "garrison" : refTo.kind === "hero" && selected.ref.heroId === refTo.heroId);
-  const card = stack ? { ...creatureCard(stack.creature, stack.count), icon: <Picture image={creaturePic(stack.creature)} kind="large" /> } : null;
+  const card = stack ? { ...creatureCard(stack.creature, stack.count, stack.exp), icon: <Picture image={creaturePic(stack.creature)} kind="large" /> } : null;
   const press = useLongPress(
     () => card && controller.town.openCard(card),
     () => refTo && void controller.town.selectSlot(refTo, index),
   );
-  const label = stack ? t.town.rows.stackLabel(creatureName(stack.creature), stack.count) : t.town.rows.emptySlot;
+  const label = stack ? stackLabel(stack) : t.town.rows.emptySlot;
   return (
     <button type="button" className={`slot ts-slot ${stack ? "full" : ""} ${picked ? "selected" : ""}`} data-row={row} data-slot={index} data-creature={stack?.creature} data-count={stack?.count} aria-pressed={picked} aria-label={label} disabled={disabled} {...press}>
       {stack ? (
         <>
           {/* Covers the inside of the slot's frame (an opaque square of the "small" size would spill out of it). */}
           <PaintedCover image={creaturePic(stack.creature)} />
+          <Stars exp={stack.exp} />
           <b className="ts-slot-count">{stack.count}</b>
         </>
       ) : null}

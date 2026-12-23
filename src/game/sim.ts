@@ -3,10 +3,13 @@
 // The command line is scripts/sim.mjs (`npm run sim`); index.ts does not export this file, so the shell cannot use it.
 import {
   PLAYER_COLOR_IDS,
+  VETERAN_RANKS,
   createRng,
   hashSeed,
+  newStack,
   pick,
   randInt,
+  replaceStack,
   shuffle,
   type ArmySlot,
   type GameState,
@@ -16,7 +19,7 @@ import {
   type Tier,
   type TownObject,
 } from "./core";
-import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
+import { ARTIFACTS, CREATURES, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
 import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle } from "./battle";
@@ -60,6 +63,8 @@ export interface BattlesReport {
   n: number;
   seed: number;
   ranks: boolean;
+  /** Who leads the armies when it is not the usual pair (benchHeroes). */
+  heroes?: BenchHeroes;
   tally: Record<BattleKind, BattleTally>;
   figures: Record<BattleKind | "total", BattleFigures>;
 }
@@ -200,6 +205,25 @@ export interface BenchBattle {
   sides: { faction: FactionId; army: ArmySlot[] }[];
 }
 
+/** The pairs of heroes besides the usual one: "might" puts a hero of the might class at the head of each side. */
+export type BenchHeroes = "might";
+
+/**
+ * The hero definitions that lead the two factions, chosen by data: the faction's resource specialist, or its first hero
+ * of the might class with a skill specialty. Neither specialty does anything in a battle: the bench's heroes have no
+ * skill, and a skill specialty needs its skill.
+ */
+export function benchHeroes(heroes?: BenchHeroes): string[] {
+  return benchFactions().map((faction) => {
+    const defId = Object.keys(HEROES).find((id) => {
+      const { faction: of, classId, specialty } = HEROES[id];
+      return of === faction && (heroes === "might" ? HERO_CLASSES[classId].kind === "might" && specialty.kind === "skill" : specialty.kind === "resource");
+    });
+    if (defId === undefined) throw new Error(`bench: faction ${faction} has no hero to lead it`);
+    return defId;
+  });
+}
+
 /** What every bench battle starts from: a state without towns, one hero and one town template per player. */
 interface Bench {
   state: GameState;
@@ -209,10 +233,10 @@ interface Bench {
 /**
  * The bench's state: a new game's, so that it always has every field the rules read, cut down to two tiles, two
  * computer players and a hero of each. The heroes are equal: the same primary skills, no secondary skill, no
- * artifact, no spell book; each is a resource specialist, whose specialty does nothing in a battle. Nobody owns a
+ * artifact, no spell book, and a specialty that does nothing in a battle (benchHeroes). Nobody owns a
  * town, so nobody has a tavern to retreat to: every battle is fought to the end.
  */
-function createBench(): Bench {
+function createBench(pair?: BenchHeroes): Bench {
   const factions = benchFactions();
   const game = newGame({
     size: "S",
@@ -221,9 +245,7 @@ function createBench(): Bench {
     seed: 1,
     cheats: false,
   });
-  const heroes = factions.map((faction, i): Hero => {
-    const defId = Object.keys(HEROES).find((id) => HEROES[id].faction === faction && HEROES[id].specialty.kind === "resource");
-    if (defId === undefined) throw new Error(`bench: faction ${faction} has no resource specialist`);
+  const heroes = benchHeroes(pair).map((defId, i): Hero => {
     const hero = createHero({ id: i + 1, defId, owner: game.players[i].id, at: { x: i, y: 0 }, army: [] });
     hero.primary = { attack: PRIMARY_SKILL, defense: PRIMARY_SKILL, power: PRIMARY_SKILL, knowledge: PRIMARY_SKILL };
     hero.skills = [];
@@ -276,7 +298,7 @@ export function drawBattle(seed: number, index: number, bench: Bench = createBen
   const armies = factions.map((faction) =>
     tiers.map((tier): ArmySlot => {
       const creature = FACTIONS[faction].creatures[tier].base;
-      return { creature, count: Math.max(1, Math.round(budget / DRAWN_TIERS / CREATURES[creature].aiValue)) };
+      return newStack(creature, Math.max(1, Math.round(budget / DRAWN_TIERS / CREATURES[creature].aiValue)));
     }),
   );
   evenOut(bench, armies);
@@ -308,9 +330,25 @@ export function entitle(state: GameState, hero: Hero): void {
   for (let rank = pendingRank(hero); rank; rank = pendingRank(hero)) hero.ranks.push(bestRank(state, hero, rank.titles));
 }
 
-/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles on demand; the winner's faction and the rounds it took. */
+/**
+ * Gives the stacks of the armies the veteran ranks 0 to 3 in turn, the same for the same place on every side: the least
+ * experience of the rank. The next pair of battles takes the turn up where this one left it. Mutates the armies.
+ */
+export function season(armies: readonly ArmySlot[][], index: number): void {
+  const pair = Math.floor(index / 2);
+  for (const army of armies) {
+    army.forEach(({ creature, count }, i) => {
+      const rank = (pair * army.length + i) % (VETERAN_RANKS.length + 1);
+      replaceStack(army, i, newStack(creature, count, rank === 0 ? 0 : VETERAN_RANKS[rank - 1]));
+    });
+  }
+}
+
+/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' veteran ranks on demand; the winner's faction and the rounds it took. */
 function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kind: BattleKind; winner: FactionId; rounds: number } {
+  // The numbers of creatures are drawn and evened out before the ranks: they are the same with ranks and without.
   const draw = drawBattle(seed, index, bench);
+  if (ranks) season(draw.sides.map((s) => s.army), index);
   const [attacker, defender] = draw.sides.map(({ faction, army }, x) => {
     const hero = bench.state.heroes[benchFactions().indexOf(faction)];
     return { ...copyOf(hero), x, y: 0, army };
@@ -321,7 +359,6 @@ function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kin
     map: { width: 2, height: 1, tiles: [0, 1].map(() => ({ terrain: draw.terrain, road: null, variant: 0 })) },
     heroes: [attacker, defender],
   };
-  // The armies are the same with titles and without: only the heroes change.
   if (ranks) for (const hero of state.heroes) entitle(state, hero);
   let target: Parameters<typeof battleSetup>[2] = { kind: "hero", id: defender.id };
   if (draw.kind === "siege") {
@@ -360,20 +397,22 @@ function battleFigures({ wins, rounds }: BattleTally): BattleFigures {
   };
 }
 
-function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "ranks">, tally: BattlesReport["tally"]): BattlesReport {
+function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "ranks" | "heroes">, tally: BattlesReport["tally"]): BattlesReport {
   const total = addCounts(copyOf(tally.field), tally.siege);
-  const { n, seed, ranks } = head;
-  return { mode: "battles", n, seed, ranks, tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
+  const { n, seed, ranks, heroes } = head;
+  return { mode: "battles", n, seed, ranks, ...(heroes && { heroes }), tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
 }
 
 /**
  * Fights battles `from`…`to` − 1 (all by default) of a run of `n` battles without graphics, the computer on
  * both sides (drawBattle says how they are drawn), and counts them. `ranks` gives both heroes their titles
- * (entitle), which such a battle has no time to earn (docs/mechanics/rank-titles.md#formula).
+ * (entitle, docs/mechanics/rank-titles.md#formula) and the stacks veteran ranks (season,
+ * docs/mechanics/stack-experience.md#what-we-change-and-why), which such a battle has no time to earn. `heroes` puts
+ * another pair of heroes at the head of the same armies (benchHeroes).
  */
-export function simBattles(options: { n: number; seed: number; ranks: boolean; from?: number; to?: number }): BattlesReport {
+export function simBattles(options: { n: number; seed: number; ranks: boolean; heroes?: BenchHeroes; from?: number; to?: number }): BattlesReport {
   const { from, to } = range(options);
-  const bench = createBench();
+  const bench = createBench(options.heroes);
   const tally = { field: emptyBattleTally(), siege: emptyBattleTally() };
   for (let index = from; index < to; index++) {
     const { kind, winner, rounds } = fight(bench, options.seed, index, options.ranks);
@@ -432,6 +471,14 @@ export function captivityCounter(e: GameEvent): (typeof CAPTIVITY_COUNTERS)[numb
 
 /** The titles that heroes chose, in every report as well. */
 const RANKS_COUNTER = "titles chosen";
+
+/** The stacks that a battle's gain took to a veteran rank, by the rank reached, a regained one included; in every report as well. */
+const VETERAN_COUNTERS = ["veteranRank1", "veteranRank2", "veteranRank3"] as const;
+
+/** The counters of VETERAN_COUNTERS an event adds one to each: a jump over a rank counts the rank reached only. */
+export function veteranCounters(e: GameEvent): string[] {
+  return e.type === "stacksRanked" ? e.stacks.map((s) => VETERAN_COUNTERS[s.gained - 1]) : [];
+}
 
 /** The counters of errands, and the income of the players by where it came from, in gold value; in every report as well. */
 const ERRAND_COUNTERS = { sent: "errands sent", succeeded: "errands succeeded" } as const;
@@ -534,6 +581,7 @@ function countEvents(count: GameCount, events: readonly GameEvent[], state: Game
     const captivity = captivityCounter(e);
     if (captivity) add(count.counters, captivity);
     if (e.type === "rankChosen") add(count.counters, RANKS_COUNTER);
+    for (const name of veteranCounters(e)) add(count.counters, name);
     if (e.type !== "battleFinished") continue;
     const { winner, owners } = e.result;
     // The attacker is always a hero; a defending one has a name.
@@ -625,7 +673,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
  */
 export function simGames(options: { n: number; seed: number; days: number; from?: number; to?: number }): GamesReport {
   const { from, to } = range(options);
-  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, RANKS_COUNTER, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
+  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, RANKS_COUNTER, ...VETERAN_COUNTERS, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
   const total = { tally: emptyGamesTally(options.days), counters };
   for (let index = from; index < to; index++) play(total, options.seed, index, options.days);
   return gamesReport(options, total.tally, total.counters);
@@ -639,7 +687,8 @@ type Report = BattlesReport | GamesReport;
 /** What identifies a run; the first line of its printed report. */
 function headLine(report: Report): string {
   const { mode, n, seed } = report;
-  return `${mode}: n ${n}, seed ${seed}, ${mode === "battles" ? `ranks ${report.ranks ? "on" : "off"}` : `days ${report.days}`}`;
+  if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
+  return `${mode}: n ${n}, seed ${seed}, ranks ${report.ranks ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
 }
 
 /** One report of the parts of a run: the same whatever the split and the order of the parts. Throws for parts of different runs. */
@@ -715,13 +764,17 @@ function cellsOf({ value, digits, unit }: Row, baseline: Row | undefined, compar
 /**
  * The printed text of a report, one figure per line; with a baseline of the same mode two more columns: its
  * figure and the difference (of percents: in points). A baseline of another number, seed or last day is
- * printed all the same, with a warning; one of another mode is refused.
+ * printed all the same, with a warning; one of another mode is refused. Battles led by another pair of heroes than
+ * the usual one are compared with no baseline, and the text says so.
  */
-export function formatReport(report: Report, baseline?: Report): string {
-  if (baseline && baseline.mode !== report.mode) throw new Error(`formatReport: a baseline of mode ${baseline.mode} for a report of mode ${report.mode}`);
+export function formatReport(report: Report, given?: Report): string {
+  if (given && given.mode !== report.mode) throw new Error(`formatReport: a baseline of mode ${given.mode} for a report of mode ${report.mode}`);
+  const otherHeroes = report.mode === "battles" && report.heroes !== undefined;
+  const baseline = otherHeroes ? undefined : given;
   const before = new Map((baseline ? rowsOf(baseline) : []).map((row) => [row.label, row]));
   const rows = rowsOf(report).map((row) => ({ label: row.label, cells: cellsOf(row, before.get(row.label), baseline !== undefined) }));
   const lines = [headLine(report)];
+  if (given && otherHeroes) lines.push("no baseline: it was measured with the usual heroes");
   if (baseline) {
     lines.push(`baseline ${headLine(baseline)}`);
     const days = (r: Report) => (r.mode === "games" ? r.days : 0);

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // The balance bench (`npm run sim`): the computer player against itself, outside `npm test`.
 //
-//   npm run sim -- battles [--n 1200] [--seed 1] [--ranks]     battles without graphics, half in the field, half sieges
-//   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]  whole games of two computer players on size S
+//   npm run sim -- battles [--n 1200] [--seed 1] [--ranks] [--heroes might]  battles without graphics, half in the field, half sieges
+//   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]                whole games of two computer players on size S
 //
-//   --ranks        both heroes at level 10 with the two titles the computer player picks (battles only)
+//   --ranks        both heroes at level 10 with the two titles the computer player picks, the stacks with
+//                  veteran ranks 0 to 3 in turn, the same on both sides (battles only)
+//   --heroes might a marshal and a hunter lead the armies instead of the usual pair; compared with no baseline (battles only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
 //   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure
 //   --json <file>  also writes the report as JSON
@@ -21,13 +23,15 @@ import { createServer } from "vite";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 const BASELINE = join(ROOT, "scripts", "sim", "baseline.json");
-const USAGE = "usage: npm run sim -- battles|games [--n N] [--seed S] [--ranks] [--days D] [--jobs K] [--baseline] [--json FILE]";
+const USAGE = "usage: npm run sim -- battles|games [--n N] [--seed S] [--ranks] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
 
 /** The defaults of each mode, and how many battles or games one process takes at a time. */
 const MODES = {
   battles: { n: 1200, chunk: 20 },
   games: { n: 160, chunk: 1 },
 };
+/** The pairs of heroes `--heroes` can put at the head of the armies (BenchHeroes in src/game/sim.ts). */
+const HEROES = ["might"];
 const DEFAULT_SEED = 1;
 const DEFAULT_DAYS = 112;
 
@@ -39,7 +43,7 @@ function fail(message) {
 function parseArgs(argv) {
   const [mode, ...rest] = argv;
   if (!Object.hasOwn(MODES, mode ?? "")) fail(USAGE);
-  const opts = { mode, n: MODES[mode].n, seed: DEFAULT_SEED, ranks: false, days: DEFAULT_DAYS, jobs: availableParallelism(), baseline: false, json: null };
+  const opts = { mode, n: MODES[mode].n, seed: DEFAULT_SEED, ranks: false, heroes: undefined, days: DEFAULT_DAYS, jobs: availableParallelism(), baseline: false, json: null };
   for (let i = 0; i < rest.length; i++) {
     const [name, inline] = rest[i].split(/=(.*)/s);
     const value = () => inline ?? rest[++i] ?? fail(`${name} needs a value\n${USAGE}`);
@@ -53,7 +57,11 @@ function parseArgs(argv) {
     else if (name === "--jobs") opts.jobs = whole(1);
     else if (name === "--days" && mode === "games") opts.days = whole(1);
     else if (name === "--ranks" && mode === "battles") opts.ranks = true;
-    else if (name === "--baseline") opts.baseline = true;
+    else if (name === "--heroes" && mode === "battles") {
+      const pair = value();
+      if (!HEROES.includes(pair)) fail(`--heroes must be ${HEROES.join(" or ")}, not ${pair}\n${USAGE}`);
+      opts.heroes = pair;
+    } else if (name === "--baseline") opts.baseline = true;
     else if (name === "--json") opts.json = value();
     else fail(`unknown option for ${mode}: ${rest[i]}\n${USAGE}`);
   }
@@ -74,8 +82,8 @@ async function loadCore() {
 }
 
 /** The report of the battles or games `from`…`to` − 1 of the run. */
-function runPart(core, { mode, n, seed, ranks, days }, from, to) {
-  return mode === "battles" ? core.simBattles({ n, seed, ranks, from, to }) : core.simGames({ n, seed, days, from, to });
+function runPart(core, { mode, n, seed, ranks, heroes, days }, from, to) {
+  return mode === "battles" ? core.simBattles({ n, seed, ranks, heroes, from, to }) : core.simGames({ n, seed, days, from, to });
 }
 
 /** A worker process: takes parts from its parent until the parent lets it go. */

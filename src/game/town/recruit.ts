@@ -1,7 +1,6 @@
 // Hiring creatures from a town's stock. docs/mechanics/creature-growth.md#formula
-import type { ArmySlot, Command, CommandOutcome, GameState, Resources, Tier, TownObject } from "../core";
+import { addStack, newStack, stackFits, type Command, type CommandOutcome, type GameState, type Resources, type Tier, type TownObject } from "../core";
 import { CREATURES, FACTIONS, RESOURCE_IDS } from "../content";
-import { MAX_ARMY_SLOTS } from "../config";
 import { buildingDef, canAfford, getTown, payCost } from "./buildings";
 import { garrisonRow, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
@@ -18,11 +17,6 @@ export function costTimes(cost: Partial<Resources>, count: number): Partial<Reso
   const out: Partial<Resources> = {};
   for (const r of RESOURCE_IDS) if (cost[r]) out[r] = cost[r]! * count;
   return out;
-}
-
-/** Whether `army` can take a stack of `creature`: a stack of it to merge into, or a free slot. */
-function fits(army: ArmySlot[], creature: string): boolean {
-  return army.some((s) => s.creature === creature) || army.length < MAX_ARMY_SLOTS;
 }
 
 /**
@@ -47,15 +41,13 @@ export function recruit(state: GameState, cmd: Extract<Command, { type: "recruit
   const hero = cmd.to === "visiting" ? visitingHero(state, town) : undefined;
   if (cmd.to === "visiting" && !hero) return { ok: false, reason: "rule" };
   const army = hero ? hero.army : garrisonRow(state, town);
-  if (!fits(army, creature)) return { ok: false, reason: "rule" };
+  if (!stackFits(army, creature)) return { ok: false, reason: "rule" };
   const cost = costTimes(CREATURES[creature].cost, cmd.count);
   const owner = town.owner === null ? undefined : state.players[town.owner];
   if (!owner || !canAfford(owner.resources, cost)) return { ok: false, reason: "resources" };
 
   payCost(owner.resources, cost);
   town.available[cmd.tier - 1] -= cmd.count;
-  const stack = army.find((s) => s.creature === creature);
-  if (stack) stack.count += cmd.count;
-  else army.push({ creature, count: cmd.count });
+  addStack(army, newStack(creature, cmd.count));
   return { ok: true, events: [{ type: "creaturesRecruited", townId: town.id, creature, count: cmd.count, to: cmd.to, cost }] };
 }

@@ -10,6 +10,8 @@ export interface CardSpec {
   title: string;
   icon?: ReactNode;
   rows?: { label: string; value: string }[];
+  /** The rows are the short numbers of a creature: two of them stand side by side on a phone held sideways. */
+  numbers?: boolean;
   lines?: string[];
   /** Titles (RANK_TITLES keys) with their icons and what each gives. */
   ranks?: readonly string[];
@@ -33,7 +35,7 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
         </div>
         {card.text ? <p className="hs-card-text">{card.text}</p> : null}
         {card.rows ? (
-          <ul className="hs-card-rows">
+          <ul className={`hs-card-rows ${card.numbers ? "numbers" : ""}`}>
             {card.rows.map((r, i) => (
               <li key={i}>
                 <span>{r.label}</span>

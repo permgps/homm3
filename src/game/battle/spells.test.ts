@@ -948,6 +948,19 @@ describe("rules", () => {
     expect(refused(s, "clone", at(A))).toBeNull();
   });
 
+  it("a copy fights with the experience of its original, a summoned stack has none", () => {
+    // brief: docs/mechanics/stack-experience.md#edge-cases
+    const s = setup([unit(0, creature("tOwn"), 4, 2, 5), unit(1, foeAt(), 1, 12, 5)], { spells: ["clone", "summonAirSpirit"], level: 1, school: "water" });
+    const [A] = s.b.units;
+    A.exp = 80;
+    cast(s, "clone", at(A));
+    resetCasts(s.b);
+    cast(s, "summonAirSpirit", null);
+    const [copy, spirit] = s.b.units.slice(2);
+    expect([copy.exp, stat(s, copy, "attack") - stat(s, A, "attack")]).toEqual([80, 0]);
+    expect(spirit).not.toHaveProperty("exp");
+  });
+
   it("a second summon of another kind in the same battle is refused", () => {
     // brief: docs/mechanics/battle-spells.md#rule-cases — one summoned kind per battle
     const s = setup([unit(0, creature("tOwn"), 1, 2, 5), unit(1, foeAt(), 1, 12, 5)], { spells: ["summonAirSpirit", "summonFireSpirit"] });

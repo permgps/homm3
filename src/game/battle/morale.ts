@@ -1,6 +1,6 @@
 // Morale and luck of a battle unit: the totals the battle rules roll against
 // (docs/mechanics/morale-luck.md). Pure: reads the state, changes nothing.
-import type { ArmySlot, BattleState, BattleUnit, GameState, Side } from "../core";
+import { newStack, type ArmySlot, type BattleState, type BattleUnit, type GameState, type Side } from "../core";
 import { CREATURES } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { LUCK_MAX, LUCK_MIN, MORALE_FACTION_MIX, MORALE_MAX, MORALE_MIN, MORALE_UNDEAD_IN_ARMY } from "../config";
@@ -41,7 +41,7 @@ export function armyMorale(state: GameState, army: ArmySlot[], heroId: number | 
 
 /** The army of a battle side: its creature stacks with their starting counts. */
 function sideArmy(b: BattleState, side: Side): ArmySlot[] {
-  return b.units.filter((u) => u.side === side && u.machine === null).map((u) => ({ creature: u.creature, count: u.initialCount }));
+  return b.units.filter((u) => u.side === side && u.machine === null).map((u) => newStack(u.creature, u.initialCount));
 }
 
 /**

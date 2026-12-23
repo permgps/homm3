@@ -73,7 +73,7 @@ It picks as soon as a title waits, before anything else its heroes do. Every tit
 | strength at level 5 | about one step of a secondary skill | the user's yardstick: `offense` 10 / 20 / 30, `armorer` 5 / 10 / 15, `resistance` 5 / 10 / 20, `intelligence` 25 / 50 / 100, `sorcery` 5 / 10 / 15, `mysticism` 1 / 2 / 3, `estates` 125 / 250 / 500 ([secondary-skills](secondary-skills.md)) |
 | strength at level 10 | slightly more: two small bonuses, or one of the third step | the user's yardstick |
 | the bonuses | *Content tables* | the user's starting numbers |
-| the weights | *Content tables* | our numbers; the user asked for weights that grow when the title suits the hero |
+| the weights | *Content tables* | our numbers; the user asked for weights that grow when the title suits the hero. That of «Ловчий» was lowered by the bench |
 
 **The bench.** `npm run sim -- battles --ranks --baseline` (1200 battles, seed 1), beside the baseline measured before the new mechanics. The limit for the titles alone is a shift of at most 5 points in the share of wins of a faction. The bench measures them together with the rules built before them, so the middle column shows the same code without titles.
 
@@ -87,10 +87,23 @@ It picks as soon as a title waits, before anything else its heroes do. Every tit
 | siege: median of rounds | 12 | 12 | 12 | 0 |
 
 - The limit is read on all battles together, as for the surround ([surround](surround.md)), and no number was lowered. The titles themselves move it by 1.91 points; in the field alone the shift of all rules together is +6.50, of which the titles are 2.67. It is written down here so that the next rules acting in the field are read against it.
-- **What the bench does not see.** Its two heroes are the resource specialists, a chaplain and a seer without spells. They get «Заступник» and «Настоятель», «Травник» and «Хранитель круга», and of these only the morale of «Настоятель» acts in a battle without spells. The titles of the classes of might are outside the limit.
-- The classes of might were measured once beside the bench: the same 1200 battles led by a marshal and a hunter, nothing else changed. Without titles the Order wins 70.67 %, with them 79.25 %: **+8.58**, in the field +11.00. The title of level 5 alone brings the marshal +5.83 and the hunter +3.83, the title of level 10 the marshal +5.17 and the hunter −1.00: the hunter's title of level 10 gains it nothing. The starting numbers stand; whoever tunes them begins with the marshal's two titles and the hunter's second.
+- **What this pair does not see.** Its two heroes are the resource specialists, a chaplain and a seer without spells. They get «Заступник» and «Настоятель», «Травник» and «Хранитель круга», and of these only the morale of «Настоятель» acts in a battle without spells. The classes of might have a pair of their own, below.
+
+**The classes of might.** `npm run sim -- battles --ranks --heroes might`: the same 1200 battles led by a marshal and a hunter with a skill specialty. The committed baseline was measured with the usual pair, so the report has none; the yardstick is the same pair without titles, and the limit is again 5 points.
+
+| Figure | Without titles | With the first weights | With the weights below | Difference to no titles |
+|---|---|---|---|---|
+| wins of the Order, all battles | 70.67 % | 79.25 % | 70.08 % | −0.59 |
+| median of rounds, all battles | 9 | 8 | 8 | −1 |
+| field: wins of the Order | 78.50 % | 89.50 % | 79.33 % | +0.83 |
+| siege: wins of the Order | 62.83 % | 69.00 % | 60.83 % | −2.00 |
+
+- With the first weights the titles moved the pair by **+8.58**. Each title was then given alone (wins of the Order in all battles, 70.67 % without any): «Командир стены» 77.75 %, «Командир прорыва» 76.50 %, «Полководец» 75.83 %, «Стрелковый старшина» 66.67 %, «Хозяин чащи» 58.00 % — and «Ловчий» **71.67 %**: a title that does its own side no good. In the field it costs the Forest wins at every share of shooters in its army, in a siege it brings some; why, was not examined.
+- The computer hunter took «Ловчий» for every army of the bench, because its weight was 11 + 4 × the share of melee. «Хозяин чащи» was the better title at every share of shooters, in the field and in a siege alike. Its weight is therefore the higher one for every army now: the base of «Ловчий» went from 11 to **6**. No title gives anything else than before, and a player may still pick «Ловчий» for what a speed of 1 more is good for.
 
 `npm run sim -- games --baseline` (160 games of two computer players, size S, up to day 112, seed 1): **278** titles picked, 1.7 a game; **20** games without a winner by day 112 (baseline 26); the best hero of a game has the median level 4 on day 28, 56 and 84 (baseline 3, 4, 3), the highest level is 13, 13 and 15 (baseline 13, 13, 14). These figures hold every rule built so far, not the titles alone.
+
+**The first battle of two heroes.** In those 160 games its winner won **71.22 %** of the games that ended (baseline 65.67 %): +5.55, a hair over the limit of 5 points that holds for this figure from the next rule on. So few games say little about it: about 135 of them have such a battle and a winner, and one standard deviation is 4 points. With 640 games the same code shows **65.77 %** (555 games) and the code before all the new rules **69.57 %** (529 games): the titles and the rules before them do not help the winner of the first battle. The figure is read on 640 games from here on ([stack-experience](stack-experience.md)).
 
 ## Formula
 
@@ -114,7 +127,7 @@ weight(title, hero) = base + Σ addition × (condition holds ? 1 : 0)      armyS
 
 Example: a hunter whose army is 3000 of AI value in shooters and 1000 in others: «Стрелковый старшина» 8 + 12 × 0.75 = 17, «Проводник» 10, or 16 for a hero that is not the strongest.
 
-**The bench.** `battles --ranks` sets both heroes to level 10 and gives them the two titles the computer player would pick; their primary skills stay as in every battle of this mode, and the level brings nothing else. `games` counts the titles picked.
+**The bench.** `battles --ranks` sets both heroes to level 10 and gives them the two titles the computer player would pick; their primary skills stay as in every battle of this mode, and the level brings nothing else. Since veterans exist the mode gives the stacks experience too ([stack-experience](stack-experience.md)); the figures above were measured before that. `--heroes might` leads the armies with a marshal and a hunter instead of a chaplain and a seer. `games` counts the titles picked.
 
 ## config.ts keys
 
@@ -136,7 +149,7 @@ Example: a hunter whose army is 3000 of AI value in shooters and 1000 in others:
 | `luminary` | «Светоч» | `chaplain`, 10 | `spellDamagePercent` 15 | 10; +6 with a damaging battle spell |
 | `pathguide` | «Проводник» | `hunter`, 5 | `movementLandPercent` 10, `scoutingRadius` +1 | 10; +6 when not the strongest |
 | `archerSergeant` | «Стрелковый старшина» | `hunter`, 5 | `rangedDamagePercent` 10 | 8; +12 × the share of shooters |
-| `houndmaster` | «Ловчий» | `hunter`, 10 | `speed` +1 to the own creatures | 11; +4 × the share of melee |
+| `houndmaster` | «Ловчий» | `hunter`, 10 | `speed` +1 to the own creatures | 6; +4 × the share of melee |
 | `thicketMaster` | «Хозяин чащи» | `hunter`, 10 | `luck` +1, `damageReductionPercent` 5 | 11; +4 × the share of shooters |
 | `herbalist` | «Травник» | `seer`, 5 | `manaRegen` +3 | 10; +4 with 3 or more spells |
 | `stormcaller` | «Заклинатель бурь» | `seer`, 5 | `spellDamagePercent` 10 | 10; +6 with a damaging battle spell |

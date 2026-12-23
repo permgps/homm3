@@ -1,7 +1,7 @@
 // Raising the dead after a won battle. docs/mechanics/secondary-skills.md#raising-the-dead
-import type { ArmySlot, GameState } from "../core";
+import { addStack, newStack, type ArmySlot, type GameState } from "../core";
 import { SKILLS, type SkillId } from "../content";
-import { MAX_ARMY_SLOTS, NECROMANCY_MAX_PERCENT } from "../config";
+import { NECROMANCY_MAX_PERCENT } from "../config";
 import { creatureBonuses, heroBonuses, total } from "../bonus";
 import type { HeroEvent } from "./events";
 import { heroById } from "./lookup";
@@ -12,7 +12,7 @@ import { heroById } from "./lookup";
  * stack) as the creature the skill names: per stack floor(k × min(h, H) × P /
  * (H × 100)), with P the necromancyPercent total capped at
  * NECROMANCY_MAX_PERCENT, h the killed creature's own hit points and H the
- * raised creature's. They join the army's stack of that creature or a free
+ * raised creature's. Without experience, they join the army's stack of that creature or a free
  * slot; with neither, nothing rises. Run before the battle's experience, so
  * the skill level held at the battle's start counts. Mutates.
  */
@@ -31,9 +31,6 @@ export function applyNecromancy(state: GameState, heroId: number, killed: ArmySl
     count += Math.floor((k.count * Math.min(h, H) * P) / (H * 100));
   }
   if (count <= 0) return [];
-  const stack = hero.army.find((s) => s.creature === creature);
-  if (stack) stack.count += count;
-  else if (hero.army.length < MAX_ARMY_SLOTS) hero.army.push({ creature, count });
-  else return [];
+  if (!addStack(hero.army, newStack(creature, count))) return [];
   return [{ type: "creaturesRaised", heroId, creature, count }];
 }

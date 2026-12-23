@@ -1,7 +1,7 @@
 // Guards of a generated map: the creature pool of each tier, the guard total
 // an object's value gives at a protection index, and the one stack that holds
 // it (docs/mechanics/map-generator.md#formula, docs/mechanics/map-artifacts.md#formula).
-import { NEUTRAL_DISPOSITIONS, randInt, type ArmySlot, type Point, type Rng, type Tier } from "../core";
+import { NEUTRAL_DISPOSITIONS, newStack, randInt, type ArmySlot, type Point, type Rng, type Tier } from "../core";
 import { CREATURES } from "../content";
 import {
   GENERATED_DISPOSITION_WEIGHTS,
@@ -81,13 +81,13 @@ export function guardArmy(rng: Rng, total: number, tiers: readonly Tier[]): Army
     const all = ALL_TIERS.flatMap((t) => guardPool(t));
     const strongest = all.reduce((a, b) => (CREATURES[b.id].aiValue > CREATURES[a.id].aiValue ? b : a));
     const count = Math.min(GUARD_MAX_AVERAGE_COUNT - 1, Math.max(1, averageCount(total, strongest.id)));
-    return [{ creature: strongest.id, count }];
+    return [newStack(strongest.id, count)];
   }
   const creature = weightedPick(rng, candidates);
   const avg = averageCount(total, creature);
-  if (avg < GUARD_SPREAD_FROM) return [{ creature, count: avg }];
+  if (avg < GUARD_SPREAD_FROM) return [newStack(creature, avg)];
   const quarter = Math.floor(avg / GUARD_SPREAD_DIVISOR);
-  return [{ creature, count: avg + randInt(rng, 0, quarter) - randInt(rng, 0, quarter) }];
+  return [newStack(creature, avg + randInt(rng, 0, quarter) - randInt(rng, 0, quarter))];
 }
 
 /** One disposition drawn by the generator's weights (docs/mechanics/neutral-creatures.md#what-we-adopt). */

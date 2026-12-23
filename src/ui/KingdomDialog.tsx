@@ -11,6 +11,7 @@ import { townPeople } from "../app/kingdomModel";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
+import { stackLabel } from "../app/veterans";
 import {
   FACTIONS,
   RESOURCE_IDS,
@@ -30,6 +31,7 @@ import { BUILDING_ICONS } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
+import { Stars } from "./Stars";
 import { useLongPress } from "./hero/useLongPress";
 import { HeldCard, LostCard } from "./captivity/CaptiveCards";
 
@@ -81,10 +83,11 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
             key={i}
             type="button"
             className="slot army-slot kg-stack"
-            aria-label={t.info.armySlot(creatureName(s.creature), s.count)}
+            aria-label={stackLabel(s)}
             onClick={() => controller.showArmyStack(hero.id, i)}
           >
             <PaintedImage image={creaturePic(s.creature)} size={30} />
+            <Stars exp={s.exp} />
             <b>{s.count}</b>
           </button>
         ))}
@@ -240,8 +243,9 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
       <div className="kg-garrison" data-role="garrison">
         <span className="muted">{people.garrison.length > 0 ? `${t.kingdom.garrison}:` : t.kingdom.garrisonEmpty}</span>
         {people.garrison.map((s, i) => (
-          <span key={i} className="slot army-slot kg-stack" role="img" aria-label={t.info.armySlot(creatureName(s.creature), s.count)}>
+          <span key={i} className="slot army-slot kg-stack" role="img" aria-label={stackLabel(s)}>
             <PaintedImage image={creaturePic(s.creature)} size={30} />
+            <Stars exp={s.exp} />
             <b>{s.count}</b>
           </span>
         ))}

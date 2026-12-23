@@ -3,7 +3,7 @@
 // objects shown — on explored tiles, plus the kinds an adventure reveal shows
 // beyond the fog. Pure queries; the shell, the minimap and the AI read through
 // them. docs/mechanics/adventure-spells.md#what-we-adopt
-import type { GameState, MapObject, MapObjectKind, Point, RevealKind } from "../core";
+import { newStack, type GameState, type MapObject, type MapObjectKind, type Point, type RevealKind } from "../core";
 import { CREATURES } from "../content";
 import { heroBonuses, total } from "../bonus";
 import { footprint, isExplored } from "../world";
@@ -14,7 +14,7 @@ import { footprint, isExplored } from "../world";
  * `stackSizeWord`; it is never displayed as a number. A disguised army may show
  * other creatures and a count of 0 (exact: the viewer sees that number).
  */
-export type ArmyView = { creature: string; count: number; exact: boolean }[];
+export type ArmyView = { creature: string; count: number; exp?: number; exact: boolean }[];
 
 /** The object kinds each reveal kind shows beyond the fog (the artifacts reveal shows the lying artifacts, docs/mechanics/adventure-spells.md; heroes and terrain are no objects). */
 const REVEALED_OBJECTS: Record<RevealKind, readonly MapObjectKind[]> = {
@@ -53,7 +53,7 @@ function countsRevealed(state: GameState, viewerPlayerId: number, at: Point): bo
  * hero: exact. An enemy hero: exact, unless it is disguised — degree 1: every
  * stack shown as the army's strongest creature with its true size; degree 2:
  * the same with sizes 0; degree 3: every stack as the strongest creature of its
- * owner's faction, sizes 0 (the disguise view wins over visions). A wandering
+ * owner's faction, sizes 0 (the disguise view wins over visions); a disguised army shows no experience. A wandering
  * stack: exact while a visions reveal of the viewer covers it, else not exact.
  * An unknown hero or stack: []. Pure. docs/mechanics/adventure-spells.md#what-we-adopt
  */
@@ -61,11 +61,11 @@ export function visibleArmy(state: GameState, viewerPlayerId: number, ref: { kin
   if (ref.kind === "monster") {
     const obj = state.objects.find((o) => o.id === ref.monsterId);
     if (obj?.kind !== "monster") return [];
-    return [{ creature: obj.creature, count: obj.count, exact: countsRevealed(state, viewerPlayerId, obj) }];
+    return [{ ...newStack(obj.creature, obj.count), exact: countsRevealed(state, viewerPlayerId, obj) }];
   }
   const hero = state.heroes.find((h) => h.id === ref.heroId);
   if (!hero) return [];
-  const exact = hero.army.map((s) => ({ creature: s.creature, count: s.count, exact: true }));
+  const exact = hero.army.map((s) => ({ ...s, exact: true }));
   if (hero.owner === viewerPlayerId) return exact;
   const degree = total(heroBonuses(state, hero.id), "disguised");
   if (degree <= 0) return exact;
@@ -75,7 +75,7 @@ export function visibleArmy(state: GameState, viewerPlayerId: number, ref: { kin
       ? strongest(Object.keys(CREATURES).filter((id) => CREATURES[id].faction === faction))
       : strongest(hero.army.map((s) => s.creature));
   if (shown === null) return exact;
-  return hero.army.map((s) => ({ creature: shown, count: degree >= 2 ? 0 : s.count, exact: true }));
+  return hero.army.map((s) => ({ ...newStack(shown, degree >= 2 ? 0 : s.count), exact: true }));
 }
 
 /** Whether any tile of the object is explored by the player. */

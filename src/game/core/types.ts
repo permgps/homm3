@@ -205,6 +205,8 @@ export type MapObjectKind = MapObject["kind"];
 export interface ArmySlot {
   creature: string;
   count: number;
+  /** Stack experience, a whole number (docs/mechanics/stack-experience.md); no field means 0, and 0 is never written. Stacks are made and merged by core/army.ts alone. */
+  exp?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -367,7 +369,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran";
   id: string;
 }
 
@@ -702,6 +704,8 @@ export interface BattleUnit {
   lowestCount?: number;
   /** A copy made by a clone spell: the id of the unit it copies (removed at the battle's end, like a summoned stack). */
   cloneOf?: number;
+  /** The stack experience it came with from its army slot; no field means 0. A battle does not change it: the gain comes with the result. */
+  exp?: number;
   /** The stack was sacrificed: it left no body, so nothing raises it. */
   noCorpse?: boolean;
 }

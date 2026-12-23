@@ -22,6 +22,7 @@ import { sendConfirm } from "../errands/models";
 import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
 import { useUI } from "../store";
+import { askMerge } from "../veterans";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
 
@@ -192,7 +193,10 @@ export class TownController {
   // ---------------------------------------------------------------------------
   // Commands (each: send, then show the reason when refused)
 
+  /** False also when the player declines the merge that would cost a stack its veteran rank: that is no refusal, no reason is shown. */
   private async send(cmd: Command): Promise<boolean> {
+    const asked = askMerge(this.host.state, cmd);
+    if (asked && !(await asked)) return false;
     const result = await this.host.runResult(cmd);
     useTown.setState({ error: result.ok ? null : t.town.rejection[result.reason] });
     return result.ok;

@@ -2,7 +2,7 @@
 // a hero. An army is a hero's army or a town's garrison row: a dense list of
 // at most MAX_ARMY_SLOTS stacks; a target slot at or beyond the list's length
 // names an empty slot (the stack is appended). docs/mechanics/hero-screen.md#army-actions
-import type { ArmyRef, ArmySlot, CommandOutcome, GameState, Hero, TownObject } from "../core";
+import { appendStack, joinStack, mergeLosses, replaceStack, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type RankLoss, type TownObject } from "../core";
 import { HERO_MEETING_DISTANCE, MAX_ARMY_SLOTS } from "../config";
 import type { HeroEvent } from "./events";
 
@@ -74,9 +74,30 @@ function canExchange(state: GameState, a: ArmyHolder, b: ArmyHolder): boolean {
   return Math.max(Math.abs(ha.x - hb.x), Math.abs(ha.y - hb.y)) === HERO_MEETING_DISTANCE || sameTownHeroes(state, ha, hb);
 }
 
+/** The stacks a move is about, `occupant` being the one in the target cell; refused as moveStack says. Pure. */
+function resolveMove(
+  state: GameState,
+  from: ArmyRef,
+  fromSlot: number,
+  to: ArmyRef,
+  toSlot: number,
+): { ok: true; source: ArmySlot[]; target: ArmySlot[]; moving: ArmySlot; occupant: ArmySlot | undefined } | { ok: false; reason: "invalid" | "rule" } {
+  const source = holderOf(state, from);
+  const target = holderOf(state, to);
+  if (!source || !target || !canExchange(state, source, target)) return { ok: false, reason: "invalid" };
+  if (!isIndex(fromSlot, source.army.length) || !isIndex(toSlot, MAX_ARMY_SLOTS)) return { ok: false, reason: "invalid" };
+  const same = source.army === target.army;
+  if (same && fromSlot === toSlot) return { ok: false, reason: "invalid" };
+  const moving = source.army[fromSlot];
+  const occupant: ArmySlot | undefined = target.army[toSlot];
+  // A hero's last stack leaving for an empty or merging cell of another army would empty it; a swap does not.
+  if (!same && source.hero && source.army.length === 1 && (!occupant || occupant.creature === moving.creature)) return { ok: false, reason: "rule" };
+  return { ok: true, source: source.army, target: target.army, moving, occupant };
+}
+
 /**
  * Moves the stack in `fromSlot` to `toSlot` of the target army: an empty slot
- * (at or beyond the army's length) appends it, the same creature merges, another
+ * (at or beyond the army's length) appends it, the same creature merges (the experience becomes the average, core/army.ts), another
  * creature swaps. Either army may be a hero's or a town's garrison row: two
  * heroes must belong to one owner and be the same hero, stand on adjacent
  * tiles or be the garrison and visiting heroes of one town; a garrison row exchanges with itself and with its town's visiting or
@@ -85,28 +106,27 @@ function canExchange(state: GameState, a: ArmyHolder, b: ArmyHolder): boolean {
  * hero may become empty). Emits stackMoved. Mutates after validating.
  */
 export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): Outcome {
-  const source = holderOf(state, from);
-  const target = holderOf(state, to);
-  if (!source || !target || !canExchange(state, source, target)) return refuse();
-  if (!isIndex(fromSlot, source.army.length) || !isIndex(toSlot, MAX_ARMY_SLOTS)) return refuse();
-  const same = source.army === target.army;
-  if (same && fromSlot === toSlot) return refuse();
-  const moving = source.army[fromSlot];
-  const occupant: ArmySlot | undefined = target.army[toSlot];
-  // A hero's last stack leaving for an empty or merging cell of another army would empty it; a swap does not.
-  if (!same && source.hero && source.army.length === 1 && (!occupant || occupant.creature === moving.creature)) return { ok: false, reason: "rule" };
+  const move = resolveMove(state, from, fromSlot, to, toSlot);
+  if (!move.ok) return move;
+  const { source, target, moving, occupant } = move;
 
   if (!occupant) {
-    source.army.splice(fromSlot, 1);
-    target.army.push(moving);
+    source.splice(fromSlot, 1);
+    appendStack(target, moving);
   } else if (occupant.creature === moving.creature) {
-    occupant.count += moving.count;
-    source.army.splice(fromSlot, 1);
+    joinStack(occupant, moving);
+    source.splice(fromSlot, 1);
   } else {
-    source.army[fromSlot] = occupant;
-    target.army[toSlot] = moving;
+    replaceStack(source, fromSlot, occupant);
+    replaceStack(target, toSlot, moving);
   }
   return { ok: true, events: [{ type: "stackMoved", from, fromSlot, to, toSlot }] };
+}
+
+/** The ranks that moving the stack would cost by a merge; empty for a move without one and for a refused move. Pure. */
+export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): RankLoss[] {
+  const move = resolveMove(state, from, fromSlot, to, toSlot);
+  return move.ok && move.occupant?.creature === move.moving.creature ? mergeLosses([move.occupant], [move.moving]) : [];
 }
 
 /**
@@ -124,8 +144,7 @@ export function splitArmyStack(state: GameState, ref: ArmyRef, fromSlot: number,
   const stack = army[fromSlot];
   if (toSlot < army.length || army.length >= MAX_ARMY_SLOTS) return refuse();
   if (!Number.isInteger(count) || count < 1 || count >= stack.count) return refuse();
-  stack.count -= count;
-  army.push({ creature: stack.creature, count });
+  appendStack(army, splitOff(stack, count));
   return { ok: true, events: [{ type: "stackSplit", ref, fromSlot, toSlot, count }] };
 }
 
