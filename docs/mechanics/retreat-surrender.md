@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-51 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes the two ways a hero leaves a battle before it is decided: retreat (the hero escapes, the army is lost) and surrender (the hero pays gold and keeps the army). It fixes when each is allowed, what the hero keeps, where it goes, the surrender price with Diplomacy, where the gold goes, and the departure that surrender needs no consent from the other side. Task 26 builds the battle actions `retreat` and `surrender`, the pure query `exitCheck(state, battle, side, kind)` with its reasons `noHero`, `neutralEnemy`, `gold`, `notNow`, `surrenderCost`, `sides[s].exit`, and the hero's return to its owner's tavern in `finishBattle` (`adventure/battles.ts`); task 27 builds the «Бежать» and «Сдаться» buttons and their confirmations (`battle-interface.md`) and the AI's use of them (`battle-ai.md`). The tavern side — which place the hero takes and the army it brings — is owned by `tavern.md`; the hero lost without an exit by `battle-heroes.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the two ways a hero leaves a battle before it is decided: retreat (the hero escapes, the army is lost) and surrender (the hero pays gold and keeps the army). It fixes when each is allowed, what the hero keeps, where it goes, the surrender price with Diplomacy, where the gold goes, and the departure that surrender needs no consent from the other side. Task 26 builds the battle actions `retreat` and `surrender`, the pure query `exitCheck(state, battle, side, kind)` with its reasons `noHero`, `neutralEnemy`, `gold`, `notNow`, `surrenderCost`, `sides[s].exit`, and the hero's return to its owner's tavern in `finishBattle` (`adventure/battles.ts`); task 27 builds the «Бежать» and «Сдаться» buttons and their confirmations (`battle-interface.md`) and the AI's use of them (`battle-ai.md`). The tavern side — which place the hero takes and the army it brings — is owned by `tavern.md`; the hero lost without an exit by `battle-heroes.md` and, when a player beat it, by [captivity](captivity.md): leaving in time is what saves a hero from being held. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -45,7 +45,8 @@ This brief fixes the two ways a hero leaves a battle before it is decided: retre
 - **Price 0** (a fully free army, `example`): surrender costs **0** gold and is allowed (derived from the formula).
 - **Diplomacy and artifacts stack** by adding their percentages (the `surrenderCostPercent` total, `bonus-system.md`); a total below −100 % is held at −100 % so the price never turns negative (`our value`).
 - **Retreat while only summoned stacks remain** is the reference's automatic retreat (above); `battle-heroes.md` applies it.
-- **The last day of a week**: the returning hero keeps its tavern place through the coming refresh (`tavern.md`; the `keep` marker task 26 adds to `Player.tavernRefill`, D59 of the run).
+- **The last day of a week**: the returning hero keeps its tavern place through the coming refresh when its player's turn was over (`tavern.md`; `Player.tavernMarks`).
+- **A protected hero in place 1**: a hero that came back the same day, or one whose hire is free, is not pushed into the pool by a retreat; it moves to place 2 ([captivity](captivity.md), *Return to a tavern*).
 - **No tavern town**: the hero still goes to its player's tavern places, which belong to the player, not to a town (`tavern.md`); it can be hired once the player has a town with a tavern.
 - **Experience**: the leaving hero gets none; the winner gets the points of the creatures it killed, without the **500** hero bonus ([experience](https://heroes.thelazy.net/index.php/Experience)).
 
@@ -108,7 +109,7 @@ surrender:  pay cost from the side's player to the enemy hero's player;
 finishBattle (adventure/battles.ts), for an exited side's hero:
     retreat:   hero.army = []                         // tavern place army: RETREAT_ARMY_COUNT of first default stack
     surrender: hero.army = surviving stacks by army slot, summoned and clones removed
-    remove hero from the map; player's tavern place 1 = hero (saved state kept; tavern.md);
+    remove hero from the map; player's tavern place 1 = hero (saved state kept; returnToTavern, captivity.md);
     no experience for the hero; the winner: battle-heroes.md battleExperience without the hero bonus
 ```
 

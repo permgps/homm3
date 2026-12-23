@@ -31,8 +31,8 @@ export type AdventureEvent =
   | { type: "battleFinished"; heroId: number; heroName: string; defenderName: string | null; target: BattleTarget; result: BattleResult }
   /** The winning side's hero beat the other side (`creature`: the beaten wandering stack's creature, else ""; `count`: the enemy creatures at the start). */
   | { type: "battleWon"; heroId: number; target: BattleTarget; creature: string; count: number; exp: number }
-  /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map. */
-  | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget }
+  /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map; `winnerPlayerId`: the player that won it (null: neutrals). */
+  | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget; winnerPlayerId: number | null }
   | { type: "goldGained"; heroId: number; amount: number }
   /** Two heroes of one player met (`heroId` came to `otherId`): the exchange may begin. */
   | { type: "heroesMet"; heroId: number; otherId: number }

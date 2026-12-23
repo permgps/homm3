@@ -1,0 +1,167 @@
+// Recorded saves of version 10 (testing/saves/v10-*.json) are loaded, upgraded and played on: every new field has
+// its default, a battle in progress is fought to its end, a week passes, and the game saves as the present version.
+import { describe, expect, it } from "vitest";
+// The public entry, as code outside the core imports it: this file belongs to no module of the core.
+import {
+  HEROES,
+  SAVE_VERSION,
+  canReadSave,
+  chooseAction,
+  createWorld,
+  deserializeGame,
+  dispatch,
+  runAiTurn,
+  serializeGame,
+  visitObject,
+  type GameState,
+  type VisitableObject,
+  type World,
+} from "../game";
+import { heroPlaces, misplacedHeroes } from "./testing";
+
+const texts = import.meta.glob("./testing/saves/v10-*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const SAMPLES = Object.entries(texts).map(([path, text]) => ({ name: path.replace(/^.*\/v10-(.*)\.json$/, "$1"), text }));
+const sample = (name: string): string => SAMPLES.find((s) => s.name === name)!.text;
+
+type Raw = Record<string, unknown> & { heroPool: { defId: string; saved?: unknown }[]; players: { tavern: (string | null)[] }[]; objects: { id: number; prisonHero?: string }[]; heroes: { defId: string }[] };
+
+/** Finishes the battle in progress by the battle AI, then makes every waiting level-up choice. */
+function finishPending(world: World): void {
+  for (let i = 0; world.state.battle && i < 20_000; i++) {
+    expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, world.state.battle) }).ok).toBe(true);
+  }
+  expect(world.state.battle).toBeNull();
+  for (const hero of world.state.heroes) {
+    while (hero.levelUps.length > 0) expect(dispatch(world, { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null }).ok).toBe(true);
+  }
+}
+
+describe("version 10 samples", () => {
+  it("there are five: a new game, a late game, a field battle, a siege and a pending level-up", () => {
+    expect(SAMPLES.map((s) => s.name).sort()).toEqual(["field-battle", "late-game", "level-up", "new-game", "siege"]);
+    for (const s of SAMPLES) expect((JSON.parse(s.text) as { version: number }).version).toBe(10);
+  });
+
+  for (const { name, text } of SAMPLES) {
+    it(`${name}: loads with the default of every new field, everything else as it was`, () => {
+      const state = deserializeGame(text);
+      expect(state.version).toBe(11);
+      expect(state.captives).toEqual([]);
+      expect(state.absences).toEqual([]);
+      for (const player of state.players) {
+        expect(player.tavernMarks).toEqual([null, null]);
+        expect(player.mercyWeek).toBeNull();
+      }
+      const raw = JSON.parse(text) as Raw;
+      const { captives: _captives, absences: _absences, version: _version, players, heroPool: _pool, objects: _objects, ...rest } = state;
+      const { version: _v, players: rawPlayers, heroPool: _rawPool, objects: _rawObjects, ...rawRest } = raw;
+      expect(rest).toEqual(rawRest);
+      expect(players.map(({ tavernMarks: _marks, mercyWeek: _week, ...player }) => player)).toEqual(rawPlayers);
+      expect(misplacedHeroes(state)).toEqual([]);
+    });
+
+    it(`${name}: plays a week and saves as version 11`, { timeout: 120_000 }, () => {
+      let world = createWorld(deserializeGame(text));
+      const start = world.state.day;
+      finishPending(world);
+      let day = start;
+      while (world.state.day < start + 7 && world.state.session.phase === "playing") {
+        runAiTurn(world, world.state.currentPlayer, { stopAtHumanBattle: false });
+        if (world.state.day === day) continue;
+        day = world.state.day;
+        expect(misplacedHeroes(world.state)).toEqual([]);
+        const again = deserializeGame(serializeGame(world.state));
+        expect(again).toEqual(world.state);
+        world = createWorld(again);
+      }
+      if (world.state.session.phase === "playing") expect(world.state.day).toBe(start + 7);
+      expect((JSON.parse(serializeGame(world.state)) as { version: number }).version).toBe(SAVE_VERSION);
+      expect(SAVE_VERSION).toBe(11);
+    });
+  }
+});
+
+describe("a map prison whose hero is also elsewhere", () => {
+  const order = Object.keys(HEROES);
+  const prisonOf = (state: GameState): VisitableObject => state.objects.find((o): o is VisitableObject => o.kind === "visitable" && o.type === "prison")!;
+  /** The new-game sample, changed before it is loaded; its prison holds the first unused hero that no tavern offers. */
+  const changed = (change: (raw: Raw, prison: { prisonHero?: string }) => void): GameState => {
+    const raw = JSON.parse(sample("new-game")) as Raw;
+    change(raw, raw.objects.find((o) => o.prisonHero !== undefined)!);
+    return deserializeGame(JSON.stringify(raw));
+  };
+  /** The first in the order of HEROES with an unused entry that no tavern offers. */
+  const FIRST_FREE = "orderChaplainCrane";
+
+  it("the recorded one: the hero stays on offer and the prison gets the first unused hero", () => {
+    const raw = JSON.parse(sample("level-up")) as Raw;
+    expect(raw.players[0].tavern).toContain("orderMarshalVane");
+    expect(raw.objects.find((o) => o.prisonHero !== undefined)?.prisonHero).toBe("orderMarshalVane");
+    const state = deserializeGame(sample("level-up"));
+    expect(prisonOf(state).prisonHero).toBe(FIRST_FREE);
+    expect(state.players[0].tavern).toEqual(raw.players[0].tavern);
+    expect(state.heroPool).toEqual(raw.heroPool.filter((e) => e.defId !== FIRST_FREE));
+  });
+
+  it("in play or saved in the pool: the other place is not touched, an offered or saved hero is not taken", () => {
+    const inPlay = changed((raw, prison) => {
+      prison.prisonHero = raw.heroes[0].defId;
+    });
+    expect(prisonOf(inPlay).prisonHero).toBe(FIRST_FREE);
+    expect(inPlay.heroes).toHaveLength(2);
+    expect(heroPlaces(inPlay, FIRST_FREE)).toEqual([`prison:${prisonOf(inPlay).id}`]);
+
+    const inPool = changed((raw, prison) => {
+      const hero = { ...(raw.heroes[0] as Record<string, unknown>), id: 900, defId: prison.prisonHero };
+      raw.heroPool.push({ defId: prison.prisonHero!, saved: hero });
+      // The first two unused heroes are taken: one is saved, one is on offer.
+      raw.heroPool.find((e) => e.defId === FIRST_FREE)!.saved = { ...hero, id: 901, defId: FIRST_FREE };
+      raw.players[0].tavern = ["orderMarshalBrand", null];
+      raw.players[1].tavern = ["orderMarshalHolt", null];
+    });
+    expect(prisonOf(inPool).prisonHero).toBe("orderMarshalCole");
+    expect(heroPlaces(inPool, "orderChaplainLark")).toEqual(["pool"]);
+    expect(misplacedHeroes(inPool)).toEqual([]);
+  });
+
+  it("a prisoner that merely has an unused entry in the pool stays, and the entry leaves the pool", () => {
+    const state = changed((raw, prison) => raw.heroPool.push({ defId: prison.prisonHero! }));
+    expect(prisonOf(state).prisonHero).toBe("orderChaplainLark");
+    expect(heroPlaces(state, "orderChaplainLark")).toEqual([`prison:${prisonOf(state).id}`]);
+  });
+
+  it("with no unused hero left the prison holds nobody and a visit has no effect", () => {
+    const state = changed((raw, prison) => {
+      prison.prisonHero = raw.heroes[0].defId;
+      raw.heroPool = [];
+    });
+    const prison = prisonOf(state);
+    expect(prison.prisonHero).toBeUndefined();
+    expect("prisonHero" in prison).toBe(false);
+    const heroes = state.heroes.length;
+    const visitor = state.heroes[0];
+    expect(visitObject(state, visitor, prison).map((e) => e.type)).toEqual(["objectVisited"]);
+    expect(state.heroes).toHaveLength(heroes);
+  });
+
+  it("two such prisons get two different heroes, and no hero of a third prison", () => {
+    const state = changed((raw, prison) => {
+      const inPlay = raw.heroes.map((h) => h.defId);
+      const second = { ...prison, id: 9001, prisonHero: inPlay[1] };
+      const third = { ...prison, id: 9002, prisonHero: FIRST_FREE };
+      prison.prisonHero = inPlay[0];
+      raw.objects.push(second as Raw["objects"][number], third as Raw["objects"][number]);
+    });
+    const held = state.objects.flatMap((o) => (o.kind === "visitable" && o.prisonHero ? [o.prisonHero] : []));
+    expect(held).toEqual(["orderMarshalBrand", "orderMarshalCole", FIRST_FREE]);
+    expect(held.map((id) => order.includes(id))).toEqual([true, true, true]);
+    expect(misplacedHeroes(state)).toEqual([]);
+  });
+});
+
+describe("canReadSave", () => {
+  it("is true for the present version and for the versions whose migrations reach it", () => {
+    expect([11, 10].map(canReadSave)).toEqual([true, true]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10.5, Number.NaN].map(canReadSave)).toEqual(new Array(13).fill(false));
+  });
+});

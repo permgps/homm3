@@ -4,7 +4,7 @@ import { RESOURCE_IDS, emptyResources } from "../content";
 import { AI_DIFFICULTY, DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
-import { activeBuildings, applyWeeklyGrowth, buildingDef, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
+import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 
@@ -106,7 +106,7 @@ export function aiIncome(income: Resources, difficulty: Difficulty, dayOfWeek: n
 
 /**
  * Starts a new day for every player at once (docs/mechanics/victory-loss.md#what-we-adopt): the day number,
- * the weekly processing on a new week, income, spell points, movement points. Called by the session's end of
+ * the weekly processing on a new week, the captives' escapes, income, spell points, movement points. Called by the session's end of
  * turn when the turn order wraps (and by module tests).
  */
 export function startNewDay(state: GameState): (AdventureEvent | TownEvent | HeroEvent)[] {
@@ -119,7 +119,8 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
   const newWeek = state.day % DAYS_PER_WEEK === 0;
   // Timed hero effects that end with the day, and with the week on a new week
   // (docs/mechanics/bonus-system.md#durations).
-  for (const hero of state.heroes) {
+  // A hero away on a task has its effects too; a captive has none, but its spells may be cast again.
+  for (const hero of [...state.heroes, ...state.absences.map((a) => a.hero), ...state.captives.map((c) => c.hero)]) {
     expire(hero.effects, "dayEnd");
     // Daily spell limits start again (docs/mechanics/spell-book.md#what-we-adopt).
     hero.spellUsesToday = {};
@@ -153,6 +154,9 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
     // Every player's tavern offers two new heroes, players in order (docs/mechanics/tavern.md#what-we-adopt).
     for (const player of state.players) events.push(...refreshTavern(state, player.id));
   }
+
+  // Captives escape, after the taverns' redraw so that they keep their place (docs/mechanics/captivity.md#formula).
+  events.push(...captivesDayStart(state));
 
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
   for (const player of state.players) regenerateMana(state, player.id);

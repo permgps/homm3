@@ -198,9 +198,17 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
   // The info card of a visitable object: what it gives and whether the selected hero used it.
   if (threatFor !== undefined && heroId === -1 && obj?.kind === "visitable") return [text, ...visitableLines(world, obj, threatFor)].join("\n");
+  // The info card of a town: the captives held there with their levels, for every player alike (docs/mechanics/captivity.md).
+  if (threatFor !== undefined && heroId === -1 && obj?.kind === "town") return [text, ...captiveLines(state, obj.id)].join("\n");
   // The info card of a dwelling: this week's stock.
   if (threatFor !== undefined && heroId === -1 && obj?.kind === "dwelling") return `${text}\n${t.objects.dwellingStock(obj.available)}`;
   return text;
+}
+
+/** The card line with the heroes held in the town, the highest level first; none when it holds nobody. */
+export function captiveLines(state: GameState, townId: number): string[] {
+  const held = state.captives.filter((c) => c.townId === townId).sort((a, b) => b.hero.level - a.hero.level || a.hero.id - b.hero.id);
+  return held.length === 0 ? [] : [t.captivity.townLine(held.map((c) => t.captivity.townHero(c.hero.name, c.hero.level)))];
 }
 
 /** A stack's size as the viewer sees it (an ArmyView entry): the number when exact, else the size word. */

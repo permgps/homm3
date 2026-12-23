@@ -9,13 +9,16 @@
 // starting faction when it owns no town), `savedAt` the clock at the moment of saving (Date.now(); the shell
 // may read the clock, the core may not). The list reads `meta` only; the text is parsed to see that it loads.
 //
-// Saves of earlier versions are never migrated: a record without `meta`, with another `meta.version`, a plain
-// string, or a text that does not load is listed "incompatible" (shown, deletable, never loaded). The saves
+// Which versions load is the core's answer (canReadSave): an older save it can upgrade is listed and loaded like a
+// present one, in a slot and as the autosave alike; loading never rewrites the record, the next save writes the
+// present version. A record without `meta`, with a `meta.version` the core cannot read, a plain string, or a text
+// that does not load is listed "incompatible" (shown, deletable, never loaded). The saves
 // of the time before slots (localStorage keys `realmforge.save.*` and `realmforge.quicksave.v1`) are listed
 // as `legacy:<key>` rows, incompatible, and may be deleted.
 import {
   SAVE_VERSION,
   SaveFormatError,
+  canReadSave,
   deserializeGame,
   serializeGame,
   type FactionId,
@@ -80,11 +83,11 @@ function isRecord(value: unknown): value is { text?: unknown; meta?: unknown } {
   return typeof value === "object" && value !== null;
 }
 
-/** A record's meta when it is of the current version, else null. */
-function currentMeta(value: unknown): SaveMeta | null {
+/** A record's meta when the core can read its version, else null. */
+function readableMeta(value: unknown): SaveMeta | null {
   if (!isRecord(value) || typeof value.text !== "string" || !isRecord(value.meta)) return null;
   const meta = value.meta as Partial<SaveMeta>;
-  return meta.version === SAVE_VERSION ? (meta as SaveMeta) : null;
+  return typeof meta.version === "number" && canReadSave(meta.version) ? (meta as SaveMeta) : null;
 }
 
 /** The faction shown for a save: the human's first town's, or the human's starting faction. */
@@ -134,7 +137,7 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
           rows.push({ slot, status: "empty" });
           continue;
         }
-        const meta = currentMeta(value);
+        const meta = readableMeta(value);
         let loads = false;
         if (meta) {
           try {
@@ -154,7 +157,7 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
       if (slot.startsWith(LEGACY_ID)) throw new SaveFormatError("A save of an earlier version cannot be loaded", "version");
       const value = await backend.get(slot);
       if (value === undefined || value === null) throw new SaveFormatError(`Save slot ${slot} is empty`, "format");
-      if (!currentMeta(value)) throw new SaveFormatError(`Save slot ${slot} was written by an earlier version`, "version");
+      if (!readableMeta(value)) throw new SaveFormatError(`Save slot ${slot} was written by a version that cannot be read`, "version");
       return deserializeGame((value as SaveRecord).text);
     },
 

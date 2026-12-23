@@ -12,9 +12,12 @@ export function isGarrisonHero(state: GameState, heroId: number): boolean {
   return state.objects.some((o) => o.kind === "town" && o.garrisonHeroId === heroId);
 }
 
-/** The player's heroes on the adventure map: every hero it owns except those leading a garrison. Pure. */
+/**
+ * The player's heroes that count for MAX_HEROES_PER_PLAYER: every hero it owns except those leading a garrison,
+ * and the ones away on a task (docs/mechanics/captivity.md#edge-cases). A captive counts for nobody. Pure.
+ */
 export function heroesOnMap(state: GameState, playerId: number): number {
-  return state.heroes.filter((h) => h.owner === playerId && !isGarrisonHero(state, h.id)).length;
+  return state.heroes.filter((h) => h.owner === playerId && !isGarrisonHero(state, h.id)).length + state.absences.filter((a) => a.owner === playerId).length;
 }
 
 /**

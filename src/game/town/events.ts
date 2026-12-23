@@ -26,7 +26,22 @@ export type TownEvent =
   /** A guild level's spells were rolled (when it was built, or at game creation). */
   | { type: "guildSpellsRolled"; townId: number; level: number; spells: string[] }
   /** The hero bought a spell book in the town's guild. */
-  | { type: "spellBookBought"; townId: number; heroId: number };
+  | { type: "spellBookBought"; townId: number; heroId: number }
+  /**
+   * The hero of player `owner` is held by player `holder` in the town: taken in a battle, or passed on with a
+   * town that changed hands (`cause`). `defId` names the hero, who is not on the map.
+   */
+  | { type: "heroCaptured"; heroId: number; defId: string; owner: number; holder: number; townId: number; cause: "battle" | "townTaken" }
+  /** The former owner paid `price` gold to the holder: the hero stands at the gates of its town `townId`. */
+  | { type: "heroRansomed"; heroId: number; owner: number; holder: number; townId: number; price: number }
+  /** The captive left player `formerOwner` and serves its holder `owner` now, at the gates of the town `townId`. */
+  | { type: "captiveJoined"; heroId: number; owner: number; formerOwner: number; townId: number }
+  /** The captive is back in player `owner`'s tavern (or the pool): let go, its town retaken, or its holder out of the game. */
+  | { type: "captiveReleased"; heroId: number; defId: string; owner: number; holder: number; cause: "released" | "townRetaken" | "holderEliminated" }
+  /** The captive ran away after CAPTIVE_ESCAPE_DAYS: it is back in player `owner`'s tavern (or the pool). */
+  | { type: "captiveEscaped"; heroId: number; defId: string; owner: number; holder: number }
+  /** From today on the holder may take the captive into service. */
+  | { type: "captiveReady"; heroId: number };
 
 /** Every TownEvent type; the Record type makes the compiler demand new ones here. */
 export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
@@ -41,4 +56,10 @@ export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
   townHeroesSwapped: true,
   guildSpellsRolled: true,
   spellBookBought: true,
+  heroCaptured: true,
+  heroRansomed: true,
+  captiveJoined: true,
+  captiveReleased: true,
+  captiveEscaped: true,
+  captiveReady: true,
 };

@@ -2,6 +2,8 @@
 // method. Only *.test.ts files under src/game/ import it; src/game/index.ts
 // never re-exports it.
 export * from "./balanceMethod";
+export * from "./captivity";
 export * from "./fixtures";
+export * from "./places";
 export * from "./referenceCreatures";
 export * from "./town";

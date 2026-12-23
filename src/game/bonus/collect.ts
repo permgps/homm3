@@ -258,14 +258,26 @@ function ownerBuildingBonuses(state: GameState, playerId: number): Bonus[] {
 }
 
 /**
- * Every bonus of a hero: its primary skills (attack and defense limited to its
+ * A hero that is not on the map now: held, away on a task, or saved in the pool. Its characteristics can still be
+ * looked at (docs/mechanics/captivity.md#edge-cases).
+ */
+function heroOffMap(state: GameState, heroId: number): Hero | undefined {
+  return (
+    state.captives.find((c) => c.hero.id === heroId)?.hero ??
+    state.absences.find((a) => a.hero.id === heroId)?.hero ??
+    state.heroPool.find((e) => e.saved?.id === heroId)?.saved
+  );
+}
+
+/**
+ * Every bonus of a hero, on the map or off it: its primary skills (attack and defense limited to its
  * own side, so they reach its army), its secondary skills at the level held,
  * its equipped artifacts, its specialty, its timed effects and the hero-wide
  * abilities of the creatures in its army, and the
  * owner-wide bonuses of the buildings in its owner's towns. Pure; an unknown hero has none.
  */
 export function heroBonuses(state: GameState, heroId: number): Bonus[] {
-  const hero = state.heroes.find((h) => h.id === heroId);
+  const hero = state.heroes.find((h) => h.id === heroId) ?? heroOffMap(state, heroId);
   if (!hero) return [];
   const source = { kind: "hero", id: String(heroId) } as const;
   const { attack, defense, power, knowledge } = hero.primary;

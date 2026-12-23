@@ -75,11 +75,12 @@ const BATTLE_LOAD_CAP_MS = 15000;
 
 /**
  * The events of a computer player's command the human is shown: the session's (turn starts, defeats, the
- * townless warning, the end of the game) and the day start's. Everything else a computer's command reports —
+ * townless warning, the end of the game), the day start's, and what becomes of heroes that are held (the handlers
+ * tell only what concerns the human's heroes and captives). Everything else a computer's command reports —
  * its pick-ups, visits, captures, encounters, the result of its battles against neutrals — is its own business
  * and is only seen as its effect on the map.
  */
-const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed"]);
+const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady"]);
 
 /** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));

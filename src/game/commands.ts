@@ -24,7 +24,7 @@ import {
 } from "./adventure";
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
-import { build, buySpellBook, buyWarMachine, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
+import { build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { checkSession, eliminatePlayer, endTurn } from "./session";
@@ -73,6 +73,12 @@ function namedHeroes(cmd: Command): number[] {
       return ofRef(cmd.ref);
     case "upgradeStack":
       return ofRef(cmd.ref);
+    // A captive is no hero on the map: its commands validate it themselves (town/captivity.ts).
+    case "ransomHero":
+    case "recruitCaptive":
+    case "releaseCaptive":
+    case "setRansomAllowed":
+      return [];
     default:
       return "heroId" in cmd ? [cmd.heroId] : [];
   }
@@ -175,6 +181,11 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(trade(state, cmd));
     case "hireHero":
       return outcome(hireHero(state, cmd));
+    case "ransomHero":
+    case "recruitCaptive":
+    case "releaseCaptive":
+    case "setRansomAllowed":
+      return outcome(captiveCommand(state, state.currentPlayer, cmd));
     case "buyWarMachine":
       return outcome(buyWarMachine(state, cmd));
     case "swapTownHeroes":

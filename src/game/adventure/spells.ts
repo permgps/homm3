@@ -6,12 +6,12 @@ import { inBounds, tileIndex, type CommandOutcome, type GameState, type Point, t
 import { TERRAIN, spellDef, spellIds, type SpellEffectSpec } from "../content";
 import { addEffect, scoutingRadius, type HeroEvent } from "../hero";
 import { adventurePaymentRefusal, payAdventureSpell, schoolLevel, spellPower, type MagicEvent } from "../magic";
-import { isGarrisonHero } from "../town";
+import { isGarrisonHero, leaveTowns, type TownEvent } from "../town";
 import { CELL_FREE, buildOccupancy, isExplored, reveal } from "../world";
 import type { AdventureEvent } from "./events";
-import { leaveTowns, visitObject } from "./objects";
+import { visitObject } from "./objects";
 
-type SpellEvent = AdventureEvent | HeroEvent | MagicEvent;
+type SpellEvent = AdventureEvent | HeroEvent | MagicEvent | TownEvent;
 
 /** The effects of `spell` at the hero's school level (empty for an unknown hero or spell). */
 function effectsAt(state: GameState, heroId: number, spell: string): SpellEffectSpec[] {

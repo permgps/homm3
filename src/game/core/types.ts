@@ -367,7 +367,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity";
   id: string;
 }
 
@@ -557,6 +557,13 @@ export interface Player {
    * for a week-start or new-game candidate. docs/mechanics/tavern.md#content-tables
    */
   tavernRefill: boolean[];
+  /**
+   * Per tavern place, parallel to `tavern`: how a hero that came back took it, or null for a drawn candidate
+   * or an empty place. docs/mechanics/captivity.md#formula
+   */
+  tavernMarks: (TavernMark | null)[];
+  /** The week (0 for the first) in which letting a captive go last raised this player's heroes' morale, or null. */
+  mercyWeek: number | null;
   /** Reveals of the player's adventure spells still running (dropped at the day start after `until`). */
   revealed: Reveal[];
   /** Whether the player is out of the game (docs/mechanics/victory-loss.md#what-we-adopt); false at creation. */
@@ -566,6 +573,45 @@ export interface Player {
    * a town; the player is defeated at TOWNLESS_DAYS (docs/mechanics/victory-loss.md#what-we-adopt).
    */
   daysWithoutTown: number | null;
+}
+
+/** A tavern place taken by a hero that came back: freed, escaped, or after leaving a battle. */
+export interface TavernMark {
+  /** The day the hero took the place. */
+  day: number;
+  /** Whether hiring it costs nothing. */
+  free: boolean;
+  /** Whether the player's turn of that day was already over: the place then lives through the coming week start. */
+  turnOver: boolean;
+}
+
+/** A hero held by the player that beat it (docs/mechanics/captivity.md): `hero.owner` stays its former owner. */
+export interface Captive {
+  /** The hero as it was: no army, no timed effects, no route. */
+  hero: Hero;
+  /** The player that holds it. */
+  holder: number;
+  /** The holder's town it is kept in (a map object id). */
+  townId: number;
+  /** The day of the battle it was lost in. */
+  capturedDay: number;
+  /** The first day the holder may take it into service (anew after a change of holder). */
+  serviceDay: number;
+  /** The day it escapes, counted from the battle whatever happens to its holder. */
+  escapeDay: number;
+  ransomAllowed: boolean;
+  /** The definition id of the hero that beat it, or null for a garrison without a hero. */
+  capturedBy: string | null;
+}
+
+/** A hero away from the map on a task for some days; it still counts as its player's hero. */
+export interface Absence {
+  hero: Hero;
+  owner: number;
+  errand: string;
+  step: number | null;
+  townId: number;
+  returnDay: number;
 }
 
 /** A hero not on the map, who may be offered in a tavern: its definition, and its saved state once it has played. */
@@ -737,7 +783,7 @@ export interface SessionState {
 }
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -758,6 +804,10 @@ export interface GameState {
   cheats: boolean;
   /** Heroes not on the map, from which taverns offer candidates. */
   heroPool: HeroPoolEntry[];
+  /** Heroes held after a lost battle, in the order they were taken. */
+  captives: Captive[];
+  /** Heroes away from the map on a task. */
+  absences: Absence[];
   /** The game session: difficulty, size, phase, winner and turn order. */
   session: SessionState;
   /** Accepted commands so far: 0 when the game is created; raised only by dispatch (AI tie-break seeds read it). */

@@ -143,10 +143,12 @@ function freeTileNear(state: GameState, x: number, y: number): { x: number; y: n
   return null;
 }
 
-/** The prisoner of the object, when it can be freed: a HEROES id that no hero on the map has. */
+/** The prisoner of the object, when it can be freed: a HEROES id that no hero in play has (on the map, held or away on a task). */
 function prisonerOf(state: GameState, obj: VisitableObject): string | null {
   const defId = obj.prisonHero;
-  if (defId === undefined || !HEROES[defId] || state.heroes.some((h) => h.defId === defId)) return null;
+  if (defId === undefined || !HEROES[defId]) return null;
+  const inPlay = [...state.heroes, ...state.captives.map((c) => c.hero), ...state.absences.map((a) => a.hero)];
+  if (inPlay.some((h) => h.defId === defId)) return null;
   return defId;
 }
 

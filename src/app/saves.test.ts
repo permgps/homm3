@@ -100,6 +100,33 @@ describe("saves", () => {
     }
   });
 
+  it("a save of version 10 is listed and loaded in a slot and as the autosave, one of version 9 is refused; loading rewrites nothing", async () => {
+    const backend = new MemoryBackend();
+    const store = indexedDbSaves(backend, fakeStorage([]));
+    /** The record version `version` of the game would have stored: a version 10 state lacks what version 11 added. */
+    const old = (version: number) => {
+      const { captives: _captives, absences: _absences, ...state } = game(6);
+      const players = state.players.map(({ tavernMarks: _marks, mercyWeek: _week, ...player }) => player);
+      return { text: JSON.stringify({ ...state, players, version }), meta: { version, day: 12, size: "S", faction: "forest", savedAt: 77 } };
+    };
+    await backend.set("slot1", old(10));
+    await backend.set("slot2", old(9));
+    await backend.set("auto", old(10));
+    const rows = await store.list();
+    expect(rows[0]).toEqual({ slot: "slot1", status: "ok", day: 12, size: "S", faction: "forest", savedAt: 77 });
+    expect(rows[1]).toEqual({ slot: "slot2", status: "incompatible" });
+    expect(rows[5]).toEqual({ slot: "auto", status: "ok", day: 12, size: "S", faction: "forest", savedAt: 77 });
+    for (const slot of ["slot1", "auto"] as const) {
+      const state = await store.load(slot);
+      expect(state).toEqual(game(6));
+      expect(await backend.get(slot)).toEqual(old(10));
+    }
+    expect((await rejection(store.load("slot2"))).reason).toBe("version");
+    // The next save writes the present version.
+    await store.save("slot1", await store.load("slot1"));
+    expect(((await backend.get("slot1")) as { meta: { version: number } }).meta.version).toBe(11);
+  });
+
   it("a record that is current by meta but broken in its text is incompatible", async () => {
     const backend = new MemoryBackend();
     const store = indexedDbSaves(backend, fakeStorage([]));

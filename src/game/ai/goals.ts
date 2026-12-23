@@ -24,11 +24,13 @@ import {
 import { CREATURES, FACTIONS, RESOURCE_IDS, mapObjectDef, spellDef } from "../content";
 import {
   AI_ATTACK_RATIO,
+  AI_CAPTIVE_TOWN_VALUE,
   AI_DIFFICULTY,
   AI_GOAL_VALUES,
   AI_GOLD_RESERVE,
   AI_MAX_GOAL_DAYS,
   AI_NEUTRAL_RATIO,
+  AI_RANSOM_MIN_LEVEL,
   AI_THREAT_DAYS,
   HERO_HIRE_COST,
   LEVEL_EXP,
@@ -72,8 +74,8 @@ export interface AiContext {
   /** Rival heroes on the map standing on a tile the player has explored, in id order. */
   readonly rivals: readonly Hero[];
   /**
-   * Gold every payment keeps: AI_GOLD_RESERVE, plus HERO_HIRE_COST while the player has no hero on the map
-   * (so the gold for a new hero builds up before anything else is bought).
+   * Gold every payment keeps: AI_GOLD_RESERVE, plus HERO_HIRE_COST while the player has no hero on the map or away
+   * on a task (so the gold for a new hero builds up before anything else is bought).
    */
   readonly reserve: number;
   /** The seeded tie-break draw in [0, 1): createRng(hashSeed(seed, day, playerId, commandCount)). */
@@ -406,7 +408,7 @@ function learnDraws(ctx: AiContext, hero: Hero, town: TownObject): boolean {
 // ---------------------------------------------------------------------------
 // Goals
 
-/** A target tile a hero may walk to, its kind and its score (value ÷ (days + 1)); `cost` in movement points. */
+/** A target tile a hero may walk to, its kind and its score (value ÷ (days + 1), a town with a valuable captive a little more); `cost` in movement points. */
 export interface AiGoal {
   kind: AiGoalKind;
   tile: Point;
@@ -446,6 +448,14 @@ function joinsSurely(ctx: AiContext, hero: Hero, monster: MonsterObject): boolea
   return predictNeutralReaction(ctx.state, hero.id, monster.id).every(
     (o) => o.reaction.kind === "join" || (o.reaction.kind === "joinForGold" && aiCanPay(ctx, { gold: o.reaction.cost })),
   );
+}
+
+/**
+ * What the captives held in a town add to the value of capturing it: AI_CAPTIVE_TOWN_VALUE when one of them has level
+ * AI_RANSOM_MIN_LEVEL or higher, whoever's it is (the card of a town in sight names its captives to everyone; docs/mechanics/captivity.md).
+ */
+function aiCaptiveTownValue(ctx: AiContext, town: TownObject): number {
+  return ctx.state.captives.some((c) => c.townId === town.id && c.hero.level >= AI_RANSOM_MIN_LEVEL) ? AI_CAPTIVE_TOWN_VALUE : 0;
 }
 
 /** The goal kind the map object offers this hero, or null. */
@@ -489,20 +499,21 @@ export function aiHeroGoals(ctx: AiContext, hero: Hero): AiGoal[] {
   const reach = heroReach(ctx, hero);
   const here = tileIndex(map, hero.x, hero.y);
   const goals: AiGoal[] = [];
-  const add = (kind: AiGoalKind, p: Point) => {
+  const add = (kind: AiGoalKind, p: Point, extra = 0) => {
     if (!inBounds(map, p.x, p.y)) return;
     const i = tileIndex(map, p.x, p.y);
     const cost = reach[i];
     if (i === here || !Number.isFinite(cost) || (kind !== "defendTown" && avoided(ctx, hero, i))) return;
     const days = daysFor(hero, cost);
     if (days > AI_MAX_GOAL_DAYS) return;
-    goals.push({ kind, tile: { x: p.x, y: p.y }, days, cost, score: AI_GOAL_VALUES[kind] / (days + 1) });
+    goals.push({ kind, tile: { x: p.x, y: p.y }, days, cost, score: (AI_GOAL_VALUES[kind] + extra) / (days + 1) });
   };
 
   for (const obj of state.objects) {
     if (!ctx.visible.has(obj.id)) continue;
     const kind = objectGoal(ctx, hero, obj);
-    if (kind) add(kind, obj);
+    // A town that holds a hero worth a ransom is worth a little more to everyone.
+    if (kind) add(kind, obj, kind === "captureTown" && obj.kind === "town" ? aiCaptiveTownValue(ctx, obj) : 0);
   }
   for (const rival of ctx.rivals) {
     const onTown = state.objects.some((o) => o.kind === "town" && o.x === rival.x && o.y === rival.y);

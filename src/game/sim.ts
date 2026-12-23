@@ -388,6 +388,31 @@ const emptyGamesTally = (days: number): GamesTally => ({
   firstBattleWinnerWon: 0,
 });
 
+/** The counters of captivity, in every report even when nothing of the kind happened. */
+const CAPTIVITY_COUNTERS = ["captures", "ransoms", "services", "releases", "escapes"] as const;
+
+/**
+ * What an event adds to the counters of captivity: a hero taken in a battle (not one that passes to another
+ * holder with a town), a ransom, a service, a release by command (not a freedom that a town or an elimination
+ * brought), an escape; null for anything else.
+ */
+export function captivityCounter(e: GameEvent): (typeof CAPTIVITY_COUNTERS)[number] | null {
+  switch (e.type) {
+    case "heroCaptured":
+      return e.cause === "battle" ? "captures" : null;
+    case "heroRansomed":
+      return "ransoms";
+    case "captiveJoined":
+      return "services";
+    case "captiveReleased":
+      return e.cause === "released" ? "releases" : null;
+    case "captiveEscaped":
+      return "escapes";
+    default:
+      return null;
+  }
+}
+
 /**
  * Counts the events of one command. A mechanic that wants a figure of its own in the report adds it here:
  * `add(count.counters, "name")`. `goldBefore` is every player's gold before the command, by player id.
@@ -397,6 +422,8 @@ function countEvents(count: GameCount, events: readonly GameEvent[], state: Game
   const defeated = events.filter((e) => e.type === "heroDefeated").length;
   tally.defeats += defeated;
   for (const e of events) {
+    const captivity = captivityCounter(e);
+    if (captivity) add(count.counters, captivity);
     if (e.type !== "battleFinished") continue;
     const { winner, owners } = e.result;
     // The attacker is always a hero; a defending one has a name.
@@ -487,7 +514,8 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
  */
 export function simGames(options: { n: number; seed: number; days: number; from?: number; to?: number }): GamesReport {
   const { from, to } = range(options);
-  const total = { tally: emptyGamesTally(options.days), counters: {} };
+  const counters: Record<string, number> = Object.fromEntries(CAPTIVITY_COUNTERS.map((name) => [name, 0]));
+  const total = { tally: emptyGamesTally(options.days), counters };
   for (let index = from; index < to; index++) play(total, options.seed, index, options.days);
   return gamesReport(options, total.tally, total.counters);
 }

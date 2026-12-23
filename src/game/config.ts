@@ -138,6 +138,17 @@ export const TAVERN_REFILL_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#co
  * again after leaving a battle without its army — a retreat, or a defeat (docs/mechanics/battle-heroes.md#what-we-adopt).
  */
 export const RETREAT_ARMY_COUNT = 1; // brief: docs/mechanics/tavern.md#configts-keys
+/** Days a captive is held before its holder may take it into service. */
+export const CAPTIVE_SERVICE_DAYS = 14; // brief: docs/mechanics/captivity.md#configts-keys
+/** Days after the battle a captive escapes, whoever holds it by then. */
+export const CAPTIVE_ESCAPE_DAYS = 28; // brief: docs/mechanics/captivity.md#configts-keys
+/** The ransom of a captive: RANSOM_BASE + RANSOM_PER_LEVEL × its level, in gold. */
+export const RANSOM_BASE = 1000; // brief: docs/mechanics/captivity.md#configts-keys
+export const RANSOM_PER_LEVEL = 400; // brief: docs/mechanics/captivity.md#configts-keys
+/** Creatures of its faction's first tier a ransomed or recruited captive brings. */
+export const CAPTIVE_ARMY_COUNT = 1; // brief: docs/mechanics/captivity.md#configts-keys
+/** Morale the holder's heroes gain until the end of the week for letting a captive go, at most once a week. */
+export const CAPTIVE_MERCY_MORALE = 1; // brief: docs/mechanics/captivity.md#configts-keys
 /** Chance in percent that a hired war-machine specialist brings its machine. */
 export const WAR_MACHINE_SPECIALIST_START_PERCENT = 88; // brief: docs/mechanics/tavern.md#configts-keys
 
@@ -1033,6 +1044,10 @@ export const AI_THREAT_DAYS = 1; // brief: docs/mechanics/adventure-ai.md#config
 export const AI_MAX_GOAL_DAYS = 3; // brief: docs/mechanics/adventure-ai.md#configts-keys
 /** Gold the computer keeps when it builds, recruits, hires or pays. */
 export const AI_GOLD_RESERVE = 1000; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** The computer buys back its own captive hero from this level up. */
+export const AI_RANSOM_MIN_LEVEL = 4; // brief: docs/mechanics/captivity.md#configts-keys
+/** Added to the captureTown goal's value for a town that holds a captive of AI_RANSOM_MIN_LEVEL or higher. */
+export const AI_CAPTIVE_TOWN_VALUE = 100; // brief: docs/mechanics/captivity.md#configts-keys
 /** A computer turn longer than this many commands is a defect: the driver ends the turn (runAiTurn throws in tests). */
 export const AI_MAX_COMMANDS_PER_TURN = 500; // brief: docs/mechanics/adventure-ai.md#configts-keys
 

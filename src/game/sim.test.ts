@@ -2,7 +2,7 @@
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
 import { describe, expect, it } from "vitest";
 import { CREATURES, FACTIONS } from "./content";
-import { drawBattle, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
+import { captivityCounter, drawBattle, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
@@ -98,6 +98,21 @@ describe("bench games", () => {
     expect(whole.tally.withoutWinner).toEqual({ 6: 2 });
     const parts = [simGames({ ...options, from: 1 }), simGames({ ...options, to: 1 })];
     expect(JSON.stringify(mergeReports(parts))).toBe(JSON.stringify(whole));
+    // The figures of captivity stand in every report, also in one of a few quiet days.
+    expect(Object.keys(whole.counters)).toEqual(["captures", "escapes", "ransoms", "releases", "services"]);
+  });
+
+  it("counts captures from battles only and releases by the command only, besides ransoms, services and escapes", () => {
+    const hero = { heroId: 1, defId: "x", owner: 0, holder: 1, townId: 2 };
+    expect(captivityCounter({ type: "heroCaptured", ...hero, cause: "battle" })).toBe("captures");
+    expect(captivityCounter({ type: "heroCaptured", ...hero, cause: "townTaken" })).toBeNull();
+    expect(captivityCounter({ type: "heroRansomed", ...hero, price: 1400 })).toBe("ransoms");
+    expect(captivityCounter({ type: "captiveJoined", ...hero, formerOwner: 1 })).toBe("services");
+    expect(captivityCounter({ type: "captiveReleased", ...hero, cause: "released" })).toBe("releases");
+    expect(captivityCounter({ type: "captiveReleased", ...hero, cause: "townRetaken" })).toBeNull();
+    expect(captivityCounter({ type: "captiveReleased", ...hero, cause: "holderEliminated" })).toBeNull();
+    expect(captivityCounter({ type: "captiveEscaped", ...hero })).toBe("escapes");
+    expect(captivityCounter({ type: "captiveReady", heroId: 1 })).toBeNull();
   });
 });
 

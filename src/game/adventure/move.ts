@@ -9,10 +9,10 @@ import { guardBlocks } from "./dwellings";
 import { findHero, getHero } from "./heroes";
 import { crossable, findPath, movementModes, stepCost } from "./movement";
 import * as encounter from "./encounter";
-import { getObject, leaveTowns, visitObject } from "./objects";
+import { getObject, visitObject } from "./objects";
 import { meetHeroes } from "./meeting";
 import { visitRefused } from "./visitables";
-import { isGarrisonHero } from "../town";
+import { isGarrisonHero, leaveTowns, type TownEvent } from "../town";
 import type { HeroEvent } from "../hero";
 import type { MagicEvent } from "../magic";
 
@@ -48,7 +48,7 @@ export function planRoute(world: World, heroId: number, target: Point): boolean 
 export function stepHero(
   world: World,
   heroId: number,
-): { ok: true; events: (AdventureEvent | HeroEvent | MagicEvent)[] } | { ok: false; reason: MoveRejection } {
+): { ok: true; events: (AdventureEvent | HeroEvent | MagicEvent | TownEvent)[] } | { ok: false; reason: MoveRejection } {
   const { state, occ } = world;
   const hero = getHero(state, heroId);
   // A garrison hero is inside its town, off the map (docs/mechanics/garrison.md#what-we-adopt).
@@ -136,7 +136,7 @@ export function stepHero(
   hero.mp -= cost;
   hero.path.shift();
 
-  const events: (AdventureEvent | HeroEvent | MagicEvent)[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
+  const events: (AdventureEvent | HeroEvent | MagicEvent | TownEvent)[] = [{ type: "heroMoved", heroId, from, to: { x: hero.x, y: hero.y } }];
   const player = state.players[hero.owner];
   if (reveal(state.map, player, hero.x, hero.y, scoutingRadius(state, hero.id))) events.push({ type: "fogChanged" });
 

@@ -135,6 +135,8 @@ export function generateGame(options: MapGenOptions): GameState {
     // Filled by the tavern rules (docs/mechanics/tavern.md).
     tavern: [null, null],
     tavernRefill: [false, false],
+    tavernMarks: [null, null],
+    mercyWeek: null,
     revealed: [],
     eliminated: false,
     daysWithoutTown: null,
@@ -173,6 +175,8 @@ export function generateGame(options: MapGenOptions): GameState {
     heroPool: Object.keys(HEROES)
       .filter((defId) => !chosen.has(defId))
       .map((defId) => ({ defId })),
+    captives: [],
+    absences: [],
     // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
     session: { difficulty, size: options.size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id) },
     commandCount: 0,

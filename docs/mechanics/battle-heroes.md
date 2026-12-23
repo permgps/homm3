@@ -87,7 +87,8 @@ Boundary: the two optional heroes, the hero's attack and defense added to its un
 - **The defeated hero** (lost the battle without retreat or surrender):
   - if the winner has a hero, every artifact of the loser except the spell book passes to it — a combination whole — each placed by the rule of `artifacts.md` (its slot if free, else the backpack; our backpack has no limit, so nothing is lost);
   - if the winner has no hero (a wandering stack or an unled garrison), the loser keeps its artifacts ([artifact](https://heroes.thelazy.net/index.php/Artifact));
-  - the hero leaves the map and goes back to `GameState.heroPool` as a saved hero (`HeroPoolEntry.saved`) with its level, experience, primary and secondary skills, spells, spell book and mana; when it is hired again it brings `RETREAT_ARMY_COUNT` **1** creature of its first default stack (`tavern.md`) — the same state as after a retreat (`our value`, *What we change and why*);
+  - when the winner is a player that owns a town, the hero is **held** in that town instead of going to the pool: its level, experience, skills, spells and book stay, its army is gone, and what becomes of it is [captivity](captivity.md)'s;
+  - otherwise (neutrals won, or the winner has no town) the hero leaves the map and goes back to `GameState.heroPool` as a saved hero (`HeroPoolEntry.saved`) with its level, experience, primary and secondary skills, spells, spell book and mana; when it is hired again it brings `RETREAT_ARMY_COUNT` **1** creature of its first default stack (`tavern.md`) — the same state as after a retreat (`our value`, *What we change and why*);
   - its war machines are lost (`war-machines.md`), the catapult excepted.
 - **An enemy town with no garrison stack and no hero in it** is taken by the first enemy hero who enters, without a battle; a town with a garrison or a hero in it is defended (`garrison.md`, `townDefenders`), as a siege when it has a fort (`siege.md`).
 
@@ -100,6 +101,7 @@ Boundary: the two optional heroes, the hero's attack and defense added to its un
 - **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the run's task statement names the enemy hero, and creature casts are not stored per side.
 - **Eagle eye needs a spell book** (`our value`). Reason: a learned spell is kept in the book.
 - **Siege bonus adds to the hero bonus** (`our value`): a siege won against a defending hero gives both the hero bonus and the capture bonus, their sum derived in *Edge cases*. Reason: the experience page names the two events separately and gives no rule that they share one bonus.
+- **A hero beaten by a player is held** by the winner, a rule of our own with its own brief: [captivity](captivity.md). The next line keeps the rule for a defeat by neutrals and by a player without a town.
 - **The defeated hero returns to the pool** with its level, skills, spells, book and mana, without its artifacts when the winner had a hero, and with a one-creature army on hire (`our value`). Reason: the pages read show that a hero beaten by wandering stacks comes back to the taverns with its artifacts, and that a winning hero takes the artifacts of a beaten hero; they say nothing more of the beaten hero itself, so we treat it like a retreated hero minus what the winner took. It goes back to the shared pool, not into a tavern place of its owner, because unlike a retreat it was not a choice of its player (`tavern.md` keeps the own-place return for a retreat).
 - **The defeated hero's war machines are lost** (`our value`). Reason: machines are not artifacts (`artifacts.md`), so the winner cannot take them, and they were in the battle that was lost.
 
@@ -141,7 +143,9 @@ battleExperience(winner side):           // core-numbers.md, plus the two bonuse
 defeatedHero(loser, winner):
     if winner.heroId: for each artifact of loser except "spellbook" (combinations whole): giveArtifact(winner hero, it)
     remove loser's war machines except catapult
-    remove loser from the map; heroPool += { defId, saved: loser }       // army on hire: RETREAT_ARMY_COUNT of its first default stack
+    remove loser from the map
+    if the winning side has an owner with a town: captives += loser       // captivity.md, after the town of the battle changed hands
+    else: heroPool += { defId, saved: loser }                             // army on hire: RETREAT_ARMY_COUNT of its first default stack
 ```
 
 ## config.ts keys
@@ -185,7 +189,7 @@ For task 25, `src/game/battle/heroes.test.ts` (the user's acceptance: a test of 
 - **Eagle eye** (rolls forced by a fixed seed, `example`): chance **40**, **50**, **60** %; a level-3 spell with basic → never learned; a level-2 spell with basic and the roll under 40 → learned; with an artifact +15 (`example`) at expert → **75** %; no spell book → nothing; a known spell → nothing new; a spell above the Wisdom limit → nothing; a battle lost → nothing; a spell cast only by an enemy creature → nothing.
 - **Hero-versus-hero experience**: the winner killed **20** creatures of health **10** and **4** creatures of health **25** (`example`) and the enemy ballista: 20 × 10 + 4 × 25 = **300**, plus **500** for the defeated hero = **800**; the same kills when the enemy retreated → **300**; a siege won against a defending hero with the same kills → **1300**; the loser gains **0**.
 - **Defeated hero's artifacts**: the loser has an artifact in its head slot and one in its backpack and a spell book (`example`); the winner's head slot is taken: both arrive in the winner's backpack and the loser's spell book stays with it; with the winner's head slot empty, the first lands there. Against a wandering stack the loser keeps both.
-- **Defeated hero's pool state**: the loser is no longer on the map; `heroPool` holds its entry with `saved` keeping level, experience, skills and spells; its war machines are gone and its catapult remains.
+- **Defeated hero's pool state** (beaten by neutrals, or by a player without a town; the captures are in `captivity.md`): the loser is no longer on the map; `heroPool` holds its entry with `saved` keeping level, experience, skills and spells; its war machines are gone and its catapult remains.
 - **Undefended town**: a hero entering an enemy town with an empty garrison and no hero in it takes it with no battle; with one garrison stack a battle starts.
 
 ## Sources

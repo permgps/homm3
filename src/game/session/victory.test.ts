@@ -35,7 +35,7 @@ function nextDay(state: GameState): SessionEvent[] {
     const r = endTurn(state);
     expect(r.ok).toBe(true);
     if (r.ok) for (const e of r.events) if (e.type in SESSION_EVENT_TYPES) events.push(e as SessionEvent);
-    events.push(...checkSession(state));
+    for (const e of checkSession(state)) if (e.type in SESSION_EVENT_TYPES) events.push(e as SessionEvent);
   }
   expect(state.day).toBe(day + 1);
   return events;

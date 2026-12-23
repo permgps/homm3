@@ -281,6 +281,10 @@ export const ru = {
       rule: "Правила этого не позволяют",
       pendingChoice: "Сначала герою нужно сделать выбор",
       gameOver: "Партия окончена",
+      tooEarly: "Срок ещё не вышел",
+      placeTaken: "У ворот города уже стоит герой",
+      heroLimit: "Больше героев вам не вести",
+      ransomForbidden: "Держатель запретил выкуп",
     } satisfies Record<Rejection, string>,
 
     /** The town screen: header, quick buttons, panorama. */
@@ -704,6 +708,7 @@ export const ru = {
         hero: "Сам герой",
         faction: "Фракция",
         ability: "Способность существа",
+        captivity: "Милость к пленнику",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -1543,13 +1548,39 @@ export const ru = {
     allHeroesLostTitle: "Все герои пали",
     allHeroesLostText: "У вас не осталось героев. Начните новую карту или загрузите сохранение.",
     newMap: "Новая карта",
-    heroFell: (name: string) => `${name} пал в бою`,
+    heroFell: (name: string) => `Армия разбита: ${name}`,
     goldGained: (amount: number) => `+${amount} золота`,
     newDay: (month: number, week: number, day: number) => `Месяц ${month}, неделя ${week}, день ${day}`,
     newWeekTitle: (week: number) => `Неделя ${week}`,
     newWeekText: "Начинается новая неделя. Отряды нейтральных существ пополнились.",
     income: (parts: string[]) => `Доход: ${parts.join(", ")}`,
     incomePart: (amount: number, resource: ResourceId) => `+${amount} ${resources[resource].toLowerCase()}`,
+  },
+
+  /** Heroes held after a lost battle (docs/mechanics/captivity.md): what the human's side of each event is told. */
+  captivity: {
+    /** The human's hero is taken, or passes to another holder with the town. */
+    ourTaken: (hero: string, town: string) => `Герой ${hero} в плену: город ${town}`,
+    ourPassed: (hero: string, town: string) => `Город ${town} сменил хозяина: у него в плену герой ${hero}`,
+    /** The human takes a hero, or gets one with a town. */
+    weTook: (hero: string, town: string) => `Взят в плен герой ${hero}: город ${town}`,
+    weGot: (hero: string, town: string) => `Вместе с городом ${town} вам достался пленник: ${hero}`,
+    ourRansomed: (hero: string, price: number) => `Герой ${hero} выкуплен за ${price} золота`,
+    theirsRansomed: (hero: string, price: number) => `Соперник выкупил пленника: ${hero}. В казну +${price} золота`,
+    joinedUs: (hero: string) => `Герой ${hero} теперь служит вам`,
+    leftUs: (hero: string) => `Герой ${hero} перешёл на службу к сопернику`,
+    ourFreed: (hero: string) => `Герой ${hero} на свободе и ждёт вас в таверне`,
+    ourEscaped: (hero: string) => `Герой ${hero} бежал из плена и ждёт вас в таверне`,
+    /** Both tavern places are kept for others: the hero waits out of sight. */
+    ourWaits: (hero: string) => `Герой ${hero} на свободе, но места в таверне заняты: он придёт туда позже`,
+    released: (hero: string) => `Пленник отпущен: ${hero}`,
+    lostWithTown: (hero: string) => `Пленник на свободе: ${hero}`,
+    theirsEscaped: (hero: string) => `Пленник бежал: ${hero}`,
+    readyForUs: (hero: string, price: number) => `Пленник ${hero} готов служить вам за ${price} золота`,
+    readyToLeave: (hero: string) => `Герой ${hero} уже может перейти на службу к сопернику`,
+    /** The card of a town: who is held there. */
+    townLine: (heroes: string[]) => `В плену: ${heroes.join(", ")}`,
+    townHero: (hero: string, level: number) => `${hero} (уровень ${level})`,
   },
 
   turn: {

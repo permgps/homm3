@@ -74,8 +74,8 @@ The table lists every item of the roadmap, one row each:
 | T-96 | sound | `visual-study.md` | implemented | note row — covered by `visual-study.md`; the CC0 files listed in `CREDITS.md` | as T-90 |  |
 | T-110 | surround: rule | `surround.md` | implemented | our own rule, a departure from the damage formula; numbers checked by the balance bench | `Combat`, `Damage` | |
 | T-111 | surround: display | `surround.md` | implemented | the forecast line, the outlined stacks and the battle log | `Combat`, `Damage` | |
-| T-112 | captivity: rule | `captivity.md` | planned | | — | |
-| T-113 | captivity: computer player | `captivity.md` | planned | | — | |
+| T-112 | captivity: rule | `captivity.md` | implemented | our own rule, a departure from the end of a battle; numbers checked by the balance bench | `Combat`, `Tavern`, `Prison` | |
+| T-113 | captivity: computer player | `captivity.md` | implemented | ransom, service and the worth of a town that holds a captive | `Combat`, `Tavern`, `Prison` | |
 | T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | planned | | — | |
 | T-115 | errands: rule | `errands.md` | planned | | — | |
 | T-116 | errands: content | `errands.md` | planned | | — | |

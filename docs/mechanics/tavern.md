@@ -26,7 +26,8 @@ This brief fixes how heroes are hired in a town's tavern: what a hire costs, whi
 - **Several hires in one day.** Each hire refills its place at once, so a player can hire again the same day in another town, or in the same town once the visiting place is free again (derived from the immediate refill, [tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **A hero who left a battle on the last day of the week** (above): ours keeps it through the coming refresh (*What we adopt*).
 - **A dismissed hero** leaves the player's service and may later be offered in a tavern of that player or of another ([manual, hero screen](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_30)); the page does not say what it keeps. Ours returns its id to `heroPool` without a saved state, so it comes back as a new hero (`our value`).
-- **A hero defeated without retreat or surrender** is not covered by the pages read; the battle-exit brief of stage 5 (`retreat-surrender.md`) decides whether it returns to the pool.
+- **A hero defeated without retreat or surrender** is not covered by the pages read: beaten by a player it is held by the winner ([captivity](captivity.md)), beaten by neutrals it goes to the pool (`battle-heroes.md`).
+- **Heroes that are elsewhere**: no tavern offers a captive, a hero away on a task or the hero of a map prison (`our value`: a hero is in one place at a time, [captivity](captivity.md)). A hero saved in the pool is offered to its own player only, unless that player is out of the game.
 
 ## Reference edition vs later edition
 
@@ -44,7 +45,7 @@ Boundary: the hire price, two candidates per player, the weekly change and the r
 - **Drawing the candidates** (`our value` where the reference is silent):
   - Place 0, the faction place: a hero of the player's faction (`Player.faction`), drawn with equal weight among the available heroes of that faction; if none is available, drawn as place 1.
   - Place 1, the open place: a hero of any faction, drawn with equal weight **1** (`our value`) among all available heroes.
-  - *Available* means: in `GameState.heroPool`, not owned by any player and not in any player's tavern place. Every hero of `HEROES` that is available has weight **1** > 0 in place 1, which is how "every hero is available in the game" holds (the stage-6 test `tavern.test.ts -t "every hero"`). No class weighting: might and magic heroes are equally likely (`our value`; the pages read give no class weights).
+  - *Available* means: in `GameState.heroPool`, not owned by any player, not in any player's tavern place, and not held, away on a task or in a prison of the map. Every hero of `HEROES` that is available has weight **1** > 0 in place 1, which is how "every hero is available in the game" holds (the stage-6 test `tavern.test.ts -t "every hero"`). No class weighting: might and magic heroes are equally likely (`our value`; the pages read give no class weights).
   - `tavernCandidates(state, playerId)` returns the list of place 1: every available hero with its weight **1**; place 0 draws from the entries of that list whose faction is the player's.
   - All draws use the game's stored RNG state, so the same seed gives the same candidates.
 - **When**: every player's two places are redrawn at each week start (day 1 of a week, after the week's growth) and once when a new game starts; the heroes left in the places go back to the pool first. After a hire, the freed place is refilled at once by its own rule (place 0 from the faction, place 1 from all).
@@ -55,9 +56,10 @@ Boundary: the hire price, two candidates per player, the weekly change and the r
 - **Where it appears**: as the visiting hero at the town's entrance, owned by the player, with its full mana and the movement points it would have at a day start (`our value`; the pages read do not say).
 - **Refusals**: no `tavern` built in the town; the visiting place taken (a garrison hero does not block); fewer than **2500** gold; the player already has `MAX_HEROES_PER_PLAYER` **8** heroes outside garrisons (`fixed by the user (CL-109)`: «не больше 8 героев на карте у игрока»; garrison heroes not counted, [heroes](https://heroes.thelazy.net/index.php/Hero)); the place is empty; not the current player's town.
 - **A hero who left a battle** (the return itself is task 26's, in `finishBattle`):
-  - it goes back to its player's place 1 at once (the hero there returns to the pool) as a `HeroPoolEntry` with `saved`: the same level, experience, primary and secondary skills, spells and artifacts;
+  - it goes back to its player's place 1 at once (the hero there returns to the pool, or moves to place 2 when it is protected: [captivity](captivity.md), *Return to a tavern*) as a `HeroPoolEntry` with `saved`: the same level, experience, primary and secondary skills, spells and artifacts;
   - after a retreat its army is **1** creature of its first default stack; after a surrender, its surviving army ([combat: retreat and surrender](https://heroes.thelazy.net/index.php/Combat));
-  - a hero that came back on the last day of a week after its player's own turn keeps place 1 through the coming week refresh ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)); the slot carries a marker for that (task 15's `Player.tavern` shape);
+  - a hero that came back on the last day of a week after its player's own turn keeps its place through the coming week refresh ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)); `Player.tavernMarks` keeps for each place the day of the return and whether that turn was over;
+  - a hero freed from captivity comes back by the same function, `returnToTavern` ([captivity](captivity.md));
   - when it leaves the place unhired at a later refresh, it stays in the pool with its `saved` state, and whoever hires it later gets that state.
 - **Rumours are not adopted** (`fixed by the user (CL-109)`: «Слухи не делаем»).
 
@@ -75,7 +77,8 @@ No part of this brief was stopped.
 ```
 heroesOnMap(state, playerId) = heroes h with h.owner == playerId and h not in any town's garrison row
 
-available(state) = heroPool entries e with no player owning e.defId and e.defId in no Player.tavern place
+available(state) = heroPool entries e with no player owning e.defId, e.defId in no Player.tavern place, and
+                   e.defId not in captives, absences or a prison of the map
 
 tavernCandidates(state, playerId) = [{ defId: e.defId, weight: 1 } for e in available(state)]
 
@@ -87,7 +90,8 @@ drawPlace(state, playerId, place):
 
 refreshTavern(state):                                    // each week start, and at new game
     for each player in order:
-        return both place heroes to the pool, except a place marked "keep" (marker cleared)
+        an eliminated player is skipped
+        return both place heroes to the pool, except a place whose hero came back the day before, after its player's turn (tavernMarks)
         place 0 = drawPlace(0) unless kept; place 1 = drawPlace(1) unless kept; both "full army"
 
 hireHero(state, townId, place):

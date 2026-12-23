@@ -35,9 +35,10 @@ Boundary: the goals a computer player pursues, their broad order (lasting gains 
 `nextAiCommand(world, playerId)` is pure: it reads the state and returns the next command, or `null` when the turn is done (the driver then sends `endTurn`). It never draws from `state.rngState`; ties use `createRng(hashSeed(seed, day, playerId, commandCount))`. Its order of concerns:
 
 1. **Pending choices**: a hero's level-up (`chooseLevelUpSkill`, *Skills*) and a pending visit (`resolveVisit` / `resolveChest`: take gold from a chest when the kingdom has less than `AI_GOLD_RESERVE` gold, else experience; pay at a tree when gold stays above the reserve; fight in the arena for attack).
-2. **Towns**, each own town in id order: build (*Building*), recruit (*Recruiting*), hire a hero (*Hiring*).
-3. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
-4. `null`: the turn is over.
+2. **Captives** ([captivity](captivity.md), *The computer player*): ransom an own hero of level `AI_RANSOM_MIN_LEVEL` or higher, then take a captive into service, one command at a time, while the conditions hold.
+3. **Towns**, each own town in id order: build (*Building*), recruit (*Recruiting*), hire a hero (*Hiring*).
+4. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
+5. `null`: the turn is over.
 
 ### Goals of a hero
 
@@ -46,7 +47,7 @@ A goal is a target tile with a value; the hero takes the goal with the highest *
 | Goal | Value | When |
 |---|---|---|
 | defend an own town | 1000 | an enemy hero can reach the town within `AI_THREAT_DAYS` days and its army strength (as seen, *Difficulty*) exceeds the town's defenders; the hero goes to the town and stays in its garrison or at its gate |
-| capture an enemy or unowned town | 800 | the hero's army strength ≥ `AI_ATTACK_RATIO` × the defenders' strength |
+| capture an enemy or unowned town | 800, and `AI_CAPTIVE_TOWN_VALUE` **100** more when a captive of level `AI_RANSOM_MIN_LEVEL` or higher is held in it | the hero's army strength ≥ `AI_ATTACK_RATIO` × the defenders' strength |
 | attack an enemy hero | 600 | the hero's army strength ≥ `AI_ATTACK_RATIO` × the enemy hero's strength as seen |
 | capture a mine | 400 | not own; a guard beside it weaker by `AI_NEUTRAL_RATIO` |
 | capture a map dwelling | 350 | not own; its own guard weaker by `AI_NEUTRAL_RATIO` |
@@ -71,7 +72,7 @@ In each own town, from the highest tier down, every creature available that the 
 
 ### Hiring
 
-At most one hero per day: in a town with a tavern, when the player has fewer heroes on the map than `maxHeroes`, all players together fewer than `mapHeroLimit`, and the kingdom has at least `HERO_HIRE_COST` + `AI_GOLD_RESERVE` gold; the tavern place whose hero comes with the stronger army.
+At most one hero per day: in a town with a tavern, when the player has fewer heroes on the map than `maxHeroes`, all players together fewer than `mapHeroLimit`, and the kingdom has at least `HERO_HIRE_COST` + `AI_GOLD_RESERVE` gold; the tavern place whose hero comes with the stronger army. A hero away on a task counts as a hero of the player, for the limit and for the larger reserve kept while it has none; a held one does not.
 
 ### Skills and spells
 
@@ -93,7 +94,7 @@ At most one hero per day: in a town with a tavern, when the player has fewer her
 ## Formula
 
 ```
-score(goal, hero) = AI_GOAL_VALUES[goal.kind] / (daysToReach(hero, goal.tile) + 1)
+score(goal, hero) = (AI_GOAL_VALUES[goal.kind] + AI_CAPTIVE_TOWN_VALUE when it applies) / (daysToReach(hero, goal.tile) + 1)
   // goals with daysToReach > AI_MAX_GOAL_DAYS are dropped
 
 seen(enemyHero) = armyStrength(state, enemyHero.army, enemyHero.id) * enemyStrengthPercent / 100
@@ -118,6 +119,7 @@ All `our value`:
 - `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `explore`, `recruitInTown`).
 - `AI_BUILD_ORDER` — the list of *Building*.
 - `AI_SKILL_PRIORITY` — the list of *Skills and spells*.
+- `AI_RANSOM_MIN_LEVEL`, `AI_CAPTIVE_TOWN_VALUE` — [captivity](captivity.md).
 - Level parameters: `AI_DIFFICULTY` (`difficulty.md`).
 
 ## Content tables
@@ -135,6 +137,7 @@ Task 34, in `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("
 - a threatened town draws its nearest hero back;
 - the AI hires no hero beyond `maxHeroes` or `mapHeroLimit`;
 - the same state and player give the same command (determinism), and a saved state resumes the same command sequence (PD-15);
+- what it does with captives: `captivity.md`, *Tests* (`src/game/ai/captivity.test.ts`);
 - an AI-versus-AI game runs three months without a refused command loop (smoke).
 
 ## Sources

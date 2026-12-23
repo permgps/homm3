@@ -70,7 +70,7 @@ describe("save format", () => {
     // A stage-4 battle in progress: one hero id and one stack id on the battle itself, no sides or phase.
     const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
     const v7 = { ...state, battle, version: 7 };
-    expect(SAVE_VERSION).toBe(10);
+    expect(SAVE_VERSION).toBe(11);
     expect(failure(JSON.stringify(v7))?.reason).toBe("version");
   });
 
@@ -86,15 +86,14 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v8))?.reason).toBe("version");
   });
 
-  it("refuses a version 9 save (SAVE_VERSION − 1, the shape before stage 8) as incompatible", () => {
+  it("refuses a version 9 save (the shape before stage 8) as incompatible", () => {
     // A stage-7 save: no session, no command count, players without the defeat fields.
     const { session: _session, commandCount: _count, ...state } = generateGame(gameOptions(11));
     const v9 = {
       ...state,
       players: state.players.map(({ eliminated: _eliminated, daysWithoutTown: _days, ...p }) => p),
-      version: SAVE_VERSION - 1,
+      version: 9,
     };
-    expect(SAVE_VERSION - 1).toBe(9);
     expect(failure(JSON.stringify(v9))?.reason).toBe("version");
   });
 
@@ -211,7 +210,7 @@ describe("save format", () => {
   });
 
   it("migrations", () => {
-    expect(Object.keys(MIGRATIONS)).toEqual(["1"]);
+    expect(Object.keys(MIGRATIONS)).toEqual(["1", "10"]);
   });
 });
 

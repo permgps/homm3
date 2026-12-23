@@ -97,6 +97,14 @@ export type Command =
   | { type: "trade"; townId: number; give: ResourceId; take: ResourceId; amount: number }
   /** Hires the hero offered in tavern place `slot`; it appears as the town's visiting hero. */
   | { type: "hireHero"; townId: number; slot: 0 | 1 }
+  /** The current player buys its captive hero back from the holder; it appears as the visiting hero of the own town `townId`. */
+  | { type: "ransomHero"; heroId: number; townId: number }
+  /** The current player takes a hero it holds into its own service, in the town the captive is kept in. */
+  | { type: "recruitCaptive"; heroId: number }
+  /** The current player lets a hero it holds go: back to its former owner's tavern. */
+  | { type: "releaseCaptive"; heroId: number }
+  /** The current player allows or forbids the ransom of a hero it holds. */
+  | { type: "setRansomAllowed"; heroId: number; allowed: boolean }
   /** Buys a war machine (a WarMachineId) at the town's blacksmith for the town's visiting or garrison hero. */
   | { type: "buyWarMachine"; townId: number; heroId: number; machine: string }
   /** Exchanges the town's garrison hero and visiting hero (either may be absent): a hero moves into or out of the garrison. */
@@ -138,7 +146,15 @@ export type Rejection =
   /** A hero has an unresolved choice. */
   | "pendingChoice"
   /** The game is over. */
-  | "gameOver";
+  | "gameOver"
+  /** The day from which it is allowed has not come yet. */
+  | "tooEarly"
+  /** The town's visiting place is taken. */
+  | "placeTaken"
+  /** The player already has the most heroes. */
+  | "heroLimit"
+  /** The captive's holder forbids its ransom. */
+  | "ransomForbidden";
 
 /** What a module's command function returns: its events, or a refusal made before any change. */
 export type CommandOutcome<E> = { ok: true; events: E[] } | { ok: false; reason: Rejection };
@@ -170,6 +186,10 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   upgradeStack: true,
   trade: true,
   hireHero: true,
+  ransomHero: true,
+  recruitCaptive: true,
+  releaseCaptive: true,
+  setRansomAllowed: true,
   buyWarMachine: true,
   swapTownHeroes: true,
   buySpellBook: true,

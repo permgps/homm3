@@ -102,6 +102,10 @@ A marketplace trades resources in whole lots; the rate improves with the number 
 
 A tavern offers a fixed number of heroes from the pool (one of the owner's faction); hiring costs gold and is limited by the number of heroes a player may keep. A hero that retreated waits in a tavern place and can be hired again with one creature. A dismissed hero leaves the game; the heroes of a defeated player return to the pool. Brief: [tavern](mechanics/tavern.md).
 
+## Captivity
+
+A hero beaten by a player without retreat or surrender is held in the winner's town nearest to the battle (in the very town when the battle was for it), with its level, skills and spells and without its army. Its former owner may ransom it, for 1000 gold and 400 more a level, into an own town with a tavern; the holder may forbid that, take the hero into service for the price of a hire after 14 days, or let it go, which raises the morale of its own heroes until the end of the week; after 28 days the hero escapes. A freed hero waits in its owner's tavern. A captive passes on with the town it is held in and is free when its former owner takes that town. Captives count neither for the defeat nor for the limit of heroes. Commands: `ransomHero`, `recruitCaptive`, `releaseCaptive`, `setRansomAllowed`. Brief: [captivity](mechanics/captivity.md).
+
 ## Hero meeting and exchange
 
 Two own heroes standing next to each other meet at no movement cost; the exchange screen moves stacks and artifacts between them, merges equal stacks and splits a stack by a count. Commands: `moveStack`, `splitArmyStack`, `transferArtifact`. Brief: [hero-meeting](mechanics/hero-meeting.md).
@@ -120,7 +124,7 @@ Four machines (ballista, ammunition cart, first aid tent, catapult) stand on the
 
 ## Retreat and surrender
 
-During the fight phase (not in tactics, not when defending a town) a hero may leave. Retreat loses the army; the hero keeps level, skills and artifacts and goes to its player's tavern. Surrender is possible only against a hero, costs half the gold value of the surviving stacks (reduced by diplomacy) and keeps the army. Brief: [retreat-surrender](mechanics/retreat-surrender.md).
+During the fight phase (not in tactics, not when defending a town) a hero may leave. Retreat loses the army; the hero keeps level, skills and artifacts, goes to its player's tavern and is not held by the winner. Surrender is possible only against a hero, costs half the gold value of the surviving stacks (reduced by diplomacy) and keeps the army. Brief: [retreat-surrender](mechanics/retreat-surrender.md).
 
 ## Siege
 
@@ -140,7 +144,7 @@ The generator lays out zones (starting, intermediate, central) on a map of the c
 
 ## Adventure AI
 
-A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
+A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; it ransoms its better heroes from captivity and takes captives into service; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
 
 ## Victory and defeat
 

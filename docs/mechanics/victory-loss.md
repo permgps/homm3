@@ -17,6 +17,7 @@ This brief fixes how a game of 2–4 players runs from its first turn to its end
 
 ## Edge cases
 
+- **Heroes that are not on the map**: a hero away on a task counts as a hero of its player for the defeat, a held one does not (`our value`, [captivity](captivity.md)).
 - **Last hero lost while a town is held**: not a defeat; the player keeps playing with its towns and may hire a hero ([original manual](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual): defeat needs both).
 - **Last town lost while heroes live**: the seven-day countdown starts at once; the heroes keep playing ([town](https://heroes.thelazy.net/index.php/Town)).
 - **A player that starts without a town** is counted from the start ([town](https://heroes.thelazy.net/index.php/Town)). Our generator gives every player a town; the rule still applies to any state without one (tests build such states on purpose).
@@ -45,7 +46,7 @@ Boundary: the turn order with one day start after every player's turn, the stand
   - a town again while counting → the countdown ends (`daysWithoutTown = null`, no event);
   - `daysWithoutTown` reached `TOWNLESS_DAYS` → **defeated**.
 - **The countdown advances once per day start**: the end of a turn that starts a new day adds **1** to every counting player's `daysWithoutTown` and warns while days remain (`townlessWarning` with `TOWNLESS_DAYS − daysWithoutTown` days left). A player that loses its last town on day d is warned with **7** days at the loss, with 6 … 1 at the next six day starts, and is defeated by the day start of day d + **7** (**7** = `TOWNLESS_DAYS`, `fixed by the user (CL-180)`, the reference's seven days of [town](https://heroes.thelazy.net/index.php/Town)).
-- **A defeated player** (`our value`: the pages read do not say what becomes of its property): `eliminated = true`, `daysWithoutTown = null`; its remaining heroes leave the map and go back to the hero pool as fresh heroes (any tavern may offer them again); its towns, mines and map dwellings become unowned (`owner = null`). It stays in `players` and `turnOrder` and is skipped.
+- **A defeated player** (`our value`: the pages read do not say what becomes of its property): `eliminated = true`, `daysWithoutTown = null`; its remaining heroes leave the map and go back to the hero pool as fresh heroes (any tavern may offer them again), its heroes away on a task and its saved ones in the pool too, and its tavern places are emptied; what becomes of its captives and of its heroes held by others is [captivity](captivity.md)'s; its towns, mines and map dwellings become unowned (`owner = null`). It stays in `players` and `turnOrder` and is skipped.
 - **End of the game**: when exactly one player is not eliminated, `phase = "over"` and `winner` = that player; when the only human player is defeated while two or more computer players remain, `phase = "over"` and `winner = null` (the human's defeat). The event `gameOver { winner }` is emitted once. From then on every command is refused with `"gameOver"`; the state is still saved and loaded.
 - **Debug elimination** (`cheatEliminatePlayer`, games with cheats only): takes every hero of a player off the map and every town and mine of it out of its hands; the next check defeats the player as above (the user's end-to-end scenario may end a game this way, CL-196 step 10).
 

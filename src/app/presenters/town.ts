@@ -1,9 +1,10 @@
 // Town events → toasts and sounds. Every TownEvent type has an entry in
 // TOWN_HANDLERS (the compiler enforces it). The map, the panels and the town
 // screen re-render from the state after each command; the handlers also tell the open town screen to redraw.
-import { DAYS_PER_WEEK, type TownEvent, type WarMachineId, type World } from "../../game";
+import { DAYS_PER_WEEK, HERO_DEF_NAMES, HERO_HIRE_COST, type HeroDefId, type TownEvent, type WarMachineId, type World } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
+import { viewerId } from "../describe";
 import { toast } from "../feedback";
 import { refreshTownScreen } from "../town/townController";
 import type { PresenterHost } from "./adventure";
@@ -21,6 +22,26 @@ function townOf(world: World, townId: number) {
 function isOwnTown(world: World, townId: number): boolean {
   const town = townOf(world, townId);
   return town !== undefined && town.owner !== null && world.state.players[town.owner]?.isHuman === true;
+}
+
+const defName = (defId: string): string => HERO_DEF_NAMES[defId as HeroDefId] ?? defId;
+
+/** Tells the human what became of a hero that was held. */
+function tell(text: string, sound: "confirm" | "error" | "coins"): void {
+  audio.play(sound, sound === "error" ? 0.5 : undefined);
+  toast(text, "hero");
+}
+
+/** The human's hero is free: it waits in the tavern, or out of sight when both places are kept for others. */
+function tellFreed(world: World, defId: string, text: string): void {
+  const offered = world.state.players[viewerId(world.state)]?.tavern.includes(defId);
+  tell(offered ? text : t.captivity.ourWaits(defName(defId)), "confirm");
+}
+
+/** A hero that is back on the map makes the level-up choices that waited while it was held. */
+async function backOnMap(host: PresenterHost, heroId: number): Promise<void> {
+  const hero = host.world.state.heroes.find((h) => h.id === heroId);
+  if (hero && hero.owner === viewerId(host.world.state) && hero.levelUps.length > 0) await host.showLevelUp(heroId);
 }
 
 export const TOWN_HANDLERS: Handlers = {
@@ -64,6 +85,7 @@ export const TOWN_HANDLERS: Handlers = {
     if (!hero || !town) return;
     audio.play("confirm");
     toast(t.town.heroHired(hero.name, town.name), "hero");
+    return backOnMap(host, e.heroId);
   },
 
   // A weekly redraw is told once, to the human player; a place refilled after a hire needs no line.
@@ -97,5 +119,60 @@ export const TOWN_HANDLERS: Handlers = {
     const hero = host.world.state.heroes.find((h) => h.id === e.heroId);
     audio.play("coins");
     toast(t.magic.bookBought(hero?.name ?? ""), "hero");
+  },
+
+  // Captives: only what concerns the human's own heroes and the heroes it holds is told, whoever's turn it is.
+  heroCaptured: (e, host) => {
+    refreshTownScreen();
+    const me = viewerId(host.world.state);
+    const town = townOf(host.world, e.townId)?.name ?? "";
+    const c = t.captivity;
+    if (e.owner === me) tell((e.cause === "battle" ? c.ourTaken : c.ourPassed)(defName(e.defId), town), "error");
+    else if (e.holder === me) tell((e.cause === "battle" ? c.weTook : c.weGot)(defName(e.defId), town), "confirm");
+  },
+
+  heroRansomed: (e, host) => {
+    refreshTownScreen();
+    const { state } = host.world;
+    const me = viewerId(state);
+    const name = state.heroes.find((h) => h.id === e.heroId)?.name ?? "";
+    if (e.owner === me) tell(t.captivity.ourRansomed(name, e.price), "coins");
+    else if (e.holder === me) tell(t.captivity.theirsRansomed(name, e.price), "coins");
+    return backOnMap(host, e.heroId);
+  },
+
+  captiveJoined: (e, host) => {
+    refreshTownScreen();
+    const { state } = host.world;
+    const me = viewerId(state);
+    const name = state.heroes.find((h) => h.id === e.heroId)?.name ?? "";
+    if (e.owner === me) tell(t.captivity.joinedUs(name), "confirm");
+    else if (e.formerOwner === me) tell(t.captivity.leftUs(name), "error");
+    return backOnMap(host, e.heroId);
+  },
+
+  captiveReleased: (e, host) => {
+    refreshTownScreen();
+    const me = viewerId(host.world.state);
+    const name = defName(e.defId);
+    if (e.owner === me) tellFreed(host.world, e.defId, t.captivity.ourFreed(name));
+    else if (e.holder === me) tell(e.cause === "released" ? t.captivity.released(name) : t.captivity.lostWithTown(name), e.cause === "released" ? "confirm" : "error");
+  },
+
+  captiveEscaped: (e, host) => {
+    refreshTownScreen();
+    const me = viewerId(host.world.state);
+    const name = defName(e.defId);
+    if (e.owner === me) tellFreed(host.world, e.defId, t.captivity.ourEscaped(name));
+    else if (e.holder === me) tell(t.captivity.theirsEscaped(name), "error");
+  },
+
+  captiveReady: (e, host) => {
+    refreshTownScreen();
+    const { state } = host.world;
+    const captive = state.captives.find((c) => c.hero.id === e.heroId);
+    const me = viewerId(state);
+    if (captive?.holder === me) tell(t.captivity.readyForUs(captive.hero.name, HERO_HIRE_COST), "confirm");
+    else if (captive?.hero.owner === me) tell(t.captivity.readyToLeave(captive.hero.name), "error");
   },
 };

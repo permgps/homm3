@@ -1,9 +1,9 @@
 // Save format: the GameState as JSON plus schema migrations. Pure (no
 // storage access): the shell decides where the text is kept.
 //
-// Save versions (version → stage → what changed). The gameplay run bumps the
-// version once per stage that changes a persisted shape and writes no
-// migration for its own versions: an older save is refused as incompatible.
+// Save versions (version → stage → what changed). Versions 2 to 9 have no
+// migration: such a save is refused as incompatible. From version 10 on every
+// change of a persisted shape comes with one.
 //   1 → prototype → first format
 //   2 → prototype → battle in progress in the state; player color ids (migration 1 → 2)
 //   3 → stage 0   → Tile.road became RoadKind | null
@@ -22,7 +22,12 @@
 //                   ArtifactObject, ChestObject.artifact, BattleSideState.guardObjectId (task 31)
 //  10 → stage 8   → GameState.session (SessionState: difficulty, size, phase, winner, turnOrder), Player.eliminated,
 //                   Player.daysWithoutTown, GameState.commandCount
+//  11 → people and goals → GameState.captives, GameState.absences, Player.tavernMarks, Player.mercyWeek; a hero of a map
+//                   prison is nowhere else (migration 10 → 11). This branch adds all its persisted fields under version 11
+//                   and extends that one migration with their defaults: players get version 11 only when the branch is
+//                   merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
+import { HEROES } from "./content";
 
 /**
  * Raised when a save cannot be read; the shell shows a message instead of
@@ -40,6 +45,42 @@ export class SaveFormatError extends Error {
 /** Upgrades a save of version N to N+1. Never edit an existing migration. */
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 
+/** What the migration of version 10 reads of a state of that version. */
+interface HeroPlacesV10 {
+  objects: ({ prisonHero?: string } & Record<string, unknown>)[];
+  heroes: { defId: string }[];
+  heroPool: { defId: string; saved?: unknown }[];
+  players: { tavern: (string | null)[] }[];
+}
+
+/**
+ * A map prison of version 10 could hold a hero that was in play, saved in the pool or on offer in a tavern too: it gets
+ * the first hero (in the order of HEROES) with an unused pool entry that no tavern offers, or stands empty when there
+ * is none. A prisoner with nothing but an unused, unoffered entry stays. Whoever is in a prison leaves the pool.
+ * docs/mechanics/captivity.md#edge-cases
+ */
+function settlePrisons(raw: HeroPlacesV10): Pick<HeroPlacesV10, "objects" | "heroPool"> {
+  const offered = new Set(raw.players.flatMap((p) => p.tavern));
+  const elsewhere = new Set([...raw.heroes.map((h) => h.defId), ...raw.heroPool.filter((e) => e.saved).map((e) => e.defId)]);
+  const held = new Set<string>();
+  const doubles = new Set<object>();
+  for (const obj of raw.objects) {
+    const defId = obj.prisonHero;
+    if (defId === undefined) continue;
+    if (elsewhere.has(defId) || offered.has(defId) || held.has(defId)) doubles.add(obj);
+    else held.add(defId);
+  }
+  const objects = raw.objects.map((obj) => {
+    if (!doubles.has(obj)) return obj;
+    const { prisonHero: _double, ...prison } = obj;
+    const next = Object.keys(HEROES).find((id) => !held.has(id) && !offered.has(id) && raw.heroPool.some((e) => e.defId === id && !e.saved));
+    if (next === undefined) return prison;
+    held.add(next);
+    return { ...prison, prisonHero: next };
+  });
+  return { objects, heroPool: raw.heroPool.filter((e) => !held.has(e.defId)) };
+}
+
 export const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2: battle in progress became part of the state; players lost their
   // display name and hex color in favour of a color id.
@@ -51,7 +92,23 @@ export const MIGRATIONS: Record<number, Migration> = {
     }));
     return { ...raw, players, battle: null, version: 2 };
   },
+  // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero.
+  10: (raw) => ({
+    ...raw,
+    ...settlePrisons(raw as unknown as HeroPlacesV10),
+    captives: [],
+    absences: [],
+    players: (raw.players as Record<string, unknown>[]).map((player) => ({ ...player, tavernMarks: [null, null], mercyWeek: null })),
+    version: 11,
+  }),
 };
+
+/** Whether a save of this version loads: the current version, or one whose chain of migrations reaches it. */
+export function canReadSave(version: number): boolean {
+  let v = version;
+  while (v < SAVE_VERSION && MIGRATIONS[v]) v++;
+  return v === SAVE_VERSION;
+}
 
 export function serializeGame(state: GameState): string {
   return JSON.stringify(state);
@@ -65,17 +122,10 @@ export function deserializeGame(text: string): GameState {
     throw new SaveFormatError("Save is not valid JSON", "format");
   }
   if (raw === null || typeof raw !== "object") throw new SaveFormatError("Save is not a JSON object", "format");
-  let version = typeof raw.version === "number" ? raw.version : 0;
+  const version = typeof raw.version === "number" ? raw.version : 0;
   if (version > SAVE_VERSION) throw new SaveFormatError(`Save version ${version} is newer than ${SAVE_VERSION}`, "version");
   // Refuse before migrating when the chain of migrations does not reach the current version.
-  for (let v = version; v < SAVE_VERSION; v++) {
-    if (!MIGRATIONS[v]) throw new SaveFormatError(`No migration from save version ${v}`, "version");
-  }
-  while (version < SAVE_VERSION) {
-    const migrate = MIGRATIONS[version];
-    if (!migrate) throw new SaveFormatError(`No migration from save version ${version}`, "version");
-    raw = migrate(raw);
-    version = raw.version as number;
-  }
+  if (!canReadSave(version)) throw new SaveFormatError(`No migration from save version ${version}`, "version");
+  for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v](raw);
   return raw as unknown as GameState;
 }

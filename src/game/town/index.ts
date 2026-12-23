@@ -4,6 +4,7 @@
 // visiting heroes. Commands here are reached through game/commands.ts.
 export * from "./blacksmith";
 export * from "./buildings";
+export * from "./captivity";
 export * from "./defense";
 export * from "./events";
 export * from "./garrison";

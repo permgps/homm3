@@ -27,6 +27,7 @@ import {
   newGame,
   serializeGame,
   spellEffectValue,
+  type BattleTarget,
   type Command,
   type CommandResult,
   type CommandType,
@@ -42,7 +43,7 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { TEST_FACTION, addHero, addMonster, addTown, flatWorld, gameOptions, installTestFaction, testCreature } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, misplacedHeroes, placeHero, testCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame(gameOptions(5));
@@ -152,6 +153,29 @@ type RefusalCase<K extends CommandType> = () => { world: World; cmd: Extract<Com
 
 /** One refused case per command type (endTurn is never refused outside a battle). */
 const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
+  ransomHero: () => {
+    // The holder forbids the ransom of player 0's captive.
+    const { state, towns } = captivityWorld();
+    const captive = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[1] });
+    captive.ransomAllowed = false;
+    return { world: createWorld(state), cmd: { type: "ransomHero", heroId: captive.hero.id, townId: towns[0].id }, reason: "ransomForbidden" };
+  },
+  recruitCaptive: () => {
+    const { state, towns } = captivityWorld();
+    const captive = holdHero(state, { defId: FOREST_HEROES[1], owner: 1, town: towns[0] });
+    return { world: createWorld(state), cmd: { type: "recruitCaptive", heroId: captive.hero.id }, reason: "tooEarly" };
+  },
+  releaseCaptive: () => {
+    // A captive of another holder.
+    const { state, towns } = captivityWorld();
+    const captive = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[1] });
+    return { world: createWorld(state), cmd: { type: "releaseCaptive", heroId: captive.hero.id }, reason: "invalid" };
+  },
+  setRansomAllowed: () => {
+    const { state, towns } = captivityWorld();
+    const captive = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[1] });
+    return { world: createWorld(state), cmd: { type: "setRansomAllowed", heroId: captive.hero.id, allowed: false }, reason: "invalid" };
+  },
   planRoute: () => {
     const { state, heroId } = small();
     // The target is water: no land route ends there (an own hero's tile is a meeting target since stage 7).
@@ -737,6 +761,74 @@ describe("replay", () => {
     expect(service()).toMatchObject({ garrisonHeroId: hiredId, visitingHeroId: null });
     const machine = FACTIONS[FIRST_FACTION()].blacksmithMachines[0];
     expect(a.world.state.heroes.find((h) => h.id === hiredId)?.artifacts.equipped[machine]).toBe(machine);
+  });
+
+  it("a log with captivity replays byte-identically, also through a save after every day", () => {
+    const start = (): World => {
+      const { state, towns } = captivityWorld();
+      const one = [{ creature: "militia", count: 1 }];
+      placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 23, y: 5, army: [{ creature: "militia", count: 12 }] });
+      placeHero(state, { defId: FOREST_HEROES[0], owner: 1, x: 22, y: 5, army: one });
+      placeHero(state, { defId: FOREST_HEROES[1], owner: 1, x: 22, y: 6, army: one });
+      towns[1].garrison = [{ creature: "militia", count: 300 }];
+      return createWorld(state);
+    };
+    const a = start();
+    const [mine, theirs, other] = a.state.heroes.map((h) => h.id);
+    const [home, foreign] = a.state.objects.map((o) => o.id);
+    const log: Command[] = [];
+    const seen: string[] = [];
+    const record = (cmd: Command) => {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) seen.push(...r.events.map((e) => e.type));
+      expect(misplacedHeroes(a.state)).toEqual([]);
+      log.push(cmd);
+    };
+    /** Fights to the end: a side that would leave the battle stays. */
+    const fight = (target: BattleTarget) => {
+      record({ type: "startBattle", heroId: mine, target });
+      while (a.state.battle) {
+        const action = chooseAction(a.state, a.state.battle);
+        record({ type: "battleAction", action: action.type === "retreat" || action.type === "surrender" ? { type: "defend" } : action });
+      }
+      while (a.state.heroes.some((h) => h.id === mine && h.levelUps.length > 0)) record({ type: "chooseLevelUpSkill", heroId: mine, choice: 0 });
+    };
+    const nextDay = (days: number) => {
+      const until = a.state.day + days;
+      while (a.state.day < until) record({ type: "endTurn" });
+    };
+    // Player 0 takes two heroes of player 1, lets one go, forbids and allows the ransom of the other, then loses its own hero at the town's walls.
+    fight({ kind: "hero", id: theirs });
+    fight({ kind: "hero", id: other });
+    record({ type: "releaseCaptive", heroId: other });
+    record({ type: "setRansomAllowed", heroId: theirs, allowed: false });
+    record({ type: "setRansomAllowed", heroId: theirs, allowed: true });
+    fight({ kind: "town", id: foreign });
+    expect(a.state.captives.map((c) => [c.hero.id, c.holder])).toEqual([
+      [theirs, 0],
+      [mine, 1],
+    ]);
+    nextDay(1);
+    record({ type: "ransomHero", heroId: mine, townId: home });
+    record({ type: "swapTownHeroes", townId: home });
+    nextDay(13);
+    record({ type: "recruitCaptive", heroId: theirs });
+    expect(a.state.heroes.map((h) => [h.id, h.owner])).toEqual([
+      [mine, 0],
+      [theirs, 0],
+    ]);
+    for (const type of ["heroCaptured", "captiveReleased", "heroRansomed", "captiveReady", "captiveJoined"]) expect(seen).toContain(type);
+
+    let b = start();
+    let day = 0;
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      if (b.state.day === day) continue;
+      day = b.state.day;
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
   });
 
   it("a battle with surrounded strikes replays byte-identically, also through a save in its middle", () => {
@@ -1882,7 +1974,7 @@ interface PlayStats {
 /**
  * Plays the game until `lastDay` or its end: computer players by runAiTurn (human battles played headlessly),
  * a human player by ending its turn. At the end of every played day (a new day begins, or the game ends) the
- * state survives a save round trip with nothing lost; `stats` counts the played days and the round trips.
+ * state survives a save round trip with nothing lost and every hero is in one place; `stats` counts the played days and the round trips.
  */
 function playGame(world: World, lastDay: number, stats: PlayStats = { days: 0, trips: 0 }): World {
   let day = world.state.day;
@@ -1899,11 +1991,15 @@ function playGame(world: World, lastDay: number, stats: PlayStats = { days: 0, t
       }
       expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
     } else {
-      runAiTurn(world, p, { stopAtHumanBattle: false });
+      const { commands } = runAiTurn(world, p, { stopAtHumanBattle: false });
+      // It neither lets a captive go nor forbids a ransom.
+      expect(commands.filter((c) => c.type === "releaseCaptive" || c.type === "setRansomAllowed")).toEqual([]);
     }
     if (world.state.day !== day || world.state.session.phase !== "playing") {
       day = world.state.day;
       expectClean(world.state);
+      // A hero is in one place at a time (docs/mechanics/captivity.md#edge-cases).
+      expect(misplacedHeroes(world.state), "every hero in one place").toEqual([]);
       world = saved(world);
       stats.trips++;
     }

@@ -2,23 +2,39 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Side, type SlotId } from "../core";
-import { FACTIONS, HEROES, SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
+import { SLOT_IDS, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
+import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
 import { expire, heroBonuses, total } from "../bonus";
 import { addExperience, applyNecromancy, assembleCompleted, giveArtifact, type HeroEvent } from "../hero";
 import { hasSpellBook, learnableSpellLevel, learnSpell, type MagicEvent } from "../magic";
-import { activeBuildings, dropCapitolOnCapture, getTown, isGarrisonHero, townDefenders } from "../town";
+import {
+  activeBuildings,
+  captivesOfTakenTown,
+  captureHero,
+  dropCapitolOnCapture,
+  firstTierArmy,
+  getTown,
+  isGarrisonHero,
+  leaveMap,
+  returnToTavern,
+  saveToPool,
+  townDefenders,
+  type TownEvent,
+} from "../town";
 import type { AdventureEvent } from "./events";
 import { guardBlocks, visitDwelling } from "./dwellings";
 import { canEngage } from "./encounter";
 import { findHero } from "./heroes";
 import { pickUpArtifact } from "./mapArtifacts";
-import { getObject, leaveTowns, removeObject } from "./objects";
+import { getObject, removeObject } from "./objects";
+
+/** Every event the end of a battle may bring: its result on the map, and what becomes of heroes and towns. */
+export type FinishEvent = AdventureEvent | HeroEvent | MagicEvent | TownEvent;
 
 /** Every event a battle command of the adventure map may return. */
-export type BattleCommandEvent = AdventureEvent | BattleEvent | HeroEvent | MagicEvent;
+export type BattleCommandEvent = FinishEvent | BattleEvent;
 
 /** A wandering stack's stored reaction ends when a battle with it starts. */
 function clearReaction(state: GameState, monsterId: number): void {
@@ -170,12 +186,11 @@ const LOST_MACHINES = ["ballista", "ammoCart", "firstAidTent"] as const;
 /**
  * A hero who lost the battle (no retreat, no surrender) leaves the map: a
  * winning hero takes every artifact but the spell book (equipped ones in doll
- * order, combinations whole, then the backpack; each by giveArtifact), its war
- * machines but the catapult are lost, and it goes back to GameState.heroPool as
- * a saved hero with level, skills, spells, book and mana, to be hired again
- * with RETREAT_ARMY_COUNT creatures of its first default stack. A looted last
- * part completes its combination on the winner (assembleCompleted): returns
- * those artifactAssembled events.
+ * order, combinations whole, then the backpack; each by giveArtifact) and its
+ * war machines but the catapult are lost. Where it goes is settled after the
+ * town has changed hands (settleBeaten). A looted last part completes its
+ * combination on the winner (assembleCompleted): returns those
+ * artifactAssembled events.
  */
 function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): HeroEvent[] {
   const events: HeroEvent[] = [];
@@ -198,33 +213,32 @@ function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): He
     events.push(...assembleCompleted(state, winner.id, placed));
   }
   for (const machine of LOST_MACHINES) delete loser.artifacts.equipped[machine];
-  toPool(state, loser, true);
+  leaveMap(state, loser);
   return events;
 }
 
 /**
- * The hero leaves the map (and any town it stood in) for GameState.heroPool as
- * a saved hero — level, experience, skills, spells, mana, artifacts and war
- * machines kept; `armyLost`: its army becomes RETREAT_ARMY_COUNT creatures of
- * its faction's first default stack, else it keeps its army.
+ * Where a beaten hero goes: the winning side's player holds it in one of its
+ * towns (docs/mechanics/captivity.md#formula); after neutrals won, or when that
+ * player has no town, it is back in GameState.heroPool as a saved hero with
+ * level, skills, spells, book and mana, to be hired again with
+ * RETREAT_ARMY_COUNT creatures of its first default stack.
  */
-function toPool(state: GameState, hero: Hero, armyLost: boolean): void {
-  state.heroes = state.heroes.filter((h) => h.id !== hero.id);
-  leaveTowns(state, hero.id);
-  for (const town of state.objects) if (town.kind === "town" && town.garrisonHeroId === hero.id) town.garrisonHeroId = null;
-  const first = FACTIONS[HEROES[hero.defId]?.faction ?? ""]?.creatures[1]?.base;
-  const saved: Hero = JSON.parse(JSON.stringify(hero)) as Hero;
-  if (armyLost) saved.army = first ? [{ creature: first, count: RETREAT_ARMY_COUNT }] : [];
-  saved.path = [];
-  state.heroPool = [...state.heroPool.filter((e) => e.defId !== hero.defId), { defId: hero.defId, saved }];
+function settleBeaten(state: GameState, b: BattleState, loser: Side, hero: Hero, winner: Hero | undefined, at: Point): TownEvent[] {
+  const holder = b.sides[loser === 0 ? 1 : 0].owner;
+  const captured = holder === null ? null : captureHero(state, hero, holder, { at, townId: b.sides[1].townId, capturedBy: winner?.defId ?? null });
+  if (captured) return captured;
+  hero.army = firstTierArmy(hero.defId, RETREAT_ARMY_COUNT);
+  saveToPool(state, hero);
+  return [];
 }
 
 /**
  * A hero that retreated or surrendered (docs/mechanics/retreat-surrender.md#formula):
  * a surrender's price goes from its player to the other side's player; the
- * hero goes to the pool — after a retreat with its army lost, after a
- * surrender with its surviving stacks — and takes its player's tavern place 1
- * (a saved hero, hired again as it left: hireHero restores it). It gains no
+ * hero leaves the map — after a retreat with its army lost, after a surrender
+ * with its surviving stacks — and takes its player's tavern place 1
+ * (returnToTavern: a saved hero, hired again as it left). It gains no
  * experience.
  */
 function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): void {
@@ -236,13 +250,9 @@ function exitHero(state: GameState, b: BattleState, side: Side, hero: Hero): voi
     if (payer) payer.resources.gold -= exit.cost;
     if (payee) payee.resources.gold += exit.cost;
   }
-  toPool(state, hero, exit.kind === "retreat");
-  const player = state.players.find((p) => p.id === hero.owner);
-  if (player) {
-    player.tavern = player.tavern.map((id) => (id === hero.defId ? null : id));
-    player.tavern[0] = hero.defId;
-    player.tavernRefill[0] = false;
-  }
+  leaveMap(state, hero);
+  if (exit.kind === "retreat") hero.army = firstTierArmy(hero.defId, RETREAT_ARMY_COUNT);
+  returnToTavern(state, hero.owner, hero, "left");
 }
 
 /**
@@ -277,12 +287,14 @@ function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): Ma
  * side's hero leaves the map (defeatHero; its loot may complete a combination
  * on the winner: artifactAssembled after heroDefeated) and a beaten wandering stack too;
  * when the attacker beats the last defenders of a town, the town changes
- * owner (townCaptured) and its garrison is empty. The winning hero raises the
+ * owner (townCaptured), its garrison is empty and the captives held there are
+ * settled; only then the beaten hero is held by the winning player or goes back
+ * to the pool (settleBeaten: heroCaptured). The winning hero raises the
  * dead (Necromancy, at the skill level held when the battle started), gains
  * the battle's experience (the defeated hero's value included) and may learn
  * enemy spells (Eagle Eye). state.battle is cleared.
  */
-export function finishBattle(state: GameState, b: BattleState): (AdventureEvent | HeroEvent | MagicEvent)[] {
+export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
   const result = battleResult(b);
   state.battle = null;
   const target = battleTarget(b);
@@ -321,7 +333,7 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
 
   const attacker = heroes[0];
   const defenderName = heroes[1]?.name ?? null;
-  const events: (AdventureEvent | HeroEvent | MagicEvent)[] = [
+  const events: FinishEvent[] = [
     { type: "battleFinished", heroId: b.sides[0].heroId ?? -1, heroName: attacker?.name ?? "", defenderName, target, result },
   ];
   const victor = heroes[winner];
@@ -340,9 +352,10 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
   }
 
   // The beaten side leaves the map (a hero that retreated or surrendered: to its tavern); a wandering stack that won keeps its survivors.
-  if (beaten && b.sides[loser].exit === null) {
-    const assembled = defeatHero(state, beaten, victor);
-    events.push({ type: "heroDefeated", heroId: beaten.id, name: beaten.name, owner: beaten.owner, target }, ...assembled);
+  const defeated = beaten && b.sides[loser].exit === null ? beaten : undefined;
+  if (defeated) {
+    const assembled = defeatHero(state, defeated, victor);
+    events.push({ type: "heroDefeated", heroId: defeated.id, name: defeated.name, owner: defeated.owner, target, winnerPlayerId: b.sides[winner].owner }, ...assembled);
   } else if (beaten) exitHero(state, b, loser, beaten);
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);
@@ -356,8 +369,10 @@ export function finishBattle(state: GameState, b: BattleState): (AdventureEvent 
     town.owner = attacker.owner;
     town.garrison = [];
     captureExp = EXP_FOR_CAPTURED_TOWN;
-    events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name });
+    events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name }, ...captivesOfTakenTown(state, town.id));
   }
+  // The battle was where the defender stood: its hero, or the town.
+  if (defeated) events.push(...settleBeaten(state, b, loser, defeated, victor, town ?? heroes[1] ?? defeated));
   events.push({ type: "objectsChanged" });
 
   // A guarded dwelling or map artifact: the attacker's win clears the guard and applies the visit that was waiting
