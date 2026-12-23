@@ -76,7 +76,7 @@ The table lists every item of the roadmap, one row each:
 | T-111 | surround: display | `surround.md` | implemented | the forecast line, the outlined stacks and the battle log | `Combat`, `Damage` | |
 | T-112 | captivity: rule | `captivity.md` | implemented | our own rule, a departure from the end of a battle; numbers checked by the balance bench | `Combat`, `Tavern`, `Prison` | |
 | T-113 | captivity: computer player | `captivity.md` | implemented | ransom, service and the worth of a town that holds a captive | `Combat`, `Tavern`, `Prison` | |
-| T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | planned | | — | |
+| T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | implemented | the captives of the tavern, the rows and cards of the kingdom overview, the result line and the window of messages | `Tavern`, `Prison` | |
 | T-115 | errands: rule | `errands.md` | planned | | — | |
 | T-116 | errands: content | `errands.md` | planned | | — | |
 | T-117 | errands: computer player | `errands.md` | planned | | — | |

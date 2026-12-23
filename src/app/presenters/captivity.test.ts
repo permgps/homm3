@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HERO_DEF_NAMES, createWorld, generateGame, type Captive, type Command, type GameState, type Hero, type PlayerColor, type TownObject, type World } from "../../game";
 
 const toasts: string[] = [];
-vi.mock("../feedback", () => ({ ask: () => Promise.resolve(), toast: (text: string) => toasts.push(text), showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
+const asked: { title: string; text: string; buttons?: { label: string }[] }[] = [];
+vi.mock("../feedback", () => ({ ask: (d: (typeof asked)[number]) => Promise.resolve(void asked.push(d)), toast: (text: string) => toasts.push(text), showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("../haptics", () => ({ haptic: () => {} }));
 
+import { HANDLERS } from "./adventure";
 import { TOWN_HANDLERS } from "./town";
 const { GameController } = await import("../controller");
+const { useCaptivityNews } = await import("../captivity/news");
 
 const HUMAN = 0;
 const NAME = HERO_DEF_NAMES.orderMarshalVane;
@@ -45,6 +48,18 @@ describe("captivity messages", () => {
   beforeEach(() => {
     toasts.length = 0;
     levelUps.length = 0;
+  });
+
+  it("losing the last hero to captivity says so and names the towns that remain", async () => {
+    const world = createWorld(game());
+    hold(world.state, 1);
+    asked.length = 0;
+    await (HANDLERS.heroDefeated as (e: unknown, host: unknown) => Promise<void>)({ type: "heroDefeated", heroId: 1, owner: HUMAN, name: NAME }, { world, newGame: () => {} });
+    expect(asked).toHaveLength(1);
+    expect(asked[0].title).toBe("Героев не осталось");
+    expect(asked[0].text).toContain("плен");
+    expect(asked[0].text).toContain("Города ещё ваши");
+    expect(asked[0].buttons?.map((b) => b.label)).toEqual(["Продолжить", "Новая карта"]);
   });
 
   it("a capture is told to the human who lost the hero and to the human who took it", async () => {
@@ -123,6 +138,8 @@ describe("captivity messages", () => {
     const cmd: Command = { type: "recruitCaptive", heroId: captive.hero.id };
     const result = await controller["dispatchAi"](cmd);
     expect(result.ok).toBe(true);
-    expect(toasts).toEqual([`Герой ${NAME} перешёл на службу к сопернику`]);
+    // A computer player's turn tells nothing at once: the message waits for the window of the human's turn.
+    expect(toasts).toEqual([]);
+    expect(useCaptivityNews.getState().lines).toEqual([`Герой ${NAME} перешёл на службу к сопернику`]);
   });
 });

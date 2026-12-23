@@ -30,6 +30,7 @@ import {
   type BuildingEffect,
   type GameState,
   type MapObject,
+  type PrimarySkills,
   type VisitableObject,
   type Point,
   type Resources,
@@ -318,26 +319,30 @@ export function creatureCard(id: string, count?: number): CardText {
 }
 
 /** Card of a hero offered in a tavern: name, class, faction and skills. */
-export function tavernHeroCard(defId: string): CardText {
+/** `real`: the hero as it would be hired (a returned one keeps its level, characteristics and skills). */
+export function tavernHeroCard(defId: string, real?: { level: number; primary: PrimarySkills; skills: { id: string; level: number }[] }): CardText {
   const def = HEROES[defId];
   if (!def) return { title: defId };
   const cls = HERO_CLASSES[def.classId];
+  const primary = real?.primary ?? cls?.startPrimary;
+  const skills = real?.skills ?? def.startingSkills;
   const p = t.primary;
   return {
     title: HERO_DEF_NAMES[defId] ?? defId,
     text: t.heroes.bio[defId],
     rows: [
       { label: t.town.tavern.info, value: `${t.heroClasses[def.classId] ?? def.classId}, ${t.factions[def.faction] ?? def.faction}` },
-      ...(cls
+      ...(real ? [{ label: t.town.tavern.levelLabel, value: String(real.level) }] : []),
+      ...(primary
         ? [
-            { label: p.attack, value: String(cls.startPrimary.attack) },
-            { label: p.defense, value: String(cls.startPrimary.defense) },
-            { label: p.power, value: String(cls.startPrimary.power) },
-            { label: p.knowledge, value: String(cls.startPrimary.knowledge) },
+            { label: p.attack, value: String(primary.attack) },
+            { label: p.defense, value: String(primary.defense) },
+            { label: p.power, value: String(primary.power) },
+            { label: p.knowledge, value: String(primary.knowledge) },
           ]
         : []),
     ],
-    lines: def.startingSkills.map((s) => `${t.skills[s.id]?.name ?? s.id}: ${t.hero.levelUp.levelWords[s.level - 1]}`),
+    lines: skills.map((s) => `${t.skills[s.id as keyof typeof t.skills]?.name ?? s.id}: ${t.hero.levelUp.levelWords[s.level - 1]}`),
   };
 }
 

@@ -5,6 +5,7 @@
 // command leaves its reason as text for the dialog it came from.
 import { create } from "zustand";
 import {
+  HERO_HIRE_COST,
   garrisonRow,
   type ArmyRef,
   type Command,
@@ -17,6 +18,7 @@ import {
 import { t } from "../../i18n";
 import { playTownMusic } from "../audio";
 import type { CardText } from "../describe";
+import { showDialog } from "../feedback";
 import { useUI } from "../store";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
@@ -192,6 +194,37 @@ export class TownController {
     const result = await this.host.runResult(cmd);
     useTown.setState({ error: result.ok ? null : t.town.rejection[result.reason] });
     return result.ok;
+  }
+
+  // Captives: the same actions from the tavern and from the kingdom overview.
+
+  ransom(heroId: number, townId: number): Promise<boolean> {
+    return this.send({ type: "ransomHero", heroId, townId });
+  }
+
+  setRansomAllowed(heroId: number, allowed: boolean): Promise<boolean> {
+    return this.send({ type: "setRansomAllowed", heroId, allowed });
+  }
+
+  /** Asks before the captive is taken into service. */
+  askRecruit(heroId: number): void {
+    const captive = this.host.state.captives.find((c) => c.hero.id === heroId);
+    const town = this.host.state.objects.find((o) => o.id === captive?.townId);
+    if (!captive || town?.kind !== "town") return;
+    const x = t.captivity;
+    this.confirm(x.confirmRecruitTitle, x.confirmRecruit(captive.hero.name, town.name, HERO_HIRE_COST), x.recruit(HERO_HIRE_COST), { type: "recruitCaptive", heroId });
+  }
+
+  /** Asks before the captive is let go. */
+  askRelease(heroId: number): void {
+    const captive = this.host.state.captives.find((c) => c.hero.id === heroId);
+    if (!captive) return;
+    const x = t.captivity;
+    this.confirm(x.confirmReleaseTitle, x.confirmRelease(captive.hero.name), x.release, { type: "releaseCaptive", heroId });
+  }
+
+  private confirm(title: string, text: string, yes: string, cmd: Command): void {
+    showDialog({ title, text, icon: "hero", buttons: [{ label: yes, primary: true, action: () => void this.send(cmd) }, { label: t.common.cancel }] });
   }
 
   /**

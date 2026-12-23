@@ -1,7 +1,11 @@
 // Kingdom overview: tabs of the player's heroes, towns and daily income by source
-// (docs/mechanics/kingdom-overview.md#our-design). A hero row selects the hero and shows it on the map; a town
-// row opens the town screen.
-import { useState } from "react";
+// (docs/mechanics/kingdom-overview.md#our-design). A hero row selects the hero and shows it on the map; the row of
+// a captive or of an own captured hero opens its card with the actions; a town card opens the town screen or one of
+// its heroes' screens.
+import { useEffect, useState } from "react";
+import { heldCaptives, lostHeroes } from "../app/captivity/models";
+import { openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
+import { townPeople } from "../app/kingdomModel";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
@@ -25,6 +29,7 @@ import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
 import { useLongPress } from "./hero/useLongPress";
+import { HeldCard, LostCard } from "./captivity/CaptiveCards";
 
 type Tab = "heroes" | "towns" | "income";
 const TABS: Tab[] = ["heroes", "towns", "income"];
@@ -86,7 +91,80 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
   );
 }
 
-/** One town of the overview: its picture, name, buildings as icons, what can be hired, today's building and income; a tap opens the town, a long press names the buildings. */
+/** A captive or an own captured hero: a row of its own that opens the card with the actions. */
+function KingdomCaptive({ hero, mark, where }: { hero: { heroId: number; defId: string; name: string; level: number }; mark: string; where: string }) {
+  return (
+    <div className="kg-row" data-captive={hero.heroId}>
+      <button type="button" className="kg-main" aria-label={t.captivity.openCard(hero.name)} onClick={() => openCaptiveCard(hero.heroId)}>
+        <span className="slot portrait">
+          <Picture image={heroPic(hero.defId)} kind="small" />
+        </span>
+        <span className="kg-body">
+          <b>{hero.name}</b>
+          <span className="kg-mark">{mark}</span>
+          <span className="muted">
+            {t.kingdom.level(hero.level)} · {where}
+          </span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** The card of a captive row over the overview; it is gone with its hero (a ransom, a release, a service). */
+function CaptiveModal({ game }: { game: GameState }) {
+  const id = useCaptivityNews((s) => s.card);
+  useEffect(() => () => openCaptiveCard(null), []);
+  if (id === null) return null;
+  const held = heldCaptives(game, game.currentPlayer).find((h) => h.heroId === id);
+  const lost = lostHeroes(game, game.currentPlayer).find((h) => h.heroId === id);
+  if (!held && !lost) return null;
+  return (
+    <div className="dialog-backdrop" data-captive-card onPointerDown={(e) => e.target === e.currentTarget && openCaptiveCard(null)}>
+      <div className="dialog cp-dialog" role="dialog" aria-label={(held ?? lost)!.name}>
+        {held ? <HeldCard hero={held} /> : <LostCard hero={lost!} />}
+        <div className="dialog-buttons">
+          <button type="button" className="btn" onClick={() => openCaptiveCard(null)}>
+            {t.common.close}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A hero of a town: its portrait and name, opening the hero screen; the words for none. */
+function TownHero({ role, hero, label, none }: { role: "garrison-hero" | "visiting-hero"; hero: Hero | null; label: string; none: string }) {
+  if (!hero) {
+    return (
+      <span className="kg-none muted" data-role={role}>
+        {none}
+      </span>
+    );
+  }
+  const open = () => {
+    controller.closeKingdom();
+    controller.closeDrawer();
+    controller.showHero(hero.id);
+  };
+  return (
+    <button type="button" className="kg-hero" data-role={role} aria-label={t.kingdom.openHeroScreen(hero.name)} onClick={open}>
+      <span className="slot portrait">
+        <Picture image={heroPic(hero.defId)} kind="small" />
+      </span>
+      <span className="kg-body">
+        <span className="muted">{label}</span>
+        <b>{hero.name}</b>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * One town of the overview, a card of separate targets: the town itself (picture, name, buildings as icons, what can
+ * be hired, today's building and income; a tap opens the town, a long press names the buildings), its garrison hero
+ * and its visiting hero (their screens) and the stacks of its garrison, which are shown only.
+ */
 function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
   const built = activeBuildings(game, town.id);
   const names = built.map((id) => t.buildings[town.faction]?.[id]?.name ?? id);
@@ -106,29 +184,45 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
       }),
     open,
   );
+  const people = townPeople(game, town);
   return (
-    <button type="button" className="kg-row kg-town" data-town={town.id} aria-label={t.town.kingdom.open(town.name)} {...press}>
-      <span className="slot portrait">
-        <Picture image={townPic(town.faction)} kind="small" />
-      </span>
-      <span className="kg-body">
-        <b>
-          {town.name} <span className="muted">· {t.factions[town.faction] ?? town.faction}</span>
-        </b>
-        <span className="kingdom-buildings" aria-label={t.town.kingdom.buildings}>
-          {built.map((id) => (
-            BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage key={id} image={BUILDING_ICONS[town.faction][id]} size={22} /> : null
-          ))}
+    <div className="kg-row kg-town" data-town={town.id}>
+      <button type="button" className="kg-main" data-role="open" aria-label={t.town.kingdom.open(town.name)} {...press}>
+        <span className="slot portrait">
+          <Picture image={townPic(town.faction)} kind="small" />
         </span>
-        <span className="muted">
-          {t.kingdom.recruit}:{" "}
-          {hire.length > 0 ? hire.map((h) => `${creatureName(h.creature)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
+        <span className="kg-body">
+          <b>
+            {town.name} <span className="muted">· {t.factions[town.faction] ?? town.faction}</span>
+          </b>
+          <span className="kingdom-buildings" aria-label={t.town.kingdom.buildings}>
+            {built.map((id) => (
+              BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage key={id} image={BUILDING_ICONS[town.faction][id]} size={22} /> : null
+            ))}
+          </span>
+          <span className="muted">
+            {t.kingdom.recruit}:{" "}
+            {hire.length > 0 ? hire.map((h) => `${creatureName(h.creature)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
+          </span>
+          <span className="muted">
+            {town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {t.kingdom.incomePerDay(townIncome(game, town.id).gold)}
+          </span>
         </span>
-        <span className="muted">
-          {town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {t.kingdom.incomePerDay(townIncome(game, town.id).gold)}
-        </span>
-      </span>
-    </button>
+      </button>
+      <div className="kg-people">
+        <TownHero role="garrison-hero" hero={people.garrisonHero} label={t.kingdom.garrisonHero} none={t.kingdom.noGarrisonHero} />
+        <TownHero role="visiting-hero" hero={people.visitingHero} label={t.kingdom.visitingHero} none={t.kingdom.noVisitingHero} />
+      </div>
+      <div className="kg-garrison" data-role="garrison">
+        <span className="muted">{people.garrison.length > 0 ? `${t.kingdom.garrison}:` : t.kingdom.garrisonEmpty}</span>
+        {people.garrison.map((s, i) => (
+          <span key={i} className="slot army-slot kg-stack" role="img" aria-label={t.info.armySlot(creatureName(s.creature), s.count)}>
+            <PaintedImage image={creaturePic(s.creature)} size={30} />
+            <b>{s.count}</b>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -199,6 +293,12 @@ function KingdomView({ game }: { game: GameState }) {
                 <KingdomHero key={h.id} game={game} hero={h} />
               ))}
               {heroes.length === 0 ? <div className="muted">{t.ui.kingdom.noHeroes}</div> : null}
+              {heldCaptives(game, me).map((h) => (
+                <KingdomCaptive key={h.heroId} hero={h} mark={t.captivity.heldMark} where={t.captivity.heldIn(h.townName)} />
+              ))}
+              {lostHeroes(game, me).map((h) => (
+                <KingdomCaptive key={h.heroId} hero={h} mark={t.captivity.lostMark} where={t.captivity.heldBy(h.holder, h.townName)} />
+              ))}
             </>
           ) : null}
           {tab === "towns" ? (
@@ -218,6 +318,7 @@ function KingdomView({ game }: { game: GameState }) {
           </button>
         </div>
       </div>
+      <CaptiveModal game={game} />
     </div>
   );
 }

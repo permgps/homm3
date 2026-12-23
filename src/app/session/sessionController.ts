@@ -7,6 +7,7 @@ import { SaveFormatError, createWorld, newGame, type GameSetup, type GameState, 
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
+import { revealNews } from "../captivity/news";
 import { toast } from "../feedback";
 import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore } from "../saves";
 import { useUI } from "../store";
@@ -70,6 +71,7 @@ class SessionController {
       return;
     }
     host.focusHumanTurn();
+    revealNews();
     // The start of each of the human's days is saved to the autosave slot.
     void this.autosave();
   }

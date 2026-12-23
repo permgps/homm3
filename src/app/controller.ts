@@ -52,6 +52,7 @@ import { AiDriver, type RunEnd } from "./ai/aiDriver";
 import { audio } from "./audio";
 import { BattleSession, endedSiege } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
+import { beforeCommand, collectNews, resetNews } from "./captivity/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import type { FpsReport } from "./debug";
@@ -65,6 +66,7 @@ import { closeDialog, setStatus, showDialog, toast } from "./feedback";
 import { presentEvents, type PresenterHost } from "./presenters";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { sessionController } from "./session/sessionController";
+import { skipDays } from "./skipDays";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
 import { WalkStop } from "./walkStop";
@@ -241,6 +243,7 @@ export class GameController implements PresenterHost {
     this.walkStop.reset();
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
+    resetNews();
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });
@@ -264,9 +267,11 @@ export class GameController implements PresenterHost {
    * check after it may (the townless warning). The paths that play the events themselves pass "byCaller":
    * dispatchNow, dispatchAi, a hero step, a battle start and a battle action.
    */
-  private exec(cmd: Command, events: "present" | "byCaller" = "present"): CommandResult {
+  private exec(cmd: Command, events: "present" | "byCaller" = "present", ai = false): CommandResult {
+    const before = beforeCommand(this.state, this.viewer, cmd, ai);
     const result = dispatch(this.world, cmd);
     if (!result.ok) return result;
+    collectNews(this.state, result.events, before);
     this.bump();
     if (events === "present" && result.events.length > 0) {
       this.syncScene(result.events);
@@ -309,7 +314,7 @@ export class GameController implements PresenterHost {
    */
   private async dispatchAi(cmd: Command): Promise<CommandResult> {
     const ownTowns = this.viewerTowns();
-    const result = this.exec(cmd, "byCaller");
+    const result = this.exec(cmd, "byCaller", true);
     if (!result.ok) return result;
     const renderer = this.renderer;
     for (const e of result.events) {
@@ -486,17 +491,14 @@ export class GameController implements PresenterHost {
     void this.run({ type: "cheatEliminatePlayer", playerId });
   }
 
-  /**
-   * Debug helper (dev builds only): `n` times, the human player ends its turn and the computer players play
-   * theirs; resolves when the turn is the human's again (or the game is over).
-   */
-  async skipDays(n = 1): Promise<void> {
-    for (let i = 0; i < n; i++) {
-      await this.humanTurnReady();
-      if (!this.hasGame || this.state.session.phase !== "playing") return;
-      await this.run({ type: "endTurn" });
-      await this.humanTurnReady();
-    }
+  /** Debug helper (dev builds only): ends `n` turns the ordinary way (skipDays.ts); resolves to the day reached. */
+  skipDays(n = 1): Promise<number> {
+    return skipDays(this, n);
+  }
+
+  /** Whether the AI driver has a run or held commands in hand. */
+  get driverBusy(): boolean {
+    return this.driver.busy;
   }
 
   /**
@@ -506,12 +508,6 @@ export class GameController implements PresenterHost {
   async fps(durationMs?: number): Promise<FpsReport> {
     const { measureFps } = await import("./debug");
     return measureFps(durationMs);
-  }
-
-  /** Resolves when it is the human player's turn with no run in progress or waiting (or the game is over). */
-  private async humanTurnReady(): Promise<void> {
-    const waiting = () => this.hasGame && this.state.session.phase === "playing" && (this.aiBusy || this.driver.busy || this.state.currentPlayer !== this.viewer);
-    while (waiting()) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
   /**

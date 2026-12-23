@@ -423,8 +423,10 @@ export const ru = {
     tavern: {
       title: "Таверна",
       hire: (cost: number) => `Нанять за ${cost}`,
+      hireFree: "Нанять бесплатно",
       empty: "Здесь никого нет",
       level: (n: number) => `Уровень ${n}`,
+      levelLabel: "Уровень",
       skills: "Навыки",
       noSkills: "нет",
       blockedPlace: "У ворот уже стоит другой герой",
@@ -1487,6 +1489,13 @@ export const ru = {
     notBuiltToday: "Сегодня не строили",
     recruit: "Можно нанять",
     nobodyToRecruit: "Нанимать некого",
+    garrison: "Гарнизон",
+    garrisonEmpty: "Гарнизон пуст",
+    garrisonHero: "Герой в гарнизоне",
+    noGarrisonHero: "Героя в гарнизоне нет",
+    visitingHero: "Герой в гостях",
+    noVisitingHero: "Героя в гостях нет",
+    openHeroScreen: (name: string) => `Открыть экран героя ${name}`,
     incomePerDay: (gold: number) => `${gold.toLocaleString("ru-RU")} золота в день`,
     columns: { resource: "Ресурс", towns: "Города", mines: "Шахты", silos: "Склады", specialties: "Герои", total: "Итого" },
     perDay: "Доход за день",
@@ -1581,6 +1590,60 @@ export const ru = {
     /** The card of a town: who is held there. */
     townLine: (heroes: string[]) => `В плену: ${heroes.join(", ")}`,
     townHero: (hero: string, level: number) => `${hero} (уровень ${level})`,
+
+    /** The captives of the tavern, the rows of the kingdom overview and the card of a row. */
+    sections: { heroes: "Герои", captives: "Пленники" },
+    heldTitle: "Пленники у вас",
+    heldNone: "У вас нет пленников",
+    lostTitle: "Ваши герои в плену",
+    lostNone: "Ваши герои не в плену",
+    heldMark: "Пленник у вас",
+    lostMark: "В плену у соперника",
+    level: (n: number) => `Уровень ${n}`,
+    dayOf: (n: number) => `${n}-й день плена`,
+    heldIn: (town: string) => `Держат в городе ${town}`,
+    heldBy: (player: string, town: string) => `У кого: ${player} · город ${town}`,
+    openCard: (name: string) => `Открыть карточку героя ${name}`,
+    recruit: (cost: number) => `Взять на службу за ${cost}`,
+    release: "Отпустить",
+    ransom: (price: number) => `Выкупить за ${price}`,
+    ransomAllowed: "Выкуп разрешён",
+    yes: "да",
+    no: "нет",
+    standsAt: (town: string) => `Встанет у ворот города ${town}`,
+    comesTo: (town: string) => `Прибудет в город ${town}`,
+    refusal: {
+      tooEarly: (days: number) => `Взять на службу можно через ${days} дн.`,
+      placeTaken: (town: string) => `У ворот города ${town} уже стоит герой`,
+      heroLimit: "У вас уже восемь героев",
+      resources: "Не хватает золота",
+      ransomForbidden: "Держатель запретил выкуп",
+      noTavern: "В городе нет таверны",
+      noTavernTown: "Нет города с таверной",
+      other: "Так сделать нельзя",
+    },
+    confirmRecruitTitle: "Взять на службу?",
+    confirmRecruit: (hero: string, town: string, cost: number) => `${hero} перейдёт на вашу сторону за ${cost} золота и встанет у ворот города ${town}.`,
+    confirmReleaseTitle: "Отпустить пленника?",
+    confirmRelease: (hero: string) => `${hero} вернётся к прежнему хозяину. Вернуть пленника будет нельзя.`,
+
+    /** The window of the messages that came since the end of the human's last turn. */
+    newsTitle: "Вести о пленниках",
+    newsClose: "Понятно",
+    /** A captive of the human passed to a third player with its town. */
+    passedOn: (hero: string, town: string) => `Город ${town} сменил хозяина: пленник ${hero} больше не у вас`,
+
+    /** The line of the battle result window. */
+    resultWeTook: (hero: string, town: string) => `Взят в плен герой ${hero}: держат в городе ${town}.`,
+    resultOurTaken: (hero: string, town: string, player: string) => `Герой ${hero} в плену: держат в городе ${town} (${player}).`,
+    resultGotAway: (hero: string) => `Герой ${hero} ушёл: у победителя нет города. Он может объявиться в таверне.`,
+
+    /** The last hero is gone, but captives or towns remain. */
+    noHeroesTitle: "Героев не осталось",
+    noHeroesLead: "На карте у вас нет героев, но партия не окончена.",
+    noHeroesCaptive: "Ваши герои в плену: их можно выкупить в таверне или в обзоре королевства.",
+    noHeroesTowns: "Города ещё ваши: в таверне можно нанять нового героя.",
+    goOn: "Продолжить",
   },
 
   turn: {
@@ -1615,6 +1678,8 @@ export const ru = {
     victoryText: (hero: string, exp: number, ours: string, theirs: string) =>
       `${hero} одерживает победу. Опыт: +${exp}.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,
     defeatText: (hero: string, theirs: string) => `${hero} пал в бою, армия героя уничтожена.\n\nПотери врага: ${theirs}.`,
+    // The beaten hero lives on (captured or got away): the line about it follows.
+    defeatHeroLivesText: (hero: string, theirs: string) => `Армия героя ${hero} разбита.\n\nПотери врага: ${theirs}.`,
     // The human's side is a town garrison with no hero: the texts name the garrison and its town.
     garrisonVictoryText: (town: string, ours: string, theirs: string) =>
       `Гарнизон города ${town} отбил штурм, и стены устояли.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,

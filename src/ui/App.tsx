@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
+import { closeNews, openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
@@ -68,8 +69,19 @@ export function App() {
         if (e.key === "Escape") controller.closeSettings();
         return;
       }
-      if (useUI.getState().kingdomOpen) {
-        if (e.key === "Escape" || e.key === "Enter") controller.closeKingdom();
+      // A confirmation over the overview answers the keys itself; a captive's card closes before the overview.
+      if (useUI.getState().kingdomOpen && !useUI.getState().dialog) {
+        if (useCaptivityNews.getState().card !== null) {
+          if (e.key === "Escape") openCaptiveCard(null);
+        } else if (e.key === "Escape" || e.key === "Enter") controller.closeKingdom();
+        return;
+      }
+      // The captivity messages wait to be read: no other hotkey acts.
+      if (useCaptivityNews.getState().open && !useUI.getState().dialog && !useUI.getState().battle) {
+        if (e.key === "Escape" || e.key === "Enter") {
+          closeNews();
+          e.preventDefault();
+        }
         return;
       }
       if (useUI.getState().battleLogOpen && !useUI.getState().dialog) {

@@ -81,7 +81,8 @@ After «Конец хода» the computer players move one after another. A ban
 |--------|-------|
 | Open (`K`, panel or system button «Обзор королевства») | Tabs «Герои», «Города», «Доход» |
 | Heroes tab | Click or tap a hero row to select the hero and show it on the map |
-| Towns tab | Click or tap a town row to open the town (hold it for the building names) |
+| Towns tab | Each town is a card: click or tap its upper part to open the town (hold it for the building names), «Герой в гарнизоне» or «Герой в гостях» to open that hero's screen; the garrison's stacks are shown only |
+| Captives (Heroes tab) | After the heroes stand «Пленник у вас» and «В плену у соперника» rows; click or tap one for its card with the actions of the tavern's captives; «Закрыть», `Esc` or a press outside closes the card |
 | Close | `Esc`, `Enter` or «Закрыть» |
 
 ## Adventure map
@@ -188,7 +189,16 @@ Also used by external dwellings on the map: stepping on a captured dwelling open
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Open | «Таверна» | «Таверна» |
-| Hire a hero | Click a hero for the card (level, skills), «Нанять за N» | Tap a hero, «Нанять за N» |
+| Hire a hero | Click a hero for the card (level, characteristics, skills), «Нанять за N» («Нанять бесплатно» for a place kept free) | Tap a hero, «Нанять за N» |
+| Captives | The section «Пленники» under «Герои» | The tab «Пленники» |
+| Take a captive into service | «Взять на службу за N», confirm; a button that is off says why under it | The same |
+| Release a captive | «Отпустить», confirm | The same |
+| Forbid or allow a ransom | The switch «Выкуп разрешён» | The same |
+| Ransom an own captured hero | «Выкупить за N» (also in the kingdom overview, where it names the town the hero comes to) | The same |
+
+## Captivity messages
+
+What happened to captives since the end of your last turn (a capture, a ransom, a release, an escape, a service, a captive ready to serve) is listed in one window at the start of your turn: click or tap «Понятно», or press `Enter` or `Esc`.
 
 ## Mage guild
 

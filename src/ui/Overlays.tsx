@@ -7,6 +7,7 @@ import { Picture, ResourceIcon } from "./PaintedImage";
 import { dialogPicture } from "./dialogPictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
+import { CaptivityNews } from "./captivity/CaptivityNews";
 
 /**
  * The overlays above every screen, in stacking order: the exchange screen of two
@@ -18,6 +19,7 @@ export function DialogView() {
     <>
       <HeroExchangeScreen />
       <VisitChoiceDialog />
+      <CaptivityNews />
       <EventDialog />
     </>
   );

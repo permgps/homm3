@@ -16,6 +16,8 @@ import {
 import { creatureName, stackSizeWord, t } from "../../i18n";
 import { viewerId, visitableName } from "../describe";
 import { audio } from "../audio";
+import { noteOf } from "../captivity/news";
+import type { BattleNote } from "../captivity/models";
 import { haptic } from "../haptics";
 import { ask, toast } from "../feedback";
 
@@ -261,7 +263,7 @@ export const HANDLERS: Handlers = {
     toast(t.events.neutralFled, "battle");
   },
 
-  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.target, e.result),
+  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.target, e.result, noteOf(e)),
 
   heroDefeated: async (e, host) => {
     const { state } = host.world;
@@ -270,12 +272,7 @@ export const HANDLERS: Handlers = {
       toast(t.events.heroFell(e.name), "hero");
       return;
     }
-    await ask({
-      title: t.events.allHeroesLostTitle,
-      text: t.events.allHeroesLostText,
-      icon: "hero",
-      buttons: [{ label: t.events.newMap, primary: true, action: () => host.newGame() }, { label: t.common.close }],
-    });
+    await ask({ ...lastHeroDialog(state, () => host.newGame()), icon: "hero" });
   },
 
   goldGained: (e) => {
@@ -304,6 +301,22 @@ export const HANDLERS: Handlers = {
     if (parts.length) toast(t.events.income(parts), "gold");
   },
 };
+
+/**
+ * What the window of the human's last hero says: with captives or towns left the game goes on and they are named,
+ * and the way on is to continue; with neither, a new map.
+ */
+function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<typeof ask>[0], "icon"> {
+  const held = state.captives.some((c) => c.hero.owner === state.currentPlayer);
+  const towns = state.objects.some((o) => o.kind === "town" && o.owner === state.currentPlayer);
+  const newMap = { label: t.events.newMap, action: newGame };
+  if (!held && !towns) {
+    return { title: t.events.allHeroesLostTitle, text: t.events.allHeroesLostText, buttons: [{ ...newMap, primary: true }, { label: t.common.close }] };
+  }
+  const c = t.captivity;
+  const text = [c.noHeroesLead, ...(held ? [c.noHeroesCaptive] : []), ...(towns ? [c.noHeroesTowns] : [])].join("\n\n");
+  return { title: c.noHeroesTitle, text, buttons: [{ label: c.goOn, primary: true }, newMap] };
+}
 
 /** The text of the encounter dialog with an enemy hero or town, or null when it is gone. */
 function encounterText(state: GameState, target: BattleTarget): string | null {
@@ -335,6 +348,7 @@ async function showBattleResult(
   defenderName: string | null,
   target: BattleTarget,
   r: BattleResult,
+  note?: BattleNote,
 ): Promise<void> {
   const list = (losses: Record<string, number>) =>
     Object.entries(losses)
@@ -348,12 +362,14 @@ async function showBattleResult(
   const ours = list(r.losses[side]);
   const theirs = list(r.losses[other]);
   let text: string;
-  if (heroName) text = won ? t.battle.victoryText(heroName, r.exp, ours, theirs) : t.battle.defeatText(heroName, theirs);
+  const defeatText = note?.ourHeroLives ? t.battle.defeatHeroLivesText : t.battle.defeatText;
+  if (heroName) text = won ? t.battle.victoryText(heroName, r.exp, ours, theirs) : defeatText(heroName, theirs);
   else {
     const town = target.kind === "town" ? getObject(state, target.id) : undefined;
     const townName = town?.kind === "town" ? town.name : "";
     text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
   }
+  if (note) text = `${text}\n\n${note.line}`;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({
