@@ -6,7 +6,7 @@ The interface is in Russian; button names below are given in Russian with a tran
 
 ## Hotkeys
 
-Hotkeys use physical keys, so they work in any keyboard layout (Russian included). A modal screen (town, hero, exchange, spell book, visit choice, level-up, saves) blocks every hotkey except its own `Esc`, and while a computer player's turn is played the map and battle hotkeys do nothing. Each hotkey has the visible button or touch path in the last column.
+Hotkeys use physical keys, so they work in any keyboard layout (Russian included). A modal screen (town, hero, exchange, spell book, visit choice, level-up, saves) blocks every hotkey except its own `Esc`, and while a computer player's turn is played the map and battle hotkeys do nothing. The message windows at the start of your turn block them too and close with `Enter` or `Esc`. Each hotkey has the visible button or touch path in the last column.
 
 | Key | Where | What it does | Button or touch path |
 |-----|-------|--------------|----------------------|
@@ -61,6 +61,7 @@ The first player row is always you; the other rows are computer players and no c
 | Action | Input |
 |--------|-------|
 | After the last opponent or your last hero and town are gone | «В главное меню» (To main menu) or «Новая игра» |
+| Your last hero on the map is beaten in your own turn, but a town of yours or a hero away on an errand is left | A dialog says what is left: «Продолжить» (Continue) plays on, «Новая карта» (New map) starts a new game |
 | Townless warning (no town: seven days to take one) | A dialog with one confirming button; `Enter` or `Esc` closes it |
 
 ### Opponents' turns
@@ -73,7 +74,7 @@ After «Конец хода» the computer players move one after another. A ban
 |--------|-------|
 | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
 | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
-| Delete a save | «Удалить», confirm; a save of an earlier version is marked incompatible and offers only «Удалить» |
+| Delete a save | «Удалить», confirm; a version 10 save loads like a present one; a save of versions 1–9 is marked incompatible and offers only «Удалить» |
 
 ## Errands
 
@@ -162,7 +163,7 @@ Entering a monster's zone of control or attacking it opens a choice: «В бой
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects it and centres the map on it, second opens; after a hero or another town was chosen the next click is a first one again), or click its row in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice (the same rule), or tap its row in the kingdom overview |
+| Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects it and centres the map on it, second opens; after a hero or another town was chosen the next click is a first one again), or click the upper part of its card in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice (the same rule), or tap the upper part of its card in the kingdom overview |
 | Functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница») | The quick buttons (on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip and the buttons and lists are the main path; a tap on a building opens its function |
 | Building name | The panorama has no labels: hover a building and its name shows in the hint line under the army rows | Long-press the building (its card carries the name) |
 | Information | Right-click, or hold ~0.5 s, a building or a creature | Long-press a building or a creature |
@@ -201,8 +202,8 @@ Also used by external dwellings on the map: stepping on a captured dwelling open
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Open | «Таверна» | «Таверна» |
-| Hire a hero | Click a hero for the card (level, characteristics, skills), «Нанять за N» («Нанять бесплатно» for a place kept free) | Tap a hero, «Нанять за N» |
-| Captives | The section «Пленники» under «Герои» | The tab «Пленники» |
+| Hire a hero | Click a hero for the card (level, characteristics, skills), «Нанять за N» («Нанять · Бесплатно» for a hero offered for nothing) | Tap a hero, «Нанять за N» |
+| Captives | The section «Пленники», the last one, under «Поручения» | The tab «Пленники» |
 | Take a captive into service | «Взять на службу за N», confirm; a button that is off says why under it | The same |
 | Release a captive | «Отпустить», confirm | The same |
 | Forbid or allow a ransom | The switch «Выкуп разрешён» | The same |

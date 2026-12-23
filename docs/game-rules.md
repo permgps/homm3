@@ -64,11 +64,11 @@ Every modifier of a hero or a stack is a bonus record: type, value, mode, source
 
 ## Experience and levels
 
-A hero gains experience from battles (one point per hit point of the creatures it destroyed, extra for a defeated hero or a captured town), from some objects and from chests. Levels follow a growing table; a level-up rolls a primary skill by the hero class's chances and offers secondary skills, among which the player chooses; until it chooses, the hero's other commands and its owner's end of turn are refused. The mana pool is ten points per point of knowledge and is restored every day. Briefs: [mana-and-experience](mechanics/mana-and-experience.md), [primary-skills](mechanics/primary-skills.md), [core-numbers](mechanics/core-numbers.md).
+A hero gains experience from battles (one point per hit point of the creatures it destroyed, extra for a defeated hero or a captured town), from some objects, from chests and from errands. Levels follow a growing table; a level-up rolls a primary skill by the hero class's chances and offers secondary skills, among which the player chooses; until it chooses, the hero's other commands and its owner's end of turn are refused. The mana pool is ten points per point of knowledge and is restored every day. Briefs: [mana-and-experience](mechanics/mana-and-experience.md), [primary-skills](mechanics/primary-skills.md), [core-numbers](mechanics/core-numbers.md).
 
 ## Primary and secondary skills
 
-The four primary skills (attack, defense, spell power, knowledge) come from the class, level-ups, artifacts and objects. The 28 secondary skills have three degrees; a hero holds at most eight, and each degree replaces the lower one's bonuses. Some skills are guaranteed in offers by level and class. Briefs: [primary-skills](mechanics/primary-skills.md), [secondary-skills](mechanics/secondary-skills.md).
+The four primary skills (attack, defense, spell power, knowledge) come from the class, level-ups, artifacts, objects and errands. The 28 secondary skills have three degrees; a hero holds at most eight, and each degree replaces the lower one's bonuses. Some skills are guaranteed in offers by level and class. Briefs: [primary-skills](mechanics/primary-skills.md), [secondary-skills](mechanics/secondary-skills.md).
 
 ## Hero specialties
 
@@ -100,7 +100,7 @@ A marketplace trades resources in whole lots; the rate improves with the number 
 
 ## Tavern and heroes
 
-A tavern offers a fixed number of heroes from the pool (one of the owner's faction); hiring costs gold and is limited by the number of heroes a player may keep. A hero that left a battle by retreat or surrender, and a hero freed from captivity, waits in a place of its owner's tavern and is hired again as it left: after a retreat or captivity with one creature, after a surrender with its army. The week start redraws the places, but a hero that came back after its owner's turn on the day before stays through that redraw, so there is always a turn to hire it. A hero offered for nothing (an errand's reward) keeps its place until it is hired. A dismissed hero leaves the game; the heroes of a defeated player return to the pool. Brief: [tavern](mechanics/tavern.md).
+A tavern offers a fixed number of heroes from the pool (one of the owner's faction); hiring costs gold and is limited by the number of heroes a player may keep. A hero that left a battle by retreat or surrender, and a hero freed from captivity, waits in a place of its owner's tavern and is hired again as it left: after a retreat or captivity with one creature, after a surrender with its army. The week start redraws the places, but a hero that came back after its owner's turn on the day before stays through that redraw, so there is always a turn to hire it. A hero offered for nothing (an errand's reward) stays on offer until it is hired; only heroes that left a battle may push it out, and its player then gets the price of a hire. A dismissed hero leaves the game; the heroes of a defeated player return to the pool. Brief: [tavern](mechanics/tavern.md).
 
 ## Captivity
 
