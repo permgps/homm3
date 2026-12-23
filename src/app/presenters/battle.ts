@@ -1,7 +1,7 @@
 // Battle events → animations, sounds and log lines. Every BattleEvent type
 // must have an entry in BATTLE_HANDLERS (the compiler enforces it); the battle
 // session plays them in order through BattlePlaybackHost.
-import { SPELLS, getUnit, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
+import { SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio, castSfx, deathSfx, hitSfx } from "../audio";
 
@@ -89,7 +89,7 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     audio.play(hitSfx(target.machine ?? target.creature), 0.7);
     await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
     const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
-    host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed));
+    host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed, surroundPercent(e.surround)));
   },
 
   unitDied: async (e, host) => {

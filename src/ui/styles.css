@@ -1596,6 +1596,41 @@ label {
   border-image-width: 8px;
 }
 
+/* The forecast of an aimed strike: a line per cause that changes the damage, over the field just above the status bar. */
+.strike-forecast {
+  grid-area: map;
+  place-self: end center;
+  max-width: calc(100% - 20px);
+  margin-bottom: calc(var(--status-h) + 8px);
+  padding: 4px 14px;
+  background: rgba(26, 16, 9, 0.92);
+  border: 1px solid #9a7434;
+  border-radius: 6px;
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* The target stands at the bottom of the field: the window goes to the top, off the stacks around it. In portrait the
+   field ends well above the status bar, so the window stays below it. */
+.app:not([data-layout="portrait"]) .strike-forecast.top {
+  place-self: start center;
+  margin: 8px 0 0;
+}
+
+/* It keeps clear of the other small windows over the field: a toast and the hint to turn the phone. */
+.app:not([data-layout="portrait"]):has(.toasts > *) .strike-forecast.top {
+  margin-top: 64px;
+}
+
+.app:has(.rotate-hint) .strike-forecast {
+  margin-bottom: calc(var(--status-h) + 74px);
+}
+
 .fullscreen-btn {
   width: 100%;
 }

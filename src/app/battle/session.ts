@@ -14,11 +14,9 @@ import {
   catapultHitChance,
   chooseAction,
   createBattle,
-  damageRange,
   healPreview,
   isBattleEvent,
   isLegal,
-  killsFor,
   openingEvents,
   ownerSide,
   reachable,
@@ -49,6 +47,7 @@ import { useUI, type BattleLogLine } from "../store";
 import { setStatus } from "../feedback";
 import { haptic } from "../haptics";
 import { battleUI, useBattleUI } from "./battleUI";
+import { strikeForecast, type StrikeForecast } from "./forecast";
 import { TapConfirm, type TapKind } from "./touch";
 import { unitLabel } from "./unitInfo";
 
@@ -68,6 +67,8 @@ interface Plan {
   cursor: string;
   kind: HoverKind;
   from?: Hex | null;
+  /** The forecast of the strike or shot aimed. */
+  strike?: StrikeForecast;
   /** What the two-tap rule compares beyond the hex (the healed stack, the wall part, the placed stack). */
   tap?: { kind: TapKind; key?: string };
   /** Tactics phase: a tap picks this own stack to place. */
@@ -198,7 +199,7 @@ export class BattleSession implements BattlePlaybackHost {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
         action = chooseAction(game(), this.b);
       }
-      this.scene.setHover(null, "none");
+      this.aim(null, null);
       this.scene.markTargets([]);
       this.taps.clear();
       setStatus("");
@@ -247,13 +248,13 @@ export class BattleSession implements BattlePlaybackHost {
   onHover(hit: BattleHit | null): void {
     this.lastHit = hit;
     if (!hit) {
-      this.scene.setHover(null, "none");
+      this.aim(null, null);
       setStatus("");
       this.hooks.setCursor(CURSORS.default);
       return;
     }
     const plan = this.plan(hit);
-    this.scene.setHover(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan.kind, plan.from);
+    this.aim(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan);
     setStatus(plan.status);
     this.hooks.setCursor(plan.cursor);
   }
@@ -300,9 +301,17 @@ export class BattleSession implements BattlePlaybackHost {
       this.pending(plan.action);
       return;
     }
-    this.scene.setHover(hit.hex, plan.kind, plan.from);
+    this.aim(hit.hex, plan);
     setStatus(plan.status);
     if (this.pending && plan.kind === "none") this.refuse();
+  }
+
+  /** Shows what is aimed at (null: nothing): the highlighted hexes, and for a strike its forecast and the outlined stacks that help it. */
+  private aim(hex: Hex | null, plan: Plan | null): void {
+    const strike = plan?.strike ?? null;
+    this.scene.setHover(hex, plan?.kind ?? "none", plan?.from);
+    this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
+    battleUI.setForecast(strike);
   }
 
   /** Finger long-press: the stack card (the right click of the mouse), or the hero card. */
@@ -330,6 +339,11 @@ export class BattleSession implements BattlePlaybackHost {
 
   /** Spell targeting: the valid hexes, the previewed hex and the units a cast would reach (null clears). */
   showSpell(preview: { valid: Hex[]; hex: Hex | null; affected: number[] } | null): void {
+    // A spell is aimed instead of the strike: the next touch on that target previews it anew.
+    if (preview && useBattleUI.getState().forecast) {
+      this.aim(null, null);
+      this.taps.clear();
+    }
     this.scene.setSpellPreview(preview);
   }
 
@@ -381,12 +395,14 @@ export class BattleSession implements BattlePlaybackHost {
 
     if (target) {
       if (canShoot(this.b, me)) {
+        const strike = strikeForecast(game(), this.b, me, target, true, me);
         return {
           action: { type: "shoot", targetId: target.id },
           // A war machine's endless bolts read as «∞».
-          status: t.battle.shoot(this.preview(me, target, true), me.shots >= Number.MAX_SAFE_INTEGER ? "∞" : me.shots),
+          status: t.battle.shoot(this.preview(target, strike), me.shots >= Number.MAX_SAFE_INTEGER ? "∞" : me.shots),
           cursor: CURSORS.shoot,
           kind: "shoot",
+          strike,
           tap: { kind: "shoot" },
         };
       }
@@ -394,12 +410,14 @@ export class BattleSession implements BattlePlaybackHost {
       const options = attackHexes(game(), this.b, me, target);
       const from = hit.byPointer.find((h) => options.some((o) => same(o, h))) ?? options[0];
       if (!from) return { ...none, kind: "info", status: t.battle.outOfReach(unitLabel(target)) };
+      const strike = strikeForecast(game(), this.b, me, target, false, from);
       return {
         action: { type: "attack", targetId: target.id, from },
-        status: t.battle.attack(this.preview(me, target, false)),
+        status: t.battle.attack(this.preview(target, strike)),
         cursor: CURSORS.attack,
         kind: "attack",
         from: same(from, me) ? null : from,
+        strike,
         tap: { kind: "attack" },
       };
     }
@@ -470,10 +488,9 @@ export class BattleSession implements BattlePlaybackHost {
     };
   }
 
-  private preview(me: BattleUnit, target: BattleUnit, ranged: boolean): string {
-    const [lo, hi] = damageRange(game(), this.b, me, target, ranged);
-    const k1 = killsFor(game(), this.b, target, lo);
-    const k2 = killsFor(game(), this.b, target, hi);
+  private preview(target: BattleUnit, strike: StrikeForecast): string {
+    const [lo, hi] = strike.damage;
+    const [k1, k2] = strike.kills;
     const kills = k1 === k2 ? `${k1}` : `${k1}–${k2}`;
     return t.battle.preview(unitLabel(target), lo, hi, kills);
   }

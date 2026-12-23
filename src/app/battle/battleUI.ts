@@ -1,9 +1,10 @@
 // View state of the battle screen that is not the battle: which card is open
 // (a stack's or a hero's), which exit waits for its confirmation, whether the
-// «…» sheet is open, and the stack picked in the tactics phase. Never saved;
-// cleared when a battle starts and ends.
+// «…» sheet is open, the stack picked in the tactics phase, and the forecast of
+// the strike aimed now. Never saved; cleared when a battle starts and ends.
 import { create } from "zustand";
 import type { Side } from "../../game";
+import type { StrikeForecast } from "./forecast";
 
 export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | null;
 
@@ -15,9 +16,11 @@ export interface BattleUIState {
   sheet: boolean;
   /** Tactics phase: the own stack picked to be placed. */
   tacticsUnit: number | null;
+  /** The forecast of the strike aimed now (null: none is aimed). */
+  forecast: StrikeForecast | null;
 }
 
-export const useBattleUI = create<BattleUIState>(() => ({ card: null, confirm: null, sheet: false, tacticsUnit: null }));
+export const useBattleUI = create<BattleUIState>(() => ({ card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null }));
 
 export const battleUI = {
   openUnit(unitId: number): void {
@@ -41,8 +44,11 @@ export const battleUI = {
   pickTactics(unitId: number | null): void {
     useBattleUI.setState({ tacticsUnit: unitId });
   },
+  setForecast(forecast: StrikeForecast | null): void {
+    if (useBattleUI.getState().forecast !== forecast) useBattleUI.setState({ forecast });
+  },
   reset(): void {
-    useBattleUI.setState({ card: null, confirm: null, sheet: false, tacticsUnit: null });
+    useBattleUI.setState({ card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null });
   },
   /** A card, a confirmation or the sheet is open: battle hotkeys and field taps wait. */
   modalOpen(): boolean {

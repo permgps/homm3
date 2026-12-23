@@ -47,7 +47,7 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 ### Value unit
 
-- Every score is in AI value (`CreatureDef.aiValue`, the reference's AI value ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value))): killing a creature is worth its `aiValue`; damage that kills no whole creature is worth `AI_WOUND_VALUE_PERCENT` % of the fraction of a creature it takes; losing own creatures costs their `aiValue`. Damage estimates are the mean of `damageRange` (with every bonus, penalty and ability the rules apply), converted to kills by `killsFor`.
+- Every score is in AI value (`CreatureDef.aiValue`, the reference's AI value ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value))): killing a creature is worth its `aiValue`; damage that kills no whole creature is worth `AI_WOUND_VALUE_PERCENT` % of the fraction of a creature it takes; losing own creatures costs their `aiValue`. Damage estimates are the mean of `damageRange` (with every bonus, penalty and ability the rules apply), converted to kills by `killsFor`. A melee strike is rated at the hex it is made from, with the run-up that leads there; the stacks beside the target count through the same function ([surround](surround.md)).
 
 ### Order of decisions for the active unit's side
 
@@ -100,10 +100,10 @@ No part of this brief was stopped. The study line names VCMI `AI.md` (read at th
 value(unit, killed, damageLeft) = killed × aiValue(unit) + (damageLeft / hpPerCreature(unit)) × aiValue(unit) × AI_WOUND_VALUE_PERCENT / 100
 
 meleeScore(a, t, from):
-    d = mean(damageRange(state, b, a, t, false)); k = killsFor(state, b, t, d)
+    d = mean(damageRange(state, b, a at from, t, false, { charge: hexDistance(a, from) })); k = killsFor(state, b, t, d)
     s = value(t, k, d − k × hp(t) left over)
     if t survives and retaliates(t) and !hasAbility(a, "noRetaliation"):
-        dr = mean(damageRange(state, b, t', a, false)) for t' = t after the blow; s −= value(a, killsFor(a, dr), …)
+        dr = mean(damageRange(state, b, t', a at from, false, { retaliation: true })) for t' = t after the blow; s −= value(a, killsFor(a, dr), …)
     if doubleStrike: s += second blow on t' (after the retaliation)
     + breath / attackAllAdjacent extra targets (enemy +, own −)
 shootScore(a, t) = value(t, …) of mean(damageRange(…, true)) (+ doubleShot second shot, + areaShot area: enemy +, own −)

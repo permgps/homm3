@@ -12,6 +12,7 @@ export * from "./result";
 export * from "./rng";
 export * from "./siege";
 export * from "./spells";
+export * from "./surround";
 export {
   actionRefusal,
   activeUnit,
@@ -27,7 +28,9 @@ export {
   nextTurn,
   reachable,
   startRound,
+  strikeTerms,
   type StrikeMods,
+  type StrikeTerm,
   tacticsSide,
   turnOrder,
   unitAt,

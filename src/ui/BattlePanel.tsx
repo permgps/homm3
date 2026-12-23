@@ -27,6 +27,7 @@ import { t } from "../i18n";
 import { PaintedImage } from "./PaintedImage";
 import { heroPic, unitPic } from "./pictures";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
+import { StrikeForecast } from "./battle/StrikeForecast";
 import { Icon } from "./Icon";
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
@@ -256,6 +257,7 @@ export function BattlePanel() {
         </div>
         <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
       </aside>
+      <StrikeForecast />
       <BattleOverlays side={v.side} />
     </>
   );
@@ -428,6 +430,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         <HeroCardButton v={v} />
         <EnemyHeroCardButton v={v} />
       </BattleSheet>
+      <StrikeForecast />
       <BattleOverlays side={v.side} />
     </>
   );

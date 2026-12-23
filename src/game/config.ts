@@ -269,6 +269,10 @@ export const ATTACK_BONUS_CAP = 3;
 export const DEFENSE_REDUCTION_PER_POINT = 0.025;
 /** The defense reduction never exceeds this share (−70 %). docs/mechanics/core-numbers.md#damage-formula */
 export const DEFENSE_REDUCTION_CAP = 0.7;
+/** Surround: extra melee damage per other living stack fighting for the attacker's side beside the target (+10 %; a whole percent). docs/mechanics/surround.md#configts-keys */
+export const SURROUND_DAMAGE_STEP = 0.1;
+/** Surround counts at most this many stacks (so +30 % at most). docs/mechanics/surround.md#configts-keys */
+export const SURROUND_MAX_ALLIES = 3;
 /**
  * A shooter fighting hand to hand, or shooting further than this many hexes,
  * deals half damage. Unchanged: docs/mechanics/core-numbers.md#damage-formula

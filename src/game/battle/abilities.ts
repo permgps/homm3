@@ -188,7 +188,7 @@ export interface StrikeContext {
 }
 
 /** The ability terms of one strike's damage formula. */
-export interface StrikeTerms {
+export interface AbilityTerms {
   /** Added to the sum of increasers ΣI (hatred, death blow, charge). */
   increase: number;
   /** Extra reducers R, each applied as × (1 − R). */
@@ -209,7 +209,7 @@ function hasImmunity(target: BattleUnit, immunity: unknown): boolean {
 }
 
 /** The ability terms of one strike of `attacker` on `target`. Pure. */
-export function strikeTerms(attacker: BattleUnit, target: BattleUnit, ctx: StrikeContext): StrikeTerms {
+export function abilityTerms(attacker: BattleUnit, target: BattleUnit, ctx: StrikeContext): AbilityTerms {
   let increase = 0;
   const hated = param(attacker, "hatred", "creatures");
   if (Array.isArray(hated) && hated.includes(target.creature)) increase += num(attacker, "hatred", "percent") / 100;

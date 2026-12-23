@@ -18,6 +18,8 @@ export type BattleEvent =
       killed: number;
       ranged: boolean;
       retaliation: boolean;
+      /** The stacks counted for the surround bonus of this strike, 0 to SURROUND_MAX_ALLIES (./surround). */
+      surround: number;
     }
   | { type: "unitDied"; unitId: number }
   | { type: "unitWaited"; unitId: number }

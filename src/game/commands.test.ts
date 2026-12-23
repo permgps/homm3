@@ -739,6 +739,37 @@ describe("replay", () => {
     expect(a.world.state.heroes.find((h) => h.id === hiredId)?.artifacts.equipped[machine]).toBe(machine);
   });
 
+  it("a battle with surrounded strikes replays byte-identically, also through a save in its middle", () => {
+    const build = (): World => {
+      const state = flatWorld(16, 16);
+      const [first] = Object.keys(CREATURES);
+      const hero = addHero(state, { x: 7, y: 8, army: [40, 30, 20, 10].map((count) => ({ creature: first, count })) });
+      const monster = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 60 });
+      const world = createWorld(state);
+      const start = dispatch(world, { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } });
+      if (!start.ok) throw new Error(`startBattle refused (${start.reason})`);
+      return world;
+    };
+    const a = build();
+    const log: Command[] = [];
+    const surrounded: number[] = [];
+    for (let i = 0; i < 500 && a.state.battle; i++) {
+      const cmd: Command = { type: "battleAction", action: chooseAction(a.state, a.state.battle) };
+      log.push(cmd);
+      const r = dispatch(a, cmd);
+      expect(r.ok).toBe(true);
+      if (r.ok) for (const e of r.events) if (e.type === "strike" && e.surround > 0) surrounded.push(e.surround);
+    }
+    expect(a.state.battle).toBeNull();
+    expect(surrounded.length, "the log holds strikes with the surround bonus").toBeGreaterThan(0);
+    let b = build();
+    log.forEach((cmd, i) => {
+      if (i === Math.floor(log.length / 2)) b = createWorld(deserializeGame(serializeGame(b.state)));
+      expect(dispatch(b, cmd).ok).toBe(true);
+    });
+    expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
+  });
+
   it("a siege of the fortified neutral town, with catapult shots and the capture, replays byte-identically", () => {
     const a = siegeWorld();
     const b = siegeWorld();

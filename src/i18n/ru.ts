@@ -1651,10 +1651,11 @@ export const ru = {
       upperTower: "верхняя башня",
       lowerTower: "нижняя башня",
     } as Record<string, string>,
-    strike: (who: string, verb: "retaliate" | "shoot" | "attack", whom: string, damage: number, killed: number) => {
+    strike: (who: string, verb: "retaliate" | "shoot" | "attack", whom: string, damage: number, killed: number, surround = 0) => {
       const v = verb === "retaliate" ? "отвечают" : verb === "shoot" ? "стреляют в" : "атакуют";
       const target = verb === "retaliate" ? "" : ` ${whom}`;
-      return `${who} ${v}${target}: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`;
+      const helped = surround > 0 ? ` (окружение +${surround}%)` : "";
+      return `${who} ${v}${target}: урон ${damage}${killed ? `, погибло ${killed}` : ""}${helped}.`;
     },
     died: (who: string) => `${who} уничтожены.`,
     healBadge: (hp: number) => `+${hp}`,
@@ -1772,6 +1773,11 @@ export const ru = {
     shoot: (preview: string, shots: number | string) => `Выстрел: ${preview} · стрел: ${shots}`,
     attack: (preview: string) => `Атаковать: ${preview}`,
     moveHere: "Переместиться сюда",
+    /** The lines of the forecast window, one per named cause of a changed damage. */
+    strikeTerm: {
+      surround: (percent: number) => `Окружение +${percent}%`,
+    },
+    forecastLabel: "Что меняет урон",
     preview: (who: string, lo: number, hi: number, kills: string) => `${who} (урон ${lo}–${hi}, погибнет ${kills})`,
     unitInfo: {
       count: (n: number) => `Численность: ${n}`,

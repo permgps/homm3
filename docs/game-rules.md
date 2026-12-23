@@ -52,7 +52,11 @@ A step costs what the terrain being left costs; a diagonal step costs √2 times
 
 ## Damage
 
-A stack deals count × a roll between its minimum and maximum damage. Attack above the target's defense adds a share per point (up to a cap), defense above the attacker's attack removes a smaller share per point (up to a cap). A shooter deals half damage in melee and when it shoots from far away; defending raises a stack's defense until its next turn. All characteristics are read as bonus totals, never from the creature or hero directly. Briefs: [core-numbers](mechanics/core-numbers.md), [bonus-system](mechanics/bonus-system.md).
+A stack deals count × a roll between its minimum and maximum damage. Attack above the target's defense adds a share per point (up to a cap), defense above the attacker's attack removes a smaller share per point (up to a cap). A shooter deals half damage in melee and when it shoots from far away; defending raises a stack's defense until its next turn. Other own stacks beside the target add to a melee strike: see [Surround](#surround). All characteristics are read as bonus totals, never from the creature or hero directly. Briefs: [core-numbers](mechanics/core-numbers.md), [bonus-system](mechanics/bonus-system.md).
+
+## Surround
+
+A melee strike deals more damage for every other living stack that fights for the attacker's side beside the target: a share per stack (`SURROUND_DAMAGE_STEP`), counted for a limited number of stacks (`SURROUND_MAX_ALLIES`) and added to the other increases, not multiplied with them. Summoned stacks and copies count, war machines do not; a subjugated stack helps the side it fights for now. A shot, a retaliation, a war machine's strike and a strike on the attacker's own side get nothing. Both blows of a double strike and every target of a strike on several are counted on their own, on the field as it is at that moment; nothing is stored. While a strike is aimed, the forecast names the percent and every helping stack is outlined; the battle log names the percent of the strike made. The computer player counts it when it chooses a target. Brief: [surround](mechanics/surround.md).
 
 ## Bonus system
 

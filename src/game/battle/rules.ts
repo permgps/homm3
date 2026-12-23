@@ -20,6 +20,7 @@ import {
 } from "../config";
 import {
   abilityReach,
+  abilityTerms,
   afterBlow,
   drainMana,
   blowsPerAttack,
@@ -39,7 +40,6 @@ import {
   shotsPerAction,
   spendRetaliation,
   stackHealth,
-  strikeTerms,
   wallBreakerAttacks,
 } from "./abilities";
 import { chooseAction } from "./ai";
@@ -50,6 +50,7 @@ import type { BattleAction, BattleEvent } from "./events";
 import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
 import { random, roll } from "./rng";
+import { surroundCount, surroundPercent } from "./surround";
 import {
   attacksNearest,
   blockedBySpell,
@@ -238,40 +239,74 @@ function effectiveDefense(state: GameState, b: BattleState, unit: BattleUnit): n
 export interface StrikeMods {
   retaliation?: boolean;
   deathBlow?: boolean;
+  /** The hexes charged; without it, the run-up from the attacker's place to `from`. */
   charge?: number;
+  /** The hex (the attacker's head) a planned strike is made from; without it, where the attacker stands. */
+  from?: Hex;
   /** A factor on the whole strike (a freed blind unit's retaliation); 1 by default. */
   factor?: number;
   /** An Artillery double: the ballista's base damage counts twice, added like a lucky strike (war-machines.md). */
   double?: boolean;
 }
 
+/** A named cause of a changed damage, with its whole percent; the forecast of a strike shows a line for each. */
+export interface StrikeTerm {
+  kind: "surround";
+  percent: number;
+}
+
+/**
+ * The named terms of a strike made from the hex `from` (the attacker's head),
+ * without those of 0 %. damageRange takes their percents from here, so what is
+ * shown and what is dealt cannot differ. `surround` joins the sum of increasers
+ * and does not depend on where around the target the attacker stands.
+ * docs/mechanics/surround.md#formula
+ */
+export function strikeTerms(_state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, _from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
+  const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
+  return surround > 0 ? [{ kind: "surround", percent: surround }] : [];
+}
+
+/** The battle with the given units standing where the given copies stand (itself when they already do): bonuses are read there. */
+function withPlaces(b: BattleState, ...placed: BattleUnit[]): BattleState {
+  const moved = placed.filter((p) => b.units.some((u) => u.id === p.id && (u.x !== p.x || u.y !== p.y)));
+  if (moved.length === 0) return b;
+  const at = new Map(moved.map((p) => [p.id, p]));
+  return { ...b, units: b.units.map((u) => (at.has(u.id) ? { ...u, x: at.get(u.id)!.x, y: at.get(u.id)!.y } : u)) };
+}
+
 /**
  * Damage bounds of one strike (before the random roll):
- * base × (1 + attack bonus + luck + ability increasers) × (1 − defense reduction)
+ * base × (1 + attack bonus + luck + ability increasers + surround) × (1 − defense reduction)
  * × Π(1 − ability reducers) × penalties, rounded down. A lucky strike adds +100 %
  * of the base damage to the increasers; abilities may ignore part of the
- * target's defense and lift the shooter penalties (./abilities strikeTerms).
+ * target's defense and lift the shooter penalties (./abilities abilityTerms).
+ * The strike is computed at the hex it is made from (`mods.from`), and every
+ * bonus is read with both units standing where they are passed.
  * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula,
- * docs/mechanics/creature-abilities.md#damage-terms
+ * docs/mechanics/creature-abilities.md#damage-terms, docs/mechanics/surround.md#formula
  */
 export function damageRange(
   state: GameState,
-  b: BattleState,
-  attacker: BattleUnit,
+  battle: BattleState,
+  striker: BattleUnit,
   target: BattleUnit,
   ranged: boolean,
   lucky = false,
   mods: StrikeMods = {},
 ): [number, number] {
+  const from = mods.from ?? striker;
+  const attacker = from.x === striker.x && from.y === striker.y ? striker : { ...striker, x: from.x, y: from.y };
+  const b = withPlaces(battle, attacker, target);
   // A war machine's base damage comes from its rule (the ballista's scales with its hero's attack).
   const [minDamage, maxDamage] = attacker.machine !== null ? machineBaseDamage(state, b, attacker) : [CREATURES[attacker.creature].minDamage, CREATURES[attacker.creature].maxDamage];
   const ab = unitBonuses(state, b, attacker.id);
   const tb = unitBonuses(state, b, target.id);
-  const terms = strikeTerms(attacker, target, {
+  const terms = abilityTerms(attacker, target, {
     ranged,
     retaliation: mods.retaliation ?? false,
     deathBlow: mods.deathBlow ?? false,
-    charge: mods.charge ?? 0,
+    charge: mods.charge ?? hexDistance(striker, from),
   });
   // Spell terms (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs): attack only in
   // melee or only at range; a frenzied unit turns its defense into attack and defends with 0; defense below
@@ -284,12 +319,14 @@ export function damageRange(
   // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
+  const named = strikeTerms(state, b, attacker, target, ranged, from, mods).reduce((sum, t) => sum + t.percent, 0) / 100;
   const increase =
     (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
     (lucky ? LUCK_DAMAGE_INCREASER : 0) +
     (mods.double ? LUCK_DAMAGE_INCREASER : 0) +
     terms.increase +
-    skill;
+    skill +
+    named;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
   for (const r of terms.reducers) mult *= 1 - r;
@@ -513,11 +550,12 @@ function strike(
   if (lucky) events.push({ type: "luckTriggered", unitId: attacker.id, good: true });
   const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
   const double = attacker.machine === "ballista" && rollArtilleryDouble(state, b, attacker);
+  const surround = surroundCount(b, attacker, target, ranged, retaliation);
   const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double });
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
   // A copy vanishes at the first damage (./spells).
   if (target.cloneOf !== undefined) {
-    events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: target.count, ranged, retaliation });
+    events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: target.count, ranged, retaliation, surround });
     onUnitDamaged(b, target, events);
     return { events, damage };
   }
@@ -526,7 +564,7 @@ function strike(
   const total = Math.max(0, (target.count - 1) * hp + target.hp - damage);
   target.count = Math.ceil(total / hp);
   target.hp = target.count > 0 ? total - (target.count - 1) * hp : 0;
-  events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation });
+  events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation, surround });
   if (target.count === 0) events.push({ type: "unitDied", unitId: target.id });
   return { events, damage };
 }

@@ -80,16 +80,18 @@ const signFor = (unit: BattleUnit, side: Side): number => (ownerSide(unit) === s
 function meleeScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUnit, from: Hex): number {
   const side = ownerSide(a);
   const approachX2 = unitCentreX2(a);
+  // The strike is rated at the hex it is made from, with the run-up that leads there.
+  const charge = hexDistance(a, from);
   let attacker: BattleUnit = { ...a, x: from.x, y: from.y };
   let target = t;
   let score = 0;
   let retaliated = false;
   for (let blow = 0; blow < blowsPerAttack(a) && attacker.count > 0 && target.count > 0; blow++) {
-    const d = mean(damageRange(state, b, attacker, target, false));
+    const d = mean(damageRange(state, b, attacker, target, false, false, { charge }));
     score += damageValue(state, b, target, d);
     for (const e of extraMeleeTargets(b, attacker, target, approachX2)) {
       if (e.id === a.id) continue;
-      score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, attacker, e, false)));
+      score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, attacker, e, false, false, { charge })));
     }
     target = afterDamage(state, b, target, d);
     if (!retaliated && target.count > 0 && retaliates(a, target)) {

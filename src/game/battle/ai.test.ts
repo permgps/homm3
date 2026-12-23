@@ -124,6 +124,43 @@ describe("battle AI decisions", () => {
     expect(decide([{ id: "noRetaliation" }])).toMatchObject({ type: "attack", targetId: 3 });
   });
 
+  it("surround-target", () => {
+    // brief: docs/mechanics/surround.md#tests — of two like targets the one with own stacks beside it. A blow takes
+    // 100 of health 10 each: 10 kills; with two stacks beside the target 12. Equal scores go to the lower id (2).
+    const state = world();
+    const own = creature("tOwn", { hp: 100 });
+    const foe = creature("tFoe", { minDamage: 1, maxDamage: 1 });
+    const decide = (helpers: [number, number][]) => {
+      const b = battleOf([
+        { side: 0, creature: own, count: 10, x: 5, y: 5 },
+        { side: 1, creature: foe, count: 30, x: 8, y: 2 },
+        { side: 1, creature: foe, count: 30, x: 8, y: 8 },
+        ...helpers.map(([x, y]) => ({ side: 0 as const, creature: own, count: 1, x, y })),
+      ]);
+      state.battle = b;
+      return chooseAction(state, b);
+    };
+    expect(decide([])).toMatchObject({ type: "attack", targetId: 2 });
+    expect(decide([[9, 8], [8, 9]])).toMatchObject({ type: "attack", targetId: 3 });
+  });
+
+  it("strike-hex", () => {
+    // brief: docs/mechanics/surround.md#formula — a strike after a walk is rated at the hex it is made from, with the
+    // run-up that leads there (5 % per hex for a charging creature). Equal scores go to the lower id, then hex.
+    const state = world();
+    const rider = creature("tRider", { hp: 100, speed: 8, abilities: [{ id: "chargeBonus" }] });
+    const foe = creature("tFoe", { minDamage: 1, maxDamage: 1 });
+    const decide = (...targets: [number, number][]) => {
+      const b = battleOf([{ side: 0, creature: rider, count: 10, x: 2, y: 5 }, ...targets.map(([x, y]) => ({ side: 1 as const, creature: foe, count: 30, x, y }))]);
+      state.battle = b;
+      return chooseAction(state, b);
+    };
+    // The target beside it allows a run-up of 2 hexes at most, the far one of 7 and more.
+    expect(decide([3, 5], [9, 5])).toMatchObject({ type: "attack", targetId: 3 });
+    // One target at (6, 5): (7, 4), (7, 5) and (7, 6) are 5 hexes away, the hexes on the near side 3 and 4.
+    expect(decide([6, 5])).toEqual({ type: "attack", targetId: 2, from: { x: 7, y: 4 } });
+  });
+
   it("blocked-shooter", () => {
     // brief: docs/mechanics/battle-ai.md#tests — a shooter with shots and an enemy next to it strikes that enemy in melee.
     const state = world();

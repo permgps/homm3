@@ -72,8 +72,8 @@ The table lists every item of the roadmap, one row each:
 | T-94 | adventure map | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-heroes.mjs` and `scripts/paint-map-objects.mjs` (the heroes' battlefield figures are painted `battlehero_*` frames) | as T-90 |  |
 | T-95 | spell effects | `visual-study.md` | implemented | note row — covered by `visual-study.md`; effects in `src/render/effects/spellEffects.ts` | as T-90 |  |
 | T-96 | sound | `visual-study.md` | implemented | note row — covered by `visual-study.md`; the CC0 files listed in `CREDITS.md` | as T-90 |  |
-| T-110 | surround: rule | `surround.md` | planned | | — | |
-| T-111 | surround: display | `surround.md` | planned | | — | |
+| T-110 | surround: rule | `surround.md` | implemented | our own rule, a departure from the damage formula; numbers checked by the balance bench | `Combat`, `Damage` | |
+| T-111 | surround: display | `surround.md` | implemented | the forecast line, the outlined stacks and the battle log | `Combat`, `Damage` | |
 | T-112 | captivity: rule | `captivity.md` | planned | | — | |
 | T-113 | captivity: computer player | `captivity.md` | planned | | — | |
 | T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | planned | | — | |

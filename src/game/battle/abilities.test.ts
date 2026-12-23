@@ -392,9 +392,10 @@ ability("breath", () => {
     const b = battleOf([unit(0, drake, 1, 6, 5), unit(1, foe, 5, 7, 5), unit(0, friend, 5, 8, 5), unit(1, foe, 5, 7, 4)]);
     const events = applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } });
     // brief: docs/mechanics/creature-abilities.md#coverage — both take damage, computed separately
-    // (attack 10 against defense 10: 20; against defense 0: 20 × (1 + 10 × 0.05) = 30)
+    // (attack 10 against defense 10: 20; against defense 0: 20 × (1 + 10 × 0.05) = 30); the ally beside the
+    // target adds 10 % to the first strike, its own side's strike gets nothing (docs/mechanics/surround.md): 22
     expect(strikesBy(events, b.units[0]).map((s) => [s.targetId, s.damage])).toEqual([
-      [2, 20],
+      [2, 22],
       [3, 30],
     ]);
   });

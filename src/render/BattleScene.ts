@@ -27,6 +27,7 @@ import {
   SPELL_OBSTACLE_COLORS,
   SPELL_OBSTACLE_FRAMES,
   SPELL_TARGET_COLORS,
+  STRIKE_HELPER_COLORS,
   TERRAIN_ROCKS,
   TERRAIN_TREES,
   TOWER_PROJECTILE,
@@ -142,6 +143,9 @@ export class BattleScene {
   private obstacleG = new Graphics();
   /** Spell targeting: valid hexes, the previewed hex, the units a cast reaches. */
   private spellG = new Graphics();
+  /** The stacks that help an aimed strike: their outlined hexes under the figures, the arrowheads toward the target above them. */
+  private helperG = new Graphics();
+  private helperMarksG = new Graphics();
   private unitLayer = new Container({ sortableChildren: true });
   private fxLayer = new Container();
   /** Painted spell obstacles over their hex tint. */
@@ -174,12 +178,14 @@ export class BattleScene {
       this.obstacleG,
       this.zoneG,
       this.spellG,
+      this.helperG,
       this.hoverG,
       this.obstacleLayer,
       this.siegeLayer,
       this.targetLayer,
       this.heroLayer,
       this.unitLayer,
+      this.helperMarksG,
       this.fxLayer,
     );
     this.root.addChild(this.field);
@@ -965,6 +971,40 @@ export class BattleScene {
     this.markTargets([]);
     this.hoverG.clear();
     this.spellG.clear();
+    this.markHelpers([], null);
+  }
+
+  /**
+   * Marks the stacks that help an aimed strike on the target (none: clears):
+   * every hex of each is outlined, and an arrowhead on its side of the target points
+   * at it, so the mark differs from the other highlights by shape too.
+   */
+  markHelpers(ids: number[], targetId: number | null): void {
+    this.helperG.clear();
+    this.helperMarksG.clear();
+    const target = this.battle.units.find((u) => u.id === targetId);
+    if (!target) return;
+    const { line, edge } = STRIKE_HELPER_COLORS;
+    for (const id of ids) {
+      const u = this.battle.units.find((x) => x.id === id);
+      if (!u) continue;
+      const hexes = occupiedHexes(u);
+      for (const h of hexes) this.hexPath(this.helperG, h, 3).stroke({ width: 6, color: edge, alpha: 0.55 });
+      for (const h of hexes) this.hexPath(this.helperG, h, 3).fill({ color: line, alpha: 0.16 }).stroke({ width: 3, color: line, alpha: 1 });
+      this.arrowhead(hexes.map(BattleScene.center), occupiedHexes(target).map(BattleScene.center));
+    }
+  }
+
+  /** A slim arrowhead across the edge between the two nearest hex centres, pointing from the first group to the second. */
+  private arrowhead(from: { x: number; y: number }[], to: { x: number; y: number }[]): void {
+    const pairs = from.flatMap((a) => to.map((b) => ({ a, dx: b.x - a.x, dy: b.y - a.y, d: Math.hypot(b.x - a.x, b.y - a.y) })));
+    const { a, dx, dy, d } = pairs.reduce((m, p) => (p.d < m.d ? p : m));
+    if (d === 0) return;
+    // Along the line between the centres (ux, uy) and across it.
+    const [ux, uy] = [dx / d, dy / d];
+    const at = (along: number, across: number): [number, number] => [a.x + ux * along - uy * across, a.y + uy * along + ux * across];
+    const points = [at(d * 0.34, -R * 0.18), at(d * 0.42, 0), at(d * 0.34, R * 0.18), at(d * 0.7, 0)].flat();
+    this.helperMarksG.poly(points).fill({ color: STRIKE_HELPER_COLORS.line }).stroke({ width: 2, color: STRIKE_HELPER_COLORS.edge, alpha: 0.9 });
   }
 
   setHover(hex: Hex | null, kind: HoverKind, from?: Hex | null): void {
