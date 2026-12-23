@@ -5,7 +5,7 @@ import type { Command, ErrandOffer, GameState, Hero, TownObject } from "../core"
 import { errandStep } from "../content";
 import { createWorld } from "../world";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, placeHero } from "../testing";
-import { aiChooseGoal, aiContext, aiErrandValue, aiHeroGoals, nextAiCommand } from ".";
+import { aiChooseGoal, aiContext, aiErrandValue, aiHeroGoals, aiMaySend, nextAiCommand } from ".";
 
 const ME = 1;
 const [HUNTER, SEER, THIRD, FOURTH] = FOREST_HEROES;
@@ -95,6 +95,34 @@ describe("errands: when the computer sends a hero", () => {
     // A strong rival one step from the other town, which nobody holds.
     placeHero(w.state, { defId: ORDER_HEROES[0], owner: 0, x: 5, y: 25, army: [{ creature: "militia", count: 300 }] });
     expect(decide(w.state)?.type).not.toBe("sendOnErrand");
+  });
+
+  it("not from a town that would be threatened without the hero and its army: a garrison leaves with its hero", () => {
+    /** The hero with 300 militia stands inside the town; a rival of 350, too strong to attack, is two tiles from its gates. */
+    const world = (change: (w: World) => void = () => {}): World => {
+      const w = idleWorld();
+      Object.assign(w.towns[1], { visitingHeroId: null, garrisonHeroId: w.hero.id });
+      w.hero.army = [{ creature: "militia", count: 300 }];
+      placeHero(w.state, { defId: ORDER_HEROES[0], owner: 0, x: 24, y: 6, army: [{ creature: "militia", count: 350 }] });
+      change(w);
+      return w;
+    };
+    const pressed = (change?: (w: World) => void) => decide(world(change).state);
+    // With the hero inside, the town is safe, and yet the hero stays.
+    expect(pressed()?.type).not.toBe("sendOnErrand");
+    // Without the rival it goes.
+    expect(pressed(({ state }) => void state.heroes.pop())).toMatchObject({ type: "sendOnErrand" });
+    // Another town of the player is asked as it stands: the hero's leaving takes nothing from it.
+    expect(
+      pressed(({ state, towns }) => {
+        // The rival is slow: it reaches that town only.
+        Object.assign(state.heroes[2], { x: 5, y: 25, mp: 300, maxMp: 300 });
+        Object.assign(towns[2], { owner: ME, garrison: [{ creature: "militia", count: 2000 }] });
+      }),
+    ).toMatchObject({ type: "sendOnErrand" });
+    // A hero at the gates leaves the garrison behind, enough to hold the town or not.
+    const atGates = (count: number) => world(({ towns, hero }) => Object.assign(towns[1], { visitingHeroId: hero.id, garrisonHeroId: null, garrison: [{ creature: "militia", count }] }));
+    expect([2000, 20].map((count) => atGates(count)).map((w) => aiMaySend(aiContext(createWorld(w.state), ME), w.hero))).toEqual([true, false]);
   });
 
   it("not while the hero has a better goal, however small", () => {

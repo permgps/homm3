@@ -23,7 +23,7 @@ import {
   stepHero,
 } from "./adventure";
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
-import { disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
+import { chooseRank, disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, pendingRank, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, sendOnErrand, swapTownHeroes, trade, upgradeStack } from "./town";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
@@ -131,7 +131,9 @@ function execute(world: World, cmd: Command): CommandResult {
 
   // A level-up offer waits for its choice (any player's hero may resolve it).
   if (cmd.type === "chooseLevelUpSkill") return resolveLevelUp(state, cmd.heroId, cmd.choice);
-  // Pending decisions (a level-up, a visit choice) block every other command naming that hero, and the
+  // So does a title (docs/mechanics/rank-titles.md#edge-cases).
+  if (cmd.type === "chooseRank") return outcome(chooseRank(state, cmd.heroId, cmd.rank));
+  // Pending decisions (a level-up, a title, a visit choice) block every other command naming that hero, and the
   // owner's end of turn; the commands that resolve a pending visit stay accepted.
   const resolving = cmd.type === "resolveVisit" || cmd.type === "resolveChest";
   if (!resolving && namedHeroes(cmd).some((id) => hasPendingChoice(state, id))) return reject("pendingChoice");
@@ -277,7 +279,7 @@ function stopAfter(world: World, command: Command, result: CommandResult): AiSte
  * Plays computer player `playerId`'s whole turn with aiStep and returns every command it dispatched, in
  * order, and why it stopped. A battle with a human side stops it when `stopAtHumanBattle`; otherwise the
  * battle is played headlessly (each side's action from chooseAction, recorded as battleAction commands),
- * then every pending level-up of the human player's heroes is resolved with its first offer (recorded), and
+ * then every pending level-up and title of the human player's heroes is resolved with its first offer (recorded), and
  * the turn goes on. Throws on a refused command, when it is not that player's turn, when a later step finds
  * nothing to do before the turn ended, and past AI_MAX_COMMANDS_PER_TURN AI commands (defects). Tests only:
  * the shell loops aiStep.
@@ -309,7 +311,10 @@ export function runAiTurn(
     if (world.state.session.phase === "over") return { commands, stoppedAt: "gameOver" };
     const humans = new Set(world.state.players.filter((p) => p.isHuman).map((p) => p.id));
     for (const hero of world.state.heroes.filter((h) => humans.has(h.owner))) {
-      while (hero.levelUps.length > 0) run({ type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+      for (let rank = pendingRank(hero); rank || hero.levelUps.length > 0; rank = pendingRank(hero)) {
+        if (rank) run({ type: "chooseRank", heroId: hero.id, rank: rank.titles[0] });
+        else run({ type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+      }
     }
   }
 }

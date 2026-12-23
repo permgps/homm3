@@ -1,6 +1,6 @@
 // Text helpers of the hero screen: names of bonus sources, values, specialties.
 import type { BonusSource, Hero, SpecialtySpec } from "../../game";
-import { HEROES, type ArtifactDef } from "../../game";
+import { HEROES, rankTitle, type ArtifactDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { SkillId } from "../../game";
 import { spellName } from "../magic/spellText";
@@ -24,9 +24,21 @@ export function sourceName(source: BonusSource): string {
       return t.skills[source.id as SkillId]?.name ?? source.id;
     case "artifact":
       return t.artifacts[source.id]?.name ?? source.id;
+    case "rank":
+      return rankName(source.id);
     default:
       return s.sourceKinds[source.kind];
   }
+}
+
+/** The name of a title. */
+export function rankName(id: string): string {
+  return (t.ranks.names as Record<string, string | undefined>)[id] ?? id;
+}
+
+/** What a title gives, a line per bonus, each with its number. */
+export function rankLines(id: string): string[] {
+  return (rankTitle(id)?.bonuses ?? []).map((b) => t.ranks.bonuses[b.type]?.(b.value) ?? `${t.hero.screen.bonusTypes[b.type]} ${signed(b.value)}`);
 }
 
 /** The name of an artifact id (the id itself while the artifact has no text). */

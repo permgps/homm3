@@ -12,5 +12,6 @@ export * from "./mana";
 export * from "./movement";
 export * from "./necromancy";
 export * from "./primary";
+export * from "./ranks";
 export * from "./skills";
 export * from "./strength";

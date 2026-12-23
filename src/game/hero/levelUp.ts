@@ -10,6 +10,7 @@ import {
   WISDOM_GUARANTEE_LEVELS,
 } from "../config";
 import type { HeroEvent } from "./events";
+import { pendingRank } from "./ranks";
 import { learnSkill } from "./skills";
 
 /** The order the roll walks the cumulative chances in. */
@@ -92,7 +93,8 @@ export function rollSkillOffers(state: GameState, hero: Hero, level: number = he
  * Resolves the hero's oldest pending level-up with the skill offer at index
  * `choice` (null only for a level-up without offers). Refused with "invalid",
  * before any change, for an unknown hero, no pending level-up, a null choice
- * while offers exist or an index that names no offer. The next pending
+ * while offers exist or an index that names no offer; with "pendingChoice" while
+ * the title of a lower level waits (docs/mechanics/rank-titles.md#edge-cases). The next pending
  * level-up, if any, gets its offers drawn again against the hero's skills as
  * they now are (docs/mechanics/mana-and-experience.md#edge-cases). Mutates.
  */
@@ -100,6 +102,7 @@ export function resolveLevelUp(state: GameState, heroId: number, choice: 0 | 1 |
   const hero = state.heroes.find((h) => h.id === heroId);
   const offer = hero?.levelUps[0];
   if (!hero || !offer) return { ok: false, reason: "invalid" };
+  if (pendingRank(hero)) return { ok: false, reason: "pendingChoice" };
   if (choice === null ? offer.skills.length > 0 : !Number.isInteger(choice) || choice < 0 || choice >= offer.skills.length) {
     return { ok: false, reason: "invalid" };
   }

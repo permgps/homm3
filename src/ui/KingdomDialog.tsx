@@ -95,11 +95,7 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
 
 /** A hero away on an errand: the row opens its screen, read-only; the map stays where it is. */
 function KingdomAbsent({ hero }: { hero: AbsentHero }) {
-  const open = () => {
-    controller.closeKingdom();
-    controller.closeDrawer();
-    controller.hero.openAbsent(hero.heroId);
-  };
+  const open = () => controller.hero.openFromKingdom(hero.heroId);
   return (
     <div className="kg-row" data-absent={hero.heroId}>
       <button type="button" className="kg-main" aria-label={t.errands.absent.label(hero.name, hero.status)} onClick={open}>
@@ -174,11 +170,7 @@ function TownHero({ role, hero, label, none }: { role: "garrison-hero" | "visiti
       </span>
     );
   }
-  const open = () => {
-    controller.closeKingdom();
-    controller.closeDrawer();
-    controller.showHero(hero.id);
-  };
+  const open = () => controller.hero.openFromKingdom(hero.id);
   return (
     <button type="button" className="kg-hero" data-role={role} aria-label={t.kingdom.openHeroScreen(hero.name)} onClick={open}>
       <span className="slot portrait">

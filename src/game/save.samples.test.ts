@@ -10,11 +10,13 @@ import {
   createWorld,
   deserializeGame,
   dispatch,
+  pendingRank,
   runAiTurn,
   serializeGame,
   tavernCandidates,
   visitObject,
   type GameState,
+  type Hero,
   type VisitableObject,
   type World,
 } from "../game";
@@ -26,15 +28,24 @@ const sample = (name: string): string => SAMPLES.find((s) => s.name === name)!.t
 
 type Raw = Record<string, unknown> & { heroPool: { defId: string; saved?: unknown }[]; players: { tavern: (string | null)[] }[]; objects: { id: number; prisonHero?: string }[]; heroes: { defId: string }[] };
 
-/** Finishes the battle in progress by the battle AI, then makes every waiting level-up choice. */
+/** Finishes the battle in progress by the battle AI, then makes every waiting choice of a skill or a title. */
 function finishPending(world: World): void {
   for (let i = 0; world.state.battle && i < 20_000; i++) {
     expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, world.state.battle) }).ok).toBe(true);
   }
   expect(world.state.battle).toBeNull();
   for (const hero of world.state.heroes) {
-    while (hero.levelUps.length > 0) expect(dispatch(world, { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null }).ok).toBe(true);
+    for (let rank = pendingRank(hero); rank || hero.levelUps.length > 0; rank = pendingRank(hero)) {
+      if (rank) expect(dispatch(world, { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] }).ok).toBe(true);
+      else expect(dispatch(world, { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null }).ok).toBe(true);
+    }
   }
+}
+
+/** The hero as version 10 recorded it: without the titles, of which it has none. */
+function untitled({ ranks, ...hero }: Hero): Omit<Hero, "ranks"> {
+  expect(ranks).toEqual([]);
+  return hero;
 }
 
 describe("version 10 samples", () => {
@@ -56,9 +67,12 @@ describe("version 10 samples", () => {
         expect([player.errands, player.errandChain, player.errandChainsDone]).toEqual([[], null, []]);
       }
       const raw = JSON.parse(text) as Raw;
-      const { captives: _captives, absences: _absences, version: _version, players, heroPool: _pool, objects: _objects, ...rest } = state;
-      const { version: _v, players: rawPlayers, heroPool: _rawPool, objects: _rawObjects, ...rawRest } = raw;
+      const { captives: _captives, absences: _absences, version: _version, players, heroes, heroPool, objects: _objects, ...rest } = state;
+      const { version: _v, players: rawPlayers, heroes: rawHeroes, heroPool: rawPool, objects: _rawObjects, ...rawRest } = raw;
       expect(rest).toEqual(rawRest);
+      expect(heroes.map(untitled)).toEqual(rawHeroes);
+      const saved = heroPool.flatMap((e) => (e.saved ? [untitled(e.saved)] : []));
+      expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [e.saved] : [])));
       expect(
         players.map(({ tavernMarks: _marks, mercyWeek: _week, errands: _errands, errandChain: _chain, errandChainsDone: _done, ...player }) => player),
       ).toEqual(rawPlayers);
@@ -109,7 +123,7 @@ describe("a map prison whose hero is also elsewhere", () => {
     const state = deserializeGame(sample("level-up"));
     expect(prisonOf(state).prisonHero).toBe(FIRST_FREE);
     expect(state.players[0].tavern).toEqual(raw.players[0].tavern);
-    expect(state.heroPool).toEqual(raw.heroPool.filter((e) => e.defId !== FIRST_FREE));
+    expect(state.heroPool.map((e) => (e.saved ? { ...e, saved: untitled(e.saved) } : e))).toEqual(raw.heroPool.filter((e) => e.defId !== FIRST_FREE));
   });
 
   it("in play or saved in the pool: the other place is not touched, an offered or saved hero is not taken", () => {

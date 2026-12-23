@@ -49,8 +49,7 @@ function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; o
 function AbsentSlot({ hero, onPick }: { hero: AbsentHero; onPick?: () => void }) {
   const label = t.errands.absent.label(hero.name, hero.status);
   const open = () => {
-    controller.hero.openAbsent(hero.heroId);
-    onPick?.();
+    if (controller.hero.openDirect(hero.heroId)) onPick?.();
   };
   return (
     <button type="button" className="slot hero-slot absent" data-absent={hero.heroId} onClick={open} title={label} aria-label={label}>

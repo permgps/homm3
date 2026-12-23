@@ -8,7 +8,7 @@
 // node:fs; the project has no Node type declarations, so the one signature
 // used is declared here).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef } from "../game";
+import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RANK_TITLES, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef } from "../game";
 import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
@@ -37,6 +37,7 @@ import {
   PROJECTILES,
   RELIEF_ATLAS,
   RELIEF_VARIANTS,
+  RANK_ICONS,
   RESOURCE_ICONS,
   ROCK_VARIANTS,
   SCHOOL_COLORS,
@@ -290,6 +291,13 @@ describe("icons", () => {
 
   it("every MAP_OBJECTS key, the dwelling and the chest have ICONS.objects[key]", () => {
     expectPainted([...Object.keys(MAP_OBJECTS), "dwelling", "chest"], ICONS.objects, "icons/painted", "map object");
+  });
+
+  it("every RANK_TITLES id has RANK_ICONS[id], sixteen pictures of 144 px (72 CSS px) in an atlas of their own", () => {
+    expect(Object.keys(RANK_TITLES)).toHaveLength(16);
+    expectPainted(Object.keys(RANK_TITLES), RANK_ICONS, "icons/ranks", "title");
+    const frames = (loadAtlas("icons/ranks") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
+    expect(frames.map(([, f]) => [f.sourceSize.w, f.sourceSize.h])).toEqual(Array.from({ length: 16 }, () => [144, 144]));
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {

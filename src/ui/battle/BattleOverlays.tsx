@@ -9,7 +9,9 @@ import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
 import { useUI } from "../../app/store";
 import { exitCheck, surrenderCost, type BattleState, type GameState, type Side } from "../../game";
 import { t } from "../../i18n";
+import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
+import { RankNames } from "../hero/RankNames";
 import { classPic, heroPic, spellPic, unitPic } from "../pictures";
 
 /** A modal window of the battle: Esc and a tap on the backdrop close it (the window's own key handler stops the global hotkeys). */
@@ -104,7 +106,7 @@ function HeroCardWindow({ game, battle, side }: { game: GameState; battle: Battl
   if (!m) return null;
   const h = t.battle.heroCard;
   return (
-    <BattleWindow label={h.title(m.name)} onClose={() => controller.closeBattleCard()} className={`battle-card hero-card side-${side}`}>
+    <BattleWindow label={h.title(m.name)} onClose={() => controller.closeBattleCard()} className={`battle-card hero-card ranked side-${side}`}>
       <div className="dialog-title">
         {hero ? <Picture image={heroPic(hero.defId)} kind="large" /> : null}
         <span>{m.name}</span>
@@ -113,6 +115,7 @@ function HeroCardWindow({ game, battle, side }: { game: GameState; battle: Battl
         {hero ? <PaintedImage image={classPic(hero.classId)} size={24} className="class-icon" /> : null}
         {m.classLevel}
       </div>
+      <RankNames ranks={m.ranks} size={32} gives />
       <dl className="stats battle-card-stats">
         {m.primary.map((p) => (
           <div key={p.label} className="stat-row">
@@ -143,7 +146,7 @@ function HeroCardWindow({ game, battle, side }: { game: GameState; battle: Battl
         </>
       ) : null}
       <div className="dialog-buttons">
-        <button className="btn primary" autoFocus onClick={() => controller.closeBattleCard()}>
+        <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
           {t.battle.card.close}
         </button>
       </div>

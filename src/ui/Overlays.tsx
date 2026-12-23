@@ -9,6 +9,8 @@ import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 import { CaptivityNews } from "./captivity/CaptivityNews";
 import { ReturnNews } from "./errands/ReturnNews";
+import { focusStill } from "./focus";
+import { RankNames } from "./hero/RankNames";
 
 /**
  * The overlays above every screen, in stacking order: the exchange screen of two
@@ -38,13 +40,15 @@ function EventDialog() {
   const dialog = useUI((s) => s.dialog);
   if (!dialog) return null;
   const picture = dialogPicture(dialog);
+  const ranked = !!dialog.ranks?.length;
   return (
     <div className="dialog-backdrop">
-      <div className="dialog" role="dialog" aria-label={dialog.title}>
+      <div className={`dialog ${ranked ? "ranked" : ""}`} role="dialog" aria-label={dialog.title}>
         <div className="dialog-title">
           {picture ? <Picture image={picture.image} kind={picture.kind} /> : dialog.icon && <DialogIcon name={dialog.icon} size={28} color="#e9c46a" />}
           <span>{dialog.title}</span>
         </div>
+        {dialog.ranks ? <RankNames ranks={dialog.ranks} size={36} gives /> : null}
         <div className="dialog-text">{dialog.text}</div>
         {dialog.rewards && (
           <div className="rewards">
@@ -58,7 +62,7 @@ function EventDialog() {
         )}
         <div className="dialog-buttons">
           {dialog.buttons.map((b, i) => (
-            <button key={i} className={`btn ${b.primary ? "primary" : ""}`} autoFocus={b.primary} onClick={() => controller.closeDialog(b)}>
+            <button key={i} className={`btn ${b.primary ? "primary" : ""}`} autoFocus={b.primary && !ranked} ref={b.primary && ranked ? focusStill : undefined} onClick={() => controller.closeDialog(b)}>
               {b.label}
             </button>
           ))}

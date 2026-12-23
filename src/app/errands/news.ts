@@ -1,8 +1,9 @@
 // The heroes that came back from errands: collected from a command's events, the human's own only, and shown in one
 // window at the start of the human's turn — also when the day started inside a computer player's turn.
 import { create } from "zustand";
-import { WOUND_DAYS, WOUND_MOVEMENT_PERCENT, type ErrandOutcome, type GameEvent, type GameState } from "../../game";
+import { WOUND_DAYS, WOUND_MOVEMENT_PERCENT, hasLevelChoice, type ErrandOutcome, type GameEvent, type GameState } from "../../game";
 import { errandText, t } from "../../i18n";
+import { useHeroUI } from "../hero/heroController";
 import { defName, gainsText } from "./models";
 
 export interface ReturnRow {
@@ -34,6 +35,8 @@ export function collectReturns(state: GameState, events: readonly GameEvent[], m
   const rows: ReturnRow[] = [];
   for (const e of events) {
     if (e.type !== "heroReturned" || e.owner !== me) continue;
+    // The read-only screen of the hero away closes: the window tells where the hero is now.
+    if (useHeroUI.getState().heroScreenId === e.heroId) useHeroUI.setState({ heroScreenId: null, picked: null });
     const text = errandText(e.errand, e.step);
     rows.push({
       heroId: e.heroId,
@@ -50,7 +53,8 @@ export function collectReturns(state: GameState, events: readonly GameEvent[], m
   if (rows.length === 0) return;
   useReturnNews.setState((s) => ({ rows: [...s.rows, ...rows] }));
   // A computer player moves next and waits for the human's level-up choice: the window cannot wait for the turn.
-  if (state.currentPlayer !== me && state.heroes.some((h) => h.owner === me && h.levelUps.length > 0)) revealReturns();
+  // Once the game is over nothing opens any more: the summary comes.
+  if (state.session.phase === "playing" && state.currentPlayer !== me && state.heroes.some((h) => h.owner === me && hasLevelChoice(h))) revealReturns();
 }
 
 /** The human's turn starts: the window opens when somebody came back. */

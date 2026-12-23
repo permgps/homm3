@@ -9,6 +9,8 @@ import { loadSettings, type Settings } from "./settings";
 export interface DialogButton {
   label: string;
   primary?: boolean;
+  /** Escape presses this button; without a mark it presses the last one. */
+  escape?: boolean;
   action?: () => void;
 }
 
@@ -18,7 +20,14 @@ export interface Dialog {
   /** Icon from /assets/icons, shown in the header. */
   icon?: string;
   rewards?: { resource: ResourceId | "exp"; amount: number }[];
+  /** The hero's titles (RANK_TITLES keys), each shown with its icon above the text. */
+  ranks?: readonly string[];
   buttons: DialogButton[];
+}
+
+/** The button a key presses: Enter the primary one, Escape the one marked for it, else the last (the way out). */
+export function dialogKeyButton(dialog: Pick<Dialog, "buttons">, key: "Enter" | "Escape"): DialogButton | undefined {
+  return key === "Enter" ? dialog.buttons.find((b) => b.primary) : (dialog.buttons.find((b) => b.escape) ?? dialog.buttons[dialog.buttons.length - 1]);
 }
 
 /** One line of the battle log; round headers are styled apart. */

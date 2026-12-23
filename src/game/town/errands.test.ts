@@ -5,7 +5,7 @@ import type { ArmySlot, ErrandOffer, GameState, Hero, TownObject } from "../core
 import { heroMovementPoints } from "../hero";
 import { startNewDay } from "../adventure";
 import { generateGame } from "../mapgen";
-import { checkSession } from "../session";
+import { checkSession, endTurn } from "../session";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, comeBack, gameOptions, heroPlaces, misplacedHeroes, placeHero, returnOf, sendAway } from "../testing";
 import { errandRefusal, errandsDayStart, heroesOnMap, refreshErrands, sendOnErrand, swapTownHeroes, townDefenders } from ".";
 
@@ -300,13 +300,32 @@ describe("sending on an errand", () => {
     expect(heroesOnMap(state, 0)).toBe(8);
   });
 
-  it("a player whose only hero is away without a town is in the game for the seven days, then loses it", () => {
+  it("a player without a town whose only hero is away: the countdown runs meanwhile, and the hero's return to no town ends the game for it at once", () => {
     const { state, towns, hero } = atGates();
     placeHero(state, { defId: F1, owner: 1, x: 20, y: 20 });
     sendAway(state, hero, towns[0], "wanderingSword");
+    const { returnDay } = state.absences[0];
+    expect(returnDay).toBe(5);
     towns[0].owner = 1;
     checkSession(state);
     expect(state.players[0]).toMatchObject({ eliminated: false, daysWithoutTown: 0 });
+    /** Every player ends its turn; what the day start and the rules of the session after it told. */
+    const day = () => state.session.turnOrder.filter((id) => !state.players[id].eliminated).flatMap(() => {
+      const r = endTurn(state);
+      return r.ok ? [...r.events, ...checkSession(state)] : [];
+    });
+    for (let d = 1; d < returnDay; d++) {
+      expect(day()).toContainEqual({ type: "townlessWarning", playerId: 0, daysLeft: 7 - d });
+      expect([state.day, state.players[0].daysWithoutTown, state.players[0].eliminated, state.absences.length]).toEqual([d, d, false, 1]);
+    }
+    const events = day();
+    expect(state.day).toBe(returnDay);
+    expect(returnOf(events, hero.id)).toMatchObject({ townId: null, outcome: "noTown" });
+    // Two days before the countdown would have ended.
+    expect(events).toContainEqual({ type: "playerDefeated", playerId: 0 });
+    expect(state.players[0]).toMatchObject({ eliminated: true, daysWithoutTown: null });
+    expect([state.heroes.map((h) => h.owner), state.absences]).toEqual([[1], []]);
+    expect(misplacedHeroes(state)).toEqual([]);
   });
 });
 
@@ -403,6 +422,7 @@ describe("the return from an errand", () => {
   it("no own town: the hero goes to the pool with its skills and army, nothing is rolled and no tavern place is touched", () => {
     const { state, towns, hero } = atGates(6);
     hero.skills = [{ id: "airMagic", level: 2 }];
+    hero.ranks = ["wallCommander"];
     state.players[0].tavern = [O2, O3];
     sendAway(state, hero, towns[0], "darkLighthouse", 1);
     towns[0].owner = 2;
@@ -413,7 +433,7 @@ describe("the return from an errand", () => {
     expect(returnOf(events, hero.id)).toEqual({ type: "heroReturned", heroId: hero.id, defId: O1, owner: 0, townId: null, errand: "darkLighthouse", step: 1, outcome: "noTown", reward: [] });
     expect(state.rngState).toBe(rngState);
     expect([state.absences, state.heroes]).toEqual([[], []]);
-    expect(state.heroPool.find((e) => e.defId === O1)?.saved).toMatchObject({ id: hero.id, level: 6, exp: hero.exp, skills: [{ id: "airMagic", level: 2 }], army: [{ creature: "militia", count: 7 }] });
+    expect(state.heroPool.find((e) => e.defId === O1)?.saved).toMatchObject({ id: hero.id, level: 6, exp: hero.exp, ranks: ["wallCommander"], skills: [{ id: "airMagic", level: 2 }], army: [{ creature: "militia", count: 7 }] });
     expect(state.players[0]).toMatchObject({ tavern: [O2, O3], tavernMarks: [null, null], errandChain: { errand: "darkLighthouse", step: 1 }, resources: { gold: players[0].resources.gold } });
     expect(heroPlaces(state, O1)).toEqual(["pool"]);
     expect(misplacedHeroes(state)).toEqual([]);
@@ -439,6 +459,8 @@ describe("the return from an errand", () => {
     expect(state.day).toBe(7);
     expect(types.lastIndexOf("tavernRefreshed")).toBeLessThan(types.indexOf("heroReturned"));
     expect(types.indexOf("heroReturned")).toBeLessThan(types.lastIndexOf("errandsRefreshed"));
+    // One announcement for the player that day, though the board changed twice.
+    expect(types.filter((type) => type === "errandsRefreshed")).toHaveLength(3);
     // The board of the week already has the step that the return opened.
     expect(state.players[0].errands[0]).toEqual({ errand: "darkLighthouse", step: 1 });
     expect(state.players[0].errands).toHaveLength(3);

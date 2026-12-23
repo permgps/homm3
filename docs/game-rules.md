@@ -64,7 +64,7 @@ Every modifier of a hero or a stack is a bonus record: type, value, mode, source
 
 ## Experience and levels
 
-A hero gains experience from battles (one point per hit point of the creatures it destroyed, extra for a defeated hero or a captured town), from some objects, from chests and from errands. Levels follow a growing table; a level-up rolls a primary skill by the hero class's chances and offers secondary skills, among which the player chooses; until it chooses, the hero's other commands and its owner's end of turn are refused. The mana pool is ten points per point of knowledge and is restored every day. Briefs: [mana-and-experience](mechanics/mana-and-experience.md), [primary-skills](mechanics/primary-skills.md), [core-numbers](mechanics/core-numbers.md).
+A hero gains experience from battles (one point per hit point of the creatures it destroyed, extra for a defeated hero or a captured town), from some objects, from chests and from errands. Levels follow a growing table; a level-up rolls a primary skill by the hero class's chances and offers secondary skills, among which the player chooses; until it chooses, the hero's other commands and its owner's end of turn are refused. At levels 5 and 10, after the skill of that level, the hero also picks one of two titles of its class, for good: sixteen titles, each a small permanent bonus. The title that waits is not stored but read from the hero's level and titles, so a hero of an older save is offered what it missed. Command: `chooseRank`. The mana pool is ten points per point of knowledge and is restored every day. Briefs: [mana-and-experience](mechanics/mana-and-experience.md), [primary-skills](mechanics/primary-skills.md), [core-numbers](mechanics/core-numbers.md), [rank-titles](mechanics/rank-titles.md).
 
 ## Primary and secondary skills
 
@@ -148,7 +148,7 @@ The generator lays out zones (starting, intermediate, central) on a map of the c
 
 ## Adventure AI
 
-A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; it ransoms its better heroes from captivity and takes captives into service; it sends heroes with nothing better to do on errands; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
+A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; it ransoms its better heroes from captivity and takes captives into service; it sends heroes with nothing better to do on errands; level-ups are answered by a skill priority, titles by a weight that grows when the title suits the hero. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
 
 ## Victory and defeat
 
@@ -158,7 +158,7 @@ Players take turns in a fixed order and a day starts once after the last one. A 
 
 - No `Math.random()`, `Date.now()` or browser APIs in `src/game`; use `createRng(seed)` or an RNG state stored in `GameState`.
 - No magic numbers in rules: numbers go to `config.ts`, definition tables to `content/`.
-- No class instances, functions, `Map`/`Set` or caches in `GameState`; everything the game waits for (a level-up choice, a visit choice, a neutral reaction) is part of the state.
+- No class instances, functions, `Map`/`Set` or caches in `GameState`; everything the game waits for (a level-up choice, a title, a visit choice, a neutral reaction) is part of the state or follows from it.
 - No player-facing text in rules: the core speaks in ids; Russian strings live in `src/i18n/ru.ts`. Identifiers and comments in English.
 - A rule branches on ability ids, effect kinds, building kinds and bonus types, never on a content id.
 

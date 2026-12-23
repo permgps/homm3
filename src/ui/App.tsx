@@ -5,7 +5,7 @@ import { useReturnNews } from "../app/errands/news";
 import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
-import { useUI } from "../app/store";
+import { dialogKeyButton, useUI } from "../app/store";
 import { t } from "../i18n";
 import { PLAYER_COLORS, cssColor } from "../render/sprites";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
@@ -101,8 +101,7 @@ export function App() {
       const dialog = useUI.getState().dialog;
       if (dialog) {
         if (e.key === "Escape" || e.key === "Enter") {
-          const btn = e.key === "Enter" ? dialog.buttons.find((b) => b.primary) : dialog.buttons[dialog.buttons.length - 1];
-          controller.closeDialog(btn);
+          controller.closeDialog(dialogKeyButton(dialog, e.key));
           e.preventDefault();
         }
         return;

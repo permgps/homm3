@@ -1,7 +1,8 @@
 // The view models of the errand screens: the board of a tavern, the heroes away, the hire of a free hero and the
 // rows of the window of returns. Every expected number is the rule's (docs/mechanics/errands.md#content-tables).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createWorld, type GameState, type Hero, type TownObject } from "../../game";
+import { HERO_DEF_NAMES, createWorld, type GameState, type Hero, type TownObject } from "../../game";
+import { creatureName, t } from "../../i18n";
 import { ORDER_HEROES, captivityWorld, placeHero } from "../testWorld";
 
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
@@ -159,7 +160,7 @@ describe("a hero away", () => {
     const centred = vi.spyOn(controller, "centerOnTile");
     const selected = vi.spyOn(controller, "selectHero");
     useUI.setState({ listTap: { kind: "hero", id: shown.id } });
-    controller.hero.openAbsent(hero.id);
+    expect(controller.hero.openDirect(hero.id)).toBe(true);
     expect(useHeroUI.getState().heroScreenId).toBe(hero.id);
     expect(useUI.getState()).toMatchObject({ selectedHeroId: shown.id, listTap: null });
     expect([centred.mock.calls.length, selected.mock.calls.length]).toEqual([0, 0]);
@@ -171,12 +172,61 @@ describe("a hero away", () => {
   });
 });
 
+describe("a hero's screen while computer players move", () => {
+  it("opens for a hero away, read-only; for a hero of a town it does not, and the overview stays", () => {
+    const keeper = inTown(ORDER_HEROES[1], "garrison");
+    const hero = away(ORDER_HEROES[0], 3);
+    const rival = placeHero(state, { defId: ORDER_HEROES[2], owner: 1, x: 5, y: 5 });
+    state.currentPlayer = 1;
+    const controller = new GameController();
+    controller.setWorld(createWorld(state));
+    useUI.setState({ kingdomOpen: true, drawerOpen: true });
+    for (const id of [keeper.id, rival.id, 9999]) expect(controller.hero.openFromKingdom(id)).toBe(false);
+    expect([useHeroUI.getState().heroScreenId, useUI.getState().kingdomOpen, useUI.getState().drawerOpen]).toEqual([null, true, true]);
+
+    expect(controller.hero.openFromKingdom(hero.id)).toBe(true);
+    expect([useHeroUI.getState().heroScreenId, useUI.getState().kingdomOpen, useUI.getState().drawerOpen]).toEqual([hero.id, false, false]);
+    expect(heroScreenView(useUI.getState().game!, hero.id)).toMatchObject({ away: { status: "ещё 3 дня" }, hero: { id: hero.id } });
+
+    // From the hero list the same screen opens at once.
+    useHeroUI.setState({ heroScreenId: null });
+    expect(controller.hero.openDirect(hero.id)).toBe(true);
+    expect(useHeroUI.getState().heroScreenId).toBe(hero.id);
+    useHeroUI.setState({ heroScreenId: null });
+
+    // On the human's own turn the hero of the town opens too, and the overview gives way.
+    state.currentPlayer = 0;
+    useUI.setState({ kingdomOpen: true });
+    expect(controller.hero.openFromKingdom(keeper.id)).toBe(true);
+    expect([useHeroUI.getState().heroScreenId, useUI.getState().kingdomOpen]).toEqual([keeper.id, false]);
+    useHeroUI.setState({ heroScreenId: null });
+  });
+});
+
 describe("the rows of the returns", () => {
   const event = (hero: Hero, over: object) => ({ type: "heroReturned", heroId: hero.id, defId: hero.defId, owner: 0, townId: town.id, errand: "darkLighthouse", step: 0, outcome: "success", reward: [], ...over }) as never;
 
   it("add up what was received", () => {
     expect(gainsText([])).toBeNull();
     expect(gainsText([{ kind: "gold", amount: 3500 }, { kind: "gold", amount: 5000 }, { kind: "resource", resource: "gems", amount: 6 }])).toBe("Получено: золото +8500, самоцветы +6");
+  });
+
+  it("have words for every kind of reward", () => {
+    const words = (gain: Parameters<typeof gainsText>[0][number]) => gainsText([gain]);
+    expect(words({ kind: "experience", amount: 300 })).toBe("Получено: опыт +300");
+    expect(words({ kind: "gold", amount: 1000 })).toBe("Получено: золото +1000");
+    expect(words({ kind: "resource", resource: "gems", amount: 4 })).toBe("Получено: самоцветы +4");
+    expect(words({ kind: "creatures", creature: "militia", count: 7, to: "army" })).toBe(`Получено: ${creatureName("militia")} ×7 в отряд`);
+    expect(words({ kind: "creatures", creature: "militia", count: 7, to: "garrison" })).toBe(`Получено: ${creatureName("militia")} ×7 в гарнизон`);
+    expect(words({ kind: "artifact", artifact: "scholarCap" })).toBe(`Получено: «${t.artifacts.scholarCap.name}»`);
+    expect(words({ kind: "primary", skill: "knowledge", amount: 1 })).toBe("Получено: знания +1");
+    expect(words({ kind: "hero", heroDefId: ORDER_HEROES[1] })).toBe(`Получено: ${HERO_DEF_NAMES[ORDER_HEROES[1] as keyof typeof HERO_DEF_NAMES]} ждёт в таверне, найм бесплатный`);
+  });
+
+  it("say that an errand brought nothing, in the words of its own", () => {
+    const hero = inTown(ORDER_HEROES[0], "visiting");
+    collectReturns(state, [event(hero, { outcome: "nothing" })], 0);
+    expect(useReturnNews.getState().rows).toMatchObject([{ outcomeLabel: "— Без добычи", text: "Прилив пришёл раньше и не оставил на песке ни одного следа.", reward: null, wound: null }]);
   });
 
   it("name the errand, the outcome, the reward, the wound and where the hero stands", () => {

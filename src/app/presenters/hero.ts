@@ -1,6 +1,6 @@
 // Hero events → dialogs and toasts. Every HeroEvent type has an entry in
 // HERO_HANDLERS (the compiler enforces it).
-import { type HeroEvent } from "../../game";
+import { hasLevelChoice, type HeroEvent } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
 import { returnWaits } from "../errands/news";
@@ -22,6 +22,7 @@ export const HERO_HANDLERS: Handlers = {
   expGained: ignore,
   // The level-up dialog shows the choice itself.
   skillLearned: ignore,
+  rankChosen: ignore,
   heroEffectAdded: ignore,
   // The hero screen re-renders from the state; closing it after a dismissal is HeroController.dismiss's work.
   artifactEquipped: ignore,
@@ -33,11 +34,11 @@ export const HERO_HANDLERS: Handlers = {
   stackSplit: ignore,
   heroDismissed: ignore,
 
-  // One call walks every pending level of the hero, so later levelUp events of the same batch find nothing pending.
+  // One call walks every pending level of the hero and its titles, so later levelUp events of the same batch find nothing pending.
   levelUp: async (e, host) => {
     const { state } = host.world;
     const hero = state.heroes.find((h) => h.id === e.heroId);
-    if (!hero || !state.players[hero.owner]?.isHuman || hero.levelUps.length === 0) return;
+    if (!hero || !state.players[hero.owner]?.isHuman || !hasLevelChoice(hero)) return;
     // A hero just back from an errand: the window of returns comes first and offers the level-up when it is read.
     if (returnWaits(e.heroId)) return;
     audio.play("levelUp");

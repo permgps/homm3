@@ -367,7 +367,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank";
   id: string;
 }
 
@@ -496,6 +496,11 @@ export interface Hero {
   primary: PrimarySkills;
   /** Secondary skills in the order learnt; ids are SkillId values. */
   skills: { id: string; level: 1 | 2 | 3 }[];
+  /**
+   * The titles the hero has picked, in the order of picking; ids are RANK_TITLES keys. A title that still waits is not
+   * stored: pendingRank (hero/ranks.ts) reads it from the level, the class, these ids and the waiting level-ups.
+   */
+  ranks: string[];
   /** Timed bonuses (object visits, adventure spells). */
   effects: Bonus[];
   /** The paper doll and the backpack. */

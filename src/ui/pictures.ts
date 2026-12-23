@@ -3,7 +3,7 @@
 // which PaintedImage draws as an empty box of the same size.
 import type { Layout } from "../app/layout";
 import { useUI } from "../app/store";
-import { CLASS_ICONS, ICONS, PAINTED_ICONS_ATLAS, PORTRAITS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
+import { CLASS_ICONS, ICONS, PAINTED_ICONS_ATLAS, PORTRAITS, RANK_ICONS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
 
 const NONE: AtlasRef = { atlas: PAINTED_ICONS_ATLAS, frame: "" };
 
@@ -11,6 +11,8 @@ export const creaturePic = (id: string): AtlasRef => PORTRAITS.creatures[id] ?? 
 /** A hero's portrait by its HeroDef id (Hero.defId). */
 export const heroPic = (defId: string): AtlasRef => PORTRAITS.heroes[defId] ?? NONE;
 export const classPic = (classId: string): AtlasRef => CLASS_ICONS[classId] ?? NONE;
+/** A title by its RANK_TITLES key. */
+export const rankPic = (id: string): AtlasRef => RANK_ICONS[id] ?? NONE;
 export const spellPic = (id: string): AtlasRef => ICONS.spells[id] ?? NONE;
 export const artifactPic = (id: string): AtlasRef => ICONS.artifacts[id] ?? NONE;
 export const machinePic = (id: string): AtlasRef => ICONS.machines[id] ?? NONE;
@@ -25,15 +27,16 @@ export const markPic = (key: string): AtlasRef => markIcon(key);
 
 /**
  * large portrait (hero screen, creature card, recruit), small portrait (army rows, tavern list), icon (skills,
- * spells, artifacts, machines, objects) or list (the hero and town list slots of the side panel and the drawer).
+ * spells, artifacts, machines, objects), title (the choice of a title) or list (the hero and town list slots of the side panel and the drawer).
  */
-export type PictureKind = "large" | "small" | "icon" | "list";
+export type PictureKind = "large" | "small" | "icon" | "title" | "list";
 
 /** Display sizes of the painted pictures per layout (docs/mechanics/visual-study.md § Display sizes). */
 const PICTURE_SIZES: Record<PictureKind, Record<Layout, number>> = {
   large: { desktop: 96, "compact-landscape": 64, portrait: 80 },
   small: { desktop: 56, "compact-landscape": 44, portrait: 48 },
   icon: { desktop: 48, "compact-landscape": 44, portrait: 44 },
+  title: { desktop: 72, "compact-landscape": 60, portrait: 72 },
   // Fits inside the list slot's 7 px frame: 54 px panel slot (desktop), 58 px drawer slot (touch layouts).
   list: { desktop: 40, "compact-landscape": 44, portrait: 44 },
 };

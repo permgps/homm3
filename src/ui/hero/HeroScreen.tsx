@@ -42,6 +42,7 @@ import { StackUpgradeCard } from "../town/StackUpgradeCard";
 import { ArmyRow } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { PaperDoll, slotSprite } from "./PaperDoll";
+import { RankNames } from "./RankNames";
 import { SplitDialog } from "./SplitDialog";
 import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
 import { useLongPress } from "./useLongPress";
@@ -337,6 +338,25 @@ function MachineCell({ hero, slot, place, onCard }: { hero: Hero; slot: SlotId; 
   );
 }
 
+/** The class and the level, and under them the hero's titles; a tap on a hero with titles tells what each one gives. */
+function ClassAndRanks({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+  const line = (
+    <>
+      <PaintedImage image={classPic(hero.classId)} size={32} className="class-icon" />
+      {t.heroClasses[hero.classId] ?? hero.classId} · {t.hero.screen.level(hero.level)}
+    </>
+  );
+  const open = () => onCard({ title: t.ranks.label, ranks: hero.ranks });
+  const press = useLongPress(open, open);
+  if (hero.ranks.length === 0) return <div className="muted hs-class">{line}</div>;
+  return (
+    <button type="button" className="hs-ranks" {...press}>
+      <span className="muted hs-class">{line}</span>
+      <RankNames ranks={hero.ranks} size={22} />
+    </button>
+  );
+}
+
 function PickedHint({ hero }: { hero: Hero }) {
   const picked = useHeroUI((s) => s.picked);
   let what: string | null = null;
@@ -378,7 +398,6 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
 
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
   const splitStack = hero.army[pickedSlot];
-  const className = hero.classId;
   const title = s.title(hero.name);
   const portrait = usePictureSize("large");
 
@@ -391,10 +410,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
           </span>
           <div className="hs-head-text">
             <div className="hs-name">{hero.name}</div>
-            <div className="muted hs-class">
-              <PaintedImage image={classPic(className)} size={32} className="class-icon" />
-              {t.heroClasses[className] ?? className} · {s.level(hero.level)}
-            </div>
+            <ClassAndRanks hero={hero} onCard={setCard} />
           </div>
           <button type="button" className="btn hs-close" onClick={() => controller.hero.closeHero()}>
             {s.close}

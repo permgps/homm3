@@ -11,6 +11,7 @@ export * from "./heroClasses";
 export * from "./heroes";
 export * from "./mapObjects";
 export * from "./names";
+export * from "./rankTitles";
 export * from "./relief";
 export * from "./resources";
 export * from "./siege";

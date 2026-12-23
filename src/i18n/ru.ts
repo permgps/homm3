@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -730,6 +730,7 @@ export const ru = {
         ability: "Способность существа",
         captivity: "Милость к пленнику",
         errand: "Рана",
+        rank: "Звание",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -857,6 +858,51 @@ export const ru = {
     },
     manaRestored: (name: string, amount: number) => `${name}: магия восполнена, +${amount}`,
     creaturesRaised: (name: string, creature: string, count: number) => `${name} поднимает павших: ${creature}, ${count}`,
+  },
+
+  /** The titles a hero picks at two of its levels: the names and what each kind of bonus says, by its number. */
+  ranks: {
+    names: {
+      wallCommander: "Командир стены",
+      breachCommander: "Командир прорыва",
+      warlord: "Полководец",
+      quartermaster: "Квартирмейстер",
+      protector: "Заступник",
+      bookman: "Книжник",
+      abbot: "Настоятель",
+      luminary: "Светоч",
+      pathguide: "Проводник",
+      archerSergeant: "Стрелковый старшина",
+      houndmaster: "Ловчий",
+      thicketMaster: "Хозяин чащи",
+      herbalist: "Травник",
+      stormcaller: "Заклинатель бурь",
+      diviner: "Прорицатель",
+      circleKeeper: "Хранитель круга",
+    } as Record<RankTitleId, string>,
+    bonuses: {
+      attack: (n) => `Атака героя +${n}`,
+      morale: (n) => `Боевой дух армии +${n}`,
+      luck: (n) => `Удача армии +${n}`,
+      speed: (n) => `Скорость своих существ +${n}`,
+      damageReductionPercent: (n) => `Урон по армии −${n}%`,
+      meleeDamagePercent: (n) => `Урон армии в ближнем бою +${n}%`,
+      rangedDamagePercent: (n) => `Урон выстрелов армии +${n}%`,
+      magicResistance: (n) => `Сопротивление магии +${n}%`,
+      manaMaxPercent: (n) => `Запас магии +${n}%`,
+      manaRegen: (n) => `Магия с новым днём +${n}`,
+      spellPower: (n) => `Сила магии +${n}`,
+      spellDamagePercent: (n) => `Урон заклинаний +${n}%`,
+      spellDuration: (n) => `Чары в бою длятся дольше: раунды +${n}`,
+      movementLandPercent: (n) => `Движение по суше +${n}%`,
+      scoutingRadius: (n) => `Обзор +${n}`,
+      goldPerDay: (n) => `Золото в день +${n}`,
+    } as Partial<Record<BonusType, (n: number) => string>>,
+    /** The second step of the level-up window. */
+    prompt: "Какое звание принять?",
+    hint: "Звание остаётся с героем навсегда.",
+    /** The label of the titles on the hero screen and on a hero's card. */
+    label: "Звания",
   },
 
   /** Secondary skills: a name and what each level (basic, advanced, expert) does, as short labels. */
@@ -1845,7 +1891,7 @@ export const ru = {
       refusal: {
         wounded: "Раненый герой на поручения не ходит",
         heroLimit: "Уже восемь героев: из гарнизона не уйти",
-        pendingChoice: "Сначала выберите умение нового уровня",
+        pendingChoice: "Сначала сделайте выбор нового уровня",
         other: "Так сделать нельзя",
       },
       confirmTitle: "Отправить на поручение?",

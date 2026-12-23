@@ -81,8 +81,8 @@ The table lists every item of the roadmap, one row each:
 | T-116 | errands: content | `errands.md` | implemented | ten errands and two chains of our own, kinds of reward as in the seer's hut | `Seer's Hut` | |
 | T-117 | errands: computer player | `errands.md` | implemented | idle heroes only; the offer worth most per day | — | |
 | T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | implemented | the errands of the tavern, the absent hero in the list and the overview, the window of returns | — | |
-| T-120 | rank titles: rule | `rank-titles.md` | planned | | — | |
-| T-121 | rank titles: screen and computer player | `rank-titles.md` | planned | | — | |
+| T-120 | rank titles: rule | `rank-titles.md` | implemented | our own rule, a departure from the levels of a hero; sixteen titles of our own; the numbers checked by the balance bench | `Hero`, `Experience` | |
+| T-121 | rank titles: screen and computer player | `rank-titles.md` | implemented | the second step of the level-up window, the hero screen and the cards of another player's hero; a weight for every title | — | |
 | T-122 | veterans: rule | `stack-experience.md` | planned | | — | |
 | T-123 | veterans: display | `stack-experience.md` | planned | | — | |
 | T-124 | bonds of heroes | `hero-bonds.md` | planned | | — | |

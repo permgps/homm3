@@ -1,7 +1,7 @@
 // Every content id has its Russian text. The tests iterate the tables, so an
 // id added later to a covered table is checked without editing this file.
 import { describe, expect, it } from "vitest";
-import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type ErrandDef, type SkillId, type WarMachineId } from "../game";
+import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, RANK_TITLES, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type ErrandDef, type RankTitleDef, type SkillId, type WarMachineId } from "../game";
 import { ru, type ErrandText } from "./ru";
 import { errandText } from ".";
 
@@ -184,6 +184,61 @@ describe("errand texts", () => {
     expect(errandText("trackBeast", null)?.title).toBe("Выследить зверя");
     expect(errandText("darkLighthouse", 1)).toMatchObject({ title: "Погасший маяк: смотритель", name: "Смотритель" });
     expect([errandText("nobody", null), errandText("darkLighthouse", 3)]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("title texts", () => {
+  /** The names of the brief (docs/mechanics/rank-titles.md#content-tables). */
+  const NAMES: Record<string, string> = {
+    wallCommander: "Командир стены",
+    breachCommander: "Командир прорыва",
+    warlord: "Полководец",
+    quartermaster: "Квартирмейстер",
+    protector: "Заступник",
+    bookman: "Книжник",
+    abbot: "Настоятель",
+    luminary: "Светоч",
+    pathguide: "Проводник",
+    archerSergeant: "Стрелковый старшина",
+    houndmaster: "Ловчий",
+    thicketMaster: "Хозяин чащи",
+    herbalist: "Травник",
+    stormcaller: "Заклинатель бурь",
+    diviner: "Прорицатель",
+    circleKeeper: "Хранитель круга",
+  };
+
+  it("the sixteen titles bear their names, each its own", () => {
+    expect(Object.keys(RANK_TITLES)).toEqual(Object.keys(NAMES));
+    expect(ru.ranks.names).toEqual(NAMES);
+    expect(new Set(Object.values(NAMES)).size).toBe(16);
+  });
+
+  it("no title is called like a class, a skill, a creature, a hero, an artifact, a building or an errand", () => {
+    const others = new Set(
+      [
+        ...Object.values(ru.heroClasses),
+        ...Object.values(ru.skills).map((s) => s.name),
+        ...Object.values(ru.creatures),
+        ...Object.values(HERO_DEF_NAMES),
+        ...Object.values(ru.artifacts).map((a) => a.name),
+        ...Object.values(ru.buildings).flatMap((tree) => Object.values(tree ?? {}).map((b) => b.name)),
+        ...Object.values(ru.errands.entries).flatMap((e) => [e.name, ...e.steps.map((s) => s.name)]),
+      ].flatMap((name) => (typeof name === "string" ? name : Object.values(name as object))).map((name) => String(name).toLowerCase()),
+    );
+    expect(others.size).toBeGreaterThan(100);
+    expect(Object.values(NAMES).filter((name) => others.has(name.toLowerCase()))).toEqual([]);
+  });
+
+  it("every bonus of the table has its line with the number in it, short enough for a card", () => {
+    for (const [id, def] of Object.entries(RANK_TITLES as Record<string, RankTitleDef>)) {
+      for (const b of def.bonuses) {
+        const line = ru.ranks.bonuses[b.type]?.(b.value);
+        expect(line, `${id}: ${b.type}`).toMatch(/[а-яё]/i);
+        expect(line, `${id}: ${b.type}`).toContain(String(b.value));
+        expect(line!.length, `${id}: ${b.type}`).toBeLessThanOrEqual(60);
+      }
+    }
   });
 });
 

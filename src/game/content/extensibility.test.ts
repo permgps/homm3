@@ -5,8 +5,11 @@
 // name, so a table that a later stage adds is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
-import type { CreatureDef, ErrandDef } from ".";
+import type { CreatureDef, ErrandDef, RankTitleDef } from ".";
+import { bestRank, rankWeight } from "../ai";
+import { heroBonuses, total } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
+import { chooseRank, pendingRank } from "../hero";
 import { captivityWorld, comeBack, placeHero, returnOf } from "../testing";
 import { errandChance, refreshErrands, sendOnErrand } from "../town";
 
@@ -22,7 +25,7 @@ const table = (name: string): Record<string, unknown> | undefined => (content as
 /** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
 function contentIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS"]) {
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES"]) {
     for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
   }
   // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
@@ -171,6 +174,35 @@ describe("a new entry is data only", () => {
       expect(send("fixtureChain").ok).toBe(true);
       expect(paid()).toEqual({ kind: "gold", amount: 10 });
       expect(player.errands).toContainEqual({ errand: "fixtureChain", step: 1 });
+    } finally {
+      for (const id of Object.keys(added)) delete table[id];
+      Object.assign(table, Object.fromEntries(own));
+    }
+  });
+
+  it("titles added to RANK_TITLES are offered, weighed, chosen and act by the rules as they are", () => {
+    const table = content.RANK_TITLES as Record<string, RankTitleDef>;
+    const own = Object.entries(table);
+    const { state, towns } = captivityWorld();
+    const hero = placeHero(state, { defId: Object.keys(content.HEROES)[0], owner: 0, x: towns[0].x, y: towns[0].y });
+    hero.level = 5;
+    hero.skills = [{ id: "scouting", level: 1 }];
+    const luck = (value: number) => [{ type: "luck", value, mode: "add", duration: { kind: "permanent" } }] as RankTitleDef["bonuses"];
+    const added: Record<string, RankTitleDef> = {
+      fixturePlain: { classId: hero.classId as RankTitleDef["classId"], level: 5, bonuses: luck(1), weight: { base: 3, more: [] } },
+      fixtureScout: { classId: hero.classId as RankTitleDef["classId"], level: 5, bonuses: luck(2), weight: { base: 1, more: [{ add: 4, when: { kind: "skill", anyOf: ["scouting"] } }] } },
+    };
+    try {
+      for (const [id] of own) delete table[id];
+      expect(pendingRank(hero)).toBeNull();
+      Object.assign(table, added);
+      expect(pendingRank(hero)).toEqual({ level: 5, titles: ["fixturePlain", "fixtureScout"] });
+      expect([rankWeight(state, hero, "fixturePlain"), rankWeight(state, hero, "fixtureScout")]).toEqual([3, 5]);
+      expect(bestRank(state, hero, ["fixturePlain", "fixtureScout"])).toBe("fixtureScout");
+      const before = total(heroBonuses(state, hero.id), "luck");
+      expect(chooseRank(state, hero.id, "fixtureScout").ok).toBe(true);
+      expect(total(heroBonuses(state, hero.id), "luck") - before).toBe(2);
+      expect(pendingRank(hero)).toBeNull();
     } finally {
       for (const id of Object.keys(added)) delete table[id];
       Object.assign(table, Object.fromEntries(own));

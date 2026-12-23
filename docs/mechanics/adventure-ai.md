@@ -79,6 +79,7 @@ At most one hero per day: in a town with a tavern, when the player has fewer her
 ### Skills and spells
 
 - **Level-up**: of the offered skills, the first in `AI_SKILL_PRIORITY` (`our value`): `offense`, `armorer`, `archery`, `leadership`, `logistics`, `wisdom`, `earthMagic`, `airMagic`, `fireMagic`, `waterMagic`, `tactics`, `resistance`, `luck`, `pathfinding`, `estates`, `intelligence`, `sorcery`, `mysticism`, `ballistics`, `artillery`, `firstAid`, `diplomacy`, `necromancy`, `scouting`, `eagleEye`, `learning`, `scholar`, `navigation`; a skill missing from the list ranks last, ties by the seeded draw.
+- **Titles**: at levels 5 and 10 the title with the higher weight, before anything else its heroes do ([rank-titles](rank-titles.md)).
 - **Spells**: a hero learns spells by visiting an own town with a mage guild, which the rules already do on a visit; a hero without a spell book buys one there when the kingdom keeps `AI_GOLD_RESERVE` gold after paying.
 - **Joining stacks**: a wandering stack offering to join is accepted when `acceptsJoiners` and the price leaves `AI_GOLD_RESERVE` gold.
 

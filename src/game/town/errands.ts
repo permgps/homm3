@@ -3,6 +3,7 @@
 import { rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Rejection, type TownObject } from "../core";
 import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, randomArtifacts, type ErrandReward } from "../content";
 import {
+  DAYS_PER_WEEK,
   ERRAND_CHANCE_BASE,
   ERRAND_CHANCE_FIT,
   ERRAND_CHANCE_MAX,
@@ -102,7 +103,10 @@ export function refreshErrands(state: GameState, playerId: number): TownEvent[] 
   return [{ type: "errandsRefreshed", playerId }];
 }
 
-/** The player's hero succeeded in the chain's step: the next one comes to the first empty place at once, the last one ends the chain. Mutates. */
+/**
+ * The player's hero succeeded in the chain's step: the next one comes to the first empty place at once, the last one
+ * ends the chain. On the first day of a week the redraw that follows announces the board, so nothing is told twice. Mutates.
+ */
 function advanceChain(state: GameState, player: Player, errandId: string, step: number): TownEvent[] {
   if (step + 1 >= errandDef(errandId)!.steps.length) {
     player.errandChain = null;
@@ -113,7 +117,7 @@ function advanceChain(state: GameState, player: Player, errandId: string, step: 
   const place = player.errands.indexOf(null);
   if (place < 0) return [];
   player.errands[place] = nextStep(state, player);
-  return [{ type: "errandsRefreshed", playerId: player.id }];
+  return state.day % DAYS_PER_WEEK === 0 ? [] : [{ type: "errandsRefreshed", playerId: player.id }];
 }
 
 // ---------------------------------------------------------------------------

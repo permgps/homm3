@@ -4,12 +4,15 @@
 // land there.
 import { useRef, type ReactNode } from "react";
 import { t } from "../../i18n";
+import { RankNames } from "./RankNames";
 
 export interface CardSpec {
   title: string;
   icon?: ReactNode;
   rows?: { label: string; value: string }[];
   lines?: string[];
+  /** Titles (RANK_TITLES keys) with their icons and what each gives. */
+  ranks?: readonly string[];
   text?: string;
   action?: { label: string; run: () => void };
 }
@@ -39,6 +42,7 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
             ))}
           </ul>
         ) : null}
+        {card.ranks ? <RankNames ranks={card.ranks} size={48} gives /> : null}
         {card.lines ? (
           <ul className="hs-card-lines">
             {card.lines.map((l, i) => (

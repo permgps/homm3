@@ -4,7 +4,7 @@
 //   npm run sim -- battles [--n 1200] [--seed 1] [--ranks]     battles without graphics, half in the field, half sieges
 //   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]  whole games of two computer players on size S
 //
-//   --ranks        heroes with titles and stacks with veteran ranks (battles only; no effect until those rules exist)
+//   --ranks        both heroes at level 10 with the two titles the computer player picks (battles only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
 //   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure
 //   --json <file>  also writes the report as JSON

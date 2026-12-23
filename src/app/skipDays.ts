@@ -1,6 +1,6 @@
 // The development helper behind window.__game.skipDays: it ends the human's turns the ordinary way, with the
 // computer players' runs in between, and answers only the windows that a day itself brings.
-import { calendar, type Command, type GameState } from "../game";
+import { calendar, hasPendingChoice, type Command, type GameState } from "../game";
 import { t } from "../i18n";
 import { viewerId } from "./describe";
 import { closeNews, useCaptivityNews } from "./captivity/news";
@@ -32,12 +32,12 @@ function closeDayWindows(host: SkipDaysHost): void {
   if (useReturnNews.getState().open) host.closeReturns();
 }
 
-/** Something waits for the human: a battle, a level-up, a visit choice, another window; or the game is over. */
+/** Something waits for the human: a battle, a level-up or a title, a visit choice, another window; or the game is over. */
 function stopped(host: SkipDaysHost): boolean {
   const { state } = host;
   if (state.session.phase !== "playing" || state.battle !== null || useUI.getState().dialog !== null || useHeroUI.getState().levelUpHeroId !== null) return true;
   const me = viewerId(state);
-  return state.heroes.some((h) => h.owner === me && (h.levelUps.length > 0 || h.pendingVisit !== null));
+  return state.heroes.some((h) => h.owner === me && hasPendingChoice(state, h.id));
 }
 
 /**

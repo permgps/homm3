@@ -141,6 +141,8 @@ export interface HeroCardModel {
   side: Side;
   name: string;
   classLevel: string;
+  /** The hero's titles (RANK_TITLES keys), in the order they were taken. */
+  ranks: readonly string[];
   primary: { label: string; value: number }[];
   mana: string;
   hasBook: boolean;
@@ -170,6 +172,7 @@ export function heroCardModel(game: GameState, battle: BattleState, side: Side):
     side,
     name: hero.name,
     classLevel: h.classLevel(cls, hero.level),
+    ranks: hero.ranks,
     primary: (["attack", "defense", "power", "knowledge"] as const).map((k) => ({ label: t.primary[k], value: total(b, k === "power" ? "spellPower" : k) })),
     mana: h.mana(hero.mana, maxMana(game, hero)),
     hasBook: !!hero.artifacts.equipped.spellbook,

@@ -356,11 +356,13 @@ export function aiOwnTowns(ctx: AiContext): TownObject[] {
 /**
  * Whether an own town is threatened: a rival hero can reach its entrance within AI_THREAT_DAYS days and its
  * strength as seen exceeds what holds the town without a visiting hero (so the hero standing there stays).
+ * With `leaving`: as the town stands once that hero is gone; a garrison hero takes the garrison with it.
  */
-export function aiTownThreatened(ctx: AiContext, town: TownObject): boolean {
-  return cached(ctx, `threat:${town.id}`, () => {
+export function aiTownThreatened(ctx: AiContext, town: TownObject, leaving?: Hero): boolean {
+  const emptied = leaving !== undefined && town.garrisonHeroId === leaving.id;
+  return cached(ctx, `threat:${town.id}${emptied ? ":emptied" : ""}`, () => {
     const i = tileIndex(ctx.state.map, town.x, town.y);
-    const held = aiGarrisonStrength(ctx, town);
+    const held = emptied ? armyStrength(ctx.state, town.garrison, null) : aiGarrisonStrength(ctx, town);
     return ctx.rivals.some((rival) => rivalReaches(ctx, rival, i, AI_THREAT_DAYS) && aiSeenStrength(ctx, rival.id) > held);
   });
 }
@@ -460,12 +462,12 @@ function aiCaptiveTownValue(ctx: AiContext, town: TownObject): number {
 
 /**
  * Whether the player may let this hero go on an errand: it has no wound, another hero of the player stays on the map
- * and none of the player's towns is threatened. docs/mechanics/errands.md#the-computer-player
+ * and none of the player's towns is threatened, as they stand once it is gone. docs/mechanics/errands.md#the-computer-player
  */
 export function aiMaySend(ctx: AiContext, hero: Hero): boolean {
   const { state, playerId } = ctx;
   if (isWounded(hero) || !state.heroes.some((h) => h.owner === playerId && h.id !== hero.id && !isGarrisonHero(state, h.id))) return false;
-  return !aiOwnTowns(ctx).some((town) => aiTownThreatened(ctx, town));
+  return !aiOwnTowns(ctx).some((town) => aiTownThreatened(ctx, town, hero));
 }
 
 /** Whether a hero with these goals has nothing better to do than to explore: no goal but takeErrand scores above its best explore goal. */

@@ -10,6 +10,7 @@ import {
   HERO_CLASSES,
   HEROES,
   MAP_OBJECTS,
+  RANK_TITLES,
   RESOURCE_IDS,
   SKILLS,
   SLOT_IDS,
@@ -370,6 +371,10 @@ export const ICONS: {
   objects: painted(PAINTED_ICONS_ATLAS, "icon_object_", [...Object.keys(MAP_OBJECTS), "dwelling", "chest"]),
   towns: painted(PAINTED_ICONS_ATLAS, "icon_town_", Object.keys(FACTIONS)),
 };
+
+/** The icons of the heroes' titles (RANK_TITLES keys), in an atlas of their own (144 px: the choice window shows them large). */
+export const RANK_ICONS_ATLAS = "icons/ranks";
+export const RANK_ICONS: Record<string, AtlasRef> = painted(RANK_ICONS_ATLAS, "icon_rank_", Object.keys(RANK_TITLES));
 
 /** The town list picture of every faction (FACTIONS id): 2:1, it covers the whole list slot (PaintedCover). */
 export const TOWN_LIST_PICS: Record<string, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "list_town_", Object.keys(FACTIONS));

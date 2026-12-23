@@ -24,7 +24,7 @@
 //                   Player.daysWithoutTown, GameState.commandCount
 //  11 → people and goals → GameState.captives, GameState.absences, Player.tavernMarks, Player.mercyWeek; a hero of a map
 //                   prison is nowhere else, a player out of the game offers and keeps no hero; Player.errands,
-//                   Player.errandChain, Player.errandChainsDone, the bonus duration in days (migration 10 → 11).
+//                   Player.errandChain, Player.errandChainsDone, the bonus duration in days, Hero.ranks (migration 10 → 11).
 //                   This branch adds all its persisted fields under version 11 and extends that one migration with
 //                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
@@ -49,8 +49,8 @@ type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 /** What the migration of version 10 reads of a state of that version. */
 interface HeroPlacesV10 {
   objects: ({ prisonHero?: string } & Record<string, unknown>)[];
-  heroes: { defId: string }[];
-  heroPool: { defId: string; saved?: { owner: number } }[];
+  heroes: ({ defId: string } & Record<string, unknown>)[];
+  heroPool: { defId: string; saved?: { owner: number } & Record<string, unknown> }[];
   players: ({ id: number; eliminated: boolean; tavern: (string | null)[]; tavernRefill: boolean[] } & Record<string, unknown>)[];
 }
 
@@ -108,12 +108,15 @@ export const MIGRATIONS: Record<number, Migration> = {
     return { ...raw, players, battle: null, version: 2 };
   },
   // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero;
-  // the errand board, empty until the next week start.
+  // the errand board, empty until the next week start; no hero has a title, so that a hero of level 5 or 10 is offered its missed ones.
   10: (raw) => {
     const settled = settleEliminated(raw as unknown as HeroPlacesV10);
+    const { objects, heroPool } = settlePrisons(settled);
     return {
       ...raw,
-      ...settlePrisons(settled),
+      objects,
+      heroes: settled.heroes.map((hero) => ({ ranks: [], ...hero })),
+      heroPool: heroPool.map((e) => (e.saved ? { ...e, saved: { ranks: [], ...e.saved } } : e)),
       captives: [],
       absences: [],
       players: settled.players.map((player) => ({ errands: [], errandChain: null, errandChainsDone: [], ...player, tavernMarks: [null, null], mercyWeek: null })),

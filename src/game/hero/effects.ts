@@ -2,6 +2,7 @@
 import type { BonusSource, BonusSpec, GameState } from "../core";
 import type { HeroEvent } from "./events";
 import { heroById } from "./lookup";
+import { hasLevelChoice } from "./ranks";
 
 /**
  * Adds a timed bonus to the hero (on the map or away on a task): an effect with the same source, type and
@@ -17,8 +18,8 @@ export function addEffect(state: GameState, heroId: number, bonus: BonusSpec, so
   return [{ type: "heroEffectAdded", heroId, bonusType: bonus.type, duration: bonus.duration }];
 }
 
-/** Whether the hero waits for a decision: a pending level-up or a pending visit choice (PD-1, PD-3, PD-4). Pure. */
+/** Whether the hero waits for a decision: a pending level-up, a title or a pending visit choice (PD-1, PD-3, PD-4). Pure. */
 export function hasPendingChoice(state: GameState, heroId: number): boolean {
   const hero = state.heroes.find((h) => h.id === heroId);
-  return !!hero && (hero.levelUps.length > 0 || (hero.pendingVisit ?? null) !== null);
+  return !!hero && (hasLevelChoice(hero) || (hero.pendingVisit ?? null) !== null);
 }

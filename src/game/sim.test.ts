@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { CREATURES, FACTIONS } from "./content";
 import type { GameEvent } from "./events";
-import { captivityWorld } from "./testing";
-import { captivityCounter, drawBattle, errandCounts, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
+import { captivityWorld, placeHero } from "./testing";
+import { captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
@@ -35,6 +35,35 @@ describe("bench battles", () => {
     expect(whole.figures.total.battles).toBe(16);
     expect(JSON.stringify(mergeReports([part(0, 5), part(5, 6), part(6, 16)]))).toBe(JSON.stringify(whole));
     expect(JSON.stringify(mergeReports([part(9, 16), part(0, 9)]))).toBe(JSON.stringify(whole));
+  });
+});
+
+describe("bench battles with titles", () => {
+  it("lift both heroes to level 10 with the titles the computer player picks, and nothing else", () => {
+    const { state } = captivityWorld();
+    // The Order's chaplain knows no spell and leads no shooters; the forest's seer knows no spell.
+    const chaplain = placeHero(state, { defId: "orderChaplainHale", owner: 0, x: 1, y: 1 });
+    const seer = placeHero(state, { defId: "forestSeerVane", owner: 1, x: 2, y: 1 });
+    for (const hero of [chaplain, seer]) {
+      hero.spells = [];
+      const { level: _level, ranks: _ranks, ...before } = structuredClone(hero);
+      entitle(state, hero);
+      const { level, ranks, ...after } = hero;
+      expect(after).toEqual(before);
+      expect(level).toBe(10);
+      expect(ranks).toEqual(hero === chaplain ? ["protector", "abbot"] : ["herbalist", "circleKeeper"]);
+      // A second time changes nothing.
+      entitle(state, hero);
+      expect(hero.ranks).toEqual(ranks);
+    }
+  });
+
+  it("only the mark and the results of the report differ: the same battles, fought with titles", { timeout: 60_000 }, () => {
+    const options = { n: 16, seed: 3 };
+    const [off, on] = [false, true].map((ranks) => simBattles({ ...options, ranks }));
+    expect([off.ranks, on.ranks]).toEqual([false, true]);
+    expect(on.figures.total.battles).toBe(off.figures.total.battles);
+    expect(on.tally).not.toEqual(off.tally);
   });
 });
 
@@ -102,7 +131,7 @@ describe("bench games", () => {
     expect(JSON.stringify(mergeReports(parts))).toBe(JSON.stringify(whole));
     // The figures of captivity, errands and income stand in every report, also in one of a few quiet days.
     expect(Object.keys(whole.counters)).toEqual([
-      "captures", "errands sent", "errands succeeded", "escapes", "income from errands", "income from map objects", "income from mines", "income from towns", "ransoms", "releases", "services",
+      "captures", "errands sent", "errands succeeded", "escapes", "income from errands", "income from map objects", "income from mines", "income from towns", "ransoms", "releases", "services", "titles chosen",
     ]);
     // Two games, two towns with a village hall of 500 gold at least, five day starts.
     expect(whole.counters["income from towns"]).toBeGreaterThanOrEqual(2 * 2 * 5 * 500);

@@ -307,7 +307,8 @@ export const HANDLERS: Handlers = {
  * What the window of the human's last hero says. The core has already decided in the same command whether the human
  * is still in the game (checkSession): when it is out, or the game is over, a new map; while the game goes on, its
  * heroes away on errands, its captives and its towns are named, and the way on is to continue. A ransom needs an own
- * town with a tavern, a return an own town: without one the window does not promise them.
+ * town with a tavern, a return an own town: without one the window does not promise them. Escape goes on too: a new
+ * map starts only from its own button.
  */
 function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<typeof ask>[0], "icon"> {
   const me = viewerId(state);
@@ -327,7 +328,7 @@ function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<
     ...(held ? [tavern ? c.noHeroesCaptive : c.noHeroesCaptiveFar] : []),
     ...(towns.length > 0 ? [c.noHeroesTowns] : []),
   ].join("\n\n");
-  return { title: c.noHeroesTitle, text, buttons: [{ label: c.goOn, primary: true }, newMap] };
+  return { title: c.noHeroesTitle, text, buttons: [{ label: c.goOn, primary: true, escape: true }, newMap] };
 }
 
 /** The text of the encounter dialog with an enemy hero or town, or null when it is gone. */

@@ -17,10 +17,11 @@ import {
   type TownObject,
 } from "./core";
 import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
-import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, WEEKS_PER_MONTH } from "./config";
-import { armyStrength, createHero } from "./hero";
+import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
+import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle } from "./battle";
 import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
+import { bestRank } from "./ai";
 import { newGame } from "./session";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
@@ -296,8 +297,19 @@ function wallsOf(faction: FactionId, fortLevel: number): string[] {
   return Object.keys(tree).filter((id) => tree[id].effects.some((e) => e.kind === "walls" && e.level <= fortLevel));
 }
 
-/** Fights battle `index` to its end, the computer on both sides; the winner's faction and the rounds it took. */
-function fight(bench: Bench, seed: number, index: number): { kind: BattleKind; winner: FactionId; rounds: number } {
+/**
+ * Lifts the hero to the last of RANK_LEVELS and gives it, level by level, the title the computer player would pick
+ * for it in this state; its primary skills stay, and the level brings nothing else. Mutates.
+ */
+export function entitle(state: GameState, hero: Hero): void {
+  hero.level = Math.max(...RANK_LEVELS);
+  hero.levelUps = [];
+  hero.ranks = [];
+  for (let rank = pendingRank(hero); rank; rank = pendingRank(hero)) hero.ranks.push(bestRank(state, hero, rank.titles));
+}
+
+/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles on demand; the winner's faction and the rounds it took. */
+function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kind: BattleKind; winner: FactionId; rounds: number } {
   const draw = drawBattle(seed, index, bench);
   const [attacker, defender] = draw.sides.map(({ faction, army }, x) => {
     const hero = bench.state.heroes[benchFactions().indexOf(faction)];
@@ -309,6 +321,8 @@ function fight(bench: Bench, seed: number, index: number): { kind: BattleKind; w
     map: { width: 2, height: 1, tiles: [0, 1].map(() => ({ terrain: draw.terrain, road: null, variant: 0 })) },
     heroes: [attacker, defender],
   };
+  // The armies are the same with titles and without: only the heroes change.
+  if (ranks) for (const hero of state.heroes) entitle(state, hero);
   let target: Parameters<typeof battleSetup>[2] = { kind: "hero", id: defender.id };
   if (draw.kind === "siege") {
     // The defending hero stands in its town alone: the town adds its walls and towers, no garrison and no bonus.
@@ -354,16 +368,15 @@ function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "ranks">, tally:
 
 /**
  * Fights battles `from`…`to` − 1 (all by default) of a run of `n` battles without graphics, the computer on
- * both sides (drawBattle says how they are drawn), and counts them. `ranks` is to give the heroes titles and
- * the stacks veteran ranks, which such a battle has no time to earn; those rules do not exist yet, so it only
- * marks the report.
+ * both sides (drawBattle says how they are drawn), and counts them. `ranks` gives both heroes their titles
+ * (entitle), which such a battle has no time to earn (docs/mechanics/rank-titles.md#formula).
  */
 export function simBattles(options: { n: number; seed: number; ranks: boolean; from?: number; to?: number }): BattlesReport {
   const { from, to } = range(options);
   const bench = createBench();
   const tally = { field: emptyBattleTally(), siege: emptyBattleTally() };
   for (let index = from; index < to; index++) {
-    const { kind, winner, rounds } = fight(bench, options.seed, index);
+    const { kind, winner, rounds } = fight(bench, options.seed, index, options.ranks);
     add(tally[kind].wins, winner);
     add(tally[kind].rounds, rounds);
   }
@@ -416,6 +429,9 @@ export function captivityCounter(e: GameEvent): (typeof CAPTIVITY_COUNTERS)[numb
       return null;
   }
 }
+
+/** The titles that heroes chose, in every report as well. */
+const RANKS_COUNTER = "titles chosen";
 
 /** The counters of errands, and the income of the players by where it came from, in gold value; in every report as well. */
 const ERRAND_COUNTERS = { sent: "errands sent", succeeded: "errands succeeded" } as const;
@@ -517,6 +533,7 @@ function countEvents(count: GameCount, events: readonly GameEvent[], state: Game
   for (const e of events) {
     const captivity = captivityCounter(e);
     if (captivity) add(count.counters, captivity);
+    if (e.type === "rankChosen") add(count.counters, RANKS_COUNTER);
     if (e.type !== "battleFinished") continue;
     const { winner, owners } = e.result;
     // The attacker is always a hero; a defending one has a name.
@@ -608,7 +625,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
  */
 export function simGames(options: { n: number; seed: number; days: number; from?: number; to?: number }): GamesReport {
   const { from, to } = range(options);
-  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
+  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, RANKS_COUNTER, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
   const total = { tally: emptyGamesTally(options.days), counters };
   for (let index = from; index < to; index++) play(total, options.seed, index, options.days);
   return gamesReport(options, total.tally, total.counters);

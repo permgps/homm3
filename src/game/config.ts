@@ -595,6 +595,8 @@ export const FACTION_STRENGTH_TOLERANCE = 0.1;
 
 /** A level-up to this level or higher rolls its primary skill with the class's high band. */
 export const PRIMARY_CHANCE_HIGH_FROM_LEVEL = 10; // fixed by the user (CL-64)
+/** The levels at which a hero picks one of the titles of its class (content/rankTitles.ts), rising. */
+export const RANK_LEVELS: readonly number[] = [5, 10]; // brief: docs/mechanics/rank-titles.md#configts-keys
 /** Maximum spell points per point of knowledge. */
 export const MANA_PER_KNOWLEDGE = 10; // fixed by the user (CL-64)
 /** Creatures of a faction fighting on its native terrain get these additions. */

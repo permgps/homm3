@@ -29,12 +29,13 @@ All of them are our own rule (`our value`).
 - A step that succeeds during a week with no empty place on the board: the next step comes with the next week start, in the first place.
 - The chain of a player is the active one from the sending on its first step until its last step succeeds. A failed step stays the next one; with a full board it waits for the week start as well.
 - A player without a tavern has a board and nobody to read it. A player out of the game gets no board.
+- A step that succeeds on the first day of a week: the week start has drawn the new board already, the next step stands on it, and the player hears of one new board, not of two.
 
 **The sending.**
 
 - A hero in the garrison may go although another hero stands at the gates: it does not pass through the visiting place. It is refused when the player already has 8 heroes, those away counted; a visiting hero is one of the 8 already.
 - The town loses the hero's army as its defence. A route and a sleep mark are dropped; effects of a day or a week run on and end in time.
-- A hero with a choice waiting (a level, a visit) does not go.
+- A hero with a choice waiting (a level, a title, a visit) does not go.
 
 **The return.**
 
@@ -43,6 +44,13 @@ All of them are our own rule (`our value`).
 - The town of departure was lost: the nearest own town in a straight line, a tie going to the smaller id. No own town: the hero goes to the pool with its skills and its army, no tavern place is touched, nothing is rolled, and the outcome is `noTown`.
 - A hero back on a day gets that day's spell points and movement like any other; a wound acts at once.
 - A player who leaves the game: its heroes away go the way of its heroes on the map ([captivity](captivity.md)).
+- A player whose only hero is away and who has no town: the seven days without a town run while the hero is away ([victory-loss](victory-loss.md)). A hero that comes back to no town leaves its player with no hero and no town, so the player is out of the game at once, on the day of the return.
+
+**The screens.**
+
+- The screen of a hero away opens read-only at any time, also while computer players move, and closes when the hero is back: the window of returns tells where it is. A hero of a town does not open while computer players move, and the kingdom overview stays open then.
+- A day start that ends the game: the summary comes alone. The returns, the captivity messages and the choices of a level still unread are dropped with it.
+- The window of the last hero lost, while the game goes on for a hero away or a town: `Enter` and `Esc` play on; a new map starts only from its own button.
 
 **The wound.** A wounded hero does not go, so a second wound never comes on top of the first. A wound counts down wherever the hero is: on the map, away, held, or saved in the pool. Of a captive nothing remains to count, it loses its timed effects when it is taken.
 
@@ -98,7 +106,7 @@ It is drawn for a place of the player's tavern by the present rule of that place
 
 ### The computer player
 
-- An idle hero in an own town with a tavern goes on an errand when another hero of the player is on the map (not in a garrison, not away), none of the player's towns is threatened ([adventure-ai](adventure-ai.md)), and none of the hero's goals scores higher than its best goal «explore». A hero without any goal is idle too.
+- An idle hero in an own town with a tavern goes on an errand when another hero of the player is on the map (not in a garrison, not away), none of the player's towns is threatened ([adventure-ai](adventure-ai.md)), its own town would not be threatened without the hero and its army, and none of the hero's goals scores higher than its best goal «explore». A hero without any goal is idle too.
 - It takes the offer with the highest *chance × value ÷ days*; a tie goes by the seeded draw of [adventure-ai](adventure-ai.md). The value is the reward in gold by `GOLD_VALUES`; of several resources or creature tiers, their mean; experience has no price and is left out.
 - The goal `takeErrand` brings an idle hero to an own town with a tavern and free gates while the board has an offer, on the same conditions.
 - It decides after the business of its towns and before its heroes walk, town by town, the visiting hero before the garrison hero.
@@ -201,11 +209,13 @@ An artifact is drawn with equal weight among those of the class a map may hold: 
 
 ## Tests
 
-`src/game/town/errands.test.ts`: the board (distinct, equal weight, one chain step at most, the first place of the active chain, what is not drawn, the refresh and the heroes away, a player out of the game); every refusal of the sending with the state unchanged; what the hero takes along; the return at the gates, into the garrison, the wait without a roll, the lost town, the tie, no town.
+`src/game/town/errands.test.ts`: the board (distinct, equal weight, one chain step at most, the first place of the active chain, what is not drawn, the refresh and the heroes away, a player out of the game); every refusal of the sending with the state unchanged; what the hero takes along; the return at the gates, into the garrison, the wait without a roll, the lost town, the tie, no town; one message of a new board when a step succeeds on the first day of a week; the seven days of a player without a town, played through.
 
 `src/game/town/errandOutcomes.test.ts`: `chanceWithin` at both bounds (a base of 0 at level 1 gives 10, a base of 70 at level 20 gives 95); `errandChance` for each difficulty; success, nothing and wound; every kind of reward and where it goes when it does not fit; both chains to their end, a failed step; the new hero and its place; `hireRefusal`; the movement points of a wounded hero, 1560 → 1248 for three days, also in the pool.
 
 `src/game/content/errands.test.ts`: the table above, every reference. `src/game/content/extensibility.test.ts`: an entry added as data is offered, taken and paid. `src/i18n/i18n.test.ts`: the texts of every errand and step. `src/game/ai/errands.test.ts`: one case for each line of *The computer player*. `src/game/save.samples.test.ts`: the version 10 samples and the player already out of the game. `src/game/commands.test.ts`: the refusal, the replay of a log with errands, also through a save after every day. `src/game/sim.test.ts`: the counting of income.
+
+`src/app/errands/errands.test.ts`: the board, the hero away, its screen while computer players move, the words of every kind of reward and of every outcome. `src/app/errands/returns.test.ts`: the window of returns on a day that starts in a computer player's turn, its place among the windows of a day, the level-up and the title after it, a day start that ends the game. `src/app/presenters/lastHero.test.ts`: the window of the last hero lost and its keys.
 
 ## Sources
 

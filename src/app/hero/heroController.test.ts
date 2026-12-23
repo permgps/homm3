@@ -22,7 +22,7 @@ function game(): GameState {
 function setup(selectHero = vi.fn(() => true)) {
   const state = game();
   const hero = state.heroes.find((h) => h.owner === 0)!;
-  return { state, hero, selectHero, heroes: new HeroController({ state, run: () => Promise.resolve(), selectHero }) };
+  return { state, hero, selectHero, heroes: new HeroController({ state, run: () => Promise.resolve(), selectHero, closeKingdom: () => {}, closeDrawer: () => {} }) };
 }
 
 describe("hero list taps", () => {

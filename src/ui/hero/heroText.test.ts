@@ -1,9 +1,9 @@
 // The specialty line of the hero screen and the new-game hero picker: a spell
-// specialty names its spell by the Russian name from ru.ts, never by its id.
+// specialty names its spell by the Russian name from ru.ts, never by its id. The lines of a title.
 import { describe, expect, it } from "vitest";
 import { FACTIONS, HEROES, SPELLS } from "../../game";
 import { t } from "../../i18n";
-import { specialtyText } from "./heroText";
+import { rankLines, rankName, sourceName, specialtyText } from "./heroText";
 
 const SPELL_IDS = Object.keys(SPELLS);
 const HERO_IDS = Object.keys(HEROES);
@@ -31,5 +31,20 @@ describe("specialtyText", () => {
       const text = specialtyText(HEROES[id].specialty);
       expect(SPELL_IDS.filter((spell) => text.includes(spell)), `${id}: "${text}"`).toEqual([]);
     }
+  });
+});
+
+describe("the lines of a title", () => {
+  it("say in numbers what it gives, a line for each bonus", () => {
+    expect(rankLines("wallCommander")).toEqual(["Урон по армии −5%"]);
+    expect(rankLines("quartermaster")).toEqual(["Движение по суше +10%", "Золото в день +250"]);
+    expect(rankLines("houndmaster")).toEqual(["Скорость своих существ +1"]);
+    expect(rankLines("diviner")).toEqual(["Удача армии +1", "Обзор +2"]);
+    expect(rankLines("noSuchTitle")).toEqual([]);
+  });
+
+  it("a bonus of a title is named by the title in the breakdown of a value", () => {
+    expect(sourceName({ kind: "rank", id: "warlord" })).toBe("Полководец");
+    expect(rankName("noSuchTitle")).toBe("noSuchTitle");
   });
 });

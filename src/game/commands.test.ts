@@ -26,6 +26,7 @@ import {
   hashSeed,
   manaCost,
   newGame,
+  pendingRank,
   serializeGame,
   spellEffectValue,
   type BattleTarget,
@@ -34,6 +35,7 @@ import {
   type CommandType,
   type GameEvent,
   type GameState,
+  type Hero,
   type MapObjectDef,
   type Rejection,
   type SpellDef,
@@ -150,6 +152,14 @@ function expectRefused(world: World, cmd: Command, reason: Rejection): void {
   expect(JSON.stringify(world.state)).toBe(before);
 }
 
+/** The command that answers the hero's next waiting skill (the offer `choice`, null without an offer) or title (the first of the two), or null. */
+function answer(hero: Hero, choice: 0 | 1 = 0): Command | null {
+  const rank = pendingRank(hero);
+  if (rank) return { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] };
+  const offer = hero.levelUps[0];
+  return offer ? { type: "chooseLevelUpSkill", heroId: hero.id, choice: offer.skills.length > 0 ? ((choice % offer.skills.length) as 0 | 1) : null } : null;
+}
+
 type RefusalCase<K extends CommandType> = () => { world: World; cmd: Extract<Command, { type: K }>; reason: Rejection };
 
 /** One refused case per command type (endTurn is never refused outside a battle). */
@@ -248,6 +258,11 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const world = createWorld(state);
     expect(dispatch(world, { type: "cheatGrantExperience", heroId, amount: 1000 }).ok).toBe(true);
     return { world, cmd: { type: "chooseLevelUpSkill", heroId, choice: 2 as 0 }, reason: "invalid" };
+  },
+  chooseRank: () => {
+    // The hero of level 1 has no title to choose.
+    const { state, heroId } = small();
+    return { world: createWorld(state), cmd: { type: "chooseRank", heroId, rank: "warlord" }, reason: "invalid" };
   },
   cheatGrantExperience: () => {
     const { state } = small(true);
@@ -741,12 +756,12 @@ describe("replay", () => {
       record({ type: "battleAction", action: chooseAction(a.world.state, battle) });
     }
     record({ type: "quickBattle", heroId: a.heroId, target: { kind: "monster", id: a.secondId } });
-    // Level-ups: experience by cheat, then one choice for each pending level, in order.
+    // Level-ups: experience by cheat, then one choice for each pending level, in order, and the title of level 5.
     record({ type: "cheatGrantExperience", heroId: a.heroId, amount: 5000 });
     const pending = a.world.state.heroes[0]?.levelUps.length ?? 0;
-    for (let i = 0; i < 10 && (a.world.state.heroes[0]?.levelUps.length ?? 0) > 0; i++) {
-      const offer = a.world.state.heroes[0].levelUps[0];
-      record({ type: "chooseLevelUpSkill", heroId: a.heroId, choice: offer.skills.length ? ((i % offer.skills.length) as 0 | 1) : null });
+    for (let i = 0; i < 10; i++) {
+      const cmd = answer(a.world.state.heroes[0], (i % 2) as 0 | 1);
+      if (cmd) record(cmd);
     }
     record({ type: "endTurn" });
 
@@ -763,6 +778,8 @@ describe("replay", () => {
     expect(a.world.state.objects.some((o) => o.id === a.firstId)).toBe(false);
     expect(pending).toBeGreaterThanOrEqual(2);
     expect(log.filter((c) => c.type === "chooseLevelUpSkill").length).toBe(pending);
+    expect(log.filter((c) => c.type === "chooseRank").length).toBe(1);
+    expect(a.world.state.heroes[0].ranks).toHaveLength(1);
     const town = a.world.state.objects.find((o) => o.id === a.townId);
     expect(town).toMatchObject({ garrison: [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].upgraded, count: 5 }] });
     expect(town?.kind === "town" && town.built).toContain("marketplace");
@@ -875,14 +892,14 @@ describe("replay", () => {
       for (const id of [guest, inside]) {
         const hero = a.state.heroes.find((h) => h.id === id);
         if (!hero) continue;
-        while (hero.levelUps.length > 0) record({ type: "chooseLevelUpSkill", heroId: id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+        for (let cmd = answer(hero); cmd; cmd = answer(hero)) record(cmd);
         const slot = me.errands.findIndex((o) => o !== null);
         const cmd = { type: "sendOnErrand" as const, heroId: id, townId: home, slot };
         if (slot >= 0 && errandRefusal(a.state, 0, cmd) === null) record(cmd);
       }
     }
     expect(a.state.day).toBe(69);
-    for (const type of ["errandsRefreshed", "heroSentOnErrand", "heroReturned", "levelUp"]) expect(seen).toContain(type);
+    for (const type of ["errandsRefreshed", "heroSentOnErrand", "heroReturned", "levelUp", "rankChosen"]) expect(seen).toContain(type);
     expect(new Set(outcomes)).toEqual(new Set(["success", "nothing", "wound"]));
     expect(outcomes.length).toBeGreaterThan(20);
 
@@ -2081,7 +2098,7 @@ function playGame(world: World, lastDay: number, stats: PlayStats = { days: 0, t
     const p = world.state.currentPlayer;
     if (world.state.players.find((pl) => pl.id === p)!.isHuman) {
       for (const h of world.state.heroes.filter((x) => x.owner === p)) {
-        while (h.levelUps.length > 0) expect(dispatch(world, { type: "chooseLevelUpSkill", heroId: h.id, choice: h.levelUps[0].skills.length > 0 ? 0 : null }).ok).toBe(true);
+        for (let cmd = answer(h); cmd; cmd = answer(h)) expect(dispatch(world, cmd).ok).toBe(true);
       }
       expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
     } else {

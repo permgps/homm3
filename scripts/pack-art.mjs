@@ -2,8 +2,9 @@
 // source folders becomes the frame <frame>. Used for the painted portraits
 // (portraits/portraits: portrait_hero_*, portrait_creature_*, class_*) and
 // icons (icons/painted: icon_spell_*, icon_skill_*, icon_artifact_*,
-// icon_machine_*, icon_object_*, icon_town_*, list_town_*), which are prepared
-// beforehand at the atlas scale (192 px portraits, 96 px icons, the 288 × 144
+// icon_machine_*, icon_object_*, icon_town_*, list_town_*; icons/ranks:
+// icon_rank_*, the titles of the heroes), which are prepared beforehand at the
+// atlas scale (192 px portraits, 96 px icons, 144 px titles, the 288 × 144
 // town list pictures; RGBA). Files named sheet-*.png (review sheets) are skipped.
 //
 // A square picture is centre-anchored; a wide one (the town list pictures) lies

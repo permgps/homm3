@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { chooseAction, createWorld, sideController, type BattleTarget, type Command, type GameEvent, type GameState, type Hero } from "../../game";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, holdHero, placeHero } from "../testWorld";
 
-const asked: { title: string; text: string; buttons: { label: string; primary?: boolean }[] }[] = [];
+const asked: { title: string; text: string; buttons: { label: string; primary?: boolean; escape?: boolean; action?: () => void }[] }[] = [];
 vi.mock("../feedback", () => ({ ask: (d: (typeof asked)[number]) => Promise.resolve(void asked.push(d)), toast: () => {}, showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("../haptics", () => ({ haptic: () => {} }));
 
 const { GameController } = await import("../controller");
+const { dialogKeyButton } = await import("../store");
 const { presentEvents } = await import("./index");
 
 const HUMAN = 0;
@@ -123,6 +124,21 @@ describe("the window of the human's last hero", () => {
     state.absences.push({ hero, owner: HUMAN, errand: "trackBeast", step: null, townId, returnDay: 3 });
     return hero;
   }
+
+  it("while the game goes on Escape and Enter play on, and a new map starts only from its own button", async () => {
+    const { state } = captivityWorld();
+    await windowAfter(state, lastHero(state), strongNeutrals(state));
+    const window = asked[1];
+    for (const key of ["Escape", "Enter"] as const) expect(dialogKeyButton(window, key)).toMatchObject({ label: "Продолжить" });
+    expect(window.buttons.filter((b) => b.action).map((b) => b.label)).toEqual(["Новая карта"]);
+
+    // Once the game is over Escape closes the window, as it does in every other one: the last button.
+    asked.length = 0;
+    const lost = captivityWorld();
+    lost.towns[HUMAN].owner = COMPUTER;
+    await windowAfter(lost.state, lastHero(lost.state), strongNeutrals(lost.state));
+    expect(dialogKeyButton(asked[1], "Escape")).toMatchObject({ label: "Закрыть" });
+  });
 
   it("a hero away on an errand is named: with a town it comes back in time", async () => {
     const { state, towns } = captivityWorld();

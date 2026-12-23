@@ -3,12 +3,12 @@
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
 import { create } from "zustand";
-import { SaveFormatError, createWorld, newGame, type GameSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { SaveFormatError, createWorld, hasLevelChoice, newGame, type GameSetup, type GameState, type SessionEvent, type World } from "../../game";
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
-import { revealNews } from "../captivity/news";
-import { revealReturns } from "../errands/news";
+import { resetNews, revealNews } from "../captivity/news";
+import { resetReturns, revealReturns } from "../errands/news";
 import { toast } from "../feedback";
 import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore } from "../saves";
 import { useUI } from "../store";
@@ -29,8 +29,10 @@ export interface SessionHost {
   setWorld(world: World): void;
   /** Plays the battle in progress on the battle screen; resolves when it ended and its events were presented. */
   playBattle(): Promise<void>;
-  /** Shows the hero's pending level-up dialogs; resolves when none is left. */
+  /** Shows the hero's pending level-up dialogs, titles included; resolves when none is left. */
   showLevelUp(heroId: number): Promise<void>;
+  /** The hero screens: closed when the game ends. */
+  readonly hero: { dropWindows(): void };
   /** The turn came back to the human player: the map shows its selected hero. */
   focusHumanTurn(): void;
 }
@@ -72,15 +74,18 @@ class SessionController {
       return;
     }
     host.focusHumanTurn();
-    revealNews();
-    revealReturns();
+    // The day start that ended the game tells nothing more: the summary comes.
+    if (host.state.session.phase === "playing") {
+      revealNews();
+      revealReturns();
+    }
     // The start of each of the human's days is saved to the autosave slot.
     void this.autosave();
   }
 
   /**
    * Goes on from a state that was just loaded or after a run stopped: a battle in progress opens the battle
-   * screen; then the human heroes' pending level-ups open their dialogs (a pending visit choice opens its
+   * screen; then the human heroes' pending level-ups and titles open their dialogs (a pending visit choice opens its
    * dialog from the state); then, when it is a computer player's turn of a game in play, its run starts — always
    * from the current real state.
    */
@@ -88,13 +93,16 @@ class SessionController {
     const host = this.need();
     if (host.state.battle) await host.playBattle();
     const humans = new Set(host.state.players.filter((p) => p.isHuman).map((p) => p.id));
-    for (const hero of host.state.heroes.filter((h) => humans.has(h.owner) && h.levelUps.length > 0)) await host.showLevelUp(hero.id);
+    for (const hero of host.state.heroes.filter((h) => humans.has(h.owner) && hasLevelChoice(h))) await host.showLevelUp(hero.id);
     const { state } = host;
     if (state.session.phase === "playing" && this.isComputer(state, state.currentPlayer)) void this.driver?.startRun(state.currentPlayer);
   }
 
-  /** The game is over: the summary screen. */
+  /** The game is over: the summary screen. The messages, the returns and the level-ups still unread are dropped with it. */
   showSummary(): void {
+    resetNews();
+    resetReturns();
+    this.host?.hero.dropWindows();
     useUI.setState({ screen: "summary" });
   }
 

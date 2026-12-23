@@ -1802,6 +1802,96 @@ label {
   text-align: left;
 }
 
+/* The second step, two titles: side by side in every layout, each picture over its words. */
+.app[data-layout] .rank-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app[data-layout] .levelup-card.rank-card {
+  flex-direction: column;
+  text-align: center;
+}
+
+.rank-card .levelup-card-body {
+  gap: 4px;
+}
+
+.levelup-hint {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* The longest title («Квартирмейстер») keeps off the frame of its card on a narrow phone. */
+.app[data-layout="portrait"] .rank-card .levelup-card-name {
+  font-size: 16px;
+}
+
+/* A phone held sideways is low: each title's picture stands beside its words. */
+.app[data-layout="compact-landscape"] .levelup-card.rank-card {
+  flex-direction: row;
+  text-align: left;
+}
+
+/* Titles with their icons (src/ui/hero/RankNames.tsx): the hero screen, the hero cards. */
+.rank-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-names li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rank-icon {
+  flex: none;
+  border-radius: 3px;
+}
+
+.rank-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+.rank-name {
+  color: var(--gold);
+}
+
+.rank-gives {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.dialog .rank-names {
+  flex-direction: column;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px auto;
+}
+
+/* A hero's card with titles is taller than a phone held sideways: it opens at its top and its button stays in reach. */
+[data-layout="compact-landscape"] .dialog.ranked {
+  padding-bottom: 0;
+}
+
+[data-layout="compact-landscape"] .dialog.ranked > .dialog-buttons {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  padding: 6px 0 8px;
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+}
+
 /* --- Hero screen (src/ui/hero/HeroScreen.tsx) ----------------------------- */
 
 /* Desktop: one window over the map. Phones: the same markup full screen, with tabs (below). */
@@ -1862,6 +1952,30 @@ label {
 
 .hs-class {
   font-size: 15px;
+}
+
+/* The class line and the titles under it are one target: a tap tells what the titles give. */
+.hs-ranks {
+  display: block;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.hs-ranks .rank-names {
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.hs-ranks:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .hs-tabs {
@@ -2371,6 +2485,11 @@ label {
 
 .app[data-layout="portrait"] .hs-name {
   font-size: 19px;
+}
+
+.app[data-layout="portrait"] .hs-ranks .rank-names {
+  font-size: 13px;
+  line-height: 20px;
 }
 
 /* --- Town screen (src/ui/town) --------------------------------------------- */

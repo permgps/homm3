@@ -6,6 +6,7 @@ import { DIRS8, inBounds, tileIndex, type Command, type Hero, type MapObject, ty
 import { CREATURES, mapObjectDef } from "../content";
 import { AI_GOLD_RESERVE, AI_SKILL_PRIORITY, DWELLING_FREE_TIER } from "../config";
 import { CELL_VISIT } from "../world";
+import { pendingRank } from "../hero";
 import { isGarrisonHero } from "../town";
 import { crossable, guardBlocks, isDefended, stepCost, threatLevel, visitRefused } from "../adventure";
 import {
@@ -23,6 +24,7 @@ import {
   aiWalker,
   type AiContext,
 } from "./goals";
+import { bestRank } from "./ranks";
 
 /** The player's heroes in id order (garrison heroes included). */
 function ownHeroes(ctx: AiContext): Hero[] {
@@ -101,12 +103,14 @@ function reactionCommand(ctx: AiContext, hero: Hero, monster: MonsterObject): Co
 }
 
 /**
- * First concern: the decisions the player's heroes wait on, hero by hero in id order — a level-up offer, a
- * pending visit, then a wandering stack next to it that holds its answer for this hero today.
+ * First concern: the decisions the player's heroes wait on, hero by hero in id order — a title or a level-up
+ * offer, whichever is due, a pending visit, then a wandering stack next to it that holds its answer for this hero today.
  */
 export function aiPendingCommand(ctx: AiContext): Command | null {
   const { state } = ctx;
   for (const hero of ownHeroes(ctx)) {
+    const rank = pendingRank(hero);
+    if (rank) return { type: "chooseRank", heroId: hero.id, rank: bestRank(state, hero, rank.titles) };
     if (hero.levelUps.length > 0) return { type: "chooseLevelUpSkill", heroId: hero.id, choice: levelUpChoice(ctx, hero) };
     if (hero.pendingVisit) {
       const cmd = visitCommand(ctx, hero);

@@ -1,7 +1,7 @@
 // Town events → toasts and sounds. Every TownEvent type has an entry in
 // TOWN_HANDLERS (the compiler enforces it). The map, the panels and the town
 // screen re-render from the state after each command; the handlers also tell the open town screen to redraw.
-import { DAYS_PER_WEEK, hasTavern, type TownEvent, type WarMachineId, type World } from "../../game";
+import { DAYS_PER_WEEK, hasLevelChoice, hasTavern, type TownEvent, type WarMachineId, type World } from "../../game";
 import { creatureName, errandText, t } from "../../i18n";
 import { audio } from "../audio";
 import { captivityMessage, type CaptivityEvent } from "../captivity/messages";
@@ -38,7 +38,7 @@ function tell(world: World, e: CaptivityEvent): void {
 /** A hero that is back on the map makes the level-up choices that waited while it was held. */
 async function backOnMap(host: PresenterHost, heroId: number): Promise<void> {
   const hero = host.world.state.heroes.find((h) => h.id === heroId);
-  if (hero && hero.owner === viewerId(host.world.state) && hero.levelUps.length > 0) await host.showLevelUp(heroId);
+  if (hero && hero.owner === viewerId(host.world.state) && hasLevelChoice(hero)) await host.showLevelUp(heroId);
 }
 
 export const TOWN_HANDLERS: Handlers = {

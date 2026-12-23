@@ -13,6 +13,7 @@ export * from "./captivity";
 export * from "./errands";
 export * from "./goals";
 export * from "./hero";
+export * from "./ranks";
 export * from "./town";
 
 /**

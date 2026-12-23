@@ -23,7 +23,7 @@ Hotkeys use physical keys, so they work in any keyboard layout (Russian included
 | `L` | Map | Saves window, load mode | «Загрузить» in the system options and in the main menu |
 | Arrow keys | Map | Scroll | Drag with the mouse or one finger; the cursor at the map edge |
 | `Esc` | Map, no dialog open | System options; closes the phone panel first | «Системные параметры» / «Меню» |
-| `Esc` | Any window or card | Close it (a card or dialog on top first); the last button of a dialog | «Закрыть», «Выйти», «Отмена» or the dialog's last button |
+| `Esc` | Any window or card | Close it (a card or dialog on top first); the last button of a dialog, and in the window of the last hero lost «Продолжить» while the game goes on | «Закрыть», «Выйти», «Отмена» or the dialog's last button |
 | `Enter` | Dialog | The dialog's primary button | The primary button of the dialog |
 | `W` | Battle | Wait | «Ждать» |
 | `D` | Battle | Defend | «Защита» |
@@ -85,7 +85,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Hire a hero offered for nothing | Section «Герои» of the tavern, «Нанять · Бесплатно» |
 | A hero away, in the list on the map | Click or tap its marked portrait (once): the hero's screen opens read-only and the map does not move |
 | A hero's screen, read-only | Tap or click a value, artifact or stack for its card; «Закрыть» or `Esc` closes |
-| Heroes back from errands | A window «Вернулись с поручений» at the start of your turn lists all who came back that day; drag or scroll the list; «Понятно», `Enter` or `Esc` closes it, and a level-up that waited is offered at once |
+| Heroes back from errands | A window «Вернулись с поручений» at the start of your turn lists all who came back that day; drag or scroll the list; «Понятно», `Enter` or `Esc` closes it, and a level-up or a title that waited is offered at once |
 
 ## Kingdom overview
 
@@ -126,6 +126,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Open | Click a hero of the list twice (the first click selects it and centres the map on it, the second opens the screen; after another hero or a town was chosen the next click is a first one again), or «Герой» in the hero panel | Tap a hero in the list twice (first: select and centre, second: open; the same rule after another choice), or «Герой» in the panel |
 | Close | `Esc` (a card or dialog on top first) or «Закрыть» | «Закрыть»; tabs «Герой», «Артефакты», «Армия» |
 | Move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) | Tap it, then tap the destination; tap the picked one again to cancel |
+| What the hero's titles give | Click the class line or the titles under it | Tap them |
 | Information card (value sources, artifact, stack) | Right-click, or hold the button down ~0.5 s | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
 | Split a stack (split dialog) | «Разделить» for the picked stack, set the count, confirm | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
 | Dismiss a hero (confirmation) | «Уволить» in the army view, then confirm | «Уволить» in the «Армия» tab, then confirm |
@@ -134,7 +135,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 ## Level-up
 
-A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. Touch and mouse work the same.
+A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side; click or tap one to take it for good. Touch and mouse work the same.
 
 ## Hero exchange
 

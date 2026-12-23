@@ -4,7 +4,8 @@
 // open and what the player has picked up, so every view is rebuilt from the
 // state and every change is a command.
 import { create } from "zustand";
-import type { ArmyRef, ArtifactLocation, Command, GameState, SlotId } from "../../game";
+import { hasLevelChoice, type ArmyRef, type ArtifactLocation, type Command, type GameState, type SlotId } from "../../game";
+import { viewerId } from "../describe";
 import { useUI } from "../store";
 
 /** What the player has picked on the hero screen, waiting for a destination (tap, then tap). */
@@ -15,7 +16,7 @@ export type Picked =
 
 /** Controller-local UI state of the hero screens. */
 export interface HeroUIState {
-  /** The hero whose oldest pending level-up the dialog shows, or null when it is closed. */
+  /** The hero whose oldest pending level-up or title the dialog shows, or null when it is closed. */
   levelUpHeroId: number | null;
   /** The hero whose screen is open, or null when it is closed. */
   heroScreenId: number | null;
@@ -32,6 +33,8 @@ export interface HeroControllerHost {
   run(cmd: Command): Promise<void>;
   /** Selects one of the current player's heroes on the map; false when it cannot now (a hero is walking). */
   selectHero(heroId: number, center?: boolean): boolean;
+  closeKingdom(): void;
+  closeDrawer(): void;
 }
 
 const sameLocation = (a: ArtifactLocation, b: ArtifactLocation): boolean =>
@@ -40,6 +43,8 @@ const sameLocation = (a: ArtifactLocation, b: ArtifactLocation): boolean =>
 export class HeroController {
   /** Dialog walks run one hero at a time, in the order they were asked for. */
   private queue: Promise<void> = Promise.resolve();
+  /** Raised when the waiting walks are dropped: a walk asked for before that shows nothing. */
+  private generation = 0;
   /** Ends the walk on screen (its promise resolves). */
   private finishWalk: (() => void) | null = null;
   /** A choice is being dispatched: further taps wait. */
@@ -47,16 +52,20 @@ export class HeroController {
 
   constructor(private readonly host: HeroControllerHost) {}
 
+  /** Whether the hero has a choice to make. Once the game is over the core takes no choice, so none is asked for. */
   private pending(heroId: number): boolean {
-    return (this.host.state.heroes.find((h) => h.id === heroId)?.levelUps.length ?? 0) > 0;
+    const { state } = this.host;
+    const hero = state.heroes.find((h) => h.id === heroId);
+    return state.session.phase === "playing" && hero !== undefined && hasLevelChoice(hero);
   }
 
   /**
-   * Shows the dialog of the hero's oldest pending level-up, then the next one
-   * after each choice; resolves when the hero has none left.
+   * Shows the dialog of the hero's oldest pending level-up or title, then the
+   * next one after each choice; resolves when the hero has none left.
    */
   showLevelUp(heroId: number): Promise<void> {
-    const walk = this.queue.then(() => this.walk(heroId));
+    const { generation } = this;
+    const walk = this.queue.then(() => (generation === this.generation ? this.walk(heroId) : undefined));
     this.queue = walk;
     return walk;
   }
@@ -74,12 +83,21 @@ export class HeroController {
   }
 
   /** The dialog's choice: an offer index, or null for a level-up without offers. */
-  async choose(choice: 0 | 1 | null): Promise<void> {
+  choose(choice: 0 | 1 | null): Promise<void> {
+    return this.answer((heroId) => ({ type: "chooseLevelUpSkill", heroId, choice }));
+  }
+
+  /** The dialog's choice of a title. */
+  chooseRank(rank: string): Promise<void> {
+    return this.answer((heroId) => ({ type: "chooseRank", heroId, rank }));
+  }
+
+  private async answer(command: (heroId: number) => Command): Promise<void> {
     const heroId = useHeroUI.getState().levelUpHeroId;
     if (heroId === null || this.choosing) return;
     this.choosing = true;
     try {
-      await this.host.run({ type: "chooseLevelUpSkill", heroId, choice });
+      await this.host.run(command(heroId));
     } finally {
       this.choosing = false;
     }
@@ -89,11 +107,17 @@ export class HeroController {
   // ---------------------------------------------------------------------------
   // The hero screen
 
-  /** Opens the screen of one of the current player's heroes; of one away on an errand it is read-only. */
-  showHero(heroId: number): void {
-    const hero = this.host.state.heroes.find((h) => h.id === heroId) ?? this.host.state.absences.find((a) => a.hero.id === heroId)?.hero;
-    if (!hero || hero.owner !== this.host.state.currentPlayer) return;
+  /**
+   * Opens the screen of one of the human's heroes; false when it cannot be opened now. A hero on the map opens on
+   * the human's own turn only; one away on an errand is read-only and opens also while computer players move.
+   */
+  showHero(heroId: number): boolean {
+    const { state } = this.host;
+    const me = viewerId(state);
+    const onMap = state.currentPlayer === me && state.heroes.some((h) => h.id === heroId && h.owner === me);
+    if (!onMap && !state.absences.some((a) => a.hero.id === heroId && a.owner === me)) return false;
     useHeroUI.setState({ heroScreenId: heroId, picked: null });
+    return true;
   }
 
   /**
@@ -106,18 +130,25 @@ export class HeroController {
     const last = useUI.getState().listTap;
     if (last?.kind === "hero" && last.id === heroId) {
       useUI.setState({ listTap: null });
-      this.showHero(heroId);
-      return true;
+      return this.showHero(heroId);
     }
     if (this.host.selectHero(heroId, true)) useUI.setState({ listTap: { kind: "hero", id: heroId } });
     return false;
   }
 
-  /** A tap on a hero away, in a list: its screen opens at once, the map stays where it is. */
-  openAbsent(heroId: number): void {
+  /** A tap that opens a hero's screen at once, as on a hero away in a list (false when it cannot); the map stays where it is. */
+  openDirect(heroId: number): boolean {
     // Another hero was chosen: the next tap on a hero of the list is a first one again.
     useUI.setState({ listTap: null });
-    this.showHero(heroId);
+    return this.showHero(heroId);
+  }
+
+  /** A tap on a hero in the kingdom overview: its screen takes the overview's place; when it cannot be opened now the overview stays. */
+  openFromKingdom(heroId: number): boolean {
+    if (!this.openDirect(heroId)) return false;
+    this.host.closeKingdom();
+    this.host.closeDrawer();
+    return true;
   }
 
   closeHero(): void {
@@ -202,19 +233,25 @@ export class HeroController {
     if (next) this.host.selectHero(next.id);
   }
 
+  /** Closes the hero screen and the level-up dialog and forgets the dialogs that wait for their turn. */
+  dropWindows(): void {
+    useHeroUI.setState({ heroScreenId: null, picked: null });
+    this.generation += 1;
+    this.finishWalk?.();
+    this.queue = Promise.resolve();
+  }
+
   /**
    * After a new game or a load: closes any dialog of the previous game and
    * opens the dialogs of every hero of the current human player that waits
-   * for a level-up choice.
+   * for a level-up choice or a title.
    */
   resumePending(): void {
-    useHeroUI.setState({ heroScreenId: null, picked: null });
-    this.finishWalk?.();
-    this.queue = Promise.resolve();
+    this.dropWindows();
     const { state } = this.host;
     if (!state.players[state.currentPlayer]?.isHuman) return;
     for (const hero of state.heroes) {
-      if (hero.owner === state.currentPlayer && hero.levelUps.length > 0) void this.showLevelUp(hero.id);
+      if (hero.owner === state.currentPlayer && hasLevelChoice(hero)) void this.showLevelUp(hero.id);
     }
   }
 }

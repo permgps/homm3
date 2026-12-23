@@ -67,6 +67,8 @@ export type Command =
   | { type: "endTurn" }
   /** The skill chosen at the hero's oldest pending level-up: an offer index, or null when it has no offer. */
   | { type: "chooseLevelUpSkill"; heroId: number; choice: 0 | 1 | null }
+  /** The title picked at the hero's waiting title choice: a RANK_TITLES key among those pendingRank names. */
+  | { type: "chooseRank"; heroId: number; rank: string }
   /** Moves an artifact from a slot or the backpack onto a doll slot (a swap when occupied; completing a combination assembles it). */
   | { type: "equipArtifact"; heroId: number; from: ArtifactLocation; to: SlotId }
   /** Takes the artifact in a slot off, to the end of the backpack. */
@@ -175,6 +177,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   quickBattle: true,
   endTurn: true,
   chooseLevelUpSkill: true,
+  chooseRank: true,
   equipArtifact: true,
   unequipArtifact: true,
   disassembleArtifact: true,

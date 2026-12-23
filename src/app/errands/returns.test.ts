@@ -2,8 +2,8 @@
 // the window of the returns, the level-up that waits, then the end of the turn; and the order of windows when a new
 // week, a captivity message, a return and a level-up come on one day.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LEVEL_EXP, createWorld, type GameState, type Hero, type TownObject } from "../../game";
-import { FOREST_HEROES, ORDER_HEROES, captivityWorld, holdHero, placeHero } from "../testWorld";
+import { LEVEL_EXP, TOWNLESS_DAYS, createWorld, rankTitlesOf, type GameState, type Hero, type TownObject } from "../../game";
+import { FOREST_HEROES, ORDER_HEROES, answerLevels, captivityWorld, holdHero, placeHero } from "../testWorld";
 
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("../haptics", () => ({ haptic: () => {} }));
@@ -12,6 +12,7 @@ const { GameController } = await import("../controller");
 const { useUI } = await import("../store");
 const { useHeroUI } = await import("../hero/heroController");
 const { closeNews, useCaptivityNews } = await import("../captivity/news");
+const { sessionController } = await import("../session/sessionController");
 const { useReturnNews } = await import("./news");
 
 type Controller = InstanceType<typeof GameController>;
@@ -30,6 +31,7 @@ beforeEach(() => {
 /** A hero of the human due tomorrow with a success all but sure, 100 experience short of its next level. */
 function due(defId: string): Hero {
   const hero = placeHero(state, { defId, owner: 0, x: 0, y: 0, level: 6 });
+  hero.ranks = [rankTitlesOf(hero.classId, 5)[0]];
   state.heroes.pop();
   hero.exp = LEVEL_EXP[7] - 100;
   hero.skills = [{ id: "logistics", level: 1 }];
@@ -63,7 +65,8 @@ describe("a return on a day that starts inside a computer player's turn", () => 
     controller.closeReturns();
     await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
     expect(await controller.runResult({ type: "endTurn" })).toEqual({ ok: false, reason: "pendingChoice" });
-    while (useHeroUI.getState().levelUpHeroId !== null) await controller.hero.choose(state.heroes.find((h) => h.id === hero.id)!.levelUps[0].skills.length > 0 ? 0 : null);
+    expect(await answerLevels(controller, hero.id)).toEqual(["skill 7"]);
+    expect(useHeroUI.getState().levelUpHeroId).toBeNull();
     expect((await controller.runResult({ type: "endTurn" })).ok).toBe(true);
     await humanAgain();
     expect(state.day).toBe(2);
@@ -89,7 +92,7 @@ describe("a return on a day that starts inside a computer player's turn", () => 
     controller.closeReturns();
     await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
     expect(windows()).toMatchObject({ captivity: false, returns: false });
-    while (useHeroUI.getState().levelUpHeroId !== null) await controller.hero.choose(state.heroes.find((h) => h.id === hero.id)!.levelUps[0].skills.length > 0 ? 0 : null);
+    await answerLevels(controller, hero.id);
   }, 30_000);
 
   it("lists two heroes of one day in one window", async () => {
@@ -109,6 +112,96 @@ describe("a return on a day that starts inside a computer player's turn", () => 
     await expect(controller.skipDays(4)).resolves.toBe(1);
     await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
     expect(useReturnNews.getState().rows).toEqual([]);
-    while (useHeroUI.getState().levelUpHeroId !== null) await controller.hero.choose(state.heroes.find((h) => h.id === hero.id)!.levelUps[0].skills.length > 0 ? 0 : null);
+    await answerLevels(controller, hero.id);
+  }, 30_000);
+
+  it("the title of the level stands with the level-up: after the window, after the skill, and the computer waits for both", async () => {
+    // The day starts in the command that ends the last computer player's turn.
+    const hero = due(ORDER_HEROES[0]);
+    Object.assign(hero, { level: 4, exp: LEVEL_EXP[5] - 100, ranks: [] });
+    start();
+    await controller.run({ type: "endTurn" });
+    await humanAgain();
+    expect(windows()).toEqual({ dialog: null, captivity: false, returns: true, levelUp: null });
+    controller.closeReturns();
+    await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
+    expect(await answerLevels(controller, hero.id)).toEqual(["skill 5", "title 5"]);
+    expect(useHeroUI.getState().levelUpHeroId).toBeNull();
+    expect((await controller.runResult({ type: "endTurn" })).ok).toBe(true);
+    await humanAgain();
+    expect(state.day).toBe(2);
+  }, 30_000);
+
+  it("a hero that comes back with nothing but a title waiting is asked for it after the window", async () => {
+    const hero = due(ORDER_HEROES[0]);
+    Object.assign(hero, { exp: LEVEL_EXP[6], ranks: [] });
+    start();
+    await controller.run({ type: "endTurn" });
+    await humanAgain();
+    expect(windows()).toMatchObject({ returns: true, levelUp: null });
+    expect(await controller.runResult({ type: "endTurn" })).toEqual({ ok: false, reason: "pendingChoice" });
+    controller.closeReturns();
+    await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
+    expect(await answerLevels(controller, hero.id)).toEqual(["title 5"]);
+    expect((await controller.runResult({ type: "endTurn" })).ok).toBe(true);
+    await humanAgain();
   }, 30_000);
 });
+
+describe("a day start that ends the game", () => {
+  /** The next day start puts the last rival out: it has a hero in a corner, no town and one day left; the human's towns are held. */
+  function lastRival(): void {
+    state.players[2].eliminated = true;
+    towns[2].owner = null;
+    towns[1].owner = null;
+    placeHero(state, { defId: FOREST_HEROES[1], owner: 1, x: 0, y: 0, army: [{ creature: "militia", count: 1 }] });
+    state.players[1].daysWithoutTown = TOWNLESS_DAYS - 1;
+    for (const o of state.objects) if (o.kind === "town") o.garrison = [{ creature: "militia", count: 5000 }];
+  }
+
+  it("shows the summary alone: neither the returns, nor the messages, nor the level-up and the title still waiting", async () => {
+    lastRival();
+    const hero = due(ORDER_HEROES[0]);
+    Object.assign(hero, { level: 4, exp: LEVEL_EXP[5] - 100, ranks: [] });
+    const captive = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[0] });
+    Object.assign(captive, { holder: 1, escapeDay: state.day + 1 });
+    start();
+    useUI.setState({ screen: "game" });
+    await controller.run({ type: "endTurn" });
+    await vi.waitFor(() => expect(useUI.getState().screen).toBe("summary"), { timeout: 20_000 });
+    expect([state.session.phase, state.session.winner]).toEqual(["over", 0]);
+    // The level-up and the title do wait in the state.
+    expect(state.heroes.find((h) => h.id === hero.id)!.levelUps.map((l) => l.level)).toEqual([5]);
+    const nothing = { dialog: null, captivity: false, returns: false, levelUp: null };
+    expect(windows()).toEqual(nothing);
+    // What the keys would do had a window been left open: reading it offers nothing any more.
+    controller.closeReturns();
+    closeNews();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(windows()).toEqual(nothing);
+    useUI.setState({ screen: "game" });
+  }, 30_000);
+
+  it("closes the level-up on screen and forgets the heroes behind it in the queue", async () => {
+    const first = due(ORDER_HEROES[0]);
+    const second = due(ORDER_HEROES[1]);
+    state.absences = [];
+    state.heroes.push(first, second);
+    for (const h of [first, second]) Object.assign(h, { exp: LEVEL_EXP[6], ranks: [] });
+    start();
+    await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(first.id));
+    sessionController.showSummary();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([useUI.getState().screen, useHeroUI.getState().levelUpHeroId]).toEqual(["summary", null]);
+    useUI.setState({ screen: "game" });
+  });
+});
+
+it("the read-only screen of a hero away closes when the hero is back: the window tells where it is", async () => {
+  const hero = due(ORDER_HEROES[0]);
+  start();
+  expect(controller.hero.openDirect(hero.id)).toBe(true);
+  await controller.run({ type: "endTurn" });
+  await humanAgain();
+  expect([useHeroUI.getState().heroScreenId, useReturnNews.getState().open]).toEqual([null, true]);
+}, 30_000);

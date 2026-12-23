@@ -14,6 +14,7 @@ import {
   findPath,
   footprint,
   getHero,
+  hasLevelChoice,
   hasSpellBook,
   heroBonuses,
   isExplored,
@@ -528,15 +529,15 @@ export class GameController implements PresenterHost {
       .map((o) => ({ monsterId: o.id, x: o.x, y: o.y, reactions: predictNeutralReaction(this.state, heroId, o.id) }));
   }
 
-  /** The window of the returns is read: the level-ups that waited are offered at once. */
+  /** The window of the returns is read: the level-ups and titles that waited are offered at once. */
   closeReturns(): void {
     resetReturns();
-    for (const h of this.state.heroes) if (h.owner === this.viewer && h.levelUps.length > 0) void this.showLevelUp(h.id);
+    for (const h of this.state.heroes) if (h.owner === this.viewer && hasLevelChoice(h)) void this.showLevelUp(h.id);
   }
 
   /** Opens the hero screen of a hero (PresenterHost). */
-  showHero(heroId: number): void {
-    this.hero.showHero(heroId);
+  showHero(heroId: number): boolean {
+    return this.hero.showHero(heroId);
   }
 
   /** Shows the hero's pending level-up dialogs one after another (PresenterHost). */
@@ -1129,6 +1130,7 @@ export class GameController implements PresenterHost {
       title: hero.name,
       text: heroInfoText(this.world, this.viewer, heroId),
       icon: "hero",
+      ranks: hero.ranks,
       buttons: [{ label: t.common.close, primary: true }],
     });
   }

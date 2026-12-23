@@ -17,6 +17,7 @@ import {
   hasAbility,
   isSkillId,
   isWarMachineId,
+  rankTitle,
   type AbilityId,
   type BonusTemplate,
   type CreatureDef,
@@ -291,6 +292,9 @@ export function heroBonuses(state: GameState, heroId: number): Bonus[] {
     if (!isSkillId(skill.id)) continue;
     const level = SKILLS[skill.id].levels[skill.level - 1];
     for (const spec of level?.bonuses ?? []) out.push({ ...spec, source: { kind: "skill", id: skill.id }, duration: PERMANENT });
+  }
+  for (const id of hero.ranks) {
+    for (const spec of rankTitle(id)?.bonuses ?? []) out.push({ ...spec, source: { kind: "rank", id } });
   }
   // Equipped artifacts only; an assembled combination adds its own bonuses to those of its parts.
   for (const id of Object.values(hero.artifacts.equipped)) {
