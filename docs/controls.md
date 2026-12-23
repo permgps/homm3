@@ -51,6 +51,8 @@ The game opens on the main menu.
 | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
 | A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
 | A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |
+| Challenge («Испытание») | Click or tap one of the five goals; the line under the row explains the chosen one |
+| Time limit («Срок») | «Без срока» or the number of days of the chosen map size; the line under explains it |
 | Map seed | Type a number, or «Случайный» for a new one |
 | Start / go back | «Начать» (Start) / «Назад» (Back) |
 
@@ -58,9 +60,11 @@ The first player row is always you; the other rows are computer players and no c
 
 ## Game summary
 
+The summary names the goal and how the game ended (conquest, the goal reached, the time limit, defeat) and, for a won game, the score, the medal and the previous best of this goal and map size.
+
 | Action | Input |
 |--------|-------|
-| After the last opponent or your last hero and town are gone | «В главное меню» (To main menu) or «Новая игра» |
+| After the game has ended | «В главное меню» (To main menu) or «Новая игра» |
 | Your last hero on the map is beaten in your own turn, but a town of yours or a hero away on an errand is left | A dialog says what is left: «Продолжить» (Continue) plays on, «Новая карта» (New map) starts a new game |
 | Townless warning (no town: seven days to take one) | A dialog with one confirming button; `Enter` or `Esc` closes it |
 
@@ -86,6 +90,14 @@ After «Конец хода» the computer players move one after another. A ban
 | A hero away, in the list on the map | Click or tap its marked portrait (once): the hero's screen opens read-only and the map does not move |
 | A hero's screen, read-only | Tap or click a value, artifact or stack for its card; «Закрыть» or `Esc` closes |
 | Heroes back from errands | A window «Вернулись с поручений» at the start of your turn lists all who came back that day; drag or scroll the list; «Понятно», `Enter` or `Esc` closes it, and a level-up or a title that waited is offered at once |
+
+## Goal and time limit
+
+| Action | Input |
+|--------|-------|
+| See the goal, the progress and the days left | Computer: the panel in the map's upper left corner. Phone: the button «Цель» in that corner pulls the panel out; a press on the button again, on «Закрыть» or outside closes it |
+| The same in the overview | It stands above the tabs of the kingdom overview |
+| Days are running out | A window at the start of the day 14, 7 and 1 days before the limit; «Понятно», `Enter` or `Esc` closes it |
 
 ## Kingdom overview
 

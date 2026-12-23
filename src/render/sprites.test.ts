@@ -37,6 +37,7 @@ import {
   PROJECTILES,
   RELIEF_ATLAS,
   RELIEF_VARIANTS,
+  MEDAL_ICONS,
   RANK_ICONS,
   RESOURCE_ICONS,
   ROCK_VARIANTS,
@@ -298,6 +299,12 @@ describe("icons", () => {
     expectPainted(Object.keys(RANK_TITLES), RANK_ICONS, "icons/ranks", "title");
     const frames = (loadAtlas("icons/ranks") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
     expect(frames.map(([, f]) => [f.sourceSize.w, f.sourceSize.h])).toEqual(Array.from({ length: 16 }, () => [144, 144]));
+  });
+
+  it("the three medals are painted, 144 px each, in an atlas of their own", () => {
+    expectPainted(["bronze", "silver", "gold"], MEDAL_ICONS, "icons/medals", "medal");
+    const frames = (loadAtlas("icons/medals") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
+    expect(frames.map(([, f]) => [f.sourceSize.w, f.sourceSize.h])).toEqual(Array.from({ length: 3 }, () => [144, 144]));
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {

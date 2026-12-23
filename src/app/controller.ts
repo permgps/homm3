@@ -54,7 +54,7 @@ import { audio } from "./audio";
 import { BattleSession, endedSiege } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews, resetNews } from "./captivity/news";
-import { bondWaits, closeBondScene, collectBonds, resetBonds } from "./bonds/news";
+import { closeBondScene, collectBonds, resetBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
@@ -541,7 +541,7 @@ export class GameController implements PresenterHost {
   /** The window of the returns is read: the level-ups and titles that waited are offered at once. */
   closeReturns(): void {
     resetReturns();
-    for (const h of this.state.heroes) if (h.owner === this.viewer && hasLevelChoice(h) && !bondWaits(h.id)) void this.showLevelUp(h.id);
+    for (const h of this.state.heroes) if (h.owner === this.viewer && hasLevelChoice(h)) void this.showLevelUp(h.id);
   }
 
   /** A scene of bonded heroes is read: with no other one, the levels that waited behind it are offered. */

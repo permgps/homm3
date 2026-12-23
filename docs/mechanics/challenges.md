@@ -2,7 +2,7 @@
 
 > T-125 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-24
 
-This brief fixes the five goals a game against computer players may have, the time limit, how days are counted, how a game ends and what its end is called, whom the human hunts when the first target is lost, and how the parts of `stargazerRegalia` come to the map and return to it. The table is `CHALLENGES` (`src/game/content/challenges.ts`); the rules are in `src/game/session/challenge.ts` and `src/game/session/victory.ts`, the parts in `src/game/adventure/regalia.ts` and `src/game/mapgen/parts.ts`. The score and the screens are T-126. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`.
+This brief fixes the five goals a game against computer players may have, the time limit, how days are counted, how a game ends and what its end is called, whom the human hunts when the first target is lost, and how the parts of `stargazerRegalia` come to the map and return to it. The table is `CHALLENGES` (`src/game/content/challenges.ts`); the rules are in `src/game/session/challenge.ts` and `src/game/session/victory.ts`, the parts in `src/game/adventure/regalia.ts` and `src/game/mapgen/parts.ts`. The score, the medals and the best results are in [victory-loss](victory-loss.md#score); the screens (T-126) are told under *What the player sees*. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`.
 
 Words: a *challenge* is the goal chosen when a game is made (`SessionState.challenge`); the *time limit* is the number of its day by which the goal must be reached; the *target* is the hero of an opponent that the human hunts; a *part* is one of the three artifacts of the combination; a *carrier* is a hero with a part.
 
@@ -140,6 +140,8 @@ parts, when the goal is to assemble a combination:
 
 **What the player sees.** A message when another hero is hunted, or when an opponent has no hero to hunt; a message when a part falls, with its place (the direction from the nearest explored town) only when the human has explored that tile. Both are told in a computer player's turn too.
 
+**The screens** (our own, `our value`). The new-game screen offers the five goals and the limit (none, or the number of the map's size), each with a line that says what it means. In play the goal, its progress, the days left and the hunted heroes stand on the map: a panel on the computer, a panel pulled out by its button on a phone; the kingdom overview shows the same. When 14, 7 and 1 days are left, a window warns at the start of that day. The summary names the goal and how the game ended (conquest, the goal reached, the time limit, defeat), and for a won game the score, the medal and the previous best.
+
 **The computer player** has no goal of its own. A part is an artifact like any other to it, so it picks parts up and loses them by the same rules.
 
 ## config.ts keys
@@ -148,6 +150,7 @@ parts, when the goal is to assemble a combination:
 - `CHALLENGE_GOLD = { S: 50000, M: 100000, L: 150000 }`
 - `CHALLENGE_HOLD_DAYS = 7`
 - `CHALLENGE_HUNT_DAYS_OFF = 7`
+- `CHALLENGE_WARNING_DAYS = [14, 7, 1]` — the days left at which the human is warned, `fixed by the user`.
 
 ## Content tables
 

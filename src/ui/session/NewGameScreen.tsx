@@ -1,5 +1,9 @@
 import { useState } from "react";
 import {
+  CHALLENGES,
+  CHALLENGE_DAY_LIMITS,
+  CHALLENGE_GOLD,
+  DEFAULT_CHALLENGE,
   FACTIONS,
   HERO_DEF_NAMES,
   HEROES,
@@ -80,6 +84,8 @@ export function NewGameScreen() {
   const [difficulty, setDifficulty] = useState<Difficulty>(1);
   const [seed, setSeed] = useState(() => String(randomSeed()));
   const [picking, setPicking] = useState<number | null>(null);
+  const [challenge, setChallenge] = useState<string>(DEFAULT_CHALLENGE);
+  const [limited, setLimited] = useState(false);
   const s = t.setup;
   const shown = rows.slice(0, count);
 
@@ -105,6 +111,8 @@ export function NewGameScreen() {
       size,
       players: resolvePlayers(shown),
       difficulty,
+      challenge,
+      dayLimit: limited ? CHALLENGE_DAY_LIMITS[size] : null,
       seed: Number.isFinite(entered) ? Math.abs(entered) : randomSeed(),
       // Debug commands in dev builds only.
       cheats: import.meta.env.DEV,
@@ -137,6 +145,23 @@ export function NewGameScreen() {
             ))}
           </section>
           <section className="setup-col setup-options">
+            <Segmented label={t.challenges.choose} options={Object.keys(CHALLENGES).map((id) => ({ value: id, label: t.challenges.entries[id].name }))} value={challenge} onChange={setChallenge} wrap />
+            <p className="setup-hint" data-hint="challenge">
+              {t.challenges.entries[challenge].description}
+              {CHALLENGES[challenge].kind === "hoard" ? ` ${t.challenges.goldHint(CHALLENGE_GOLD[size].toLocaleString(t.ui.locale))}` : null}
+            </p>
+            <Segmented
+              label={t.challenges.limit}
+              options={[
+                { value: "none", label: t.challenges.noLimit },
+                { value: "days", label: t.challenges.limitDays(CHALLENGE_DAY_LIMITS[size]) },
+              ]}
+              value={limited ? "days" : "none"}
+              onChange={(v) => setLimited(v === "days")}
+            />
+            <p className="setup-hint" data-hint="limit">
+              {limited ? t.challenges.limitHint(CHALLENGE_DAY_LIMITS[size]) : t.challenges.noLimitHint}
+            </p>
             <Segmented label={s.mapSize} options={SIZES.map((v) => ({ value: v, label: `${v} · ${s.sizes[v]}` }))} value={size} onChange={setSize} />
             <Segmented label={s.playerCount} options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={changeCount} />
             <Segmented

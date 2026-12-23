@@ -26,6 +26,8 @@ import {
   type SpellDef,
   type TerrainId,
   type WarMachineId,
+  MEDAL_SCORES,
+  type Medal,
 } from "../game";
 
 export const TILE = 64;
@@ -375,6 +377,9 @@ export const ICONS: {
 /** The icons of the heroes' titles (RANK_TITLES keys), in an atlas of their own (144 px: the choice window shows them large). */
 export const RANK_ICONS_ATLAS = "icons/ranks";
 export const RANK_ICONS: Record<string, AtlasRef> = painted(RANK_ICONS_ATLAS, "icon_rank_", Object.keys(RANK_TITLES));
+
+/** The three medals of a won game (MEDAL_SCORES keys), 144 px like the titles, on a clear ground. */
+export const MEDAL_ICONS: Record<Medal, AtlasRef> = painted("icons/medals", "medal_", Object.keys(MEDAL_SCORES)) as Record<Medal, AtlasRef>;
 
 /** The town list picture of every faction (FACTIONS id): 2:1, it covers the whole list slot (PaintedCover). */
 export const TOWN_LIST_PICS: Record<string, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "list_town_", Object.keys(FACTIONS));

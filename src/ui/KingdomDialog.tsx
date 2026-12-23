@@ -5,6 +5,7 @@
 // its heroes' screens.
 import { useEffect, useState } from "react";
 import { heldCaptives, lostHeroes } from "../app/captivity/models";
+import { goalModel } from "../app/challenge/models";
 import { openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { absentHeroes, type AbsentHero } from "../app/errands/models";
 import { townPeople } from "../app/kingdomModel";
@@ -34,6 +35,7 @@ import { Icon } from "./Icon";
 import { Stars } from "./Stars";
 import { useLongPress } from "./hero/useLongPress";
 import { HeldCard, LostCard } from "./captivity/CaptiveCards";
+import { GoalSummary } from "./challenge/GoalPanel";
 
 type Tab = "heroes" | "towns" | "income";
 const TABS: Tab[] = ["heroes", "towns", "income"];
@@ -306,6 +308,8 @@ function KingdomView({ game }: { game: GameState }) {
           <Icon name="kingdom" size={28} color="#e9c46a" />
           <span>{t.ui.kingdom.title}</span>
         </div>
+
+        <GoalSummary goal={goalModel(game)} />
 
         <div className="kg-tabs" role="tablist">
           {TABS.map((id) => (

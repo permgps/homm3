@@ -3,7 +3,7 @@
 // which PaintedImage draws as an empty box of the same size.
 import type { Layout } from "../app/layout";
 import { useUI } from "../app/store";
-import { CLASS_ICONS, ICONS, PAINTED_ICONS_ATLAS, PORTRAITS, RANK_ICONS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
+import { CLASS_ICONS, ICONS, PAINTED_ICONS_ATLAS, PORTRAITS, MEDAL_ICONS, RANK_ICONS, TOWN_LIST_PICS, markIcon, type AtlasRef } from "../render/sprites";
 
 const NONE: AtlasRef = { atlas: PAINTED_ICONS_ATLAS, frame: "" };
 
@@ -11,6 +11,8 @@ export const creaturePic = (id: string): AtlasRef => PORTRAITS.creatures[id] ?? 
 /** A hero's portrait by its HeroDef id (Hero.defId). */
 export const heroPic = (defId: string): AtlasRef => PORTRAITS.heroes[defId] ?? NONE;
 export const classPic = (classId: string): AtlasRef => CLASS_ICONS[classId] ?? NONE;
+/** A medal of a won game. */
+export const medalPic = (medal: keyof typeof MEDAL_ICONS): AtlasRef => MEDAL_ICONS[medal];
 /** A title by its RANK_TITLES key. */
 export const rankPic = (id: string): AtlasRef => RANK_ICONS[id] ?? NONE;
 export const spellPic = (id: string): AtlasRef => ICONS.spells[id] ?? NONE;

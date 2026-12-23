@@ -4,6 +4,7 @@
 import { HERO_DEF_NAMES, type GameState, type SessionEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
+import { deadlineWarning } from "../challenge/models";
 import { showDialog, toast } from "../feedback";
 import { sessionController } from "../session/sessionController";
 import { useUI } from "../store";
@@ -26,9 +27,21 @@ function dialogsClosed(): Promise<void> {
   });
 }
 
+/** Shows the warning of the day after the windows before it, unless the day or the game has passed meanwhile. */
+async function warnDeadline(host: PresenterHost, day: number): Promise<void> {
+  if (!deadlineWarning(host.world.state)) return;
+  await dialogsClosed();
+  const { state } = host.world;
+  const warning = state.day === day ? deadlineWarning(state) : null;
+  if (warning) showDialog({ ...warning, icon: "end-turn", buttons: [{ label: t.summary.understood, primary: true }] });
+}
+
 export const HANDLERS: Handlers = {
-  // A computer player's turn starts its run; the human's turn needs nothing more (the day-start autosave attaches here later).
-  playerTurnStarted: (e) => sessionController.onPlayerTurnStarted(e),
+  // A computer player's turn starts its run; the human's turn starts with the warning of a near time limit, if due.
+  playerTurnStarted: (e, host) => {
+    sessionController.onPlayerTurnStarted(e);
+    if (playerOf(host.world.state, e.playerId)?.isHuman) void warnDeadline(host, e.day);
+  },
 
   playerDefeated: (e, host) => {
     const player = playerOf(host.world.state, e.playerId);

@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -1494,6 +1494,21 @@ export const ru = {
       `У вашего королевства не осталось городов. Захватите любой город — иначе через ${daysLeft} ${daysWord(daysLeft)} ваши герои сложат знамёна.`,
     victoryTitle: "Победа",
     victoryText: "Соперников больше не осталось: все эти земли теперь подчиняются вам.",
+    /** The human reached the goal of the challenge. */
+    goalText: (goal: string) => `Цель достигнута: «${goal}».`,
+    /** The limit's day has come without the goal. */
+    timeText: (goal: string) => `Срок вышел, а цель «${goal}» так и не достигнута.`,
+    goal: "Испытание",
+    limit: (days: number | null) => (days === null ? "без срока" : `срок ${days} ${daysWord(days)}`),
+    score: "Счёт",
+    noScore: "нет: партия проиграна",
+    medal: "Медаль",
+    medals: { bronze: "Бронзовая", silver: "Серебряная", gold: "Золотая" } satisfies Record<Medal, string>,
+    noMedal: "без медали",
+    best: "Прежний лучший результат",
+    noBest: "ещё не было",
+    bestLine: (score: number, medal: string, days: number, difficulty: string) => `${score} · ${medal} · ${days} ${daysWord(days)} · ${difficulty} сложность`,
+    newRecord: "Новый лучший результат!",
     defeatTitle: "Поражение",
     defeatText: "Ваше королевство пало. Соберитесь с силами и начните новый поход.",
     /** The summary screen's table and buttons. */
@@ -1514,6 +1529,28 @@ export const ru = {
 
   /** The human's goal of a game (docs/mechanics/challenges.md): every CHALLENGES id by name and rule, and the messages about it. */
   challenges: {
+    /** The new-game screen. */
+    choose: "Испытание",
+    limit: "Срок",
+    noLimit: "Без срока",
+    limitDays: (days: number) => `${days} ${daysWord(days)}`,
+    noLimitHint: "Играйте сколько угодно: время не ограничено.",
+    limitHint: (days: number) => `Не достигнете цели за ${days} ${daysWord(days)} — поражение.`,
+    goldHint: (gold: string) => `На этой карте нужно ${gold} золота.`,
+    /** The goal panel, its button on a phone and the line of the kingdom overview. */
+    panelButton: "Цель",
+    panelTitle: "Цель партии",
+    progress: {
+      outlast: (done: number, goal: number) => `Соперников выбыло: ${done} из ${goal}`,
+      hold: (done: number, goal: number) => `Дней подряд с большинством: ${done} из ${goal}`,
+      assemble: (done: number, goal: number) => `Частей на одном герое: ${done} из ${goal}`,
+      hoard: (done: string, goal: string) => `Золото: ${done} из ${goal}`,
+      hunt: (names: string[]) => (names.length > 0 ? `Охота на: ${names.join(", ")}` : "Пока охотиться не на кого"),
+    },
+    towns: (held: number, needed: number) => `Ваших городов: ${held}, нужно ${needed}`,
+    target: (hero: string, color: string) => `${hero} (${color.toLowerCase()})`,
+    daysLeft: (days: number | null) => (days === null ? "Срок не ограничен" : days === 1 ? "Последний день срока" : `До конца срока: ${days} ${daysWord(days)}`),
+    warningTitle: "Срок на исходе",
     entries: {
       lastRuler: { name: "Последний правитель", description: "Победите всех соперников: останьтесь единственным, у кого есть города и герои." },
       crownLands: { name: "Земли короны", description: "Удержите больше половины городов карты семь дней подряд. Потеряете большинство — счёт дней начнётся заново." },
@@ -1952,19 +1989,26 @@ export const ru = {
     end: "Завершить",
   },
 
-  /** Stack experience: the stars stand on a stack's picture, these words on its card (docs/mechanics/stack-experience.md). */
   /** Bonds of heroes (docs/mechanics/hero-bonds.md): the line of the hero screen, the scenes and what a bond gives. */
   bonds: {
     label: "Связи",
     kinds: { kin: "Родня", rivals: "Соперники", friends: "Друзья", mentor: "Наставник и ученик" },
-    /** What the other hero of a bond is to this one. */
-    roles: { kin: "родня", rivals: "соперник", friends: "друг", mentor: "наставник", pupil: "ученик" },
+    /** What the other hero of a bond is to this one, in the word for a man and for a woman. */
+    roles: {
+      kin: ["родня", "родня"],
+      rivals: ["соперник", "соперница"],
+      friends: ["друг", "подруга"],
+      mentor: ["наставник", "наставница"],
+      pupil: ["ученик", "ученица"],
+    } satisfies Record<string, [string, string]>,
+    /** The heroes (HEROES keys) spoken of as women. */
+    women: ["orderMarshalVane", "orderMarshalHolt", "orderChaplainLark", "orderChaplainHale", "forestHunterThorn", "forestHunterBriar", "forestSeerRowan"] as readonly string[],
     /** What the bond gives, on the card of the other hero. */
     gives: {
       kin: (n: number) => `Вместе в городе в начале дня: обоим +${n} к знаниям, раз за партию.`,
       rivals: (n: number) => `Друг против друга в бою: обоим +${n} к удаче на этот бой.`,
       friends: (n: number) => `Вместе в городе в начале дня: обоим +${n} к боевому духу до следующего боя, раз за партию.`,
-      mentor: (n: number) => `Вместе в городе в начале дня: ученик получает ${n} опыта, раз за партию.`,
+      mentor: (n: number, pupil: string) => `Вместе в городе в начале дня: ${pupil} получает ${n} опыта, раз за партию.`,
     },
     ransom: (percent: number) => (percent === 50 ? "Если один взял другого в плен, выкуп вдвое дешевле." : `Если один взял другого в плен, выкуп стоит ${percent}% цены.`),
     occasions: { battle: "перед боем", town: "в городе" },
@@ -2023,6 +2067,7 @@ export const ru = {
     } as Record<string, { battle: [string, string]; town: [string, string] }>,
   },
 
+  /** Stack experience: the stars stand on a stack's picture, these words on its card (docs/mechanics/stack-experience.md). */
   veterans: {
     /** The stars read aloud after a stack's name and number, by rank. */
     aloud: ["", "одна звезда", "две звезды", "три звезды"],

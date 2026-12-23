@@ -24,10 +24,10 @@ export interface SkipDaysHost {
   run(cmd: Command): Promise<void>;
 }
 
-/** Closes the windows a new day or week brings by their primary button: the week, the townless warning, the captivity news, the returns, the scenes. */
+/** Closes the windows a new day or week brings by their primary button: the week, the townless and time limit warnings, the captivity news, the returns, the scenes. */
 function closeDayWindows(host: SkipDaysHost): void {
   const { dialog } = useUI.getState();
-  if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
+  if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.challenges.warningTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
     closeDialog(dialog.buttons.find((b) => b.primary));
   }
   if (useCaptivityNews.getState().open) closeNews();

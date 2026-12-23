@@ -48,6 +48,8 @@ const PAINTED_BUDGET_KB: Record<string, number> = {
   "portraits/portraits": 560,
   "icons/painted": 560,
   "icons/ranks": 120,
+  // Three medals of 144 px on a clear ground (about 15 KB).
+  "icons/medals": 24,
   "map/painted": 520,
   "nature/painted": 400,
   "relief/painted": 440,

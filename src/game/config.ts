@@ -1090,14 +1090,28 @@ export const AI_DIFFICULTY: Record<Difficulty, AiDifficulty> = {
  * reference's seven days. brief: docs/mechanics/victory-loss.md#configts-keys
  */
 export const TOWNLESS_DAYS = 7;
-/** The time limit the new-game screen offers, in days by map size: fixed by the user (CL-2638). */
+/** The time limit the new-game screen offers, in days by map size: fixed by the user. */
 export const CHALLENGE_DAY_LIMITS: Record<MapSize, number> = { S: 56, M: 84, L: 112 }; // brief: docs/mechanics/challenges.md#configts-keys
-/** The gold that wins a challenge of gold, by map size: fixed by the user (CL-2636). */
+/** The gold that wins a challenge of gold, by map size: fixed by the user. */
 export const CHALLENGE_GOLD: Record<MapSize, number> = { S: 50_000, M: 100_000, L: 150_000 }; // brief: docs/mechanics/challenges.md#configts-keys
-/** Day starts in a row with the majority of the towns that win a challenge of holding: fixed by the user (CL-2634). */
+/** Day starts in a row with the majority of the towns that win a challenge of holding: fixed by the user. */
 export const CHALLENGE_HOLD_DAYS = 7; // brief: docs/mechanics/challenges.md#configts-keys
-/** Day starts in a row a hunted hero may be off the map before another is hunted: fixed by the user (CL-2913). */
+/** Day starts in a row a hunted hero may be off the map before another is hunted: fixed by the user. */
 export const CHALLENGE_HUNT_DAYS_OFF = 7; // brief: docs/mechanics/challenges.md#configts-keys
+/** The days left of a time limit at whose day start the human is warned: fixed by the user. */
+export const CHALLENGE_WARNING_DAYS: readonly number[] = [14, 7, 1]; // brief: docs/mechanics/challenges.md#configts-keys
+/**
+ * The score of a won game: (base − (days + days offset) ÷ (towns + towns offset) + the bonus when every opponent is
+ * beaten) × the multiplier of the difficulty, rounded down. The reference's formula and multipliers.
+ * brief: docs/mechanics/victory-loss.md#score
+ */
+export const SCORE_BASE = 200;
+export const SCORE_DAYS_OFFSET = 10;
+export const SCORE_TOWNS_OFFSET = 5;
+export const SCORE_ALL_BEATEN_BONUS = 25;
+export const SCORE_DIFFICULTY_MULTIPLIERS: Record<Difficulty, number> = { 0: 0.8, 1: 1, 2: 1.3, 3: 1.6, 4: 2 };
+/** The least score of each medal: our values. brief: docs/mechanics/victory-loss.md#score */
+export const MEDAL_SCORES = { bronze: 120, silver: 200, gold: 260 };
 /** Seats of a new game: at least MIN, at most MAX players. */
 export const MIN_PLAYERS = 2; // brief: docs/mechanics/map-generator.md#what-we-adopt
 export const MAX_PLAYERS = 4; // brief: docs/mechanics/map-generator.md#what-we-adopt

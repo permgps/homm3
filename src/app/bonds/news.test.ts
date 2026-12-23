@@ -137,19 +137,24 @@ describe("the bonds of the hero screen", () => {
   it("name the other hero and what it is to this one", () => {
     expect(bondChips("orderChaplainCrane").map((c) => [c.name, c.role])).toEqual([
       ["Ольгерд Крейн", "родня"],
-      ["Агния Ларк", "ученик"],
+      ["Агния Ларк", "ученица"],
     ]);
     expect(bondChips("orderChaplainLark").map((c) => [c.name, c.role])).toEqual([
       ["Торвальд Крейн", "наставник"],
-      ["Лада Роуэн", "соперник"],
+      ["Лада Роуэн", "соперница"],
     ]);
     expect(bondChips("orderChaplainHale")[0].card).toEqual({
       title: "Злата Брайр",
       lines: [
-        "Друзья: друг",
+        "Подруга",
         "Вместе в городе в начале дня: обоим +1 к боевому духу до следующего боя, раз за партию.",
         "Если один взял другого в плен, выкуп вдвое дешевле.",
       ],
     });
+  });
+
+  it("tell what a mentor bond gives with the word for the pupil shown", () => {
+    const crane = bondChips("orderChaplainLark").find((c) => c.defId === "orderChaplainCrane")!;
+    expect(crane.card.lines.slice(0, 2)).toEqual(["Наставник", "Вместе в городе в начале дня: ученица получает 500 опыта, раз за партию."]);
   });
 });

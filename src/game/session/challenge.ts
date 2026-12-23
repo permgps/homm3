@@ -19,7 +19,7 @@ export interface ChallengeProgress {
   daysLeft: number | null;
   /** For a goal of holding: the human's towns and how many are the majority. */
   towns: { held: number; needed: number } | null;
-  /** For a hunt: the hunted hero (a HEROES id) of every opponent in the game that has one. */
+  /** For a hunt: the hunted hero (a HEROES id) of every opponent still in the game that has one, also once it is over. */
   targets: string[];
 }
 
@@ -161,6 +161,6 @@ export function challengeProgress(state: GameState): ChallengeProgress | null {
     case "hoard":
       return { ...base, done: human.resources.gold, goal: CHALLENGE_GOLD[size] };
     case "hunt":
-      return { ...base, done: outcome?.reason === "challenge" ? 1 : 0, goal: 1, targets: challenge.hunts.flatMap((h) => (h.heroDefId === null ? [] : [h.heroDefId])) };
+      return { ...base, done: outcome?.reason === "challenge" ? 1 : 0, goal: 1, targets: challenge.hunts.flatMap((h) => (h.heroDefId === null || state.players[h.playerId]?.eliminated ? [] : [h.heroDefId])) };
   }
 }

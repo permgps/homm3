@@ -62,7 +62,7 @@ function EventDialog() {
         )}
         <div className="dialog-buttons">
           {dialog.buttons.map((b, i) => (
-            <button key={i} className={`btn ${b.primary ? "primary" : ""}`} autoFocus={b.primary && !ranked} ref={b.primary && ranked ? focusStill : undefined} onClick={() => controller.closeDialog(b)}>
+            <button key={i} className={`btn ${b.primary ? "primary" : ""}`} ref={b.primary ? focusStill : undefined} onClick={() => controller.closeDialog(b)}>
               {b.label}
             </button>
           ))}

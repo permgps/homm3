@@ -3,7 +3,7 @@
 import { hasLevelChoice, type HeroEvent } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
-import { bondWaits } from "../bonds/news";
+import { sceneWaits } from "../bonds/news";
 import { returnWaits } from "../errands/news";
 import { toast } from "../feedback";
 import type { PresenterHost } from "./adventure";
@@ -40,8 +40,8 @@ export const HERO_HANDLERS: Handlers = {
     const { state } = host.world;
     const hero = state.heroes.find((h) => h.id === e.heroId);
     if (!hero || !state.players[hero.owner]?.isHuman || !hasLevelChoice(hero)) return;
-    // A hero just back from an errand, or one with a scene to read: its window comes first and offers the level-up when it is read.
-    if (returnWaits(e.heroId) || bondWaits(e.heroId)) return;
+    // A hero just back from an errand, or scenes to read: their window comes first and offers the level-up when it is read.
+    if (returnWaits(e.heroId) || sceneWaits()) return;
     audio.play("levelUp");
     await host.showLevelUp(e.heroId);
   },

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
 import { closeNews, openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
+import { guardGhostClicks } from "../app/ghostClick";
 import { useReturnNews } from "../app/errands/news";
 import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
@@ -8,6 +9,7 @@ import { useTown } from "../app/town/townController";
 import { dialogKeyButton, useUI } from "../app/store";
 import { t } from "../i18n";
 import { PLAYER_COLORS, cssColor } from "../render/sprites";
+import { GoalPanel } from "./challenge/GoalPanel";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
 import { KingdomDialog } from "./KingdomDialog";
@@ -45,6 +47,7 @@ export function App() {
   const inGame = screen === "game" || screen === "summary";
   useLayoutWatcher();
   useWalkStop();
+  useEffect(() => guardGhostClicks(window), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.
@@ -223,6 +226,7 @@ function GameView() {
         <StatusBar />
         <RotateHint />
         <AiTurnIndicator />
+        {inBattle ? null : <GoalPanel />}
       </main>
       {inBattle ? <BattlePanel /> : compact ? <ActionBar /> : <SidePanel />}
       <ResourceBar />

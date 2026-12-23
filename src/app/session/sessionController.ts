@@ -8,6 +8,7 @@ import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
 import { resetBonds, revealBonds } from "../bonds/news";
+import { settleResult } from "../challenge/models";
 import { resetNews, revealNews } from "../captivity/news";
 import { resetReturns, revealReturns } from "../errands/news";
 import { toast } from "../feedback";
@@ -106,6 +107,8 @@ class SessionController {
     resetReturns();
     resetBonds();
     this.host?.hero.dropWindows();
+    // The finished game's score meets the best result kept on the device.
+    if (this.host) settleResult(this.host.state);
     useUI.setState({ screen: "summary" });
   }
 

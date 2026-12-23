@@ -1,5 +1,5 @@
 // The order in which the shell shows a battle of two bonded heroes: the scene over the map, the battle screen, the
-// result (docs/mechanics/hero-bonds.md#our-design). Every way a battle the player sees can begin, through the real
+// result (docs/mechanics/hero-bonds.md#formula). Every way a battle the player sees can begin, through the real
 // commands, presenters and battle session; only the pictures and the sounds are left out.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CREATURES, createWorld, type GameState, type Hero, type TownObject } from "../../game";

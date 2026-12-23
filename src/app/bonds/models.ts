@@ -16,22 +16,27 @@ import { t } from "../../i18n";
 
 const AMOUNT: Record<BondKind, number> = { kin: BOND_KIN_KNOWLEDGE, rivals: BOND_RIVAL_LUCK, friends: BOND_FRIEND_MORALE, mentor: BOND_PUPIL_EXP };
 
+/** The word of a role for the hero it names. */
+const roleWord = (role: keyof typeof t.bonds.roles, defId: string): string => t.bonds.roles[role][t.bonds.women.includes(defId) ? 1 : 0];
+
 /** One bond on a hero's screen: the other hero and what it is to this one. */
 export interface BondChip {
   id: string;
   defId: string;
   name: string;
   role: string;
-  /** The card of the other hero: its name, the kind of the bond and what the bond gives. */
+  /** The card of the other hero: its name, what it is to this one and what the bond gives. */
   card: { title: string; lines: string[] };
 }
 
 export function bondChips(defId: string): BondChip[] {
   const b = t.bonds;
   return bondsOf(defId).map(({ id, kind, other }) => {
-    const role = kind === "mentor" && HERO_BONDS[id].heroes[0] === defId ? b.roles.pupil : b.roles[kind];
+    const role = roleWord(kind === "mentor" && HERO_BONDS[id].heroes[0] === defId ? "pupil" : kind, other);
     const name = HERO_DEF_NAMES[other] ?? other;
-    const lines = [`${b.kinds[kind]}: ${role}`, b.gives[kind](AMOUNT[kind]), ...(kind === "rivals" ? [] : [b.ransom(BOND_RANSOM_PERCENT)])];
+    // What a mentor bond gives speaks of its pupil, the second of the pair.
+    const gives = b.gives[kind](AMOUNT[kind], roleWord("pupil", HERO_BONDS[id].heroes[1]));
+    const lines = [role.charAt(0).toUpperCase() + role.slice(1), gives, ...(kind === "rivals" ? [] : [b.ransom(BOND_RANSOM_PERCENT)])];
     return { id, defId: other, name, role, card: { title: name, lines } };
   });
 }

@@ -1,0 +1,85 @@
+{
+ "frames": {
+  "medal_bronze": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 77,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 33,
+    "y": 2,
+    "w": 77,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "medal_gold": {
+   "frame": {
+    "x": 85,
+    "y": 4,
+    "w": 75,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 34,
+    "y": 2,
+    "w": 75,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "medal_silver": {
+   "frame": {
+    "x": 164,
+    "y": 4,
+    "w": 75,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 34,
+    "y": 2,
+    "w": 75,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  }
+ },
+ "meta": {
+  "image": "medals.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 148
+  },
+  "scale": "2"
+ }
+}

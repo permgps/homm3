@@ -458,3 +458,23 @@ describe("a new game's challenge", () => {
     for (const id of IDS) expect(newGame(setup({ players, challenge: id, dayLimit: 56 }))).toEqual(plain);
   });
 });
+
+describe("the targets the progress names", () => {
+  it("are those of opponents still in the game, also after the game has ended", () => {
+    play("huntRuler");
+    strip(RED);
+    checkSession(state, beat(green, HUMAN));
+    expect(state.session.phase).toBe("over");
+    expect(state.players[RED].eliminated).toBe(true);
+    expect(challengeProgress(state)?.targets).toEqual([green.defId]);
+  });
+
+  it("are empty after a conquest", () => {
+    play("huntRuler");
+    strip(RED);
+    strip(GREEN);
+    checkSession(state);
+    expect(state.session.outcome?.reason).toBe("conquest");
+    expect(challengeProgress(state)?.targets).toEqual([]);
+  });
+});

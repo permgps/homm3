@@ -105,8 +105,8 @@ export function closeBondScene(): boolean {
   return shownScene() === null;
 }
 
-/** Whether a scene of the hero is still to be read: its level-up is offered after it. */
-export const bondWaits = (heroId: number): boolean => useBondNews.getState().town.some((s) => s.heroIds.includes(heroId));
+/** Whether a scene of the day start is still to be read: the level-up of every hero is offered after the last one. */
+export const sceneWaits = (): boolean => useBondNews.getState().town.length > 0;
 
 /** A new or loaded game, or the end of one, forgets everything. */
 export function resetBonds(): void {

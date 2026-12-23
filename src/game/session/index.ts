@@ -4,6 +4,7 @@
 export * from "./challenge";
 export * from "./cheats";
 export * from "./events";
+export * from "./score";
 export * from "./setup";
 export * from "./turns";
 export * from "./victory";

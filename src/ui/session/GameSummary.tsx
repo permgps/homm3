@@ -1,8 +1,11 @@
 import { armyStrength, type GameState } from "../../game";
+import { summaryModel } from "../../app/challenge/models";
 import { sessionController } from "../../app/session/sessionController";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
 import { PLAYER_COLORS, cssColor } from "../../render/sprites";
+import { PaintedImage } from "../PaintedImage";
+import { medalPic } from "../pictures";
 
 /** One player's line of the summary: what it held at the end of the game. */
 interface SummaryRow {
@@ -39,49 +42,73 @@ function summaryRows(state: GameState): SummaryRow[] {
 
 /**
  * The end-of-game summary (docs/mechanics/session-screens.md, Our design 4): victory or defeat of the human
- * player, the days played, one row per player and the way to the menu or a new game.
+ * player and how the game ended, the goal with its score, medal and previous best (docs/mechanics/victory-loss.md),
+ * the days played, one row per player and the way to the menu or a new game.
  */
 export function GameSummary() {
   useUI((s) => s.version);
   const game = useUI((s) => s.game);
   if (!game) return null;
   const s = t.summary;
-  const human = game.players.find((p) => p.isHuman);
-  const won = human !== undefined && game.session.winner === human.id;
+  const result = summaryModel(game);
   const rows = summaryRows(game);
   return (
     <div className="screen summary-screen">
-      <div className="summary-panel" role="dialog" aria-label={won ? s.victoryTitle : s.defeatTitle}>
-        <h2 className={`summary-title${won ? " won" : " lost"}`}>{won ? s.victoryTitle : s.defeatTitle}</h2>
-        <p className="summary-text">{won ? s.victoryText : s.defeatText}</p>
-        <p className="summary-days">{s.daysPlayed(game.day + 1)}</p>
-        <div className="summary-table" role="table">
-          <div className="summary-row summary-head" role="row">
-            <span role="columnheader">{s.player}</span>
-            <span role="columnheader">{s.faction}</span>
-            <span role="columnheader">{s.towns}</span>
-            <span role="columnheader">{s.heroes}</span>
-            <span role="columnheader">{s.strength}</span>
+      <div className="summary-panel" role="dialog" aria-label={result.title}>
+        <h2 className={`summary-title${result.won ? " won" : " lost"}`}>{result.title}</h2>
+        <div className="summary-body">
+          <div className="summary-outcome">
+            <p className="summary-text">{result.text}</p>
+            <p className="summary-days">{s.daysPlayed(game.day + 1)}</p>
+            {result.goal ? (
+              <dl className="summary-result">
+                <dt>{s.goal}</dt>
+                <dd data-result="goal">{result.goal}</dd>
+                <dt>{s.score}</dt>
+                <dd data-result="score">{result.score}</dd>
+                {result.medalText ? (
+                  <>
+                    <dt>{s.medal}</dt>
+                    <dd data-result="medal">
+                      {result.medal ? <PaintedImage image={medalPic(result.medal)} size={48} /> : null}
+                      {result.medalText}
+                    </dd>
+                  </>
+                ) : null}
+                <dt>{s.best}</dt>
+                <dd data-result="best">{result.best}</dd>
+              </dl>
+            ) : null}
+            {result.newRecord ? <p className="summary-record">{s.newRecord}</p> : null}
           </div>
-          {rows.map((r) => (
-            <div key={r.id} className={`summary-row${r.out ? " out" : ""}`} role="row">
-              <span role="cell" className="summary-player">
-                <span className="setup-chip" style={{ background: r.color }} />
-                {r.colorName}
-                {r.out ? <em className="summary-out">{s.out}</em> : null}
-              </span>
-              <span role="cell">{r.faction}</span>
-              <span role="cell" className="num">
-                {r.towns}
-              </span>
-              <span role="cell" className="num">
-                {r.heroes}
-              </span>
-              <span role="cell" className="num">
-                {r.strength.toLocaleString(t.ui.locale)}
-              </span>
+          <div className="summary-table" role="table">
+            <div className="summary-row summary-head" role="row">
+              <span role="columnheader">{s.player}</span>
+              <span role="columnheader">{s.faction}</span>
+              <span role="columnheader">{s.towns}</span>
+              <span role="columnheader">{s.heroes}</span>
+              <span role="columnheader">{s.strength}</span>
             </div>
-          ))}
+            {rows.map((r) => (
+              <div key={r.id} className={`summary-row${r.out ? " out" : ""}`} role="row">
+                <span role="cell" className="summary-player">
+                  <span className="setup-chip" style={{ background: r.color }} />
+                  {r.colorName}
+                  {r.out ? <em className="summary-out">{s.out}</em> : null}
+                </span>
+                <span role="cell">{r.faction}</span>
+                <span role="cell" className="num">
+                  {r.towns}
+                </span>
+                <span role="cell" className="num">
+                  {r.heroes}
+                </span>
+                <span role="cell" className="num">
+                  {r.strength.toLocaleString(t.ui.locale)}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
         <div className="summary-actions">
           <button className="btn summary-btn" onClick={() => sessionController.returnToMenu()}>
