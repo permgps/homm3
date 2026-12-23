@@ -1,10 +1,12 @@
 // Kingdom overview: tabs of the player's heroes, towns and daily income by source
 // (docs/mechanics/kingdom-overview.md#our-design). A hero row selects the hero and shows it on the map; the row of
+// a hero away on an errand opens its screen, read-only; the row of
 // a captive or of an own captured hero opens its card with the actions; a town card opens the town screen or one of
 // its heroes' screens.
 import { useEffect, useState } from "react";
 import { heldCaptives, lostHeroes } from "../app/captivity/models";
 import { openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
+import { absentHeroes, type AbsentHero } from "../app/errands/models";
 import { townPeople } from "../app/kingdomModel";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
@@ -87,6 +89,36 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A hero away on an errand: the row opens its screen, read-only; the map stays where it is. */
+function KingdomAbsent({ hero }: { hero: AbsentHero }) {
+  const open = () => {
+    controller.closeKingdom();
+    controller.closeDrawer();
+    controller.hero.openAbsent(hero.heroId);
+  };
+  return (
+    <div className="kg-row" data-absent={hero.heroId}>
+      <button type="button" className="kg-main" aria-label={t.errands.absent.label(hero.name, hero.status)} onClick={open}>
+        <span className="slot portrait">
+          <Picture image={heroPic(hero.defId)} kind="small" />
+        </span>
+        <span className="kg-body">
+          <b>
+            <PaintedImage image={classPic(hero.classId)} size={24} className="class-icon" />
+            {hero.name}
+          </b>
+          <span className="kg-mark">
+            <Icon name="quest" size={14} color="#e9c46a" /> {t.errands.absent.mark} · {hero.status}
+          </span>
+          <span className="muted">
+            {t.kingdom.level(hero.level)} · {hero.errand}
+          </span>
+        </span>
+      </button>
     </div>
   );
 }
@@ -269,6 +301,7 @@ function KingdomView({ game }: { game: GameState }) {
   const [tab, setTab] = useState<Tab>("heroes");
   const me = game.currentPlayer;
   const heroes = game.heroes.filter((h) => h.owner === me);
+  const absent = absentHeroes(game, me);
   const towns = game.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === me);
   return (
     <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && controller.closeKingdom()}>
@@ -292,7 +325,10 @@ function KingdomView({ game }: { game: GameState }) {
               {heroes.map((h) => (
                 <KingdomHero key={h.id} game={game} hero={h} />
               ))}
-              {heroes.length === 0 ? <div className="muted">{t.ui.kingdom.noHeroes}</div> : null}
+              {heroes.length === 0 && absent.length === 0 ? <div className="muted">{t.ui.kingdom.noHeroes}</div> : null}
+              {absent.map((h) => (
+                <KingdomAbsent key={h.heroId} hero={h} />
+              ))}
               {heldCaptives(game, me).map((h) => (
                 <KingdomCaptive key={h.heroId} hero={h} mark={t.captivity.heldMark} where={t.captivity.heldIn(h.townName)} />
               ))}

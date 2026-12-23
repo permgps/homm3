@@ -3,7 +3,7 @@
 import { useCaptivityNews, closeNews } from "../../app/captivity/news";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
-import { Icon } from "../Icon";
+import { NewsWindow } from "../NewsWindow";
 
 export function CaptivityNews() {
   const open = useCaptivityNews((s) => s.open);
@@ -11,23 +11,10 @@ export function CaptivityNews() {
   const hidden = useUI((s) => s.battle !== null || s.screen !== "game" || s.aiTurn !== null);
   if (!open || hidden || lines.length === 0) return null;
   return (
-    <div className="dialog-backdrop" data-captivity-news>
-      <div className="dialog cp-news" role="dialog" aria-label={t.captivity.newsTitle}>
-        <div className="dialog-title">
-          <Icon name="hero" size={28} color="#e9c46a" />
-          <span>{t.captivity.newsTitle}</span>
-        </div>
-        <ul className="cp-news-list">
-          {lines.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-        <div className="dialog-buttons">
-          <button type="button" className="btn primary" autoFocus onClick={closeNews}>
-            {t.captivity.newsClose}
-          </button>
-        </div>
-      </div>
-    </div>
+    <NewsWindow name="captivity-news" icon="hero" title={t.captivity.newsTitle} close={t.captivity.newsClose} onClose={closeNews}>
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </NewsWindow>
   );
 }

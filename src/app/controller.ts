@@ -55,6 +55,7 @@ import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews, resetNews } from "./captivity/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
+import { collectReturns, resetReturns } from "./errands/news";
 import type { FpsReport } from "./debug";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
@@ -82,7 +83,7 @@ const BATTLE_LOAD_CAP_MS = 15000;
  * its pick-ups, visits, captures, encounters, the result of its battles against neutrals — is its own business
  * and is only seen as its effect on the map.
  */
-const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady"]);
+const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned"]);
 
 /** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
@@ -94,6 +95,8 @@ export class GameController implements PresenterHost {
   world!: World;
   private renderer: MapRenderer | null = null;
   private stopRequested = false;
+  /** The computer players' runs that ended in a defect (read by __game.skipDays). */
+  runFailures = 0;
   /** A step of the player's hero is being animated; false while its events (a dialog, a battle) are presented. */
   private stepping = false;
   private readonly walkStop = new WalkStop();
@@ -244,6 +247,7 @@ export class GameController implements PresenterHost {
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
     resetNews();
+    resetReturns();
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });
@@ -272,6 +276,7 @@ export class GameController implements PresenterHost {
     const result = dispatch(this.world, cmd);
     if (!result.ok) return result;
     collectNews(this.state, result.events, before);
+    collectReturns(this.state, result.events, this.viewer);
     this.bump();
     if (events === "present" && result.events.length > 0) {
       this.syncScene(result.events);
@@ -358,6 +363,7 @@ export class GameController implements PresenterHost {
       return;
     }
     if (end.stop === "refused" || end.stop === "idle" || end.stop === "error") {
+      this.runFailures += 1;
       audio.play("error", 0.5);
       toast(t.summary.aiFailed);
       if (import.meta.env.DEV) console.error("AI run stopped:", end);
@@ -520,6 +526,12 @@ export class GameController implements PresenterHost {
     return this.state.objects
       .filter((o) => o.kind === "monster")
       .map((o) => ({ monsterId: o.id, x: o.x, y: o.y, reactions: predictNeutralReaction(this.state, heroId, o.id) }));
+  }
+
+  /** The window of the returns is read: the level-ups that waited are offered at once. */
+  closeReturns(): void {
+    resetReturns();
+    for (const h of this.state.heroes) if (h.owner === this.viewer && h.levelUps.length > 0) void this.showLevelUp(h.id);
   }
 
   /** Opens the hero screen of a hero (PresenterHost). */

@@ -31,15 +31,13 @@ export function stackCard(stack: ArmySlot): CardSpec {
   };
 }
 
-function Cell({ hero, index, picked, onCard }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void }) {
+function Cell({ hero, index, picked, onCard, readOnly }: { hero: Hero; index: number; picked: Picked; onCard: (c: CardSpec) => void; readOnly: boolean }) {
   const stack: ArmySlot | undefined = hero.army[index];
   const selected = picked?.kind === "stack" && picked.ref.heroId === hero.id && picked.slot === index;
   const size = usePictureSize("small");
-  const press = useLongPress(
-    () => onCard(stack ? stackCard(stack) : { title: t.hero.screen.armyEmpty }),
-    // An empty cell names the army's length: the stack is appended.
-    () => void controller.hero.tapStack({ kind: "hero", heroId: hero.id }, Math.min(index, hero.army.length)),
-  );
+  const info = () => onCard(stack ? stackCard(stack) : { title: t.hero.screen.armyEmpty });
+  // An empty cell names the army's length: the stack is appended. Read-only, a tap only tells about the stack.
+  const press = useLongPress(info, readOnly ? info : () => void controller.hero.tapStack({ kind: "hero", heroId: hero.id }, Math.min(index, hero.army.length)));
   return (
     <button
       type="button"
@@ -62,12 +60,12 @@ function Cell({ hero, index, picked, onCard }: { hero: Hero; index: number; pick
   );
 }
 
-export function ArmyRow({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void }) {
+export function ArmyRow({ hero, onCard, readOnly = false }: { hero: Hero; onCard: (c: CardSpec) => void; readOnly?: boolean }) {
   const picked = useHeroUI((s) => s.picked);
   return (
     <div className="hs-army" role="list" aria-label={t.hero.screen.army}>
       {CELLS.map((i) => (
-        <Cell key={i} hero={hero} index={i} picked={picked} onCard={onCard} />
+        <Cell key={i} hero={hero} index={i} picked={picked} onCard={onCard} readOnly={readOnly} />
       ))}
     </div>
   );

@@ -49,6 +49,9 @@ export function beforeCommand(state: GameState, me: number, cmd: { type: string 
 /** Sorts a command's events (the state is the one after it): for the result window, for a toast or for the window. */
 export function collectNews(state: GameState, events: readonly GameEvent[], before: Before): void {
   const { me } = before;
+  // The card of a hero that is no longer held, or held by others, counts as closed (the keys work on the overview).
+  const { card } = useCaptivityNews.getState();
+  if (card !== null && !state.captives.some((c) => c.hero.id === card && (c.holder === me || c.hero.owner === me))) useCaptivityNews.setState({ card: null });
   // The result window is shown for a battle of the human's side that the human's side played.
   const finished = before.ai ? undefined : events.find((e) => e.type === "battleFinished" && e.result.owners.includes(me));
   let shownHero: number | null = null;

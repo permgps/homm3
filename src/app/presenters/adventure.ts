@@ -374,14 +374,18 @@ async function showBattleResult(
   const ours = list(r.losses[side]);
   const theirs = list(r.losses[other]);
   let text: string;
-  const defeatText = note?.ourHeroLives ? t.battle.defeatHeroLivesText : t.battle.defeatText;
-  if (heroName) text = won ? t.battle.victoryText(heroName, r.exp, ours, theirs) : defeatText(heroName, theirs);
+  const defeatText = (hero: string) => {
+    if (note?.left?.how === "retreat") return t.battle.retreatText(hero, theirs);
+    if (note?.left?.how === "surrender") return t.battle.surrenderText(hero, note.left.cost, theirs);
+    return (note?.ourHeroLives ? t.battle.defeatHeroLivesText : t.battle.defeatText)(hero, theirs);
+  };
+  if (heroName) text = won ? t.battle.victoryText(heroName, r.exp, ours, theirs) : defeatText(heroName);
   else {
     const town = target.kind === "town" ? getObject(state, target.id) : undefined;
     const townName = town?.kind === "town" ? town.name : "";
     text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
   }
-  if (note) text = `${text}\n\n${note.line}`;
+  if (note?.line) text = `${text}\n\n${note.line}`;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({

@@ -17,6 +17,8 @@ import {
 } from "../../game";
 import { t } from "../../i18n";
 import { playTownMusic } from "../audio";
+import { viewerId } from "../describe";
+import { sendConfirm } from "../errands/models";
 import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
 import { useUI } from "../store";
@@ -220,7 +222,20 @@ export class TownController {
     const captive = this.host.state.captives.find((c) => c.hero.id === heroId);
     if (!captive) return;
     const x = t.captivity;
-    this.confirm(x.confirmReleaseTitle, x.confirmRelease(captive.hero.name), x.release, { type: "releaseCaptive", heroId });
+    // A former owner out of the game gets no hero back: the core sends it to nobody.
+    const gone = this.host.state.players.find((p) => p.id === captive.hero.owner)?.eliminated ?? true;
+    const text = (gone ? x.confirmReleaseGone : x.confirmRelease)(captive.hero.name);
+    this.confirm(x.confirmReleaseTitle, text, x.release, { type: "releaseCaptive", heroId });
+  }
+
+  // Errands.
+
+  /** Asks before the hero of the open town leaves on the errand of the board's place. */
+  askSend(heroId: number, slot: number): void {
+    const town = this.townObject;
+    const ask = town && sendConfirm(this.host.state, viewerId(this.host.state), town.id, heroId, slot);
+    if (!town || !ask) return;
+    this.confirm(ask.title, ask.text, t.errands.board.send, { type: "sendOnErrand", heroId, townId: town.id, slot });
   }
 
   private confirm(title: string, text: string, yes: string, cmd: Command): void {

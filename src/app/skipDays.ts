@@ -4,6 +4,7 @@ import { calendar, type Command, type GameState } from "../game";
 import { t } from "../i18n";
 import { viewerId } from "./describe";
 import { closeNews, useCaptivityNews } from "./captivity/news";
+import { useReturnNews } from "./errands/news";
 import { closeDialog } from "./feedback";
 import { useHeroUI } from "./hero/heroController";
 import { useUI } from "./store";
@@ -15,16 +16,20 @@ export interface SkipDaysHost {
   readonly state: GameState;
   readonly aiBusy: boolean;
   readonly driverBusy: boolean;
+  /** Counts the computer players' runs that ended in an error, were refused or stayed idle. */
+  readonly runFailures: number;
+  closeReturns(): void;
   run(cmd: Command): Promise<void>;
 }
 
-/** Closes the windows a new day or week brings by their primary button: the week, the townless warning, the captivity news. */
+/** Closes the windows a new day or week brings by their primary button: the week, the townless warning, the captivity news, the returns. */
 function closeDayWindows(host: SkipDaysHost): void {
   const { dialog } = useUI.getState();
   if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
     closeDialog(dialog.buttons.find((b) => b.primary));
   }
   if (useCaptivityNews.getState().open) closeNews();
+  if (useReturnNews.getState().open) host.closeReturns();
 }
 
 /** Something waits for the human: a battle, a level-up, a visit choice, another window; or the game is over. */
@@ -35,17 +40,23 @@ function stopped(host: SkipDaysHost): boolean {
   return state.heroes.some((h) => h.owner === me && (h.levelUps.length > 0 || h.pendingVisit !== null));
 }
 
-/** Ends `n` turns of the human player; stops early when something waits for it. Resolves to the day reached (0-based). */
+/**
+ * Ends `n` turns of the human player; stops early when something waits for it, or when a computer player's run fails
+ * (no turn comes back then, and no window is closed any more). Resolves to the day reached (0-based).
+ */
 export async function skipDays(host: SkipDaysHost, n: number): Promise<number> {
   if (!host.hasGame) return 0;
   const running = () => host.aiBusy || host.driverBusy || host.state.currentPlayer !== viewerId(host.state);
-  for (let i = 0; i < n; i++) {
+  const failuresBefore = host.runFailures;
+  const failed = () => host.runFailures !== failuresBefore && !host.aiBusy && !host.driverBusy;
+  for (let i = 0; i < n && !failed(); i++) {
     closeDayWindows(host);
     if (stopped(host) || running()) break;
     let sent = false;
     void host.run({ type: "endTurn" }).then(() => (sent = true));
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      if (failed()) return host.state.day;
       closeDayWindows(host);
       const waits = stopped(host);
       if (sent && !host.aiBusy && !host.driverBusy && (waits || !running())) break;

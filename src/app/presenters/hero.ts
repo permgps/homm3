@@ -3,6 +3,7 @@
 import { type HeroEvent } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
+import { returnWaits } from "../errands/news";
 import { toast } from "../feedback";
 import type { PresenterHost } from "./adventure";
 
@@ -37,6 +38,8 @@ export const HERO_HANDLERS: Handlers = {
     const { state } = host.world;
     const hero = state.heroes.find((h) => h.id === e.heroId);
     if (!hero || !state.players[hero.owner]?.isHuman || hero.levelUps.length === 0) return;
+    // A hero just back from an errand: the window of returns comes first and offers the level-up when it is read.
+    if (returnWaits(e.heroId)) return;
     audio.play("levelUp");
     await host.showLevelUp(e.heroId);
   },

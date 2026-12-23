@@ -75,12 +75,24 @@ After «Конец хода» the computer players move one after another. A ban
 | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
 | Delete a save | «Удалить», confirm; a save of an earlier version is marked incompatible and offers only «Удалить» |
 
+## Errands
+
+| Action | Input |
+|--------|-------|
+| See the board | In the tavern of a town: the section «Поручения»; on a phone the tab «Поручения» |
+| Send a hero | On an errand's card, click or tap the hero standing in the town (the button shows the chance), then «Отправить» in the confirmation; «Отмена» or `Esc` leaves the hero in town |
+| Hire a hero offered for nothing | Section «Герои» of the tavern, «Нанять · Бесплатно» |
+| A hero away, in the list on the map | Click or tap its marked portrait (once): the hero's screen opens read-only and the map does not move |
+| A hero's screen, read-only | Tap or click a value, artifact or stack for its card; «Закрыть» or `Esc` closes |
+| Heroes back from errands | A window «Вернулись с поручений» at the start of your turn lists all who came back that day; drag or scroll the list; «Понятно», `Enter` or `Esc` closes it, and a level-up that waited is offered at once |
+
 ## Kingdom overview
 
 | Action | Input |
 |--------|-------|
 | Open (`K`, panel or system button «Обзор королевства») | Tabs «Герои», «Города», «Доход» |
 | Heroes tab | Click or tap a hero row to select the hero and show it on the map |
+| Heroes away (Heroes tab) | After the heroes stand the rows «На поручении» with the days left or «ждёт у ворот»; click or tap one to open the hero's screen, read-only; the map does not move |
 | Towns tab | Each town is a card: click or tap its upper part to open the town (hold it for the building names), «Герой в гарнизоне» or «Герой в гостях» to open that hero's screen; the garrison's stacks are shown only |
 | Captives (Heroes tab) | After the heroes stand «Пленник у вас» and «В плену у соперника» rows; click or tap one for its card with the actions of the tavern's captives; «Закрыть», `Esc` or a press outside closes the card |
 | Close | `Esc`, `Enter` or «Закрыть» |

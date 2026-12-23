@@ -1,7 +1,7 @@
 // Town events → toasts and sounds. Every TownEvent type has an entry in
 // TOWN_HANDLERS (the compiler enforces it). The map, the panels and the town
 // screen re-render from the state after each command; the handlers also tell the open town screen to redraw.
-import { DAYS_PER_WEEK, HERO_DEF_NAMES, WOUND_DAYS, WOUND_MOVEMENT_PERCENT, hasTavern, type ErrandGain, type HeroDefId, type TownEvent, type WarMachineId, type World } from "../../game";
+import { DAYS_PER_WEEK, hasTavern, type TownEvent, type WarMachineId, type World } from "../../game";
 import { creatureName, errandText, t } from "../../i18n";
 import { audio } from "../audio";
 import { captivityMessage, type CaptivityEvent } from "../captivity/messages";
@@ -33,29 +33,6 @@ function tell(world: World, e: CaptivityEvent): void {
   if (!message) return;
   audio.play(message.sound, message.sound === "error" ? 0.5 : undefined);
   toast(message.text, "hero");
-}
-
-const defName = (defId: string): string => HERO_DEF_NAMES[defId as HeroDefId] ?? defId;
-
-/** One thing a hero brought from an errand, as the message about its return lists it. */
-function gainText(g: ErrandGain): string {
-  const { gain } = t.errands;
-  switch (g.kind) {
-    case "experience":
-      return gain.experience(g.amount);
-    case "gold":
-      return gain.gold(g.amount);
-    case "resource":
-      return gain.resource(t.resources[g.resource], g.amount);
-    case "creatures":
-      return (g.to === "army" ? gain.army : gain.garrison)(creatureName(g.creature), g.count);
-    case "artifact":
-      return gain.artifact((t.artifacts as Record<string, { name: string }>)[g.artifact]?.name ?? g.artifact);
-    case "primary":
-      return gain.primary(t.primary[g.skill], g.amount);
-    case "hero":
-      return gain.hero(defName(g.heroDefId));
-  }
 }
 
 /** A hero that is back on the map makes the level-up choices that waited while it was held. */
@@ -192,19 +169,11 @@ export const TOWN_HANDLERS: Handlers = {
     toast(t.errands.sent(hero.name, errandText(e.errand, e.step)?.title ?? e.errand, e.returnDay - state.day), "hero");
   },
 
-  // The levels a success brought come as their own events after this one.
+  // Told by the window of the returns (errands/news.ts), one for all the heroes of a day; here only its sound.
   heroReturned: (e, host) => {
     refreshTownScreen();
     if (e.owner !== viewerId(host.world.state)) return;
-    const name = defName(e.defId);
-    if (e.outcome === "noTown") {
-      audio.play("error", 0.5);
-      toast(t.errands.noTown(name), "hero");
-      return;
-    }
-    audio.play(e.outcome === "success" ? "confirm" : "error", e.outcome === "success" ? undefined : 0.5);
-    toast(t.errands.returned(name, townOf(host.world, e.townId ?? -1)?.name ?? "", errandText(e.errand, e.step)?.[e.outcome] ?? ""), "hero");
-    if (e.outcome === "wound") toast(t.errands.woundNote(-WOUND_MOVEMENT_PERCENT, WOUND_DAYS), "hero");
-    if (e.reward.length > 0) toast(t.errands.gains(e.reward.map(gainText)), "gold");
+    const good = e.outcome === "success";
+    audio.play(good ? "confirm" : "error", good ? undefined : 0.5);
   },
 };

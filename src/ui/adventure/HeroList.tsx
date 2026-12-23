@@ -1,4 +1,5 @@
 import { controller } from "../../app/controller";
+import type { AbsentHero } from "../../app/errands/models";
 import type { Hero } from "../../game";
 import { t } from "../../i18n";
 import { Picture } from "../PaintedImage";
@@ -6,16 +7,19 @@ import { heroPic } from "../pictures";
 import { Icon } from "../Icon";
 import { ScrollList, SlotRow } from "./ScrollList";
 
-/** The current player's heroes: a column with arrows (panel) or a scrolling row (drawer). */
-export function HeroList({ heroes, selectedId, variant, onPick }: {
+/** The current player's heroes, those away last: a column with arrows (panel) or a scrolling row (drawer). */
+export function HeroList({ heroes, absent, selectedId, variant, onPick }: {
   heroes: Hero[];
+  absent: AbsentHero[];
   selectedId: number | null;
   variant: "panel" | "drawer";
   onPick?: () => void;
 }) {
-  const render = (h: Hero) => <HeroSlot key={h.id} hero={h} selected={h.id === selectedId} onPick={onPick} />;
-  if (variant === "panel") return <ScrollList label={t.ui.side.heroes} items={heroes} render={render} />;
-  return <SlotRow label={t.ui.side.heroes} items={heroes} render={render} empty={t.ui.kingdom.noHeroes} />;
+  const items: (Hero | AbsentHero)[] = [...heroes, ...absent];
+  const render = (h: Hero | AbsentHero) =>
+    "heroId" in h ? <AbsentSlot key={h.heroId} hero={h} onPick={onPick} /> : <HeroSlot key={h.id} hero={h} selected={h.id === selectedId} onPick={onPick} />;
+  if (variant === "panel") return <ScrollList label={t.ui.side.heroes} items={items} render={render} />;
+  return <SlotRow label={t.ui.side.heroes} items={items} render={render} empty={t.ui.kingdom.noHeroes} />;
 }
 
 function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; onPick?: () => void }) {
@@ -37,6 +41,22 @@ function HeroSlot({ hero, selected, onPick }: { hero: Hero; selected: boolean; o
         <span style={{ height: `${(100 * hero.mp) / hero.maxMp}%` }} />
       </span>
       {hero.asleep ? <Icon name="sleep" size={14} color="#cfe0ff" /> : null}
+    </button>
+  );
+}
+
+/** A hero away on an errand: a tap opens its screen, read-only; the map stays where it is. */
+function AbsentSlot({ hero, onPick }: { hero: AbsentHero; onPick?: () => void }) {
+  const label = t.errands.absent.label(hero.name, hero.status);
+  const open = () => {
+    controller.hero.openAbsent(hero.heroId);
+    onPick?.();
+  };
+  return (
+    <button type="button" className="slot hero-slot absent" data-absent={hero.heroId} onClick={open} title={label} aria-label={label}>
+      <Picture image={heroPic(hero.defId)} kind="list" />
+      <Icon name="quest" size={14} color="#f2d68a" />
+      <span className="absent-days">{hero.short}</span>
     </button>
   );
 }

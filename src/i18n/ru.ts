@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandId, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -441,7 +441,7 @@ export const ru = {
     tavern: {
       title: "Таверна",
       hire: (cost: number) => `Нанять за ${cost}`,
-      hireFree: "Нанять бесплатно",
+      hireFree: "Нанять · Бесплатно",
       empty: "Здесь никого нет",
       level: (n: number) => `Уровень ${n}`,
       levelLabel: "Уровень",
@@ -1611,7 +1611,7 @@ export const ru = {
     townHero: (hero: string, level: number) => `${hero} (уровень ${level})`,
 
     /** The captives of the tavern, the rows of the kingdom overview and the card of a row. */
-    sections: { heroes: "Герои", captives: "Пленники" },
+    sections: { heroes: "Герои", errands: "Поручения", captives: "Пленники" },
     heldTitle: "Пленники у вас",
     heldNone: "У вас нет пленников",
     lostTitle: "Ваши герои в плену",
@@ -1645,6 +1645,8 @@ export const ru = {
     confirmRecruit: (hero: string, town: string, cost: number) => `${hero} перейдёт на вашу сторону за ${cost} золота и встанет у ворот города ${town}.`,
     confirmReleaseTitle: "Отпустить пленника?",
     confirmRelease: (hero: string) => `${hero} вернётся к прежнему хозяину. Вернуть пленника будет нельзя.`,
+    /** The former owner is out of the game: there is nobody to go back to. */
+    confirmReleaseGone: (hero: string) => `${hero} уйдёт на волю: прежнего хозяина в партии уже нет. Вернуть пленника будет нельзя.`,
 
     /** The window of the messages that came since the end of the human's last turn. */
     newsTitle: "Вести о пленниках",
@@ -1795,9 +1797,6 @@ export const ru = {
     refreshed: "В тавернах новые поручения",
     nextStep: "На доске поручений следующий шаг цепочки",
     sent: (hero: string, title: string, days: number) => `${hero} уходит: «${title}». Возвращение через ${days} ${daysWord(days)}`,
-    /** `outcome`: what the texts of the errand tell of a success, a failure or a wound. */
-    returned: (hero: string, town: string, outcome: string) => `${hero} снова в городе ${town}. ${outcome}`,
-    noTown: (hero: string) => `${hero}: возвращаться некуда, своих городов нет. Герой может объявиться в таверне`,
     woundNote: (percent: number, days: number) => `Рана: −${percent}% к запасу хода на ${days} ${daysWord(days)}`,
     gains: (parts: string[]) => `Получено: ${parts.join(", ")}`,
     gain: {
@@ -1809,6 +1808,70 @@ export const ru = {
       artifact: (name: string) => `«${name}»`,
       primary: (name: string, amount: number) => `${name.toLowerCase()} +${amount}`,
       hero: (name: string) => `${name} ждёт в таверне, найм бесплатный`,
+    },
+
+    /** The board of the tavern. */
+    board: {
+      difficulty: { easy: "Лёгкое", medium: "Среднее", hard: "Трудное" } satisfies Record<ErrandDifficulty, string>,
+      days: (n: number) => `${n} ${daysWord(n)}`,
+      chainStep: (step: number, of: number, name: string) => `Шаг ${step} из ${of}: ${name.toLowerCase()}`,
+      reward: (words: string) => `Награда: ${words}`,
+      stepReward: (words: string) => `Награда шага: ${words}`,
+      chainReward: (words: string) => `В конце цепочки: ${words}`,
+      fits: (words: string) => `Подходят: ${words}`,
+      fitsSkills: (names: string[]) => `${names.length === 1 ? "навык" : "навыки"} ${names.map((n) => `«${n}»`).join(", ")}`,
+      words: {
+        experience: "опыт",
+        gold: "золото",
+        rareOne: "редкий ресурс",
+        rareAll: "редкие ресурсы",
+        either: (names: string[]) => names.join(" или "),
+        creatures: "отряд существ",
+        artifact: "артефакт",
+        primary: (names: string[]) => `+1 к ${names.join(" или ")}`,
+        /** «+1 к …»: the characteristic in the dative case. */
+        primaryTo: { attack: "атаке", defense: "защите", power: "силе магии", knowledge: "знаниям" } satisfies Record<keyof PrimarySkills, string>,
+        hero: "новый герой",
+      },
+      noHeroes: "В городе нет героя: отправить некого.",
+      empty: (days: number) => `Доска пуста. Новые поручения придут с новой неделей: через ${days} ${daysWord(days)}.`,
+      freePlaces: (days: number) => `Свободные места заполнятся с новой неделей: через ${days} ${daysWord(days)}.`,
+      visiting: "в гостях",
+      garrison: "в гарнизоне",
+      matches: "✓ подходит",
+      chance: (percent: number) => `Шанс ${percent}%`,
+      send: "Отправить",
+      sendLabel: (hero: string, percent: number) => `Отправить: ${hero}, шанс ${percent}%`,
+      refusal: {
+        wounded: "Раненый герой на поручения не ходит",
+        heroLimit: "Уже восемь героев: из гарнизона не уйти",
+        pendingChoice: "Сначала выберите умение нового уровня",
+        other: "Так сделать нельзя",
+      },
+      confirmTitle: "Отправить на поручение?",
+      confirm: (hero: string, title: string, days: number, percent: number) =>
+        `${hero} берётся за поручение «${title}» на ${days} ${daysWord(days)}. Шанс успеха ${percent}%.\n\nОтряд уйдёт вместе с героем.`,
+      confirmGarrison: (town: string) => `Город ${town} останется без гарнизона.`,
+    },
+
+    /** A hero away on an errand: the list on the map, the overview and its read-only screen. */
+    absent: {
+      mark: "На поручении",
+      left: (days: number) => `ещё ${days} ${daysWord(days)}`,
+      short: (days: number) => `${days} дн.`,
+      waiting: "ждёт у ворот",
+      label: (hero: string, status: string) => `${hero}: на поручении, ${status}. Открыть экран героя`,
+      readOnly: (status: string) => `На поручении, ${status}. Только просмотр.`,
+    },
+
+    /** The window of the heroes that came back since the human's last turn. */
+    returns: {
+      title: "Вернулись с поручений",
+      close: "Понятно",
+      outcome: { success: "✓ Успех", nothing: "— Без добычи", wound: "✚ Ранение", noTown: "! Некуда вернуться" } satisfies Record<ErrandOutcome, string>,
+      noTown: "Своего города нет, вернуться было некуда. Герой ждёт, когда его снова наймут.",
+      visiting: (town: string) => `Сейчас: у ворот города ${town}`,
+      garrison: (town: string) => `Сейчас: в гарнизоне города ${town}`,
     },
   },
 
@@ -1846,6 +1909,9 @@ export const ru = {
     defeatText: (hero: string, theirs: string) => `${hero} пал в бою, армия героя уничтожена.\n\nПотери врага: ${theirs}.`,
     // The beaten hero lives on (captured or got away): the line about it follows.
     defeatHeroLivesText: (hero: string, theirs: string) => `Армия героя ${hero} разбита.\n\nПотери врага: ${theirs}.`,
+    // The hero left the battle and lives: what became of the army is said.
+    retreatText: (hero: string, theirs: string) => `${hero} отступает с поля боя: армия потеряна, но сам герой уходит живым.\n\nПотери врага: ${theirs}.`,
+    surrenderText: (hero: string, cost: number, theirs: string) => `${hero} сдаётся и откупается за ${cost} золота. Уцелевшее войско уходит вместе с героем.\n\nПотери врага: ${theirs}.`,
     // The human's side is a town garrison with no hero: the texts name the garrison and its town.
     garrisonVictoryText: (town: string, ours: string, theirs: string) =>
       `Гарнизон города ${town} отбил штурм, и стены устояли.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,

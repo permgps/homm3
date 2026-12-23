@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
 import { closeNews, openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
+import { useReturnNews } from "../app/errands/news";
 import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
@@ -80,6 +81,14 @@ export function App() {
       if (useCaptivityNews.getState().open && !useUI.getState().dialog && !useUI.getState().battle) {
         if (e.key === "Escape" || e.key === "Enter") {
           closeNews();
+          e.preventDefault();
+        }
+        return;
+      }
+      // The returns from errands wait to be read, behind the captivity messages.
+      if (useReturnNews.getState().open && !useUI.getState().dialog && !useUI.getState().battle) {
+        if (e.key === "Escape" || e.key === "Enter") {
+          controller.closeReturns();
           e.preventDefault();
         }
         return;

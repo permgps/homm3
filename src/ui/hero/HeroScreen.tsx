@@ -8,6 +8,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { controller } from "../../app/controller";
+import { heroScreenView, type AbsentHero } from "../../app/errands/models";
 import { useHeroUI } from "../../app/hero/heroController";
 import { warMachineCard } from "../../app/describe";
 import { useUI } from "../../app/store";
@@ -34,6 +35,7 @@ import {
   type SlotId,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
+import { Icon } from "../Icon";
 import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
 import { artifactPic, classPic, heroPic, machinePic, markPic, usePictureSize } from "../pictures";
 import { StackUpgradeCard } from "../town/StackUpgradeCard";
@@ -246,7 +248,7 @@ function Specialty({ hero, onCard }: { hero: Hero; onCard: (c: CardSpec) => void
   );
 }
 
-function Army({ game, hero, onCard, onSplit, onDismiss, onUpgrade }: { game: GameState; hero: Hero; onCard: (c: CardSpec) => void; onSplit: () => void; onDismiss: () => void; onUpgrade: () => void }) {
+function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: { game: GameState; hero: Hero; readOnly: boolean; onCard: (c: CardSpec) => void; onSplit: () => void; onDismiss: () => void; onUpgrade: () => void }) {
   const s = t.hero.screen;
   const picked = useHeroUI((st) => st.picked);
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
@@ -260,8 +262,8 @@ function Army({ game, hero, onCard, onSplit, onDismiss, onUpgrade }: { game: Gam
   return (
     <section className="hs-section hs-army-section" aria-label={s.army}>
       <h3 className="hs-h">{s.army}</h3>
-      <ArmyRow hero={hero} onCard={onCard} />
-      <div className="hs-actions">
+      <ArmyRow hero={hero} onCard={onCard} readOnly={readOnly} />
+      <div className="hs-actions" hidden={readOnly}>
         <div className="hs-action">
           <button type="button" className="btn hs-split-btn" disabled={!canSplit} onClick={onSplit}>
             {s.split}
@@ -348,7 +350,7 @@ function PickedHint({ hero }: { hero: Hero }) {
   return <p className="hs-hint muted">{what === null ? " " : t.hero.screen.picked(what)}</p>;
 }
 
-function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
+function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; away: AbsentHero | null }) {
   const s = t.hero.screen;
   const [tab, setTab] = useState<Tab>("hero");
   const [card, setCard] = useState<CardSpec | null>(null);
@@ -405,10 +407,16 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
             </button>
           ))}
         </nav>
-        <PickedHint hero={hero} />
+        {away ? (
+          <p className="hs-hint hs-away" data-away>
+            <Icon name="quest" size={16} color="#e9c46a" /> {t.errands.absent.readOnly(away.status)}
+          </p>
+        ) : (
+          <PickedHint hero={hero} />
+        )}
         <div className="hs-body">
           <div className="hs-pane hs-pane-hero" data-pane="hero">
-            <SpellBookButton hero={hero} />
+            {away ? null : <SpellBookButton hero={hero} />}
             <PrimaryStats game={game} hero={hero} onCard={setCard} />
             <div className="hs-row4">
               <ExperienceMana game={game} hero={hero} onCard={setCard} />
@@ -418,11 +426,11 @@ function HeroScreenBody({ game, hero }: { game: GameState; hero: Hero }) {
             <Skills hero={hero} onCard={setCard} />
           </div>
           <div className="hs-pane hs-pane-artifacts" data-pane="artifacts" ref={setArtifactsPane}>
-            <PaperDoll hero={hero} onCard={setCard} />
+            <PaperDoll hero={hero} onCard={setCard} readOnly={away !== null} />
             <DollMachines hero={hero} pane={artifactsPane} onCard={setCard} />
           </div>
           <div className="hs-pane hs-pane-army" data-pane="army">
-            <Army game={game} hero={hero} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} onUpgrade={() => setUpgrading(true)} />
+            <Army game={game} hero={hero} readOnly={away !== null} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} onUpgrade={() => setUpgrading(true)} />
           </div>
         </div>
       </section>
@@ -467,7 +475,7 @@ export function HeroScreen() {
   const heroId = useHeroUI((s) => s.heroScreenId);
   useUI((s) => s.version);
   const game = useUI((s) => s.game);
-  const hero = heroId === null ? undefined : game?.heroes.find((h) => h.id === heroId);
-  if (!game || !hero) return null;
-  return <HeroScreenBody key={hero.id} game={game} hero={hero} />;
+  const view = game && heroId !== null ? heroScreenView(game, heroId) : null;
+  if (!view) return null;
+  return <HeroScreenBody key={view.hero.id} {...view} />;
 }

@@ -16,7 +16,7 @@ import { Minimap } from "./Minimap";
 export function SidePanel() {
   const view = useAdventureView();
   if (!view) return null;
-  const { game, heroes, towns, selected, moving } = view;
+  const { game, heroes, absent, towns, selected, moving } = view;
 
   return (
     <aside className="side-panel adventure">
@@ -25,7 +25,7 @@ export function SidePanel() {
       </div>
 
       <div className="command-area">
-        <HeroList heroes={heroes} selectedId={selected?.id ?? null} variant="panel" />
+        <HeroList heroes={heroes} absent={absent} selectedId={selected?.id ?? null} variant="panel" />
         <CommandButtons view={view} labels={false} />
         <TownList towns={towns} variant="panel" />
       </div>

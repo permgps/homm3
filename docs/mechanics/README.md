@@ -80,7 +80,7 @@ The table lists every item of the roadmap, one row each:
 | T-115 | errands: rule | `errands.md` | implemented | our own rule, the nearest is a quest of the seer's hut; the numbers checked by the balance bench | `Seer's Hut`, `Tavern`, `Hero` | |
 | T-116 | errands: content | `errands.md` | implemented | ten errands and two chains of our own, kinds of reward as in the seer's hut | `Seer's Hut` | |
 | T-117 | errands: computer player | `errands.md` | implemented | idle heroes only; the offer worth most per day | — | |
-| T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | planned | | — | |
+| T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | implemented | the errands of the tavern, the absent hero in the list and the overview, the window of returns | — | |
 | T-120 | rank titles: rule | `rank-titles.md` | planned | | — | |
 | T-121 | rank titles: screen and computer player | `rank-titles.md` | planned | | — | |
 | T-122 | veterans: rule | `stack-experience.md` | planned | | — | |

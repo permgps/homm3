@@ -21,9 +21,15 @@ const PRESENTERS: readonly { types: Record<string, true>; handlers: Record<strin
   { types: SESSION_EVENT_TYPES, handlers: SESSION_HANDLERS },
 ];
 
-/** Presents events in order, waiting for each dialog. Battle events are played by the battle session. */
+/**
+ * Presents events in order, waiting for each dialog. Battle events are played by the battle session. When a dialog's
+ * answer starts another game, the rest of the old one's events are dropped.
+ */
 export async function presentEvents(host: PresenterHost, events: GameEvent[]): Promise<void> {
+  // A new or loaded game has its own list of players.
+  const game = host.world?.state.players;
   for (const e of events) {
+    if (host.world?.state.players !== game) return;
     if (isBattleEvent(e)) continue;
     const entry = PRESENTERS.find((p) => e.type in p.types);
     if (entry) await entry.handlers[e.type](e as never, host);

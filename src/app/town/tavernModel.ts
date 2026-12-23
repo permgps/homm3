@@ -1,6 +1,6 @@
 // A candidate of the tavern as it would be hired: a hero that came back keeps its level, characteristics and
 // skills (it waits in the pool as it was), a new one starts with its class's.
-import { HERO_CLASSES, HERO_HIRE_COST, HEROES, heroBonuses, total, type GameState, type Player, type PrimarySkills } from "../../game";
+import { HERO_CLASSES, HEROES, heroBonuses, hirePrice, total, type GameState, type Player, type PrimarySkills } from "../../game";
 
 export interface TavernCandidate {
   defId: string;
@@ -15,7 +15,7 @@ export function tavernCandidate(state: GameState, player: Player, place: 0 | 1):
   const defId = player.tavern[place];
   const def = defId ? HEROES[defId] : undefined;
   if (!defId || !def) return null;
-  const price = player.tavernMarks[place]?.free ? 0 : HERO_HIRE_COST;
+  const price = hirePrice(player, place);
   const saved = state.heroPool.find((e) => e.defId === defId)?.saved;
   if (saved && saved.owner === player.id) {
     // A specialty's bonus for its own creatures is no characteristic of the hero.

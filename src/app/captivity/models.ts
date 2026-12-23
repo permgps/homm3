@@ -139,9 +139,12 @@ export function lostHeroes(state: GameState, playerId: number, townId?: number):
 
 /** What a finished battle's result window adds about the beaten hero. */
 export interface BattleNote {
+  /** A line added under the result; empty when there is none. */
   line: string;
   /** The human's own hero lives on: the window does not speak of its death. */
   ourHeroLives: boolean;
+  /** The human's hero left the battle itself: how, and the price of a surrender. */
+  left?: { how: "retreat" } | { how: "surrender"; cost: number };
 }
 
 /**
@@ -150,7 +153,12 @@ export interface BattleNote {
  * or one won by no player.
  */
 export function battleNote(state: GameState, events: readonly GameEvent[], me: number): BattleNote | null {
+  const result = events.find((e) => e.type === "battleFinished")?.result;
   for (const e of events) {
+    // Only the player's own hero leaving: a computer's exit changes nothing in what the window says of a victory.
+    if ((e.type === "heroRetreated" || e.type === "heroSurrendered") && result?.owners[e.side] === me) {
+      return { line: "", ourHeroLives: true, left: e.type === "heroRetreated" ? { how: "retreat" } : { how: "surrender", cost: e.cost } };
+    }
     if (e.type !== "heroDefeated" || e.winnerPlayerId === null || (e.owner !== me && e.winnerPlayerId !== me)) continue;
     const ours = e.owner === me;
     const taken = events.find((x): x is Extract<GameEvent, { type: "heroCaptured" }> => x.type === "heroCaptured" && x.heroId === e.heroId && x.cause === "battle");

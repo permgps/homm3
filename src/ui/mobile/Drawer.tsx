@@ -52,7 +52,7 @@ export function Drawer() {
           <div className="frame minimap-frame">
             <Minimap />
           </div>
-          <HeroList heroes={view.heroes} selectedId={view.selected?.id ?? null} variant="drawer" onPick={close} />
+          <HeroList heroes={view.heroes} absent={view.absent} selectedId={view.selected?.id ?? null} variant="drawer" onPick={close} />
           <TownList towns={view.towns} variant="drawer" onPick={close} />
           <CommandButtons view={view} labels />
           <InfoWindow hero={view.selected} game={view.game} />

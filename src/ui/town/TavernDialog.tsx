@@ -1,7 +1,9 @@
 // The tavern, in sections: the two heroes offered to the player, each a card with a hire button (hire for N
-// gold), disabled with its reason when hiring is not possible; and the captives. On phones the sections are tabs.
+// gold, or for nothing), disabled with its reason when hiring is not possible; the errands; and the captives. On
+// phones the sections are tabs.
 import { useState } from "react";
 import { heldCaptives, lostHeroes } from "../../app/captivity/models";
+import { errandBoard, hireReason } from "../../app/errands/models";
 import { useUI } from "../../app/store";
 import { tavernCandidate, type TavernCandidate } from "../../app/town/tavernModel";
 import { controller } from "../../app/controller";
@@ -10,11 +12,6 @@ import {
   HERO_DEF_NAMES,
   HERO_HIRE_COST,
   HEROES,
-  MAX_HEROES_PER_PLAYER,
-  activeBuildings,
-  heroesOnMap,
-  visitingPlaceTaken,
-  TOWN_BUILDINGS,
   type GameState,
   type TownObject,
 } from "../../game";
@@ -22,11 +19,12 @@ import { t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { classPic, heroPic } from "../pictures";
 import { CaptiveGroups } from "../captivity/CaptiveCards";
+import { ErrandBoard } from "../errands/ErrandBoard";
 import { useLongPress } from "../hero/useLongPress";
 import { TownModal } from "./shared";
 
 /** The sections of the tavern, in their order. */
-const SECTIONS = ["heroes", "captives"] as const;
+const SECTIONS = ["heroes", "errands", "captives"] as const;
 type Section = (typeof SECTIONS)[number];
 
 function Candidate({ hero, slot, reason }: { hero: TavernCandidate | null; slot: 0 | 1; reason: string | null }) {
@@ -81,23 +79,15 @@ export function TavernDialog({ game, town }: { game: GameState; town: TownObject
   const player = game.players[town.owner ?? 0];
   const tabbed = useUI((s) => s.layout !== "desktop");
   const [tab, setTab] = useState<Section>("heroes");
-  const hasTavern = activeBuildings(game, town.id).some((id) => TOWN_BUILDINGS[town.faction]?.[id]?.effects.some((e) => e.kind === "tavern"));
-  const reasonFor = (hero: TavernCandidate | null): string | null => {
-    if (!hasTavern) return x.blockedNoTavern;
-    if (hero === null) return x.blockedEmpty;
-    if (visitingPlaceTaken(game, town)) return x.blockedPlace;
-    if (heroesOnMap(game, player.id) >= MAX_HEROES_PER_PLAYER) return x.blockedHeroes;
-    if (player.resources.gold < hero.price) return x.blockedGold;
-    return null;
-  };
   const names = t.captivity.sections;
   const section = (id: Section) => {
+    if (id === "errands") return <ErrandBoard board={errandBoard(game, player.id, town.id)} />;
     if (id === "captives") return <CaptiveGroups held={heldCaptives(game, player.id)} lost={lostHeroes(game, player.id, town.id)} />;
     return (
       <div className="ts-heroes">
         {([0, 1] as const).map((slot) => {
           const hero = tavernCandidate(game, player, slot);
-          return <Candidate key={slot} hero={hero} slot={slot} reason={reasonFor(hero)} />;
+          return <Candidate key={slot} hero={hero} slot={slot} reason={hireReason(game, town, slot)} />;
         })}
       </div>
     );

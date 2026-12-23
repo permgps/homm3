@@ -1,9 +1,12 @@
+import { absentHeroes, type AbsentHero } from "../../app/errands/models";
 import { useUI } from "../../app/store";
 import type { GameState, Hero, TownObject } from "../../game";
 
 export interface AdventureView {
   game: GameState;
   heroes: Hero[];
+  /** The heroes away on errands, listed after those on the map. */
+  absent: AbsentHero[];
   towns: TownObject[];
   selected: Hero | null;
   moving: boolean;
@@ -21,5 +24,5 @@ export function useAdventureView(): AdventureView | null {
   const heroes = game.heroes.filter((h) => h.owner === game.currentPlayer);
   const towns = game.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === game.currentPlayer);
   const selected = heroes.find((h) => h.id === selectedId) ?? null;
-  return { game, heroes, towns, selected, moving, canMove: !!selected && selected.path.length > 0 && !moving };
+  return { game, heroes, absent: absentHeroes(game, game.currentPlayer), towns, selected, moving, canMove: !!selected && selected.path.length > 0 && !moving };
 }

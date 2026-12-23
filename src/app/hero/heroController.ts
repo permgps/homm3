@@ -89,9 +89,9 @@ export class HeroController {
   // ---------------------------------------------------------------------------
   // The hero screen
 
-  /** Opens the screen of one of the current player's heroes. */
+  /** Opens the screen of one of the current player's heroes; of one away on an errand it is read-only. */
   showHero(heroId: number): void {
-    const hero = this.host.state.heroes.find((h) => h.id === heroId);
+    const hero = this.host.state.heroes.find((h) => h.id === heroId) ?? this.host.state.absences.find((a) => a.hero.id === heroId)?.hero;
     if (!hero || hero.owner !== this.host.state.currentPlayer) return;
     useHeroUI.setState({ heroScreenId: heroId, picked: null });
   }
@@ -111,6 +111,13 @@ export class HeroController {
     }
     if (this.host.selectHero(heroId, true)) useUI.setState({ listTap: { kind: "hero", id: heroId } });
     return false;
+  }
+
+  /** A tap on a hero away, in a list: its screen opens at once, the map stays where it is. */
+  openAbsent(heroId: number): void {
+    // Another hero was chosen: the next tap on a hero of the list is a first one again.
+    useUI.setState({ listTap: null });
+    this.showHero(heroId);
   }
 
   closeHero(): void {
