@@ -85,7 +85,7 @@ The table lists every item of the roadmap, one row each:
 | T-121 | rank titles: screen and computer player | `rank-titles.md` | implemented | the second step of the level-up window, the hero screen and the cards of another player's hero; a weight for every title | — | |
 | T-122 | veterans: rule | `stack-experience.md` | implemented | our own rule, a departure from armies whose creatures are all alike; the share of games won after the first battle checked by the balance bench | `Experience`, `Necromancy` | |
 | T-123 | veterans: display | `stack-experience.md` | implemented | stars on every picture of a stack, its card, the question before a merge that costs a rank, the result window | — | |
-| T-124 | bonds of heroes | `hero-bonds.md` | planned | | — | |
+| T-124 | bonds of heroes | `hero-bonds.md` | implemented | our own rule, a departure from heroes without ties; ten pairs, their effects, scenes and the line of the hero screen | `Hero`, `Scholar`, `Luck` | |
 | T-125 | challenges: goals | `challenges.md` | planned | | — | |
 | T-126 | challenges: score and screens | `victory-loss.md`, `challenges.md` | planned | | — | |
 | T-130 | banner: rule | `battle-banner.md` | planned | | — | |

@@ -181,6 +181,8 @@ export function generateGame(options: MapGenOptions): GameState {
       .map((defId) => ({ defId })),
     captives: [],
     absences: [],
+    bondsMet: [],
+    scenesShown: [],
     // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
     session: { difficulty, size: options.size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id) },
     commandCount: 0,

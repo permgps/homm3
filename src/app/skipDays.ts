@@ -2,6 +2,7 @@
 // computer players' runs in between, and answers only the windows that a day itself brings.
 import { calendar, hasPendingChoice, type Command, type GameState } from "../game";
 import { t } from "../i18n";
+import { shownScene } from "./bonds/news";
 import { viewerId } from "./describe";
 import { closeNews, useCaptivityNews } from "./captivity/news";
 import { useReturnNews } from "./errands/news";
@@ -19,10 +20,11 @@ export interface SkipDaysHost {
   /** Counts the computer players' runs that ended in an error, were refused or stayed idle. */
   readonly runFailures: number;
   closeReturns(): void;
+  readBondScene(): void;
   run(cmd: Command): Promise<void>;
 }
 
-/** Closes the windows a new day or week brings by their primary button: the week, the townless warning, the captivity news, the returns. */
+/** Closes the windows a new day or week brings by their primary button: the week, the townless warning, the captivity news, the returns, the scenes. */
 function closeDayWindows(host: SkipDaysHost): void {
   const { dialog } = useUI.getState();
   if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
@@ -30,6 +32,7 @@ function closeDayWindows(host: SkipDaysHost): void {
   }
   if (useCaptivityNews.getState().open) closeNews();
   if (useReturnNews.getState().open) host.closeReturns();
+  while (shownScene()) host.readBondScene();
 }
 
 /** Something waits for the human: a battle, a level-up or a title, a visit choice, another window; or the game is over. */

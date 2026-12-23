@@ -81,7 +81,7 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
           ) : null}
         </div>
         <p className="ts-line" data-veteran>
-          {veteranLines(stack.exp).join(". ")}
+          {veteranLines(stack.exp, true, stack.creature).join(". ")}
         </p>
         {check.ok ? (
           <p className="ts-line" data-up-cost>

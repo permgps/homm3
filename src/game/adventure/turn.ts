@@ -5,6 +5,7 @@ import { AI_DIFFICULTY, DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_W
 import { expire, heroBonuses, tickDays, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
 import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, errandsDayStart, garrisonHero, hasMageGuild, refreshErrands, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
+import { bondMeetings } from "./bonds";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 
@@ -107,6 +108,7 @@ export function aiIncome(income: Resources, difficulty: Difficulty, dayOfWeek: n
 /**
  * Starts a new day for every player at once (docs/mechanics/victory-loss.md#what-we-adopt): the day number,
  * the weekly processing on a new week, the captives' escapes, the returns from errands and the new errand boards,
+ * the meetings of bonded heroes in towns,
  * spell points, income, movement points. Called by the session's end of
  * turn when the turn order wraps (and by module tests).
  */
@@ -164,6 +166,8 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
   // Then heroes come back from errands, and a new week brings new boards, players in order (docs/mechanics/errands.md#formula).
   events.push(...errandsDayStart(state));
   if (newWeek) for (const player of state.players) events.push(...refreshErrands(state, player.id));
+  // Bonded heroes together in a town meet, those just back included (docs/mechanics/hero-bonds.md#formula).
+  events.push(...bondMeetings(state));
 
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
   for (const player of state.players) regenerateMana(state, player.id);

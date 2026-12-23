@@ -1,7 +1,7 @@
 // What the player is told of stack experience: the words for the stars, the lines of a stack's card, the question
 // before a command that costs a stack its rank, and the line of the result window. The rules are the core's
 // (docs/mechanics/stack-experience.md).
-import { VETERAN_BONUSES, VETERAN_RANKS, rankLosses, veteranRank, type ArmySlot, type Command, type GameEvent, type GameState, type RankLoss, type VeteranRank } from "../game";
+import { VETERAN_RANKS, actingVeteranBonuses, rankLosses, veteranRank, type ArmySlot, type Command, type GameEvent, type GameState, type RankLoss, type VeteranRank } from "../game";
 import { creatureName, t } from "../i18n";
 import { ask } from "./feedback";
 
@@ -19,12 +19,15 @@ export function stackLabel(stack: Pick<ArmySlot, "creature" | "count" | "exp">):
   return withStars(t.info.armySlot(creatureName(stack.creature), stack.count), stack.exp);
 }
 
-/** The lines of a stack's card: its rank with what it gives and, for a stack that can gain, the way to the next rank. */
-export function veteranLines(exp: number | undefined, gains = true): string[] {
+/**
+ * The lines of a stack's card: its rank with what it gives a stack of this `creature` and, for a stack that can gain,
+ * the way to the next rank.
+ */
+export function veteranLines(exp: number | undefined, gains = true, creature = ""): string[] {
   const v = t.veterans;
   const rank = veteranRank(exp);
-  const bonuses = rank === 0 ? [] : (Object.entries(VETERAN_BONUSES[rank - 1]) as [keyof typeof v.bonuses, number][]);
-  const lines = [rank === 0 ? v.none : v.rank(starsText(rank), bonuses.map(([type, value]) => `${v.bonuses[type]} +${value}`).join(", "))];
+  const bonuses = actingVeteranBonuses(creature, exp);
+  const lines = [rank === 0 ? v.none : v.rank(starsText(rank), bonuses.map(({ type, value }) => `${v.bonuses[type as keyof typeof v.bonuses]} +${value}`).join(", "))];
   if (gains) lines.push(rank === 3 ? v.top(exp ?? 0) : v.next(exp ?? 0, starsText((rank + 1) as VeteranRank), VETERAN_RANKS[rank] - (exp ?? 0)));
   return lines;
 }

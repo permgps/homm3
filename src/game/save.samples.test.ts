@@ -61,6 +61,8 @@ describe("version 10 samples", () => {
       expect(state.version).toBe(11);
       expect(state.captives).toEqual([]);
       expect(state.absences).toEqual([]);
+      expect(state.bondsMet).toEqual([]);
+      expect(state.scenesShown).toEqual([]);
       for (const player of state.players) {
         expect(player.tavernMarks).toEqual([null, null]);
         expect(player.mercyWeek).toBeNull();
@@ -68,7 +70,7 @@ describe("version 10 samples", () => {
         expect([player.errands, player.errandChain, player.errandChainsDone]).toEqual([[], null, []]);
       }
       const raw = JSON.parse(text) as Raw;
-      const { captives: _captives, absences: _absences, version: _version, players, heroes, heroPool, objects: _objects, ...rest } = state;
+      const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, players, heroes, heroPool, objects: _objects, ...rest } = state;
       const { version: _v, players: rawPlayers, heroes: rawHeroes, heroPool: rawPool, objects: _rawObjects, ...rawRest } = raw;
       expect(rest).toEqual(rawRest);
       expect(heroes.map(untitled)).toEqual(rawHeroes);

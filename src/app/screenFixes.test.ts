@@ -82,6 +82,7 @@ describe("skipDays after a computer player's run has failed", () => {
       driverBusy: false,
       runFailures: 0,
       closeReturns: () => void closed++,
+      readBondScene: () => {},
       run: async () => {
         state.currentPlayer = 1;
         host.runFailures += 1;

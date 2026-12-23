@@ -40,6 +40,7 @@ import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
 import { artifactPic, classPic, heroPic, machinePic, markPic, usePictureSize } from "../pictures";
 import { StackUpgradeCard } from "../town/StackUpgradeCard";
 import { ArmyRow } from "./ArmyRow";
+import { BondLine } from "./BondLine";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { PaperDoll, slotSprite } from "./PaperDoll";
 import { RankNames } from "./RankNames";
@@ -380,6 +381,8 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
   const [upgrading, setUpgrading] = useState(false);
   const [artifactsPane, setArtifactsPane] = useState<HTMLDivElement | null>(null);
   const picked = useHeroUI((st) => st.picked);
+  // On a desktop the line of bonds stands in the header: in a pane it would push the army below the window.
+  const desktop = useUI((st) => st.layout === "desktop");
   const subOpen = card !== null || splitting || dismissing || upgrading;
 
   // Esc closes the open card or dialog first; with none open it reaches the hotkey handler, which closes the screen.
@@ -413,6 +416,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
             <div className="hs-name">{hero.name}</div>
             <ClassAndRanks hero={hero} onCard={setCard} />
           </div>
+          {desktop ? <BondLine hero={hero} onCard={setCard} /> : null}
           <button type="button" className="btn hs-close" onClick={() => controller.hero.closeHero()}>
             {s.close}
           </button>
@@ -441,6 +445,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
             </div>
             <Specialty hero={hero} onCard={setCard} />
             <Skills hero={hero} onCard={setCard} />
+            {desktop ? null : <BondLine hero={hero} onCard={setCard} />}
           </div>
           <div className="hs-pane hs-pane-artifacts" data-pane="artifacts" ref={setArtifactsPane}>
             <PaperDoll hero={hero} onCard={setCard} readOnly={away !== null} />

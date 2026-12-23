@@ -109,7 +109,7 @@ export const MIGRATIONS: Record<number, Migration> = {
     return { ...raw, players, battle: null, version: 2 };
   },
   // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero;
-  // the errand board, empty until the next week start; no hero has a title, so that a hero of level 5 or 10 is offered its missed ones.
+  // the errand board, empty until the next week start; no bond has met and no scene was shown; no hero has a title, so that a hero of level 5 or 10 is offered its missed ones.
   10: (raw) => {
     const settled = settleEliminated(raw as unknown as HeroPlacesV10);
     const { objects, heroPool } = settlePrisons(settled);
@@ -118,6 +118,8 @@ export const MIGRATIONS: Record<number, Migration> = {
       objects,
       heroes: settled.heroes.map((hero) => ({ ranks: [], ...hero })),
       heroPool: heroPool.map((e) => (e.saved ? { ...e, saved: { ranks: [], ...e.saved } } : e)),
+      bondsMet: [],
+      scenesShown: [],
       captives: [],
       absences: [],
       players: settled.players.map((player) => ({ errands: [], errandChain: null, errandChainsDone: [], ...player, tavernMarks: [null, null], mercyWeek: null })),

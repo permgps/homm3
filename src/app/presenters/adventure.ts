@@ -15,6 +15,7 @@ import {
   type World,
 } from "../../game";
 import { creatureName, stackSizeWord, t } from "../../i18n";
+import { showBattleScene, sceneLinesOf, tellMeeting } from "../bonds/news";
 import { viewerId, visitableName } from "../describe";
 import { audio } from "../audio";
 import { noteOf } from "../captivity/news";
@@ -56,6 +57,10 @@ export const HANDLERS: Handlers = {
   mineVisited: ignore,
   // Named in the window with the battle's result (the battle's note, app/captivity/news.ts).
   stacksRanked: ignore,
+
+  // A scene before a battle is waited for; those of a day start open with the human's turn (app/bonds/news.ts).
+  bondScene: (e) => (e.occasion === "battle" ? showBattleScene(e) : undefined),
+  bondMet: (e, host) => tellMeeting(host.world.state, e),
 
   routeBlocked: () => toast(t.map.routeBlocked),
 
@@ -266,7 +271,7 @@ export const HANDLERS: Handlers = {
     toast(t.events.neutralFled, "battle");
   },
 
-  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.target, e.result, noteOf(e)),
+  battleFinished: (e, host) => showBattleResult(host.world.state, e.heroName, e.defenderName, e.target, e.result, noteOf(e), sceneLinesOf(e)),
 
   heroDefeated: async (e, host) => {
     const { state } = host.world;
@@ -364,6 +369,7 @@ async function showBattleResult(
   target: BattleTarget,
   r: BattleResult,
   note?: BattleNote,
+  said: string[] = [],
 ): Promise<void> {
   const list = (losses: Record<string, number>) =>
     Object.entries(losses)
@@ -388,7 +394,8 @@ async function showBattleResult(
     const townName = town?.kind === "town" ? town.name : "";
     text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
   }
-  for (const line of [note?.line, note?.ranked]) if (line) text = `${text}\n\n${line}`;
+  // A quick battle's scene does not interrupt: its lines are told here, a quick battle having no log to open.
+  for (const line of [said.join("\n"), note?.line, note?.ranked]) if (line) text = `${text}\n\n${line}`;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({

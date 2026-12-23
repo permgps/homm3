@@ -54,6 +54,7 @@ import { audio } from "./audio";
 import { BattleSession, endedSiege } from "./battle/session";
 import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews, resetNews } from "./captivity/news";
+import { bondWaits, closeBondScene, collectBonds, resetBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
@@ -85,7 +86,7 @@ const BATTLE_LOAD_CAP_MS = 15000;
  * its pick-ups, visits, captures, encounters, the result of its battles against neutrals — is its own business
  * and is only seen as its effect on the map.
  */
-const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned"]);
+const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned", "bondScene", "bondMet"]);
 
 /** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
@@ -250,6 +251,7 @@ export class GameController implements PresenterHost {
     this.magic.reset();
     resetNews();
     resetReturns();
+    resetBonds();
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });
@@ -279,6 +281,7 @@ export class GameController implements PresenterHost {
     if (!result.ok) return result;
     collectNews(this.state, result.events, before);
     collectReturns(this.state, result.events, this.viewer);
+    collectBonds(this.state, result.events, cmd, this.viewer);
     this.bump();
     if (events === "present" && result.events.length > 0) {
       this.syncScene(result.events);
@@ -538,7 +541,12 @@ export class GameController implements PresenterHost {
   /** The window of the returns is read: the level-ups and titles that waited are offered at once. */
   closeReturns(): void {
     resetReturns();
-    for (const h of this.state.heroes) if (h.owner === this.viewer && hasLevelChoice(h)) void this.showLevelUp(h.id);
+    for (const h of this.state.heroes) if (h.owner === this.viewer && hasLevelChoice(h) && !bondWaits(h.id)) void this.showLevelUp(h.id);
+  }
+
+  /** A scene of bonded heroes is read: with no other one, the levels that waited behind it are offered. */
+  readBondScene(): void {
+    if (closeBondScene()) void this.hero.offerWaiting();
   }
 
   /** Opens the hero screen of a hero (PresenterHost). */
@@ -953,6 +961,8 @@ export class GameController implements PresenterHost {
       await presentEvents(this.presenterHost(), start.events);
       return;
     }
+    // Two bonded heroes speak before their battle opens (app/bonds/news.ts).
+    await presentEvents(this.presenterHost(), start.events.filter((e) => e.type === "bondScene"));
     // The battle screen opens with the command's own opening events: a tactics phase, or a siege's round-1 tower volley.
     await this.playBattle(start.events);
   }

@@ -14,6 +14,7 @@ const { useHeroUI } = await import("../hero/heroController");
 const { closeNews, useCaptivityNews } = await import("../captivity/news");
 const { sessionController } = await import("../session/sessionController");
 const { useReturnNews } = await import("./news");
+const { shownScene } = await import("../bonds/news");
 
 type Controller = InstanceType<typeof GameController>;
 
@@ -92,6 +93,22 @@ describe("a return on a day that starts inside a computer player's turn", () => 
     controller.closeReturns();
     await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
     expect(windows()).toMatchObject({ captivity: false, returns: false });
+    await answerLevels(controller, hero.id);
+  }, 30_000);
+
+  it("puts the scene of a bonded pair behind the returns", async () => {
+    const hero = due(ORDER_HEROES[0]);
+    const visitor = placeHero(state, { defId: "forestSeerVane", owner: 0, x: towns[0].x, y: towns[0].y });
+    towns[0].visitingHeroId = visitor.id;
+    start();
+    await controller.run({ type: "endTurn" });
+    await humanAgain();
+    expect([useReturnNews.getState().open, shownScene()]).toEqual([true, null]);
+    controller.closeReturns();
+    expect(shownScene()?.title).toBe("Родня · в городе");
+    expect(useHeroUI.getState().levelUpHeroId).toBeNull();
+    controller.readBondScene();
+    await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(hero.id));
     await answerLevels(controller, hero.id);
   }, 30_000);
 

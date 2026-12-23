@@ -23,6 +23,7 @@ import {
   townDefenders,
   type TownEvent,
 } from "../town";
+import { battleScene } from "./bonds";
 import type { AdventureEvent } from "./events";
 import { guardBlocks, visitDwelling } from "./dwellings";
 import { canEngage } from "./encounter";
@@ -161,7 +162,7 @@ export function startBattle(state: GameState, heroId: number, target: BattleTarg
   const opening: BattleEvent[] = [];
   const b = begin(state, heroId, target, opening);
   state.battle = b;
-  const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...openingEvents(b), ...opening];
+  const events: BattleCommandEvent[] = [{ type: "battleStarted", heroId, target: { kind: target.kind, id: target.id } }, ...battleScene(state, b), ...openingEvents(b), ...opening];
   if (b.winner === null && sideController(state, b, 0) === "ai" && sideController(state, b, 1) === "ai") autoResolve(state, b);
   // A battle that is over — played out by the AI, or decided while it was built (a siege's round-1 volley) — is applied
   // to the map now, whoever leads its sides, as after the battle action that ends one (commands.ts).
@@ -174,8 +175,10 @@ export function quickBattle(state: GameState, heroId: number, target: BattleTarg
   const refusal = targetRefusal(state, heroId, target);
   if (refusal) return { ok: false, reason: refusal };
   const b = begin(state, heroId, target);
+  // Before the fight: a beaten hero has left the map after it.
+  const scene = battleScene(state, b);
   autoResolve(state, b);
-  return { ok: true, events: finishBattle(state, b) };
+  return { ok: true, events: [...scene, ...finishBattle(state, b)] };
 }
 
 // ---------------------------------------------------------------------------

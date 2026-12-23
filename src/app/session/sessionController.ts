@@ -7,6 +7,7 @@ import { SaveFormatError, createWorld, hasLevelChoice, newGame, type GameSetup, 
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
+import { resetBonds, revealBonds } from "../bonds/news";
 import { resetNews, revealNews } from "../captivity/news";
 import { resetReturns, revealReturns } from "../errands/news";
 import { toast } from "../feedback";
@@ -78,6 +79,7 @@ class SessionController {
     if (host.state.session.phase === "playing") {
       revealNews();
       revealReturns();
+      revealBonds();
     }
     // The start of each of the human's days is saved to the autosave slot.
     void this.autosave();
@@ -102,6 +104,7 @@ class SessionController {
   showSummary(): void {
     resetNews();
     resetReturns();
+    resetBonds();
     this.host?.hero.dropWindows();
     useUI.setState({ screen: "summary" });
   }

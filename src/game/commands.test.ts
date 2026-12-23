@@ -942,6 +942,48 @@ describe("replay", () => {
     expect(live.state.heroes).toMatchObject([{ id: hero.id, x: 4, y: 4 }]);
   });
 
+  it("a log with bonds replays byte-identically, also through a save after every command", () => {
+    const start = (): World => {
+      const { state, towns } = captivityWorld();
+      // Two friends in the human's town, and two rivals side by side on the map.
+      const guest = placeHero(state, { defId: "orderChaplainHale", owner: 0, x: towns[0].x, y: towns[0].y });
+      const inside = placeHero(state, { defId: "forestHunterBriar", owner: 0, x: towns[0].x, y: towns[0].y });
+      towns[0].visitingHeroId = guest.id;
+      towns[0].garrisonHeroId = inside.id;
+      placeHero(state, { defId: "orderMarshalHolt", owner: 0, x: 10, y: 10, army: [{ creature: "militia", count: 40 }] });
+      placeHero(state, { defId: "forestHunterThorn", owner: 1, x: 11, y: 10 });
+      return createWorld(state);
+    };
+    const a = start();
+    const [, , mine, theirs] = a.state.heroes.map((h) => h.id);
+    const log: Command[] = [];
+    const seen: string[] = [];
+    const record = (cmd: Command) => {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) seen.push(...r.events.map((e) => e.type));
+      log.push(cmd);
+    };
+    record({ type: "startBattle", heroId: mine, target: { kind: "hero", id: theirs } });
+    expect(a.state.battle?.sides.map((s) => s.bonuses.map((x) => x.source))).toEqual([[{ kind: "bond", id: "holtThorn" }], [{ kind: "bond", id: "holtThorn" }]]);
+    while (a.state.battle) {
+      const action = chooseAction(a.state, a.state.battle);
+      record({ type: "battleAction", action: action.type === "retreat" || action.type === "surrender" ? { type: "defend" } : action });
+    }
+    for (let hero = a.state.heroes.find((h) => h.id === mine); hero && hero.levelUps.length > 0; ) record({ type: "chooseLevelUpSkill", heroId: mine, choice: 0 });
+    for (let i = 0; i < 3; i++) record({ type: "endTurn" });
+    expect(seen).toContain("bondScene");
+    expect(seen).toContain("bondMet");
+    expect([a.state.bondsMet, a.state.scenesShown]).toEqual([["haleBriar"], ["holtThorn:battle", "haleBriar:town"]]);
+
+    let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
   it("a log with veterans replays byte-identically, also through a save after every command and in the middle of a battle", () => {
     const start = (): World => {
       const { state, towns } = captivityWorld();

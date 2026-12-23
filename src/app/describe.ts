@@ -320,7 +320,7 @@ export function creatureCard(id: string, count?: number, exp?: number): CardText
           ...(def.shots > 0 ? [{ label: b.shots, value: String(def.shots) }] : []),
         ]
       : undefined,
-    lines: count === undefined ? undefined : veteranLines(exp),
+    lines: count === undefined ? undefined : veteranLines(exp, true, id),
   };
 }
 

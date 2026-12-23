@@ -93,7 +93,7 @@ It picks as soon as a title waits, before anything else its heroes do. Every tit
 
 | Figure | Without titles | With the first weights | With the weights below | Difference to no titles |
 |---|---|---|---|---|
-| wins of the Order, all battles | 70.67 % | 79.25 % | 70.08 % | −0.59 |
+| wins of the Order, all battles | 70.67 % | 79.25 % | 70.08 % | −0.58 |
 | median of rounds, all battles | 9 | 8 | 8 | −1 |
 | field: wins of the Order | 78.50 % | 89.50 % | 79.33 % | +0.83 |
 | siege: wins of the Order | 62.83 % | 69.00 % | 60.83 % | −2.00 |

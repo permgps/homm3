@@ -6,9 +6,9 @@
 // read only through hasAbility and abilityParam, never by creature id; their
 // numbers come from the creature's parameters or from config.ts. Stats are bonus
 // totals (unitBonuses), as everywhere in the battle rules.
-import type { BattleState, BattleUnit, GameState, Hero, Hex, Side } from "../core";
+import type { BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
 import { CREATURES, abilityParam, hasAbility, isWarMachineId, type AbilityId, type CreatureDef } from "../content";
-import { total, unitBonuses } from "../bonus";
+import { total, unitBonuses, veteranBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
 import type { BattleEvent } from "./events";
 import { hexDirection, hexDistance, hexIndex, hexStep, hexesAdjacent, inField, isAdjacent, occupiedHexes, unitCentreX2 } from "./hex";
@@ -85,6 +85,12 @@ function restore(state: GameState, b: BattleState, unit: BattleUnit, amount: num
  */
 export function ignoresMorale(def: CreatureDef): boolean {
   return hasAbility(def, "undead") || hasAbility(def, "fearless");
+}
+
+/** What a rank of veterans gives a stack of this creature: a creature that knows no morale takes none of it. */
+export function actingVeteranBonuses(creature: string, exp: number | undefined): Bonus[] {
+  const def = CREATURES[creature];
+  return veteranBonuses(exp).filter((bonus) => bonus.type !== "morale" || !def || !ignoresMorale(def));
 }
 
 /** An undead creature: living units of an army holding it lose morale (docs/mechanics/morale-luck.md#formula). */

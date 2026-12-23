@@ -1,6 +1,9 @@
 import type { ArtifactLocation, BattleTarget, NeutralReaction, Point, ResourceId, Resources, VeteranRank } from "../core";
 import type { BattleResult } from "../battle";
 
+/** Where the scene of a bond plays: before a battle of the two, or at a day start in one town. */
+export type BondOccasion = "battle" | "town";
+
 /** What a battle's gain made of one stack's veteran rank. */
 export interface RankedStack {
   creature: string;
@@ -63,6 +66,13 @@ export type AdventureEvent =
   | { type: "dwellingRecruited"; heroId: number; objectId: number; creature: string; count: number; cost: Partial<Resources> }
   /** The hero took the artifact (an ARTIFACTS id) from the map object `objectId` (a lying artifact or a chest); `location` is where it went. */
   | { type: "artifactFound"; heroId: number; objectId: number; artifact: string; location: ArtifactLocation }
+  /**
+   * Two bonded heroes, one of them a human's, stand against each other in battle or together in one town at a day start
+   * for the first time: their scene. `heroIds` in the order of the bond's heroes (HERO_BONDS).
+   */
+  | { type: "bondScene"; bond: string; occasion: BondOccasion; heroIds: [number, number] }
+  /** The bond's meeting in the town `townId` gave its effect (once a game); `heroIds` as in bondScene. */
+  | { type: "bondMet"; bond: string; townId: number; heroIds: [number, number] }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
   | { type: "income"; resources: Resources };
@@ -97,6 +107,8 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   dwellingCaptured: true,
   dwellingRecruited: true,
   artifactFound: true,
+  bondScene: true,
+  bondMet: true,
   newDay: true,
   newWeek: true,
   income: true,

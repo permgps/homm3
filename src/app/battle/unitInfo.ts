@@ -39,7 +39,7 @@ export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
     s.health(d.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
-  lines.push("", ...veteranLines(exp));
+  lines.push("", ...veteranLines(exp, true, creature));
   return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
 }
 
@@ -100,7 +100,7 @@ function effectSpell(source: { kind: string; id?: string }): string | null {
 /** A player's stack tells its rank and the way to the next one; a copy only the rank it fights with; others nothing. */
 function unitVeteranLines(battle: BattleState, unit: BattleUnit): string[] {
   const gains = isArmyStack(unit) && battle.sides[unit.side].owner !== null;
-  return gains || veteranRank(unit.exp) > 0 ? veteranLines(unit.exp, gains) : [];
+  return gains || veteranRank(unit.exp) > 0 ? veteranLines(unit.exp, gains, unit.creature) : [];
 }
 
 /** The stack card of a battle unit: stats with bonuses (base in brackets), effects, morale, luck, abilities. */

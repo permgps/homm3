@@ -27,8 +27,9 @@ import {
   MAX_HEROES_PER_PLAYER,
   RANSOM_BASE,
   RANSOM_PER_LEVEL,
+  BOND_RANSOM_PERCENT,
 } from "../config";
-import { addEffect, heroMovementPoints, maxMana, type HeroEvent } from "../hero";
+import { addEffect, heroMovementPoints, maxMana, bondBetween, type HeroEvent } from "../hero";
 import { getTown } from "./buildings";
 import type { TownEvent } from "./events";
 import { heroesOnMap, visitingPlaceTaken } from "./garrison";
@@ -53,7 +54,10 @@ export function firstTierArmy(defId: string, count: number): ArmySlot[] {
 
 /** The captive's ransom in gold. Pure. docs/mechanics/captivity.md#formula */
 export function ransomPrice(_state: GameState, captive: Captive): number {
-  return RANSOM_BASE + RANSOM_PER_LEVEL * captive.hero.level;
+  const full = RANSOM_BASE + RANSOM_PER_LEVEL * captive.hero.level;
+  // Taken by a hero it is bonded to (rivals apart): less is asked, rounded down (docs/mechanics/hero-bonds.md#formula).
+  const bond = captive.capturedBy === null ? null : bondBetween(captive.hero.defId, captive.capturedBy);
+  return bond && bond.kind !== "rivals" ? Math.floor((full * BOND_RANSOM_PERCENT) / 100) : full;
 }
 
 // ---------------------------------------------------------------------------

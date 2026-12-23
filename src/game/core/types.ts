@@ -369,7 +369,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond";
   id: string;
 }
 
@@ -837,6 +837,10 @@ export interface GameState {
   captives: Captive[];
   /** Heroes away from the map on a task. */
   absences: Absence[];
+  /** The bonds (HERO_BONDS ids) whose meeting in a town has given its effect; each gives it once a game. */
+  bondsMet: string[];
+  /** The scenes of bonds already shown, "<bond id>:battle" and "<bond id>:town"; each plays once a game. */
+  scenesShown: string[];
   /** The game session: difficulty, size, phase, winner and turn order. */
   session: SessionState;
   /** Accepted commands so far: 0 when the game is created; raised only by dispatch (AI tie-break seeds read it). */

@@ -1,15 +1,17 @@
 // Battle setup: the two sides and their stacks on the field. adventure/battles.ts
 // builds the whole BattleSetup (who attacks whom, a town's defenders); this
 // file deploys it and never reads the town module (F-12).
-import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type BonusSpec, type GameState, type Side } from "../core";
+import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side } from "../core";
 import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
+import { bondBetween } from "../hero";
 import {
   BATTLE_HEIGHT,
   BATTLE_OBSTACLE_MARGIN,
   BATTLE_OBSTACLES_MAX,
   BATTLE_OBSTACLES_MIN,
   BATTLE_WIDTH,
+  BOND_RIVAL_LUCK,
   MAX_NEUTRAL_STACKS,
   NEUTRAL_SPLIT,
   TACTICS_COLUMNS_BY_LEVEL,
@@ -100,6 +102,14 @@ function heroStacks(army: ArmySlot[], heroId: number): Deploy[] {
     .filter((s) => s.count > 0 && CREATURES[s.creature] !== undefined);
 }
 
+/** Two rivals against each other: each side gets their luck for this battle. docs/mechanics/hero-bonds.md#formula */
+function rivalry(state: GameState, attacker: Hero, foeId: number | null): Bonus[] {
+  const foe = state.heroes.find((h) => h.id === foeId);
+  const bond = foe && bondBetween(attacker.defId, foe.defId);
+  if (bond?.kind !== "rivals") return [];
+  return [{ type: "luck", value: BOND_RIVAL_LUCK, mode: "add", source: { kind: "bond", id: bond.id }, duration: { kind: "untilEndOfBattle" } }];
+}
+
 /**
  * Builds the battle a setup describes; pure (the state is read, never changed).
  * Side 0 is the attacking hero (its owner, its army); side 1 by the defender's
@@ -167,6 +177,8 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
     }));
     salt = town.id;
   }
+
+  for (const side of [attacker, defender]) side.bonuses.push(...rivalry(state, hero, defender.heroId));
 
   const b: BattleState = {
     sides: [attacker, defender],

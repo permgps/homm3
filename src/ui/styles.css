@@ -1932,6 +1932,19 @@ label {
   background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
 }
 
+/* A card of the hero screen with more text than a phone held sideways takes: the text scrolls above its button. */
+[data-layout="compact-landscape"] .dialog.hs-card {
+  padding-bottom: 0;
+}
+
+[data-layout="compact-landscape"] .dialog.hs-card > .dialog-buttons {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  padding: 6px 0 8px;
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+}
+
 /* --- Hero screen (src/ui/hero/HeroScreen.tsx) ----------------------------- */
 
 /* Desktop: one window over the map. Phones: the same markup full screen, with tabs (below). */
@@ -2194,6 +2207,69 @@ label {
 .hs-skill-name {
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/* The «Связи» line: one button for each bond, the other hero's portrait and what it is to this one. */
+.hs-bond-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hs-bond {
+  flex-direction: row;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 4px 10px 4px 6px;
+  font-size: 14px;
+}
+
+/* On a desktop the line stands in the header, beside the name. */
+.hs-head .hs-bonds {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.hs-head .hs-bonds .hs-h {
+  margin: 0;
+}
+
+/* A scene of two bonded heroes: a portrait, the name and the line. */
+.news-list:has(> .bond-row) {
+  padding: 0;
+  list-style: none;
+}
+
+.news-list .bond-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+
+.bond-row .slot.portrait {
+  flex: none;
+  width: 60px;
+  height: 60px;
+}
+
+.bond-said {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bond-said b {
+  color: var(--gold);
+}
+
+.news-list .bond-effect {
+  text-align: center;
+  color: #fff3c8;
 }
 
 /* Paper doll: a grid of the 19 slots, then the backpack. */

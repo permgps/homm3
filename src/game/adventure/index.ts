@@ -2,6 +2,7 @@
 // spells, what a player sees, and the bridge to battles. Commands here are
 // reached through game/commands.ts.
 export * from "./battles";
+export * from "./bonds";
 export * from "./cheats";
 export * from "./dwellings";
 export * from "./encounter";

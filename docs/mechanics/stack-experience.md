@@ -14,7 +14,7 @@ Words: *stack experience* is the whole number `ArmySlot.exp` (in a battle `Battl
 
 ### The add-on Wake of Gods
 
-The claim that the add-on Wake of Gods has stack experience was made from memory and is **right**: a public page of an engine that rebuilds it names the module "stack experience" as known from that add-on, switched on together with it; any creature can have it, the window of a creature shows its rank and the experience it needs for the next one, and the add-on has one artifact for a stack that is tied to it ([game mechanics](https://vcmi.eu/players/Game_Mechanics)). The page gives no thresholds, no gain and no rule for merging, so nothing of these is taken or compared here.
+The add-on Wake of Gods has stack experience: a public page of an engine that rebuilds it names the module "stack experience" as known from that add-on, switched on together with it. There any creature can have it, the window of a creature shows its rank and the experience it needs for the next one, and the add-on has one artifact for a stack that is tied to it ([game mechanics](https://vcmi.eu/players/Game_Mechanics)). The page gives no thresholds, no gain and no rule for merging, so nothing of these is taken or compared here.
 
 ### The idea from another game
 

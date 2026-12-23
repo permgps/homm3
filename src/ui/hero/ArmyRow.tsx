@@ -31,7 +31,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
           { label: b.speed, value: String(def.speed) },
         ]
       : undefined,
-    lines: veteranLines(stack.exp),
+    lines: veteranLines(stack.exp, true, stack.creature),
   };
 }
 

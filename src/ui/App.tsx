@@ -12,6 +12,8 @@ import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
 import { KingdomDialog } from "./KingdomDialog";
 import { DialogView, StatusBar, Toasts } from "./Overlays";
+import { shownScene } from "../app/bonds/news";
+import { BondSceneWindow } from "./bonds/BondScene";
 import { ResourceBar } from "./ResourceBar";
 import { SettingsDialog } from "./SettingsDialog";
 import { HeroScreen } from "./hero/HeroScreen";
@@ -89,6 +91,14 @@ export function App() {
       if (useReturnNews.getState().open && !useUI.getState().dialog && !useUI.getState().battle) {
         if (e.key === "Escape" || e.key === "Enter") {
           controller.closeReturns();
+          e.preventDefault();
+        }
+        return;
+      }
+      // A scene of bonded heroes waits to be read, behind the windows above.
+      if (shownScene() && !useUI.getState().dialog) {
+        if (e.key === "Escape" || e.key === "Enter") {
+          controller.readBondScene();
           e.preventDefault();
         }
         return;
@@ -222,6 +232,7 @@ function GameView() {
       <BattleLogSheet />
       <HeroScreen />
       <LevelUpDialog />
+      <BondSceneWindow />
       <MapSpellBar />
       <SpellBook />
       <TownPortalDialog />

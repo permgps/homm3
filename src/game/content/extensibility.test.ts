@@ -10,6 +10,8 @@ import { bestRank, rankWeight } from "../ai";
 import { heroBonuses, total } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
 import { chooseRank, pendingRank } from "../hero";
+import { battleSetup, startNewDay } from "../adventure";
+import { createBattle } from "../battle";
 import { captivityWorld, comeBack, placeHero, returnOf } from "../testing";
 import { errandChance, refreshErrands, sendOnErrand } from "../town";
 
@@ -25,7 +27,7 @@ const table = (name: string): Record<string, unknown> | undefined => (content as
 /** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
 function contentIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES"]) {
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES", "HERO_BONDS"]) {
     for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
   }
   // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
@@ -206,6 +208,31 @@ describe("a new entry is data only", () => {
     } finally {
       for (const id of Object.keys(added)) delete table[id];
       Object.assign(table, Object.fromEntries(own));
+    }
+  });
+});
+
+describe("a bond added as data alone", () => {
+  const { HERO_BONDS } = content;
+
+  it("acts in a battle of its rivals and at the meeting of its kin in a town", () => {
+    const { state, towns } = captivityWorld();
+    const [a, b] = ["orderMarshalHolt", "forestSeerWren"].map((defId, i) => placeHero(state, { defId, owner: i, x: 10 + i, y: 10 }));
+    const [c, d] = ["orderMarshalVane", "forestSeerWren"].map((defId) => placeHero(state, { defId, owner: 0, x: towns[0].x, y: towns[0].y }));
+    towns[0].visitingHeroId = c.id;
+    towns[0].garrisonHeroId = d.id;
+    HERO_BONDS.fixtureRivals = { kind: "rivals", heroes: ["orderMarshalHolt", "forestSeerWren"] };
+    HERO_BONDS.fixtureKin = { kind: "kin", heroes: ["orderMarshalVane", "forestSeerWren"] };
+    try {
+      const battle = createBattle(state, battleSetup(state, a.id, { kind: "hero", id: b.id }));
+      expect(battle.sides[0].bonuses.map((x) => x.source.id)).toEqual(["fixtureRivals"]);
+      const before = c.primary.knowledge;
+      startNewDay(state);
+      expect(c.primary.knowledge).toBe(before + 1);
+      expect(state.bondsMet).toEqual(["fixtureKin"]);
+    } finally {
+      delete HERO_BONDS.fixtureRivals;
+      delete HERO_BONDS.fixtureKin;
     }
   });
 });

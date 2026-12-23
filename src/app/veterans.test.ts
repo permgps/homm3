@@ -30,6 +30,15 @@ describe("the words of a stack", () => {
     expect(veteranLines(200)).toEqual(["Ветераны ★★★: атака +3, защита +3, боевой дух +1, скорость +1", "Опыт 200, это высший ранг"]);
   });
 
+  it("a stack that knows no morale is not told of the morale of its rank", () => {
+    for (const creature of ["boneWarrior", "sentinel"]) {
+      expect(veteranLines(200, true, creature)[0]).toBe("Ветераны ★★★: атака +3, защита +3, скорость +1");
+      expect(creatureCard(creature, 12, 80).lines![0]).toBe("Ветераны ★★: атака +2, защита +2");
+      expect(armyStackDialog({ creature, count: 12, exp: 80 }).text).toContain("Ветераны ★★: атака +2, защита +2\n");
+    }
+    expect(creatureCard("slinger", 12, 80).lines![0]).toBe("Ветераны ★★: атака +2, защита +2, боевой дух +1");
+  });
+
   it("the stars are read aloud with the name and the number", () => {
     expect([slingers(12), slingers(12, 30), slingers(12, 80), slingers(12, 150)].map(stackLabel)).toEqual([
       "Пращник: 12",

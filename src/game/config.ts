@@ -651,6 +651,18 @@ export const VETERAN_MIN_ENEMY_PERCENT = 25;
 /** armyStrength counts a stack stronger by this percentage per veteran rank. */
 export const VETERAN_STRENGTH_PERCENT = 5;
 
+// --- Bonds of heroes (docs/mechanics/hero-bonds.md#configts-keys) -----------------
+/** Luck each of two rivals' sides gets in a battle of the two. */
+export const BOND_RIVAL_LUCK = 1;
+/** Knowledge each of two kin gains when they first meet in a town. */
+export const BOND_KIN_KNOWLEDGE = 1;
+/** Morale each of two friends gets, until its next battle, when they first meet in a town. */
+export const BOND_FRIEND_MORALE = 1;
+/** Experience the pupil gets when it first meets its mentor in a town. */
+export const BOND_PUPIL_EXP = 500;
+/** The percentage of the ransom asked for a captive taken by a hero bonded to it, rounded down (rivals pay in full). */
+export const BOND_RANSOM_PERCENT = 50;
+
 // --- Specialties (docs/mechanics/specialties.md#config-ts-keys) --------------------
 
 /** A skill specialist raises the skill's effect by this many percent of it per hero level. */

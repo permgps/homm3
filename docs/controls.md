@@ -133,6 +133,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Dismiss a hero (confirmation) | «Уволить» in the army view, then confirm | «Уволить» in the «Армия» tab, then confirm |
 | Take a combination artifact apart | Pick the assembled artifact, «Разобрать»; its parts go to the backpack | Tap the artifact, «Разобрать» |
 | Open the spell book | «Книга заклинаний» | «Книга заклинаний» |
+| Who a hero is bonded to | The line «Связи» in the header of the screen: click a portrait | Tap a portrait in the line «Связи» of the tab «Герой»; «Понятно» closes the card |
 
 ## Level-up
 
@@ -218,6 +219,10 @@ Also used by external dwellings on the map: stepping on a captured dwelling open
 ## Captivity messages
 
 What happened to captives since the end of your last turn (a capture, a ransom, a release, an escape, a service, a captive ready to serve) is listed in one window at the start of your turn: click or tap «Понятно», or press `Enter` or `Esc`.
+
+## Scenes of bonded heroes
+
+Two bonded heroes say a line each before a battle between them, and when they are first together in a town at a day start. The window opens before the battle, or at the start of your turn after the captivity messages and the returns, and «Дальше», `Enter` or `Esc` closes it: one click or tap. A quick battle is not interrupted: its result window tells the two lines.
 
 ## Mage guild
 

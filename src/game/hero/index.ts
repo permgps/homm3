@@ -3,6 +3,7 @@
 // on the bonus system; owns HeroEvent.
 export * from "./army";
 export * from "./artifacts";
+export * from "./bonds";
 export * from "./create";
 export * from "./effects";
 export * from "./events";

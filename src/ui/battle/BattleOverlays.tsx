@@ -99,7 +99,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
       ) : null}
       {m.retaliation ? <div className="muted battle-card-retaliation">{m.retaliation}</div> : null}
       <div className="dialog-buttons">
-        <button className="btn primary" autoFocus onClick={() => controller.closeBattleCard()}>
+        <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
           {c.close}
         </button>
       </div>
