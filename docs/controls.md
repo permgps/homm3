@@ -135,7 +135,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 ## Level-up
 
-A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side; click or tap one to take it for good. Touch and mouse work the same.
+A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. During a battle, a loaded one too, it waits for the return to the map. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side; click or tap one to take it for good. Touch and mouse work the same.
 
 ## Hero exchange
 

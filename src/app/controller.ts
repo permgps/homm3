@@ -953,7 +953,8 @@ export class GameController implements PresenterHost {
 
   /**
    * Plays the battle in progress on the battle screen (SessionHost): the human side by input, a computer side
-   * by chooseAction; then its result and the events after it (level-ups) are presented. Used for the player's
+   * by chooseAction; then its result and the events after it (level-ups) are presented, and the choices of levels
+   * that waited for the end of the battle are asked for (HeroController.pending). Used for the player's
    * own attacks, for a computer player's attack on the human (after its run stopped) and after a load. `opening`:
    * the events of the startBattle command that opened it (played first); without them, the battle's own opening.
    * `ended`: a battle that command already finished (endedSiege): its opening is played, then its result.
@@ -989,6 +990,7 @@ export class GameController implements PresenterHost {
     });
     this.battle = session;
     useUI.setState({ battle, battleLog: [], battleAuto: false, battleLoading: true, status: "", drawerOpen: false });
+    this.hero.stepBack();
     this.bump();
     // The scene loads the battlefield and the creatures' atlases when it is built: the first turn waits for them
     // behind «Готовим поле боя…», so no unit acts as a placeholder. A load that hangs stops waiting after a cap.
@@ -1010,6 +1012,7 @@ export class GameController implements PresenterHost {
     this.syncScene(events);
     this.toastLostTowns(events, ownTowns);
     await presentEvents(this.presenterHost(), events.slice(split));
+    await this.hero.offerWaiting();
     this.driver.poke();
   }
 

@@ -52,9 +52,14 @@ export class HeroController {
 
   constructor(private readonly host: HeroControllerHost) {}
 
-  /** Whether the hero has a choice to make. Once the game is over the core takes no choice, so none is asked for. */
+  /**
+   * Whether the hero is asked for a choice now: it has one to make and the core would take it. While a battle stands,
+   * up to the return to the map, the core takes battle actions only: the battle goes first and offerWaiting asks after
+   * it. Once the game is over the core takes no choice, so none is asked for.
+   */
   private pending(heroId: number): boolean {
     const { state } = this.host;
+    if (state.battle !== null || useUI.getState().battle !== null) return false;
     const hero = state.heroes.find((h) => h.id === heroId);
     return state.session.phase === "playing" && hero !== undefined && hasLevelChoice(hero);
   }
@@ -80,6 +85,19 @@ export class HeroController {
       };
       useHeroUI.setState({ levelUpHeroId: heroId });
     });
+  }
+
+  /** A battle came on the screen: the dialog on it closes, and those behind it do not open; offerWaiting asks again. */
+  stepBack(): void {
+    const { levelUpHeroId } = useHeroUI.getState();
+    if (levelUpHeroId !== null && !this.pending(levelUpHeroId)) this.finishWalk?.();
+  }
+
+  /** Asks every hero of the human for the choices of its levels that wait, in the order of the heroes; resolves when none is left. */
+  async offerWaiting(): Promise<void> {
+    const { state } = this.host;
+    const waiting = state.heroes.filter((h) => state.players[h.owner]?.isHuman && hasLevelChoice(h));
+    await Promise.all(waiting.map((h) => this.showLevelUp(h.id)));
   }
 
   /** The dialog's choice: an offer index, or null for a level-up without offers. */
@@ -244,14 +262,12 @@ export class HeroController {
   /**
    * After a new game or a load: closes any dialog of the previous game and
    * opens the dialogs of every hero of the current human player that waits
-   * for a level-up choice or a title.
+   * for a level-up choice or a title (with a battle in progress, playBattle
+   * does it after the battle).
    */
   resumePending(): void {
     this.dropWindows();
     const { state } = this.host;
-    if (!state.players[state.currentPlayer]?.isHuman) return;
-    for (const hero of state.heroes) {
-      if (hero.owner === state.currentPlayer && hasLevelChoice(hero)) void this.showLevelUp(hero.id);
-    }
+    if (state.players[state.currentPlayer]?.isHuman) void this.offerWaiting();
   }
 }
