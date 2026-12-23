@@ -169,6 +169,23 @@ describe("captivity: the computer player", () => {
     expect(score(0, 0, 3)).toBe(800);
   });
 
+  it("the 100 goes to the town that holds the captive and to no other town", () => {
+    const { state, towns } = captivityWorld();
+    const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 14, y: 14 });
+    state.players[0].explored.fill(1);
+    hero.mp = hero.maxMp = 5000;
+    // Two towns of rivals in reach; one of them holds a captive worth a ransom, then the other one.
+    const scores = () =>
+      aiHeroGoals(aiContext(createWorld(state), 0), hero)
+        .filter((g) => g.kind === "captureTown")
+        .map((g) => [`${g.tile.x},${g.tile.y}`, g.days, g.score]);
+    expect(scores()).toEqual([["24,4", 0, 800], ["4,24", 0, 800]]);
+    const held = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[1], level: 6 });
+    expect(scores()).toEqual([["24,4", 0, 900], ["4,24", 0, 800]]);
+    Object.assign(held, { holder: 2, townId: towns[2].id });
+    expect(scores()).toEqual([["24,4", 0, 800], ["4,24", 0, 900]]);
+  });
+
   it("a captive that is not its own, in a town it does not see, changes none of its decisions", () => {
     let compared = 0;
     for (const gold of [0, 3500, 50_000]) {

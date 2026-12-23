@@ -21,7 +21,7 @@ This brief fixes how heroes are hired in a town's tavern: what a hire costs, whi
 - **Empty pool.** With no hireable hero left, a place stays empty ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **No own-faction hero left.** The left place cannot follow its faction rule; the pages read do not say what happens. Ours draws from every faction then (*What we adopt*).
 - **The same hero twice.** A hero is offered in at most one place at a time and never while a player owns it (`our value`; each hero exists once in the game, [heroes](https://heroes.thelazy.net/index.php/Hero) speaks of individual heroes on the map).
-- **Hire refused** when the town has no tavern, the visiting place is taken, the player has fewer than **2500** gold ([tavern](https://heroes.thelazy.net/index.php/Tavern)), or the player already has **8** heroes outside garrisons ([heroes](https://heroes.thelazy.net/index.php/Hero)).
+- **Hire refused** when the town has no tavern, the visiting place is taken, the player has fewer than **2500** gold ([tavern](https://heroes.thelazy.net/index.php/Tavern); a free hire does not ask for it), or the player already has **8** heroes outside garrisons ([heroes](https://heroes.thelazy.net/index.php/Hero)).
 - **Garrison heroes and the limit.** With **8** heroes on the map and a ninth leading a garrison, a hire is still refused (the map count is **8**); with **7** on the map and **2** in garrisons it is allowed (`example`, rule from [heroes](https://heroes.thelazy.net/index.php/Hero)). Moving a garrison hero out to the visiting row is refused when **8** are already on the map (`garrison.md`).
 - **Several hires in one day.** Each hire refills its place at once, so a player can hire again the same day in another town, or in the same town once the visiting place is free again (derived from the immediate refill, [tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **A hero who left a battle on the last day of the week** (above): ours keeps it through the coming refresh (*What we adopt*).
@@ -54,7 +54,8 @@ Boundary: the hire price, two candidates per player, the weekly change and the r
   - a war-machine specialist also gets its machine with **88 %** chance ([war machines](https://heroes.thelazy.net/index.php/War_Machine)), once the machine table exists (`blacksmith.md`).
   - a hero who refilled a place during the week: **1** tier-1 basic creature of its faction ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **Where it appears**: as the visiting hero at the town's entrance, owned by the player, with its full mana and the movement points it would have at a day start (`our value`; the pages read do not say).
-- **Refusals**: no `tavern` built in the town; the visiting place taken (a garrison hero does not block); fewer than **2500** gold; the player already has `MAX_HEROES_PER_PLAYER` **8** heroes outside garrisons (`fixed by the user (CL-109)`: «не больше 8 героев на карте у игрока»; garrison heroes not counted, [heroes](https://heroes.thelazy.net/index.php/Hero)); the place is empty; not the current player's town.
+- **A free hire** ([errands](errands.md), *A new hero*): the hero an errand brought takes a place by that place's draw; the hire costs nothing, the hero brings its default army, and the place keeps it through every week refresh until it is hired. It ends early only when a hero that left a battle pushes it out (then its player gets **2500** gold, [captivity](captivity.md)) or its player leaves the game.
+- **Refusals** (`hireRefusal(state, townId, slot)`, which the command and the screen both ask): no `tavern` built in the town; the visiting place taken (a garrison hero does not block); fewer than **2500** gold, unless the hire is free; the player already has `MAX_HEROES_PER_PLAYER` **8** heroes outside garrisons (`fixed by the user (CL-109)`: «не больше 8 героев на карте у игрока»; garrison heroes not counted, [heroes](https://heroes.thelazy.net/index.php/Hero)); the place is empty; not the current player's town.
 - **A hero who left a battle** (the return itself is task 26's, in `finishBattle`):
   - it goes back to its player's place 1 at once (the hero there returns to the pool, or moves to place 2 when it is protected: [captivity](captivity.md), *Return to a tavern*) as a `HeroPoolEntry` with `saved`: the same level, experience, primary and secondary skills, spells and artifacts;
   - after a retreat its army is **1** creature of its first default stack; after a surrender, its surviving army ([combat: retreat and surrender](https://heroes.thelazy.net/index.php/Combat));
@@ -75,7 +76,7 @@ No part of this brief was stopped.
 ## Formula
 
 ```
-heroesOnMap(state, playerId) = heroes h with h.owner == playerId and h not in any town's garrison row
+heroesOnMap(state, playerId) = heroes h with h.owner == playerId and h not in any town's garrison row, and the player's absences
 
 available(state) = heroPool entries e with no player owning e.defId, e.defId in no Player.tavern place, and
                    e.defId not in captives, absences or a prison of the map
@@ -91,20 +92,21 @@ drawPlace(state, playerId, place):
 refreshTavern(state):                                    // each week start, and at new game
     for each player in order:
         an eliminated player is skipped
-        return both place heroes to the pool, except a place whose hero came back the day before, after its player's turn (tavernMarks)
+        return both place heroes to the pool, except a place with a free hire and one whose hero came back the day before,
+            after its player's turn (tavernMarks)
         place 0 = drawPlace(0) unless kept; place 1 = drawPlace(1) unless kept; both "full army"
 
 hireHero(state, townId, place):
     town is the current player's, "tavern" in town.built, no visiting hero at the town     // else refused
     heroesOnMap(state, player) < MAX_HEROES_PER_PLAYER                                       // else refused
-    player.gold >= HERO_HIRE_COST                                                             // else refused "resources"
+    player.gold >= price, price = the place's mark is free ? 0 : HERO_HIRE_COST              // else refused "resources"
     entry = the place's hero                                                                  // empty -> refused
     hero = entry.saved ?? createHero(...) with army:
         full army:  stack t (t = 1, 2, 3) of HeroDef.startingArmy[t-1] if roll < HERO_ARMY_STACK_CHANCE_PERCENT[t-1]
                     count uniform in [min, max] of that row
                     + its war machine if a warMachine specialist and roll < WAR_MACHINE_SPECIALIST_START_PERCENT
         refill:     TAVERN_REFILL_ARMY_COUNT of the faction's tier-1 basic creature
-    place the hero at the town's entrance; gold -= HERO_HIRE_COST
+    place the hero at the town's entrance; gold -= price
     the place = drawPlace(place), marked "refill"; event heroHired
 ```
 

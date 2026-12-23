@@ -30,7 +30,7 @@ All of them are our own rule (`our value`).
 **The capture.**
 
 - A battle lost by the limit of rounds, or with nobody left alive, is a defeat like any other.
-- The defenders of a town cannot retreat, so a hero beaten in a town's defence is always taken.
+- The defenders of a town cannot retreat, so a hero beaten in a town's defence is always taken when the winner owns a town after the battle; a winner without towns sends it to the pool.
 - The capture is settled after the town has changed its owner: the hero beaten in a town's defence is held in that very town.
 - A hero that beats another one of a player without any town: the loser goes to the pool, as after a defeat by neutrals.
 - Level-ups that waited for a choice are kept and offered when the hero is back on the map.

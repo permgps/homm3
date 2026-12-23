@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandId, FactionId, HeroClassId, HeroDefId, PlayerColor, PrimarySkills, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -28,6 +28,23 @@ const commonBuildings: Record<string, { name: string; description: string }> = {
   mageGuild4: { name: "Гильдия магов 4", description: "Четвёртый ярус гильдии бережёт редкие и могучие чары." },
   mageGuild5: { name: "Гильдия магов 5", description: "Вершина гильдии, где хранится самая сильная магия." },
 };
+
+/** The texts of one task of an errand: what is asked, and what is told when the hero is back. */
+export interface ErrandStepText {
+  name: string;
+  /** One or two sentences. */
+  description: string;
+  success: string;
+  nothing: string;
+  wound: string;
+}
+export interface ErrandText {
+  name: string;
+  steps: ErrandStepText[];
+}
+
+/** A single errand: its only step bears its name. */
+const errand = (name: string, texts: Omit<ErrandStepText, "name">): ErrandText => ({ name, steps: [{ name, ...texts }] });
 
 /** "день", "дня" or "дней" for a count of days. */
 function daysWord(n: number): string {
@@ -285,6 +302,7 @@ export const ru = {
       placeTaken: "У ворот города уже стоит герой",
       heroLimit: "Больше героев вам не вести",
       ransomForbidden: "Держатель запретил выкуп",
+      wounded: "Раненый герой на поручения не ходит",
     } satisfies Record<Rejection, string>,
 
     /** The town screen: header, quick buttons, panorama. */
@@ -711,6 +729,7 @@ export const ru = {
         faction: "Фракция",
         ability: "Способность существа",
         captivity: "Милость к пленнику",
+        errand: "Рана",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -1642,8 +1661,155 @@ export const ru = {
     noHeroesTitle: "Героев не осталось",
     noHeroesLead: "На карте у вас нет героев, но партия не окончена.",
     noHeroesCaptive: "Ваши герои в плену: их можно выкупить в таверне или в обзоре королевства.",
+    /** The same without an own town with a tavern: there is nowhere to pay the ransom. */
+    noHeroesCaptiveFar: "Ваши герои в плену: выкупить их можно, когда у вас есть город с таверной.",
+    noHeroesAway: (heroes: string[]) => `На поручении: ${heroes.join(", ")}. К сроку ${heroes.length === 1 ? "герой вернётся" : "герои вернутся"}.`,
+    noHeroesAwayFar: (heroes: string[]) => `На поручении: ${heroes.join(", ")}. Вернуться можно только в свой город, а его нет.`,
     noHeroesTowns: "Города ещё ваши: в таверне можно нанять нового героя.",
     goOn: "Продолжить",
+  },
+
+  /** Errands (docs/mechanics/errands.md): the board's entries and what the human is told of its heroes away. */
+  errands: {
+    /**
+     * Per ERRANDS id its name and the texts of its steps; a single errand has one step, named as the errand. The hero
+     * may be a woman or a man: the outcomes speak of what happened, not of the hero in the past tense.
+     */
+    entries: {
+      escortCaravan: errand("Проводить обоз", {
+        description: "Торговцы боятся лесной дороги и просят охраны до дальней ярмарки.",
+        success: "Обоз дошёл до ярмарки целым, и купцы щедро расплатились за охрану.",
+        nothing: "Дорогу развезло, и купцы повернули назад. Платить им не за что.",
+        wound: "На привале из леса полетели стрелы. Товар пропал, а герой вернулся с раной.",
+      }),
+      drillRecruits: errand("Обучить ополчение", {
+        description: "Деревенский сход собрал парней с вилами и просит сделать из них солдат.",
+        success: "Новобранцы держат строй и просятся в отряд к своему наставнику.",
+        nothing: "Началась жатва, и ополченцы разошлись по полям. Учить стало некого.",
+        wound: "На учениях у новобранца сорвалось копьё. Наставнику досталось, и сбор распустили.",
+      }),
+      clearRoad: errand("Расчистить тракт", {
+        description: "Буря завалила торговый тракт. Всё, что удастся вывезти из завала, остаётся вам.",
+        success: "Тракт снова открыт, и телеги с добычей из завала уже едут к вам.",
+        nothing: "Ночью сошёл новый оползень и похоронил всю работу.",
+        wound: "Подпиленный ствол рухнул не туда. Работа встала, герой ранен.",
+      }),
+      tendVillage: errand("Помочь больной деревне", {
+        description: "В дальней деревне третью неделю лежат с горячкой. Староста зовёт на помощь и обещает плату.",
+        success: "Горячка отступила. Староста вынес кошель, который собрали всем миром.",
+        nothing: "Деревня закрыла ворота перед чужаками и решила лечиться сама.",
+        wound: "Напуганные жители встретили отряд камнями, и один камень попал в цель.",
+      }),
+      trackBeast: errand("Выследить зверя", {
+        description: "Кто-то огромный режет стада и уходит по ручьям. Пастухам нужен терпеливый следопыт.",
+        success: "Зверь больше не тронет стада, а те, кто загонял его вместе с героем, просятся к вам на службу.",
+        nothing: "След потерялся у большой воды. Пастухи развели руками и погнали стадо домой.",
+        wound: "Зверь вышел на охотника первым. Он ушёл в чащу, а на память остались следы когтей.",
+      }),
+      oldArchive: errand("Разобрать старый архив", {
+        description: "Под обвалившейся башней нашли комнату, полную свитков. Говорят, там спрятано и кое-что ценнее бумаги.",
+        success: "За счётными книгами нашёлся тайник, а в нём вещь, которую давно считали пропавшей.",
+        nothing: "Сырость добралась до свитков раньше. Остались плесень, мыши и опись пустых полок.",
+        wound: "Тайник оказался с ловушкой: дверца захлопнулась, а герой вернулся с раной.",
+      }),
+      borderTalks: errand("Договориться на границе", {
+        description: "Два соседа спорят из-за прииска и уже точат топоры. Им нужен посредник, которому поверят оба.",
+        success: "Спор улажен за общим столом. Оба соседа прислали вам долю с прииска.",
+        nothing: "Соседи проговорили два дня и разошлись ни с чем, зато довольные собой.",
+        wound: "Переговоры закончились дракой, и посреднику досталось от обеих сторон.",
+      }),
+      sunkenShrine: errand("Затонувшее святилище", {
+        description: "В засуху озеро отступило, и из воды показались ступени. Снизу слышно пение.",
+        success: "На дне горела чаша с холодным огнём. Кто её коснулся, тот видит мир яснее.",
+        nothing: "К утру озеро вернулось в берега и закрыло ступени до новой засухи.",
+        wound: "Свод не выдержал, и вода хлынула внутрь. Выплыть удалось, но не без раны.",
+      }),
+      veteransOath: errand("Клятва старых бойцов", {
+        description: "В горной долине доживают век бойцы давней войны. В строй они встанут только за тем, кто пройдёт их испытание.",
+        success: "Испытание пройдено. Старые бойцы сняли со стены оружие и принесли вам клятву.",
+        nothing: "Бойцы выслушали, налили похлёбки и покачали головами: не время.",
+        wound: "Последним испытанием был поединок. Старик оказался быстрее, чем выглядел.",
+      }),
+      wanderingSword: errand("Странник с мечом", {
+        description: "По дорогам ходит воин без знамени и заступается за слабых. Найдите его и предложите службу.",
+        success: "Странник нашёлся у старой переправы, и долгий разговор закончился рукопожатием.",
+        nothing: "На каждой переправе отвечали одно и то же: был вчера, ушёл на рассвете.",
+        wound: "Странник принял гостя за наёмника и сперва ударил, а потом спросил имя.",
+      }),
+      darkLighthouse: {
+        name: "Погасший маяк",
+        steps: [
+          {
+            name: "Следы на берегу",
+            description: "Маяк на мысу не горит вторую неделю, а на песке под ним чужие следы. Узнайте, куда они ведут.",
+            success: "Следы привели к лодке в камышах. На дне лежал ключ от башни.",
+            nothing: "Прилив пришёл раньше и не оставил на песке ни одного следа.",
+            wound: "Хозяева следов ещё были на берегу. Лодка ушла, а герой вернулся с раной.",
+          },
+          {
+            name: "Смотритель",
+            description: "Ключ от башни у вас, но смотритель пропал. Рыбаки видели огонёк в пещерах за мысом.",
+            success: "Смотритель жив. Он прятался от тех, кому нужны тёмные ночи, и готов вернуться на маяк.",
+            nothing: "Пещеры пусты: зола в кострище остыла ещё позавчера.",
+            wound: "В пещере осела каменная плита. С раной поиски пришлось бросить.",
+          },
+          {
+            name: "Зажечь огонь",
+            description: "Корабли подходят к мысу в темноте, а в башне засели контрабандисты. Отбейте маяк и зажгите огонь.",
+            success: "Луч прошёл по волнам, и корабли отвернули от скал. Смотритель отдал то, что прятал в фонаре.",
+            nothing: "Шторм не подпустил к башне. Корабли повернули назад, маяк по-прежнему тёмен.",
+            wound: "Бой на винтовой лестнице проигран: башня за контрабандистами, герой ранен.",
+          },
+        ],
+      },
+      crownDebtor: {
+        name: "Должник короны",
+        steps: [
+          {
+            name: "Расписка",
+            description: "Богатый вельможа уверяет, что ничего не должен казне. Расписку с его печатью видели у ростовщика.",
+            success: "Расписка у вас. Печать настоящая, а сумму писарь перечитал дважды.",
+            nothing: "Ростовщик запер лавку и уехал. Куда, соседи не говорят.",
+            wound: "У лавки ждали наёмники вельможи. Расписка осталась у них, герой вернулся с раной.",
+          },
+          {
+            name: "Свидетель",
+            description: "Вельможа называет расписку подделкой. Тот, кто её писал, прячется в приграничной деревне.",
+            success: "Свидетель устал прятаться и готов повторить всё под присягой.",
+            nothing: "В деревне клянутся, что чужих здесь не было. Слишком дружно клянутся.",
+            wound: "Кто-то натянул верёвку поперёк тропы. Поездка закончилась падением с коня.",
+          },
+          {
+            name: "Суд",
+            description: "Суд назначен, но половину зала вельможа уже купил. Докажите долг так, чтобы поверила и она.",
+            success: "Печать, подпись и свидетель сошлись. Казна получает долг, да ещё и с процентами.",
+            nothing: "Судья отложил дело: заболел именно тот, без кого нельзя начать.",
+            wound: "Вельможа потребовал поединка вместо приговора. Удар был подлым, дело отложили.",
+          },
+        ],
+      },
+    } satisfies Record<ErrandId, ErrandText>,
+
+    /** A chain's step on the board and in a message: «Погасший маяк: смотритель». */
+    stepTitle: (chain: string, step: string) => `${chain}: ${step.toLowerCase()}`,
+    refreshed: "В тавернах новые поручения",
+    nextStep: "На доске поручений следующий шаг цепочки",
+    sent: (hero: string, title: string, days: number) => `${hero} уходит: «${title}». Возвращение через ${days} ${daysWord(days)}`,
+    /** `outcome`: what the texts of the errand tell of a success, a failure or a wound. */
+    returned: (hero: string, town: string, outcome: string) => `${hero} снова в городе ${town}. ${outcome}`,
+    noTown: (hero: string) => `${hero}: возвращаться некуда, своих городов нет. Герой может объявиться в таверне`,
+    woundNote: (percent: number, days: number) => `Рана: −${percent}% к запасу хода на ${days} ${daysWord(days)}`,
+    gains: (parts: string[]) => `Получено: ${parts.join(", ")}`,
+    gain: {
+      experience: (amount: number) => `опыт +${amount}`,
+      gold: (amount: number) => `золото +${amount}`,
+      resource: (name: string, amount: number) => `${name.toLowerCase()} +${amount}`,
+      army: (creature: string, count: number) => `${creature} ×${count} в отряд`,
+      garrison: (creature: string, count: number) => `${creature} ×${count} в гарнизон`,
+      artifact: (name: string) => `«${name}»`,
+      primary: (name: string, amount: number) => `${name.toLowerCase()} +${amount}`,
+      hero: (name: string) => `${name} ждёт в таверне, найм бесплатный`,
+    },
   },
 
   turn: {

@@ -1,8 +1,9 @@
 // Every content id has its Russian text. The tests iterate the tables, so an
 // id added later to a covered table is checked without editing this file.
 import { describe, expect, it } from "vitest";
-import { ABILITIES, ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, MAP_OBJECTS, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type SkillId, type WarMachineId } from "../game";
-import { ru } from "./ru";
+import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type ErrandDef, type SkillId, type WarMachineId } from "../game";
+import { ru, type ErrandText } from "./ru";
+import { errandText } from ".";
 
 describe("i18n", () => {
   it("every map object has a Russian name and an effect description", () => {
@@ -123,6 +124,68 @@ function factionTexts(faction: string): void {
 describe("order", () => factionTexts("order"));
 
 describe("forest", () => factionTexts("forest"));
+
+describe("errand texts", () => {
+  const table = ERRANDS as Record<string, ErrandDef>;
+  const texts = ru.errands.entries as Record<string, ErrandText>;
+  /** The names of the brief (docs/mechanics/errands.md#content-tables). */
+  const NAMES: Record<string, string[]> = {
+    escortCaravan: ["Проводить обоз"],
+    drillRecruits: ["Обучить ополчение"],
+    clearRoad: ["Расчистить тракт"],
+    tendVillage: ["Помочь больной деревне"],
+    trackBeast: ["Выследить зверя"],
+    oldArchive: ["Разобрать старый архив"],
+    borderTalks: ["Договориться на границе"],
+    sunkenShrine: ["Затонувшее святилище"],
+    veteransOath: ["Клятва старых бойцов"],
+    wanderingSword: ["Странник с мечом"],
+    darkLighthouse: ["Погасший маяк", "Следы на берегу", "Смотритель", "Зажечь огонь"],
+    crownDebtor: ["Должник короны", "Расписка", "Свидетель", "Суд"],
+  };
+
+  it("the errands and the steps of the chains bear their names", () => {
+    expect(Object.keys(texts)).toEqual(Object.keys(NAMES));
+    expect(Object.keys(table)).toEqual(Object.keys(NAMES));
+    for (const [id, [name, ...steps]] of Object.entries(NAMES)) {
+      expect(texts[id].name).toBe(name);
+      expect(texts[id].steps.map((s) => s.name), id).toEqual(steps.length > 0 ? steps : [name]);
+    }
+  });
+
+  it("every errand and every step has its own description, success, nothing and wound in Russian", () => {
+    const all: string[] = [];
+    expect(Object.keys(table)).toHaveLength(12);
+    for (const [id, def] of Object.entries(table)) {
+      expect(texts[id]?.steps, id).toHaveLength(def.steps.length);
+      for (const s of texts[id].steps) for (const text of [s.description, s.success, s.nothing, s.wound]) {
+        expect(text, `${id}: ${s.name}`).toMatch(/[а-яё]/i);
+        expect(text, `${id}: ${s.name}`).not.toMatch(/[a-z]/i);
+        all.push(text);
+      }
+    }
+    // 10 errands and 6 steps, four texts each, none used twice.
+    expect(all).toHaveLength(64);
+    expect(new Set(all).size).toBe(64);
+  });
+
+  it("a description has one or two sentences, a line about the outcome up to 120 characters", () => {
+    for (const { steps } of Object.values(texts)) {
+      for (const s of steps) {
+        const sentences = s.description.match(/[.!?…]+(\s|$)/g) ?? [];
+        expect(sentences.length >= 1 && sentences.length <= 2, s.description).toBe(true);
+        expect(s.description.length, s.description).toBeLessThanOrEqual(160);
+        for (const line of [s.success, s.nothing, s.wound]) expect(line.length, line).toBeLessThanOrEqual(120);
+      }
+    }
+  });
+
+  it("errandText finds the texts of an errand and of a chain's step, with its title", () => {
+    expect(errandText("trackBeast", null)?.title).toBe("Выследить зверя");
+    expect(errandText("darkLighthouse", 1)).toMatchObject({ title: "Погасший маяк: смотритель", name: "Смотритель" });
+    expect([errandText("nobody", null), errandText("darkLighthouse", 3)]).toEqual([undefined, undefined]);
+  });
+});
 
 describe("hero bios", () => {
   it("every hero has a biography", () => {

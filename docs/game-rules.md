@@ -106,6 +106,10 @@ A tavern offers a fixed number of heroes from the pool (one of the owner's facti
 
 A hero beaten by a player without retreat or surrender is held in the winner's town nearest to the battle (in the very town when the battle was for it), with its level, skills and spells and without its army. Its former owner may ransom it, for 1000 gold and 400 more a level, into an own town with a tavern; the holder may forbid that, take the hero into service for the price of a hire after 14 days, or let it go, which raises the morale of its own heroes until the end of the week; after 28 days the hero escapes. A freed hero waits in its owner's tavern. A captive passes on with the town it is held in and is free when its former owner takes that town. Captives count neither for the defeat nor for the limit of heroes. Commands: `ransomHero`, `recruitCaptive`, `releaseCaptive`, `setRansomAllowed`. Brief: [captivity](mechanics/captivity.md).
 
+## Errands
+
+Every tavern of a player shows the same board of three errands, drawn anew each week. A hero standing in such a town, or leading its garrison, may be sent on one with its whole army: it is away for 2 to 5 days, defends nothing and cannot be called back, but it cannot die. On its return the outcome is rolled: the chance starts at 70, 50 or 30 % by difficulty, grows by 5 with every level and by 15 when the hero has the class or a skill the errand names, and stays between 10 and 95 %. A success brings experience and the reward (gold, resources, creatures, an artifact, a point of a primary skill or a hero who can be hired for nothing); a failure brings nothing or a wound, 20 % less movement for 3 days, during which the hero goes on no errand. Two errands are chains of three steps with a larger reward at the end, one at a time and each once a game. Heroes away count for the defeat and for the limit of heroes. Command: `sendOnErrand`. Brief: [errands](mechanics/errands.md).
+
 ## Hero meeting and exchange
 
 Two own heroes standing next to each other meet at no movement cost; the exchange screen moves stacks and artifacts between them, merges equal stacks and splits a stack by a count. Commands: `moveStack`, `splitArmyStack`, `transferArtifact`. Brief: [hero-meeting](mechanics/hero-meeting.md).
@@ -144,7 +148,7 @@ The generator lays out zones (starting, intermediate, central) on a map of the c
 
 ## Adventure AI
 
-A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; it ransoms its better heroes from captivity and takes captives into service; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
+A computer player uses the same commands as a human. For each hero it scores goals (defend a town, capture a town, attack a hero, capture a mine or dwelling, pick artifacts and piles, visit objects, fight stacks, explore) by value divided by travel time; towns build by a priority order, recruit and hire; it ransoms its better heroes from captivity and takes captives into service; it sends heroes with nothing better to do on errands; level-ups are answered by a skill priority. Its choices use a seeded RNG derived from the game seed, day, player and command count, so one game replays identically. Brief: [adventure-ai](mechanics/adventure-ai.md).
 
 ## Victory and defeat
 

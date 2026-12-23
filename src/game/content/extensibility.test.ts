@@ -5,8 +5,10 @@
 // name, so a table that a later stage adds is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
-import type { CreatureDef } from ".";
+import type { CreatureDef, ErrandDef } from ".";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
+import { captivityWorld, comeBack, placeHero, returnOf } from "../testing";
+import { errandChance, refreshErrands, sendOnErrand } from "../town";
 
 /** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
 const RULE_FILES = import.meta.glob(["../**/*.ts", "!../**/*.test.ts", "!./**", "!../testing/**"], {
@@ -20,7 +22,7 @@ const table = (name: string): Record<string, unknown> | undefined => (content as
 /** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
 function contentIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS"]) {
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS"]) {
     for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
   }
   // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
@@ -135,5 +137,43 @@ describe("no content ids", () => {
       for (const field of fields) if (def[field] === undefined) missing.push(`CREATURES.${id}: "${field}" is undefined`);
     }
     expect(missing).toEqual([]);
+  });
+});
+
+describe("a new entry is data only", () => {
+  it("an errand and a chain added to ERRANDS are offered, taken and paid by the rules as they are", () => {
+    const table = content.ERRANDS as Record<string, ErrandDef>;
+    const own = Object.entries(table);
+    const step = (days: number, amount: number): ErrandDef["steps"][number] => ({ difficulty: "easy", days, reward: [{ kind: "gold", amount }] });
+    const added: Record<string, ErrandDef> = {
+      fixtureErrand: { fits: { classes: ["fixtureClass"], skills: ["scouting"] }, chain: false, steps: [step(4, 777)] },
+      fixtureChain: { fits: { classes: [], skills: [] }, chain: true, steps: [step(1, 10), step(1, 20)] },
+    };
+    try {
+      for (const [id] of own) delete table[id];
+      Object.assign(table, added);
+      const { state, towns } = captivityWorld();
+      const player = state.players[0];
+      towns[0].built = ["tavern"];
+      refreshErrands(state, 0);
+      // Only the two exist: both are on the board, the chain by its first step.
+      expect([...player.errands].sort((a, b) => (a?.errand ?? "z").localeCompare(b?.errand ?? "z"))).toEqual([{ errand: "fixtureChain", step: 0 }, { errand: "fixtureErrand", step: null }, null]);
+
+      const hero = placeHero(state, { defId: Object.keys(content.HEROES)[0], owner: 0, x: towns[0].x, y: towns[0].y });
+      hero.skills = [{ id: "scouting", level: 1 }];
+      towns[0].visitingHeroId = hero.id;
+      expect([errandChance(hero, "fixtureErrand", null), errandChance(hero, "fixtureChain", 0)]).toEqual([85, 70]);
+      const send = (errand: string) => sendOnErrand(state, 0, { type: "sendOnErrand", heroId: hero.id, townId: towns[0].id, slot: player.errands.findIndex((o) => o?.errand === errand) });
+      const paid = () => returnOf(comeBack(state, hero.id, "success"), hero.id)?.reward.at(-1);
+      const sent = send("fixtureErrand");
+      expect(sent.ok && sent.events).toEqual([{ type: "heroSentOnErrand", heroId: hero.id, owner: 0, townId: towns[0].id, errand: "fixtureErrand", step: null, returnDay: 4 }]);
+      expect(paid()).toEqual({ kind: "gold", amount: 777 });
+      expect(send("fixtureChain").ok).toBe(true);
+      expect(paid()).toEqual({ kind: "gold", amount: 10 });
+      expect(player.errands).toContainEqual({ errand: "fixtureChain", step: 1 });
+    } finally {
+      for (const id of Object.keys(added)) delete table[id];
+      Object.assign(table, Object.fromEntries(own));
+    }
   });
 });

@@ -27,6 +27,8 @@ This brief fixes the two army rows of a town: the garrison row, with an optional
 - **A garrison hero's last stack** is likewise kept; with a garrison hero the garrison row is that hero's army.
 - **A full row**: a stack moved to a row with no free slot and no stack of the same creature can only swap with a chosen stack.
 - **A split** puts the split-off part into an empty slot of either row or onto a stack of the same creature; the source keeps at least **1** creature (`hero-screen.md`; [manual, hero army](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29)).
+- **A hero back from an errand** while another hero visits the town: it goes straight into the garrison, by the same rule of the combined army, when no garrison hero is there; else it waits outside ([errands](errands.md)). It does not pass through the visiting place, and the **8** heroes on the map do not stand in the way, because it was counted while it was away.
+- **A garrison hero sent on an errand** leaves with its whole army, so the garrison row is empty after it; refused when the player already has **8** heroes on the map or away.
 - **An empty town** (no hero, no garrison stack) is taken by the first enemy hero who enters it, without a battle (the existing capture rule).
 - **The visiting hero leaves** the town: the garrison stays as it is.
 

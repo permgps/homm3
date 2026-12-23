@@ -11,19 +11,21 @@ import {
   type ArmySlot,
   type GameState,
   type Hero,
+  type Resources,
   type TerrainId,
   type Tier,
   type TownObject,
 } from "./core";
-import { CREATURES, FACTIONS, HEROES, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, type FactionId } from "./content";
-import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, WEEKS_PER_MONTH } from "./config";
+import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
+import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero } from "./hero";
 import { autoResolve, battleResult, createBattle } from "./battle";
-import { battleSetup } from "./adventure";
+import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
 import { newGame } from "./session";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
 import type { GameEvent } from "./events";
+import type { ErrandGain } from "./town";
 
 // ---------------------------------------------------------------------------
 // Reports: `tally` holds plain counts, which add up whatever the split of a run; `figures` is computed from it
@@ -84,6 +86,8 @@ export interface GamesFigures {
   retreatsPerGame: number | null;
   surrendersPerGame: number | null;
   firstBattleWinnerWonPercent: number | null;
+  /** The errands' part of all income in gold value (INCOME_COUNTERS). */
+  errandIncomePercent: number | null;
 }
 
 export interface GamesReport {
@@ -413,6 +417,94 @@ export function captivityCounter(e: GameEvent): (typeof CAPTIVITY_COUNTERS)[numb
   }
 }
 
+/** The counters of errands, and the income of the players by where it came from, in gold value; in every report as well. */
+const ERRAND_COUNTERS = { sent: "errands sent", succeeded: "errands succeeded" } as const;
+const INCOME_COUNTERS = { towns: "income from towns", mines: "income from mines", objects: "income from map objects", errands: "income from errands" } as const;
+
+const resourcesValue = (r: Partial<Resources>): number => RESOURCE_IDS.reduce((sum, id) => sum + (r[id] ?? 0) * GOLD_VALUES.resource[id], 0);
+const creaturesValue = (creature: string, count: number): number => count * resourcesValue(CREATURES[creature].cost);
+const artifactValue = (id: string): number => GOLD_VALUES.artifact[(ARTIFACTS as Record<string, ArtifactDef>)[id].class];
+
+/** What one thing brought from an errand is worth in gold; experience has no price. */
+function gainValue(g: ErrandGain): number {
+  switch (g.kind) {
+    case "experience":
+      return 0;
+    case "gold":
+      return g.amount;
+    case "resource":
+      return resourcesValue({ [g.resource]: g.amount });
+    case "creatures":
+      return creaturesValue(g.creature, g.count);
+    case "artifact":
+      return artifactValue(g.artifact);
+    case "primary":
+      return g.amount * GOLD_VALUES.primarySkill;
+    case "hero":
+      return GOLD_VALUES.hero;
+  }
+}
+
+/** What a hero got from a map object with this event, in gold; creatures less what was paid for them. A point of a primary skill at a day start is an errand's. */
+function objectValue(e: GameEvent, dayStart: boolean): number {
+  switch (e.type) {
+    case "pickup":
+      return resourcesValue({ [e.resource]: e.amount });
+    case "campfire":
+      return e.gold + resourcesValue({ [e.resource]: e.amount });
+    case "goldGained":
+      return e.amount;
+    case "artifactFound":
+      return artifactValue(e.artifact);
+    case "neutralJoined":
+      return creaturesValue(e.creature, e.count) - e.cost;
+    case "dwellingRecruited":
+      return creaturesValue(e.creature, e.count) - resourcesValue(e.cost);
+    case "primaryChanged":
+      return dayStart ? 0 : e.amount * GOLD_VALUES.primarySkill;
+    case "heroFreed":
+      return GOLD_VALUES.hero;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * What the events of one command add to the counters of errands and of income, `state` being the state after it. Income
+ * is what the players receive from towns, mines, map objects and errands, valued by GOLD_VALUES; what heroes and their
+ * armies earn each day, ransoms, trade, spoils of battle and starting resources are left out
+ * (docs/mechanics/errands.md#formula). Towns and mines pay a computer player by its difficulty.
+ */
+export function errandCounts(events: readonly GameEvent[], state: GameState): Record<string, number> {
+  const out: Record<string, number> = {};
+  const dayStart = events.some((e) => e.type === "newDay");
+  for (const e of events) {
+    if (e.type === "heroSentOnErrand") add(out, ERRAND_COUNTERS.sent);
+    if (e.type === "heroReturned") {
+      if (e.outcome === "success") add(out, ERRAND_COUNTERS.succeeded);
+      add(out, INCOME_COUNTERS.errands, e.reward.reduce((sum, g) => sum + gainValue(g), 0));
+    }
+    const found = objectValue(e, dayStart);
+    if (found > 0) add(out, INCOME_COUNTERS.objects, found);
+  }
+  if (!dayStart) return out;
+  for (const player of state.players) {
+    const { towns, silos, mines } = kingdomIncome(state, player.id);
+    const paid = (r: Resources) => resourcesValue(player.isHuman ? r : aiIncome(r, state.session.difficulty, calendar(state.day).dayOfWeek));
+    const both = emptyResources();
+    for (const r of RESOURCE_IDS) both[r] = towns[r] + silos[r];
+    add(out, INCOME_COUNTERS.towns, paid(both));
+    add(out, INCOME_COUNTERS.mines, paid(mines));
+  }
+  return out;
+}
+
+/** The errands' share of all income counted, in percent. */
+function errandIncomePercent(counters: Record<string, number>): number | null {
+  const all = Object.values(INCOME_COUNTERS).reduce((sum, name) => sum + (counters[name] ?? 0), 0);
+  return percentOf(counters[INCOME_COUNTERS.errands] ?? 0, all);
+}
+
 /**
  * Counts the events of one command. A mechanic that wants a figure of its own in the report adds it here:
  * `add(count.counters, "name")`. `goldBefore` is every player's gold before the command, by player id.
@@ -421,6 +513,7 @@ function countEvents(count: GameCount, events: readonly GameEvent[], state: Game
   const { tally } = count;
   const defeated = events.filter((e) => e.type === "heroDefeated").length;
   tally.defeats += defeated;
+  addCounts(count.counters, errandCounts(events, state));
   for (const e of events) {
     const captivity = captivityCounter(e);
     if (captivity) add(count.counters, captivity);
@@ -504,6 +597,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
       retreatsPerGame: perOne(tally.retreats, games),
       surrendersPerGame: perOne(tally.surrenders, games),
       firstBattleWinnerWonPercent: percentOf(tally.firstBattleWinnerWon, tally.firstBattleGames),
+      errandIncomePercent: errandIncomePercent(counters),
     },
   };
 }
@@ -514,7 +608,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
  */
 export function simGames(options: { n: number; seed: number; days: number; from?: number; to?: number }): GamesReport {
   const { from, to } = range(options);
-  const counters: Record<string, number> = Object.fromEntries(CAPTIVITY_COUNTERS.map((name) => [name, 0]));
+  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
   const total = { tally: emptyGamesTally(options.days), counters };
   for (let index = from; index < to; index++) play(total, options.seed, index, options.days);
   return gamesReport(options, total.tally, total.counters);
@@ -584,6 +678,7 @@ function rowsOf(report: Report): Row[] {
     mean("hero surrenders per game", figures.surrendersPerGame),
     plain("first battle of two heroes: games with a winner", tally.firstBattleGames),
     share("first battle of two heroes: its winner won the game", figures.firstBattleWinnerWonPercent),
+    share("errand income: share of all income", figures.errandIncomePercent),
     ...Object.entries(report.counters).map(([name, sum]) => plain(`counter: ${name}`, sum)),
   ];
 }

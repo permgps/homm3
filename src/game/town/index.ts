@@ -6,6 +6,7 @@ export * from "./blacksmith";
 export * from "./buildings";
 export * from "./captivity";
 export * from "./defense";
+export * from "./errands";
 export * from "./events";
 export * from "./garrison";
 export * from "./growth";

@@ -1,4 +1,17 @@
-import type { ArmyRef, ResourceId, Resources } from "../core";
+import type { ArmyRef, PrimarySkills, ResourceId, Resources } from "../core";
+
+/** One thing a hero brought back from an errand, after every conversion (creatures without room become gold). */
+export type ErrandGain =
+  | { kind: "experience" | "gold"; amount: number }
+  | { kind: "resource"; resource: ResourceId; amount: number }
+  | { kind: "creatures"; creature: string; count: number; to: "army" | "garrison" }
+  | { kind: "artifact"; artifact: string }
+  | { kind: "primary"; skill: keyof PrimarySkills; amount: number }
+  /** The hero waits in the player's tavern and is hired for nothing. */
+  | { kind: "hero"; heroDefId: string };
+
+/** How an errand ended; `noTown`: its player had no town to come back to, nothing was rolled and the hero went to the pool. */
+export type ErrandOutcome = "success" | "nothing" | "wound" | "noTown";
 
 /**
  * What happened in a town. Type names are unique across all core events
@@ -41,7 +54,16 @@ export type TownEvent =
   /** The captive ran away after CAPTIVE_ESCAPE_DAYS: it is back in player `owner`'s tavern (or the pool). */
   | { type: "captiveEscaped"; heroId: number; defId: string; owner: number; holder: number }
   /** From today on the holder may take the captive into service. */
-  | { type: "captiveReady"; heroId: number };
+  | { type: "captiveReady"; heroId: number }
+  /** The player's errand board has new offers: drawn anew, or the next step of its chain came. */
+  | { type: "errandsRefreshed"; playerId: number }
+  /** The hero of player `owner` left the map from the town `townId` until the start of day `returnDay` (`step`: 0-based, null for a single errand). */
+  | { type: "heroSentOnErrand"; heroId: number; owner: number; townId: number; errand: string; step: number | null; returnDay: number }
+  /**
+   * The hero of player `owner` came back to the town `townId` (null when the outcome is noTown: it is in the pool);
+   * `reward` is what was really received, empty when nothing was.
+   */
+  | { type: "heroReturned"; heroId: number; defId: string; owner: number; townId: number | null; errand: string; step: number | null; outcome: ErrandOutcome; reward: ErrandGain[] };
 
 /** Every TownEvent type; the Record type makes the compiler demand new ones here. */
 export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
@@ -62,4 +84,7 @@ export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
   captiveReleased: true,
   captiveEscaped: true,
   captiveReady: true,
+  errandsRefreshed: true,
+  heroSentOnErrand: true,
+  heroReturned: true,
 };

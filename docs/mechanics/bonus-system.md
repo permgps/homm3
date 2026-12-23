@@ -53,7 +53,7 @@ Boundary: we take as facts the reference rules of how modifiers combine: differe
 - Stacking by source: different sources add, the same source counts once, a recast replaces.
 - Limiters as plain data, all of which must pass.
 - Propagation from hero to its army's units and from a town building to the defenders of that town in a siege.
-- Durations: permanent, rounds, until the next battle, until the end of the battle, to the close of the day, to the close of the week.
+- Durations: permanent, rounds, days, until the next battle, until the end of the battle, to the close of the day, to the close of the week.
 
 ## What we change and why
 
@@ -141,6 +141,8 @@ A hero's bonuses reach each unit of its army one at a time, and each of them onl
 ```
 tickRounds(effects):   at the start of every battle round from the second:
                        rounds.count −= 1; remove when count == 0
+tickDays(effects):     at every day start:
+                       days.days −= 1; remove when days == 0
 expire(effects, event):
   "battleEnd"  removes untilEndOfBattle, untilNextBattle and every rounds effect
   "dayStart"   removes untilEndOfDay
@@ -149,6 +151,8 @@ permanent      never expires; it disappears with its source (skill lost, artifac
 ```
 
 An effect added in round r with `rounds` N is active in rounds r … r + N − 1: N rounds counting the round of the cast, one per point of power ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)). Ticking from the second round is `our value`; the pages read do not say at which moment of a round a duration is counted down.
+
+An effect added at the start of day d, or during it, with `days` N is active on days d … d + N − 1 (`our value`, first needed by the wound of an errand, [errands](errands.md)). It counts down wherever the hero is: on the map, away on a task, or saved in the pool, where no other timed effect runs.
 
 ## config.ts keys
 
@@ -165,9 +169,10 @@ BonusSpec  = { type: BonusType; subtype?: string; value: number; mode: "add" | "
                duration: BonusDuration; limiter?: BonusLimiter }     // what content tables write;
                                                                       // the collector adds the source
 BonusSource   = { kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain"
-                       | "object" | "creature" | "hero" | "faction"; id: string }
+                       | "object" | "creature" | "hero" | "faction" | "captivity" | "errand"; id: string }
 BonusDuration = { kind: "permanent" } | { kind: "rounds"; count: number } | { kind: "untilNextBattle" }
               | { kind: "untilEndOfBattle" } | { kind: "untilEndOfDay" } | { kind: "untilEndOfWeek" }
+              | { kind: "days"; days: number }
 BonusLimiter  = { side?: "own" | "enemy"; tier?: Tier; creature?: string; faction?: FactionId;
                   terrain?: TerrainId; ranged?: boolean; living?: boolean; siegeDefender?: boolean }
 ```
@@ -249,10 +254,11 @@ Inputs are `example` values. Expected values follow from *Formula*. Bonuses are 
 
 **Propagation** (through `unitBonuses`): hero A, primary attack 2 and defense 1, artifact X +1 attack; A's unit of a creature with attack 7, defense 8 → unit attack **10**, defense **9**; the enemy unit with the same creature and no hero → attack **7**, defense **8**. A creature-limited hero bonus (attack +3, creature `swordsman`) reaches A's `swordsman` unit (**13** with the above) and not A's `militia` unit, and is not in A's own total attack (**3**).
 
-**Durations** (`tickRounds`, `expire`):
+**Durations** (`tickRounds`, `tickDays`, `expire`):
 
 - `rounds` 3 added in round 1: present in rounds **1, 2 and 3**, gone at the start of round **4**.
 - `rounds` 1 added in round 2: present in round 2, gone at the start of round 3.
+- `days` 3 added on day 5: present on days **5, 6 and 7**, gone at the start of day **8**.
 - `untilNextBattle`: present before a battle, present during it, gone after `battleEnd` (win or loss).
 - `untilEndOfBattle` and every `rounds` effect: gone after `battleEnd`.
 - `untilEndOfDay` added on day 3: present on day 3, gone at the start of day 4.

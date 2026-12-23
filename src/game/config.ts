@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { Difficulty, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
+import type { Difficulty, ErrandDifficulty, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -149,6 +149,23 @@ export const RANSOM_PER_LEVEL = 400; // brief: docs/mechanics/captivity.md#confi
 export const CAPTIVE_ARMY_COUNT = 1; // brief: docs/mechanics/captivity.md#configts-keys
 /** Morale the holder's heroes gain until the end of the week for letting a captive go, at most once a week. */
 export const CAPTIVE_MERCY_MORALE = 1; // brief: docs/mechanics/captivity.md#configts-keys
+/** Offers on a player's errand board. */
+export const ERRAND_OFFERS = 3; // brief: docs/mechanics/errands.md#configts-keys
+/**
+ * Chance of an errand's success in percent: the base of its difficulty, ERRAND_CHANCE_PER_LEVEL for every hero level
+ * above the first and ERRAND_CHANCE_FIT when the hero fits, held within ERRAND_CHANCE_MIN and ERRAND_CHANCE_MAX.
+ */
+export const ERRAND_CHANCE_BASE: Record<ErrandDifficulty, number> = { easy: 70, medium: 50, hard: 30 }; // brief: docs/mechanics/errands.md#configts-keys
+export const ERRAND_CHANCE_PER_LEVEL = 5; // brief: docs/mechanics/errands.md#configts-keys
+export const ERRAND_CHANCE_FIT = 15; // brief: docs/mechanics/errands.md#configts-keys
+export const ERRAND_CHANCE_MIN = 10; // brief: docs/mechanics/errands.md#configts-keys
+export const ERRAND_CHANCE_MAX = 95; // brief: docs/mechanics/errands.md#configts-keys
+/** Experience of a successful errand by its difficulty (before the hero's own experience bonus). */
+export const ERRAND_EXPERIENCE: Record<ErrandDifficulty, number> = { easy: 300, medium: 700, hard: 1500 }; // brief: docs/mechanics/errands.md#configts-keys
+/** Days a wound lasts, counted from the day of the return; a wounded hero goes on no errand. */
+export const WOUND_DAYS = 3; // brief: docs/mechanics/errands.md#configts-keys
+/** What a wound does to the hero's movement points, in percent. */
+export const WOUND_MOVEMENT_PERCENT = -20; // brief: docs/mechanics/errands.md#configts-keys
 /** Chance in percent that a hired war-machine specialist brings its machine. */
 export const WAR_MACHINE_SPECIALIST_START_PERCENT = 88; // brief: docs/mechanics/tavern.md#configts-keys
 
@@ -633,6 +650,17 @@ export const SPECIALTY_WAR_MACHINE_LEVEL_STEP = 5; // brief: docs/mechanics/spec
 export const STARTING_SPELLBOOK_CLASS_KINDS: ReadonlyArray<"might" | "magic"> = ["magic"];
 /** Value classes of artifacts: AI value of each. docs/mechanics/artifacts.md#config-ts-keys */
 export const ARTIFACT_CLASS_AI_VALUE = { treasure: 2000, minor: 5000, major: 10000, relic: 20000 } as const; // brief: docs/mechanics/artifacts.md#config-ts-keys
+/**
+ * What a thing is worth in gold where different things are compared: the computer's choice of an errand and the
+ * incomes of the balance bench. A resource stands between the market's best buying and selling rates; an artifact by
+ * its class; a point of a primary skill; a hero at the price of its hire. Creatures count at their hiring price.
+ */
+export const GOLD_VALUES = {
+  resource: { gold: 1, wood: 250, ore: 250, crystal: 500, gems: 500, sulfur: 500, mercury: 500 } as Record<ResourceId, number>,
+  artifact: ARTIFACT_CLASS_AI_VALUE,
+  primarySkill: 2000,
+  hero: HERO_HIRE_COST,
+} as const; // brief: docs/mechanics/errands.md#configts-keys
 /** Artifact transfer and army moves between two heroes need them this close (Chebyshev distance). Brief: docs/mechanics/artifacts.md#transfer */
 export const HERO_MEETING_DISTANCE = 1; // brief: docs/mechanics/artifacts.md#what-we-change-and-why
 
@@ -1065,12 +1093,14 @@ export type AiGoalKind =
   | "fightStack"
   | "explore"
   | "recruitInTown"
-  | "learnSpells";
+  | "learnSpells"
+  | "takeErrand";
 
 /**
  * The value of each goal; a hero takes the goal with the highest value ÷ (days to reach + 1). Lasting gains
  * come before one-time gains. `learnSpells` (an own guild town with spells the hero may learn) is our addition:
- * the brief's "learn spells by visiting an own guild town" needs a goal that brings the hero there.
+ * the brief's "learn spells by visiting an own guild town" needs a goal that brings the hero there. `takeErrand`
+ * (an own town whose board has an errand for the hero) is worth little more than exploring.
  */
 export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
   defendTown: 1000,
@@ -1086,6 +1116,7 @@ export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
   explore: 20,
   recruitInTown: 250,
   learnSpells: 250,
+  takeErrand: 25,
 }; // brief: docs/mechanics/adventure-ai.md#goals-of-a-hero
 
 /**

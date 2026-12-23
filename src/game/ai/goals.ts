@@ -45,7 +45,7 @@ import { CELL_BLOCKED, CELL_FREE, CELL_MONSTER, CELL_VISIT, isExplored, type Occ
 import { heroBonuses, total } from "../bonus";
 import { armyStrength, maxMana } from "../hero";
 import { hasSpellBook, learnableSpellLevel } from "../magic";
-import { garrisonRow, hasDwelling, hasMageGuild, heroesOnMap, isGarrisonHero, townDefenders } from "../town";
+import { garrisonRow, hasDwelling, hasMageGuild, hasTavern, heroesOnMap, isGarrisonHero, isWounded, townDefenders, visitingPlaceTaken } from "../town";
 import {
   findPath,
   guardBlocks,
@@ -458,6 +458,22 @@ function aiCaptiveTownValue(ctx: AiContext, town: TownObject): number {
   return ctx.state.captives.some((c) => c.townId === town.id && c.hero.level >= AI_RANSOM_MIN_LEVEL) ? AI_CAPTIVE_TOWN_VALUE : 0;
 }
 
+/**
+ * Whether the player may let this hero go on an errand: it has no wound, another hero of the player stays on the map
+ * and none of the player's towns is threatened. docs/mechanics/errands.md#the-computer-player
+ */
+export function aiMaySend(ctx: AiContext, hero: Hero): boolean {
+  const { state, playerId } = ctx;
+  if (isWounded(hero) || !state.heroes.some((h) => h.owner === playerId && h.id !== hero.id && !isGarrisonHero(state, h.id))) return false;
+  return !aiOwnTowns(ctx).some((town) => aiTownThreatened(ctx, town));
+}
+
+/** Whether a hero with these goals has nothing better to do than to explore: no goal but takeErrand scores above its best explore goal. */
+export function aiIdle(goals: readonly AiGoal[]): boolean {
+  const best = Math.max(-Infinity, ...goals.filter((g) => g.kind === "explore").map((g) => g.score));
+  return goals.every((g) => g.kind === "explore" || g.kind === "takeErrand" || g.score <= best);
+}
+
 /** The goal kind the map object offers this hero, or null. */
 function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | null {
   const me = ctx.playerId;
@@ -488,7 +504,8 @@ function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | nu
 
 /**
  * Every goal the hero may take now, with its score: seen map objects, rival heroes it may attack, own towns
- * to defend, to recruit in or to learn spells in, and the nearest tiles next to unexplored land. A goal must
+ * to defend, to recruit in or to learn spells in, the nearest tiles next to unexplored land and, for a hero with
+ * nothing better to do, the own towns with a tavern and free gates while the board has an errand. A goal must
  * be reachable within AI_MAX_GOAL_DAYS by the hero's flood, off danger tiles and, on difficulties that avoid
  * enemy heroes, off tiles a rival it may not beat can reach today (defending an own town excepted). The hero's
  * own tile is no goal.
@@ -542,6 +559,10 @@ export function aiHeroGoals(ctx: AiContext, hero: Hero): AiGoal[] {
     near.push(i);
   }
   for (const i of near) add("explore", { x: i % map.width, y: Math.floor(i / map.width) });
+
+  if (ctx.player.errands.some((offer) => offer !== null) && aiIdle(goals) && aiMaySend(ctx, hero)) {
+    for (const town of aiOwnTowns(ctx)) if (hasTavern(state, town.id) && !visitingPlaceTaken(state, town)) add("takeErrand", town);
+  }
   return goals;
 }
 

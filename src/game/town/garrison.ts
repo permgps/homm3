@@ -33,9 +33,9 @@ export function visitingPlaceTaken(state: GameState, town: TownObject): boolean 
 /**
  * The army after merging `incoming` into `army`: a stack of a creature already
  * there adds to it, another one is appended in order. Null when the result
- * needs more than MAX_ARMY_SLOTS stacks.
+ * needs more than MAX_ARMY_SLOTS stacks. Pure.
  */
-function mergeArmies(army: ArmySlot[], incoming: ArmySlot[]): ArmySlot[] | null {
+export function joinedArmy(army: ArmySlot[], incoming: ArmySlot[]): ArmySlot[] | null {
   const merged = army.map((s) => ({ ...s }));
   for (const stack of incoming) {
     const same = merged.find((s) => s.creature === stack.creature);
@@ -65,7 +65,7 @@ export function swapTownHeroes(state: GameState, cmd: { townId: number }): Comma
   if (!visitor && !inside) return { ok: false, reason: "rule" };
 
   if (visitor && !inside) {
-    const merged = mergeArmies(visitor.army, town.garrison);
+    const merged = joinedArmy(visitor.army, town.garrison);
     if (!merged) return { ok: false, reason: "rule" };
     visitor.army = merged;
     visitor.path = [];

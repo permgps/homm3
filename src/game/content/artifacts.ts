@@ -89,6 +89,16 @@ export function artifactDef(id: string): ArtifactDef | undefined {
   return Object.prototype.hasOwnProperty.call(table, id) ? table[id] : undefined;
 }
 
+/**
+ * The artifacts of value class `cls` that chance may give, on a map or for an errand: every artifact of the class but
+ * the spell book and the combinations (reached through their parts). docs/mechanics/map-artifacts.md#what-we-adopt
+ */
+export function randomArtifacts(cls: string): string[] {
+  return Object.entries(ARTIFACTS as Record<string, ArtifactDef>)
+    .filter(([, def]) => def.class === cls && def.slot !== "spellbook" && !def.parts?.length)
+    .map(([id]) => id);
+}
+
 /** What each slot takes: an artifact kind, or a war machine (never an artifact). */
 export const SLOT_KIND_OF: Record<SlotId, ArtifactSlotKind | "warMachine"> = {
   head: "head",

@@ -4,7 +4,7 @@
 // Reads content tables, their classes, tiers and effect kinds, never an id.
 // docs/mechanics/map-generator.md#what-we-adopt
 import { pick, randInt, shuffle, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
-import { ARTIFACTS, CREATURES, FACTIONS, MAP_OBJECTS, RESOURCE_IDS, SKILLS, SPELLS, TOWN_BUILDINGS, GENERATED_TOWN_NAMES, spellDef, type MapObjectDef } from "../content";
+import { CREATURES, FACTIONS, MAP_OBJECTS, RESOURCE_IDS, SKILLS, SPELLS, TOWN_BUILDINGS, GENERATED_TOWN_NAMES, randomArtifacts, spellDef, type MapObjectDef } from "../content";
 import {
   ARTIFACT_CLASS_AI_VALUE,
   ARTIFACT_FREQUENCY,
@@ -58,9 +58,7 @@ const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
  * combinations (reached through their parts), weight 1 each (docs/mechanics/map-artifacts.md#what-we-adopt).
  */
 export function artifactPlacementPool(cls: string): PoolEntry[] {
-  return Object.entries(ARTIFACTS as Record<string, { class: string; parts?: readonly string[] }>)
-    .filter(([id, def]) => def.class === cls && id !== "spellbook" && !def.parts?.length)
-    .map(([id]) => ({ id, weight: 1 }));
+  return randomArtifacts(cls).map((id) => ({ id, weight: 1 }));
 }
 
 /**

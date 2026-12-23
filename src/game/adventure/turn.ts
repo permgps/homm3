@@ -2,9 +2,9 @@
 import type { Difficulty, GameState, Resources } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { AI_DIFFICULTY, DAYS_PER_WEEK, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
-import { expire, heroBonuses, total } from "../bonus";
+import { expire, heroBonuses, tickDays, total } from "../bonus";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
-import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, garrisonHero, hasMageGuild, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
+import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, errandsDayStart, garrisonHero, hasMageGuild, refreshErrands, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 
@@ -106,7 +106,8 @@ export function aiIncome(income: Resources, difficulty: Difficulty, dayOfWeek: n
 
 /**
  * Starts a new day for every player at once (docs/mechanics/victory-loss.md#what-we-adopt): the day number,
- * the weekly processing on a new week, the captives' escapes, income, spell points, movement points. Called by the session's end of
+ * the weekly processing on a new week, the captives' escapes, the returns from errands and the new errand boards,
+ * spell points, income, movement points. Called by the session's end of
  * turn when the turn order wraps (and by module tests).
  */
 export function startNewDay(state: GameState): (AdventureEvent | TownEvent | HeroEvent)[] {
@@ -119,9 +120,12 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
   const newWeek = state.day % DAYS_PER_WEEK === 0;
   // Timed hero effects that end with the day, and with the week on a new week
   // (docs/mechanics/bonus-system.md#durations).
-  // A hero away on a task has its effects too; a captive has none, but its spells may be cast again.
+  // A hero away on a task has its effects too; a captive has none, but its spells may be cast again. A hero saved in
+  // the pool only counts its effects in days (docs/mechanics/errands.md#edge-cases).
+  for (const entry of state.heroPool) if (entry.saved) tickDays(entry.saved.effects);
   for (const hero of [...state.heroes, ...state.absences.map((a) => a.hero), ...state.captives.map((c) => c.hero)]) {
     expire(hero.effects, "dayEnd");
+    tickDays(hero.effects);
     // Daily spell limits start again (docs/mechanics/spell-book.md#what-we-adopt).
     hero.spellUsesToday = {};
     if (newWeek) expire(hero.effects, "weekEnd");
@@ -157,6 +161,9 @@ export function startNewDay(state: GameState): (AdventureEvent | TownEvent | Her
 
   // Captives escape, after the taverns' redraw so that they keep their place (docs/mechanics/captivity.md#formula).
   events.push(...captivesDayStart(state));
+  // Then heroes come back from errands, and a new week brings new boards, players in order (docs/mechanics/errands.md#formula).
+  events.push(...errandsDayStart(state));
+  if (newWeek) for (const player of state.players) events.push(...refreshErrands(state, player.id));
 
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
   for (const player of state.players) regenerateMana(state, player.id);

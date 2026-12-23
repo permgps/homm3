@@ -5,6 +5,7 @@ import {
   MINE_INCOME,
   calendar,
   getObject,
+  hasTavern,
   townIncome,
   type AdventureEvent,
   type BattleResult,
@@ -305,18 +306,27 @@ export const HANDLERS: Handlers = {
 /**
  * What the window of the human's last hero says. The core has already decided in the same command whether the human
  * is still in the game (checkSession): when it is out, or the game is over, a new map; while the game goes on, its
- * captives and towns are named, and the way on is to continue.
+ * heroes away on errands, its captives and its towns are named, and the way on is to continue. A ransom needs an own
+ * town with a tavern, a return an own town: without one the window does not promise them.
  */
 function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<typeof ask>[0], "icon"> {
-  const over = state.session.phase === "over" || state.players[state.currentPlayer].eliminated;
-  const held = state.captives.some((c) => c.hero.owner === state.currentPlayer);
-  const towns = state.objects.some((o) => o.kind === "town" && o.owner === state.currentPlayer);
+  const me = viewerId(state);
+  const over = state.session.phase === "over" || state.players[me].eliminated;
+  const away = state.absences.filter((a) => a.owner === me).map((a) => a.hero.name);
+  const held = state.captives.some((c) => c.hero.owner === me);
+  const towns = state.objects.filter((o) => o.kind === "town" && o.owner === me);
+  const tavern = towns.some((o) => hasTavern(state, o.id));
   const newMap = { label: t.events.newMap, action: newGame };
   if (over) {
     return { title: t.events.allHeroesLostTitle, text: t.events.allHeroesLostText, buttons: [{ ...newMap, primary: true }, { label: t.common.close }] };
   }
   const c = t.captivity;
-  const text = [c.noHeroesLead, ...(held ? [c.noHeroesCaptive] : []), ...(towns ? [c.noHeroesTowns] : [])].join("\n\n");
+  const text = [
+    c.noHeroesLead,
+    ...(away.length > 0 ? [towns.length > 0 ? c.noHeroesAway(away) : c.noHeroesAwayFar(away)] : []),
+    ...(held ? [tavern ? c.noHeroesCaptive : c.noHeroesCaptiveFar] : []),
+    ...(towns.length > 0 ? [c.noHeroesTowns] : []),
+  ].join("\n\n");
   return { title: c.noHeroesTitle, text, buttons: [{ label: c.goOn, primary: true }, newMap] };
 }
 

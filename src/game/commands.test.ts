@@ -21,6 +21,7 @@ import {
   finishBattle,
   deserializeGame,
   dispatch,
+  errandRefusal,
   generateGame,
   hashSeed,
   manaCost,
@@ -175,6 +176,15 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state, towns } = captivityWorld();
     const captive = holdHero(state, { defId: ORDER_HEROES[1], owner: 0, town: towns[1] });
     return { world: createWorld(state), cmd: { type: "setRansomAllowed", heroId: captive.hero.id, allowed: false }, reason: "invalid" };
+  },
+  sendOnErrand: () => {
+    // The hero at the gates is wounded.
+    const { state, towns } = captivityWorld();
+    const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: towns[0].x, y: towns[0].y });
+    towns[0].visitingHeroId = hero.id;
+    hero.effects = [{ type: "movementLandPercent", value: -20, mode: "add", duration: { kind: "days", days: 2 }, source: { kind: "errand", id: "wound" } }];
+    state.players[0].errands = [{ errand: "clearRoad", step: null }];
+    return { world: createWorld(state), cmd: { type: "sendOnErrand", heroId: hero.id, townId: towns[0].id, slot: 0 }, reason: "wounded" };
   },
   planRoute: () => {
     const { state, heroId } = small();
@@ -829,6 +839,90 @@ describe("replay", () => {
       b = createWorld(deserializeGame(serializeGame(b.state)));
     }
     expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
+  it("a log with errands replays byte-identically, also through a save after every day", () => {
+    const start = (): World => {
+      const { state, towns } = captivityWorld();
+      const guest = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: towns[0].x, y: towns[0].y, level: 3, army: [{ creature: "militia", count: 12 }] });
+      towns[0].visitingHeroId = guest.id;
+      const inside = placeHero(state, { defId: ORDER_HEROES[1], owner: 0, x: towns[0].x, y: towns[0].y, army: [{ creature: "archer", count: 5 }] });
+      towns[0].garrisonHeroId = inside.id;
+      state.day = 6;
+      state.rngState = 5;
+      return createWorld(state);
+    };
+    const a = start();
+    const [guest, inside] = a.state.heroes.map((h) => h.id);
+    const home = a.state.objects[0].id;
+    const me = a.state.players[0];
+    const log: Command[] = [];
+    const seen: string[] = [];
+    const outcomes: string[] = [];
+    const record = (cmd: Command) => {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) {
+        seen.push(...r.events.map((e) => e.type));
+        for (const e of r.events) if (e.type === "heroReturned") outcomes.push(e.outcome);
+      }
+      expect(misplacedHeroes(a.state)).toEqual([]);
+      log.push(cmd);
+    };
+    // Nine weeks: whoever stands in the town goes on the first errand of the board, whoever is back makes its choices.
+    for (let day = 0; day < 63; day++) {
+      for (let i = 0; i < 3; i++) record({ type: "endTurn" });
+      for (const id of [guest, inside]) {
+        const hero = a.state.heroes.find((h) => h.id === id);
+        if (!hero) continue;
+        while (hero.levelUps.length > 0) record({ type: "chooseLevelUpSkill", heroId: id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+        const slot = me.errands.findIndex((o) => o !== null);
+        const cmd = { type: "sendOnErrand" as const, heroId: id, townId: home, slot };
+        if (slot >= 0 && errandRefusal(a.state, 0, cmd) === null) record(cmd);
+      }
+    }
+    expect(a.state.day).toBe(69);
+    for (const type of ["errandsRefreshed", "heroSentOnErrand", "heroReturned", "levelUp"]) expect(seen).toContain(type);
+    expect(new Set(outcomes)).toEqual(new Set(["success", "nothing", "wound"]));
+    expect(outcomes.length).toBeGreaterThan(20);
+
+    let b = start();
+    let day = b.state.day;
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      if (b.state.day === day) continue;
+      day = b.state.day;
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
+  it("a hero away on an errand comes back the same from the running game and from a save made while it was away", () => {
+    const { state, towns } = captivityWorld();
+    const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: towns[0].x, y: towns[0].y, army: [{ creature: "militia", count: 12 }] });
+    towns[0].visitingHeroId = hero.id;
+    state.players[0].errands = [{ errand: "trackBeast", step: null }];
+    state.rngState = 1;
+    const live = createWorld(state);
+    const nextDay = (world: World) => {
+      const events: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const r = dispatch(world, { type: "endTurn" });
+        if (r.ok) events.push(...r.events.map((e) => JSON.stringify(e)));
+      }
+      return events;
+    };
+    expect(dispatch(live, { type: "sendOnErrand", heroId: hero.id, townId: towns[0].id, slot: 0 })).toMatchObject({ ok: true });
+    // Not a hero on the map: nobody may name it, and its town has no defender.
+    expect(live.state.heroes).toEqual([]);
+    expect(dispatch(live, { type: "setAsleep", heroId: hero.id, asleep: true })).toEqual({ ok: false, reason: "invalid" });
+    const saved = createWorld(deserializeGame(serializeGame(live.state)));
+    expect(saved.state).toEqual(live.state);
+    const days = [1, 2, 3].map(() => [nextDay(live), nextDay(saved)]);
+    for (const [here, there] of days) expect(there).toEqual(here);
+    expect(days[2][0].some((e) => e.includes('"heroReturned"'))).toBe(true);
+    expect(JSON.stringify(saved.state)).toBe(JSON.stringify(live.state));
+    expect(live.state.heroes).toMatchObject([{ id: hero.id, x: 4, y: 4 }]);
   });
 
   it("a battle with surrounded strikes replays byte-identically, also through a save in its middle", () => {

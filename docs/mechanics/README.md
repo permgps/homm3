@@ -77,9 +77,9 @@ The table lists every item of the roadmap, one row each:
 | T-112 | captivity: rule | `captivity.md` | implemented | our own rule, a departure from the end of a battle; numbers checked by the balance bench | `Combat`, `Tavern`, `Prison` | |
 | T-113 | captivity: computer player | `captivity.md` | implemented | ransom, service and the worth of a town that holds a captive | `Combat`, `Tavern`, `Prison` | |
 | T-114 | captivity: screens | `captivity.md`, `kingdom-overview.md` | implemented | the captives of the tavern, the rows and cards of the kingdom overview, the result line and the window of messages | `Tavern`, `Prison` | |
-| T-115 | errands: rule | `errands.md` | planned | | — | |
-| T-116 | errands: content | `errands.md` | planned | | — | |
-| T-117 | errands: computer player | `errands.md` | planned | | — | |
+| T-115 | errands: rule | `errands.md` | implemented | our own rule, the nearest is a quest of the seer's hut; the numbers checked by the balance bench | `Seer's Hut`, `Tavern`, `Hero` | |
+| T-116 | errands: content | `errands.md` | implemented | ten errands and two chains of our own, kinds of reward as in the seer's hut | `Seer's Hut` | |
+| T-117 | errands: computer player | `errands.md` | implemented | idle heroes only; the offer worth most per day | — | |
 | T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | planned | | — | |
 | T-120 | rank titles: rule | `rank-titles.md` | planned | | — | |
 | T-121 | rank titles: screen and computer player | `rank-titles.md` | planned | | — | |

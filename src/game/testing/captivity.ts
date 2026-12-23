@@ -37,6 +37,9 @@ export function captivityWorld(): { state: GameState; towns: [TownObject, TownOb
     tavernRefill: [false, false],
     tavernMarks: [null, null],
     mercyWeek: null,
+    errands: [],
+    errandChain: null,
+    errandChainsDone: [],
   }));
   state.session.turnOrder = [0, 1, 2];
   state.currentPlayer = 0;

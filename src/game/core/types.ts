@@ -367,7 +367,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand";
   id: string;
 }
 
@@ -377,7 +377,9 @@ export type BonusDuration =
   | { kind: "untilNextBattle" }
   | { kind: "untilEndOfBattle" }
   | { kind: "untilEndOfDay" }
-  | { kind: "untilEndOfWeek" };
+  | { kind: "untilEndOfWeek" }
+  /** Counted down at every day start: given on day d it is over when the day is d + days. */
+  | { kind: "days"; days: number };
 
 /** Who a bonus reaches; every field that is set must match. Content ids are plain strings here. */
 export interface BonusLimiter {
@@ -564,6 +566,15 @@ export interface Player {
   tavernMarks: (TavernMark | null)[];
   /** The week (0 for the first) in which letting a captive go last raised this player's heroes' morale, or null. */
   mercyWeek: number | null;
+  /**
+   * The player's errand board, one for all its towns with a tavern: up to ERRAND_OFFERS places, null where the offer
+   * was taken. docs/mechanics/errands.md#what-we-adopt
+   */
+  errands: (ErrandOffer | null)[];
+  /** The chain in progress and the step to do next (0-based), or null: set when a hero is sent on a chain's first step. */
+  errandChain: { errand: string; step: number } | null;
+  /** The chains the player has completed: each is offered once per game. */
+  errandChainsDone: string[];
   /** Reveals of the player's adventure spells still running (dropped at the day start after `until`). */
   revealed: Reveal[];
   /** Whether the player is out of the game (docs/mechanics/victory-loss.md#what-we-adopt); false at creation. */
@@ -573,6 +584,15 @@ export interface Player {
    * a town; the player is defeated at TOWNLESS_DAYS (docs/mechanics/victory-loss.md#what-we-adopt).
    */
   daysWithoutTown: number | null;
+}
+
+/** How hard an errand (or a step of a chain) is: it sets the chance, the experience and the size of the reward. */
+export type ErrandDifficulty = "easy" | "medium" | "hard";
+
+/** One offer of an errand board: an ERRANDS id, and the 0-based step of a chain (null for a single errand). */
+export interface ErrandOffer {
+  errand: string;
+  step: number | null;
 }
 
 /** A tavern place taken by a hero that came back: freed, escaped, or after leaving a battle. */

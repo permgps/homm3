@@ -105,6 +105,8 @@ export type Command =
   | { type: "releaseCaptive"; heroId: number }
   /** The current player allows or forbids the ransom of a hero it holds. */
   | { type: "setRansomAllowed"; heroId: number; allowed: boolean }
+  /** Sends the visiting or garrison hero of the own town `townId` on the errand in place `slot` of the current player's board. */
+  | { type: "sendOnErrand"; heroId: number; townId: number; slot: number }
   /** Buys a war machine (a WarMachineId) at the town's blacksmith for the town's visiting or garrison hero. */
   | { type: "buyWarMachine"; townId: number; heroId: number; machine: string }
   /** Exchanges the town's garrison hero and visiting hero (either may be absent): a hero moves into or out of the garrison. */
@@ -154,7 +156,9 @@ export type Rejection =
   /** The player already has the most heroes. */
   | "heroLimit"
   /** The captive's holder forbids its ransom. */
-  | "ransomForbidden";
+  | "ransomForbidden"
+  /** The hero is wounded and goes on no errand. */
+  | "wounded";
 
 /** What a module's command function returns: its events, or a refusal made before any change. */
 export type CommandOutcome<E> = { ok: true; events: E[] } | { ok: false; reason: Rejection };
@@ -190,6 +194,7 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   recruitCaptive: true,
   releaseCaptive: true,
   setRansomAllowed: true,
+  sendOnErrand: true,
   buyWarMachine: true,
   swapTownHeroes: true,
   buySpellBook: true,

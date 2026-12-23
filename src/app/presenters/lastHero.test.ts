@@ -116,6 +116,36 @@ describe("the window of the human's last hero", () => {
     expect([state.session.phase, state.players[HUMAN].eliminated]).toEqual(["playing", false]);
   });
 
+  /** A hero of the human away on an errand from its town. */
+  function sendAway(state: GameState, townId: number): Hero {
+    const hero = placeHero(state, { defId: ORDER_HEROES[2], owner: HUMAN, x: 0, y: 0 });
+    state.heroes.pop();
+    state.absences.push({ hero, owner: HUMAN, errand: "trackBeast", step: null, townId, returnDay: 3 });
+    return hero;
+  }
+
+  it("a hero away on an errand is named: with a town it comes back in time", async () => {
+    const { state, towns } = captivityWorld();
+    const away = sendAway(state, towns[HUMAN].id);
+    const shown = await windowAfter(state, lastHero(state), strongNeutrals(state));
+    expect(shown.text).toBe(`${GOES_ON}\n\nНа поручении: ${away.name}. К сроку герой вернётся.\n\n${TOWNS}`);
+    expect(shown.primary).toBe("Продолжить");
+    expect(state.players[HUMAN].eliminated).toBe(false);
+  });
+
+  it("without a town the window promises neither a ransom in a tavern nor a return", async () => {
+    const { state, towns } = captivityWorld();
+    towns[HUMAN].owner = COMPUTER;
+    const away = sendAway(state, towns[HUMAN].id);
+    const foe = strongHero(state);
+    const shown = await windowAfter(state, lastHero(state), { kind: "hero", id: foe.id });
+    expect(heldOfHuman(state)).toBe(1);
+    expect(shown.text).toBe(
+      `${GOES_ON}\n\nНа поручении: ${away.name}. Вернуться можно только в свой город, а его нет.\n\nВаши герои в плену: выкупить их можно, когда у вас есть город с таверной.`,
+    );
+    expect([state.session.phase, state.players[HUMAN].eliminated]).toEqual(["playing", false]);
+  });
+
   it("with a town left and no hero held the window names the towns only", async () => {
     const { state } = captivityWorld();
     const shown = await windowAfter(state, lastHero(state), strongNeutrals(state));

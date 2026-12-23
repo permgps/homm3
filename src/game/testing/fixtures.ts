@@ -39,7 +39,7 @@ function seedOne(): GameState {
 
 /**
  * A w × h grass map without roads, objects or heroes; the first player only (alone in the turn order, so the
- * session never ends the game), nothing explored.
+ * session never ends the game), nothing explored, no errand on offer before a week start.
  */
 export function flatWorld(w: number, h: number): GameState {
   const state = seedOne();
@@ -50,7 +50,7 @@ export function flatWorld(w: number, h: number): GameState {
   };
   state.objects = [];
   state.heroes = [];
-  state.players = [{ ...state.players[0], explored: new Array(w * h).fill(0) }];
+  state.players = [{ ...state.players[0], explored: new Array(w * h).fill(0), errands: [] }];
   state.session.turnOrder = [state.players[0].id];
   state.battle = null;
   return state;

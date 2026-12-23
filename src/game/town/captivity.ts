@@ -109,8 +109,8 @@ function pushOut(state: GameState, player: Player): void {
 // ---------------------------------------------------------------------------
 // The capture
 
-/** The player's town nearest to the point in a straight line, a tie going to the smaller id. */
-function nearestTown(state: GameState, playerId: number, at: Point): TownObject | undefined {
+/** The player's town nearest to the point in a straight line, a tie going to the smaller id. Pure. */
+export function nearestTown(state: GameState, playerId: number, at: Point): TownObject | undefined {
   const distance = (t: TownObject) => (t.x - at.x) ** 2 + (t.y - at.y) ** 2;
   return state.objects
     .filter((o): o is TownObject => o.kind === "town" && o.owner === playerId)

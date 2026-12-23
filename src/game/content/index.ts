@@ -5,6 +5,7 @@ export * from "./abilities";
 export * from "./artifacts";
 export * from "./buildings";
 export * from "./creatures";
+export * from "./errands";
 export * from "./factions";
 export * from "./heroClasses";
 export * from "./heroes";

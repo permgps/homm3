@@ -3,6 +3,7 @@
 // never re-exports it.
 export * from "./balanceMethod";
 export * from "./captivity";
+export * from "./errands";
 export * from "./fixtures";
 export * from "./places";
 export * from "./referenceCreatures";

@@ -12,6 +12,7 @@ import {
   dispatch,
   runAiTurn,
   serializeGame,
+  tavernCandidates,
   visitObject,
   type GameState,
   type VisitableObject,
@@ -51,12 +52,16 @@ describe("version 10 samples", () => {
       for (const player of state.players) {
         expect(player.tavernMarks).toEqual([null, null]);
         expect(player.mercyWeek).toBeNull();
+        // The board fills at the next week start.
+        expect([player.errands, player.errandChain, player.errandChainsDone]).toEqual([[], null, []]);
       }
       const raw = JSON.parse(text) as Raw;
       const { captives: _captives, absences: _absences, version: _version, players, heroPool: _pool, objects: _objects, ...rest } = state;
       const { version: _v, players: rawPlayers, heroPool: _rawPool, objects: _rawObjects, ...rawRest } = raw;
       expect(rest).toEqual(rawRest);
-      expect(players.map(({ tavernMarks: _marks, mercyWeek: _week, ...player }) => player)).toEqual(rawPlayers);
+      expect(
+        players.map(({ tavernMarks: _marks, mercyWeek: _week, errands: _errands, errandChain: _chain, errandChainsDone: _done, ...player }) => player),
+      ).toEqual(rawPlayers);
       expect(misplacedHeroes(state)).toEqual([]);
     });
 
@@ -74,7 +79,11 @@ describe("version 10 samples", () => {
         expect(again).toEqual(world.state);
         world = createWorld(again);
       }
-      if (world.state.session.phase === "playing") expect(world.state.day).toBe(start + 7);
+      if (world.state.session.phase === "playing") {
+        expect(world.state.day).toBe(start + 7);
+        // A week start has passed: every player in the game has its errand board.
+        for (const player of world.state.players) expect(player.errands).toHaveLength(player.eliminated ? 0 : 3);
+      }
       expect((JSON.parse(serializeGame(world.state)) as { version: number }).version).toBe(SAVE_VERSION);
       expect(SAVE_VERSION).toBe(11);
     });
@@ -156,6 +165,53 @@ describe("a map prison whose hero is also elsewhere", () => {
     expect(held).toEqual(["orderMarshalBrand", "orderMarshalCole", FIRST_FREE]);
     expect(held.map((id) => order.includes(id))).toEqual([true, true, true]);
     expect(misplacedHeroes(state)).toEqual([]);
+  });
+});
+
+describe("a player already out of the game", () => {
+  type RawPlayer = Record<string, unknown> & { id: number; tavern: (string | null)[]; tavernRefill: boolean[]; eliminated: boolean };
+  /** The new-game sample as a game of three, whose third player is out of the game with two heroes on offer, one of them saved. */
+  function threePlayers(): { raw: Raw; saved: string; offered: string } {
+    const raw = JSON.parse(sample("new-game")) as Raw;
+    const players = raw.players as unknown as RawPlayer[];
+    const taken = new Set([...raw.heroes.map((h) => h.defId), ...players.flatMap((p) => p.tavern), ...raw.objects.map((o) => o.prisonHero)]);
+    const [saved, offered] = raw.heroPool.map((e) => e.defId).filter((id) => !taken.has(id));
+    players.push({ ...structuredClone(players[1]), id: 2, color: "green", eliminated: true, tavern: [saved, offered], tavernRefill: [false, true] });
+    raw.heroPool.find((e) => e.defId === saved)!.saved = { ...structuredClone(raw.heroes[0] as object), id: 900, defId: saved, owner: 2, level: 7 };
+    (raw.session as { turnOrder: number[] }).turnOrder = [0, 1, 2];
+    return { raw, saved, offered };
+  }
+
+  it("its tavern is emptied and its saved heroes are novices of the pool, which the living players' taverns can offer", () => {
+    const { raw, saved, offered } = threePlayers();
+    const state = deserializeGame(JSON.stringify(raw));
+    expect(state.players[2]).toMatchObject({ eliminated: true, tavern: [null, null], tavernRefill: [false, false], tavernMarks: [null, null], errands: [] });
+    expect(state.heroPool.filter((e) => e.defId === saved || e.defId === offered)).toEqual(expect.arrayContaining([{ defId: saved }, { defId: offered }]));
+    expect(state.heroPool.filter((e) => e.saved !== undefined)).toEqual([]);
+    for (const id of [0, 1]) {
+      const candidates = tavernCandidates(state, id).map((c) => c.defId);
+      expect(candidates).toContain(saved);
+      expect(candidates).toContain(offered);
+    }
+    // The others keep what they had.
+    expect(state.players.slice(0, 2).map((p) => p.tavern)).toEqual(raw.players.slice(0, 2).map((p) => p.tavern));
+    expect(misplacedHeroes(state)).toEqual([]);
+  });
+
+  it("a saved hero of a living player keeps its skills", () => {
+    const { raw, saved } = threePlayers();
+    (raw.heroPool.find((e) => e.defId === saved)!.saved as { owner: number }).owner = 1;
+    (raw.players as unknown as RawPlayer[])[2].tavern = [null, null];
+    const state = deserializeGame(JSON.stringify(raw));
+    expect(state.heroPool.find((e) => e.defId === saved)?.saved).toMatchObject({ owner: 1, level: 7 });
+  });
+
+  it("a prison whose hero was only on offer to it keeps the hero", () => {
+    const { raw } = threePlayers();
+    const prison = raw.objects.find((o) => o.prisonHero !== undefined)!;
+    (raw.players as unknown as RawPlayer[])[2].tavern = [prison.prisonHero!, null];
+    const state = deserializeGame(JSON.stringify(raw));
+    expect(heroPlaces(state, prison.prisonHero!)).toEqual([`prison:${prison.id}`]);
   });
 });
 

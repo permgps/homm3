@@ -20,7 +20,7 @@ import { FACTIONS, HEROES } from "../content";
 import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, STARTING_RESOURCES_BY_DIFFICULTY, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
-import { refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
+import { refreshErrands, refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
 import { guardArmy, guardTotal, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { Builder } from "./scenery";
@@ -137,6 +137,10 @@ export function generateGame(options: MapGenOptions): GameState {
     tavernRefill: [false, false],
     tavernMarks: [null, null],
     mercyWeek: null,
+    // Filled by the errand rules (docs/mechanics/errands.md).
+    errands: [],
+    errandChain: null,
+    errandChainsDone: [],
     revealed: [],
     eliminated: false,
     daysWithoutTown: null,
@@ -195,5 +199,7 @@ export function generateGame(options: MapGenOptions): GameState {
     if (obj.kind !== "town") continue;
     for (let lvl = 1; lvl <= obj.guild.length; lvl++) rollGuildLevel(state, obj.id, lvl);
   }
+  // Every player's errand board, last of all draws: nothing else of a new game depends on it (docs/mechanics/errands.md#what-we-adopt).
+  for (const p of state.players) refreshErrands(state, p.id);
   return state;
 }

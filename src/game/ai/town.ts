@@ -3,11 +3,11 @@
 // Each command is checked with the pure queries the rules use (canBuild, the stock and the army's room, the
 // tavern's place), and every payment keeps AI_GOLD_RESERVE gold. docs/mechanics/adventure-ai.md
 import type { Command, TownObject } from "../core";
-import { CREATURES, HEROES, TOWN_BUILDINGS, type BuildingDef } from "../content";
-import { AI_BUILD_ORDER, AI_GOLD_RESERVE, HERO_HIRE_COST, MAX_ARMY_SLOTS, MAX_HEROES_PER_PLAYER, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
+import { CREATURES, TOWN_BUILDINGS, type BuildingDef } from "../content";
+import { AI_BUILD_ORDER, AI_GOLD_RESERVE, MAX_ARMY_SLOTS, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
 import { armyStrength } from "../hero";
 import { hasSpellBook } from "../magic";
-import { activeBuildings, buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, isGarrisonHero, visitingHero, visitingPlaceTaken } from "../town";
+import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
 import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and upgrade when given). */
@@ -95,24 +95,22 @@ function spellBookCommand(ctx: AiContext, town: TownObject): Command | null {
 }
 
 /**
- * Hiring a hero in the town's tavern: its visiting place free, the player below the difficulty's maxHeroes
- * (and the rules' MAX_HEROES_PER_PLAYER) on the map, all players together below mapHeroLimit, and
- * HERO_HIRE_COST + AI_GOLD_RESERVE gold; the place whose hero comes with the stronger army (a saved hero's
- * army; a new hero's is drawn at hire), a tie by the seeded draw.
+ * Hiring a hero in the town's tavern where the rule allows it (hireRefusal): the player below the difficulty's
+ * maxHeroes on the map, all players together below mapHeroLimit, and AI_GOLD_RESERVE gold left after the payment.
+ * A hero that costs nothing first, at any gold; then the place whose hero comes with the stronger army (a saved
+ * hero's army; a new hero's is drawn at hire), a tie by the seeded draw.
  */
 function hireCommand(ctx: AiContext, town: TownObject): Command | null {
   const { state, player, level } = ctx;
-  const tavern = activeBuildings(state, town.id).some((id) => buildingDef(town, id)?.effects.some((e) => e.kind === "tavern"));
-  if (!tavern || visitingPlaceTaken(state, town)) return null;
-  if (heroesOnMap(state, ctx.playerId) >= Math.min(level.maxHeroes, MAX_HEROES_PER_PLAYER)) return null;
+  if (heroesOnMap(state, ctx.playerId) >= level.maxHeroes) return null;
   if (state.heroes.filter((h) => !isGarrisonHero(state, h.id)).length >= level.mapHeroLimit) return null;
-  if (player.resources.gold < HERO_HIRE_COST + AI_GOLD_RESERVE) return null;
   const places: { slot: 0 | 1; value: number }[] = [];
   for (let slot = 0; slot < TAVERN_SLOTS; slot++) {
-    const defId = player.tavern[slot];
-    if (defId === null || defId === undefined || !HEROES[defId] || state.heroes.some((h) => h.defId === defId)) continue;
-    const saved = state.heroPool.find((e) => e.defId === defId)?.saved;
-    places.push({ slot: slot as 0 | 1, value: saved ? armyStrength(state, saved.army, null) : 0 });
+    if (hireRefusal(state, town.id, slot) !== null) continue;
+    const price = hirePrice(player, slot);
+    if (price > 0 && player.resources.gold < price + AI_GOLD_RESERVE) continue;
+    const saved = state.heroPool.find((e) => e.defId === player.tavern[slot])?.saved;
+    places.push({ slot: slot as 0 | 1, value: price === 0 ? Infinity : saved ? armyStrength(state, saved.army, null) : 0 });
   }
   if (places.length === 0) return null;
   const best = Math.max(...places.map((p) => p.value));

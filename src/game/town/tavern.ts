@@ -1,7 +1,7 @@
 // The tavern: each player's two hero candidates, their weekly redraw and the
 // `hireHero` command. Draws use the game's stored RNG (rollState), so the same
 // seed and command log give the same heroes. docs/mechanics/tavern.md#what-we-adopt
-import { rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Player, type Rng, type TavernMark } from "../core";
+import { rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Player, type Rejection, type Rng, type TavernMark } from "../core";
 import { FACTIONS, HEROES, isWarMachineId } from "../content";
 import { DAYS_PER_WEEK, HERO_ARMY_STACK_CHANCE_PERCENT, HERO_HIRE_COST, MAX_HEROES_PER_PLAYER, TAVERN_REFILL_ARMY_COUNT, TAVERN_SLOTS, WAR_MACHINE_SPECIALIST_START_PERCENT } from "../config";
 import { createHero, heroMovementPoints, maxMana } from "../hero";
@@ -90,9 +90,9 @@ export function setTavernPlace(player: Player, place: 0 | 1, defId: string | nul
 /**
  * Redraws the player's tavern places: the heroes there go back to the pool, then
  * place 0 and place 1 are drawn in order (so they never hold the same hero; a
- * place stays null when no eligible hero is left). A hero that came back on the
- * day before, after its player's turn, keeps its place
- * (docs/mechanics/tavern.md#what-we-adopt). Called at each week start and at the
+ * place stays null when no eligible hero is left). A hero hired for nothing keeps
+ * its place until it is hired, and one that came back on the day before, after its
+ * player's turn, keeps it this once (docs/mechanics/tavern.md#what-we-adopt). Called at each week start and at the
  * game's creation; the drawn places hold week-start candidates (refill markers
  * and marks cleared). A player out of the game gets no draw. Emits
  * tavernRefreshed. Mutates.
@@ -102,7 +102,7 @@ export function refreshTavern(state: GameState, playerId: number): TownEvent[] {
   if (!player || player.eliminated) return [];
   const kept = Array.from({ length: TAVERN_SLOTS }, (_, i) => {
     const mark = player.tavernMarks[i] ?? null;
-    return mark !== null && player.tavern[i] !== null && keptThroughWeekStart(state, mark) ? { defId: player.tavern[i], mark } : null;
+    return mark !== null && player.tavern[i] !== null && (mark.free || keptThroughWeekStart(state, mark)) ? { defId: player.tavern[i], mark } : null;
   });
   player.tavern = kept.map((k) => k?.defId ?? null);
   player.tavernRefill = kept.map(() => false);
@@ -146,12 +146,47 @@ function refillArmy(faction: string): ArmySlot[] {
 }
 
 /**
- * Hires the hero offered in tavern place `slot` of the town's owner. Refused:
- * "invalid" for an unknown town or place; "rule" when the town has no active
- * tavern, its visiting place is taken, the place is empty or the owner already
- * has MAX_HEROES_PER_PLAYER heroes (absent ones counted, garrison heroes not,
- * docs/mechanics/tavern.md#what-we-adopt); "resources" below HERO_HIRE_COST
- * gold (a place marked free costs nothing). On success: pays, restores the hero's saved state or
+ * A new hero for the player, hired for nothing: it takes place 1 unless that is protected, else place 2 unless that is
+ * protected, drawn by the present rule of the place, and stays on offer until it is hired (docs/mechanics/errands.md#what-we-adopt).
+ * Returns the hero's id, or null when both places are protected or no eligible hero is left. Mutates (the stored RNG).
+ */
+export function offerFreeHero(state: GameState, playerId: number): string | null {
+  const player = state.players.find((p) => p.id === playerId);
+  const place = player && ([0, 1] as const).find((i) => !placeProtected(state, player, i));
+  if (!player || place === undefined) return null;
+  drawTavernSlot(state, playerId, place);
+  const defId = player.tavern[place];
+  setTavernPlace(player, place, defId, defId === null ? null : { day: state.day, free: true, turnOver: false });
+  return defId;
+}
+
+/**
+ * Why the hero offered in tavern place `slot` may not be hired in the town by its owner, or null when `hireHero` would
+ * be accepted. "invalid": an unknown or ownerless town, no such place; "rule": the town has no active tavern, its
+ * visiting place is taken, the place is empty or the owner already has MAX_HEROES_PER_PLAYER heroes (absent ones
+ * counted, garrison heroes not, docs/mechanics/tavern.md#what-we-adopt); "resources" below HERO_HIRE_COST gold — not
+ * asked for a place marked free. Pure.
+ */
+export function hireRefusal(state: GameState, townId: number, slot: number): Rejection | null {
+  const town = getTown(state, townId);
+  if (!town || town.owner === null || !Number.isInteger(slot) || slot < 0 || slot >= TAVERN_SLOTS) return "invalid";
+  const player = state.players[town.owner];
+  if (!hasTavern(state, town.id) || visitingPlaceTaken(state, town)) return "rule";
+  const defId = player.tavern[slot];
+  if (defId === null || defId === undefined || !HEROES[defId] || state.heroes.some((h) => h.defId === defId)) return "rule";
+  if (heroesOnMap(state, player.id) >= MAX_HEROES_PER_PLAYER) return "rule";
+  return player.resources.gold < hirePrice(player, slot) ? "resources" : null;
+}
+
+/** Gold the hero of the player's tavern place costs: nothing for a place marked free. Pure. */
+export function hirePrice(player: Player, slot: number): number {
+  return player.tavernMarks[slot]?.free ? 0 : HERO_HIRE_COST;
+}
+
+/**
+ * Hires the hero offered in tavern place `slot` of the town's owner; refused
+ * for the reasons of hireRefusal. On success: pays (nothing for a place marked
+ * free), restores the hero's saved state or
  * creates it (createHero) with the default army of its definition (rollHeroArmy)
  * (and its machine, for a war-machine specialist) — or, when the
  * place was refilled after a hire this week, 1 tier-1 basic creature — at the
@@ -161,17 +196,13 @@ function refillArmy(faction: string): ArmySlot[] {
  * tavernRefreshed. Mutates after validating.
  */
 export function hireHero(state: GameState, cmd: { townId: number; slot: 0 | 1 }): CommandOutcome<TownEvent> {
-  const town = getTown(state, cmd.townId);
-  if (!town || town.owner === null || !Number.isInteger(cmd.slot) || cmd.slot < 0 || cmd.slot >= TAVERN_SLOTS) return { ok: false, reason: "invalid" };
-  const player = state.players[town.owner];
-  if (!hasTavern(state, town.id) || visitingPlaceTaken(state, town)) return { ok: false, reason: "rule" };
-  const defId = player.tavern[cmd.slot];
-  if (defId === null || defId === undefined || !HEROES[defId] || state.heroes.some((h) => h.defId === defId)) return { ok: false, reason: "rule" };
-  if (heroesOnMap(state, player.id) >= MAX_HEROES_PER_PLAYER) return { ok: false, reason: "rule" };
-  const price = player.tavernMarks[cmd.slot]?.free ? 0 : HERO_HIRE_COST;
-  if (player.resources.gold < price) return { ok: false, reason: "resources" };
+  const refusal = hireRefusal(state, cmd.townId, cmd.slot);
+  if (refusal !== null) return { ok: false, reason: refusal };
+  const town = getTown(state, cmd.townId)!;
+  const player = state.players[town.owner!];
+  const defId = player.tavern[cmd.slot]!;
 
-  player.resources.gold -= price;
+  player.resources.gold -= hirePrice(player, cmd.slot);
   const entry = state.heroPool.find((e) => e.defId === defId);
   let hero: Hero;
   if (entry?.saved) {

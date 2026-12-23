@@ -2,7 +2,9 @@
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
 import { describe, expect, it } from "vitest";
 import { CREATURES, FACTIONS } from "./content";
-import { captivityCounter, drawBattle, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
+import type { GameEvent } from "./events";
+import { captivityWorld } from "./testing";
+import { captivityCounter, drawBattle, errandCounts, formatReport, mergeReports, simBattles, simGames, type BattlesReport, type GamesReport } from "./sim";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
@@ -98,8 +100,55 @@ describe("bench games", () => {
     expect(whole.tally.withoutWinner).toEqual({ 6: 2 });
     const parts = [simGames({ ...options, from: 1 }), simGames({ ...options, to: 1 })];
     expect(JSON.stringify(mergeReports(parts))).toBe(JSON.stringify(whole));
-    // The figures of captivity stand in every report, also in one of a few quiet days.
-    expect(Object.keys(whole.counters)).toEqual(["captures", "escapes", "ransoms", "releases", "services"]);
+    // The figures of captivity, errands and income stand in every report, also in one of a few quiet days.
+    expect(Object.keys(whole.counters)).toEqual([
+      "captures", "errands sent", "errands succeeded", "escapes", "income from errands", "income from map objects", "income from mines", "income from towns", "ransoms", "releases", "services",
+    ]);
+    // Two games, two towns with a village hall of 500 gold at least, five day starts.
+    expect(whole.counters["income from towns"]).toBeGreaterThanOrEqual(2 * 2 * 5 * 500);
+  });
+
+  it("counts errands and the income from towns, mines, map objects and errands in gold value", () => {
+    const { state } = captivityWorld();
+    // Hall 500 gold a day each; one sawmill (2 wood) and one gold mine (1000 gold); normal difficulty pays 100 %.
+    state.session.difficulty = 1;
+    state.objects.push({ id: 900, kind: "mine", x: 10, y: 10, resource: "wood", owner: 1 }, { id: 901, kind: "mine", x: 12, y: 10, resource: "gold", owner: 0 });
+    const newDay: GameEvent = { type: "newDay", day: 1 };
+    expect(errandCounts([newDay], state)).toEqual({ "income from towns": 1500, "income from mines": 1500 });
+
+    const hero = { heroId: 1, defId: "x", owner: 0, townId: 2, errand: "trackBeast", step: null };
+    expect(errandCounts([{ type: "heroSentOnErrand", heroId: 1, owner: 0, townId: 2, errand: "trackBeast", step: null, returnDay: 3 }], state)).toEqual({ "errands sent": 1 });
+    const [creature] = Object.keys(CREATURES);
+    const price = CREATURES[creature].cost.gold!;
+    const success: GameEvent = {
+      type: "heroReturned",
+      ...hero,
+      outcome: "success",
+      reward: [
+        { kind: "experience", amount: 700 },
+        { kind: "gold", amount: 1000 },
+        { kind: "resource", resource: "ore", amount: 5 },
+        { kind: "resource", resource: "gems", amount: 4 },
+        { kind: "creatures", creature, count: 3, to: "army" },
+        { kind: "artifact", artifact: "oakCudgel" },
+        { kind: "primary", skill: "power", amount: 1 },
+        { kind: "hero", heroDefId: "x" },
+      ],
+    };
+    // The point of a primary skill that follows is the errand's, counted once.
+    const counted = errandCounts([newDay, success, { type: "primaryChanged", heroId: 1, skill: "power", amount: 1 }], state);
+    expect(counted).toEqual({ "errands succeeded": 1, "income from errands": 1000 + 1250 + 2000 + 3 * price + 2000 + 2000 + 2500, "income from towns": 1500, "income from mines": 1500 });
+    expect(errandCounts([{ type: "heroReturned", ...hero, outcome: "wound", reward: [] }], state)).toEqual({ "income from errands": 0 });
+
+    const found: GameEvent[] = [
+      { type: "pickup", heroId: 1, resource: "wood", amount: 5 },
+      { type: "campfire", heroId: 1, gold: 400, resource: "crystal", amount: 4 },
+      { type: "goldGained", heroId: 1, amount: 1500 },
+      { type: "neutralJoined", heroId: 1, monsterId: 5, creature, count: 10, cost: price },
+      { type: "dwellingRecruited", heroId: 1, objectId: 5, creature, count: 4, cost: { gold: 4 * price } },
+      { type: "primaryChanged", heroId: 1, skill: "attack", amount: 1 },
+    ];
+    expect(errandCounts(found, state)).toEqual({ "income from map objects": 1250 + 2400 + 1500 + 9 * price + 2000 });
   });
 
   it("counts captures from battles only and releases by the command only, besides ransoms, services and escapes", () => {
@@ -137,7 +186,7 @@ const GAME_PART = {
     firstBattleGames: 3,
     firstBattleWinnerWon: 2,
   },
-  counters: { example: 6 },
+  counters: { example: 6, "income from towns": 700, "income from mines": 100, "income from map objects": 150, "income from errands": 50 },
 } as unknown as GamesReport;
 
 /** The printed cells of the row that starts with `label`, without the label. */
@@ -180,6 +229,7 @@ describe("the printed report", () => {
     expect(cells(text, "first battle of two heroes: games with a winner")).toEqual(["3"]);
     expect(cells(text, "first battle of two heroes: its winner won the game")).toEqual(["66.67%"]);
     expect(cells(text, "counter: example")).toEqual(["6"]);
+    expect(cells(text, "errand income: share of all income")).toEqual(["5.00%"]);
   });
 
   it("adds the baseline's figure and the difference", () => {

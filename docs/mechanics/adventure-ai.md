@@ -37,8 +37,9 @@ Boundary: the goals a computer player pursues, their broad order (lasting gains 
 1. **Pending choices**: a hero's level-up (`chooseLevelUpSkill`, *Skills*) and a pending visit (`resolveVisit` / `resolveChest`: take gold from a chest when the kingdom has less than `AI_GOLD_RESERVE` gold, else experience; pay at a tree when gold stays above the reserve; fight in the arena for attack).
 2. **Captives** ([captivity](captivity.md), *The computer player*): ransom an own hero of level `AI_RANSOM_MIN_LEVEL` or higher, then take a captive into service, one command at a time, while the conditions hold.
 3. **Towns**, each own town in id order: build (*Building*), recruit (*Recruiting*), hire a hero (*Hiring*).
-4. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
-5. `null`: the turn is over.
+4. **Errands** ([errands](errands.md), *The computer player*), each own town in id order: an idle hero there is sent on the best errand of the board; a hero that came back into the garrison and stays steps out.
+5. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
+6. `null`: the turn is over.
 
 ### Goals of a hero
 
@@ -57,6 +58,7 @@ A goal is a target tile with a value; the hero takes the goal with the highest *
 | collect a resource pile or campfire | 100 | — |
 | fight a wandering stack | 50 | the stack's strength × `AI_NEUTRAL_RATIO` ≤ the hero's |
 | explore | 20 | the nearest tile next to unexplored land |
+| take an errand | 25 | an own town with a tavern and free gates while the board has an offer, only for a hero none of whose other goals scores above its best «explore», and only when it may be sent ([errands](errands.md)) |
 | go to an own town to recruit | 250 | the town has creatures for hire and the kingdom can pay at least half of them |
 
 Strength is always `armyStrength(state, army, heroId)` (`hero/strength.ts`) — the hero's army with its hero, a wandering stack or a garrison without; the AI computes no second estimate. "Weaker by R" means own strength ≥ R × the other's.
@@ -72,7 +74,7 @@ In each own town, from the highest tier down, every creature available that the 
 
 ### Hiring
 
-At most one hero per day: in a town with a tavern, when the player has fewer heroes on the map than `maxHeroes`, all players together fewer than `mapHeroLimit`, and the kingdom has at least `HERO_HIRE_COST` + `AI_GOLD_RESERVE` gold; the tavern place whose hero comes with the stronger army. A hero away on a task counts as a hero of the player, for the limit and for the larger reserve kept while it has none; a held one does not.
+At most one hero per day: in a town with a tavern, when the player has fewer heroes on the map than `maxHeroes`, all players together fewer than `mapHeroLimit`, and the kingdom has at least `HERO_HIRE_COST` + `AI_GOLD_RESERVE` gold; the tavern place whose hero comes with the stronger army. A hero whose hire is free ([errands](errands.md)) comes first and needs no gold. A hero away on a task counts as a hero of the player, for the limit and for the larger reserve kept while it has none; a held one does not.
 
 ### Skills and spells
 
@@ -116,10 +118,10 @@ All `our value`:
 - `AI_MAX_GOAL_DAYS = 3` — goals further away are not considered.
 - `AI_GOLD_RESERVE = 1000` — gold the AI keeps when it builds, recruits, hires or pays.
 - `AI_MAX_COMMANDS_PER_TURN = 500` — the driver ends a computer turn after this many commands.
-- `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `explore`, `recruitInTown`).
+- `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `explore`, `takeErrand`, `recruitInTown`).
 - `AI_BUILD_ORDER` — the list of *Building*.
 - `AI_SKILL_PRIORITY` — the list of *Skills and spells*.
-- `AI_RANSOM_MIN_LEVEL`, `AI_CAPTIVE_TOWN_VALUE` — [captivity](captivity.md).
+- `AI_RANSOM_MIN_LEVEL`, `AI_CAPTIVE_TOWN_VALUE` — [captivity](captivity.md); `GOLD_VALUES`, by which errands are compared, — [errands](errands.md).
 - Level parameters: `AI_DIFFICULTY` (`difficulty.md`).
 
 ## Content tables
@@ -137,7 +139,7 @@ Task 34, in `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("
 - a threatened town draws its nearest hero back;
 - the AI hires no hero beyond `maxHeroes` or `mapHeroLimit`;
 - the same state and player give the same command (determinism), and a saved state resumes the same command sequence (PD-15);
-- what it does with captives: `captivity.md`, *Tests* (`src/game/ai/captivity.test.ts`);
+- what it does with captives: `captivity.md`, *Tests* (`src/game/ai/captivity.test.ts`); what it does with errands: `errands.md`, *Tests* (`src/game/ai/errands.test.ts`);
 - an AI-versus-AI game runs three months without a refused command loop (smoke).
 
 ## Sources

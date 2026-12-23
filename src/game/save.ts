@@ -23,9 +23,10 @@
 //  10 → stage 8   → GameState.session (SessionState: difficulty, size, phase, winner, turnOrder), Player.eliminated,
 //                   Player.daysWithoutTown, GameState.commandCount
 //  11 → people and goals → GameState.captives, GameState.absences, Player.tavernMarks, Player.mercyWeek; a hero of a map
-//                   prison is nowhere else (migration 10 → 11). This branch adds all its persisted fields under version 11
-//                   and extends that one migration with their defaults: players get version 11 only when the branch is
-//                   merged. After that a migration is never edited and a new shape means a new version.
+//                   prison is nowhere else, a player out of the game offers and keeps no hero; Player.errands,
+//                   Player.errandChain, Player.errandChainsDone, the bonus duration in days (migration 10 → 11).
+//                   This branch adds all its persisted fields under version 11 and extends that one migration with
+//                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 import { HEROES } from "./content";
 
@@ -49,8 +50,22 @@ type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 interface HeroPlacesV10 {
   objects: ({ prisonHero?: string } & Record<string, unknown>)[];
   heroes: { defId: string }[];
-  heroPool: { defId: string; saved?: unknown }[];
-  players: { tavern: (string | null)[] }[];
+  heroPool: { defId: string; saved?: { owner: number } }[];
+  players: ({ id: number; eliminated: boolean; tavern: (string | null)[]; tavernRefill: boolean[] } & Record<string, unknown>)[];
+}
+
+/**
+ * A player that was already out of the game in version 10 still showed its tavern's heroes and kept its saved ones, and
+ * nobody redraws its tavern any more: its places are emptied and its saved heroes become novices of the pool, as when a
+ * player leaves the game now. docs/mechanics/captivity.md#edge-cases
+ */
+function settleEliminated(raw: HeroPlacesV10): HeroPlacesV10 {
+  const gone = new Set(raw.players.filter((p) => p.eliminated).map((p) => p.id));
+  return {
+    ...raw,
+    players: raw.players.map((p) => (gone.has(p.id) ? { ...p, tavern: p.tavern.map(() => null), tavernRefill: p.tavernRefill.map(() => false) } : p)),
+    heroPool: raw.heroPool.map((e) => (e.saved && gone.has(e.saved.owner) ? { defId: e.defId } : e)),
+  };
 }
 
 /**
@@ -92,15 +107,19 @@ export const MIGRATIONS: Record<number, Migration> = {
     }));
     return { ...raw, players, battle: null, version: 2 };
   },
-  // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero.
-  10: (raw) => ({
-    ...raw,
-    ...settlePrisons(raw as unknown as HeroPlacesV10),
-    captives: [],
-    absences: [],
-    players: (raw.players as Record<string, unknown>[]).map((player) => ({ ...player, tavernMarks: [null, null], mercyWeek: null })),
-    version: 11,
-  }),
+  // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero;
+  // the errand board, empty until the next week start.
+  10: (raw) => {
+    const settled = settleEliminated(raw as unknown as HeroPlacesV10);
+    return {
+      ...raw,
+      ...settlePrisons(settled),
+      captives: [],
+      absences: [],
+      players: settled.players.map((player) => ({ errands: [], errandChain: null, errandChainsDone: [], ...player, tavernMarks: [null, null], mercyWeek: null })),
+      version: 11,
+    };
+  },
 };
 
 /** Whether a save of this version loads: the current version, or one whose chain of migrations reaches it. */

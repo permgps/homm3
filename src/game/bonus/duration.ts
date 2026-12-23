@@ -1,4 +1,4 @@
-// Ending timed bonuses. These two functions (and the hero's addEffect) are the
+// Ending timed bonuses. These three functions (and the hero's addEffect) are the
 // only writers of an effects list. docs/mechanics/bonus-system.md#durations
 import type { Bonus, BonusDuration } from "../core";
 
@@ -28,6 +28,12 @@ function removeWhere(effects: Bonus[], ends: (e: Bonus) => boolean): Bonus[] {
 export function tickRounds(effects: Bonus[]): Bonus[] {
   for (const e of effects) if (e.duration.kind === "rounds") e.duration = { kind: "rounds", rounds: e.duration.rounds - 1 };
   return removeWhere(effects, (e) => e.duration.kind === "rounds" && e.duration.rounds <= 0);
+}
+
+/** Counts every duration in days down by one at a day start; removes (in place) and returns those that reach 0. */
+export function tickDays(effects: Bonus[]): Bonus[] {
+  for (const e of effects) if (e.duration.kind === "days") e.duration = { kind: "days", days: e.duration.days - 1 };
+  return removeWhere(effects, (e) => e.duration.kind === "days" && e.duration.days <= 0);
 }
 
 /** Removes (in place) and returns the effects that end at this event. */
