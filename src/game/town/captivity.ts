@@ -276,9 +276,9 @@ export function captiveCommand(state: GameState, playerId: number, cmd: CaptiveC
 
 /**
  * The captives' step of a day start, after the taverns' redraw: those whose escape day has come run away, in the
- * order of their ids; then those whose first day of service is today are announced. Mutates.
+ * order of their ids; then those whose first day of service is among the `days` that have just passed are announced. Mutates.
  */
-export function captivesDayStart(state: GameState): TownEvent[] {
+export function captivesDayStart(state: GameState, days = 1): TownEvent[] {
   const events: TownEvent[] = [];
   for (const captive of byId(state.captives)) {
     if (state.day < captive.escapeDay) continue;
@@ -286,7 +286,7 @@ export function captivesDayStart(state: GameState): TownEvent[] {
     free(state, captive, { atDayStart: true });
     events.push({ type: "captiveEscaped", heroId: hero.id, defId: hero.defId, owner: hero.owner, holder });
   }
-  for (const captive of byId(state.captives)) if (captive.serviceDay === state.day) events.push({ type: "captiveReady", heroId: captive.hero.id });
+  for (const captive of byId(state.captives)) if (captive.serviceDay <= state.day && captive.serviceDay > state.day - days) events.push({ type: "captiveReady", heroId: captive.hero.id });
   return events;
 }
 

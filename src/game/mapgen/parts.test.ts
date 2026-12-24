@@ -171,7 +171,10 @@ describe("the map of every other game", () => {
         for (const challenge of size === "S" ? [undefined, "lastRuler", "crownLands", "treasury", "huntRuler"] : [undefined]) {
           const state = generateGame({ ...gameOptions(seed), size, ...(challenge ? { challenge } : {}) });
           const { challenge: _challenge, outcome: _outcome, ...session } = state.session;
-          expect(fingerprint(withoutGuards({ ...state, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
+          // A field of a later mode, null in every game made here.
+          const { lands, ...rest } = state;
+          expect(lands).toBeNull();
+          expect(fingerprint(withoutGuards({ ...rest, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
         }
       }
     }

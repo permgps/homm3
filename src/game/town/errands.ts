@@ -1,6 +1,6 @@
 // Errands: the board of a player, sending a hero away and what happens when it comes back — the outcome, its reward
 // and the wound. A hero away is in GameState.absences and nowhere else. docs/mechanics/errands.md
-import { addStack, newStack, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Rejection, type TownObject } from "../core";
+import { addStack, newStack, roadsFrom, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Point, type Rejection, type TownObject } from "../core";
 import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, goalParts, randomArtifacts, type ErrandReward } from "../content";
 import {
   DAYS_PER_WEEK,
@@ -126,7 +126,7 @@ function advanceChain(state: GameState, player: Player, errandId: string, step: 
  * Why the player may not send the hero on the errand, or null when the command is accepted. "invalid": not its hero
  * on the map, not its town, no such place of a board; "rule": the town has no tavern, the hero is neither its
  * visiting nor its garrison hero, the place is empty; "pendingChoice"; "wounded"; "heroLimit": a garrison hero would
- * be one more than MAX_HEROES_PER_PLAYER. Pure. docs/mechanics/errands.md#what-we-adopt
+ * be one more than MAX_HEROES_PER_PLAYER (never in the regions mode, which counts it already). Pure. docs/mechanics/errands.md#what-we-adopt
  */
 export function errandRefusal(state: GameState, playerId: number, cmd: ErrandCommand): Rejection | null {
   const player = playerOf(state, playerId);
@@ -140,7 +140,7 @@ export function errandRefusal(state: GameState, playerId: number, cmd: ErrandCom
   if (!offer || !errandStep(offer.errand, offer.step)) return "rule";
   if (hasPendingChoice(state, hero.id)) return "pendingChoice";
   if (isWounded(hero)) return "wounded";
-  return inside && heroesOnMap(state, playerId) >= MAX_HEROES_PER_PLAYER ? "heroLimit" : null;
+  return inside && !state.lands && heroesOnMap(state, playerId) >= MAX_HEROES_PER_PLAYER ? "heroLimit" : null;
 }
 
 /**
@@ -235,6 +235,14 @@ function arrive(state: GameState, absence: Absence, town: TownObject): boolean {
   return true;
 }
 
+/** Where a hero comes home when its town is lost: the player's nearest town, in the regions mode by the number of roads, the smaller id on a tie. */
+function homeInstead(state: GameState, playerId: number, left: TownObject | undefined, at: Point): TownObject | undefined {
+  if (!state.lands || !left) return nearestTown(state, playerId, left ?? at);
+  const roads = roadsFrom(state.lands.regions, left.id);
+  const far = (town: TownObject) => roads.get(town.id) ?? Infinity;
+  return state.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === playerId).sort((a, b) => far(a) - far(b) || a.id - b.id)[0];
+}
+
 /** The absence is due: the hero comes back and its errand's outcome is rolled, or it waits, or it has nowhere to go. Mutates. */
 function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[] {
   const { hero, owner, errand, step } = absence;
@@ -242,7 +250,7 @@ function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[]
   const back = (townId: number | null, outcome: ErrandOutcome, reward: ErrandGain[]): TownEvent => ({ type: "heroReturned", heroId: hero.id, defId: hero.defId, owner, townId, errand, step, outcome, reward });
 
   const left = getTown(state, absence.townId);
-  const town = left?.owner === owner ? left : nearestTown(state, owner, left ?? hero);
+  const town = left?.owner === owner ? left : homeInstead(state, owner, left, hero);
   if (!town) {
     state.absences = state.absences.filter((a) => a !== absence);
     saveToPool(state, hero);

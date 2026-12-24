@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
@@ -335,6 +335,11 @@ export const ru = {
       heroLimit: "Больше героев вам не вести",
       ransomForbidden: "Держатель запретил выкуп",
       wounded: "Раненый герой на поручения не ходит",
+      wrongPhase: "В этой фазе хода так сделать нельзя",
+      noWay: "Туда нет дороги через ваши области",
+      regionFull: "В области нет места для героя",
+      notNeighbour: "Эта область не граничит с областью героя",
+      alreadyAttacked: "Герой уже нападал в этом ходу",
     } satisfies Record<Rejection, string>,
 
     /** The town screen: header, quick buttons, panorama. */
@@ -1610,6 +1615,18 @@ export const ru = {
     huntGone: (color: string) => `${color}: охотиться не на кого. Новую цель назовут, когда у них появится герой`,
     /** A part of the combination lies on the map again: `place` when the human has explored its tile. */
     partFell: (part: string, place: string | null) => (place === null ? `Артефакт снова на карте: ${part}. Где он, неизвестно` : `Артефакт снова на карте: ${part}, ${place}`),
+  },
+
+  /** The regions mode: its name and mark for the new-game screen, its two goals (of the entries above, told in regions), its messages. */
+  lands: {
+    name: "Война земель",
+    trial: "пробный режим",
+    goals: {
+      lastRuler: { name: "Все области", description: "Захватите все области карты или выбейте соперника из игры." },
+      crownLands: { name: "Земли короны", description: "Удержите больше половины областей в начале двух ходов подряд." },
+    } satisfies Record<LandsGoalId, { name: string; description: string }>,
+    moved: (hero: string, region: string) => `${hero}: теперь в области «${region}»`,
+    campaignBegun: (turn: number) => `Сбор окончен. Ход ${turn}: войска готовы к походу`,
   },
 
   /** Where something lies, seen from a town: the eight directions from the north on, clockwise. */

@@ -9,7 +9,7 @@ import { getObject } from "./objects";
 
 /**
  * The stacks that the command would leave with a lower rank than the best of those merged into them had: a hire in a
- * town or at a map dwelling, a move or an exchange, a hero's entry into the garrison, a stack that joins. Empty for
+ * town or at a map dwelling, a move or an exchange, a hero's entry into the garrison, also from another region, a stack that joins. Empty for
  * every other command. It does not check whether the command may be given; rankLoss.test.ts holds it against what each
  * command really does. Pure.
  */
@@ -32,6 +32,12 @@ export function rankLosses(state: GameState, cmd: Command): RankLoss[] {
       const visitor = town && visitingHero(state, town);
       // Only a hero that enters an empty place takes the garrison's stacks; two heroes just change places.
       return visitor && !garrisonHero(state, town) ? mergeLosses(visitor.army, town.garrison) : [];
+    }
+    case "moveHeroToRegion": {
+      const hero = findHero(state, cmd.heroId);
+      const town = getTown(state, cmd.regionId);
+      // As above, when the gates of the region are taken; a hero that comes to the gates merges nothing.
+      return hero && town && visitingHero(state, town) && !garrisonHero(state, town) ? mergeLosses(hero.army, town.garrison) : [];
     }
     case "acceptJoin": {
       const hero = findHero(state, cmd.heroId);

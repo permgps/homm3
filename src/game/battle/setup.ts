@@ -1,7 +1,7 @@
 // Battle setup: the two sides and their stacks on the field. adventure/battles.ts
 // builds the whole BattleSetup (who attacks whom, a town's defenders); this
 // file deploys it and never reads the town module (F-12).
-import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side } from "../core";
+import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side, type TerrainId } from "../core";
 import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { bondBetween } from "../hero";
@@ -37,6 +37,8 @@ import { buildSiege } from "./siege";
  */
 export type BattleSetup = {
   attacker: { heroId: number };
+  /** The terrain of the field; without it, the one of the attacker's tile. */
+  terrain?: TerrainId;
   defender:
     | { kind: "monster"; monsterId: number }
     | { kind: "hero"; heroId: number }
@@ -185,7 +187,7 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
   const b: BattleState = {
     sides: [attacker, defender],
     phase: "fight",
-    terrain: tileAt(state.map, hero.x, hero.y).terrain,
+    terrain: setup.terrain ?? tileAt(state.map, hero.x, hero.y).terrain,
     width: BATTLE_WIDTH,
     height: BATTLE_HEIGHT,
     units: [],

@@ -94,8 +94,8 @@ The table lists every item of the roadmap, one row each:
 | T-133 | relief: display and computer player | `battle-relief.md`, `battle-ai.md` | implemented | painted hexes, the window of a hex, the line of the forecast; shooters placed on relief, ties and the way around a swamp | — | |
 | T-134 | upgrade fork: data | `upgrade-variants.md` | implemented | a second variant of the upgrade for four creatures, a departure from one upgrade per creature; one stock, no change between variants; the computer hires by strength and by the roles its army lacks | `List_of_creatures`, `Town` | |
 | T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | implemented | a figure and a portrait of its own for each variant; the hire window and the card of an upgrade set the variants side by side in numbers | `List_of_creatures`, `Town` | |
-| T-140 | regions: model | `war-of-lands.md` | planned | | — | |
-| T-141 | regions: turn | `war-of-lands.md` | planned | | — | |
+| T-140 | regions: model | `war-of-lands.md` | implemented | a mode of our own, a departure from a walked map: twelve regions from the seed, each an ordinary town; a graph equal to its half turn | `Town`, `Mine` | |
+| T-141 | regions: turn | `war-of-lands.md` | implemented | a turn is a week with a gathering and a campaign; the attack itself is T-142, until then it is refused | `Hero`, `Victory_and_Loss_Conditions` | |
 | T-142 | regions: battle and capture | `war-of-lands.md` | planned | | — | |
 | T-143 | regions: computer player | `war-of-lands.md` | planned | | — | |
 | T-144 | regions: screen | `war-of-lands.md` | planned | | — | |

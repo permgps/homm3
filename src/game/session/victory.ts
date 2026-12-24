@@ -42,10 +42,17 @@ function defeat(state: GameState, player: Player): SessionCheckEvent[] {
   return [{ type: "playerDefeated", playerId: player.id }, ...events];
 }
 
+/** The player that holds every region of the regions mode, or null. */
+function rulerOfAll(state: GameState): number | null {
+  if (!state.lands) return null;
+  const owners = new Set(state.objects.flatMap((o) => (o.kind === "town" ? [o.owner] : [])));
+  return owners.size === 1 ? [...owners][0] : null;
+}
+
 /**
  * How the game has ended, or null while it goes on; the first that holds: the human is out of the game (won by the
- * one player left, if it is one), one player is left, the human reached the goal of its challenge, its time is over.
- * docs/mechanics/challenges.md#formula
+ * one player left, if it is one), one player is left, one player holds every region of the regions mode, the human reached the goal of its challenge,
+ * its time is over. docs/mechanics/challenges.md#formula, docs/mechanics/war-of-lands.md#what-we-adopt
  */
 function outcomeOf(state: GameState, reached: boolean): SessionOutcome | null {
   const { turnOrder, challenge } = state.session;
@@ -55,6 +62,8 @@ function outcomeOf(state: GameState, reached: boolean): SessionOutcome | null {
   const last = alive.length === 1 ? alive[0].id : null;
   if (human?.eliminated || alive.length === 0) return { reason: "defeat", winner: last };
   if (last !== null) return { reason: "conquest", winner: last };
+  const ruler = rulerOfAll(state);
+  if (ruler !== null) return { reason: "conquest", winner: ruler };
   if (!human) return null;
   if (reached) return { reason: "challenge", winner: human.id };
   return challenge.dayLimit !== null && state.day >= challenge.dayLimit ? { reason: "timeLimit", winner: null } : null;

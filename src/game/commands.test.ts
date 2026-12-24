@@ -28,6 +28,7 @@ import {
   hashSeed,
   manaCost,
   newGame,
+  newLandsGame,
   pendingRank,
   serializeGame,
   spellEffectValue,
@@ -48,7 +49,7 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, misplacedHeroes, placeHero, testCreature } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, placeHero, testCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame(gameOptions(5));
@@ -402,6 +403,18 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     // Cheats on, but no player has this id.
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatEliminatePlayer", playerId: 99 }, reason: "invalid" };
+  },
+  // The commands of the regions mode, in an ordinary game (their own refusals: lands.turn.test.ts).
+  moveHeroToRegion: () => {
+    const { state, heroId } = small();
+    const town = addTown(state, FIRST_FACTION(), [], { x: 10, y: 10, owner: 0 });
+    return { world: createWorld(state), cmd: { type: "moveHeroToRegion", heroId, regionId: town.id }, reason: "rule" };
+  },
+  beginCampaign: () => ({ world: createWorld(small().state), cmd: { type: "beginCampaign" }, reason: "rule" }),
+  attackRegion: () => {
+    const { state, heroId } = small();
+    const town = addTown(state, FIRST_FACTION(), [], { x: 10, y: 10, owner: 1 });
+    return { world: createWorld(state), cmd: { type: "attackRegion", heroId, regionId: town.id, quick: true }, reason: "rule" };
   },
 };
 
@@ -1223,6 +1236,33 @@ describe("replay", () => {
     expect(a.state.day).toBe(5);
     expect(a.state.session.outcome).toEqual({ reason: "timeLimit", winner: null });
 
+    let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
+  it("a log of the regions mode replays byte-identically, also through a save after every command", () => {
+    const start = (): World => createWorld(newLandsGame(landsSetup({ seed: 9 })));
+    const a = start();
+    const log: Command[] = [];
+    for (let i = 0; i < 6; i++) {
+      const me = a.state.currentPlayer;
+      const towns = a.state.objects.filter((o) => o.kind === "town" && o.owner === me);
+      const hero = a.state.heroes.find((h) => h.owner === me)!;
+      const goal = towns.find((o) => o.kind === "town" && o.visitingHeroId !== hero.id)!;
+      const turn: Command[] = [
+        { type: "build", townId: goal.id, building: ["marketplace", "blacksmith", "dwelling2"][Math.floor(i / 2)] },
+        { type: "moveHeroToRegion", heroId: hero.id, regionId: goal.id },
+        { type: "beginCampaign" },
+        { type: "endTurn" },
+      ];
+      for (const cmd of turn) expect(dispatch(a, cmd), JSON.stringify(cmd)).toMatchObject({ ok: true });
+      log.push(...turn);
+    }
+    expect([a.state.day, a.state.lands?.turn]).toEqual([21, 4]);
     let b = start();
     for (const cmd of log) {
       expect(dispatch(b, cmd)).toMatchObject({ ok: true });

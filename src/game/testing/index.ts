@@ -8,3 +8,4 @@ export * from "./fixtures";
 export * from "./places";
 export * from "./referenceCreatures";
 export * from "./town";
+export * from "./lands";

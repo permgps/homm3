@@ -360,6 +360,19 @@ describe("relief placement", () => {
     return { state, b: createBattle(state, setup) };
   }
 
+  it("the setup may name the terrain of the field; without it the field is the attacker's tile", () => {
+    const state = flatWorld(8, 8);
+    const hero = addHero(state, { x: 1, y: 1 });
+    const monster = addMonster(state, { x: 2, y: 1, creature: "bandit", count: 10 });
+    state.map.tiles[state.map.width + 1].terrain = "snow";
+    const setup: BattleSetup = { attacker: { heroId: hero.id }, defender: { kind: "monster", monsterId: monster.id } };
+    expect(createBattle(state, setup).terrain).toBe("snow");
+    const swamp = createBattle(state, { ...setup, terrain: "swamp" });
+    expect(swamp.terrain).toBe("swamp");
+    state.map.tiles[state.map.width + 1].terrain = "swamp";
+    expect(createBattle(state, setup)).toEqual(swamp);
+  });
+
   it("a siege has none and draws nothing for it; a town without fortifications has relief", () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (const level of [1, 2, 3] as const) expect(townBattle(seed, level, 2).b.relief).toEqual([]);

@@ -26,6 +26,7 @@ import {
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { chooseRank, disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, pendingRank, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, sendOnErrand, swapTownHeroes, trade, upgradeStack } from "./town";
+import { beginCampaign, landsRefusal, moveHeroToRegion } from "./lands";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { checkSession, eliminatePlayer, endTurn } from "./session";
@@ -131,6 +132,10 @@ function execute(world: World, cmd: Command): CommandResult {
 
   if (state.battle) return reject("battleState");
 
+  // The mode of regions has other commands than a walked map, and each phase its own (docs/mechanics/war-of-lands.md#what-we-adopt).
+  const refused = landsRefusal(state, cmd.type);
+  if (refused) return reject(refused);
+
   // A level-up offer waits for its choice (any player's hero may resolve it).
   if (cmd.type === "chooseLevelUpSkill") return resolveLevelUp(state, cmd.heroId, cmd.choice);
   // So does a title (docs/mechanics/rank-titles.md#edge-cases).
@@ -203,6 +208,13 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(swapTownHeroes(state, cmd));
     case "buySpellBook":
       return outcome(buySpellBook(state, cmd));
+    case "moveHeroToRegion":
+      return outcome(moveHeroToRegion(state, cmd));
+    case "beginCampaign":
+      return outcome(beginCampaign(state));
+    // Its battle and the capture are not built yet: landsRefusal has refused it already.
+    case "attackRegion":
+      return reject("rule");
     default:
       break;
   }

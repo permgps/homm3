@@ -4,5 +4,6 @@ export * from "./types";
 export * from "./army";
 export * from "./grid";
 export * from "./hex";
+export * from "./regions";
 export * from "./rng";
 export * from "./commands";

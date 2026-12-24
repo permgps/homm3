@@ -3,7 +3,7 @@
 // contents and prisoners, and the placement pools of artifacts and dwellings.
 // Reads content tables, their classes, tiers and effect kinds, never an id.
 // docs/mechanics/map-generator.md#what-we-adopt
-import { newStack, pick, randInt, shuffle, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
+import { newStack, pick, randInt, shuffle, type ArmySlot, type GameState, type MapObject, type Point, type ResourceId, type Rng, type Tier, type TownObject, type VisitableObject } from "../core";
 import { CREATURES, FACTIONS, MAP_OBJECTS, RESOURCE_IDS, SKILLS, SPELLS, TOWN_BUILDINGS, GENERATED_TOWN_NAMES, randomArtifacts, spellDef, type MapObjectDef } from "../content";
 import {
   ARTIFACT_CLASS_AI_VALUE,
@@ -113,17 +113,17 @@ function startingBuilt(faction: string, owner: number | null, fortified: boolean
   return built;
 }
 
-/** A new town's fields: its buildings, their stock, the guild's shelves; a neutral town's garrison. */
-function townFields(faction: string, owner: number | null, built: string[]) {
-  // A neutral town holds a garrison of its faction's basic lower tiers, a week's growth each (docs/mechanics/siege.md#what-we-adopt).
-  const garrison =
-    owner === null
-      ? NEUTRAL_TOWN_GARRISON_TIERS.flatMap((tier) => {
-          const creature = FACTIONS[faction].creatures[tier]?.base;
-          const def = creature === undefined ? undefined : CREATURES[creature];
-          return creature && def ? [newStack(creature, def.growth * NEUTRAL_TOWN_GARRISON_WEEKS)] : [];
-        })
-      : [];
+/** The faction's basic creatures of these tiers, `weeks` weeks of their own growth each: the garrison of a neutral town. Pure. */
+export function growthGarrison(faction: string, tiers: readonly Tier[], weeks: number): ArmySlot[] {
+  return tiers.flatMap((tier) => {
+    const creature = FACTIONS[faction].creatures[tier]?.base;
+    const def = creature === undefined ? undefined : CREATURES[creature];
+    return creature && def ? [newStack(creature, def.growth * weeks)] : [];
+  });
+}
+
+/** A new town's fields: its buildings, their stock, the guild's shelves, its garrison; no hero in it. */
+export function townFields(faction: string, built: string[], garrison: ArmySlot[]) {
   return {
     faction,
     built,
@@ -162,7 +162,9 @@ export function placeTowns(p: Placement, options: MapGenOptions): void {
     const fortified = z.owner === null && neutral === 0;
     if (z.owner === null) neutral++;
     const built = startingBuilt(faction, z.owner, fortified, p.rng);
-    p.zoneTown[z.id] = p.gen.add({ kind: "town", x: spot.x, y: spot.y, name, owner: z.owner, ...townFields(faction, z.owner, built) });
+    // A neutral town holds a garrison of its faction's basic lower tiers, a week's growth each (docs/mechanics/siege.md#what-we-adopt).
+    const garrison = z.owner === null ? growthGarrison(faction, NEUTRAL_TOWN_GARRISON_TIERS, NEUTRAL_TOWN_GARRISON_WEEKS) : [];
+    p.zoneTown[z.id] = p.gen.add({ kind: "town", x: spot.x, y: spot.y, name, owner: z.owner, ...townFields(faction, built, garrison) });
     p.placed[z.id]++;
   });
 }

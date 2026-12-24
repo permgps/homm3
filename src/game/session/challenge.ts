@@ -1,7 +1,7 @@
 // The human's challenge (docs/mechanics/challenges.md#formula): its state in a new game, the counting of days, whether
 // the goal is reached, the hunted heroes and the progress. The goals are told apart by their `kind`, never by an id.
 import type { BeatenHero, ChallengeState, GameState, Hero, Player } from "../core";
-import { CHALLENGE_GOLD, CHALLENGE_HOLD_DAYS, CHALLENGE_HUNT_DAYS_OFF, TOWNLESS_DAYS } from "../config";
+import { CHALLENGE_GOLD, CHALLENGE_HOLD_DAYS, CHALLENGE_HUNT_DAYS_OFF, LANDS_HOLD_TURNS, TOWNLESS_DAYS } from "../config";
 import { artifactDef, challengeDef } from "../content";
 import { armyStrength } from "../hero";
 import type { SessionEvent } from "./events";
@@ -38,6 +38,9 @@ function majority(state: GameState, playerId: number): { held: number; needed: n
   const towns = state.objects.filter((o) => o.kind === "town");
   return { held: towns.filter((t) => t.owner === playerId).length, needed: Math.floor(towns.length / 2) + 1 };
 }
+
+/** Day starts in a row the majority is held for: in the regions mode every one opens a turn (docs/mechanics/war-of-lands.md#formula). */
+const holdGoal = (state: GameState): number => (state.lands ? LANDS_HOLD_TURNS : CHALLENGE_HOLD_DAYS);
 
 const holdsMajority = (state: GameState, playerId: number): boolean => {
   const { held, needed } = majority(state, playerId);
@@ -118,7 +121,7 @@ export function goalReached(state: GameState, beaten: readonly BeatenHero[]): bo
     case "outlast":
       return false;
     case "hold":
-      return state.session.challenge.daysHeld >= CHALLENGE_HOLD_DAYS;
+      return state.session.challenge.daysHeld >= holdGoal(state);
     case "assemble":
       return state.heroes.some((h) => h.owner === human.id && [...Object.values(h.artifacts.equipped), ...h.artifacts.backpack].includes(goal.artifact));
     case "hoard":
@@ -155,7 +158,7 @@ export function challengeProgress(state: GameState): ChallengeProgress | null {
     case "outlast":
       return { ...base, done: opponents(state).filter((p) => p.eliminated).length, goal: opponents(state).length };
     case "hold":
-      return { ...base, done: challenge.daysHeld, goal: CHALLENGE_HOLD_DAYS, towns: majority(state, human.id) };
+      return { ...base, done: challenge.daysHeld, goal: holdGoal(state), towns: majority(state, human.id) };
     case "assemble":
       return { ...base, ...mostParts(state, human.id, goal.artifact) };
     case "hoard":

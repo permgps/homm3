@@ -1,5 +1,5 @@
 // Map objects: lookup, removal and what happens when a hero visits one.
-import type { CommandOutcome, GameState, Hero, MapObject } from "../core";
+import type { CommandOutcome, GameState, Hero, MapObject, TownObject } from "../core";
 import { STACK_SIZE_TIERS } from "../config";
 import { addExperience, restoreMana, type HeroEvent } from "../hero";
 import { learnGuildSpells, type MagicEvent } from "../magic";
@@ -80,18 +80,23 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
       } else {
         events.push({ type: "townVisited", heroId: hero.id, objectId: obj.id, name: obj.name });
       }
-      events.push(...applyVisitBonuses(state, obj.id, hero.id));
-      // A guild town restores the visitor's mana in full on every visit (docs/mechanics/mage-guild.md#what-we-adopt).
-      // It also learns the guild's spells its book and Wisdom allow (docs/mechanics/mage-guild.md#what-we-adopt).
-      if (hasMageGuild(state, obj.id)) {
-        events.push(...restoreMana(state, hero.id, "full"));
-        events.push(...learnGuildSpells(state, hero.id, obj.id));
-      }
+      events.push(...enterTown(state, hero, obj));
       return events;
     }
     default:
       return [];
   }
+}
+
+/**
+ * What a hero has from coming into its player's town: the visit bonuses of the buildings; in a town with a guild its
+ * spell points in full on every visit and the guild's spells its book and Wisdom allow
+ * (docs/mechanics/mage-guild.md#what-we-adopt). Mutates.
+ */
+export function enterTown(state: GameState, hero: Hero, town: TownObject): (HeroEvent | MagicEvent | TownEvent)[] {
+  const events: (HeroEvent | MagicEvent | TownEvent)[] = applyVisitBonuses(state, town.id, hero.id);
+  if (!hasMageGuild(state, town.id)) return events;
+  return [...events, ...restoreMana(state, hero.id, "full"), ...learnGuildSpells(state, hero.id, town.id)];
 }
 
 /**

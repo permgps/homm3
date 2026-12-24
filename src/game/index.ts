@@ -12,6 +12,7 @@ export * from "./town";
 export * from "./adventure";
 export * from "./mapgen";
 export * from "./session";
+export * from "./lands";
 export * from "./ai";
 export * from "./events";
 export * from "./commands";

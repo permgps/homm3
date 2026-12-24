@@ -62,9 +62,11 @@ function drawTavernSlot(state: GameState, playerId: number, slot: number): void 
 
 /**
  * Whether the mark's hero came back on the day before the present week start after its player's turn: its place then
- * lives through that week start (docs/mechanics/captivity.md#formula).
+ * lives through that week start (docs/mechanics/captivity.md#formula). In the regions mode, where every day start is a
+ * week start, it is any hero that came back since the last one (docs/mechanics/war-of-lands.md#what-we-adopt).
  */
 function keptThroughWeekStart(state: GameState, mark: TavernMark): boolean {
+  if (state.lands) return mark.day === state.day - DAYS_PER_WEEK;
   return state.day % DAYS_PER_WEEK === 0 && mark.turnOver && mark.day === state.day - 1;
 }
 
