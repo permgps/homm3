@@ -52,7 +52,7 @@ A step costs what the terrain being left costs; a diagonal step costs √2 times
 
 ## Damage
 
-A stack deals count × a roll between its minimum and maximum damage. Attack above the target's defense adds a share per point (up to a cap), defense above the attacker's attack removes a smaller share per point (up to a cap). A shooter deals half damage in melee and when it shoots from far away; defending raises a stack's defense until its next turn. Other own stacks beside the target add to a melee strike: see [Surround](#surround). All characteristics are read as bonus totals, never from the creature or hero directly. Briefs: [core-numbers](mechanics/core-numbers.md), [bonus-system](mechanics/bonus-system.md).
+A stack deals count × a roll between its minimum and maximum damage. Attack above the target's defense adds a share per point (up to a cap), defense above the attacker's attack removes a smaller share per point (up to a cap). A shooter deals half damage in melee and when it shoots from far away; defending raises a stack's defense until its next turn. Other own stacks beside the target add to a melee strike (see [Surround](#surround)), the relief of the field changes some shots and strikes (see [Battlefield relief](#battlefield-relief)), and the banner raises attack and defense around its bearer (see [The banner](#the-banner)). All characteristics are read as bonus totals, never from the creature or hero directly. Briefs: [core-numbers](mechanics/core-numbers.md), [bonus-system](mechanics/bonus-system.md).
 
 ## Surround
 
@@ -68,7 +68,7 @@ A side led by a hero has a banner, carried by one of its creature stacks: at fir
 
 ## Bonus system
 
-Every modifier of a hero or a stack is a bonus record: type, value, mode, source, duration and an optional limiter. `bonus` collects what applies (skills, artifacts, specialties, spells, creature abilities, buildings, objects, rank titles, veteran stars, bonds of heroes), adds it up and keeps the source of every part for the breakdown shown on the hero screen. Timed bonuses end by rounds, days or events. Brief: [bonus-system](mechanics/bonus-system.md).
+Every modifier of a hero or a stack is a bonus record: type, value, mode, source, duration and an optional limiter. `bonus` collects what applies (skills, artifacts, specialties, spells, creature abilities, buildings, objects, rank titles, veteran stars, bonds of heroes, the banner of a side), adds it up and keeps the source of every part for the breakdown shown on the hero screen. Timed bonuses end by rounds, days or events. Brief: [bonus-system](mechanics/bonus-system.md).
 
 ## Experience and levels
 
@@ -92,7 +92,7 @@ A hero wears artifacts in 19 slots and carries the rest in an unlimited backpack
 
 ## Morale and luck
 
-Each stack has morale and luck from −3 to +3, summed from its sources. Good morale gives a chance of an extra action right after an action; bad morale a chance of losing the turn. Luck gives a chance of double damage. A mixed army of several factions and undead lower morale. Brief: [morale-luck](mechanics/morale-luck.md).
+Each stack has morale and luck from −3 to +3, summed from its sources. Good morale gives a chance of an extra action right after an action; bad morale a chance of losing the turn. Luck gives a chance of double damage. A mixed army of several factions and undead lower morale; a fallen banner lowers its own side's and raises the enemy's. Brief: [morale-luck](mechanics/morale-luck.md).
 
 ## Creature abilities and two-hex creatures
 
@@ -100,7 +100,7 @@ An ability is a data definition with parameters (50 of them: ranged attack, flig
 
 ## Creature tiers, growth and upgrades
 
-Every faction has seven tiers with a base and an upgraded form; tier decides the corridor of stats and the cost, and the weekly growth falls from 14 at the first tier to 1 at the seventh. A stack is upgraded at a town for the difference in price. Four creatures have two variants of the upgrade: the one upgraded dwelling opens both, all forms of a tier share one stock, every hire and upgrade names the creature wanted, and a variant never becomes the other. The specialist of the basic creature strengthens every variant. The computer player hires the stronger variant unless the other brings a kind of role its army lacks. Content is kept inside corridors and a faction-strength tolerance so that a new faction is comparable with the existing ones. Briefs: [creature-balance](mechanics/creature-balance.md), [creature-growth](mechanics/creature-growth.md), [upgrade](mechanics/upgrade.md), [upgrade-variants](mechanics/upgrade-variants.md).
+Every faction has seven tiers, each with a base creature and at least one upgraded form; tier decides the corridor of stats and the cost, and the weekly growth falls from 14 at the first tier to 1 at the seventh. A stack is upgraded at a town for the difference in price. Four creatures have two variants of the upgrade: the one upgraded dwelling opens both, all forms of a tier share one stock, every hire and upgrade names the creature wanted, and a variant never becomes the other. The specialist of the basic creature strengthens every variant. The computer player hires the stronger variant unless the other brings a kind of role its army lacks. Content is kept inside corridors and a faction-strength tolerance so that a new faction is comparable with the existing ones. Briefs: [creature-balance](mechanics/creature-balance.md), [creature-growth](mechanics/creature-growth.md), [upgrade](mechanics/upgrade.md), [upgrade-variants](mechanics/upgrade-variants.md).
 
 ## Town buildings, halls and forts
 
@@ -136,7 +136,7 @@ A guild has up to five levels; each level, when built, rolls its number of spell
 
 ## Heroes in battle, tactics and battle AI
 
-A hero's skills and artifacts reach its stacks through bonuses; a hero casts, may take the tactics phase before round 1 (placing stacks within a few edge columns, more with higher skill) and gives experience when defeated. The battle AI picks, in this order: end tactics, act with an uncontrolled war machine, leave a hopeless battle (surrender or retreat), cast when the spell's value is high enough, then move a creature by expected value. Quick battles use the same chooser. Briefs: [battle-heroes](mechanics/battle-heroes.md), [battle-ai](mechanics/battle-ai.md).
+A hero's skills and artifacts reach its stacks through bonuses; a hero casts, may take the tactics phase before round 1 (placing stacks within a few edge columns, more with higher skill) and gives experience when defeated. The battle AI picks, in this order: in the tactics phase, hand the banner over, put shooters on relief and end the phase; then act with an uncontrolled war machine, leave a hopeless battle (surrender or retreat), hand the banner to a sturdier stack, cast when the spell's value is high enough, then move a creature by expected value. Quick battles use the same chooser. Briefs: [battle-heroes](mechanics/battle-heroes.md), [battle-ai](mechanics/battle-ai.md).
 
 ## War machines and the blacksmith
 
@@ -148,7 +148,7 @@ During the fight phase (not in tactics, not when defending a town) a hero may le
 
 ## Siege
 
-A town with a fort is attacked on a field with wall segments, a gate and a tower; the fort chain decides how many parts there are and how tough. Catapult shots hit parts by chance and degrees of skill; shots from outside the walls at units behind an intact wall deal reduced damage; the tower shoots; the gate lets only defenders through while it stands. A captured town gives experience. Brief: [siege](mechanics/siege.md).
+A town with a fort is attacked on a field with wall segments, a gate and a tower; the fort chain decides how many parts there are and how tough. Catapult shots hit parts by chance and degrees of skill; shots from outside the walls at units behind an intact wall deal reduced damage; the tower shoots; the gate lets only defenders through while it stands. A siege field has no relief. A captured town gives experience. Brief: [siege](mechanics/siege.md).
 
 ## Neutral stacks
 

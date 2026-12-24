@@ -328,7 +328,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Action | Input |
 |--------|-------|
 | Move / attack / shoot | Left-click; the attack side follows the cursor position on the target hex |
-| Unit info | Right-click; for a stack on relief it also says what the hex does to it |
+| Unit info | Right-click; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
 | What a forest, hill or swamp hex does | Right-click the hex |
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn) | `D` — same as «Защита» |
