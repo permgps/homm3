@@ -208,15 +208,9 @@ export class GameController implements PresenterHost {
     });
   }
 
-  /** The `S` hotkey and the system page's «Сохранить»: the saves window in save mode. */
-  save(): void {
-    this.openSaves("save");
-  }
-
-  /** The `L` hotkey and the system page's «Загрузить»: the saves window in load mode. */
-  load(): void {
-    this.openSaves("load");
-  }
+  /** `S` and «Сохранить» of the system page and of a battle; `L` and «Загрузить»: the saves window in its mode. */
+  save = (): void => this.openSaves("save");
+  load = (): void => this.openSaves("load");
 
   /** The saves window (slots, autosave, legacy saves) in save or load mode; see SessionController.openSaves. */
   openSaves(mode: "save" | "load"): void {
@@ -1065,6 +1059,13 @@ export class GameController implements PresenterHost {
     battleUI.closeConfirm();
     if (confirmed && kind) this.battleCommand(kind);
     else audio.play("close", 0.4);
+  }
+
+  /** The saves window opens over the battle (SessionHost): a spell, a strike or a stack being chosen is put down. */
+  putDownAim(): void {
+    this.magic.reset();
+    battleUI.setSheet(false);
+    this.battle?.putDown();
   }
 
   /** «Колдовать» (and its hotkey C): opens the spell book of the player's hero when a cast is possible now. */

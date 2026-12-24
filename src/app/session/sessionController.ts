@@ -24,9 +24,24 @@ export interface SavesViewState {
 
 export const useSaves = create<SavesViewState>()(() => ({ open: false, mode: "load", rows: [] }));
 
+/** Why the game cannot be saved now: no game on the screen, a computer player's turn on the map, or a battle that is not at the player's move. */
+export type SaveHold = "notInGame" | "opponentTurn" | "autoBattle" | "battlePlays";
+
+const HOLD_TEXT: Record<SaveHold, string> = {
+  notInGame: t.saves.notInGame,
+  opponentTurn: t.saves.busy,
+  autoBattle: t.saves.held.autoBattle,
+  battlePlays: t.saves.held.battlePlays,
+};
+
 /** What the session needs from the game controller. */
 export interface SessionHost {
   readonly state: GameState;
+  readonly hasGame: boolean;
+  /** The battle on the screen waits for the player's action: the picture shows the state as it is. */
+  readonly battlePlayerTurn: boolean;
+  /** A window opens over the battle: what the player is aiming or choosing in it is put down. */
+  putDownAim(): void;
   /** Makes a fresh world the controller's world (new game or load). */
   setWorld(world: World): void;
   /** Plays the battle in progress on the battle screen; resolves when it ended and its events were presented. */
@@ -126,25 +141,46 @@ class SessionController {
   // ---------------------------------------------------------------------------
   // Saves
 
-  /** Whether saving and loading are held off: a computer player is playing its turn (the run is never interrupted). */
+  /**
+   * Why the game cannot be saved now, or null when it can: the one place that decides it for the key, the buttons and
+   * the window. In a battle only the player's own move will do (the tactics phase included): while a blow, a spell or
+   * a step is played, or the enemy or «Автобой» acts, the state is ahead of the picture, and a save would hold what
+   * the player has not seen.
+   */
+  saveHold(): SaveHold | null {
+    const ui = useUI.getState();
+    if (ui.aiTurn !== null) return "opponentTurn";
+    if (ui.screen !== "game" || !this.host?.hasGame) return "notInGame";
+    const inBattle = ui.battle !== null || this.host.state.battle !== null;
+    if (!inBattle || this.host.battlePlayerTurn) return null;
+    return ui.battleAuto ? "autoBattle" : "battlePlays";
+  }
+
+  /** Tells the player why something of the saves is held off. */
+  private refuse(hold: SaveHold): void {
+    audio.play("error", 0.4);
+    toast(HOLD_TEXT[hold]);
+  }
+
+  /** Whether the hold stands in the way of a save; the player is told of it. */
+  private saveHeld(): boolean {
+    const hold = this.saveHold();
+    if (hold) this.refuse(hold);
+    return hold !== null;
+  }
+
+  /** Whether loading is held off: a computer player is playing its turn (the run is never interrupted). */
   private busy(): boolean {
     if (useUI.getState().aiTurn === null) return false;
-    audio.play("error", 0.4);
-    toast(t.saves.busy);
+    this.refuse("opponentTurn");
     return true;
   }
 
-  /** The saves window in save or load mode with the store's rows; a save is refused outside a game. */
+  /** The saves window in save or load mode with the store's rows. A battle can be saved at the player's move (saveHold) but not left for another game. */
   openSaves(mode: "save" | "load"): void {
-    if (this.busy()) return;
-    const ui = useUI.getState();
-    if (mode === "save" && ui.screen !== "game") {
-      audio.play("error", 0.4);
-      toast(t.saves.notInGame);
-      return;
-    }
-    // A battle's animation is in flight; the dialog waits until it is over.
-    if (ui.screen === "game" && this.need().state.battle) return;
+    const inBattle = useUI.getState().screen === "game" && this.need().state.battle !== null;
+    if (mode === "save" ? this.saveHeld() : this.busy() || inBattle) return;
+    if (inBattle) this.need().putDownAim();
     useUI.setState({ settingsOpen: false });
     useSaves.setState({ open: true, mode, rows: [] });
     audio.play("open", 0.5);
@@ -190,9 +226,9 @@ class SessionController {
     await this.resumeFromState();
   }
 
-  /** The game is written to the slot. */
+  /** The game is written to the slot, a battle in progress with it. */
   async saveSlot(slot: SaveSlotId): Promise<void> {
-    if (this.busy()) return;
+    if (this.saveHeld()) return;
     try {
       await this.saves.save(slot, this.need().state);
     } catch {

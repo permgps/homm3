@@ -4167,6 +4167,11 @@ button.unit-card {
   justify-content: center;
 }
 
+/* Equal halves whatever the words: by touch «Сохранить» stands beside «Автобой: вкл». */
+.battle-orders {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .exit-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4213,9 +4218,21 @@ button.unit-card {
 }
 
 /* Side by side where the screen is low, so that the sheet still ends with its closing button in view. */
+[data-layout="compact-landscape"] .battle-sheet-buttons {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+[data-layout="compact-landscape"] .battle-sheet-buttons > .btn {
+  grid-column: span 2;
+}
+
+[data-layout="compact-landscape"] .battle-sheet-buttons > .sheet-hero {
+  grid-column: 1 / -1;
+}
+
 [data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass,
 [data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass + .exit-action {
-  grid-column: auto;
+  grid-column: span 3;
 }
 
 .banner-choice {
@@ -4396,7 +4413,11 @@ button.unit-card {
   gap: 6px;
 }
 
-.battle-sheet-buttons .sheet-hero {
+.battle-sheet-buttons .battle-save {
+  grid-column: 1 / -1;
+}
+
+.battle-sheet-buttons > .sheet-hero {
   grid-column: 1 / -1;
   gap: 6px;
 }

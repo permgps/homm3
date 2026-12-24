@@ -4,6 +4,7 @@ import { audio } from "../app/audio";
 import { canFullscreen, isStandalone } from "../app/fullscreen";
 import { canVibrate } from "../app/haptics";
 import { showDialog } from "../app/feedback";
+import { sessionController } from "../app/session/sessionController";
 import { DEFAULT_SETTINGS, type Pace } from "../app/settings";
 import { useUI } from "../app/store";
 import { t } from "../i18n";
@@ -124,10 +125,11 @@ function confirmToMenu(): void {
   });
 }
 
-/** The game's own commands of the system page; none acts while an opponent's turn is played. */
+/** The game's own commands of the system page: none acts while an opponent's turn is played, and a battle can only be saved (held off when it is not the player's move, it says so). */
 function GameSection({ touch }: { touch: boolean }) {
   const busy = useUI((st) => st.aiTurn !== null);
   const inBattle = useUI((st) => st.battle !== null);
+  const saveOff = sessionController.saveHold() === "opponentTurn";
   const act = (fn: () => void) => () => {
     controller.closeSettings();
     fn();
@@ -137,7 +139,7 @@ function GameSection({ touch }: { touch: boolean }) {
       <Section title={t.ui.settings.game}>
         <div className="system-buttons">
           <div className="system-action">
-            <button className="btn" disabled={busy || inBattle} onClick={act(() => controller.save())}>
+            <button className="btn" disabled={saveOff} onClick={act(() => controller.save())}>
               {t.ui.settings.save}
             </button>
             {touch ? null : (

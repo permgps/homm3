@@ -406,6 +406,11 @@ export class BattleSession implements BattlePlaybackHost {
     return isLegal(game(), this.b, action) ? { action, status: t.battle.banner.give(unitLabel(unit)), cursor: CURSORS.move, kind: "heal" } : none;
   }
 
+  /** A window opens over the field on the player's move: an aimed strike and the choice of a stack for the banner are put down, nothing is sent. A stack picked to be placed stays picked. */
+  putDown(): void {
+    this.choosePassing(false);
+  }
+
   private refuse(): void {
     audio.play("error", 0.3);
     haptic("error");

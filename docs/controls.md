@@ -6,7 +6,7 @@ The interface is in Russian; button names below are given in Russian with a tran
 
 ## Hotkeys
 
-Hotkeys use physical keys, so they work in any keyboard layout (Russian included). A modal screen (town, hero, exchange, spell book, visit choice, level-up, saves) blocks every hotkey except its own `Esc`, and while a computer player's turn is played the map and battle hotkeys do nothing. The message windows at the start of your turn block them too and close with `Enter` or `Esc`. Each hotkey has the visible button or touch path in the last column.
+Hotkeys use physical keys, so they work in any keyboard layout (Russian included). A modal screen (town, hero, exchange, spell book, visit choice, level-up, saves) blocks every hotkey except its own `Esc`, and while a computer player's turn is played the map and battle hotkeys do nothing (`S` answers that the turn has to end first). The message windows at the start of your turn block them too and close with `Enter` or `Esc`. Each hotkey has the visible button or touch path in the last column.
 
 | Key | Where | What it does | Button or touch path |
 |-----|-------|--------------|----------------------|
@@ -19,7 +19,7 @@ Hotkeys use physical keys, so they work in any keyboard layout (Russian included
 | `A` | Map | Adventure options | «Параметры приключения» in the panel or the phone panel |
 | `O` | Map | System options | «Системные параметры» in the panel; «Меню» in the phone action bar |
 | `G` | Map | Toggle the grid | Checkbox «Показывать сетку» in the adventure options |
-| `S` | Map | Saves window, save mode | «Сохранить» in the system options |
+| `S` | Map, battle | Saves window, save mode; in a battle on your move | «Сохранить» in the system options; in a battle by touch «Сохранить» in the «…» sheet (on a tablet in the panel) |
 | `L` | Map | Saves window, load mode | «Загрузить» in the system options and in the main menu |
 | Arrow keys | Map | Scroll | Drag with the mouse or one finger; the cursor at the map edge |
 | `Esc` | Map, no dialog open | System options; closes the phone panel first | «Системные параметры» / «Меню» |
@@ -70,13 +70,14 @@ A finished game that is loaded opens its summary again. The summary names the go
 
 ### Opponents' turns
 
-After «Конец хода» the computer players move one after another. A banner «Ход соперника: …» shows whose turn it is, and their heroes' moves are animated where you can see them. Your input is held until your turn comes back: clicks and taps on the map, the panel's move and end-turn buttons and the hotkeys do nothing meanwhile; messages about what concerns you (a town you lost, a player out of the game, the new day and week) still appear, and a battle an opponent starts against you opens the battle screen for you to fight. Saving, loading and «В главное меню» are unavailable while an opponent moves or a battle is under way.
+After «Конец хода» the computer players move one after another. A banner «Ход соперника: …» shows whose turn it is, and their heroes' moves are animated where you can see them. Your input is held until your turn comes back: clicks and taps on the map, the panel's move and end-turn buttons and the hotkeys do nothing meanwhile; messages about what concerns you (a town you lost, a player out of the game, the new day and week) still appear, and a battle an opponent starts against you opens the battle screen for you to fight. Saving, loading and «В главное меню» are unavailable while an opponent moves; loading, «Новая карта» and «В главное меню» also while a battle is under way. A battle can be saved on your move, one that an opponent started too (see [Saves](#saves)).
 
 ## Saves
 
 | Action | Input |
 |--------|-------|
 | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
+| Save in the middle of a battle | On your move, the placing of stacks included: `S`, `Esc` and «Сохранить» in the system options, or by touch «Сохранить» in the «…» sheet (on a tablet in the panel). The window lies over the battle; a spell, a strike or a stack for the banner that was being chosen is put down. While a blow is played, the enemy acts or «Автобой» is on, a short message says when saving is possible. The loaded game opens the same battle at the same move |
 | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
 | Delete a save | «Удалить», confirm; a version 10 save loads like a present one; a save of versions 1–9 is marked incompatible and offers only «Удалить» |
 
@@ -338,6 +339,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Leave spell targeting | «Отмена» or `Esc` |
 | Hand the banner over | «Передать знамя» (before the first action of your side and while you place your stacks), then click an own stack |
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |
+| Save the game | `S` on your move, or `Esc` and «Сохранить» in the system options |
 
 The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed. The marked hexes of a move already count the price of a swamp.
 
@@ -399,6 +401,7 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
+| Save the game | «Сохранить» in the «…» sheet, on your move (on a tablet the button stands in the panel) |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
 | Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
 | Move the zoomed field | Drag with one finger (two fingers also drag while pinching). A pinch or drag never moves, attacks or casts |

@@ -1,7 +1,7 @@
 // The saves window: five slots, the day-start autosave and the saves of the time before slots, in save or load
 // mode (docs/mechanics/session-screens.md#our-design). Rendered by SettingsDialog, which is mounted on every
 // screen, so it opens from the main menu and from the game. Rows and buttons are tap targets of 44 px.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { controller } from "../../app/controller";
 import { showDialog } from "../../app/feedback";
 import { sessionController, useSaves } from "../../app/session/sessionController";
@@ -9,6 +9,7 @@ import type { SaveSlotInfo } from "../../app/saves";
 import { useUI } from "../../app/store";
 import { calendar } from "../../game";
 import { t } from "../../i18n";
+import { keepFocusIn } from "../focus";
 import { PaintedImage } from "../PaintedImage";
 import { townPic } from "../pictures";
 import { Icon } from "../Icon";
@@ -129,10 +130,19 @@ export function SavesDialog() {
   const mode = useSaves((s) => s.mode);
   const rows = useSaves((s) => s.rows);
 
-  // The window is modal: Esc closes it, no hotkey of the map acts under it (a confirmation above it answers its own keys).
+  const pressedOutside = useRef(false);
+
+  // The window is modal: Esc closes it, no hotkey of the map or of a battle acts under it (a confirmation above it
+  // answers its own keys), and Tab goes round the topmost window, so that no button underneath can be pressed.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") {
+        const top = [...document.querySelectorAll("[role=dialog]")].at(-1);
+        if (top) keepFocusIn(top, e);
+        e.stopImmediatePropagation();
+        return;
+      }
       if (useUI.getState().dialog) return;
       if (e.key === "Escape") controller.closeSaves();
       e.stopImmediatePropagation();
@@ -144,7 +154,12 @@ export function SavesDialog() {
   if (!open) return null;
   const title = mode === "save" ? t.saves.titleSave : t.saves.titleLoad;
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && controller.closeSaves()}>
+    // Closed by the whole press, not by its beginning: the rest of a tap would go to whatever lies under the window.
+    <div
+      className="dialog-backdrop"
+      onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
+      onClick={(e) => pressedOutside.current && e.target === e.currentTarget && controller.closeSaves()}
+    >
       <div className="dialog saves" role="dialog" aria-label={title} data-mode={mode}>
         <div className="dialog-title">
           <Icon name="settings" size={28} color="#e9c46a" />

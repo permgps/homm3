@@ -152,9 +152,13 @@ export function App() {
         controller.openSettings();
         return;
       }
-      // Map and battle hotkeys act only in the game, and not while an opponent's run is played.
-      if (useUI.getState().screen !== "game" || useUI.getState().aiTurn !== null) return;
-      // Physical keys (e.code), so hotkeys work in any keyboard layout.
+      // Map and battle hotkeys act only in the game. Physical keys (e.code), so they work in any keyboard layout.
+      if (useUI.getState().screen !== "game") return;
+      // Not while an opponent's run is played; a save asked for then is answered with the reason.
+      if (useUI.getState().aiTurn !== null) {
+        if (e.code === "KeyS") controller.save();
+        return;
+      }
       if (useUI.getState().battle) {
         // A battle card, an exit confirmation or the «…» sheet is open: its own buttons answer.
         if (controller.battleModalOpen()) return;
@@ -163,6 +167,7 @@ export function App() {
         else if (e.code === "KeyA") controller.battleCommand("auto");
         else if (e.code === "KeyC") controller.battleOpenBook();
         else if (e.code === "KeyR") controller.battleAskExit("retreat");
+        else if (e.code === "KeyS") controller.save();
         return;
       }
       switch (e.code) {

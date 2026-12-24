@@ -1625,6 +1625,11 @@ export const ru = {
     incompatible: "Это сохранение осталось от прежней версии игры, открыть его нельзя",
     /** A save or load asked for while a computer player is playing its turn. */
     busy: "Сначала дождитесь, пока соперник закончит ход",
+    /** A save asked for in a battle when it is not the player's move. */
+    held: {
+      battlePlays: "Сохранить можно, когда настанет ваш ход",
+      autoBattle: "Сначала выключите автобой и дождитесь своего хода",
+    },
     /** A save asked for outside a game (the main menu). */
     notInGame: "Сохранить можно только во время партии",
     writeFailed: "Не удалось записать сохранение",

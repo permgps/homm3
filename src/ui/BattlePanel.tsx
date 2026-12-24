@@ -169,6 +169,19 @@ function SpellButtons({ v, className }: { v: BattleView; className: string }) {
   );
 }
 
+/** «Сохранить» for a player without a keyboard: the saves window, or a word on why not now. */
+function SaveButton() {
+  const save = () => {
+    controller.setBattleSheet(false);
+    controller.save();
+  };
+  return (
+    <button className="btn battle-save" onClick={save}>
+      {t.saves.save}
+    </button>
+  );
+}
+
 /** The two heroes of the battle: a tap opens the hero card. */
 function HeroRow({ v }: { v: BattleView }) {
   return (
@@ -233,17 +246,18 @@ export function BattlePanel() {
 
         <SpellButtons v={v} className="panel actions spell-actions" />
 
-        <div className="panel actions">
+        <div className="panel actions battle-orders">
           <button className="btn" disabled={!canAct || active?.waited} onClick={() => controller.battleCommand("wait")} title="W">
             {t.ui.battle.wait}
           </button>
           <button className="btn" disabled={!canAct} onClick={() => controller.battleCommand("defend")} title="D">
             {t.ui.battle.defend}
           </button>
-          <button className={`btn wide ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
-            <Icon name="battle" size={16} color="#2f1d0c" />
+          <button className={`btn ${touch ? "" : "wide"} ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
+            {touch ? null : <Icon name="battle" size={16} color="#2f1d0c" />}
             {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
           </button>
+          {touch ? <SaveButton /> : null}
         </div>
 
         <div className="panel actions exit-actions">
@@ -436,6 +450,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         {portrait ? null : <SurrenderButton v={v} />}
         {autoButton}
         {logButton}
+        <SaveButton />
         <HeroCardButton v={v} />
         <EnemyHeroCardButton v={v} />
       </BattleSheet>
