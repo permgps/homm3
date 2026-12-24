@@ -35,6 +35,13 @@ export function activeBuildings(state: GameState, townId: number): string[] {
   return town ? activeOf(town) : [];
 }
 
+/** The town's fortification: the highest walls effect among its active buildings (fort 1, citadel 2, castle 3), 0 without. Pure. */
+export function fortLevel(state: GameState, townId: number): 0 | 1 | 2 | 3 {
+  const town = getTown(state, townId);
+  const levels = activeBuildings(state, townId).flatMap((id) => (buildingDef(town!, id)?.effects ?? []).flatMap((e) => (e.kind === "walls" ? [e.level] : [])));
+  return Math.min(3, Math.max(0, ...levels)) as 0 | 1 | 2 | 3;
+}
+
 /** Whether the row is the top step of its faction's hall chain (the capitol). */
 function isTopHall(faction: string, def: BuildingDef | undefined): boolean {
   if (def?.kind !== "hall") return false;

@@ -8,8 +8,8 @@ import type { MagicEvent } from "../magic";
 import { enterTown } from "../adventure";
 import type { LandsEvent } from "./events";
 
-/** When a command is accepted: in the gathering only, in both phases, or not in this mode. */
-type When = "gathering" | "always" | "never";
+/** When a command is accepted: in one of the phases only, in both, or not in this mode. */
+type When = "gathering" | "campaign" | "always" | "never";
 
 /** Every command of the game; the Record type makes the compiler ask where a new one belongs. */
 const COMMAND_PHASES: Record<CommandType, When> = {
@@ -32,6 +32,7 @@ const COMMAND_PHASES: Record<CommandType, When> = {
   transferArtifact: "gathering",
   moveHeroToRegion: "gathering",
   beginCampaign: "gathering",
+  attackRegion: "campaign",
   chooseLevelUpSkill: "always",
   chooseRank: "always",
   releaseCaptive: "always",
@@ -41,7 +42,7 @@ const COMMAND_PHASES: Record<CommandType, When> = {
   cheatGrantResources: "always",
   cheatGrantExperience: "always",
   cheatEliminatePlayer: "always",
-  // Refused before this table is asked while there is no battle.
+  // Without a battle it is refused before this table is asked.
   battleAction: "always",
   // The commands of a walked map.
   planRoute: "never",
@@ -57,8 +58,6 @@ const COMMAND_PHASES: Record<CommandType, When> = {
   declineJoin: "never",
   letFlee: "never",
   cheatRevealMap: "never",
-  // Declared, but the battle for a region is not built yet.
-  attackRegion: "never",
 };
 
 /** The commands that only a game of regions knows. */
@@ -66,13 +65,13 @@ const LANDS_COMMANDS: ReadonlySet<CommandType> = new Set<CommandType>(["moveHero
 
 /**
  * Why the kind of command is refused by the mode and its phase, or null: "rule" for a command this mode does not have
- * (in an ordinary game: the commands of this mode), "wrongPhase" for one of the gathering given in the campaign. Pure.
+ * (in an ordinary game: the commands of this mode), "wrongPhase" for one of the other phase. Pure.
  */
 export function landsRefusal(state: GameState, type: CommandType): Rejection | null {
   if (!state.lands) return LANDS_COMMANDS.has(type) ? "rule" : null;
   const when = COMMAND_PHASES[type];
   if (when === "never") return "rule";
-  return when === "gathering" && state.lands.phase !== "gathering" ? "wrongPhase" : null;
+  return when === "always" || when === state.lands.phase ? null : "wrongPhase";
 }
 
 /** Where a hero that comes to the region would stand: at the gates while they are free, else inside with the garrison's stacks in its army; null without room. */
@@ -82,9 +81,17 @@ function placeFor(state: GameState, hero: Hero, town: TownObject): { inside: boo
   return army && { inside: true, army };
 }
 
-/** The region whose gates or garrison the hero holds. */
-function townOfHero(state: GameState, heroId: number): TownObject | undefined {
+/** The town of the region whose gates or garrison the hero holds. Pure. */
+export function regionOfHero(state: GameState, heroId: number): TownObject | undefined {
   return state.objects.find((o): o is TownObject => o.kind === "town" && (o.visitingHeroId === heroId || o.garrisonHeroId === heroId));
+}
+
+/** The hero gives up its place at the gates or inside, and with it its route; it stands nowhere until its next place is set. Mutates. */
+export function leaveRegion(state: GameState, hero: Hero): void {
+  const from = regionOfHero(state, hero.id);
+  if (from?.visitingHeroId === hero.id) from.visitingHeroId = null;
+  else if (from) from.garrisonHeroId = null;
+  hero.path = [];
 }
 
 /**
@@ -96,7 +103,7 @@ function townOfHero(state: GameState, heroId: number): TownObject | undefined {
 export function regionMoveRefusal(state: GameState, heroId: number, regionId: number): Rejection | null {
   const hero = state.heroes.find((h) => h.id === heroId);
   const town = getTown(state, regionId);
-  const from = townOfHero(state, heroId);
+  const from = regionOfHero(state, heroId);
   if (!hero || !from || !town || !state.lands || !regionOf(state, regionId)) return "invalid";
   if (town.owner !== hero.owner || town.id === from.id) return "rule";
   const own = (id: number) => getTown(state, id)?.owner === hero.owner;
@@ -115,13 +122,10 @@ export function moveHeroToRegion(state: GameState, cmd: { heroId: number; region
   const hero = state.heroes.find((h) => h.id === cmd.heroId)!;
   const town = getTown(state, cmd.regionId)!;
   const place = placeFor(state, hero, town)!;
-  const from = townOfHero(state, hero.id)!;
-  if (from.visitingHeroId === hero.id) from.visitingHeroId = null;
-  else from.garrisonHeroId = null;
+  leaveRegion(state, hero);
   hero.army = place.army;
   hero.x = town.x;
   hero.y = town.y;
-  hero.path = [];
   if (place.inside) {
     town.garrison = [];
     town.garrisonHeroId = hero.id;

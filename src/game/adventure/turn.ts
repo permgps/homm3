@@ -1,5 +1,5 @@
 // Calendar, income and the end of a day.
-import { regionOf, type Difficulty, type GameState, type Resources } from "../core";
+import { regionOf, type Difficulty, type GameState, type Resources, type TerrainId } from "../core";
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { AI_DIFFICULTY, DAYS_PER_WEEK, LANDS_MINE_SHARE, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, tickDays, total } from "../bonus";
@@ -109,13 +109,19 @@ export function aiIncome(income: Resources, difficulty: Difficulty, dayOfWeek: n
   return out;
 }
 
+/** What the mines of a region of this terrain give its owner in a turn. Pure. */
+export function mineShare(terrain: TerrainId): Resources {
+  return { ...emptyResources(), ...LANDS_MINE_SHARE[terrain] };
+}
+
 /** What the mines of the player's regions give in a turn, by the regions' terrain (docs/mechanics/war-of-lands.md#formula); nothing in an ordinary game. Pure. */
 export function regionMines(state: GameState, playerId: number): Resources {
   const income = emptyResources();
   for (const obj of state.objects) {
     const region = obj.kind === "town" && obj.owner === playerId ? regionOf(state, obj.id) : undefined;
-    const share = region && LANDS_MINE_SHARE[region.terrain];
-    if (share) for (const r of RESOURCE_IDS) income[r] += share[r] ?? 0;
+    if (!region) continue;
+    const share = mineShare(region.terrain);
+    for (const r of RESOURCE_IDS) income[r] += share[r];
   }
   return income;
 }

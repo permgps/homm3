@@ -3,15 +3,16 @@
 //
 //   npm run sim -- battles [--n 1200] [--seed 1] [--ranks] [--heroes might]  battles without graphics, half in the field, half sieges
 //   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]                whole games of two computer players on size S
+//   npm run sim -- lands   [--n 50]   [--seed 1]                             whole games of the regions mode, up to turn 40
 //
 //   --ranks        both heroes at level 10 with the two titles the computer player picks, the stacks with
 //                  veteran ranks 0 to 3 in turn, the same on both sides (battles only)
 //   --heroes might a marshal and a hunter lead the armies instead of the usual pair; compared with no baseline (battles only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
-//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure
+//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of lands)
 //   --json <file>  also writes the report as JSON
 //
-// Prints the report on stdout and the time it took on stderr, so one seed prints one stdout. The core
+// Prints the report on stdout and the time it took (for lands also per game) on stderr, so one seed prints one stdout. The core
 // (src/game/sim.ts) is loaded through Vite's ssrLoadModule; nothing is built and no port is opened.
 import { fork } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -23,12 +24,13 @@ import { createServer } from "vite";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 const BASELINE = join(ROOT, "scripts", "sim", "baseline.json");
-const USAGE = "usage: npm run sim -- battles|games [--n N] [--seed S] [--ranks] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
+const USAGE = "usage: npm run sim -- battles|games|lands [--n N] [--seed S] [--ranks] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
 
 /** The defaults of each mode, and how many battles or games one process takes at a time. */
 const MODES = {
   battles: { n: 1200, chunk: 20 },
   games: { n: 160, chunk: 1 },
+  lands: { n: 50, chunk: 1 },
 };
 /** The pairs of heroes `--heroes` can put at the head of the armies (BenchHeroes in src/game/sim.ts). */
 const HEROES = ["might"];
@@ -61,7 +63,7 @@ function parseArgs(argv) {
       const pair = value();
       if (!HEROES.includes(pair)) fail(`--heroes must be ${HEROES.join(" or ")}, not ${pair}\n${USAGE}`);
       opts.heroes = pair;
-    } else if (name === "--baseline") opts.baseline = true;
+    } else if (name === "--baseline" && mode !== "lands") opts.baseline = true;
     else if (name === "--json") opts.json = value();
     else fail(`unknown option for ${mode}: ${rest[i]}\n${USAGE}`);
   }
@@ -83,6 +85,7 @@ async function loadCore() {
 
 /** The report of the battles or games `from`…`to` − 1 of the run. */
 function runPart(core, { mode, n, seed, ranks, heroes, days }, from, to) {
+  if (mode === "lands") return core.simLands({ n, seed, from, to });
   return mode === "battles" ? core.simBattles({ n, seed, ranks, heroes, from, to }) : core.simGames({ n, seed, days, from, to });
 }
 
@@ -135,7 +138,10 @@ async function main() {
   console.log(core.formatReport(report, baseline));
   // npm runs the script in the project folder and keeps the folder it was called from in INIT_CWD.
   if (opts.json !== null) writeFileSync(resolve(process.env.INIT_CWD ?? process.cwd(), opts.json), `${JSON.stringify(report, null, 2)}\n`);
-  console.error(`time: ${(Number(process.hrtime.bigint() - started) / 1e9).toFixed(1)} s, processes: ${opts.jobs}`);
+  const seconds = Number(process.hrtime.bigint() - started) / 1e9;
+  console.error(`time: ${seconds.toFixed(1)} s, processes: ${opts.jobs}`);
+  // The wall time of the run over its games: with several processes a single game takes longer than that.
+  if (opts.mode === "lands") console.error(`time per game: ${(seconds / opts.n).toFixed(2)} s`);
   await close();
 }
 

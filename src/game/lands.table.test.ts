@@ -34,7 +34,7 @@ function refused(cmd: Command, reason: Rejection): void {
 }
 
 /** What the table says of a command: the phases it belongs to, or none in this mode. */
-type Phases = "gathering" | "both" | "never" | "battle";
+type Phases = "gathering" | "campaign" | "both" | "never" | "battle";
 interface Row {
   phases: Phases;
   /** A command the present rules accept in the state of `ready`, after what it changes there. */
@@ -44,8 +44,8 @@ const garrison = () => ({ kind: "garrison" as const, townId: lower.id });
 const army = () => ({ kind: "hero" as const, heroId: hero.id });
 const monster = { kind: "monster" as const, id: 1 };
 
-/** Every command of the game but attackRegion, whose row belongs to the battle for a region. */
-const TABLE: Record<Exclude<CommandType, "attackRegion">, Row> = {
+/** Every command of the game. */
+const TABLE: Record<CommandType, Row> = {
   build: { phases: "gathering", cmd: () => ({ type: "build", townId: upper.id, building: "marketplace" }) },
   recruit: { phases: "gathering", cmd: () => ({ type: "recruit", townId: upper.id, creature: "slinger", count: 1, to: "garrison" }) },
   upgradeStack: { phases: "gathering", cmd: () => ({ type: "upgradeStack", townId: lower.id, ref: garrison(), slot: 0, count: 4, to: "hurler" }) },
@@ -65,6 +65,8 @@ const TABLE: Record<Exclude<CommandType, "attackRegion">, Row> = {
   transferArtifact: { phases: "gathering", cmd: () => ({ type: "transferArtifact", fromHeroId: hero.id, toHeroId: addRegionHero(state, upper, "garrison").id, from: { backpack: 0 }, to: { backpack: 0 } }) },
   moveHeroToRegion: { phases: "gathering", cmd: () => ({ type: "moveHeroToRegion", heroId: hero.id, regionId: lower.id }) },
   beginCampaign: { phases: "gathering", cmd: () => ({ type: "beginCampaign" }) },
+  // Its other refusals: lands.battle.test.ts.
+  attackRegion: { phases: "campaign", cmd: () => ({ type: "attackRegion", heroId: hero.id, regionId: regionTown(state, 1, 0).id, quick: true }) },
   chooseLevelUpSkill: {
     phases: "both",
     cmd: () => {
@@ -135,31 +137,36 @@ function ready(): void {
 }
 
 describe("the table of commands and phases", () => {
-  it("names every command of the game but the attack on a region", () => {
-    expect([...Object.keys(TABLE), "attackRegion"].sort()).toEqual(Object.keys(COMMAND_TYPES).sort());
+  it("names every command of the game", () => {
+    expect(Object.keys(TABLE).sort()).toEqual(Object.keys(COMMAND_TYPES).sort());
   });
 
   for (const [type, { phases, cmd }] of Object.entries(TABLE)) {
-    it(`${type}: ${{ gathering: "the gathering only", both: "both phases", never: "no command of this mode", battle: "only in a battle" }[phases]}`, () => {
+    it(`${type}: ${{ gathering: "the gathering only", campaign: "the campaign only", both: "both phases", never: "no command of this mode", battle: "only in a battle" }[phases]}`, () => {
       ready();
       const gathering = cmd();
       if (phases === "never") refused(gathering, "rule");
       else if (phases === "battle") refused(gathering, "battleState");
+      else if (phases === "campaign") refused(gathering, "wrongPhase");
       else play(gathering);
 
       ready();
       const campaign = cmd();
       state.lands!.phase = "campaign";
-      if (phases === "both") play(campaign);
-      else refused(campaign, { gathering: "wrongPhase", never: "rule", battle: "battleState" }[phases] as Rejection);
+      if (phases === "both" || phases === "campaign") play(campaign);
+      else refused(campaign, { gathering: "wrongPhase", never: "rule", battle: "battleState" }[phases as "gathering" | "never" | "battle"] as Rejection);
     });
   }
 
-  it("the attack on a region is refused by the rules until its battle is built, in both phases", () => {
-    const attack: Command = { type: "attackRegion", heroId: hero.id, regionId: regionTown(state, 1, 0).id, quick: true };
-    refused(attack, "rule");
-    play({ type: "beginCampaign" });
-    refused(attack, "rule");
+  it("battleAction: in a battle for a region, in the campaign that began it", () => {
+    ready();
+    regionTown(state, 1, 0).garrison = [{ creature: "boneWarrior", count: 60 }];
+    state.lands!.phase = "campaign";
+    play({ type: "attackRegion", heroId: hero.id, regionId: regionTown(state, 1, 0).id, quick: false });
+    expect(state.battle).not.toBeNull();
+    play({ type: "battleAction", action: { type: "defend" } });
+    // Every other command waits for the end of the battle.
+    refused({ type: "endTurn" }, "battleState");
   });
 
   it("a cheat stays unknown to a game without cheats", () => {

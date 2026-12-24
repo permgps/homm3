@@ -62,6 +62,7 @@ import {
   visitRefused,
   type MovementModes,
 } from "../adventure";
+import { aiKnownRegions, aiRegionThreatened } from "./regions";
 import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Everything one decision reads, gathered once per call; the caches only avoid recomputing pure values. */
@@ -72,7 +73,7 @@ export interface AiContext {
   readonly player: Player;
   /** The computer's parameters on the game's difficulty (docs/mechanics/difficulty.md). */
   readonly level: AiDifficulty;
-  /** Ids of the map objects the player sees (visibleObjects). */
+  /** Ids of the map objects the player sees (visibleObjects); in the regions mode the towns of the regions it knows. */
   readonly visible: ReadonlySet<number>;
   /** Rival heroes on the map standing on a tile the player has explored, in id order. */
   readonly rivals: readonly Hero[];
@@ -90,8 +91,9 @@ export interface AiContext {
 export function aiContext(world: World, playerId: number): AiContext {
   const { state } = world;
   const player = state.players.find((p) => p.id === playerId)!;
-  const visible = new Set(visibleObjects(state, playerId));
-  const rivals = state.heroes
+  // In the regions mode what is seen are regions, and no hero walks the map.
+  const visible = new Set(state.lands ? aiKnownRegions(state, playerId) : visibleObjects(state, playerId));
+  const rivals = (state.lands ? [] : state.heroes)
     .filter((h) => h.owner !== playerId && !isGarrisonHero(state, h.id) && isExplored(state.map, player, h.x, h.y))
     .sort((a, b) => a.id - b.id);
   let rng: (() => number) | null = null;
@@ -360,8 +362,10 @@ export function aiOwnTowns(ctx: AiContext): TownObject[] {
  * Whether an own town is threatened: a rival hero can reach its entrance within AI_THREAT_DAYS days and its
  * strength as seen exceeds what holds the town without a visiting hero (so the hero standing there stays).
  * With `leaving`: as the town stands once that hero is gone; a garrison hero takes the garrison with it.
+ * In the regions mode a threat is what aiRegionThreatened says.
  */
 export function aiTownThreatened(ctx: AiContext, town: TownObject, leaving?: Hero): boolean {
+  if (ctx.state.lands) return aiRegionThreatened(ctx, town.id, leaving);
   const emptied = leaving !== undefined && town.garrisonHeroId === leaving.id;
   return cached(ctx, `threat:${town.id}${emptied ? ":emptied" : ""}`, () => {
     const i = tileIndex(ctx.state.map, town.x, town.y);

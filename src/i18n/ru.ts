@@ -1627,6 +1627,7 @@ export const ru = {
     } satisfies Record<LandsGoalId, { name: string; description: string }>,
     moved: (hero: string, region: string) => `${hero}: теперь в области «${region}»`,
     campaignBegun: (turn: number) => `Сбор окончен. Ход ${turn}: войска готовы к походу`,
+    taken: (hero: string, region: string) => `${hero}: область «${region}» захвачена`,
   },
 
   /** Where something lies, seen from a town: the eight directions from the north on, clockwise. */

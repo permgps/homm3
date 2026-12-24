@@ -6,10 +6,13 @@ export type LandsEvent =
   /** The hero stands in another own region now, at its gates or leading its garrison. */
   | { type: "heroMovedToRegion"; heroId: number; regionId: number }
   /** The gathering of the present player is over; `turn` is the number of the turn. */
-  | { type: "campaignBegun"; turn: number };
+  | { type: "campaignBegun"; turn: number }
+  /** The region is the player's now and the hero stands in it, after a won battle (townCaptured comes before it) or without one. */
+  | { type: "regionTaken"; regionId: number; playerId: number; heroId: number };
 
 /** Every LandsEvent type; the Record type makes the compiler demand new ones here. */
 export const LANDS_EVENT_TYPES: Record<LandsEvent["type"], true> = {
   heroMovedToRegion: true,
   campaignBegun: true,
+  regionTaken: true,
 };

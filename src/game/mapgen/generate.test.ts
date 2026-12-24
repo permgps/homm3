@@ -440,3 +440,15 @@ describe("placement pools", () => {
     expect(dwellings.filter((e) => variants.includes(e.id))).toEqual([]);
   });
 });
+
+it("the guild a faction starts with has its shelves filled in a new game", () => {
+  // No faction starts with a guild; for this test the first one does. Five spells of the first level (docs/mechanics/mage-guild.md#formula).
+  const start = FACTIONS[FACTION_IDS[0]].startingBuildings;
+  start.push("mageGuild1");
+  try {
+    const town = generateGame(options("S", 2, 1)).objects.find((o): o is TownObject => o.kind === "town" && o.owner === 0)!;
+    expect(town.guild.map((level) => new Set(level).size)).toEqual([5]);
+  } finally {
+    start.pop();
+  }
+});

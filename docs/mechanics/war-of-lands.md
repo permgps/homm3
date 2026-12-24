@@ -1,8 +1,8 @@
 # The war of lands: a map of regions instead of a walked one, a turn of a week in two phases
 
-> T-140, T-141 · Rules studied: the reference edition · Research date: 2026-12-24
+> T-140, T-141, T-142, T-143 · Rules studied: the reference edition · Research date: 2026-12-24
 
-This brief fixes the model of the regions mode and its turn: how twelve regions come from the seed, what a region gives, what a player may do in which phase, how heroes go between own regions, what a week-long turn does to everything counted in days, and how such a game ends. The state is `GameState.lands` (null in an ordinary game); the rules are in `src/game/lands/`, the week and the goals in the files of the ordinary game (`adventure/turn.ts`, `session/`). The battle for a region, its capture and the computer player (T-142, T-143) and the screens (T-144, T-145) are not built yet. A number from the reference game sits next to a link to its page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`.
+This brief fixes the model of the regions mode, its turn, its battles and its computer player: how twelve regions come from the seed, what a region gives, what a player may do in which phase, how heroes go between own regions, what a week-long turn does to everything counted in days, how a region is attacked and taken, what a player may know of the others' regions, how the computer plays, and how such a game ends. The state is `GameState.lands` (null in an ordinary game); the rules are in `src/game/lands/`, the week and the goals in the files of the ordinary game (`adventure/turn.ts`, `adventure/battles.ts`, `session/`), the computer player in `src/game/ai/lands.ts` and `src/game/ai/regions.ts`. The screens (T-144, T-145) are not built yet. A number from the reference game sits next to a link to its page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`.
 
 Words: a *region* is one town of the service map with its terrain and neighbours; a *road* is a border between two regions that is not closed; the *gathering* and the *campaign* are the two phases of a turn; the *gates* are the visiting place of a town; the *service map* is the small map the towns stand on, never shown.
 
@@ -15,10 +15,15 @@ The reference game has no such mode: its heroes walk a tile map and a turn is a 
 - **Heroes**: a player has at most 8 on the map; any more must lead garrisons ([hero](https://heroes.thelazy.net/index.php/Hero)).
 - **The end**: a player wins by taking every enemy town and beating every enemy hero; one without a town loses after 7 days ([victory and loss conditions](https://heroes.thelazy.net/index.php/Victory_and_Loss_Conditions)).
 
+- **Entering and storming a town.** Whoever enters a town with nobody in it owns it without a battle; one with a garrison or a hero has to be beaten, behind walls when it has a fort ([town](https://heroes.thelazy.net/index.php/Town), [combat: siege](https://heroes.thelazy.net/index.php/Combat)).
+- **Fog.** What no own hero or town has seen is covered, and a rival's town shows its garrison only as far as scouting allows ([hero](https://heroes.thelazy.net/index.php/Hero), a general link: scouting is the radius of a hero's sight). This mode departs from it: borders decide what is seen, not a radius.
+- **The computer player**: no page gives the numbers of its judgement; ours are in [adventure-ai](adventure-ai.md).
+
 The shape of the mode has another model, read on public pages about Brigandine, for the idea only:
 
 - A turn is a month in one game and a season in the other. It opens with a phase of organizing, in which troops go between own castles and rulers go on quests, and closes with a phase of attack against castles that border one's own ([Forsena](https://en.wikipedia.org/wiki/Brigandine_(video_game)), [Runersia](https://en.wikipedia.org/wiki/Brigandine:_The_Legend_of_Runersia), [the basics](https://gemelog.jp/games/brigandine-grand-edition/basics/)).
 - The game is won by holding every castle; an undefended castle is taken without a battle (Runersia).
+- The computer rulers attack castles that border their own (the basics; a general link, how they choose is not told).
 
 ## Edge cases
 
@@ -32,6 +37,23 @@ All of them are our own rule (`our value`).
 - A garrison hero leaves with its army while another hero stands at the gates; that one does not hold it in.
 - Coming to a region is a visit of the own town, at the gates or inside: visit bonuses, spell points in full and new spells where there is a guild. As moves are free, one guild refreshes every hero that can reach it during the gathering.
 - A hero that waits for a choice (a level, a title) does not move, and the turn does not end; `beginCampaign` and the commands for other heroes stay allowed.
+
+**The attack.**
+
+- Refusals, in this order: an unknown hero or region, or no choice between the two ways to fight (`invalid`); one's own region (`rule`); a region no road joins to the one where the hero stands, also one across a closed border (`notNeighbour`); a hero that has attacked in this turn, whatever came of it (`alreadyAttacked`). A hero with a level or a title to choose does not attack (`pendingChoice`); before all of them stands the phase (`wrongPhase`).
+- The attack is spent when it is given, not when the battle ends: a game saved in the middle of the battle and loaded has it spent.
+- Two heroes defend one after the other: the one at the gates first and alone, the one inside in the next battle. A victory over the first takes nothing: the attacker stays in its own region, its attack is spent, and the captive goes to the attacker's nearest region. A hero at the gates of a garrison without a hero fights together with the garrison.
+- The victor comes in after every kind of end: a battle by hand, a quick one, one between two computer players, one that the volley of the walls decides in the first round, one played on from a save.
+- The victor leaves the region it came from, with its whole army; that region stays its player's, and may stand empty.
+- Coming in is a visit: visit bonuses, spell points and spells of the guild, as after a move. An ordinary game keeps its rule: there the hero stays before the town it has stormed.
+- The capture of a defended region gives the experience of a captured town, an empty one gives none, as in an ordinary game.
+- The round limit, a retreat and a surrender take no region. Defenders neither retreat nor surrender, so a hero beaten in a region is always held.
+- The last region taken ends the game in the same command, also in the middle of a computer player's turn.
+- Most of the regions lost for a moment starts the count of `crownLands` again.
+
+**What is seen.** A region taken shows its neighbours at once, one lost hides them at once; nothing is remembered. A closed border hides the region behind it. A disguised army shows what it shows to a rival anywhere.
+
+**The computer player.** Its hero that has beaten off an attack in the other's turn may wait for a level or a title: that is settled first in its own next turn. A human's choice after a battle in the computer's turn is the human's own and does not hold the computer's commands back in the rules; the screen asks it before the turn goes on. An army that shows no numbers at all (a disguise) counts as strength 0 and threatens nobody.
 
 **The limit of eight heroes** counts the garrison heroes too, so only a hero more — a hire, a ransom, a captive that enters service — meets it. Moving, stepping out of a garrison and leaving on an errand add nobody.
 
@@ -74,16 +96,31 @@ Boundary: the turn of two phases, the attack on a neighbour and every number are
 | Commands | Gathering | Campaign |
 |---|---|---|
 | build, hire creatures and heroes, upgrade, trade, war machines, spell book, errands, ransom and service of captives, stacks, artifacts, the exchange of a town's heroes, `moveHeroToRegion`, `beginCampaign` | allowed | `wrongPhase` |
-| `attackRegion` | `wrongPhase` | allowed — both `rule` until the battle for a region is built |
+| `attackRegion` | `wrongPhase` | allowed |
 | choices of a level or a title, release of a captive, its ransom allowed or forbidden, dismissal, end of the turn, debug commands but the revealing of the map | allowed | allowed |
 | battle actions | in a battle only | in a battle only |
 | everything of a walked map: routes and steps, sleep, chests and visits, battles by target, adventure spells, dwellings, offers of wandering stacks, the revealing of the map | `rule` | `rule` |
 
 In an ordinary game the three commands of this mode are refused with `rule`.
 
+**The battle for a region** is the ordinary battle for a town: a siege with fortification 1 to 3, a field without; on the land of the attacked region, while an attack in an ordinary game keeps the land of the attacker's tile. Who defends is the rule of a town ([garrison](garrison.md)). `quick: true` is always open to the attacker. With nobody left to defend, the region is the attacker's and the hero stands at its gates; a region with nobody in it is taken without a battle. A lost battle follows the ordinary rules of defeat, retreat, surrender and captivity; a captive is held in the region of the battle when it is the captor's, else in the captor's region with the fewest roads to it, the smaller id on a tie. The event `regionTaken` tells who took which region.
+
+**What a player knows.** Of its own regions and of those a road joins to them: owner, land, faction, fortification, buildings, income of a turn, garrison with its numbers, heroes with level, titles and the army as others see it, captives with level. Of every other region only the name and the shape. `regionView` is the one place that decides it; the screen and the computer player read the same view (`fixed by the user (CL-2793)`, the list `our value`).
+
 **A week in one step.** `startNewDay(state, 7)` gives what is given by the day — income, spell points — for each of the seven days, to a hero back from an errand for the one day it is back, and does the rest once: growth, tavern, errand boards, movement points. Terms in days need no other numbers: 14 days of captivity before service are 2 turns, 28 before an escape 4, a wound of 3 days and an errand of up to 7 one.
 
 **The goals.** `lastRuler`, shown in this mode as «Все области», and `crownLands` (`fixed by the user (CL-2916)`); no time limit.
+
+### The computer player
+
+It plays with the functions an ordinary game gives it and with the same conditions: titles and levels first, then ransom and service, then towns (building, hiring, variants, a spell book), then errands. New are only four steps, in this order, and what they read is `regionView` alone.
+
+1. **Fetching.** Where the difficulty merges armies, its strongest hero goes for the stacks of an own garrison that find room in its army, if no enemy hero would threaten that region left empty.
+2. **A region under threat** gets the strongest hero that may leave its own: an enemy hero seen in a neighbouring region is at least `AI_ATTACK_RATIO` times as strong as the region's defenders. A hero may leave when its region is not under threat without it.
+3. **To the border.** Every hero that may leave goes to the own region beside its best target; without a target, to the nearest border.
+4. **The attack**, hero by hero, always by hand (`quick: false`), so that a human defends in person. The best target is an empty region, the one with the highest value first; then, among those whose defenders the hero outweighs `AI_ATTACK_RATIO` times, the one with the highest value for the strength of its defenders; the smaller id of two alike.
+
+After the first three it ends the gathering, after the last its turn. An errand is taken only by a hero that finds no target from any region it could go to. Strength is `armyStrength`: of its own hero with the hero's skills, of the others the armies alone, because skills are not seen; walls are not counted. It is the full strength, without the percentage by which some difficulties misjudge an army on a map. The value of a region is its income of a turn in gold by `GOLD_VALUES`. It builds in every turn in which one of the seven days is a building day of its difficulty; of the heroes on the map it counts those it sees.
 
 ## What we change and why
 
@@ -97,6 +134,11 @@ In an ordinary game the three commands of this mode are refused with `rule`.
 | holding | most of the regions at **2** turn starts in a row (`fixed by the user (CL-2916)`) | two weeks; seven turn starts would outlast the war |
 | heroes | all of a player's heroes count in the eight (`fixed by the user`) | in a map of towns the garrison is no place beside the map |
 | computer's income | its difficulty's percentage, as everywhere, on the share of mines too (`our value`) | one rule for one difficulty |
+| the attacker after a victory | stands in the region (`fixed by the user (CL-2786)`) | there is no tile before the town to stay on |
+| sight | own regions and their neighbours (`fixed by the user (CL-2793)`) | exactly the regions one can attack or be attacked from |
+| `AI_ATTACK_RATIO` | **1.5**, as on a map (`fixed by the user (CL-2792)`) for the attack; for a threat too (`our value`) | one measure of «strong enough» for both sides |
+| walls in the computer's judgement | not counted (`our value`) | a fort costs an attacker of 1.5 times the strength losses, seldom the battle; the bench ends its games without it |
+| computer's building days | a turn counts all its seven days (`our value`) | with only the first day counted, a difficulty that builds every second day would build every second week |
 | score | seven days for every turn begun; the 25 points for all regions as for all opponents (`our value`) | the mode is measured by the same scale |
 
 | Neutral region | Fortification | Garrison |
@@ -150,6 +192,31 @@ checkSession:  human out, one player left (as in an ordinary game)
 score days = 7 × turn;  + 25 when the outcome is conquest
 ```
 
+```
+attackRegion:      unknown region or hero, `quick` not a yes or a no      invalid
+                   one's own region                                       rule
+                   no road from the hero's region                         notNeighbour
+                   the hero has attacked this turn                        alreadyAttacked
+    attacked += hero
+    nobody defends:  the hero comes in, the region is its player's        townCaptured, regionTaken
+    else:            the battle for the town, terrain = the region's
+                     attacker won and nobody left to defend               townCaptured, regionTaken; the hero comes in
+
+regionView(player, region):  known = own(region) or own(any neighbour)
+    income = 7 × what its town gives a day + the share of the mines of its land    also of a region of nobody;
+                                                                                   before a computer's percentage
+
+defenders(region)  = armyStrength(garrison) + Σ armyStrength(army of a hero as seen, without the hero)
+threat(region)     = some seen enemy hero of a neighbour: armyStrength(its army as seen) ≥ AI_ATTACK_RATIO × defenders(region)
+target(hero)       : armyStrength(own army with the hero) ≥ AI_ATTACK_RATIO × defenders(target)
+value(region)      = Σ income of a turn × GOLD_VALUES.resource
+best target        = empty first, by value;  then by value ÷ defenders;  a tie: smaller id
+```
+
+### The bench
+
+`npm run sim -- lands --n 50 --seed 1`: two computer players, the seats of the factions changed every second game, difficulty 1, up to turn 40 (`fixed by the user (CL-2794)`: at least 70 % won). Result: 50 games without an error, 49 won within 40 turns (98 %), turn of victory 11 in the median and 24 at the latest, 12.5 turns and 20.7 battles a game; the Order won 12, the Forest Union 37, so the two factions are far from even here. No number of the mode had to be tuned.
+
 ## config.ts keys
 
 - `LANDS_COLUMNS = 4`, `LANDS_ROWS = 3`
@@ -160,7 +227,7 @@ score days = 7 × turn;  + 25 when the outcome is conquest
 - `LANDS_HOLD_TURNS = 2`
 - `LANDS_CELL_TILES = 5`
 
-Used as they are: `DAYS_PER_WEEK`, `TOWNLESS_DAYS`, `MAX_HEROES_PER_PLAYER`, the terms of captivity, errands and wounds, the score.
+Used as they are: `AI_ATTACK_RATIO` and the other keys of the computer player, `GOLD_VALUES`, `EXP_FOR_CAPTURED_TOWN`, `MAX_BATTLE_ROUNDS`, `DAYS_PER_WEEK`, `TOWNLESS_DAYS`, `MAX_HEROES_PER_PLAYER`, the terms of captivity, errands and wounds, the score.
 
 ## Content tables
 
@@ -168,16 +235,17 @@ None of its own. The goals are the entries of `CHALLENGES` with `lands: true`, t
 
 ## Tests
 
-`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.days.test.ts`: the seven days in the score, the income on every difficulty, a wound in the pool and the pay of a hero back from an errand, the way home by roads, the progress of the goal, a save without the field. `src/game/lands.saves.test.ts`: the same log with and without saves, a lost field, ten idle turns. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
+`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.days.test.ts`: the seven days in the score, the income on every difficulty, a wound in the pool and the pay of a hero back from an errand, the way home by roads, the progress of the goal, a save without the field. `src/game/lands.battle.test.ts`: the attack — refusals, capture by hand, quick and without a battle, the land and the walls, a beaten attack, the round limit, the volley, retreat and surrender, two defenders, where a captive is held, the end of the game. `src/game/lands/view.test.ts`: what is known and what is not. `src/game/lands.ai.test.ts`: every line about the computer player, the fog, whole games. `src/game/lands.saves.test.ts`: the same log with and without saves, also of a war with the computer's turns and with its attack on the human saved in the middle, a lost field, ten idle turns. `src/game/sim.test.ts`: the bench of the mode. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
 
 ## Sources
 
 - https://heroes.thelazy.net/index.php/Town — growth by the week, towns of nobody and their garrisons.
 - https://heroes.thelazy.net/index.php/Mine — what a mine gives a day.
 - https://heroes.thelazy.net/index.php/Hero — eight heroes on the map, others in garrisons.
+- https://heroes.thelazy.net/index.php/Combat — battles for towns, sieges.
 - https://heroes.thelazy.net/index.php/Victory_and_Loss_Conditions — the ordinary victory and the days without a town.
 - https://en.wikipedia.org/wiki/Brigandine_(video_game) — the phases of a month, attacks on neighbouring castles.
 - https://en.wikipedia.org/wiki/Brigandine:_The_Legend_of_Runersia — the phases of a season, victory by holding every castle.
 - https://gemelog.jp/games/brigandine-grand-edition/basics/ — preparation and attack, only on a neighbour.
 
-Project files read: `src/game/adventure/turn.ts`, `src/game/session/`, `src/game/town/garrison.ts`, `src/game/town/errands.ts`, `src/game/town/tavern.ts`, `src/game/town/captivity.ts`, `src/game/mapgen/`, `src/game/battle/setup.ts`, [challenges](challenges.md), [captivity](captivity.md), [errands](errands.md), [garrison](garrison.md), [victory-loss](victory-loss.md).
+Project files read: `src/game/adventure/turn.ts`, `src/game/session/`, `src/game/town/garrison.ts`, `src/game/town/errands.ts`, `src/game/town/tavern.ts`, `src/game/town/captivity.ts`, `src/game/mapgen/`, `src/game/battle/setup.ts`, `src/game/adventure/battles.ts`, `src/game/adventure/visibility.ts`, `src/game/ai/`, [adventure-ai](adventure-ai.md), [challenges](challenges.md), [siege](siege.md), [captivity](captivity.md), [errands](errands.md), [garrison](garrison.md), [victory-loss](victory-loss.md).

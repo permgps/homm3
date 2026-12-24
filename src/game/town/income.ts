@@ -5,15 +5,20 @@ import { emptyResources } from "../content";
 import { MAX_CAPITOLS_PER_PLAYER } from "../config";
 import { activeBuildings, buildingDef, getTown, hasCapitol } from "./buildings";
 
-/**
- * What the town pays its owner every day: the `income` gold of its active
- * buildings (only the top hall pays) and every active `resourcePerDay`
- * effect. A town without an owner pays nothing. Pure.
- */
+/** What the town pays its owner every day (townYield). A town without an owner pays nothing. Pure. */
 export function townIncome(state: GameState, townId: number): Resources {
+  return (getTown(state, townId)?.owner ?? null) === null ? emptyResources() : townYield(state, townId);
+}
+
+/**
+ * What the town gives a day, whether it has an owner or not: the `income` gold
+ * of its active buildings (only the top hall pays) and every active
+ * `resourcePerDay` effect. Pure.
+ */
+export function townYield(state: GameState, townId: number): Resources {
   const income = emptyResources();
   const town = getTown(state, townId);
-  if (!town || town.owner === null) return income;
+  if (!town) return income;
   for (const id of activeBuildings(state, townId)) {
     for (const effect of buildingDef(town, id)?.effects ?? []) {
       if (effect.kind === "income") income.gold += effect.gold;

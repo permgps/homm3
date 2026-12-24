@@ -1,0 +1,96 @@
+// What a computer player of the regions mode knows of the regions, and how strong it finds them: everything comes from
+// regionView, the same facts a human in its seat is shown; no other file of the computer player reads a region that is not
+// its own. Pure. docs/mechanics/war-of-lands.md#the-computer-player
+import { newStack, type GameState, type Hero, type TownObject } from "../core";
+import { RESOURCE_IDS } from "../content";
+import { AI_ATTACK_RATIO, GOLD_VALUES } from "../config";
+import { armyStrength } from "../hero";
+import { regionView, type RegionView } from "../lands";
+import type { AiContext } from "./goals";
+
+type Known = NonNullable<RegionView["known"]>;
+
+/** Ids of the regions the player knows more of than name and shape: its own and their neighbours. */
+export function aiKnownRegions(state: GameState, playerId: number): number[] {
+  return (state.lands?.regions ?? []).map((r) => r.townId).filter((id) => regionView(state, playerId, id).known !== null);
+}
+
+/** The player's view of the region; one is made per decision. */
+function sight(ctx: AiContext, regionId: number): RegionView {
+  const key = `region:${regionId}`;
+  if (!ctx.cache.has(key)) ctx.cache.set(key, regionView(ctx.state, ctx.playerId, regionId));
+  return ctx.cache.get(key) as RegionView;
+}
+
+export const aiNeighbours = (ctx: AiContext, regionId: number): number[] => sight(ctx, regionId).neighbours;
+
+/** An army as the view shows it, rated without a hero. */
+const shownStrength = (ctx: AiContext, army: Known["heroes"][number]["army"]): number => armyStrength(ctx.state, army.map((s) => newStack(s.creature, s.count, s.exp)), null);
+
+/** The strength of the region's garrison and of the armies of its heroes, `leaving` left out; without the walls and the heroes' own skills. */
+function defence(ctx: AiContext, known: Known, leaving?: number): number {
+  return armyStrength(ctx.state, known.garrison, null) + known.heroes.reduce((sum, h) => sum + (h.heroId === leaving ? 0 : shownStrength(ctx, h.army)), 0);
+}
+
+/**
+ * Whether the own region is under threat: a hero of another player seen in a neighbouring region is at least
+ * AI_ATTACK_RATIO times as strong as the region's defenders; with `leaving`: as they stand once that hero is gone; with
+ * `emptied`: without its garrison as well.
+ */
+export function aiRegionThreatened(ctx: AiContext, regionId: number, leaving?: Hero, emptied = false): boolean {
+  const { known } = sight(ctx, regionId);
+  if (!known) return false;
+  const held = defence(ctx, emptied ? { ...known, garrison: [] } : known, leaving?.id);
+  return aiNeighbours(ctx, regionId).some((id) => {
+    const near = sight(ctx, id).known;
+    if (!near || near.owner === null || near.owner === ctx.playerId) return false;
+    return near.heroes.some((h) => {
+      const strength = shownStrength(ctx, h.army);
+      return strength > 0 && strength >= AI_ATTACK_RATIO * held;
+    });
+  });
+}
+
+/** Heroes on the map as far as the player knows: its own and those it sees. */
+export function aiHeroesInSight(ctx: AiContext): number {
+  const own = ctx.state.heroes.filter((h) => h.owner === ctx.playerId).length;
+  return own + [...ctx.visible].reduce((sum, id) => sum + (sight(ctx, id).known?.owner === ctx.playerId ? 0 : (sight(ctx, id).known?.heroes.length ?? 0)), 0);
+}
+
+/** A region that the hero is strong enough for. */
+export interface RegionTarget {
+  regionId: number;
+  /** The gold value of its income in a turn (GOLD_VALUES). */
+  value: number;
+  /** Its defenders' strength; 0 for a region nobody defends. */
+  strength: number;
+  empty: boolean;
+}
+
+/** Empty ones first, among them the highest value; then the highest value for the defenders' strength; the smaller id of two alike. */
+const better = (a: RegionTarget, b: RegionTarget): number =>
+  Number(b.empty) - Number(a.empty) || (a.empty ? b.value - a.value : b.value * a.strength - a.value * b.strength) || a.regionId - b.regionId;
+
+/**
+ * The best target of a hero of `strength` among the regions beside `from` that are not the player's own: one nobody
+ * defends or whose defenders it outweighs AI_ATTACK_RATIO times; null when there is none.
+ */
+export function aiRegionTarget(ctx: AiContext, strength: number, from: readonly number[]): RegionTarget | null {
+  const targets: RegionTarget[] = [];
+  for (const regionId of new Set(from.flatMap((id) => aiNeighbours(ctx, id)))) {
+    const { known } = sight(ctx, regionId);
+    if (!known || known.owner === ctx.playerId) continue;
+    const empty = known.heroes.length === 0 && known.garrison.length === 0;
+    // A disguised army may show no number at all; the division still needs one.
+    const defenders = empty ? 0 : Math.max(1, defence(ctx, known));
+    if (strength < AI_ATTACK_RATIO * defenders) continue;
+    const value = RESOURCE_IDS.reduce((sum, r) => sum + known.income[r] * GOLD_VALUES.resource[r], 0);
+    targets.push({ regionId, value, strength: defenders, empty });
+  }
+  return targets.sort(better)[0] ?? null;
+}
+
+/** Whether the region borders one that is not the player's. */
+export function aiIsBorder(ctx: AiContext, town: TownObject): boolean {
+  return aiNeighbours(ctx, town.id).some((id) => sight(ctx, id).known?.owner !== ctx.playerId);
+}

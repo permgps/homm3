@@ -1,5 +1,5 @@
 // Events of the regions mode → toasts. Every LandsEvent type has an entry in LANDS_HANDLERS (the compiler enforces it).
-import type { GameState, LandsEvent } from "../../game";
+import { regionView, type GameState, type LandsEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
 import { toast } from "../feedback";
@@ -25,5 +25,15 @@ export const LANDS_HANDLERS: Handlers = {
     if (!isHuman(host.world.state, host.world.state.currentPlayer)) return;
     audio.play("confirm");
     toast(t.lands.campaignBegun(e.turn), "battle");
+  },
+
+  // Only what the human sees after it: a region beside its own land. Its own hero's capture has the window of townCaptured.
+  regionTaken: (e, host) => {
+    const { state } = host.world;
+    const human = state.players.find((p) => p.isHuman);
+    const hero = state.heroes.find((h) => h.id === e.heroId);
+    if (!human || !hero || e.playerId === human.id) return;
+    const region = regionView(state, human.id, e.regionId);
+    if (region.known) toast(t.lands.taken(hero.name, region.name), "town", hero.defId);
   },
 };

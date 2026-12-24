@@ -26,7 +26,7 @@ import {
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { chooseRank, disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, pendingRank, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, sendOnErrand, swapTownHeroes, trade, upgradeStack } from "./town";
-import { beginCampaign, landsRefusal, moveHeroToRegion } from "./lands";
+import { attackRegion, beginCampaign, landsRefusal, moveHeroToRegion, settleRegion } from "./lands";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { checkSession, eliminatePlayer, endTurn } from "./session";
@@ -123,10 +123,16 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "battleAction") {
     const b = state.battle;
     if (!b) return reject("battleState");
+    const unknown = landsRefusal(state, cmd.type);
+    if (unknown) return reject(unknown);
     const refusal = actionRefusal(state, b, cmd.action);
     if (refusal) return reject(refusal);
     const events: GameEvent[] = applyAction(state, b, cmd.action);
-    if (b.winner !== null) events.push(...finishBattle(state, b));
+    if (b.winner !== null) {
+      const finished = finishBattle(state, b);
+      // In the mode of regions the victor also comes into the region it took.
+      events.push(...finished, ...settleRegion(state, finished));
+    }
     return done(events);
   }
 
@@ -212,9 +218,8 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(moveHeroToRegion(state, cmd));
     case "beginCampaign":
       return outcome(beginCampaign(state));
-    // Its battle and the capture are not built yet: landsRefusal has refused it already.
     case "attackRegion":
-      return reject("rule");
+      return outcome(attackRegion(state, cmd));
     default:
       break;
   }

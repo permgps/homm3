@@ -5,10 +5,12 @@
 import type { Command, TownObject } from "../core";
 import { CREATURES, TOWN_BUILDINGS, type BuildingDef } from "../content";
 import { AI_BUILD_ORDER, AI_GOLD_RESERVE, MAX_ARMY_SLOTS, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
+import { turnDays } from "../adventure";
 import { armyStrength } from "../hero";
 import { hasSpellBook } from "../magic";
 import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
 import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
+import { aiHeroesInSight } from "./regions";
 import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and upgrade when given). */
@@ -36,12 +38,13 @@ function humanDwellingTier(ctx: AiContext): number {
 
 /**
  * The building to order in the town today: on a building day of the difficulty (days 0, k, 2k, … for
- * buildEveryDays k), the first row of AI_BUILD_ORDER that canBuild allows and the player can pay keeping the reserve;
+ * buildEveryDays k; in the regions mode when one of the turn's days is such a day), the first row of AI_BUILD_ORDER that canBuild allows and the player can pay keeping the reserve;
  * dwellings above the difficulty's topDwellingTier (or above the best human dwelling, when capped) are skipped.
  */
 function buildCommand(ctx: AiContext, town: TownObject): Command | null {
   const { state, level } = ctx;
-  if (town.builtToday || state.day % level.buildEveryDays !== 0) return null;
+  const nextBuildingDay = Math.ceil(state.day / level.buildEveryDays) * level.buildEveryDays;
+  if (town.builtToday || nextBuildingDay >= state.day + turnDays(state)) return null;
   const tree = TOWN_BUILDINGS[town.faction] ?? {};
   const cap = level.dwellingsCappedByHuman ? humanDwellingTier(ctx) : Infinity;
   for (const step of AI_BUILD_ORDER) {
@@ -100,14 +103,15 @@ function spellBookCommand(ctx: AiContext, town: TownObject): Command | null {
 
 /**
  * Hiring a hero in the town's tavern where the rule allows it (hireRefusal): the player below the difficulty's
- * maxHeroes on the map, all players together below mapHeroLimit, and AI_GOLD_RESERVE gold left after the payment.
+ * maxHeroes on the map, all players together below mapHeroLimit (in the regions mode: those it sees), and AI_GOLD_RESERVE gold left after the payment.
  * A hero that costs nothing first, at any gold; then the place whose hero comes with the stronger army (a saved
  * hero's army; a new hero's is drawn at hire), a tie by the seeded draw.
  */
 function hireCommand(ctx: AiContext, town: TownObject): Command | null {
   const { state, player, level } = ctx;
   if (heroesOnMap(state, ctx.playerId) >= level.maxHeroes) return null;
-  if (state.heroes.filter((h) => !isGarrisonHero(state, h.id)).length >= level.mapHeroLimit) return null;
+  const onMap = state.lands ? aiHeroesInSight(ctx) : state.heroes.filter((h) => !isGarrisonHero(state, h.id)).length;
+  if (onMap >= level.mapHeroLimit) return null;
   const places: { slot: 0 | 1; value: number }[] = [];
   for (let slot = 0; slot < TAVERN_SLOTS; slot++) {
     if (hireRefusal(state, town.id, slot) !== null) continue;

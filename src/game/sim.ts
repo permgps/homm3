@@ -20,13 +20,14 @@ import {
   type Tier,
   type TownObject,
 } from "./core";
-import { ARTIFACTS, CREATURES, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
+import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
 import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle, type BattleEvent } from "./battle";
 import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
 import { bestRank } from "./ai";
 import { newGame } from "./session";
+import { newLandsGame } from "./lands";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
 import type { GameEvent } from "./events";
@@ -119,6 +120,34 @@ export interface GamesReport {
   /** Named counts of single mechanics, summed over the games (filled in countEvents). */
   counters: Record<string, number>;
   figures: GamesFigures;
+}
+
+export interface LandsTally {
+  games: number;
+  /** Games won within the limit of turns by each faction; the other games were stopped undecided. */
+  wins: Record<FactionId, number>;
+  /** Won games by the number of the turn in which they were won. */
+  victoryTurns: Histogram;
+  /** Turns begun and battles fought, over all games; an empty region taken is no battle. */
+  turns: number;
+  battles: number;
+}
+
+/** Percents are 0…100; null where there was nothing to count. */
+export interface LandsFigures {
+  wonPercent: number | null;
+  medianVictoryTurn: number | null;
+  lastVictoryTurn: number | null;
+  turnsPerGame: number | null;
+  battlesPerGame: number | null;
+}
+
+export interface LandsReport {
+  mode: "lands";
+  n: number;
+  seed: number;
+  tally: LandsTally;
+  figures: LandsFigures;
 }
 
 // ---------------------------------------------------------------------------
@@ -720,14 +749,84 @@ export function simGames(options: { n: number; seed: number; days: number; from?
 }
 
 // ---------------------------------------------------------------------------
+// Games of the regions mode
+
+/** A game of regions without a winner stops after this turn and counts as not won: fixed by the user. */
+const LANDS_LIMIT_TURNS = 40;
+
+const emptyLandsTally = (): LandsTally => ({ games: 0, wins: Object.fromEntries(benchFactions().map((f) => [f, 0])), victoryTurns: {}, turns: 0, battles: 0 });
+
+/** Plays game `index` until it has a winner or turn LANDS_LIMIT_TURNS is over, and counts it. */
+function playLands(tally: LandsTally, seed: number, index: number): void {
+  const factions = benchFactions();
+  if (index % 2 === 1) factions.reverse();
+  const seat = (i: 0 | 1) => ({ color: PLAYER_COLOR_IDS[i], faction: factions[i], isHuman: false });
+  const world = createWorld(newLandsGame({ players: [seat(0), seat(1)], difficulty: 1, goal: DEFAULT_CHALLENGE, seed: hashSeed(seed, index), cheats: false }));
+  const { state } = world;
+  const lands = state.lands!;
+  let commands = 0;
+  tally.games += 1;
+  tally.turns += 1;
+  while (state.session.phase === "playing") {
+    const { currentPlayer } = state;
+    // A command that ends the turn also begins the next one: a victory belongs to the turn in which it was given.
+    const { turn } = lands;
+    const step = aiStep(world, currentPlayer);
+    if (!step?.result.ok) throw new Error(`bench: game ${index} of seed ${seed} stopped in turn ${turn}: ${JSON.stringify(step)}`);
+    tally.battles += step.result.events.filter((e) => e.type === "battleFinished").length;
+    commands = step.stop === "endTurn" ? 0 : commands + 1;
+    if (commands > AI_MAX_COMMANDS_PER_TURN) throw new Error(`bench: game ${index} of seed ${seed}: turn ${turn} of player ${currentPlayer} does not end`);
+    if (step.stop === "gameOver") {
+      const { winner } = state.session;
+      if (winner === null) return;
+      add(tally.wins, state.players[winner].faction);
+      add(tally.victoryTurns, turn);
+    } else if (lands.turn !== turn) {
+      if (turn >= LANDS_LIMIT_TURNS) return;
+      tally.turns += 1;
+    }
+  }
+}
+
+function landsReport({ n, seed }: Pick<LandsReport, "n" | "seed">, tally: LandsTally): LandsReport {
+  const { games, victoryTurns, turns, battles } = tally;
+  return {
+    mode: "lands",
+    n,
+    seed,
+    tally,
+    figures: {
+      wonPercent: percentOf(sizeOf(victoryTurns), games),
+      medianVictoryTurn: median(victoryTurns),
+      lastVictoryTurn: percentile(victoryTurns, 100),
+      turnsPerGame: perOne(turns, games),
+      battlesPerGame: perOne(battles, games),
+    },
+  };
+}
+
+/**
+ * Plays games `from`…`to` − 1 (all by default) of a run of `n` games of the regions mode: two computer players of the
+ * two factions whose seats change every second game, the goal of all regions, normal difficulty, cheats off, until a
+ * winner or the end of turn LANDS_LIMIT_TURNS.
+ */
+export function simLands(options: { n: number; seed: number; from?: number; to?: number }): LandsReport {
+  const { from, to } = range(options);
+  const tally = emptyLandsTally();
+  for (let index = from; index < to; index++) playLands(tally, options.seed, index);
+  return landsReport(options, tally);
+}
+
+// ---------------------------------------------------------------------------
 // Merging and printing
 
-type Report = BattlesReport | GamesReport;
+type Report = BattlesReport | GamesReport | LandsReport;
 
 /** What identifies a run; the first line of its printed report. */
 function headLine(report: Report): string {
   const { mode, n, seed } = report;
   if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
+  if (mode === "lands") return `${mode}: n ${n}, seed ${seed}, turns ${LANDS_LIMIT_TURNS}`;
   return `${mode}: n ${n}, seed ${seed}, ranks ${report.ranks ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
 }
 
@@ -740,6 +839,7 @@ export function mergeReports<R extends Report>(parts: readonly R[]): R {
     addCounts<object>(merged.tally, part.tally);
     if (merged.mode === "games" && part.mode === "games") addCounts(merged.counters, part.counters);
   }
+  if (merged.mode === "lands") return landsReport(merged, merged.tally) as R;
   return (merged.mode === "battles" ? battlesReport(merged, merged.tally) : gamesReport(merged, merged.tally, merged.counters)) as R;
 }
 
@@ -769,6 +869,19 @@ function rowsOf(report: Report): Row[] {
         share(`${kind}: banner falls`, f.bannerFallenPercent),
       ];
     });
+  }
+  if (report.mode === "lands") {
+    const { tally, figures } = report;
+    return [
+      plain("games", tally.games),
+      plain(`won within ${LANDS_LIMIT_TURNS} turns: games`, sizeOf(tally.victoryTurns)),
+      share(`won within ${LANDS_LIMIT_TURNS} turns: share`, figures.wonPercent),
+      ...Object.entries(tally.wins).map(([faction, won]) => plain(`won by ${faction}: games`, won)),
+      plain("turn of victory: median", figures.medianVictoryTurn),
+      plain("turn of victory: last", figures.lastVictoryTurn),
+      mean("turns per game", figures.turnsPerGame),
+      mean("battles per game", figures.battlesPerGame),
+    ];
   }
   const { tally, figures } = report;
   return [

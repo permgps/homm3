@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 // The public entry, as code outside the core imports it: this file belongs to no module of the core.
 import {
+  CREATURES,
   challengeProgress,
   createWorld,
   deserializeGame,
@@ -207,8 +208,8 @@ describe("a hero back at a turn start is paid for one day, the others for seven"
   });
 
   it("a computer player's: on the day it is back, the first of the week", () => {
-    // Impossible, gold by 1.5: six days of 1000 make 9000. The day it is back has 1125, by 1.5 1687.5: the first of a week
-    // pays the rounded 1687, a later one 1688.
+    // Impossible, gold by 1.5: six days of 1000 make 9000. The day it is back has 1125, by 1.5 1687.5: the days 1, 3, 5
+    // and 7 of a week pay the rounded 1687, the days 2, 4 and 6 pay 1688.
     open({ difficulty: 4 });
     const theirs = state.heroes.find((h) => h.owner === FOE)!;
     poor(theirs, 1);
@@ -218,6 +219,21 @@ describe("a hero back at a turn start is paid for one day, the others for seven"
     play({ type: "endTurn" });
     expect(state.absences).toEqual([]);
     expect([state.players[FOE].resources.gold - gold, theirs.mana]).toEqual([10687, 1]);
+  });
+
+  it("the day it is back is the first of the new week, not the last of the old one", () => {
+    // Easy, gold by 0.75: a day of the towns' 1000 pays 750, so six days 4500. The last one has 1125, by 0.75 843.75: the first
+    // day of a week pays the rounded 843, the seventh 844. The seven days of a turn are the weekdays 2 to 7 and 1; the
+    // seven that begin one day earlier are 1 to 7 and would pay 5344.
+    open({ difficulty: 0 });
+    const theirs = state.heroes.find((h) => h.owner === FOE)!;
+    poor(theirs, 1);
+    play({ type: "endTurn" });
+    send(theirs, state.objects.find((o): o is TownObject => o.kind === "town" && o.visitingHeroId === theirs.id)!);
+    const gold = state.players[FOE].resources.gold;
+    play({ type: "endTurn" });
+    expect(state.day).toBe(7);
+    expect(state.players[FOE].resources.gold - gold).toBe(5343);
   });
 
   it("in an ordinary game, where one day passes, it is paid like the others", () => {
@@ -234,6 +250,19 @@ describe("a hero back at a turn start is paid for one day, the others for seven"
     expect(incomeOf(nextTurn())).toMatchObject([{ gold: 1000 }]);
     expect(hero.mana).toBe(1);
   });
+});
+
+it("the weekly resources of creatures are paid once a turn, not for each of its seven days", () => {
+  const { militia } = CREATURES;
+  CREATURES.militia = { ...militia, abilities: [...militia.abilities, { id: "resourcePerWeek", params: { resource: "crystal", amount: 3 } }] };
+  try {
+    hero.army = [{ creature: "militia", count: 5 }];
+    // Three a week for the stack, whatever its number; the grass and the dirt give no crystal.
+    expect(incomeOf(nextTurn())).toMatchObject([{ crystal: 3 }]);
+    expect(incomeOf(nextTurn())).toMatchObject([{ crystal: 3 }]);
+  } finally {
+    CREATURES.militia = militia;
+  }
 });
 
 it("the progress of the goal of all regions names the regions held and needed", () => {

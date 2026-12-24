@@ -2,8 +2,8 @@
 // with a save and a load after every command, and a save that loses anything is found out.
 import { describe, expect, it } from "vitest";
 // The public entry, as code outside the core imports it: this file belongs to no module of the core.
-import { createWorld, deserializeGame, dispatch, hasPendingChoice, newLandsGame, pendingRank, regionMoveRefusal, serializeGame, type Command, type GameEvent, type GameState, type TownObject, type World } from "../game";
-import { landsSetup, misplacedHeroes } from "./testing";
+import { aiStep, chooseAction, createWorld, deserializeGame, dispatch, hasPendingChoice, newLandsGame, pendingRank, regionMoveRefusal, regionOf, runAiTurn, serializeGame, sideController, type Command, type GameEvent, type GameState, type TownObject, type World } from "../game";
+import { landsSetup, misplacedHeroes, openLands, regionTown } from "./testing";
 
 const start = (seed: number): GameState => newLandsGame(landsSetup({ seed, goal: "crownLands", cheats: true }));
 const reload = (state: GameState): GameState => deserializeGame(serializeGame(state));
@@ -107,6 +107,110 @@ describe("a game of regions through saves", () => {
     for (const field of ["phase", "turn", "regions", "attacked"]) expect(same(losing((raw) => delete raw.lands![field])), field).toBe(false);
     expect(same(losing((raw) => (raw.lands = null))), "lands").toBe(false);
     expect(same(losing((raw) => raw.absences.forEach((a) => delete a.returnDay))), "returnDay").toBe(false);
+  });
+
+  /** The commands of `turns` turns: the human arms its hero and attacks, by hand and quick; the computer plays whole turns of its own, and the human's side of its attacks is played too. */
+  function writeWarLog(state: GameState, turns: number): { log: Command[]; defended: number } {
+    const world = createWorld(state);
+    const log: Command[] = [];
+    let defended = 0;
+    const give = (cmd: Command): boolean => {
+      const { ok } = dispatch(world, cmd);
+      if (ok) log.push(cmd);
+      return ok;
+    };
+    for (let i = 0; i < turns && state.session.phase === "playing"; i++) {
+      for (const hero of state.heroes.filter((h) => h.owner === 0)) {
+        for (const o of state.objects) if (o.kind === "town" && o.owner === 0) give({ type: "recruit", townId: o.id, creature: "slinger", count: 5, to: "visiting" });
+        while (hasPendingChoice(state, hero.id)) {
+          const rank = pendingRank(hero);
+          give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+        }
+      }
+      give({ type: "beginCampaign" });
+      for (const hero of state.heroes.filter((h) => h.owner === 0)) {
+        const town = state.objects.find((o): o is TownObject => o.kind === "town" && (o.visitingHeroId === hero.id || o.garrisonHeroId === hero.id))!;
+        for (const regionId of regionOf(state, town.id)!.neighbours) if (give({ type: "attackRegion", heroId: hero.id, regionId, quick: i % 2 === 1 })) break;
+        for (let k = 0; k < 5000 && state.battle; k++) give({ type: "battleAction", action: chooseAction(state, state.battle) });
+      }
+      for (const hero of state.heroes.filter((h) => h.owner === 0)) {
+        while (hasPendingChoice(state, hero.id)) {
+          const rank = pendingRank(hero);
+          give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null });
+        }
+      }
+      if (state.session.phase !== "playing" || !give({ type: "endTurn" })) break;
+      const { commands } = runAiTurn(world, 1, { stopAtHumanBattle: false });
+      log.push(...commands);
+      defended += commands.filter((c) => c.type === "battleAction").length;
+    }
+    return { log, defended };
+  }
+
+  for (const seed of [2, 6]) {
+    it(`the twin run of a war: attacks by hand and quick, whole turns of the computer and its attacks on the human (seed ${seed})`, { timeout: 60_000 }, () => {
+      const war = () => {
+        const state = openLands({ seed });
+        // Strong enough to attack from the first turn on; the computer is stronger still and stands two regions away.
+        state.heroes.find((h) => h.owner === 0)!.army = [{ creature: "paladin", count: 12 }];
+        state.heroes.find((h) => h.owner === 1)!.army = [{ creature: "werewolf", count: 90 }];
+        return state;
+      };
+      const { log, defended } = writeWarLog(war(), 5);
+      const attacks = log.filter((c) => c.type === "attackRegion");
+      expect(new Set(attacks.map((c) => c.type === "attackRegion" && c.quick))).toEqual(new Set([true, false]));
+      expect(defended, "the human defended itself by hand").toBeGreaterThan(0);
+      const straight = play(war(), log, (state) => state);
+      const saved = play(war(), log, reload);
+      expect(saved.events).toEqual(straight.events);
+      expect(saved.state).toBe(straight.state);
+      expect(straight.events.flat().filter((e) => e.type === "regionTaken").length).toBeGreaterThan(3);
+    });
+  }
+
+  it("a computer's attack on the human saved in the middle of the battle: the battle and the rest of its turn go on alike", () => {
+    /** To the end of the computer's turn; `reloadAt`: the battle action before which the game is saved and loaded, -1 for none. */
+    const run = (reloadAt: number): { commands: string[]; events: string; state: string; actions: number } => {
+      let world = createWorld(openLands());
+      world.state.currentPlayer = 1;
+      const hero = world.state.heroes.find((h) => h.owner === 1)!;
+      hero.army = [{ creature: "werewolf", count: 30 }];
+      // The human holds the region beside the computer's; every neutral one is too strong for it.
+      for (const o of world.state.objects) if (o.kind === "town" && o.owner === null) o.garrison = [{ creature: "paladin", count: 500 }];
+      const mine = regionTown(world.state, 2, 2);
+      mine.owner = 0;
+      mine.garrison = [{ creature: "paladin", count: 6 }, { creature: "crossbowman", count: 6 }];
+      const commands: string[] = [];
+      const events: GameEvent[][] = [];
+      let actions = 0;
+      for (let i = 0; i < 2000; i++) {
+        const { state } = world;
+        if (state.battle) {
+          expect([sideController(state, state.battle, 0), sideController(state, state.battle, 1)]).toEqual(["ai", "human"]);
+          if (actions++ === reloadAt) {
+            world = createWorld(reload(state));
+            expect(world.state.battle).not.toBeNull();
+            expect(aiStep(world, 1), "the computer waits for the battle").toBeNull();
+          }
+          const cmd: Command = { type: "battleAction", action: chooseAction(world.state, world.state.battle!) };
+          const r = dispatch(world, cmd);
+          if (!r.ok) throw new Error(`${JSON.stringify(cmd)}: ${r.reason}`);
+          commands.push(JSON.stringify(cmd));
+          events.push(r.events);
+          continue;
+        }
+        const step = aiStep(world, 1)!;
+        if (!step.result.ok) throw new Error(JSON.stringify(step));
+        commands.push(JSON.stringify(step.command));
+        events.push(step.result.events);
+        if (step.stop === "endTurn") return { commands, events: JSON.stringify(events), state: JSON.stringify(world.state), actions };
+      }
+      throw new Error("the turn did not end");
+    };
+    const straight = run(-1);
+    expect(straight.actions).toBeGreaterThan(4);
+    expect(straight.commands.filter((c) => c.includes("attackRegion"))).toHaveLength(1);
+    for (const at of [0, 1, Math.floor(straight.actions / 2), straight.actions - 1]) expect(run(at), `saved before action ${at}`).toEqual(straight);
   });
 
   it("two idle players: ten turns through dispatch with a save round trip after each", () => {

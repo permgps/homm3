@@ -86,10 +86,15 @@ describe("the phases of a turn", () => {
     expect(state.lands).toMatchObject({ phase: "gathering", turn: 2 });
   });
 
-  it("the computer player only ends its turn", () => {
+  it("the computer player goes through both phases in its own turn only, and ends it", () => {
     expect(aiStep(world, FOE)).toBeNull();
     play({ type: "endTurn" });
-    expect(aiStep(world, FOE)).toMatchObject({ command: { type: "endTurn" }, stop: "endTurn" });
+    const phases = new Set<string>();
+    for (let i = 0; i < 200 && state.currentPlayer === FOE; i++) {
+      phases.add(state.lands!.phase);
+      expect(aiStep(world, FOE)?.result.ok).toBe(true);
+    }
+    expect([...phases]).toEqual(["gathering", "campaign"]);
     expect([state.currentPlayer, state.lands!.turn, state.day]).toEqual([ME, 2, 7]);
   });
 });

@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, newStack, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
+import { SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
 import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -15,6 +15,7 @@ import {
   captureHero,
   dropCapitolOnCapture,
   firstTierArmy,
+  fortLevel,
   getTown,
   isGarrisonHero,
   leaveMap,
@@ -91,7 +92,8 @@ export function isDefended(state: GameState, townId: number): boolean {
  * valid). A town: its defenders (town.townDefenders), its fort level (the
  * highest walls effect among its active buildings, 0 without; fort 1, citadel
  * 2, castle 3, docs/mechanics/town-hall-fort.md) and the defenderBonus effects
- * of its active buildings. Pure.
+ * of its active buildings; the town of a region gives the field the region's
+ * terrain, every other battle has the one of the attacker's tile. Pure.
  */
 export function battleSetup(state: GameState, heroId: number, target: BattleTarget): BattleSetup {
   const attacker = { heroId };
@@ -103,12 +105,11 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
   }
   const town = getTown(state, target.id)!;
   const tree = TOWN_BUILDINGS[town.faction] ?? {};
+  const region = regionOf(state, town.id);
   const defenders = townDefenders(state, town.id);
-  let fortLevel = 0;
   const defenderBonuses: { building: string; bonus: BonusSpec }[] = [];
   for (const id of activeBuildings(state, town.id)) {
     for (const effect of tree[id]?.effects ?? []) {
-      if (effect.kind === "walls") fortLevel = Math.max(fortLevel, effect.level);
       if (effect.kind === "defenderBonus") defenderBonuses.push({ building: id, bonus: effect.bonus });
     }
   }
@@ -119,9 +120,10 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
       townId: town.id,
       heroId: defenders.heroId,
       army: defenders.army,
-      fortLevel: Math.min(3, fortLevel) as 0 | 1 | 2 | 3,
+      fortLevel: fortLevel(state, town.id),
       defenderBonuses,
     },
+    ...(region && { terrain: region.terrain }),
   };
 }
 

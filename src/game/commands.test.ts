@@ -1271,6 +1271,47 @@ describe("replay", () => {
     expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
   });
 
+  it("a log of attacks on regions replays byte-identically, also through a save after every command", () => {
+    const start = (): World => {
+      const state = newLandsGame(landsSetup({ seed: 9 }));
+      for (const hero of state.heroes) hero.army = [{ creature: "paladin", count: 30 }];
+      return createWorld(state);
+    };
+    const a = start();
+    const { state } = a;
+    const log: Command[] = [];
+    const give = (cmd: Command) => {
+      const { ok } = dispatch(a, cmd);
+      if (ok) log.push(cmd);
+      return ok;
+    };
+    // Four turns: by hand on odd ones, quick on even ones, the first neighbour that may be attacked.
+    for (let i = 0; i < 8; i++) {
+      const hero = state.heroes.find((h) => h.owner === state.currentPlayer)!;
+      give({ type: "beginCampaign" });
+      while (hero.levelUps.length > 0 || pendingRank(hero)) {
+        const rank = pendingRank(hero);
+        expect(give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null })).toBe(true);
+      }
+      const from = state.objects.find((o) => o.kind === "town" && o.visitingHeroId === hero.id)!;
+      expect(state.lands!.regions.find((r) => r.townId === from.id)!.neighbours.some((regionId) => give({ type: "attackRegion", heroId: hero.id, regionId, quick: i % 4 > 1 }))).toBe(true);
+      for (let k = 0; k < 2000 && state.battle; k++) give({ type: "battleAction", action: chooseAction(state, state.battle) });
+      while (hero.levelUps.length > 0 || pendingRank(hero)) {
+        const rank = pendingRank(hero);
+        expect(give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null })).toBe(true);
+      }
+      expect(give({ type: "endTurn" })).toBe(true);
+    }
+    expect(state.objects.filter((o) => o.kind === "town" && o.owner !== null).length).toBeGreaterThan(8);
+    expect(log.some((c) => c.type === "battleAction")).toBe(true);
+    let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(state));
+  });
+
   it("a siege of the fortified neutral town, with catapult shots and the capture, replays byte-identically", () => {
     const a = siegeWorld();
     const b = siegeWorld();

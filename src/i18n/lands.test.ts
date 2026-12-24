@@ -24,7 +24,7 @@ describe("texts of the regions mode", () => {
 
   it("the messages and the reasons of a refusal are Russian and brief", () => {
     const { wrongPhase, noWay, regionFull, notNeighbour, alreadyAttacked } = ru.town.rejection;
-    const texts = [lands.moved("Эльдра Вейн", "Рассветная Гавань"), lands.campaignBegun(12), wrongPhase, noWay, regionFull, notNeighbour, alreadyAttacked];
+    const texts = [lands.moved("Эльдра Вейн", "Рассветная Гавань"), lands.campaignBegun(12), lands.taken("Эльдра Вейн", "Рассветная Гавань"), wrongPhase, noWay, regionFull, notNeighbour, alreadyAttacked];
     expect(new Set(texts).size).toBe(texts.length);
     for (const text of texts) {
       expect(text, text).toMatch(/^[А-ЯЁ«]/);
