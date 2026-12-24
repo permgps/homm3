@@ -1,8 +1,9 @@
-// The attack on a neighbouring region: who may be attacked, the battle for its town by the rules of a siege, a region
-// nobody defends, and the coming of the victor into the region. docs/mechanics/war-of-lands.md#what-we-adopt
-import { regionOf, type CommandOutcome, type GameState, type Hero, type Rejection, type TownObject } from "../core";
-import { enterTown, isDefended, quickBattle, startBattle, visitObject, type BattleCommandEvent, type FinishEvent } from "../adventure";
-import { getTown } from "../town";
+// The attack on a neighbouring region: who may be attacked, the battle for its town by the rules of a siege, defending
+// heroes without a stack, a region nobody defends, and the coming of the victor into the region.
+// docs/mechanics/war-of-lands.md#what-we-adopt
+import { regionOf, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Rejection, type TownObject } from "../core";
+import { beatHero, enterTown, holdUnfought, isDefended, quickBattle, startBattle, visitObject, type BattleCommandEvent, type FinishEvent } from "../adventure";
+import { getTown, townDefenders } from "../town";
 import type { LandsEvent } from "./events";
 import { leaveRegion, regionOfHero } from "./turn";
 
@@ -27,9 +28,10 @@ export function attackRefusal(state: GameState, heroId: number, regionId: number
 
 /**
  * The hero attacks a neighbouring region: the ordinary battle for its town, by hand or `quick`, on the region's own
- * land; a region nobody defends is entered without one. The attack is spent with this command, so a save in the
- * middle of the battle gives no second one. A battle that is over within the command is settled here, one fought by hand by
- * settleRegion after its last action. Mutates after validating.
+ * land; a region nobody defends is entered without one. Defending heroes without a stack are beaten at once and give no
+ * experience; when nobody else defends, the region is entered in the same command. The attack is spent with this command,
+ * so a save in the middle of the battle gives no second one. A battle that is over within the command is settled here,
+ * one fought by hand by settleRegion after its last action. Mutates after validating.
  */
 export function attackRegion(state: GameState, cmd: { heroId: number; regionId: number; quick: boolean }): CommandOutcome<LandsEvent | BattleCommandEvent> {
   if (typeof cmd.quick !== "boolean") return { ok: false, reason: "invalid" };
@@ -37,13 +39,25 @@ export function attackRegion(state: GameState, cmd: { heroId: number; regionId: 
   if (refusal !== null) return { ok: false, reason: refusal };
   const hero = state.heroes.find((h) => h.id === cmd.heroId)!;
   const town = getTown(state, cmd.regionId)!;
+  const target = { kind: "town" as const, id: town.id };
+  const beaten: Hero[] = [];
+  const fallen: FinishEvent[] = [];
+  for (let foe = unarmedDefender(state, hero, town); foe; foe = unarmedDefender(state, hero, town)) {
+    beaten.push(foe);
+    fallen.push(...beatHero(state, foe, hero, hero.owner, target));
+  }
   if (!isDefended(state, town.id)) {
     state.lands!.attacked.push(hero.id);
     moveIn(state, hero, town);
     const [taken, ...gifts] = splitAt(visitObject(state, hero, town), "objectsChanged");
-    return { ok: true, events: [...taken, { type: "regionTaken", regionId: town.id, playerId: hero.owner, heroId: hero.id }, ...gifts.flat()] };
+    // The beaten are held where they fell, for the region is the attacker's by now; one objectsChanged tells both.
+    const held = holdUnfought(state, beaten, hero, town);
+    return { ok: true, events: [...fallen, ...taken.slice(0, -1), ...held, { type: "regionTaken", regionId: town.id, playerId: hero.owner, heroId: hero.id }, ...gifts.flat()] };
   }
-  const target = { kind: "town" as const, id: town.id };
+  if (beaten.length > 0) {
+    state.lands!.attacked.push(hero.id);
+    return { ok: true, events: [...fallen, ...holdUnfought(state, beaten, hero, town)] };
+  }
   const fought = cmd.quick ? quickBattle(state, hero.id, target) : startBattle(state, hero.id, target);
   if (!fought.ok) return fought;
   state.lands!.attacked.push(hero.id);
@@ -64,6 +78,18 @@ export function settleRegion(state: GameState, events: readonly BattleCommandEve
   moveIn(state, hero, town);
   town.visitingHeroId = hero.id;
   return [{ type: "regionTaken", regionId: town.id, playerId: hero.owner, heroId: hero.id }, ...enterTown(state, hero, town)];
+}
+
+/**
+ * The hero that would defend the region against `attacker` with no stack of its own and none of the garrison beside it:
+ * there is nobody to fight, so it is beaten at once. Undefined for any other defence, and for an attacker without a
+ * stack, which beats nobody. Pure.
+ */
+function unarmedDefender(state: GameState, attacker: Hero, town: TownObject): Hero | undefined {
+  const { heroId, army } = townDefenders(state, town.id);
+  const foe = state.heroes.find((h) => h.id === heroId);
+  const stacks = (list: ArmySlot[]) => list.some((s) => s.count > 0);
+  return foe && stacks(attacker.army) && !stacks(foe.army) && !stacks(army) ? foe : undefined;
 }
 
 /** The hero leaves the place it holds and stands where the region's town is. */

@@ -93,7 +93,9 @@ describe("regionView", () => {
     const defId = spare(ORDER_HEROES);
     holdHero(state, { defId, owner: ME, town: beside, level: 6 });
     holdHero(state, { defId: spare(ORDER_HEROES), owner: ME, town: regionTown(state, 3, 1), level: 3 });
-    expect(known(beside)!.captives).toEqual([{ defId, level: 6 }]);
+    const other = spare(ORDER_HEROES);
+    holdHero(state, { defId: other, owner: ME, town: beside, level: 2 });
+    expect(known(beside)!.captives).toEqual([{ defId, level: 6 }, { defId: other, level: 2 }]);
   });
 
   it("is a copy: changing it changes nothing in the game, and asking changes nothing either", () => {

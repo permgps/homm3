@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
+import { SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId, type TownObject } from "../core";
 import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -231,13 +231,32 @@ function defeatHero(state: GameState, loser: Hero, winner: Hero | undefined): He
  * level, skills, spells, book and mana, to be hired again with
  * RETREAT_ARMY_COUNT creatures of its first default stack.
  */
-function settleBeaten(state: GameState, b: BattleState, loser: Side, hero: Hero, winner: Hero | undefined, at: Point): TownEvent[] {
-  const holder = b.sides[loser === 0 ? 1 : 0].owner;
-  const captured = holder === null ? null : captureHero(state, hero, holder, { at, townId: b.sides[1].townId, capturedBy: winner?.defId ?? null });
+function settleBeaten(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, battle: { at: Point; townId: number | null }): TownEvent[] {
+  const captured = holder === null ? null : captureHero(state, hero, holder, { ...battle, capturedBy: winner?.defId ?? null });
   if (captured) return captured;
   hero.army = firstTierArmy(hero.defId, RETREAT_ARMY_COUNT);
   saveToPool(state, hero);
   return [];
+}
+
+/**
+ * A beaten hero leaves the map (defeatHero): heroDefeated, then the combinations its loot completed. `holder`: the
+ * player that beat it, null for neutrals. Where the hero goes is settled by holdBeaten, after the town has changed
+ * hands. Mutates.
+ */
+export function beatHero(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, target: BattleTarget): FinishEvent[] {
+  const assembled = defeatHero(state, hero, winner);
+  return [{ type: "heroDefeated", heroId: hero.id, name: hero.name, owner: hero.owner, target, winnerPlayerId: holder }, ...assembled];
+}
+
+/** What no hero took of the challenge's combination falls before its carrier, beaten at `at` or in the town, is held or saved (settleBeaten). Mutates. */
+function holdBeaten(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, battle: { at: Point; townId: number | null }): FinishEvent[] {
+  return [...dropGoalParts(state, [hero]), ...settleBeaten(state, hero, winner, holder, battle)];
+}
+
+/** Where heroes beaten in a town without a battle (beatHero) go, once it is settled whose the town is; objectsChanged comes last. Mutates. */
+export function holdUnfought(state: GameState, heroes: readonly Hero[], winner: Hero, town: TownObject): FinishEvent[] {
+  return [...heroes.flatMap((hero) => holdBeaten(state, hero, winner, winner.owner, { at: town, townId: town.id })), { type: "objectsChanged" }];
 }
 
 /**
@@ -367,10 +386,8 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
 
   // The beaten side leaves the map (a hero that retreated or surrendered: to its tavern); a wandering stack that won keeps its survivors.
   const defeated = beaten && b.sides[loser].exit === null ? beaten : undefined;
-  if (defeated) {
-    const assembled = defeatHero(state, defeated, victor);
-    events.push({ type: "heroDefeated", heroId: defeated.id, name: defeated.name, owner: defeated.owner, target, winnerPlayerId: b.sides[winner].owner }, ...assembled);
-  } else if (beaten) events.push(...exitHero(state, b, loser, beaten));
+  if (defeated) events.push(...beatHero(state, defeated, victor, b.sides[winner].owner, target));
+  else if (beaten) events.push(...exitHero(state, b, loser, beaten));
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);
     else monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
@@ -386,10 +403,7 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
     events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name }, ...captivesOfTakenTown(state, town.id));
   }
   // The battle was where the defender stood: its hero, or the town.
-  if (defeated) {
-    // What no hero took of the challenge's combination falls before its carrier is held or saved.
-    events.push(...dropGoalParts(state, [defeated]), ...settleBeaten(state, b, loser, defeated, victor, town ?? heroes[1] ?? defeated));
-  }
+  if (defeated) events.push(...holdBeaten(state, defeated, victor, b.sides[winner].owner, { at: town ?? heroes[1] ?? defeated, townId: b.sides[1].townId }));
   if (beaten) {
     const left = b.sides[loser].exit?.kind ?? (state.captives.some((c) => c.hero.id === beaten.id) ? "captured" : "pool");
     finished.beaten = { defId: beaten.defId, owner: beaten.owner, winner: b.sides[winner].owner, left };

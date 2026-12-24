@@ -185,6 +185,202 @@ describe("the attack", () => {
   });
 });
 
+describe("the player's second hero", () => {
+  /** The hero of the greater id, at the gates of (3, 1). */
+  const secondOf = (count: number): Hero => {
+    const second = addRegionHero(state, upper, "visiting", { army: militia(count) });
+    expect(second.id).toBeGreaterThan(hero.id);
+    return second;
+  };
+
+  it("the second hero of the computer player attacks when the first has no target", () => {
+    const second = secondOf(100);
+    // One militia is too weak for five; (2, 1) lies beside (3, 1) alone.
+    hero.army = militia(1);
+    at(2, 1).garrison = militia(5);
+    state.lands!.phase = "campaign";
+    expect(turn()).toEqual([{ type: "attackRegion", heroId: second.id, regionId: at(2, 1).id, quick: false }, { type: "endTurn" }]);
+  });
+
+  it("the second hero attacks after the first has, in the same turn", () => {
+    const second = secondOf(100);
+    at(2, 1).garrison = militia(5);
+    at(2, 2).garrison = militia(5);
+    state.lands!.phase = "campaign";
+    expect(turn()).toEqual([
+      { type: "attackRegion", heroId: hero.id, regionId: at(2, 2).id, quick: false },
+      { type: "attackRegion", heroId: second.id, regionId: at(2, 1).id, quick: false },
+      { type: "endTurn" },
+    ]);
+  });
+
+  it("the second hero of the computer player goes to the border when the first has nothing to do there", () => {
+    for (const town of [at(2, 1), at(2, 2)]) Object.assign(town, { owner: AI, garrison: [] });
+    // The first stands at the border in (2, 2); the second in (3, 2), whose neighbours are all its player's.
+    const second = addRegionHero(state, home, "visiting", { army: militia(100) });
+    at(2, 2).visitingHeroId = hero.id;
+    Object.assign(hero, { x: at(2, 2).x, y: at(2, 2).y });
+    // (3, 1) and (2, 2) are borders one road away: the smaller id of two as near.
+    const [nearest] = [upper.id, at(2, 2).id].sort((a, b) => a - b);
+    expect(turn()).toEqual([{ type: "moveHeroToRegion", heroId: second.id, regionId: nearest }, { type: "beginCampaign" }, { type: "endTurn" }]);
+  });
+});
+
+describe("a second region, a second hero or a tie in the gathering", () => {
+  const moves = () => turn().filter((c) => c.type === "moveHeroToRegion");
+  /** The human's region (3, 0), too strong to attack, with heroes of these militia: the first at the gates, the second inside. */
+  function enemies(...counts: number[]): void {
+    at(3, 0).owner = ME;
+    at(3, 0).garrison = [{ creature: "paladin", count: 500 }];
+    counts.forEach((count, i) => addRegionHero(state, at(3, 0), i === 0 ? "visiting" : "garrison", { army: militia(count) }));
+  }
+
+  it("a hero that has to stay does not keep the next one from the border", () => {
+    // The first holds (3, 2) against sixty militia in (2, 2); the second stands in (3, 1), in the middle of its player's land.
+    for (const town of [at(3, 0), at(2, 1)]) Object.assign(town, { owner: AI, garrison: [] });
+    at(2, 1).garrison = militia(60);
+    at(2, 2).owner = ME;
+    at(2, 2).garrison = [{ creature: "paladin", count: 500 }];
+    addRegionHero(state, at(2, 2), "visiting", { army: militia(60) });
+    hero.army = militia(80);
+    const second = addRegionHero(state, upper, "visiting", { army: militia(5) });
+    expect(moves()).toEqual([{ type: "moveHeroToRegion", heroId: second.id, regionId: at(3, 0).id }]);
+  });
+
+  it("a region under threat that no hero can reach does not keep one from the next", () => {
+    // (2, 0) is cut off from the other two; the enemy stands beside it and beside (3, 1).
+    at(2, 0).owner = AI;
+    for (const town of [at(2, 0), upper]) town.garrison = militia(10);
+    enemies(15);
+    expect(at(2, 0).id).toBeLessThan(upper.id);
+    expect(moves()).toEqual([{ type: "moveHeroToRegion", heroId: hero.id, regionId: upper.id }]);
+  });
+
+  it("the second own region under threat gets the hero, though the first is not", () => {
+    home.visitingHeroId = null;
+    upper.visitingHeroId = hero.id;
+    Object.assign(hero, { x: upper.x, y: upper.y });
+    home.garrison = militia(10);
+    at(2, 2).owner = ME;
+    at(2, 2).garrison = [{ creature: "paladin", count: 500 }];
+    addRegionHero(state, at(2, 2), "visiting", { army: militia(15) });
+    expect(moves()).toEqual([{ type: "moveHeroToRegion", heroId: hero.id, regionId: home.id }]);
+  });
+
+  it("when the strongest hero has to stay, the next one goes to the region under threat", () => {
+    enemies(15);
+    upper.garrison = militia(10);
+    at(2, 2).owner = ME;
+    at(2, 2).garrison = [{ creature: "paladin", count: 500 }];
+    addRegionHero(state, at(2, 2), "visiting", { army: militia(90) });
+    // Without the first, fifty militia would stand against ninety; without the second, two hundred.
+    hero.army = militia(200);
+    const second = addRegionHero(state, home, "garrison", { army: militia(50) });
+    expect(moves()).toEqual([{ type: "moveHeroToRegion", heroId: second.id, regionId: upper.id }]);
+  });
+
+  it("of two heroes as strong the smaller id goes", () => {
+    enemies(15);
+    upper.garrison = militia(10);
+    const second = addRegionHero(state, home, "garrison", { army: militia(100) });
+    Object.assign(second, { primary: { ...hero.primary }, skills: structuredClone(hero.skills), defId: hero.defId });
+    expect(armyStrength(state, second.army, second.id)).toBe(own());
+    expect(moves()[0]).toEqual({ type: "moveHeroToRegion", heroId: hero.id, regionId: upper.id });
+  });
+
+  it("the second hero of a region threatens, too; the two are not added up", () => {
+    // Fifteen militia of its own: too few to attack the two.
+    hero.army = militia(15);
+    enemies(5, 15);
+    upper.garrison = militia(10);
+    expect(moves()).toEqual([{ type: "moveHeroToRegion", heroId: hero.id, regionId: upper.id }]);
+    open();
+    hero.army = militia(15);
+    enemies(8, 8);
+    upper.garrison = militia(10);
+    expect(moves()).toEqual([]);
+  });
+
+  it("a garrison is fetched from the second own region as well, by the strongest hero", () => {
+    // The first own region by id, (3, 1), has none; the hero stands there.
+    const boars = [{ creature: "boar", count: 12 }];
+    home.visitingHeroId = null;
+    upper.visitingHeroId = hero.id;
+    Object.assign(hero, { x: upper.x, y: upper.y });
+    home.garrison = structuredClone(boars);
+    turn();
+    expect([home.garrison, hero.army]).toEqual([[], [...militia(100), ...boars]]);
+
+    open();
+    at(2, 1).owner = AI;
+    at(2, 1).garrison = structuredClone(boars);
+    const second = addRegionHero(state, upper, "visiting", { army: militia(200) });
+    turn();
+    expect([second.army.length, hero.army.length]).toEqual([2, 1]);
+  });
+
+  it("the hero inside the second own region is sent on an errand", () => {
+    // Nobody stands in (3, 1); in (3, 2) the hero at the gates is the one that has to stay.
+    const inside = addRegionHero(state, home, "garrison", { army: militia(5) });
+    state.players[AI].errands = offers();
+    expect(turn().filter((c) => c.type === "sendOnErrand")).toMatchObject([{ heroId: inside.id, townId: home.id }]);
+  });
+});
+
+describe("a region whose heroes have no stack", () => {
+  beforeEach(() => {
+    at(2, 2).owner = ME;
+    addRegionHero(state, at(2, 2), "garrison", { army: [] });
+    addRegionHero(state, at(2, 2), "visiting", { army: [] });
+    at(2, 2).garrison = [];
+  });
+
+  /** (2, 2) is worth more than (2, 1), which is left without anybody. */
+  function besideEmpty(): void {
+    for (const town of [at(2, 1), at(2, 2)]) regionOf(state, town.id)!.terrain = "grass";
+    at(2, 1).built = ["villageHall", "tavern"];
+    at(2, 1).garrison = [];
+    at(2, 2).built = ["villageHall", "tavern", "townHall"];
+  }
+
+  it("is chosen by its value beside one with nobody in it", () => {
+    besideEmpty();
+    expect(target()).toBe(at(2, 2).id);
+  });
+
+  it("an army that hides its numbers is no missing army: the region with nobody comes first", () => {
+    besideEmpty();
+    for (const h of state.heroes.filter((x) => x.owner === ME && x.army.length === 0)) {
+      h.army = militia(1);
+      h.effects.push({ type: "disguised", value: 2, mode: "add", source: { kind: "spell", id: "disguise" }, duration: { kind: "permanent" } });
+    }
+    expect(target()).toBe(at(2, 1).id);
+  });
+
+  it("one of its two heroes with a strong army makes it a defended one", () => {
+    state.heroes.find((h) => h.id === at(2, 2).garrisonHeroId)!.army = militia(90);
+    expect(target()).toBeNull();
+  });
+
+  it("counts as an empty one: before a richer region of one militia, and taken in that attack", () => {
+    at(2, 1).built = ["villageHall", "tavern", "townHall"];
+    at(2, 1).garrison = militia(1);
+    expect(target()).toBe(at(2, 2).id);
+    expect(at(2, 2).owner).toBe(AI);
+  });
+
+  it("is no target of a hero that has no stack itself", () => {
+    hero.army = [];
+    expect(target()).toBeNull();
+    expect(at(2, 2).owner).toBe(ME);
+  });
+
+  it("one stack in the garrison makes it a defended one", () => {
+    at(2, 2).garrison = militia(90);
+    expect(target()).toBeNull();
+  });
+});
+
 describe("the choice among targets", () => {
   /** The two targets beside the hero's region and its own one: one of plain land and one with a town hall. */
   const poor = () => at(2, 2);
@@ -400,6 +596,13 @@ describe("the ordinary steps in the gathering", () => {
     expect(hero.levelUps).toEqual([]);
   });
 
+  it("settles the choices of the second hero as well", () => {
+    const second = addRegionHero(state, upper, "visiting", { army: militia(5) });
+    second.level = 5;
+    expect(turn()[0]).toMatchObject({ type: "chooseRank", heroId: second.id });
+    expect(second.ranks).toHaveLength(1);
+  });
+
   it("a level won in the campaign is chosen before the turn ends", () => {
     at(2, 2).garrison = militia(20);
     hero.army = [{ creature: "paladin", count: 60 }];
@@ -478,6 +681,13 @@ describe("the fog", () => {
     };
     expect(dwellings(() => at(0, 0))).toEqual([]);
     expect(dwellings(() => at(2, 2))).toEqual(["dwelling2", "dwelling2"]);
+    // The best of all the dwellings in sight, not the last one looked at.
+    expect(at(2, 1).id).toBeLessThan(at(2, 2).id);
+    const both = () => {
+      Object.assign(at(2, 2), { owner: ME, built: ["villageHall", "tavern", "fort", "dwelling1"] });
+      return at(2, 1);
+    };
+    expect(dwellings(both)).toEqual(["dwelling2", "dwelling2"]);
   });
 
   it("the limit of heroes on the map counts those it sees, not the hidden ones", () => {

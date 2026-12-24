@@ -7,7 +7,7 @@ import { heroBonuses, total } from "../bonus";
 import { maxMana } from "../hero";
 import { dailyIncome, startNewDay, visitObject } from "../adventure";
 import { checkSession, eliminatePlayer, endTurn } from "../session";
-import { FOREST_HEROES, ORDER_HEROES, addMonster, captivityWorld, decideBattle, heroPlaces, holdHero, misplacedHeroes, placeHero } from "../testing";
+import { FOREST_HEROES, ORDER_HEROES, addMonster, addTown, captivityWorld, decideBattle, heroPlaces, holdHero, misplacedHeroes, placeHero } from "../testing";
 import { captiveCommand, captiveRefusal, heroesOnMap, hireHero, placeProtected, ransomPrice, refreshTavern, returnToTavern, tavernCandidates, type CaptiveCommand } from ".";
 
 const [O1, O2, O3, O4] = ORDER_HEROES;
@@ -56,6 +56,24 @@ function sendAway(state: GameState, hero: Hero, townId: number): void {
   state.heroes = state.heroes.filter((h) => h.id !== hero.id);
   state.absences.push(errandOf(hero, townId));
 }
+
+describe("captivity: where a captive of a town battle is held", () => {
+  it("a captive of an ordinary town battle is held in the captor's nearest town, not in the one with the smallest id", () => {
+    const { state, towns } = captivityWorld();
+    // The town keeps a second defender, so it is not the captor's: (24, 4) of player 1, two tiles from the later town.
+    const near = addTown(state, "order", ["villageHall"], { x: 22, y: 4, owner: 0 });
+    expect(towns[0].id).toBeLessThan(near.id);
+    const battle = towns[1];
+    const outside = placeHero(state, { defId: F1, owner: 1, x: 24, y: 4 });
+    const inside = placeHero(state, { defId: F2, owner: 1, x: 24, y: 4 });
+    battle.visitingHeroId = outside.id;
+    battle.garrisonHeroId = inside.id;
+    const attacker = placeHero(state, { defId: O1, owner: 0, x: 24, y: 5 });
+    decideBattle(state, attacker, { kind: "town", id: battle.id }, 0);
+    expect(battle.owner).toBe(1);
+    expect(state.captives).toMatchObject([{ holder: 0, townId: near.id, hero: { id: outside.id } }]);
+  });
+});
 
 describe("captivity: one place", () => {
   it("no tavern offers a captive, an absent hero or a hero of a map prison", () => {

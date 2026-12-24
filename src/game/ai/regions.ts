@@ -1,6 +1,8 @@
 // What a computer player of the regions mode knows of the regions, and how strong it finds them: everything comes from
-// regionView, the same facts a human in its seat is shown; no other file of the computer player reads a region that is not
-// its own. Pure. docs/mechanics/war-of-lands.md#the-computer-player
+// regionView, the same facts a human in its seat is shown. One other file of the computer player looks at regions that are
+// not its own: humanDwellingTier (./town) reads the owner and the buildings of the towns in AiContext.visible, which in
+// this mode are the regions of aiKnownRegions, so it too knows no more than the view shows. Pure.
+// docs/mechanics/war-of-lands.md#the-computer-player
 import { newStack, type GameState, type Hero, type TownObject } from "../core";
 import { RESOURCE_IDS } from "../content";
 import { AI_ATTACK_RATIO, GOLD_VALUES } from "../config";
@@ -73,14 +75,16 @@ const better = (a: RegionTarget, b: RegionTarget): number =>
 
 /**
  * The best target of a hero of `strength` among the regions beside `from` that are not the player's own: one nobody
- * defends or whose defenders it outweighs AI_ATTACK_RATIO times; null when there is none.
+ * defends (its heroes, if any, have no stack) or whose defenders it outweighs AI_ATTACK_RATIO times; null when there is none.
  */
 export function aiRegionTarget(ctx: AiContext, strength: number, from: readonly number[]): RegionTarget | null {
   const targets: RegionTarget[] = [];
   for (const regionId of new Set(from.flatMap((id) => aiNeighbours(ctx, id)))) {
     const { known } = sight(ctx, regionId);
     if (!known || known.owner === ctx.playerId) continue;
-    const empty = known.heroes.length === 0 && known.garrison.length === 0;
+    // Heroes without a stack are beaten without a battle (lands/attack.ts), but not by a hero that has none itself.
+    const empty = known.garrison.length === 0 && known.heroes.every((h) => h.army.length === 0);
+    if (strength === 0 && known.heroes.length > 0) continue;
     // A disguised army may show no number at all; the division still needs one.
     const defenders = empty ? 0 : Math.max(1, defence(ctx, known));
     if (strength < AI_ATTACK_RATIO * defenders) continue;

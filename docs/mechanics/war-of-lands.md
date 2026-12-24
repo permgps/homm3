@@ -43,6 +43,10 @@ All of them are our own rule (`our value`).
 - Refusals, in this order: an unknown hero or region, or no choice between the two ways to fight (`invalid`); one's own region (`rule`); a region no road joins to the one where the hero stands, also one across a closed border (`notNeighbour`); a hero that has attacked in this turn, whatever came of it (`alreadyAttacked`). A hero with a level or a title to choose does not attack (`pendingChoice`); before all of them stands the phase (`wrongPhase`).
 - The attack is spent when it is given, not when the battle ends: a game saved in the middle of the battle and loaded has it spent.
 - Two heroes defend one after the other: the one at the gates first and alone, the one inside in the next battle. A victory over the first takes nothing: the attacker stays in its own region, its attack is spent, and the captive goes to the attacker's nearest region. A hero at the gates of a garrison without a hero fights together with the garrison.
+- A defending hero may be left without a stack: its last one fell while the garrison beat an attack off, and a second hero of its player then took the garrison inside; or the battle was won by a summoned stack, which leaves with it. An attack that would meet such a hero, with no stack of the garrison beside it, opens no battle, by hand and quick alike. The hero is beaten at once by the ordinary rules of defeat: held by the attacker, its artifacts taken, its war machines but the catapult lost; nobody was fought, so there is no experience. Walls and towers do not matter.
+- That attack is spent. When a second defender with a stack is left, the region stays its owner's, the attacker stays where it was, the captive goes to the attacker's nearest region, and the next attacker meets the second defender. When nobody left has a stack, the region is taken in the same command as an empty one; two heroes without a stack are both beaten by the one attack and both held in the taken region.
+- A battle won over the hero at the gates takes nothing while another hero is inside, also one without a stack: that one is beaten by the next attack.
+- An attacker without a stack is not refused, as in an ordinary game: it enters a region with nobody in it, and loses any battle, also against a hero without a stack.
 - The victor comes in after every kind of end: a battle by hand, a quick one, one between two computer players, one that the volley of the walls decides in the first round, one played on from a save.
 - The victor leaves the region it came from, with its whole army; that region stays its player's, and may stand empty.
 - Coming in is a visit: visit bonuses, spell points and spells of the guild, as after a move. An ordinary game keeps its rule: there the hero stays before the town it has stormed.
@@ -53,7 +57,7 @@ All of them are our own rule (`our value`).
 
 **What is seen.** A region taken shows its neighbours at once, one lost hides them at once; nothing is remembered. A closed border hides the region behind it. A disguised army shows what it shows to a rival anywhere.
 
-**The computer player.** Its hero that has beaten off an attack in the other's turn may wait for a level or a title: that is settled first in its own next turn. A human's choice after a battle in the computer's turn is the human's own and does not hold the computer's commands back in the rules; the screen asks it before the turn goes on. An army that shows no numbers at all (a disguise) counts as strength 0 and threatens nobody.
+**The computer player.** A region whose garrison is empty and whose heroes show no stack counts as an empty one; a hero that has no stack itself passes it by when a hero stands there. Its hero that has beaten off an attack in the other's turn may wait for a level or a title: that is settled first in its own next turn. A human's choice after a battle in the computer's turn is the human's own and does not hold the computer's commands back in the rules; the screen asks it before the turn goes on. An army that shows no numbers at all (a disguise) counts as strength 0 and threatens nobody.
 
 **The limit of eight heroes** counts the garrison heroes too, so only a hero more — a hire, a ransom, a captive that enters service — meets it. Moving, stepping out of a garrison and leaving on an errand add nobody.
 
@@ -103,7 +107,7 @@ Boundary: the turn of two phases, the attack on a neighbour and every number are
 
 In an ordinary game the three commands of this mode are refused with `rule`.
 
-**The battle for a region** is the ordinary battle for a town: a siege with fortification 1 to 3, a field without; on the land of the attacked region, while an attack in an ordinary game keeps the land of the attacker's tile. Who defends is the rule of a town ([garrison](garrison.md)). `quick: true` is always open to the attacker. With nobody left to defend, the region is the attacker's and the hero stands at its gates; a region with nobody in it is taken without a battle. A lost battle follows the ordinary rules of defeat, retreat, surrender and captivity; a captive is held in the region of the battle when it is the captor's, else in the captor's region with the fewest roads to it, the smaller id on a tie. The event `regionTaken` tells who took which region.
+**The battle for a region** is the ordinary battle for a town: a siege with fortification 1 to 3, a field without; on the land of the attacked region, while an attack in an ordinary game keeps the land of the attacker's tile. Who defends is the rule of a town ([garrison](garrison.md)). `quick: true` is always open to the attacker. With nobody left to defend, the region is the attacker's and the hero stands at its gates; a region with nobody in it, or only heroes without a stack, is taken without a battle. A lost battle follows the ordinary rules of defeat, retreat, surrender and captivity; a captive is held in the region of the battle when it is the captor's, else in the captor's region with the fewest roads to it, the smaller id on a tie. The event `regionTaken` tells who took which region.
 
 **What a player knows.** Of its own regions and of those a road joins to them: owner, land, faction, fortification, buildings, income of a turn, garrison with its numbers, heroes with level, titles and the army as others see it, captives with level. Of every other region only the name and the shape. `regionView` is the one place that decides it; the screen and the computer player read the same view (`fixed by the user (CL-2793)`, the list `our value`).
 
@@ -198,7 +202,10 @@ attackRegion:      unknown region or hero, `quick` not a yes or a no      invali
                    no road from the hero's region                         notNeighbour
                    the hero has attacked this turn                        alreadyAttacked
     attacked += hero
+    while the hero that would defend has no stack, nor the garrison beside it (and the attacker has one):
+                     it is beaten without a battle and held                heroDefeated, heroCaptured; no experience
     nobody defends:  the hero comes in, the region is its player's        townCaptured, regionTaken
+    somebody beaten, a defender with a stack left:                        nothing more, the attacker stays
     else:            the battle for the town, terrain = the region's
                      attacker won and nobody left to defend               townCaptured, regionTaken; the hero comes in
 
@@ -210,12 +217,14 @@ defenders(region)  = armyStrength(garrison) + Σ armyStrength(army of a hero as 
 threat(region)     = some seen enemy hero of a neighbour: armyStrength(its army as seen) ≥ AI_ATTACK_RATIO × defenders(region)
 target(hero)       : armyStrength(own army with the hero) ≥ AI_ATTACK_RATIO × defenders(target)
 value(region)      = Σ income of a turn × GOLD_VALUES.resource
-best target        = empty first, by value;  then by value ÷ defenders;  a tie: smaller id
+best target        = empty first (no garrison, no stack of a hero), by value;  then by value ÷ defenders;  a tie: smaller id
 ```
 
 ### The bench
 
 `npm run sim -- lands --n 50 --seed 1`: two computer players, the seats of the factions changed every second game, difficulty 1, up to turn 40 (`fixed by the user (CL-2794)`: at least 70 % won). Result: 50 games without an error, 49 won within 40 turns (98 %), turn of victory 11 in the median and 24 at the latest, 12.5 turns and 20.7 battles a game; the Order won 12, the Forest Union 37, so the two factions are far from even here. No number of the mode had to be tuned.
+
+**Why the factions are uneven.** A town builds once a turn, that is once a week, and the Order's dwelling of tier 4 needs the blacksmith, its dwelling of tier 3 the one of tier 4; the Forest Union's tier 3 needs only its tier 1, its tier 4 the tier 3. The computer's building order (`AI_BUILD_ORDER`, [adventure-ai](adventure-ai.md#building)) has the blacksmith late, after the castle, so in this mode the Order's third and fourth tiers seldom stand before a game is decided: in 60 games the Order built tier 4 in 10 within twelve turns and tier 3 in 3, the Forest Union tier 3 in all 60, in turn 3 in the median. Over 200 games (`--n 200 --seed 1`) the Order won 61 and the Forest Union 137; a trial order with the blacksmith and tier 4 before tier 3 gave 106 to 89. The order is not changed: the ordinary game uses the same one.
 
 ## config.ts keys
 
@@ -235,7 +244,7 @@ None of its own. The goals are the entries of `CHALLENGES` with `lands: true`, t
 
 ## Tests
 
-`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.days.test.ts`: the seven days in the score, the income on every difficulty, a wound in the pool and the pay of a hero back from an errand, the way home by roads, the progress of the goal, a save without the field. `src/game/lands.battle.test.ts`: the attack — refusals, capture by hand, quick and without a battle, the land and the walls, a beaten attack, the round limit, the volley, retreat and surrender, two defenders, where a captive is held, the end of the game. `src/game/lands/view.test.ts`: what is known and what is not. `src/game/lands.ai.test.ts`: every line about the computer player, the fog, whole games. `src/game/lands.saves.test.ts`: the same log with and without saves, also of a war with the computer's turns and with its attack on the human saved in the middle, a lost field, ten idle turns. `src/game/sim.test.ts`: the bench of the mode. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
+`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.days.test.ts`: the seven days in the score, the income on every difficulty, a wound in the pool and the pay of a hero back from an errand, the way home by roads, the progress of the goal, a save without the field. `src/game/lands.battle.test.ts`: the attack — refusals, capture by hand, quick and without a battle, the land and the walls, a beaten attack, the round limit, the volley, retreat and surrender, two defenders, defenders without a stack, where a captive is held, the capitol of a taken region, the end of the game. `src/game/town/captivity.test.ts`: where an ordinary game holds the captive of a town battle. `src/game/lands/view.test.ts`: what is known and what is not. `src/game/lands.ai.test.ts`: every line about the computer player, the fog, whole games. `src/game/lands.saves.test.ts`: the same log with and without saves, also of a war with the computer's turns and with its attack on the human saved in the middle, a lost field, ten idle turns. `src/game/sim.test.ts`: the bench of the mode. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
 
 ## Sources
 

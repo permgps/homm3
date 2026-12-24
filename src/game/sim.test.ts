@@ -1,7 +1,8 @@
 // The balance bench: one seed gives one report, whatever the number of parts the run was split into, and the
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CREATURES, FACTIONS, HEROES } from "./content";
+import { AI_BUILD_ORDER, LANDS_NEUTRALS } from "./config";
 import { hashSeed, veteranRank, type BattleState, type VeteranRank } from "./core";
 import type { BattleEvent } from "./battle";
 import type { GameEvent } from "./events";
@@ -422,6 +423,46 @@ describe("bench games of the regions mode", () => {
     const { tally } = simLands({ n: 4, seed: 1, from: 3 });
     expect(tally).toMatchObject({ games: 1, turns: world.state.lands!.turn, battles, victoryTurns: { [world.state.lands!.turn]: 1 } });
     expect(tally.wins).toMatchObject({ [world.state.players[world.state.session.winner!].faction]: 1 });
+  });
+
+  it("a game undecided after turn 40 counts as a game, won by nobody", { timeout: 120_000 }, () => {
+    // Neutral garrisons of a thousand weeks: no player ever leaves its two regions.
+    const zones = Object.values(LANDS_NEUTRALS);
+    const weeks = zones.map((zone) => zone.weeks);
+    zones.forEach((zone) => (zone.weeks = 1000));
+    try {
+      const { tally, figures } = simLands({ n: 1, seed: 1 });
+      expect(tally).toEqual({ games: 1, wins: { [FIRST]: 0, [SECOND]: 0 }, victoryTurns: {}, turns: 40, battles: 0 });
+      expect(figures).toMatchObject({ wonPercent: 0, medianVictoryTurn: null, turnsPerGame: 40 });
+    } finally {
+      zones.forEach((zone, i) => (zone.weeks = weeks[i]));
+    }
+  });
+
+  it("an error of a game stops the run: it is not swallowed", () => {
+    const broken = vi.spyOn(AI_BUILD_ORDER, Symbol.iterator).mockImplementation(() => {
+      throw new Error("a broken rule");
+    });
+    try {
+      expect(() => simLands({ n: 2, seed: 1 })).toThrow("a broken rule");
+    } finally {
+      broken.mockRestore();
+    }
+  });
+
+  it("a victory goes to the faction of the seat that won, the first or the second", { timeout: 120_000 }, () => {
+    const seats = new Set<number>();
+    for (let index = 0; index < 12 && seats.size < 2; index++) {
+      const factions = index % 2 === 0 ? [FIRST, SECOND] : [SECOND, FIRST];
+      const [blue, red] = factions.map((faction) => ({ faction, isHuman: false }));
+      const world = createWorld(newLandsGame({ players: [{ ...blue, color: "blue" }, { ...red, color: "red" }], difficulty: 1, goal: "lastRuler", seed: hashSeed(1, index), cheats: false }));
+      while (world.state.session.phase === "playing" && world.state.lands!.turn <= 40) aiStep(world, world.state.currentPlayer);
+      const { winner } = world.state.session;
+      if (winner !== null) seats.add(winner);
+      const { wins } = simLands({ n: 12, seed: 1, from: index, to: index + 1 }).tally;
+      expect(wins, `game ${index}`).toEqual({ [FIRST]: 0, [SECOND]: 0, ...(winner !== null && { [factions[winner]]: 1 }) });
+    }
+    expect([...seats].sort()).toEqual([0, 1]);
   });
 
   it("prints the share won, the turn of victory and the turns and battles per game; no baseline of another mode", () => {

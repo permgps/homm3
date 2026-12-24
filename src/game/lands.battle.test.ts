@@ -9,6 +9,8 @@ import {
   createWorld,
   deserializeGame,
   dispatch,
+  hasPendingChoice,
+  pendingRank,
   serializeGame,
   type Command,
   type GameEvent,
@@ -19,7 +21,7 @@ import {
   type TownObject,
   type World,
 } from "../game";
-import { ORDER_HEROES, addRegionHero, addTown, captivityWorld, holdHero, misplacedHeroes, openLands, placeHero, regionTown } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, addRegionHero, addTown, captivityWorld, holdHero, misplacedHeroes, openLands, placeHero, regionTown } from "./testing";
 
 const ME = 0;
 const FOE = 1;
@@ -71,6 +73,13 @@ function fightOut(): GameEvent[] {
   return events;
 }
 const byType = <K extends GameEvent["type"]>(events: GameEvent[], type: K) => events.filter((e): e is Extract<GameEvent, { type: K }> => e.type === type);
+/** A hero that is in nobody's tavern and may be placed. */
+const spare = (ids: string[]) => ids.find((id) => state.heroPool.some((e) => e.defId === id) && !state.players.some((p) => p.tavern.includes(id)))!;
+/** The hero's next waiting choice, answered with the first offer. */
+function answer(h: Hero): void {
+  const rank = pendingRank(h);
+  play(rank ? { type: "chooseRank", heroId: h.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: h.id, choice: h.levelUps[0].skills.length > 0 ? 0 : null });
+}
 /** Where the hero stands: the towns that name it, by place. */
 const standsIn = (h: Hero) => state.objects.flatMap((o) => (o.kind === "town" ? [...(o.visitingHeroId === h.id ? [[o.id, "gates"]] : []), ...(o.garrisonHeroId === h.id ? [[o.id, "inside"]] : [])] : []));
 
@@ -119,6 +128,20 @@ describe("attackRegion: refusals", () => {
     expect(state.lands!.attacked).toEqual([hero.id, second.id]);
     play({ type: "endTurn" });
     expect(state.lands!.attacked).toEqual([]);
+  });
+
+  it("alreadyAttacked: also of two heroes that entered empty regions", () => {
+    const second = addRegionHero(state, home, "garrison", { army: structuredClone(STRONG) });
+    const below = regionTown(state, 1, 1);
+    for (const town of [target, below]) town.garrison = [];
+    // The second attacks from (0, 1), which lies beside (1, 1).
+    home.garrisonHeroId = null;
+    lower.garrisonHeroId = second.id;
+    Object.assign(second, { x: lower.x, y: lower.y });
+    play(attack(hero, target));
+    play(attack(second, below));
+    expect(state.lands!.attacked).toEqual([hero.id, second.id]);
+    refused(attack(hero, regionTown(state, 2, 0)), "alreadyAttacked");
   });
 
   it("pendingChoice while the hero has a level or a title to choose; the other hero attacks", () => {
@@ -202,6 +225,26 @@ describe("a region taken by battle", () => {
     expect(state.players[ME].tavern).toContain(mine.defId);
   });
 
+  it("the beaten hero's artifacts go to the victor, its war machine is lost, and the victor's stacks grow; the same after a save in the battle", () => {
+    for (const quick of [true, false]) {
+      open();
+      target.owner = FOE;
+      hero.army = [{ creature: "paladin", count: 40, exp: 75 }];
+      const foe = addRegionHero(state, target, "visiting", { army: [{ creature: "paladin", count: 15 }] });
+      foe.artifacts = { equipped: { head: "scholarCap", ballista: "ballista" }, locked: [], backpack: ["courierBoots"] };
+      let events = play(attack(hero, target, quick));
+      if (!quick) {
+        use(deserializeGame(serializeGame(state)));
+        events = fightOut();
+      }
+      expect([hero.artifacts.equipped.head, hero.artifacts.equipped.feet, hero.artifacts.equipped.ballista]).toEqual(["scholarCap", "courierBoots", undefined]);
+      expect(state.captives[0].hero.artifacts).toEqual({ equipped: {}, locked: [], backpack: [] });
+      // Fifteen against forty is above a quarter and below the own strength: 10 points, and 80 are two stars.
+      expect(hero.army[0].exp).toBe(85);
+      expect(byType(events, "stacksRanked")).toEqual([{ type: "stacksRanked", owner: ME, stacks: [{ creature: "paladin", before: 1, gained: 2, now: 2 }] }]);
+    }
+  });
+
   it("the hold of most regions is broken in the moment one is lost", () => {
     open({ goal: "crownLands" });
     for (const [c, r] of [[1, 1], [1, 2], [0, 2], [2, 0], [2, 1]]) regionTown(state, c, r).owner = ME;
@@ -232,6 +275,8 @@ describe("a region of nobody", () => {
       hero.army = structuredClone(WEAK);
       home.visitingHeroId = null;
       home.garrisonHeroId = hero.id;
+      target.owner = FOE;
+      const mine = holdHero(state, { defId: spare(ORDER_HEROES), owner: ME, town: target }).hero;
       const exp = hero.exp;
       const events = play(attack(hero, target, quick));
       expect(state.battle).toBeNull();
@@ -240,7 +285,183 @@ describe("a region of nobody", () => {
       expect(byType(events, "regionTaken")).toEqual([{ type: "regionTaken", regionId: target.id, playerId: ME, heroId: hero.id }]);
       expect([target.owner, standsIn(hero), hero.x, hero.y, hero.spells, hero.army, hero.exp]).toEqual([ME, [[target.id, "gates"]], target.x, target.y, ["magicArrow"], WEAK, exp]);
       expect(state.lands!.attacked).toEqual([hero.id]);
+      // The captive is free, and everything the entry gives is told after the taking.
+      expect(byType(events, "captiveReleased")).toEqual([{ type: "captiveReleased", heroId: mine.id, defId: mine.defId, owner: ME, holder: FOE, cause: "townRetaken" }]);
+      expect([state.captives, state.players[ME].tavern[0]]).toEqual([[], mine.defId]);
+      const types = events.map((e) => e.type);
+      expect(types.slice(0, 3)).toEqual(["townCaptured", "objectsChanged", "regionTaken"]);
+      expect(types.indexOf("spellsLearned")).toBeGreaterThan(2);
     }
+  });
+
+  it("a captive in a region taken without a battle is settled as after a battle", () => {
+    /** The attack on a region of the other player that holds a hero of each side; what became of both and what was told. */
+    const settled = (garrison: Hero["army"]) => {
+      open();
+      target.owner = FOE;
+      target.garrison = structuredClone(garrison);
+      const mine = holdHero(state, { defId: spare(ORDER_HEROES), owner: ME, town: target }).hero;
+      const third = holdHero(state, { defId: spare(FOREST_HEROES), owner: 2, town: target }).hero;
+      state.players.push({ ...structuredClone(state.players[FOE]), id: 2, tavern: [null, null], tavernMarks: [null, null] });
+      regionTown(state, 3, 0).owner = 2;
+      state.captives.forEach((c) => (c.ransomAllowed = false));
+      state.day = 7;
+      const events = play(attack(hero, target, true));
+      const told = events.filter((e) => e.type === "captiveReleased" || e.type === "heroCaptured");
+      expect(told).toEqual([
+        { type: "captiveReleased", heroId: mine.id, defId: mine.defId, owner: ME, holder: FOE, cause: "townRetaken" },
+        { type: "heroCaptured", heroId: third.id, defId: third.defId, owner: 2, holder: ME, townId: target.id, cause: "townTaken" },
+      ]);
+      // Its service term starts anew on day 7, its escape stays on day 28, it may be ransomed again.
+      expect(state.captives).toMatchObject([{ hero: { id: third.id }, holder: ME, townId: target.id, serviceDay: 21, escapeDay: 28, ransomAllowed: true }]);
+      expect(state.players[ME].tavern[0]).toBe(mine.defId);
+      return JSON.stringify([told, state.captives, state.players[ME].tavern, state.players[ME].tavernMarks]);
+    };
+    expect(settled([])).toBe(settled(WEAK));
+  });
+
+  it("the capitol of the taken region drops when the captor has one, with a battle or without; else it stays", () => {
+    const halls = ["villageHall", "townHall", "cityHall", "capitol"];
+    for (const garrison of [WEAK, []]) {
+      for (const own of [true, false]) {
+        open();
+        home.built = own ? [...halls] : ["villageHall"];
+        target.built = [...halls];
+        target.garrison = structuredClone(garrison);
+        play(attack(hero, target, true));
+        expect([target.owner, target.built, home.built.includes("capitol")]).toEqual([ME, own ? halls.slice(0, 3) : halls, own]);
+      }
+    }
+  });
+});
+
+describe("a region whose defending heroes have no stack", () => {
+  /** The other player's region with walls, its heroes without a stack at the gates and, when `inside` is given, one leading that army inside. */
+  function unarmed(inside: Hero["army"] | null = null): { outside: Hero; within: Hero | null } {
+    target.owner = FOE;
+    target.built = ["villageHall", "fort", "citadel", "castle", "mageGuild1"];
+    target.guild = [["magicArrow"]];
+    target.garrison = [];
+    hero.artifacts.equipped.spellbook = "spellbook";
+    hero.spells = [];
+    const within = inside && addRegionHero(state, target, "garrison", { army: structuredClone(inside) });
+    return { outside: addRegionHero(state, target, "visiting", { army: [] }), within };
+  }
+  const told = (events: GameEvent[]) => events.map((e) => e.type);
+
+  describe("a defending hero without an army is beaten without a battle, by hand and quick", () => {
+    for (const quick of [false, true]) {
+      it(quick ? "quick" : "by hand", () => {
+        const { outside } = unarmed();
+        outside.artifacts = { equipped: { head: "scholarCap", spellbook: "spellbook", ballista: "ballista" }, locked: [], backpack: ["courierBoots"] };
+        const before = { exp: hero.exp, army: structuredClone(hero.army) };
+        const events = play(attack(hero, target, quick));
+        expect(state.battle).toBeNull();
+        expect(told(events).filter((type) => type.startsWith("battle") || type === "expGained" || type === "stacksRanked")).toEqual([]);
+        // The order of a finished battle: beaten, the region changes hands, held.
+        expect(told(events).slice(0, 5)).toEqual(["heroDefeated", "townCaptured", "heroCaptured", "objectsChanged", "regionTaken"]);
+        expect(byType(events, "heroDefeated")).toEqual([{ type: "heroDefeated", heroId: outside.id, name: outside.name, owner: FOE, target: { kind: "town", id: target.id }, winnerPlayerId: ME }]);
+        expect(byType(events, "heroCaptured")).toEqual([{ type: "heroCaptured", heroId: outside.id, defId: outside.defId, owner: FOE, holder: ME, townId: target.id, cause: "battle" }]);
+        // The victor has the artifacts; the machine is lost, the book stays with the captive.
+        expect([hero.artifacts.equipped.head, hero.artifacts.equipped.feet]).toEqual(["scholarCap", "courierBoots"]);
+        expect(state.captives).toMatchObject([{ holder: ME, townId: target.id, capturedBy: hero.defId, hero: { id: outside.id, army: [], artifacts: { equipped: { spellbook: "spellbook" }, backpack: [] } } }]);
+        expect(Object.keys(state.captives[0].hero.artifacts.equipped)).toEqual(["spellbook"]);
+        expect([hero.exp, hero.army]).toEqual([before.exp, before.army]);
+        expect(state.lands!.attacked).toEqual([hero.id]);
+        expect(misplacedHeroes(state)).toEqual([]);
+      });
+    }
+
+    it("as it comes about by commands: the last stack falls beside the garrison, a second hero takes the garrison inside", () => {
+      const { outside } = unarmed();
+      outside.army = structuredClone(WEAK);
+      target.garrison = [{ creature: "paladin", count: 30 }];
+      const raider = addRegionHero(state, home, "garrison", { army: [{ creature: "slinger", count: 80 }] });
+      const helper = addRegionHero(state, regionTown(state, 3, 2), "garrison", { army: [{ creature: "archer", count: 5 }] });
+      // The way of the helper leads through its own regions.
+      for (const [c, r] of [[2, 0], [3, 0]]) Object.assign(regionTown(state, c, r), { owner: FOE, garrison: [] });
+      play(attack(raider, target, true));
+      expect([target.owner, outside.army, target.garrison.length]).toEqual([FOE, [], 1]);
+      play({ type: "endTurn" });
+      for (const h of state.heroes) while (h.owner === FOE && hasPendingChoice(state, h.id)) answer(h);
+      play({ type: "moveHeroToRegion", heroId: helper.id, regionId: target.id });
+      expect([target.visitingHeroId, target.garrisonHeroId, target.garrison]).toEqual([outside.id, helper.id, []]);
+      play({ type: "endTurn" });
+      play({ type: "beginCampaign" });
+      const events = play(attack(hero, target));
+      expect(state.battle).toBeNull();
+      expect(told(events)).toEqual(["heroDefeated", "heroCaptured", "objectsChanged"]);
+      expect([target.owner, target.visitingHeroId, target.garrisonHeroId, standsIn(hero)]).toEqual([FOE, null, helper.id, [[home.id, "gates"]]]);
+    });
+  });
+
+  it("the second defender keeps the region after a hero without an army is beaten", () => {
+    for (const quick of [false, true]) {
+      open();
+      const { outside, within } = unarmed(WEAK);
+      const second = addRegionHero(state, home, "garrison", { army: structuredClone(STRONG) });
+      const events = play(attack(hero, target, quick));
+      expect(state.battle).toBeNull();
+      expect(told(events)).toEqual(["heroDefeated", "heroCaptured", "objectsChanged"]);
+      expect([target.owner, target.visitingHeroId, target.garrisonHeroId, standsIn(hero)]).toEqual([FOE, null, within!.id, [[home.id, "gates"]]]);
+      // The region of the battle is not the captor's: the captive goes to its nearest one.
+      expect(state.captives).toMatchObject([{ holder: ME, townId: home.id, hero: { id: outside.id } }]);
+      refused(attack(hero, target, quick), "alreadyAttacked");
+      play(attack(second, target));
+      expect(state.battle).toMatchObject({ sides: [{ heroId: second.id }, { heroId: within!.id }] });
+      fightOut();
+      expect([target.owner, standsIn(second)]).toEqual([ME, [[target.id, "gates"]]]);
+    }
+  });
+
+  it("a region whose defenders have no stacks is taken by the one attack", () => {
+    for (const quick of [false, true]) {
+      open();
+      const { outside, within } = unarmed([]);
+      const events = play(attack(hero, target, quick));
+      expect(state.battle).toBeNull();
+      expect(told(events).slice(0, 7)).toEqual(["heroDefeated", "heroDefeated", "townCaptured", "heroCaptured", "heroCaptured", "objectsChanged", "regionTaken"]);
+      expect(byType(events, "heroDefeated").map((e) => e.heroId)).toEqual([outside.id, within!.id]);
+      expect(state.captives.map((c) => [c.hero.id, c.holder, c.townId])).toEqual([[outside.id, ME, target.id], [within!.id, ME, target.id]]);
+      expect(byType(events, "regionTaken")).toEqual([{ type: "regionTaken", regionId: target.id, playerId: ME, heroId: hero.id }]);
+      expect([target.owner, target.garrisonHeroId, standsIn(hero), hero.spells]).toEqual([ME, null, [[target.id, "gates"]], ["magicArrow"]]);
+      expect(misplacedHeroes(state)).toEqual([]);
+    }
+    // One inside alone, too.
+    open();
+    const { outside, within } = unarmed([]);
+    state.heroes = state.heroes.filter((h) => h.id !== outside.id);
+    target.visitingHeroId = null;
+    play(attack(hero, target));
+    expect([target.owner, state.captives.map((c) => c.hero.id)]).toEqual([ME, [within!.id]]);
+  });
+
+  it("stacks of the garrison beside a hero without any are fought as ever", () => {
+    const { outside } = unarmed();
+    target.garrison = structuredClone(WEAK);
+    play(attack(hero, target));
+    expect(state.battle).toMatchObject({ sides: [{ heroId: hero.id }, { heroId: outside.id }] });
+    fightOut();
+    expect([target.owner, state.captives.map((c) => c.hero.id)]).toEqual([ME, [outside.id]]);
+  });
+
+  it("an attacker without a stack beats nobody: it loses as before", () => {
+    for (const quick of [false, true]) {
+      open();
+      const { outside } = unarmed();
+      hero.army = [];
+      play(attack(hero, target, quick));
+      expect([state.battle, target.owner, target.visitingHeroId]).toEqual([null, FOE, outside.id]);
+      expect(state.captives).toMatchObject([{ holder: FOE, townId: target.id, hero: { id: hero.id } }]);
+    }
+  });
+
+  it("the last region ends the game in the same command", () => {
+    unarmed();
+    for (const o of state.objects) if (o.kind === "town" && o.id !== target.id) Object.assign(o, { owner: ME, garrison: [] });
+    const events = play(attack(hero, target));
+    expect(state.session).toMatchObject({ phase: "over", outcome: { reason: "conquest", winner: ME } });
+    expect(told(events).indexOf("gameOver")).toBeGreaterThan(told(events).indexOf("regionTaken"));
   });
 });
 
