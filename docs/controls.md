@@ -149,7 +149,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 ## Level-up
 
-A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. During a battle, a loaded one too, it waits for the return to the map. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side; click or tap one to take it for good. Touch and mouse work the same.
+A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. During a battle, a loaded one too, it waits for the return to the map. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side, each with what it gives; click or tap one to take it for good. A hero of a loaded game that is still owed a title is asked right after the load. Touch and mouse work the same.
 
 ## Merging veterans
 
@@ -330,7 +330,8 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
-| Hero card | Click a hero beside the field or in the panel's hero row |
+| Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
+| A veteran stack | Stars on its badge; its card (right-click, long press by touch) names the rank, what it gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |
 
 The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)».
@@ -389,7 +390,7 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
-| Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet |
+| Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
 | Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
 | Move the zoomed field | Drag with one finger (two fingers also drag while pinching). A pinch or drag never moves, attacks or casts |
 
