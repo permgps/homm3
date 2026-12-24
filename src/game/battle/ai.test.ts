@@ -386,3 +386,183 @@ describe("quick battle", () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 });
+
+describe("battle AI and relief", () => {
+  // Oracle: docs/mechanics/battle-ai.md#relief. Neighbours of (7, 5): (8, 5), (8, 4), (7, 4), (6, 5), (7, 6), (8, 6).
+  type Spec = Parameters<typeof battleOf>[0][number];
+  const on = (kind: string, ...hexes: [number, number][]) => hexes.map(([x, y]) => ({ x, y, kind }));
+  const shots: Partial<CreatureDef> = { shots: 20, abilities: [{ id: "shooter" }] };
+
+  /** A field with its first unit acting (it has waited already), on ground where nobody is at home. */
+  function field(units: Spec[], relief: BattleState["relief"]): { state: GameState; b: BattleState } {
+    const state = world();
+    const b = battleOf(units);
+    b.terrain = "sand";
+    b.relief = relief;
+    b.units[0].waited = true;
+    state.battle = b;
+    return { state, b };
+  }
+  const decide = (units: Spec[], relief: BattleState["relief"], change: (b: BattleState) => void = () => {}) => {
+    const { state, b } = field(units, relief);
+    change(b);
+    const action = chooseAction(state, b);
+    expect(isLegal(state, b, action)).toBe(true);
+    return action;
+  };
+
+  describe("tactics phase", () => {
+    /** Side 0 with a strip of five columns: a strong shooter, a weak one, a melee stack; the places after the phase. */
+    function placed(relief: BattleState["relief"], own: Spec[], change: (b: BattleState) => void = () => {}) {
+      const { state, b } = field([...own, { side: 1, creature: "militia", count: 5, x: 14, y: 5 }], relief);
+      Object.assign(b, { phase: "tactics", activeId: -1, queue: [], round: 0 });
+      b.sides[0].tacticsColumns = 5;
+      change(b);
+      let moves = 0;
+      for (; b.phase === "tactics" && moves < 50; moves++) {
+        const action = chooseAction(state, b);
+        expect(isLegal(state, b, action)).toBe(true);
+        if (action.type === "endTactics") break;
+        expect(action.type).toBe("tacticsMove");
+        applyAction(state, b, action);
+      }
+      expect(moves).toBeLessThan(50);
+      return own.map((_, i) => [b.units[i].x, b.units[i].y]);
+    }
+    const army = () => {
+      const [s, w, m] = [creature("tStrong", { ...shots, aiValue: 200 }), creature("tWeak", { ...shots, aiValue: 100 }), creature("tMelee", { aiValue: 900 })];
+      return [
+        { side: 0 as const, creature: w, count: 10, x: 0, y: 1 },
+        { side: 0 as const, creature: s, count: 10, x: 0, y: 5 },
+        { side: 0 as const, creature: m, count: 10, x: 0, y: 9 },
+      ];
+    };
+
+    it("tactics-hill-then-forest: the strongest shooter takes the first hill hex, the next one the next, else a forest", () => {
+      expect(placed(on("hill", [4, 7], [3, 6]), army())).toEqual([[4, 7], [3, 6], [0, 9]]);
+      expect(placed([...on("hill", [4, 7]), ...on("forest", [3, 2], [4, 2])], army())).toEqual([[3, 2], [4, 7], [0, 9]]);
+      expect(placed(on("forest", [3, 2]), army())).toEqual([[0, 1], [3, 2], [0, 9]]);
+    });
+
+    it("tactics-stay: no hill or forest free in the strip, a swamp, an obstacle, a stack in the way", () => {
+      expect(placed([...on("hill", [5, 5]), ...on("swamp", [3, 3], [4, 3])], army())).toEqual([[0, 1], [0, 5], [0, 9]]);
+      expect(placed([], army())).toEqual([[0, 1], [0, 5], [0, 9]]);
+      const taken = army();
+      taken[2] = { ...taken[2], x: 3, y: 6 };
+      expect(placed(on("hill", [3, 6]), taken)).toEqual([[0, 1], [0, 5], [3, 6]]);
+    });
+
+    it("tactics-tie: equal value × count goes to the smaller unit id", () => {
+      const s = creature("tEqual", { ...shots, aiValue: 100 });
+      const own: Spec[] = [{ side: 0, creature: s, count: 10, x: 0, y: 8 }, { side: 0, creature: s, count: 10, x: 0, y: 2 }];
+      expect(placed(on("hill", [3, 6]), own)).toEqual([[3, 6], [0, 2]]);
+      expect(placed(on("hill", [3, 6]), [own[0], { ...own[1], count: 11 }])).toEqual([[0, 8], [3, 6]]);
+    });
+
+    it("tactics-large: a large shooter stands with its head on the hill, its tail inside the strip", () => {
+      const s = creature("tLarge", { ...shots, size: 2 });
+      expect(placed(on("hill", [3, 6], [4, 6]), [{ side: 0, creature: s, count: 10, x: 1, y: 5 }])).toEqual([[3, 6]]);
+    });
+
+    it("tactics-no-shots: a stack without shots left is not placed", () => {
+      const s = creature("tEmpty", shots);
+      expect(placed(on("hill", [3, 6]), [{ side: 0, creature: s, count: 10, x: 0, y: 5 }], (b) => (b.units[0].shots = 0))).toEqual([[0, 5]]);
+    });
+  });
+
+  it("shooter-shoots: a shooter that can shoot does so, whatever relief lies beside it", () => {
+    const [s, t] = [creature("tShooter", shots), creature("tFoe")];
+    expect(decide([{ side: 0, creature: s, count: 10, x: 3, y: 5 }, { side: 1, creature: t, count: 10, x: 11, y: 5 }], on("hill", [4, 5], [3, 4]))).toEqual({ type: "shoot", targetId: 2 });
+  });
+
+  it("shooter-stays: with an enemy beside it a shooter strikes it and does not run to a hill for a shot", () => {
+    const [s, t] = [creature("tShooter", shots), creature("tFoe", { maxDamage: 1, minDamage: 1 })];
+    const action = decide([{ side: 0, creature: s, count: 10, x: 6, y: 5 }, { side: 1, creature: t, count: 10, x: 7, y: 5 }], on("hill", [2, 5], [3, 5]));
+    expect(action).toMatchObject({ type: "attack", targetId: 2 });
+  });
+
+  /** Where `own` strikes a target at (7, 5) from that never strikes back: every attack hex is of equal value. */
+  const strikesFrom = (own: Partial<CreatureDef>, relief: BattleState["relief"], change: (b: BattleState) => void = () => {}) => {
+    const [a, t] = [creature("tOwn", { ...own, abilities: [...(own.abilities ?? []), { id: "noRetaliation" }] }), creature("tFoe", { hp: 1000 })];
+    const action = decide([{ side: 0, creature: a, count: 10, x: 3, y: 5 }, { side: 1, creature: t, count: 10, x: 7, y: 5 }], relief, change);
+    return action.type === "attack" ? [action.from.x, action.from.y] : action;
+  };
+
+  it("melee-hexes: among attack hexes of equal value a hill, then plain ground or a forest, a swamp last", () => {
+    // Without relief the lowest index: (7, 4).
+    expect(strikesFrom({}, [])).toEqual([7, 4]);
+    expect(strikesFrom({}, on("hill", [7, 6]))).toEqual([7, 6]);
+    // (8, 4) can be reached through that swamp only: the next index is (6, 5).
+    expect(strikesFrom({}, on("swamp", [7, 4]))).toEqual([6, 5]);
+    expect(strikesFrom({}, on("forest", [7, 6]))).toEqual([7, 4]);
+    expect(strikesFrom({}, on("forest", [7, 4]))).toEqual([7, 4]);
+  });
+
+  it("shooter-hexes: a shooter that strikes by hand takes a hill, then a forest, then plain ground, a swamp last", () => {
+    const empty = (b: BattleState) => (b.units[0].shots = 0);
+    expect(strikesFrom(shots, [...on("hill", [7, 6]), ...on("forest", [6, 5])], empty)).toEqual([7, 6]);
+    expect(strikesFrom(shots, on("forest", [6, 5]), empty)).toEqual([6, 5]);
+    expect(strikesFrom(shots, on("swamp", [7, 4]), empty)).toEqual([6, 5]);
+  });
+
+  it("strike-from-swamp: only when it is worth more than any strike from another hex", () => {
+    const [a, w, v] = [creature("tOwn", { abilities: [{ id: "noRetaliation" }] }), creature("tCheap", { aiValue: 50 }), creature("tDear", { aiValue: 100 })];
+    // The first target is ringed by swamp, the second one by plain ground; equal ones go to plain ground, against the lower id.
+    const ring = on("swamp", [5, 1], [6, 1], [5, 2], [7, 2], [5, 3], [6, 3]);
+    const at = (first: string, second: string) =>
+      decide([{ side: 0, creature: a, count: 10, x: 4, y: 5 }, { side: 1, creature: first, count: 10, x: 6, y: 2 }, { side: 1, creature: second, count: 10, x: 6, y: 8 }], ring);
+    expect(at(w, w)).toMatchObject({ type: "attack", targetId: 3 });
+    expect(at(v, w)).toMatchObject({ type: "attack", targetId: 2 });
+    expect(at(w, v)).toMatchObject({ type: "attack", targetId: 3 });
+  });
+
+  /** A walk of `own` (speed 5) from (0, 5) toward an enemy at (x, 5), the swamp over the whole columns 4, 5 and 6. */
+  const bog = on("swamp", ...Array.from({ length: 33 }, (_, i): [number, number] => [4 + (i % 3), Math.floor(i / 3)]));
+  const walk = (x: number, own: Partial<CreatureDef> = {}, relief = bog) => {
+    const action = decide([{ side: 0, creature: creature("tOwn", own), count: 10, x: 0, y: 5 }, { side: 1, creature: creature("tFoe"), count: 10, x, y: 5 }], relief);
+    return action.type === "move" ? [action.to.x, action.to.y] : action;
+  };
+
+  it("walk-swamp: a melee stack ends its walk in a swamp only when every other hex leaves it more turns away", () => {
+    // Toward (13, 5). From (4, 5), in the swamp, ten points are left: two turns. From (3, 5) the first turn ends after
+    // 2 + 2 points, one is lost, and three turns are needed.
+    expect(walk(13)).toEqual([4, 5]);
+    // Toward (14, 5) both need three turns: it stops before the swamp.
+    expect(walk(14)).toEqual([3, 5]);
+    expect(walk(14, {}, [])).toEqual([5, 5]);
+  });
+
+  it("walk-obstacle: turns are counted around obstacles, not through them", () => {
+    // Swamp on the straight way, and the way behind it closed: ending in it saves nothing.
+    const { state, b } = field([{ side: 0, creature: creature("tOwn", { speed: 3 }), count: 10, x: 0, y: 5 }, { side: 1, creature: creature("tFoe"), count: 10, x: 6, y: 5 }], on("swamp", [1, 5], [2, 5]));
+    b.obstacles = [3 + 5 * b.width, 3 + 4 * b.width, 3 + 6 * b.width, 2 + 4 * b.width];
+    for (let turn = 0; turn < 6 && b.units[0].y !== -1; turn++) {
+      b.activeId = 1;
+      b.units[0].waited = true;
+      const action = chooseAction(state, b);
+      if (action.type === "attack") return;
+      expect(action.type).toBe("move");
+      if (action.type !== "move") return;
+      expect(b.relief.some((r) => r.x === action.to.x && r.y === action.to.y)).toBe(false);
+      Object.assign(b.units[0], action.to);
+    }
+    expect("the target is reached").toBe("never");
+  });
+
+  it("walk-ties: of hexes equally near a shooter without shots takes a hill, then a forest; a melee stack the lower index", () => {
+    // From (3, 5) with speed 2 toward (9, 8): (5, 5), (5, 6) and (4, 7) are equally near.
+    const to = (own: Partial<CreatureDef>, relief: BattleState["relief"]) => {
+      const action = decide([{ side: 0, creature: creature("tOwn", { speed: 2, ...own }), count: 10, x: 3, y: 5 }, { side: 1, creature: creature("tFoe"), count: 10, x: 9, y: 8 }], relief, (b) => (b.units[0].shots = 0));
+      return action.type === "move" ? [action.to.x, action.to.y] : action;
+    };
+    expect(to(shots, [])).toEqual([5, 5]);
+    expect(to(shots, on("hill", [4, 7]))).toEqual([4, 7]);
+    expect(to(shots, on("forest", [4, 7]))).toEqual([4, 7]);
+    expect(to(shots, [...on("hill", [4, 7]), ...on("forest", [5, 6])])).toEqual([4, 7]);
+    expect(to({}, on("hill", [4, 7]))).toEqual([5, 5]);
+  });
+
+  it("walk-native: a flyer and a stack at home in the swamp cross it at the price of plain ground", () => {
+    expect(walk(14, { abilities: [{ id: "flying" }] }, bog.filter((r) => r.x < 5))).toEqual([5, 5]);
+  });
+});

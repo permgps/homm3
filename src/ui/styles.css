@@ -4048,6 +4048,12 @@ button.unit-card {
   color: var(--gold);
 }
 
+.battle-card-relief {
+  margin-bottom: 6px;
+  font-size: 14px;
+  text-align: center;
+}
+
 .battle-card-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -4899,16 +4905,33 @@ button.unit-card {
   padding: 0 8px;
 }
 
-/* Pulled out under its button; it scrolls when the screen is low. */
+.goal-hunted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pulled out under its button; when the screen is low its text scrolls, the button under the text stays. */
 .goal-panel.pulled {
   top: calc(8px + var(--tap) + 6px);
   left: max(8px, var(--safe-left));
   z-index: 3;
   max-width: min(300px, calc(100% - 16px));
   max-height: calc(100% - var(--tap) - var(--status-h) - 22px);
+  font-size: 15px;
+}
+
+.goal-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  font-size: 15px;
+}
+
+.goal-text > * {
+  flex: none;
 }
 
 .goal-close {
@@ -4926,7 +4949,7 @@ button.unit-card {
 .kg-goal {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 2px 12px;
   margin-bottom: 6px;
   font-size: 14px;

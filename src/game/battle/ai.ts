@@ -23,10 +23,12 @@ import { blowsPerAttack, extraMeleeTargets, extraShotTargets, isShooter, retalia
 import type { BattleAction, BattleEvent } from "./events";
 import { exitCheck } from "./exit";
 import { hexDistance, hexGeometry, hexIndex, hexNeighbors, inField, unitCentreX2 } from "./hex";
-import { activeUnit, alive, applyAction, attackHexes, canShoot, damageRange, killsFor, reachable } from "./rules";
+import { PLAIN, compareStanding, standing } from "./relief";
+import { activeUnit, alive, applyAction, attackHexes, canShoot, damageRange, isLegal, killsFor, reachable, tacticsSide } from "./rules";
 import { ballistaShots, canHeal, isAutoMachine, missingHp, tentHealMax } from "./machines";
 import { autoCatapultTarget, siegeBlocks } from "./siege";
 import { castRefusal, ownerSide } from "./spells";
+import { stepToward } from "./walk";
 
 // ---------------------------------------------------------------------------
 // Values (docs/mechanics/battle-ai.md#formula): every score is in AI value
@@ -119,17 +121,24 @@ function shootScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUn
   return score;
 }
 
-/** One scored candidate; ties go to the lower target id, then the lower hex index (docs/mechanics/battle-ai.md#edge-cases). */
+/**
+ * One scored candidate; ties go to the better hex to stand on (melee strikes only), then to the lower target id, then
+ * to the lower hex index (docs/mechanics/battle-ai.md#edge-cases).
+ */
 interface Scored {
   action: BattleAction;
   score: number;
   targetId: number;
   hex: number;
+  /** How good the attack hex is to stand on (relief.ts standing). */
+  standing?: number[];
 }
 
 function better(x: Scored, best: Scored | null): boolean {
   if (!best) return true;
   if (x.score !== best.score) return x.score > best.score;
+  const stand = x.standing && best.standing ? compareStanding(x.standing, best.standing) : 0;
+  if (stand !== 0) return stand > 0;
   if (x.targetId !== best.targetId) return x.targetId < best.targetId;
   return x.hex < best.hex;
 }
@@ -368,7 +377,10 @@ function machineAction(state: GameState, b: BattleState, unit: BattleUnit): Batt
 // ---------------------------------------------------------------------------
 // A creature's turn (docs/mechanics/battle-ai.md#what-we-adopt, step 5)
 
-/** Can a walker of the attacking side reach a hex next to any defender at all, walls and fixed pieces in the way (units ignored)? */
+/**
+ * Can a walker of the attacking side reach a hex next to any defender at all, walls and fixed pieces in the way (units
+ * ignored)? The price of a hex makes such a way longer, never impossible: a stack always makes one step into any relief.
+ */
 function pathToDefender(b: BattleState, unit: BattleUnit): boolean {
   const goals = new Set<number>();
   for (const d of b.units) {
@@ -391,32 +403,16 @@ function pathToDefender(b: BattleState, unit: BattleUnit): boolean {
   return false;
 }
 
-/** The reachable hex nearest to `goal` (ties: lower index), or null when none is nearer than where the unit stands. */
-function stepToward(b: BattleState, unit: BattleUnit, reach: Map<number, number>, distance: (h: Hex) => number): Hex | null {
-  let bestHex: Hex | null = null;
-  let bestIndex = Infinity;
-  let bestDist = distance(unit);
-  for (const i of reach.keys()) {
-    const h = { x: i % b.width, y: Math.floor(i / b.width) };
-    const d = distance(h);
-    if (d < bestDist || (d === bestDist && bestHex !== null && i < bestIndex)) {
-      bestDist = d;
-      bestHex = h;
-      bestIndex = i;
-    }
-  }
-  return bestHex;
-}
-
 function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): BattleAction {
   const enemies = alive(b).filter((u) => u.side !== unit.side);
   const siegeDefender = !!b.siege && ownerSide(unit) === 1;
-  let best: Scored | null = null;
+  let shot: Scored | null = null;
+  let blow: Scored | null = null;
 
   if (canShoot(b, unit)) {
     for (const e of enemies) {
       const c: Scored = { action: { type: "shoot", targetId: e.id }, score: shootScore(state, b, unit, e), targetId: e.id, hex: 0 };
-      if (better(c, best)) best = c;
+      if (better(c, shot)) shot = c;
     }
   }
   const reach = reachable(state, b, unit);
@@ -424,10 +420,11 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
     for (const h of attackHexes(state, b, unit, e, reach)) {
       // A defender of a town strikes only from inside its walls or from the gate; it does not walk out.
       if (siegeDefender && !insideWalls(b, h) && !onGate(b, h)) continue;
-      const c: Scored = { action: { type: "attack", targetId: e.id, from: h }, score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y) };
-      if (better(c, best)) best = c;
+      const c: Scored = { action: { type: "attack", targetId: e.id, from: h }, score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, h, isShooter(unit)) };
+      if (better(c, blow)) blow = c;
     }
   }
+  const best = shot && (!blow || better(shot, blow)) ? shot : blow;
   if (best && best.score > 0) return best.action;
   if (siegeDefender) return best ? best.action : { type: "defend" };
 
@@ -440,25 +437,49 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
   if (b.siege && ownerSide(unit) === 0 && !flies(unit) && !pathToDefender(b, unit)) {
     const goals = [...b.siege.gate.hexes, ...b.siege.walls.filter((w) => w.hp <= 0).flatMap((w) => w.hexes)].map((i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
     const goal = goals.reduce<Hex | null>((m, g) => (m === null || hexDistance(unit, g) < hexDistance(unit, m) ? g : m), null);
-    const to = goal ? stepToward(b, unit, reach, (h) => hexDistance(h, goal)) : null;
+    const to = goal ? stepToward(state, b, unit, reach, [goal]) : null;
     return to ? { type: "move", to } : { type: "defend" };
   }
   // Everyone else closes the distance to the nearest enemy.
   if (enemies.length === 0) return { type: "defend" };
-  const to = stepToward(b, unit, reach, (h) => Math.min(...enemies.map((e) => hexDistance(h, e))));
+  const to = stepToward(state, b, unit, reach, enemies);
   return to ? { type: "move", to } : { type: "defend" };
+}
+
+// ---------------------------------------------------------------------------
+// The tactics phase (docs/mechanics/battle-ai.md#relief)
+
+/**
+ * The next placement of the tactics phase, or its end: the shooters with shots, the greatest AI value × count first (a
+ * tie to the lower id), each on the best free relief of the strip for a shooter, of equal ones on the lowest index; a
+ * shooter without a hex better than plain ground stays. One stack a call; a stack in its place is passed over.
+ */
+function tacticsAction(state: GameState, b: BattleState): BattleAction {
+  const side = tacticsSide(b);
+  const shooters = alive(b)
+    .filter((u) => u.side === side && u.machine === null && isShooter(u) && u.shots > 0)
+    .sort((p, q) => q.count * aiValueOf(q) - p.count * aiValueOf(p) || p.id - q.id);
+  for (const unit of shooters) {
+    const move = (h: Hex): BattleAction => ({ type: "tacticsMove", unitId: unit.id, to: { x: h.x, y: h.y } });
+    const [place] = b.relief
+      .map((hex) => ({ hex, standing: standing(b, hex, true), index: hexIndex(b, hex.x, hex.y) }))
+      .filter((p) => compareStanding(p.standing, PLAIN) > 0 && isLegal(state, b, move(p.hex)))
+      .sort((p, q) => compareStanding(q.standing, p.standing) || p.index - q.index);
+    if (place && (place.hex.x !== unit.x || place.hex.y !== unit.y)) return move(place.hex);
+  }
+  return { type: "endTactics" };
 }
 
 /**
  * One legal action for the side whose turn it is (docs/mechanics/battle-ai.md#what-we-adopt):
- * the tactics phase ends at once; an uncontrolled war machine takes its
+ * the tactics phase puts shooters on relief and ends; an uncontrolled war machine takes its
  * machine action; otherwise a hopeless computer side leaves, then the side's
  * hero casts the best spell worth its mana (the next call, with the cast of
  * the round spent, chooses the unit's action), then a war machine or creature
  * acts by its scores. Pure: the state, the battle and its RNG are untouched.
  */
 export function chooseAction(state: GameState, b: BattleState): BattleAction {
-  if (b.phase === "tactics") return { type: "endTactics" };
+  if (b.phase === "tactics") return tacticsAction(state, b);
   const unit = activeUnit(b);
   if (isAutoMachine(state, b, unit)) return machineAction(state, b, unit);
   const side = unit.side;

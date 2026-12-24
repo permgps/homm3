@@ -31,8 +31,8 @@ Read for ideas only; no code or data taken ([VCMI AI document](https://raw.githu
 - **Surrender without the gold**: the AI retreats instead (derived from `retreat-surrender.md`'s `gold` refusal).
 - **Units under a control spell** (berserk, blind, hypnotize, forgetfulness) act by the spell's rule in `battle/spells.ts` (`skipsTurn`, `attacksNearest`, `mayShoot`), not by this scoring.
 - **A shooter blocked by an adjacent enemy** cannot shoot ([damage](https://heroes.thelazy.net/index.php/Damage): a blocked ranged unit fights in melee at half damage); the AI scores its melee options only.
-- **Ties** between equal scores go to the first candidate in a fixed order (lower target id, then lower hex index), so the same state always gives the same action (`our value`).
-- **Tactics phase**: the AI side with the strip ends it at once (`our value`, *What we change and why*).
+- **Ties** between equal scores go to the better hex by relief (*Relief*), then to the first candidate in a fixed order (lower target id, then lower hex index), so the same state always gives the same action (`our value`).
+- **Tactics phase**: the AI side with the strip puts its shooters on relief and ends the phase; without relief in the strip it ends it at once (`our value`, *Relief*).
 - **Creature spellcasters** (`creatureCast`) are not chosen by the AI in stage 5 (`our value`; the stage-4 limit stays).
 - **Earthquake and other spells with no value rule here** (dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall) score **0** and are not cast (`our value`).
 - **The tent with nothing to heal** ends its turn with `defend` (`our value`; `war-machines.md`).
@@ -51,7 +51,7 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 ### Order of decisions for the active unit's side
 
-1. **Tactics phase**: `endTactics`.
+1. **Tactics phase**: a `tacticsMove` for each shooter that a hex of relief serves (*Relief*), then `endTactics`.
 2. **Leave?** Only for a computer player's side with a hero, not defending a town, whose player owns a town with a tavern, and only when `exitCheck` allows: if r = `armyStrength`(own living creature units, own hero) / `armyStrength`(enemy living creature units, enemy hero) is below `AI_RETREAT_STRENGTH_PERCENT` %, or the failed-siege rule holds, the AI surrenders when `exitCheck(…, "surrender")` is ok and the price is at most `AI_SURRENDER_MAX_GOLD_PERCENT` % of its player's gold; otherwise it retreats. Units are counted as armies of `{ creature, count }`; war machines are not counted; summoned stacks are. The one estimate is `armyStrength` (`hero/strength.ts`, the formula of `neutral-creatures.md`); no second sum.
 3. **Hero spell**: if the side has a hero with a spell book, has not cast this round (`castThisRound`) and can pay, the AI evaluates every castable battle spell at every valid target (`validTargets`, `affectedUnits`, `spellEffectValue`, `resistChance`, `isImmune` of the magic API) and casts the best one when its value is at least max(`AI_CAST_MIN_VALUE`, mana cost × `AI_CAST_VALUE_PER_MANA`). A cast does not end the unit's turn (stage 4 rule); the next call chooses the unit's action.
 4. **War machine turn**: ballista — the shot with the highest shot score; tent — the own creature stack with the highest restorable value (*Formula*), else `defend`; catapult — the automatic aim of `siege.md` for the hero's ballistics level (level 0 rule without the skill, the "with ballistics" rule otherwise).
@@ -65,6 +65,14 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 - **Attack all adjacent** (`attackAllAdjacent`): adds the value of each other enemy adjacent to the attack hex (only the chosen target retaliates, `creature-abilities.md`).
 - **Area shot** (`areaShot`): the sum over every unit in the area — enemies positive, own units negative at full value; a shot whose own losses exceed the enemy's is scored below zero and not taken.
 - **Auras** (`magicResistanceAura`, `moraleAura`, `luckAura`): no separate term; their effect is already in the bonus totals the damage and resistance estimates read (`unitBonuses`), and the AI makes no move to keep an aura in place (`our value`).
+
+### Relief
+
+The hexes of [battle-relief](battle-relief.md). Everything here is `our value` and is read from the numbers of the table, never from the name of a kind. The damage estimates already hold the relief of both hexes, so a hill under a shooter or a forest around a target changes the score of a shot by itself. Relief decides beyond that in three places:
+
+- **Placement.** With the right to the tactics phase the shooters with shots are placed one after another, the greatest AI value × count first (a tie: the lower id), each on the best free hex of relief in the strip. A shooter that no hex serves better than plain ground stays where it is. Other creatures are not moved.
+- **Which hex is better.** For a shooter: the higher bonus to its own shot, then the lower damage of a shot at it. For a creature that fights hand to hand: the lower damage of a strike at it. A swamp hex gives nothing and is worse than plain ground. This only breaks ties between hexes of an equal score.
+- **The walk to an enemy out of reach.** A creature counts the turns its way still takes with the price of every hex, and ends its move in a swamp only when that saves a turn; of equal ends it takes the one off the swamp, then the nearer one.
 
 ### Siege play
 
@@ -82,11 +90,11 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 - **Spell value by expected gain** (`our value`): damage spells by the AI value they kill; a timed bonus by `AI_BUFF_VALUE_PERCENT` = **10** % of each affected stack's AI value per round, for at most `AI_SPELL_HORIZON_ROUNDS` = **3** rounds; a control effect by `AI_CONTROL_VALUE_PERCENT` = **50** % of the target stack's AI value; a summon by `AI_SUMMON_VALUE_PERCENT` = **100** % of the summoned stack's AI value; a heal or raise by the AI value of the creatures and hit points restored. Reason: the reference AI's spell choice is not documented; these weights make a spell that kills now worth more than a bonus whose gain is spread over rounds the battle may not last, which is what the user's acceptance tests (CL-148).
 - **Casting threshold** `AI_CAST_MIN_VALUE` = **100** and `AI_CAST_VALUE_PER_MANA` = **10** (`our value`). Reason: a cast must be worth at least a low-tier creature, and mana spent today is missing tomorrow; 10 value per point keeps cheap spells usable and expensive ones for big gains.
 - **Wound weight** `AI_WOUND_VALUE_PERCENT` = **25** (`our value`, the factor 0.25 already in `battle/ai.ts`). Reason: damage that kills nothing is undone by healing and counts less than a kill.
-- **Tactics phase ends at once** (`our value`). Reason: no rule in the sources; the existing formation is a fair start, and a placement planner can come later without changing the battle rules.
+- **The tactics phase places shooters only** (`our value`, *Relief*). Reason: no rule in the sources; the formation is a fair start, and relief is the one thing in the strip that is worth a move. Without relief there the phase ends at once.
 - **Waiting**: a creature waits only when it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
 - **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, a later task's work.
 - **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
-- **Ties go to a fixed order** — lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
+- **Ties go to a fixed order** — the better hex by relief, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
 - **A human side under the AI never leaves** (`our value`, *Edge cases*). Reason: leaving gives up the army, and only the player decides that.
 - **Spells with no value rule score 0** and are not cast (`our value`, *Edge cases*): dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall, earthquake. Reason: their gain depends on positions this scoring does not model; casting them at random would waste mana.
 - **Auras get no move of their own** (`our value`). Reason: their effect is already in the bonus totals the estimates read, and placing units for an aura is a planner's work.
@@ -108,7 +116,7 @@ meleeScore(a, t, from):
     + breath / attackAllAdjacent extra targets (enemy +, own −)
 shootScore(a, t) = value(t, …) of mean(damageRange(…, true)) (+ doubleShot second shot, + areaShot area: enemy +, own −)
 creature candidates: shoot (canShoot), melee (attackHexes), wait (rule above), move (nearest-enemy distance, siege rules), defend
-pick max score; ties → lower target id, then lower hex index; move scored below every attack with score > 0
+pick max score; ties → better hex by relief, then lower target id, then lower hex index; move scored below every attack with score > 0
 
 spellValue(spell, target):
     damage:   Σ enemy u in area (1 − resistChance) × value(u, kills of spellEffectValue) − Σ own u … (full)
@@ -160,7 +168,7 @@ For task 27, `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decis
 6. **Failed siege.** Attacker with only walkers and its catapult destroyed, gate standing, no segment down, every defender inside → it retreats.
 7. **Siege defender stays inside.** A defending melee stack with no attacker reachable from inside → `defend`, never a `move` through the gate.
 8. **Tent.** Two own stacks hurt: top creature of health 40 missing **30**, AI value **100**; top creature of health 10 missing **5**, AI value **20**; uncontrolled tent (H = **25**): values min(13, 30)/40 × 100 = **32.5** and min(13, 5)/10 × 20 = **10** → heals the first.
-9. **Tactics.** The AI side holding the tactics strip → `endTactics`.
+9. **Tactics.** The AI side holding the tactics strip without relief in it → `endTactics`; with relief → its shooters take a hill before a forest, then `endTactics`. The other decisions of *Relief* have a case each: equal hexes of a strike, a hill under a shooter, a way around a swamp, a swamp that saves a turn.
 10. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
 
 ## Sources
@@ -176,4 +184,4 @@ Study line of T-54: VCMI `AI.md` (ideas), skill and spell pages as needed.
 - https://heroes.thelazy.net/index.php/Damage — the blocked shooter's melee penalty.
 - Tried without a page: `AI` and `Quick_combat` (HTTP 404).
 
-Project files read: `src/game/battle/ai.ts` (the current scoring), `docs/mechanics/neutral-creatures.md` (`armyStrength`), `docs/mechanics/creature-abilities.md` (ability ids), `docs/mechanics/battle-heroes.md`, `docs/mechanics/retreat-surrender.md`, `docs/mechanics/war-machines.md`, `docs/mechanics/siege.md`.
+Project files read: `src/game/battle/ai.ts` (the current scoring), `docs/mechanics/neutral-creatures.md` (`armyStrength`), `docs/mechanics/creature-abilities.md` (ability ids), `docs/mechanics/battle-heroes.md`, `docs/mechanics/retreat-surrender.md`, `docs/mechanics/war-machines.md`, `docs/mechanics/siege.md`, `docs/mechanics/battle-relief.md`.

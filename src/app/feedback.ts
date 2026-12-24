@@ -34,9 +34,10 @@ export function closeDialog(button?: { action?: () => void }): void {
   button?.action?.();
 }
 
-export function toast(text: string, icon?: string): void {
+/** `hero` (a HEROES key) puts that hero's portrait in place of the icon. */
+export function toast(text: string, icon?: string, hero?: string): void {
   const id = ++toastId;
-  useUI.setState((s) => ({ toasts: [...s.toasts.slice(-(MAX_TOASTS - 1)), { id, text, icon }] }));
+  useUI.setState((s) => ({ toasts: [...s.toasts.slice(-(MAX_TOASTS - 1)), { id, text, icon, hero }] }));
   setTimeout(() => useUI.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), TOAST_MS);
 }
 

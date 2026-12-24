@@ -75,7 +75,10 @@ describe("version 10 samples", () => {
       expect([challenge, outcome]).toEqual([{ id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, null]);
       const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, session: _session, players, heroes, heroPool, objects: _objects, ...rest } = state;
       const { version: _v, players: rawPlayers, heroes: rawHeroes, heroPool: rawPool, objects: _rawObjects, ...rawRest } = raw;
-      expect({ ...rest, session }).toEqual(rawRest);
+      // A battle in progress has no relief.
+      const { battle, ...world } = rest;
+      expect(battle?.relief ?? []).toEqual([]);
+      expect({ ...world, session, battle: battle && { ...battle, relief: undefined } }).toEqual(rawRest);
       expect(heroes.map(untitled)).toEqual(rawHeroes);
       const saved = heroPool.flatMap((e) => (e.saved ? [untitled(e.saved)] : []));
       expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [e.saved] : [])));
@@ -84,6 +87,21 @@ describe("version 10 samples", () => {
       ).toEqual(rawPlayers);
       expect(misplacedHeroes(state)).toEqual([]);
     });
+
+    if (name === "field-battle" || name === "siege") {
+      it(`${name}: the battle goes on without relief, exactly as before the rule`, () => {
+        // The ends the code of version 10's branch gave before there was relief: rounds, winner, stacks left.
+        const ends = {
+          "field-battle": { winner: 0, round: 4, left: ["slinger 44", "shieldbearer 1", "falconer 1", "cultist 2"] },
+          siege: { winner: 1, round: 4, left: ["slinger 2", "shieldbearer 6", "archer 8", "catapult 1"] },
+        };
+        const world = createWorld(deserializeGame(text));
+        const battle = world.state.battle!;
+        while (world.state.battle) expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, battle) }).ok).toBe(true);
+        expect(battle.relief).toEqual([]);
+        expect({ winner: battle.winner, round: battle.round, left: battle.units.filter((u) => u.count > 0).map((u) => `${u.creature} ${u.count}`) }).toEqual(ends[name]);
+      });
+    }
 
     it(`${name}: has the goal of the last ruler without a limit, whatever the day`, () => {
       const world = createWorld(deserializeGame(text));

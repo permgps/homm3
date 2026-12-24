@@ -12,7 +12,7 @@ const { GameController } = await import("../controller");
 const { useUI } = await import("../store");
 const { useHeroUI } = await import("../hero/heroController");
 const { shownScene, useBondNews } = await import("./news");
-const { bondChips } = await import("./models");
+const { bondChips, sceneModel } = await import("./models");
 
 type Controller = InstanceType<typeof GameController>;
 
@@ -66,6 +66,15 @@ describe("the scene of a day start", () => {
     await vi.waitFor(() => expect(useHeroUI.getState().levelUpHeroId).toBe(pupil.id));
     expect(await answerLevels(controller, pupil.id)).toEqual(["skill 2"]);
   }, 30_000);
+
+  it("the title names the two of a mentor bond, a woman as a woman", () => {
+    expect(["coleBrand", "craneLark", "renRowan"].map((id) => sceneModel(id, "town", null).title)).toEqual([
+      "Наставник и ученик · в городе",
+      "Наставник и ученица · в городе",
+      "Наставник и ученица · в городе",
+    ]);
+    expect(sceneModel("craneLark", "battle", null).title).toBe("Наставник и ученица · перед боем");
+  });
 
   it("shows the scenes of one day one at a time, and skipDays reads them", async () => {
     gather("orderChaplainHale", "forestHunterBriar", towns[0]);

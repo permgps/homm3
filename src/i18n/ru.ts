@@ -44,6 +44,22 @@ export interface ErrandText {
 }
 
 /** A single errand: its only step bears its name. */
+/** The numbers of a kind of relief as its texts name them: whole percents without a sign, speed points. */
+export interface ReliefNumbers {
+  shotFrom: number;
+  shotAt: number;
+  meleeAt: number;
+  cost: number;
+}
+
+/** The texts of one kind of battlefield relief (ru.battle.relief). */
+export interface ReliefText {
+  name: string;
+  effect: (n: ReliefNumbers, home: string) => string;
+  under: (n: ReliefNumbers, home: string) => string;
+  term: (percent: string, gain: boolean) => string;
+}
+
 const errand = (name: string, texts: Omit<ErrandStepText, "name">): ErrandText => ({ name, steps: [{ name, ...texts }] });
 
 /** "день", "дня" or "дней" for a count of days. */
@@ -1547,6 +1563,8 @@ export const ru = {
       hoard: (done: string, goal: string) => `Золото: ${done} из ${goal}`,
       hunt: (names: string[]) => (names.length > 0 ? `Охота на: ${names.join(", ")}` : "Пока охотиться не на кого"),
     },
+    /** Stands before the portraits of the hunted heroes. */
+    huntLabel: "Охота на:",
     towns: (held: number, needed: number) => `Ваших городов: ${held}, нужно ${needed}`,
     target: (hero: string, color: string) => `${hero} (${color.toLowerCase()})`,
     daysLeft: (days: number | null) => (days === null ? "Срок не ограничен" : days === 1 ? "Последний день срока" : `До конца срока: ${days} ${daysWord(days)}`),
@@ -1992,7 +2010,9 @@ export const ru = {
   /** Bonds of heroes (docs/mechanics/hero-bonds.md): the line of the hero screen, the scenes and what a bond gives. */
   bonds: {
     label: "Связи",
-    kinds: { kin: "Родня", rivals: "Соперники", friends: "Друзья", mentor: "Наставник и ученик" },
+    kinds: { kin: "Родня", rivals: "Соперники", friends: "Друзья" },
+    /** The pair of a mentor bond, in the words of its two roles. */
+    mentorPair: (mentor: string, pupil: string) => `${mentor.charAt(0).toUpperCase()}${mentor.slice(1)} и ${pupil}`,
     /** What the other hero of a bond is to this one, in the word for a man and for a woman. */
     roles: {
       kin: ["родня", "родня"],
@@ -2309,6 +2329,31 @@ export const ru = {
     strikeTerm: {
       surround: (percent: number) => `Окружение +${percent}%`,
     },
+    /**
+     * Relief of the battlefield, by kind (BATTLE_RELIEF): its name, what the window of a hex says it does, the line of a
+     * stack's card, and the line of the forecast (a gain comes from the attacker's own hex, a loss from the target's).
+     * `n` holds the table's numbers without their signs, `home` the factions at home on this ground.
+     */
+    relief: {
+      forest: {
+        name: "Лес",
+        effect: (n) => `Выстрел по отряду в лесу наносит на ${n.shotAt}% меньше урона.`,
+        under: (n) => `Стоит в лесу: выстрелы по нему на ${n.shotAt}% слабее`,
+        term: (percent) => `цель в лесу ${percent}`,
+      },
+      hill: {
+        name: "Холм",
+        effect: (n) => `Выстрел с холма наносит на ${n.shotFrom}% больше урона, а удар вблизи по отряду на холме — на ${n.meleeAt}% меньше.`,
+        under: (n) => `Стоит на холме: его выстрелы на ${n.shotFrom}% сильнее, удары вблизи по нему на ${n.meleeAt}% слабее`,
+        term: (percent, gain) => (gain ? `с холма ${percent}` : `цель на холме ${percent}`),
+      },
+      swamp: {
+        name: "Болото",
+        effect: (n, home) => `Шаг в болото стоит ${n.cost} очка скорости. Летающие и те, кому болото родное (${home}), тратят 1.`,
+        under: (n, home) => `Стоит в болоте: шаг в болото стоит ${n.cost} очка скорости, летающим и своим (${home}) — 1`,
+        term: (percent) => `болото ${percent}`,
+      },
+    } as Record<string, ReliefText>,
     forecastLabel: "Что меняет урон",
     preview: (who: string, lo: number, hi: number, kills: string) => `${who} (урон ${lo}–${hi}, погибнет ${kills})`,
     unitInfo: {

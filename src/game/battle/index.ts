@@ -8,6 +8,7 @@ export * from "./exit";
 export * from "./hex";
 export * from "./machines";
 export * from "./morale";
+export { reliefAt } from "./relief";
 export * from "./result";
 export * from "./rng";
 export * from "./siege";

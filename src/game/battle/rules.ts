@@ -49,6 +49,7 @@ import { catapultShot, siegeBlocks, siegeTargetKind, siegeTargetStanding, towerV
 import type { BattleAction, BattleEvent } from "./events";
 import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
+import { enterCosts, reliefPercents } from "./relief";
 import { random, roll } from "./rng";
 import { surroundCount, surroundPercent } from "./surround";
 import {
@@ -113,7 +114,7 @@ function isFree(b: BattleState, x: number, y: number, self?: BattleUnit): boolea
 }
 
 /** The hexes the unit would occupy with its head on `head` (same size and facing). */
-function footprintAt(unit: BattleUnit, head: Hex): Hex[] {
+export function footprintAt(unit: BattleUnit, head: Hex): Hex[] {
   return occupiedHexes({ x: head.x, y: head.y, size: unit.size, facing: unit.facing });
 }
 
@@ -125,8 +126,10 @@ function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
 /**
  * Head positions the unit can walk to this turn: index → previous index (for
  * paths). A step moves the head to a neighbouring hex; every position on the
- * way must fit the whole unit, and the path length counts head steps.
- * docs/mechanics/two-hex-creatures.md#formula
+ * way must fit the whole unit, and every step costs the points of the hex the
+ * head enters (relief, enterCosts); the way kept is the cheapest. A step that
+ * costs more than the unit's speed is still possible as its whole move.
+ * docs/mechanics/two-hex-creatures.md#formula, docs/mechanics/battle-relief.md#formula
  */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
   // War machines never move (docs/mechanics/war-machines.md#what-we-adopt).
@@ -135,19 +138,24 @@ export function reachable(state: GameState, b: BattleState, unit: BattleUnit): M
   const byAbility = abilityReach(b, unit, speed, (head) => fits(b, unit, head));
   if (byAbility) return byAbility;
   const start = hexIndex(b, unit.x, unit.y);
+  const cost = enterCosts(b, unit);
   const prev = new Map<number, number>([[start, -1]]);
-  let frontier: Hex[] = [{ x: unit.x, y: unit.y }];
-  for (let step = 0; step < speed; step++) {
-    const next: Hex[] = [];
-    for (const h of frontier) {
+  const spent = new Map<number, number>([[start, 0]]);
+  // The hexes by the points spent to reach them; a hex is left in an earlier list when a cheaper way to it is found.
+  const byPoints: Hex[][] = [[{ x: unit.x, y: unit.y }]];
+  for (let points = 0; points < speed; points++) {
+    for (const h of byPoints[points] ?? []) {
+      const from = hexIndex(b, h.x, h.y);
+      if (spent.get(from) !== points) continue;
       for (const n of hexNeighbors(b, h)) {
         const i = hexIndex(b, n.x, n.y);
-        if (prev.has(i) || !fits(b, unit, n)) continue;
-        prev.set(i, hexIndex(b, h.x, h.y));
-        next.push(n);
+        const total = points + (points === 0 ? Math.min(cost(n), speed) : cost(n));
+        if (total > speed || total >= (spent.get(i) ?? Infinity) || !fits(b, unit, n)) continue;
+        spent.set(i, total);
+        prev.set(i, from);
+        (byPoints[total] ??= []).push(n);
       }
     }
-    frontier = next;
   }
   prev.delete(start);
   return prev;
@@ -251,20 +259,24 @@ export interface StrikeMods {
 
 /** A named cause of a changed damage, with its whole percent; the forecast of a strike shows a line for each. */
 export interface StrikeTerm {
-  kind: "surround";
+  kind: "surround" | "relief";
   percent: number;
+  /** Of `relief`: its kind (a BATTLE_RELIEF key). */
+  id?: string;
 }
 
 /**
  * The named terms of a strike made from the hex `from` (the attacker's head),
  * without those of 0 %. damageRange takes their percents from here, so what is
  * shown and what is dealt cannot differ. `surround` joins the sum of increasers
- * and does not depend on where around the target the attacker stands.
- * docs/mechanics/surround.md#formula
+ * and does not depend on where around the target the attacker stands; each
+ * `relief` term, one for the attacker's hex and one for the target's, is a factor.
+ * docs/mechanics/surround.md#formula, docs/mechanics/battle-relief.md#formula
  */
-export function strikeTerms(_state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, _from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
+export function strikeTerms(_state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
   const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
-  return surround > 0 ? [{ kind: "surround", percent: surround }] : [];
+  const relief = reliefPercents(b, from, target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
+  return surround > 0 ? [{ kind: "surround", percent: surround }, ...relief] : relief;
 }
 
 /** The battle with the given units standing where the given copies stand (itself when they already do): bonuses are read there. */
@@ -278,13 +290,14 @@ function withPlaces(b: BattleState, ...placed: BattleUnit[]): BattleState {
 /**
  * Damage bounds of one strike (before the random roll):
  * base × (1 + attack bonus + luck + ability increasers + surround) × (1 − defense reduction)
- * × Π(1 − ability reducers) × penalties, rounded down. A lucky strike adds +100 %
+ * × Π(1 − ability reducers) × penalties × relief, rounded down. A lucky strike adds +100 %
  * of the base damage to the increasers; abilities may ignore part of the
  * target's defense and lift the shooter penalties (./abilities abilityTerms).
  * The strike is computed at the hex it is made from (`mods.from`), and every
  * bonus is read with both units standing where they are passed.
  * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula,
- * docs/mechanics/creature-abilities.md#damage-terms, docs/mechanics/surround.md#formula
+ * docs/mechanics/creature-abilities.md#damage-terms, docs/mechanics/surround.md#formula,
+ * docs/mechanics/battle-relief.md#formula
  */
 export function damageRange(
   state: GameState,
@@ -319,14 +332,14 @@ export function damageRange(
   // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
-  const named = strikeTerms(state, b, attacker, target, ranged, from, mods).reduce((sum, t) => sum + t.percent, 0) / 100;
+  const named = strikeTerms(state, b, attacker, target, ranged, from, mods);
   const increase =
     (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
     (lucky ? LUCK_DAMAGE_INCREASER : 0) +
     (mods.double ? LUCK_DAMAGE_INCREASER : 0) +
     terms.increase +
     skill +
-    named;
+    named.reduce((sum, t) => sum + (t.kind === "surround" ? t.percent : 0), 0) / 100;
   const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
   let mult = (1 + increase) * (1 - reduce);
   for (const r of terms.reducers) mult *= 1 - r;
@@ -339,6 +352,8 @@ export function damageRange(
   if (ranged && terms.rangePenalty && hexDistance(attacker, target) > LONG_SHOT_DISTANCE) mult *= LONG_SHOT_FACTOR;
   // A shot across a standing town wall (docs/mechanics/siege.md#formula); noObstaclePenalty lifts it.
   if (ranged && !ignoresWallPenalty(attacker)) mult *= wallShotFactor(b, attacker, target);
+  // The relief under the attacker and under the target (docs/mechanics/battle-relief.md#formula).
+  for (const t of named) if (t.kind === "relief") mult *= 1 + t.percent / 100;
   mult *= control.factor * (mods.factor ?? 1);
   // A fixed damage roll (curse-like at the low end, bless-like at the high end), never below 1 per creature.
   const fixed = ab.find((x) => x.type === "damageRoll" && (x.subtype === "min" || x.subtype === "max"));

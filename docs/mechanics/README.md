@@ -90,8 +90,8 @@ The table lists every item of the roadmap, one row each:
 | T-126 | challenges: score and screens | `victory-loss.md`, `challenges.md` | implemented | the reference's score without the Grail, three medals of ours, best results on the device; the choice of goal and limit, the goal panel, warnings, the summary | `Score` | |
 | T-130 | banner: rule | `battle-banner.md` | planned | | — | |
 | T-131 | banner: display and computer player | `battle-banner.md` | planned | | — | |
-| T-132 | relief: rule | `battle-relief.md` | planned | | — | |
-| T-133 | relief: display and computer player | `battle-relief.md` | planned | | — | |
+| T-132 | relief: rule | `battle-relief.md` | implemented | our own rule, a departure from a field whose free hexes are all alike; the numbers checked by the balance bench | `Combat`, `Damage`, `Native_terrain`, `Terrain` | |
+| T-133 | relief: display and computer player | `battle-relief.md`, `battle-ai.md` | implemented | painted hexes, the window of a hex, the line of the forecast; shooters placed on relief, ties and the way around a swamp | — | |
 | T-134 | upgrade fork: data | `upgrade-variants.md` | planned | | — | |
 | T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | planned | | — | |
 | T-140 | regions: model | `war-of-lands.md` | planned | | — | |

@@ -12,6 +12,7 @@ import {
   machineControlled,
   maxMana,
   moraleOf,
+  occupiedHexes,
   ownerSide,
   sideSkillLevel,
   suppliedByCart,
@@ -27,6 +28,7 @@ import {
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
 import { veteranLines } from "../veterans";
+import { reliefInfo } from "./relief";
 
 /** Info card of a stack in a hero's army (outside battle): full health and ammunition. */
 export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
@@ -88,6 +90,8 @@ export interface UnitCardModel {
   retaliation: string | null;
   /** Stack experience: the rank with its bonuses and the way to the next one; empty for those who have and gain none. */
   veteran: string[];
+  /** What the relief under the stack does to it, a line per kind; empty on plain ground. */
+  relief: string[];
 }
 
 /** The spell behind an effect (a ray's per-cast source id "<spell>:<n>" gives its spell); null for a bonus that is no spell. */
@@ -148,6 +152,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     abilities,
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
     veteran: unitVeteranLines(battle, unit),
+    relief: [...new Set(occupiedHexes(unit).flatMap((h) => reliefInfo(battle, h)?.under ?? []))],
   };
 }
 

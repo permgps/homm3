@@ -58,7 +58,8 @@ export function sceneModel(bond: string, occasion: BondOccasion, met: { exp: num
   if (occasion === "battle") effect = kind === "rivals" ? b.given.rivals(AMOUNT.rivals) : null;
   else if (met && kind === "mentor") effect = b.given.mentor(rows[1].name, met.exp);
   else if (met && (kind === "kin" || kind === "friends")) effect = b.given[kind](AMOUNT[kind]);
-  return { title: b.title(b.kinds[kind], b.occasions[occasion]), rows, effect };
+  const pair = kind === "mentor" ? b.mentorPair(roleWord("mentor", heroes[0]), roleWord("pupil", heroes[1])) : b.kinds[kind];
+  return { title: b.title(pair, b.occasions[occasion]), rows, effect };
 }
 
 /** A scene as lines of text, for a window that shows no scene of its own. */

@@ -200,6 +200,7 @@ export function battleOf(
     rngState: opts.rngState ?? 1,
     winner: null,
     spellObstacles: [],
+    relief: [],
     siege: null,
   };
 }

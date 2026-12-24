@@ -45,6 +45,8 @@ export interface Toast {
   id: number;
   text: string;
   icon?: string;
+  /** A hero (HEROES key) the message is about: its portrait in place of the icon. */
+  hero?: string;
 }
 
 /** The entry of the hero or town list tapped last: a second tap on it opens its screen. One for both lists. */

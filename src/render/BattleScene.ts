@@ -17,6 +17,7 @@ import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, veteran
 import {
   BATTLEFIELD_ATLAS,
   BATTLE_PAINTED_ATLAS,
+  BATTLE_RELIEF_ATLAS,
   CREATURE_ANIMATIONS,
   GROUND_TEXTURE_TILES,
   MACHINE_ANIMATIONS,
@@ -27,6 +28,7 @@ import {
   SPELL_OBSTACLE_COLORS,
   SPELL_OBSTACLE_FRAMES,
   SPELL_TARGET_COLORS,
+  reachFill,
   STRIKE_HELPER_COLORS,
   TERRAIN_ROCKS,
   TERRAIN_TREES,
@@ -36,6 +38,7 @@ import {
 } from "./sprites";
 import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
 import { missingTexture } from "./missingTexture";
+import { drawBattleRelief } from "./battleRelief";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -127,6 +130,7 @@ export class BattleScene {
   readonly root = new Container();
   private field = new Container();
   private groundLayer = new Container();
+  private reliefLayer = new Container();
   private gridG = new Graphics();
   private zoneG = new Graphics();
   private hoverG = new Graphics();
@@ -175,6 +179,7 @@ export class BattleScene {
     this.battle = battle;
     this.field.addChild(
       this.groundLayer,
+      this.reliefLayer,
       this.gridG,
       this.obstacleG,
       this.zoneG,
@@ -208,7 +213,12 @@ export class BattleScene {
       this.dressHero(0);
       this.dressHero(1);
     });
-    this.ready = Promise.all([field, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
+    const relief = battle.relief.length
+      ? this.loadAtlas(BATTLE_RELIEF_ATLAS).then((art) => {
+          if (art && !this.destroyed) drawBattleRelief(this.reliefLayer, battle, art.textures, BattleScene.center, 2 * R);
+        })
+      : null;
+    this.ready = Promise.all([field, relief, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
     // Dev builds only: the leak check of the spell effects reads the effects layer from outside.
     if (import.meta.env.DEV) (globalThis as { __battleScene?: { fxCount(): number } }).__battleScene = { fxCount: () => countObjects(this.fxLayer) };
   }
@@ -939,7 +949,7 @@ export class BattleScene {
   showTurn(activeId: number, reach: Hex[], playerControlled: boolean): void {
     const g = this.zoneG;
     g.clear();
-    if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill({ color: 0x000000, alpha: 0.22 });
+    if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill(reachFill(this.battle.terrain));
     const u = this.battle.units.find((x) => x.id === activeId);
     if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
     // A zoomed phone view brings the player's acting stack onto the screen when it is off it.

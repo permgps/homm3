@@ -330,6 +330,15 @@ export const MAX_BATTLE_ROUNDS = 100;
 export const BATTLE_OBSTACLES_MIN = 3; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
 export const BATTLE_OBSTACLES_MAX = 6; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
 export const BATTLE_OBSTACLE_MARGIN = 3; // brief: docs/mechanics/siege.md#what-we-change-and-why (our value)
+/**
+ * Relief of a field battle (docs/mechanics/battle-relief.md#configts-keys): the number of patches, the hexes of
+ * one, and how many hexes of one kind a half of the field may have more than the other. It keeps the obstacles' margin.
+ */
+export const BATTLE_RELIEF_PATCHES_MIN = 2;
+export const BATTLE_RELIEF_PATCHES_MAX = 3;
+export const BATTLE_RELIEF_PATCH_MIN = 2;
+export const BATTLE_RELIEF_PATCH_MAX = 4;
+export const BATTLE_RELIEF_UNFAIR_MAX = 1;
 
 // --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
 

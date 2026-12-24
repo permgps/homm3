@@ -28,7 +28,7 @@ This brief fixes how a game of 2–4 players runs from its first turn to its end
 - **A defeated player in the turn order** is skipped; its heroes no longer exist, so nothing of it moves.
 - **A one-player state** (test fixtures with one player) is never won or lost: the rules compare players, and with one there is no rival.
 - **The score of a game the challenge won**: the opponents are still in the game, so the bonus for beating everybody is not given (`our value`).
-- **The score on Easy and Normal**: with these thresholds gold is out of reach there, and silver on Easy (a score is below **181** on Easy and below **226** on Normal).
+- **The score on Easy and Normal**: with these thresholds gold is out of reach there, and silver on Easy (the highest scores there are **179** on Easy and **224** on Normal: a win on the first day with every opponent beaten and at least four towns on Easy, six on Normal).
 - **A lost game** has no score, no medal and changes no record.
 - **A challenge**: the human may have another goal beside the ordinary victory, and a time limit; which end counts when several meet, and `SessionState.outcome`, are in [challenges](challenges.md).
 

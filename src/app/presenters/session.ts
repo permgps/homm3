@@ -62,7 +62,7 @@ export const HANDLERS: Handlers = {
     const player = playerOf(host.world.state, e.playerId);
     if (!player) return;
     const color = t.playerColors[player.color];
-    toast(e.heroDefId === null ? t.challenges.huntGone(color) : t.challenges.huntTarget(HERO_DEF_NAMES[e.heroDefId] ?? e.heroDefId, color), "hero");
+    toast(e.heroDefId === null ? t.challenges.huntGone(color) : t.challenges.huntTarget(HERO_DEF_NAMES[e.heroDefId] ?? e.heroDefId, color), "hero", e.heroDefId ?? undefined);
   },
 
   // The summary screen replaces the map once the event dialogs still open are closed.

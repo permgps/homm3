@@ -1,12 +1,12 @@
 // View state of the battle screen that is not the battle: which card is open
-// (a stack's or a hero's), which exit waits for its confirmation, whether the
+// (a stack's, a hero's or a relief hex's), which exit waits for its confirmation, whether the
 // «…» sheet is open, the stack picked in the tactics phase, and the forecast of
 // the strike aimed now. Never saved; cleared when a battle starts and ends.
 import { create } from "zustand";
-import type { Side } from "../../game";
+import type { Hex, Side } from "../../game";
 import type { StrikeForecast } from "./forecast";
 
-export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | null;
+export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | { kind: "relief"; hex: Hex } | null;
 
 export interface BattleUIState {
   card: BattleCard;
@@ -28,6 +28,9 @@ export const battleUI = {
   },
   openHero(side: Side): void {
     useBattleUI.setState({ card: { kind: "hero", side }, sheet: false });
+  },
+  openRelief(hex: Hex): void {
+    useBattleUI.setState({ card: { kind: "relief", hex }, sheet: false });
   },
   closeCard(): void {
     useBattleUI.setState({ card: null });

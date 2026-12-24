@@ -8,7 +8,7 @@
 // node:fs; the project has no Node type declarations, so the one signature
 // used is declared here).
 import { describe, expect, it } from "vitest";
-import { ARTIFACTS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RANK_TITLES, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef } from "../game";
+import { ARTIFACTS, BATTLE_RELIEF_KINDS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RANK_TITLES, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef, type TerrainId } from "../game";
 import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
@@ -38,6 +38,8 @@ import {
   RELIEF_ATLAS,
   RELIEF_VARIANTS,
   MEDAL_ICONS,
+  BATTLE_RELIEF_ATLAS,
+  battleReliefImage,
   RANK_ICONS,
   RESOURCE_ICONS,
   ROCK_VARIANTS,
@@ -305,6 +307,22 @@ describe("icons", () => {
     expectPainted(["bronze", "silver", "gold"], MEDAL_ICONS, "icons/medals", "medal");
     const frames = (loadAtlas("icons/medals") ?? []).flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
     expect(frames.map(([, f]) => [f.sourceSize.w, f.sourceSize.h])).toEqual(Array.from({ length: 3 }, () => [144, 144]));
+  });
+
+  it("every kind of battlefield relief has its painted hexes on every ground it occurs on, 168 px each", () => {
+    const sheet = loadAtlas(BATTLE_RELIEF_ATLAS);
+    expect(sheet).not.toBeNull();
+    const used = new Set<string>();
+    for (const [terrain, kinds] of Object.entries(BATTLE_RELIEF_KINDS))
+      for (const kind of kinds)
+        for (const k of [0, 1]) {
+          const image = battleReliefImage(kind, terrain as TerrainId, k);
+          expect(hasAtlasFrame(sheet!, image.frame), `${kind} on ${terrain}: ${image.frame}`).toBe(true);
+          used.add(image.frame);
+        }
+    const frames = sheet!.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
+    expect(new Set(frames.map(([name]) => name)), "no frame that nothing shows").toEqual(used);
+    for (const [name, f] of frames) expect(f.sourceSize, name).toEqual({ w: 168, h: 168 });
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {

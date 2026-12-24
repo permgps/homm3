@@ -5,7 +5,9 @@ import { HERO_DEF_NAMES, createWorld, type GameState, type Hero, type TownObject
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, placeHero } from "../testWorld";
 
 const toasts: string[] = [];
-vi.mock("../feedback", () => ({ ask: () => Promise.resolve(), toast: (text: string) => toasts.push(text), showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
+/** The heroes whose portraits the messages carry (null: none). */
+const portraits: (string | null)[] = [];
+vi.mock("../feedback", () => ({ ask: () => Promise.resolve(), toast: (text: string, _icon?: string, hero?: string) => (toasts.push(text), portraits.push(hero ?? null)), showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("../haptics", () => ({ haptic: () => {} }));
 
@@ -21,6 +23,7 @@ const explore = (x: number, y: number) => (state.players[0].explored[y * state.m
 
 beforeEach(() => {
   toasts.length = 0;
+  portraits.length = 0;
   const made = captivityWorld();
   ({ state } = made);
   towns = [...made.towns];
@@ -32,11 +35,13 @@ describe("messages of a challenge", () => {
   it("a new hunted hero is named with its player, never its place", () => {
     void SESSION.huntTargetChanged({ type: "huntTargetChanged", playerId: 1, heroDefId: FOREST_HEROES[0] }, host());
     expect(toasts).toEqual([`Новая цель охоты: ${HERO_DEF_NAMES[FOREST_HEROES[0]]} (красные)`]);
+    expect(portraits).toEqual([FOREST_HEROES[0]]);
   });
 
   it("no hero left to hunt: the next will be named when there is one", () => {
     void SESSION.huntTargetChanged({ type: "huntTargetChanged", playerId: 2, heroDefId: null }, host());
     expect(toasts).toEqual(["Зелёные: охотиться не на кого. Новую цель назовут, когда у них появится герой"]);
+    expect(portraits).toEqual([null]);
   });
 
   it("a part that fell is named; its place only on an explored tile", () => {

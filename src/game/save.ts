@@ -26,7 +26,7 @@
 //                   prison is nowhere else, a player out of the game offers and keeps no hero; Player.errands,
 //                   Player.errandChain, Player.errandChainsDone, the bonus duration in days, Hero.ranks (migration 10 → 11);
 //                   ArmySlot.exp and BattleUnit.exp, where no field means no experience, so a save of version 10 needs no default;
-//                   GameState.bondsMet, GameState.scenesShown; SessionState.challenge, SessionState.outcome.
+//                   GameState.bondsMet, GameState.scenesShown; SessionState.challenge, SessionState.outcome; BattleState.relief.
 //                   This branch adds all its persisted fields under version 11 and extends that one migration with
 //                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
@@ -110,12 +110,14 @@ export const MIGRATIONS: Record<number, Migration> = {
     return { ...raw, players, battle: null, version: 2 };
   },
   // v10 → v11: captives, absent heroes, the marks of the tavern places and the week of the last mercy; one place per hero;
-  // the errand board, empty until the next week start; no bond has met and no scene was shown; the goal of the last ruler without a limit; no hero has a title, so that a hero of level 5 or 10 is offered its missed ones.
+  // the errand board, empty until the next week start; no bond has met and no scene was shown; the goal of the last ruler without a limit; no hero has a title, so that a hero of level 5 or 10 is offered its missed ones;
+  // a battle in progress is fought to its end without relief.
   10: (raw) => {
     const settled = settleEliminated(raw as unknown as HeroPlacesV10);
     const { objects, heroPool } = settlePrisons(settled);
     return {
       ...raw,
+      battle: raw.battle ? { relief: [], ...(raw.battle as Record<string, unknown>) } : null,
       objects,
       heroes: settled.heroes.map((hero) => ({ ranks: [], ...hero })),
       heroPool: heroPool.map((e) => (e.saved ? { ...e, saved: { ranks: [], ...e.saved } } : e)),

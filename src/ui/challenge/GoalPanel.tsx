@@ -4,15 +4,29 @@ import { useState } from "react";
 import { goalModel, type GoalModel } from "../../app/challenge/models";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
+import { PaintedImage } from "../PaintedImage";
+import { heroPic } from "../pictures";
 
-function GoalLines({ goal }: { goal: GoalModel }) {
+function GoalLines({ goal, portrait = 36 }: { goal: GoalModel; portrait?: number }) {
   return (
     <>
-      {goal.lines.map((line) => (
-        <span key={line} className="goal-line">
-          {line}
-        </span>
-      ))}
+      {goal.hunted.length > 0 ? (
+        <>
+          <span className="goal-line">{t.challenges.huntLabel}</span>
+          {goal.hunted.map((hero) => (
+            <span key={hero.defId} className="goal-hunted" data-hero={hero.defId}>
+              <PaintedImage image={heroPic(hero.defId)} size={portrait} />
+              {hero.text}
+            </span>
+          ))}
+        </>
+      ) : (
+        goal.lines.map((line) => (
+          <span key={line} className="goal-line">
+            {line}
+          </span>
+        ))
+      )}
       <span className="goal-days">{goal.days}</span>
     </>
   );
@@ -41,9 +55,11 @@ export function GoalPanel() {
       </button>
       {open ? (
         <aside className="goal-panel pulled" role="dialog" aria-label={t.challenges.panelTitle}>
-          <b className="goal-name">{goal.name}</b>
-          <span className="goal-rule">{goal.rule}</span>
-          <GoalLines goal={goal} />
+          <div className="goal-text">
+            <b className="goal-name">{goal.name}</b>
+            <span className="goal-rule">{goal.rule}</span>
+            <GoalLines goal={goal} />
+          </div>
           <button type="button" className="btn goal-close" onClick={() => setOpen(false)}>
             {t.common.close}
           </button>
@@ -59,7 +75,7 @@ export function GoalSummary({ goal }: { goal: GoalModel | null }) {
   return (
     <div className="kg-goal" aria-label={t.challenges.panelTitle}>
       <b>{goal.name}</b>
-      <GoalLines goal={goal} />
+      <GoalLines goal={goal} portrait={26} />
     </div>
   );
 }

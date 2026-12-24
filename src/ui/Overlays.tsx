@@ -3,8 +3,9 @@ import { useUI } from "../app/store";
 import { RESOURCE_IDS, type ResourceId } from "../game";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
-import { Picture, ResourceIcon } from "./PaintedImage";
+import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { dialogPicture } from "./dialogPictures";
+import { heroPic } from "./pictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 import { CaptivityNews } from "./captivity/CaptivityNews";
@@ -78,7 +79,7 @@ export function Toasts() {
     <div className="toasts">
       {toasts.map((toast) => (
         <div key={toast.id} className="toast">
-          {toast.icon && <DialogIcon name={toast.icon} size={20} color="#f2d68a" />}
+          {toast.hero ? <PaintedImage image={heroPic(toast.hero)} size={36} /> : toast.icon && <DialogIcon name={toast.icon} size={20} color="#f2d68a" />}
           {toast.text}
         </div>
       ))}

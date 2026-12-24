@@ -20,6 +20,7 @@ import {
   openingEvents,
   ownerSide,
   reachable,
+  reliefAt,
   sideController,
   sideSkillLevel,
   siegeTargetKind,
@@ -268,6 +269,7 @@ export class BattleSession implements BattlePlaybackHost {
     const unit = unitAt(this.b, hit.hex.x, hit.hex.y);
     if (button === 2) {
       if (unit) battleUI.openUnit(unit.id);
+      else if (reliefAt(this.b, hit.hex) !== null) battleUI.openRelief({ x: hit.hex.x, y: hit.hex.y });
       return;
     }
     if (button !== 0 || !this.pending) return;

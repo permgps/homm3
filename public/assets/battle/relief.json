@@ -1,0 +1,373 @@
+{
+ "frames": {
+  "forest_a": {
+   "frame": {
+    "x": 1813,
+    "y": 4,
+    "w": 148,
+    "h": 163
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 3,
+    "w": 148,
+    "h": 163
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "forest_b": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 147,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 0,
+    "w": 147,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "forest_snow_a": {
+   "frame": {
+    "x": 1205,
+    "y": 4,
+    "w": 148,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 2,
+    "w": 148,
+    "h": 164
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "forest_snow_b": {
+   "frame": {
+    "x": 1357,
+    "y": 4,
+    "w": 148,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 2,
+    "w": 148,
+    "h": 164
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "forest_swamp_a": {
+   "frame": {
+    "x": 4,
+    "y": 176,
+    "w": 148,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 3,
+    "w": 148,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "forest_swamp_b": {
+   "frame": {
+    "x": 1509,
+    "y": 4,
+    "w": 148,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 2,
+    "w": 148,
+    "h": 164
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_dirt": {
+   "frame": {
+    "x": 155,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_grass": {
+   "frame": {
+    "x": 305,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_lava": {
+   "frame": {
+    "x": 455,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_rough": {
+   "frame": {
+    "x": 605,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_sand": {
+   "frame": {
+    "x": 755,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_snow": {
+   "frame": {
+    "x": 905,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "hill_subterranean": {
+   "frame": {
+    "x": 1055,
+    "y": 4,
+    "w": 146,
+    "h": 165
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 11,
+    "y": 2,
+    "w": 146,
+    "h": 165
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "swamp_a": {
+   "frame": {
+    "x": 156,
+    "y": 176,
+    "w": 148,
+    "h": 162
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 3,
+    "w": 148,
+    "h": 162
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "swamp_b": {
+   "frame": {
+    "x": 1661,
+    "y": 4,
+    "w": 148,
+    "h": 164
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 10,
+    "y": 2,
+    "w": 148,
+    "h": 164
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 168
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  }
+ },
+ "meta": {
+  "image": "relief.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 342
+  },
+  "scale": "2"
+ }
+}

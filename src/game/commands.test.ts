@@ -1075,6 +1075,43 @@ describe("replay", () => {
     expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
   });
 
+  it("a battle with relief replays byte-identically, also through a save after every command", () => {
+    const build = (): World => {
+      const state = flatWorld(16, 16);
+      const [first] = Object.keys(CREATURES);
+      const shooter = Object.keys(CREATURES).find((id) => CREATURES[id].shots > 0)!;
+      const hero = addHero(state, { x: 7, y: 8, army: [{ creature: first, count: 40 }, { creature: shooter, count: 20 }, { creature: first, count: 30 }] });
+      hero.skills = [{ id: "tactics", level: 3 }];
+      const monster = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 60 });
+      const world = createWorld(state);
+      const start = dispatch(world, { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } });
+      if (!start.ok) throw new Error(`startBattle refused (${start.reason})`);
+      return world;
+    };
+    const a = build();
+    const relief = a.state.battle!.relief;
+    expect(relief.length).toBeGreaterThanOrEqual(4);
+    const log: Command[] = [];
+    for (let i = 0; i < 500 && a.state.battle; i++) {
+      const cmd: Command = { type: "battleAction", action: chooseAction(a.state, a.state.battle) };
+      log.push(cmd);
+      expect(dispatch(a, cmd).ok).toBe(true);
+      // Relief is laid once for the whole battle.
+      if (a.state.battle) expect(a.state.battle.relief).toEqual(relief);
+    }
+    expect(a.state.battle).toBeNull();
+    // The computer's shooter was put on relief by a command of its own.
+    const placed = log.flatMap((c) => (c.type === "battleAction" && c.action.type === "tacticsMove" ? [c.action.to] : []));
+    expect(placed.length).toBeGreaterThan(0);
+    for (const to of placed) expect(relief.some((r) => r.x === to.x && r.y === to.y)).toBe(true);
+    let b = build();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd).ok).toBe(true);
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
+  });
+
   it("a log with a challenge replays byte-identically, also through a save after every command", () => {
     const start = (): World => {
       const { state } = captivityWorld();

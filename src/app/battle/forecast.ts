@@ -29,5 +29,7 @@ export function strikeForecast(state: GameState, b: BattleState, attacker: Battl
 
 /** The lines of the forecast window: one per named cause. */
 export function forecastLines(forecast: StrikeForecast): string[] {
-  return forecast.terms.map((term) => t.battle.strikeTerm[term.kind](term.percent));
+  return forecast.terms.map((term) =>
+    term.kind === "relief" ? t.battle.relief[term.id!].term(`${term.percent > 0 ? "+" : "−"}${Math.abs(term.percent)}%`, term.percent > 0) : t.battle.strikeTerm[term.kind](term.percent),
+  );
 }

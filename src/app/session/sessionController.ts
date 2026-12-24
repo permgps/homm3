@@ -8,7 +8,7 @@ import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
 import { resetBonds, revealBonds } from "../bonds/news";
-import { settleResult } from "../challenge/models";
+import { recallResult, settleResult } from "../challenge/models";
 import { resetNews, revealNews } from "../captivity/news";
 import { resetReturns, revealReturns } from "../errands/news";
 import { toast } from "../feedback";
@@ -179,6 +179,12 @@ class SessionController {
     useSaves.setState({ open: false });
     useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false });
     this.need().setWorld(createWorld(state));
+    if (state.session.phase === "over") {
+      // Nothing is left to play: the summary, not the map.
+      recallResult(state);
+      useUI.setState({ screen: "summary" });
+      return;
+    }
     useUI.setState({ screen: "game" });
     toast(t.saves.loaded, "map");
     await this.resumeFromState();

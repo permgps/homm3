@@ -793,6 +793,8 @@ export interface BattleState {
   spellObstacles: SpellObstacle[];
   /** The walls, gate and towers of a siege; null for every battle that is not a siege. */
   siege: SiegeState | null;
+  /** Passable hexes with an effect, by kind (BATTLE_RELIEF keys); fixed for the whole battle, empty in a siege. */
+  relief: { x: number; y: number; kind: string }[];
 }
 
 // ---------------------------------------------------------------------------

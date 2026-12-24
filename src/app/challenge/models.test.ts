@@ -53,8 +53,11 @@ describe("the goal panel", () => {
   it("the hunt names each hunted hero with its player, and says when there is none", () => {
     play("huntRuler");
     expect(goalModel(state)!.lines).toEqual([`Охота на: ${HERO_DEF_NAMES[FOREST_HEROES[0]]} (красные)`]);
+    // The panels draw this one with the portrait of the hero; no place anywhere.
+    expect(goalModel(state)!.hunted).toEqual([{ defId: FOREST_HEROES[0], text: `${HERO_DEF_NAMES[FOREST_HEROES[0]]} (красные)` }]);
     state.session.challenge.hunts = [];
     expect(goalModel(state)!.lines).toEqual(["Пока охотиться не на кого"]);
+    expect(goalModel(state)!.hunted).toEqual([]);
   });
 });
 

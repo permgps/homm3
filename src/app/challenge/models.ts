@@ -16,12 +16,20 @@ import {
 import { t } from "../../i18n";
 import { offerRecord, readRecord, type BestResult } from "../records";
 
+/** A hunted hero: its portrait (a HEROES key) and its name with the colour of its player; where it is, nobody tells. */
+export interface HuntedHero {
+  defId: string;
+  text: string;
+}
+
 export interface GoalModel {
   name: string;
   /** What wins it. */
   rule: string;
   /** How far it has come. */
   lines: string[];
+  /** The hunted heroes, whom a panel shows with their portraits in place of the lines; empty for every other goal. */
+  hunted: HuntedHero[];
   /** The days left of the limit, or that there is none. */
   days: string;
 }
@@ -29,11 +37,11 @@ export interface GoalModel {
 const number = (value: number) => value.toLocaleString(t.ui.locale);
 
 /** The hunted heroes of the progress, each with the colour of its player. */
-function hunted(state: GameState, progress: ChallengeProgress): string[] {
+function hunted(state: GameState, progress: ChallengeProgress): HuntedHero[] {
   return state.session.challenge.hunts.flatMap((hunt) => {
     const id = hunt.heroDefId;
     const player = state.players.find((p) => p.id === hunt.playerId);
-    return id !== null && player && progress.targets.includes(id) ? [t.challenges.target(HERO_DEF_NAMES[id] ?? id, t.playerColors[player.color])] : [];
+    return id !== null && player && progress.targets.includes(id) ? [{ defId: id, text: t.challenges.target(HERO_DEF_NAMES[id] ?? id, t.playerColors[player.color]) }] : [];
   });
 }
 
@@ -42,7 +50,7 @@ const PROGRESS: Record<ChallengeGoal["kind"], (state: GameState, p: ChallengePro
   hold: (_, p) => [t.challenges.progress.hold(p.done, p.goal), ...(p.towns ? [t.challenges.towns(p.towns.held, p.towns.needed)] : [])],
   assemble: (_, p) => [t.challenges.progress.assemble(p.done, p.goal)],
   hoard: (_, p) => [t.challenges.progress.hoard(number(p.done), number(p.goal))],
-  hunt: (state, p) => [t.challenges.progress.hunt(hunted(state, p))],
+  hunt: (state, p) => [t.challenges.progress.hunt(hunted(state, p).map((h) => h.text))],
 };
 
 /** The goal panel; null in a game without a human. */
@@ -50,7 +58,8 @@ export function goalModel(state: GameState): GoalModel | null {
   const progress = challengeProgress(state);
   if (!progress) return null;
   const { name, description } = t.challenges.entries[progress.id];
-  return { name, rule: description, lines: PROGRESS[CHALLENGES[progress.id].kind](state, progress), days: t.challenges.daysLeft(progress.daysLeft) };
+  const { kind } = CHALLENGES[progress.id];
+  return { name, rule: description, lines: PROGRESS[kind](state, progress), hunted: kind === "hunt" ? hunted(state, progress) : [], days: t.challenges.daysLeft(progress.daysLeft) };
 }
 
 /** The window of the day start at which the limit is near; null on every other day. */
@@ -76,6 +85,11 @@ export function settleResult(state: GameState): void {
   const score = gameScore(state);
   const newRecord = score !== null && offerRecord(mode, challenge, size, { score, medal: medalOf(score), days: state.day + 1, difficulty: state.session.difficulty });
   useResult.setState({ previous, newRecord });
+}
+
+/** Called when a game already over is loaded: its result was settled when it ended, the best kept one is only read. */
+export function recallResult(state: GameState): void {
+  useResult.setState({ previous: readRecord(...recordKey(state)), newRecord: false });
 }
 
 export interface SummaryModel {

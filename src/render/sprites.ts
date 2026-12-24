@@ -381,6 +381,33 @@ export const RANK_ICONS: Record<string, AtlasRef> = painted(RANK_ICONS_ATLAS, "i
 /** The three medals of a won game (MEDAL_SCORES keys), 144 px like the titles, on a clear ground. */
 export const MEDAL_ICONS: Record<Medal, AtlasRef> = painted("icons/medals", "medal_", Object.keys(MEDAL_SCORES)) as Record<Medal, AtlasRef>;
 
+/** The hexes a stack can reach: darkened, on the grounds that are dark themselves lightened. */
+const REACH_DARK = { color: 0x000000, alpha: 0.22 };
+const REACH_LIGHT = { color: 0xdfe8c8, alpha: 0.13 };
+export const reachFill = (terrain: TerrainId): { color: number; alpha: number } => (terrain === "swamp" || terrain === "lava" || terrain === "subterranean" ? REACH_LIGHT : REACH_DARK);
+
+/** Painted hexes of the battlefield's relief: squares whose height is the hex's height. */
+export const BATTLE_RELIEF_ATLAS = "battle/relief";
+/**
+ * The pictures of every kind of relief (BATTLE_RELIEF key): the variants for any ground, and the variants of a ground
+ * that has its own.
+ */
+export const BATTLE_RELIEF_FRAMES: Record<string, { frames: readonly string[]; on?: Partial<Record<TerrainId, readonly string[]>> }> = {
+  forest: { frames: ["forest_a", "forest_b"], on: { snow: ["forest_snow_a", "forest_snow_b"], swamp: ["forest_swamp_a", "forest_swamp_b"] } },
+  hill: {
+    frames: ["hill_grass"],
+    on: { dirt: ["hill_dirt"], snow: ["hill_snow"], sand: ["hill_sand"], rough: ["hill_rough"], lava: ["hill_lava"], subterranean: ["hill_subterranean"] },
+  },
+  swamp: { frames: ["swamp_a", "swamp_b"] },
+};
+
+/** The picture of a kind of relief on a ground; `k` picks among its variants. */
+export function battleReliefImage(kind: string, terrain: TerrainId, k = 0): AtlasRef {
+  const art = BATTLE_RELIEF_FRAMES[kind];
+  const frames = art?.on?.[terrain] ?? art?.frames ?? [];
+  return { atlas: BATTLE_RELIEF_ATLAS, frame: frames[k % frames.length] ?? "" };
+}
+
 /** The town list picture of every faction (FACTIONS id): 2:1, it covers the whole list slot (PaintedCover). */
 export const TOWN_LIST_PICS: Record<string, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "list_town_", Object.keys(FACTIONS));
 

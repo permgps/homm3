@@ -47,6 +47,13 @@ describe("the score of a won game", () => {
     expect(gameScore(state)).toBe(195);
   });
 
+  it("the highest scores of easy and normal: 179 and 224", () => {
+    const best = (difficulty: 0 | 1) => Math.max(...Array.from({ length: 40 }, (_, i) => gameScore(won(1, i + 1, difficulty, true))!));
+    // The formula's bound is 225 points: 180 and 225 are never reached.
+    expect([best(0), best(1)]).toEqual([179, 224]);
+    expect([gameScore(won(1, 4, 0, true)), gameScore(won(1, 6, 1, true))]).toEqual([179, 224]);
+  });
+
   it("a lost game and a game in play have no score", () => {
     const lost = won(30, 4, 1, false);
     Object.assign(lost.session, { winner: 1, outcome: { reason: "defeat", winner: 1 } });

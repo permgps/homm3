@@ -5,10 +5,12 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { controller } from "../../app/controller";
 import { useBattleUI } from "../../app/battle/battleUI";
+import { reliefInfo } from "../../app/battle/relief";
 import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
 import { useUI } from "../../app/store";
-import { exitCheck, surrenderCost, type BattleState, type GameState, type Side } from "../../game";
+import { exitCheck, surrenderCost, type BattleState, type GameState, type Hex, type Side } from "../../game";
 import { t } from "../../i18n";
+import { battleReliefImage } from "../../render/sprites";
 import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { RankNames } from "../hero/RankNames";
@@ -52,6 +54,11 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
           ))}
         </div>
       ) : null}
+      {m.relief.map((l) => (
+        <div key={l} className="battle-card-relief">
+          {l}
+        </div>
+      ))}
       {m.machine ? (
         <div className="battle-card-machine">
           {c.machine}: {m.machine.acts} · {m.machine.control}
@@ -101,6 +108,26 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
       <div className="dialog-buttons">
         <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
           {c.close}
+        </button>
+      </div>
+    </BattleWindow>
+  );
+}
+
+/** What the relief of an empty hex is and does. */
+function ReliefWindow({ battle, hex }: { battle: BattleState; hex: Hex }) {
+  const info = reliefInfo(battle, hex);
+  if (!info) return null;
+  return (
+    <BattleWindow label={info.name} onClose={() => controller.closeBattleCard()} className="battle-card relief-card">
+      <div className="dialog-title">
+        <Picture image={battleReliefImage(info.kind, battle.terrain)} kind="large" />
+        <span>{info.name}</span>
+      </div>
+      <div className="dialog-text">{info.effect}</div>
+      <div className="dialog-buttons">
+        <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
+          {t.battle.card.close}
         </button>
       </div>
     </BattleWindow>
@@ -216,6 +243,7 @@ export function BattleOverlays({ side }: { side: Side }) {
   if (!game || !battle) return null;
   if (confirm) return <ExitConfirmWindow game={game} battle={battle} side={side} kind={confirm} />;
   if (card?.kind === "unit") return <UnitCardWindow game={game} battle={battle} unitId={card.unitId} />;
+  if (card?.kind === "relief") return <ReliefWindow battle={battle} hex={card.hex} />;
   if (card?.kind === "hero") return <HeroCardWindow game={game} battle={battle} side={card.side} />;
   return null;
 }

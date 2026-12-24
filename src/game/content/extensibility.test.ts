@@ -5,16 +5,16 @@
 // name, so a table that a later stage adds is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
-import type { ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";
+import type { BattleReliefDef, ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";
 import { bestRank, rankWeight } from "../ai";
 import { heroBonuses, total } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
 import { chooseRank, pendingRank } from "../hero";
 import { battleSetup, dropGoalParts, startNewDay } from "../adventure";
-import { createBattle } from "../battle";
+import { chooseAction, createBattle, damageRange, reachable, strikeTerms } from "../battle";
 import { generateGame } from "../mapgen";
 import { challengeProgress, checkSession } from "../session";
-import { captivityWorld, comeBack, gameOptions, placeHero, returnOf } from "../testing";
+import { battleOf, captivityWorld, comeBack, flatWorld, gameOptions, placeHero, returnOf } from "../testing";
 import { errandChance, refreshErrands, sendOnErrand } from "../town";
 
 /** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
@@ -29,7 +29,7 @@ const table = (name: string): Record<string, unknown> | undefined => (content as
 /** Content tables whose keys no rule file may name, by table name; a table not exported yet is skipped. */
 function contentIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES", "HERO_BONDS", "CHALLENGES"]) {
+  for (const name of ["CREATURES", "ARTIFACTS", "HEROES", "HERO_CLASSES", "FACTIONS", "SPELLS", "MAP_OBJECTS", "ERRANDS", "RANK_TITLES", "HERO_BONDS", "CHALLENGES", "BATTLE_RELIEF"]) {
     for (const id of Object.keys(table(name) ?? {})) if (!ids.has(id)) ids.set(id, name);
   }
   // TOWN_BUILDINGS[faction][building]: a faction-specific id occurs in exactly one faction's record; the generic skeleton ids occur in every tree.
@@ -264,6 +264,46 @@ describe("a bond added as data alone", () => {
     } finally {
       delete HERO_BONDS.fixtureRivals;
       delete HERO_BONDS.fixtureKin;
+    }
+  });
+});
+
+describe("a kind of relief added as data alone", () => {
+  it("is laid on its terrain, changes damage and movement, is named and chosen by the computer player", () => {
+    const table = content.BATTLE_RELIEF as Record<string, BattleReliefDef>;
+    const kinds = content.BATTLE_RELIEF_KINDS as Record<string, readonly string[]>;
+    const own = kinds.grass;
+    const creatures = content.CREATURES as Record<string, CreatureDef>;
+    const shooter = Object.keys(creatures).find((id) => creatures[id].shots > 0 && creatures[id].size === 1)!;
+    creatures.fixtureShooter = { ...creatures[shooter], faction: "neutral", minDamage: 10, maxDamage: 10, attack: 5, defense: 5, speed: 6, shots: 9 };
+    table.fixtureCrag = { shotFromPercent: 50, shotAtPercent: 0, meleeAtPercent: 0, enterCost: 3 };
+    kinds.grass = ["fixtureCrag"];
+    try {
+      const { state } = captivityWorld();
+      const [a, b] = Object.keys(content.HEROES).slice(0, 2).map((defId, i) => placeHero(state, { defId, owner: i, x: 10 + i, y: 10 }));
+      const laid = createBattle(state, battleSetup(state, a.id, { kind: "hero", id: b.id }));
+      expect(laid.relief.length).toBeGreaterThanOrEqual(4);
+      expect([...new Set(laid.relief.map((r) => r.kind))]).toEqual(["fixtureCrag"]);
+
+      const world = flatWorld(4, 4);
+      const field = battleOf([
+        { side: 0, creature: "fixtureShooter", count: 10, x: 0, y: 5 },
+        { side: 1, creature: "fixtureShooter", count: 10, x: 9, y: 5 },
+      ]);
+      const [me, foe] = field.units;
+      const plain = damageRange(world, field, me, foe, true)[0];
+      field.relief = Array.from({ length: 11 }, (_, y) => ({ x: 2, y, kind: "fixtureCrag" }));
+      expect(damageRange(world, field, me, foe, true, false, { from: { x: 2, y: 5 } })[0]).toBe(plain * 1.5);
+      expect(strikeTerms(world, field, me, foe, true, { x: 2, y: 5 })).toEqual([{ kind: "relief", percent: 50, id: "fixtureCrag" }]);
+      // 1 + 3 + 1 + 1 of six points: as far as the fourth hex.
+      expect([1, 2, 3, 4, 5].filter((x) => reachable(world, field, me).has(5 * field.width + x))).toEqual([1, 2, 3, 4]);
+      field.phase = "tactics";
+      field.sides[0].tacticsColumns = 3;
+      expect(chooseAction(world, field)).toEqual({ type: "tacticsMove", unitId: me.id, to: { x: 2, y: 0 } });
+    } finally {
+      kinds.grass = own;
+      delete table.fixtureCrag;
+      delete creatures.fixtureShooter;
     }
   });
 });

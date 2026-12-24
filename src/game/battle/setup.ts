@@ -20,6 +20,7 @@ import {
 import type { BattleEvent } from "./events";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
+import { placeRelief } from "./relief";
 import { random } from "./rng";
 import { nextTurn, startRound, tacticsSide } from "./rules";
 import { buildSiege } from "./siege";
@@ -196,6 +197,7 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
     winner: null,
     spellObstacles: [],
     siege: null,
+    relief: [],
   };
   // A town with a fort is besieged on the standard layout; its indestructible wall pieces are the field's obstacles.
   if (d.kind === "town" && d.fortLevel >= 1) {
@@ -297,6 +299,8 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
       b.obstacles.push(i);
     }
   }
+  // Relief comes after them from the same random numbers, so the obstacles of a seed stay where they are.
+  if (!b.siege) placeRelief(b, taken);
 
   // Tactics: the levels cancel level for level; the side ahead gets the strip of the difference.
   const lead = tacticsLevel(state, attacker) - tacticsLevel(state, defender);
