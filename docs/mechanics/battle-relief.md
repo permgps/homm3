@@ -18,7 +18,7 @@ The idea comes from Brigandine: the hexes of its battlefield change hitting and 
 
 All of them are our own rule (`our value`).
 
-- **A large creature** stands where its head stands: the hex of its tail neither helps nor hinders it.
+- **A large creature** stands where its head stands: the hex of its tail neither helps nor hinders it. In melee attacker and target first turn to each other, so a large stack struck from behind counts the hex its head comes to, and whoever foretells the strike reads the same hex (`strikeStance` in `src/game/battle/stance.ts`).
 - **Retaliation** at a stack on a hill is weakened like any melee strike. A strike *from* a hill gets nothing.
 - **A shooter striking hand to hand** makes a melee strike: a hill under it gives no +15 %, a forest around its target takes nothing.
 - **Several targets** (area shot, breath, all around): the hex of each target counts for that target.
@@ -59,11 +59,11 @@ Share of wins of the first faction, 1200 battles of equal armies on seed 1 (`npm
 
 | Battles | Kept baseline | Before relief | With relief | Difference from the baseline |
 |---|---|---|---|---|
-| field | 74.67 % | 78.50 % | 78.83 % | +4.17 |
+| field | 74.67 % | 78.50 % | 78.67 % | +4.00 |
 | siege | 61.67 % | 62.83 % | 62.83 % | +1.17 |
-| all | 68.17 % | 70.67 % | 70.83 % | **+2.67**, the limit is 3 |
+| all | 68.17 % | 70.67 % | 70.75 % | **+2.58**, the limit is 3 |
 
-Relief itself moves the share of all battles by **0.17** points; a siege has none and does not change. The numbers above are the starting ones, none had to be tuned.
+Relief itself moves the share of all battles by **0.08** points; a siege has none and does not change. The numbers above are the starting ones, none had to be tuned.
 
 ## Formula
 

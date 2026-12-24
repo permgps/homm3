@@ -13,6 +13,7 @@ export * from "./result";
 export * from "./rng";
 export * from "./siege";
 export * from "./spells";
+export { strikeStance } from "./stance";
 export * from "./surround";
 export {
   actionRefusal,

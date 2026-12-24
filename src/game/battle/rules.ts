@@ -47,10 +47,11 @@ import { exitCheck, leaveBattle } from "./exit";
 import { ballistaShots, canHeal, isAutoMachine, machineBaseDamage, rollArtilleryDouble, suppliedByCart, tentHeal } from "./machines";
 import { catapultShot, siegeBlocks, siegeTargetKind, siegeTargetStanding, towerVolley, volleyDue, wallBreakerThrow, wallShotFactor } from "./siege";
 import type { BattleAction, BattleEvent } from "./events";
-import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, tailHex, unitCentreX2 } from "./hex";
+import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, unitCentreX2 } from "./hex";
 import { luckOf, moraleOf } from "./morale";
 import { enterCosts, reliefPercents } from "./relief";
 import { random, roll } from "./rng";
+import { standingAt, strikeStance } from "./stance";
 import { surroundCount, surroundPercent } from "./surround";
 import {
   attacksNearest,
@@ -218,22 +219,6 @@ export function attackHexes(
   return out;
 }
 
-/**
- * Turns the unit around when `other` stands behind it (its centre on the side
- * the unit looks away from): the facing flips and a two-hex unit swaps head and
- * tail, keeping its two hexes. docs/mechanics/two-hex-creatures.md#formula
- */
-function faceToward(unit: BattleUnit, other: BattleUnit): void {
-  const d = unitCentreX2(other) - unitCentreX2(unit);
-  if (unit.facing === 1 ? d >= 0 : d <= 0) return;
-  const tail = tailHex(unit);
-  if (tail) {
-    unit.x = tail.x;
-    unit.y = tail.y;
-  }
-  unit.facing = unit.facing === 1 ? 0 : 1;
-}
-
 /** Absorbs floating-point noise before rounding down (damage is a product of small decimals). */
 const EPSILON = 1e-9;
 
@@ -255,6 +240,8 @@ export interface StrikeMods {
   factor?: number;
   /** An Artillery double: the ballista's base damage counts twice, added like a lucky strike (war-machines.md). */
   double?: boolean;
+  /** A blow at an extra target (breath, all around), which does not turn to the attacker as the main one does. */
+  secondary?: boolean;
 }
 
 /** A named cause of a changed damage, with its whole percent; the forecast of a strike shows a line for each. */
@@ -265,26 +252,41 @@ export interface StrikeTerm {
   id?: string;
 }
 
+/** Attacker and target where the strike finds them: turned to each other in melee (./stance), as they stand for a shot and an extra target. */
+function strikePlaces(attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): { attacker: BattleUnit; target: BattleUnit } {
+  return ranged || mods.secondary ? { attacker: standingAt(attacker, from), target } : strikeStance(attacker, target, from);
+}
+
 /**
  * The named terms of a strike made from the hex `from` (the attacker's head),
  * without those of 0 %. damageRange takes their percents from here, so what is
  * shown and what is dealt cannot differ. `surround` joins the sum of increasers
  * and does not depend on where around the target the attacker stands; each
  * `relief` term, one for the attacker's hex and one for the target's, is a factor.
+ * A melee strike reads the relief under the head as the blow finds it, after the
+ * target has turned to the attacker (./stance).
  * docs/mechanics/surround.md#formula, docs/mechanics/battle-relief.md#formula
  */
 export function strikeTerms(_state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
   const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
-  const relief = reliefPercents(b, from, target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
+  const stance = strikePlaces(attacker, target, ranged, from, mods);
+  const relief = reliefPercents(b, stance.attacker, stance.target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
   return surround > 0 ? [{ kind: "surround", percent: surround }, ...relief] : relief;
 }
 
 /** The battle with the given units standing where the given copies stand (itself when they already do): bonuses are read there. */
 function withPlaces(b: BattleState, ...placed: BattleUnit[]): BattleState {
-  const moved = placed.filter((p) => b.units.some((u) => u.id === p.id && (u.x !== p.x || u.y !== p.y)));
+  const differs = (u: BattleUnit, p: BattleUnit) => u.id === p.id && (u.x !== p.x || u.y !== p.y || u.facing !== p.facing);
+  const moved = placed.filter((p) => b.units.some((u) => differs(u, p)));
   if (moved.length === 0) return b;
   const at = new Map(moved.map((p) => [p.id, p]));
-  return { ...b, units: b.units.map((u) => (at.has(u.id) ? { ...u, x: at.get(u.id)!.x, y: at.get(u.id)!.y } : u)) };
+  return {
+    ...b,
+    units: b.units.map((u) => {
+      const p = at.get(u.id);
+      return p ? { ...u, x: p.x, y: p.y, facing: p.facing } : u;
+    }),
+  };
 }
 
 /**
@@ -293,8 +295,8 @@ function withPlaces(b: BattleState, ...placed: BattleUnit[]): BattleState {
  * × Π(1 − ability reducers) × penalties × relief, rounded down. A lucky strike adds +100 %
  * of the base damage to the increasers; abilities may ignore part of the
  * target's defense and lift the shooter penalties (./abilities abilityTerms).
- * The strike is computed at the hex it is made from (`mods.from`), and every
- * bonus is read with both units standing where they are passed.
+ * The strike is computed at the hex it is made from (`mods.from`), in melee with
+ * both units turned to each other (./stance), and every bonus is read there.
  * docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/morale-luck.md#formula,
  * docs/mechanics/creature-abilities.md#damage-terms, docs/mechanics/surround.md#formula,
  * docs/mechanics/battle-relief.md#formula
@@ -303,13 +305,13 @@ export function damageRange(
   state: GameState,
   battle: BattleState,
   striker: BattleUnit,
-  target: BattleUnit,
+  aim: BattleUnit,
   ranged: boolean,
   lucky = false,
   mods: StrikeMods = {},
 ): [number, number] {
   const from = mods.from ?? striker;
-  const attacker = from.x === striker.x && from.y === striker.y ? striker : { ...striker, x: from.x, y: from.y };
+  const { attacker, target } = strikePlaces(striker, aim, ranged, from, mods);
   const b = withPlaces(battle, attacker, target);
   // A war machine's base damage comes from its rule (the ballista's scales with its hero's attack).
   const [minDamage, maxDamage] = attacker.machine !== null ? machineBaseDamage(state, b, attacker) : [CREATURES[attacker.creature].minDamage, CREATURES[attacker.creature].maxDamage];
@@ -332,7 +334,7 @@ export function damageRange(
   // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
-  const named = strikeTerms(state, b, attacker, target, ranged, from, mods);
+  const named = strikeTerms(state, b, attacker, target, ranged, attacker, mods);
   const increase =
     (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
     (lucky ? LUCK_DAMAGE_INCREASER : 0) +
@@ -566,7 +568,7 @@ function strike(
   const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
   const double = attacker.machine === "ballista" && rollArtilleryDouble(state, b, attacker);
   const surround = surroundCount(b, attacker, target, ranged, retaliation);
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double });
+  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double, secondary });
   const damage = lo + Math.floor(random(b) * (hi - lo + 1));
   // A copy vanishes at the first damage (./spells).
   if (target.cloneOf !== undefined) {
@@ -754,8 +756,9 @@ function attackFrom(state: GameState, b: BattleState, unit: BattleUnit, target: 
     if (moveAlong(state, b, unit, pathTo(b, unit, reachable(state, b, unit), from), events)) return true;
   }
   // A target behind the attacker, or an attacker behind the target, turns the unit around.
-  faceToward(unit, target);
-  faceToward(target, unit);
+  const stance = strikeStance(unit, target);
+  Object.assign(unit, { x: stance.attacker.x, y: stance.attacker.y, facing: stance.attacker.facing });
+  Object.assign(target, { x: stance.target.x, y: stance.target.y, facing: stance.target.facing });
   events.push(...meleeAttack(state, b, unit, target, hexDistance(start, from), approachX2));
   // Strike and return: back to the start hex if it is still free (else it stays).
   if (unit.count > 0 && returnsAfterAttack(unit) && (unit.x !== start.x || unit.y !== start.y) && fits(b, unit, start)) {

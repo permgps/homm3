@@ -28,6 +28,7 @@ import { activeUnit, alive, applyAction, attackHexes, canShoot, damageRange, isL
 import { ballistaShots, canHeal, isAutoMachine, missingHp, tentHealMax } from "./machines";
 import { autoCatapultTarget, siegeBlocks } from "./siege";
 import { castRefusal, ownerSide } from "./spells";
+import { standingAt, strikeStance } from "./stance";
 import { stepToward } from "./walk";
 
 // ---------------------------------------------------------------------------
@@ -79,21 +80,22 @@ const signFor = (unit: BattleUnit, side: Side): number => (ownerSide(unit) === s
  * take (none against noRetaliation); a double striker's second blow is scored
  * on the target as the first left it, after the retaliation it drew.
  */
-function meleeScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUnit, from: Hex): number {
+export function meleeScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUnit, from: Hex): number {
   const side = ownerSide(a);
   const approachX2 = unitCentreX2(a);
-  // The strike is rated at the hex it is made from, with the run-up that leads there.
+  // The strike is rated at the hex it is made from, with the run-up that leads there and both stacks turned to each other.
   const charge = hexDistance(a, from);
-  let attacker: BattleUnit = { ...a, x: from.x, y: from.y };
-  let target = t;
+  let { attacker, target } = strikeStance(a, t, from);
+  // Which other stacks a breath or a sweep reaches is judged as the attacker arrives, before anybody turns.
+  const arriving = standingAt(a, from);
   let score = 0;
   let retaliated = false;
   for (let blow = 0; blow < blowsPerAttack(a) && attacker.count > 0 && target.count > 0; blow++) {
     const d = mean(damageRange(state, b, attacker, target, false, false, { charge }));
     score += damageValue(state, b, target, d);
-    for (const e of extraMeleeTargets(b, attacker, target, approachX2)) {
+    for (const e of extraMeleeTargets(b, arriving, t, approachX2)) {
       if (e.id === a.id) continue;
-      score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, attacker, e, false, false, { charge })));
+      score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, attacker, e, false, false, { charge, secondary: true })));
     }
     target = afterDamage(state, b, target, d);
     if (!retaliated && target.count > 0 && retaliates(a, target)) {
@@ -420,7 +422,7 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
     for (const h of attackHexes(state, b, unit, e, reach)) {
       // A defender of a town strikes only from inside its walls or from the gate; it does not walk out.
       if (siegeDefender && !insideWalls(b, h) && !onGate(b, h)) continue;
-      const c: Scored = { action: { type: "attack", targetId: e.id, from: h }, score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, h, isShooter(unit)) };
+      const c: Scored = { action: { type: "attack", targetId: e.id, from: h }, score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, strikeStance(unit, e, h).attacker, isShooter(unit)) };
       if (better(c, blow)) blow = c;
     }
   }

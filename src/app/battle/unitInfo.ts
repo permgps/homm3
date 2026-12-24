@@ -12,7 +12,6 @@ import {
   machineControlled,
   maxMana,
   moraleOf,
-  occupiedHexes,
   ownerSide,
   sideSkillLevel,
   suppliedByCart,
@@ -90,7 +89,7 @@ export interface UnitCardModel {
   retaliation: string | null;
   /** Stack experience: the rank with its bonuses and the way to the next one; empty for those who have and gain none. */
   veteran: string[];
-  /** What the relief under the stack does to it, a line per kind; empty on plain ground. */
+  /** What the relief under the stack's head does to it, one line (that of a tail does nothing); empty on plain ground. */
   relief: string[];
 }
 
@@ -137,6 +136,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     const hero = game.heroes.find((h) => h.id === heroId);
     machine = { acts: c.machineActs[unit.machine] ?? "", control: machineControlled(game, battle, unit) && hero ? c.controlledBy(hero.name) : c.selfControlled };
   }
+  const ground = reliefInfo(battle, unit);
   const def = CREATURES[unit.creature];
   const abilities = unit.machine === null && def ? def.abilities.map((a) => (t.abilities as Record<string, { name: string } | undefined>)[a.id]?.name ?? a.id) : [];
   return {
@@ -152,7 +152,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     abilities,
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
     veteran: unitVeteranLines(battle, unit),
-    relief: [...new Set(occupiedHexes(unit).flatMap((h) => reliefInfo(battle, h)?.under ?? []))],
+    relief: ground ? [ground.under] : [],
   };
 }
 

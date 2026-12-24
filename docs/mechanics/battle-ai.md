@@ -71,7 +71,7 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 The hexes of [battle-relief](battle-relief.md). Everything here is `our value` and is read from the numbers of the table, never from the name of a kind. The damage estimates already hold the relief of both hexes, so a hill under a shooter or a forest around a target changes the score of a shot by itself. Relief decides beyond that in three places:
 
 - **Placement.** With the right to the tactics phase the shooters with shots are placed one after another, the greatest AI value × count first (a tie: the lower id), each on the best free hex of relief in the strip. A shooter that no hex serves better than plain ground stays where it is. Other creatures are not moved.
-- **Which hex is better.** For a shooter: the higher bonus to its own shot, then the lower damage of a shot at it. For a creature that fights hand to hand: the lower damage of a strike at it. A swamp hex gives nothing and is worse than plain ground. This only breaks ties between hexes of an equal score.
+- **Which hex is better.** For a shooter: the higher bonus to its own shot, then the lower damage of a shot at it. For a creature that fights hand to hand: the lower damage of a strike at it. A swamp hex gives nothing and is worse than plain ground. A large creature about to strike is judged by the hex its head comes to when it turns to the target. This only breaks ties between hexes of an equal score.
 - **The walk to an enemy out of reach.** A creature counts the turns its way still takes with the price of every hex, and ends its move in a swamp only when that saves a turn; of equal ends it takes the one off the swamp, then the nearer one.
 
 ### Siege play
