@@ -53,15 +53,15 @@ const here = () => ({ kind: "hero" as const, heroId: hero.id });
 
 describe("rankLosses", () => {
   it("a hire in the town, for the hero and for the garrison", () => {
-    expect(foretold({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 10, to: "visiting" })).toEqual({ losses: [loss(2, 1)], now: 1 });
+    expect(foretold({ type: "recruit", townId: town.id, creature: "slinger", count: 10, to: "visiting" })).toEqual({ losses: [loss(2, 1)], now: 1 });
     town.garrison = [slingers(1, 30)];
-    expect(foretold({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 1, to: "garrison" }, () => town.garrison)).toEqual({ losses: [loss(1, 0)], now: 0 });
+    expect(foretold({ type: "recruit", townId: town.id, creature: "slinger", count: 1, to: "garrison" }, () => town.garrison)).toEqual({ losses: [loss(1, 0)], now: 0 });
   });
 
   it("a hire that keeps the rank, of another creature or of the upgraded form costs nothing", () => {
     hero.army = [slingers(10, 100), bearers(5)];
-    expect(foretold({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 2, to: "visiting" })).toEqual({ losses: [], now: 2 });
-    expect(foretold({ type: "recruit", townId: town.id, tier: 1, upgraded: true, count: 20, to: "visiting" })).toEqual({ losses: [], now: 2 });
+    expect(foretold({ type: "recruit", townId: town.id, creature: "slinger", count: 2, to: "visiting" })).toEqual({ losses: [], now: 2 });
+    expect(foretold({ type: "recruit", townId: town.id, creature: "hurler", count: 20, to: "visiting" })).toEqual({ losses: [], now: 2 });
   });
 
   it("a hire at a map dwelling", () => {
@@ -110,7 +110,7 @@ describe("rankLosses", () => {
   it("commands that merge nothing, and references to nothing", () => {
     expect(rankLosses(state, { type: "endTurn" })).toEqual([]);
     expect(rankLosses(state, { type: "swapTownHeroes", townId: 9999 })).toEqual([]);
-    expect(rankLosses(state, { type: "recruit", townId: 9999, tier: 1, upgraded: false, count: 1, to: "garrison" })).toEqual([]);
+    expect(rankLosses(state, { type: "recruit", townId: 9999, creature: "slinger", count: 1, to: "garrison" })).toEqual([]);
     expect(rankLosses(state, { type: "recruitAtDwelling", heroId: 9999, objectId: 9999, count: 1 })).toEqual([]);
     expect(rankLosses(state, { type: "acceptJoin", heroId: hero.id, monsterId: 9999, pay: false })).toEqual([]);
   });

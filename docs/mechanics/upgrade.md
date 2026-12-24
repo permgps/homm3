@@ -15,7 +15,7 @@ This brief fixes how a stack of creatures is upgraded to the upgraded creature o
 ## Edge cases
 
 - **Resources other than gold.** A creature that costs gold and a rare resource is upgraded for the difference of each resource separately; a resource the base creature does not need is paid in full (`our value`, the only reading of "the difference of the costs" when the costs hold several resources; the user's rule CL-91 says "за разницу стоимости").
-- **Already upgraded.** An upgraded creature has no further upgrade: refused.
+- **Already upgraded.** An upgraded creature has no further upgrade: refused. That holds for each variant where a creature has several ([upgrade-variants](upgrade-variants.md)): none becomes another.
 - **No upgraded form.** A creature without an upgrade (no creature names it in `upgradeOf`) cannot be upgraded.
 - **Another faction's creature** in the town: refused, even when that town has an upgraded dwelling of the same tier ([upgrade location](https://heroes.thelazy.net/index.php/Hill_Fort), "associated town").
 - **Not enough resources** for the whole stack: refused; nothing is upgraded in part.
@@ -40,6 +40,7 @@ Boundary: the cost rule (the difference of the two recruit prices), the conditio
 
 ## What we change and why
 
+- **Several variants.** Some creatures have two upgrades to choose from, and the command names the one wanted; the rule and its reasons are in [upgrade-variants](upgrade-variants.md).
 - **No upgrade map location in stage 3.** The town upgrade is what the user asked for; a map location is a map-object question for stage 7.
 - **No part-stack slider.** The pages read show no partial upgrade; splitting first gives the same result with an existing command and keeps one confirmation on a phone.
 - **Garrison stacks** become upgradable with the garrison of stage 3 (`ArmyRef { kind: "garrison"; townId }`); until then only the hero's army exists.
@@ -49,24 +50,26 @@ No part of this brief was stopped. The study line's page `Upgrade` does not exis
 ## Formula
 
 ```
-upgradeCheck(state, ref: ArmyRef, slot, townId):
-    stack  = army(ref)[slot]                                      // refused if missing
-    up     = the creature whose upgradeOf == stack.creature        // refused if none (also for an upgraded creature)
-    town   = state.objects[townId], a town of the current player
-    ref is the town's garrison, or a hero standing at the town's entrance          // else refused
-    CREATURES[stack.creature].faction == town's faction                           // else refused
-    the town has built the upgraded dwelling of CREATURES[stack.creature].tier     // else refused
-    cost[r] = (CREATURES[up].cost[r] ?? 0 − CREATURES[stack.creature].cost[r] ?? 0) × stack.count   for every resource r
-    player's resources ≥ cost for every r                                          // else refused "resources"
-upgradeStack: pay cost; stack.creature = up; count unchanged; event stackUpgraded
+upgradeCheck(state, ref: ArmyRef, slot): a list, one entry for each variant
+    town   = the town whose garrison ref is, or at whose entrance the hero stands   // none: an empty list
+    stack  = army(ref)[slot]                                                        // none: an empty list
+    line   = the tier of the town's faction whose basic creature is stack.creature  // none (also for an upgraded creature): an empty list
+    for each up in FACTIONS[town.faction].creatures[line].upgraded:
+        cost[r] = (CREATURES[up].cost[r] ?? 0 − CREATURES[stack.creature].cost[r] ?? 0) × stack.count   for every resource r
+        refusal = "rule"      without the upgraded dwelling of the tier
+                  "resources" when the owner has less than cost of any r
+                  null        otherwise
+upgradeStack(ref, slot, count, to): the entry of `to`, refused when it is missing or has a refusal, or count is not the whole stack;
+    pay cost; stack.creature = to; count unchanged; event stackUpgraded
 ```
 
 ## config.ts keys
 
-None. The prices come from `CREATURES` (`cost`), the pairing from `CreatureDef.upgradeOf`, the dwellings from `TOWN_BUILDINGS` (stage 3).
+None. The prices come from `CREATURES` (`cost`), the variants from `FACTIONS[faction].creatures[tier].upgraded`, the dwellings from `TOWN_BUILDINGS` (stage 3).
 
 ## Content tables
 
+- `FactionDef.creatures[tier] = { base, upgraded: string[] }`: the basic creature of the tier and every variant of its upgrade, most often one.
 - `CreatureDef.upgradeOf` (exists since stage 2): an upgraded creature names its base creature.
 - `TOWN_BUILDINGS` (task 15): each tier's basic and upgraded dwelling of a faction; the upgraded dwelling is what allows the upgrade.
 - `CreatureDef.cost` of both forms: the difference is never negative in our tables (an upgrade never costs less than its base); `balance.test.ts` keeps both inside their corridors.
@@ -79,6 +82,7 @@ For stage 3, `src/game/town/upgrade.test.ts` (task 15), with `example` creatures
 - **Result:** the stack keeps its slot and its count and becomes the upgraded creature.
 - **Refused, state unchanged:** without the upgraded dwelling of that tier (only the basic one built); for a creature of another faction; for an already upgraded creature; without the resources (149 gold for the 150-gold case → `resources`); for a hero not standing at the town's entrance (one tile away → refused).
 - **Allowed:** a visiting hero's stack and a garrison stack both upgrade in the same town.
+- **Variants:** see the tests of [upgrade-variants](upgrade-variants.md).
 - **Hero screen away from a town** shows no upgrade action (shell check of task 17).
 
 ## Sources

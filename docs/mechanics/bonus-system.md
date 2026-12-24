@@ -30,7 +30,7 @@ The VCMI document describes bonuses held by nodes (player, town, hero, army, uni
 
 - **Same type, same source.** Two equal artifacts equipped (two rings of one kind) count once. A resource-producing artifact is the reference's exception and stacks ([artifact](https://heroes.thelazy.net/index.php/Artifact)). We keep both rules: the always-stacking types are `goldPerDay` and `resourcePerDay` (*Formula*).
 - **Recast spell.** The second cast replaces the first: one effect, the new value and the new duration. The one cumulative spell of the reference ([disrupting ray](https://heroes.thelazy.net/index.php/Disrupting_Ray)) belongs to the spell briefs (stage 4); it can give each cast its own source id.
-- **Several limiters on one bonus.** All must pass (VCMI idea). A bonus that should reach two creatures is written as two bonuses, one per creature (the specialty conversion does so).
+- **Several limiters on one bonus.** All must pass (VCMI idea). A field that is a list passes any of its entries. The specialty conversion still writes one bonus per creature, because each has a value of its own.
 - **A limiter field the context lacks.** A bonus limited to a terrain does not apply where no terrain is known (on the adventure map, in a hero's own total). This keeps creature-only bonuses out of the hero's own attack.
 - **Negative totals.** The system returns them as they are. Callers apply their own floors and caps: primary skills (`primary-skills.md`), morale and luck within −3…+3 ([morale](https://heroes.thelazy.net/index.php/Morale)), magic resistance and damage caps in their briefs.
 - **Percent with no base.** Types whose value is itself a percentage (`magicResistance`, `necromancyPercent`, `spellDamagePercent`, …) use mode `add`; the `percent` mode scales a base and gives 0 when there is none.
@@ -108,7 +108,7 @@ Two equal artifacts, two visits of one stable, two casts of one spell: one key, 
 limiterPasses(limiter, ctx):
   if limiter is absent: return true
   for each field f set in limiter except "side" and "radius":        // both are the collector's
-    if ctx[f] is absent or ctx[f] != limiter[f]: return false
+    if ctx[f] is absent or it is not limiter[f] (for a list: not in the list): return false
   return true
 ```
 
@@ -176,12 +176,14 @@ BonusSpec  = { type: BonusType; subtype?: string; value: number; mode: "add" | "
                duration: BonusDuration; limiter?: BonusLimiter }     // what content tables write;
                                                                       // the collector adds the source
 BonusSource   = { kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain"
-                       | "object" | "creature" | "hero" | "faction" | "captivity" | "errand"; id: string }
-BonusDuration = { kind: "permanent" } | { kind: "rounds"; count: number } | { kind: "untilNextBattle" }
+                       | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand"
+                       | "rank" | "veteran" | "bond" | "banner"; id: string }
+BonusDuration = { kind: "permanent" } | { kind: "rounds"; rounds: number } | { kind: "untilNextBattle" }
               | { kind: "untilEndOfBattle" } | { kind: "untilEndOfDay" } | { kind: "untilEndOfWeek" }
               | { kind: "days"; days: number }
-BonusLimiter  = { side?: "own" | "enemy"; tier?: Tier; creature?: string; faction?: FactionId;
-                  terrain?: TerrainId; ranged?: boolean; living?: boolean; siegeDefender?: boolean }
+BonusLimiter  = { side?: "own" | "enemy"; tier?: Tier[]; creature?: string[]; faction?: string[];
+                  terrain?: TerrainId[]; ranged?: boolean; living?: boolean; siegeDefender?: boolean;
+                  radius?: { hexes: number; self: boolean } }           // of the unit the bonus comes from
 ```
 
 `source.id` is a string: a skill, artifact, spell, building, object, creature or faction id, or the hero id written as a string for `hero` and `specialty`.

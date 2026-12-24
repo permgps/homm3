@@ -56,15 +56,17 @@ Boundary: the way attack and defense act on damage, the range of morale, who fee
 
 Computer players against each other, 1200 battles of seed 1, half in the field and half at a town (`npm run sim -- battles --baseline`). The limits: the share of battles won by the first faction moves by at most **3** points, and at most **40 %** of the bearers die before any other stack their side began with (`our value`).
 
-| Figure | Before the banner | With it | Difference |
-|---|---|---|---|
-| battles won by the first faction, all | 68.17 % | **70.50 %** | +2.33 |
-| — in the field | 74.67 % | 79.50 % | +4.83 |
-| — at a town | 61.67 % | 61.50 % | −0.17 |
-| median of rounds, all | 9 | 9 | 0 |
-| longer than 12 rounds, all | 23.83 % | 26.08 % | +2.25 |
-| the bearer dies first | — | **17.38 %** | — |
-| the banner falls | — | 63.67 % | — |
+The first column is the baseline of the bench (`scripts/sim/baseline.json`), recorded before several rules that came before the banner; the limits are measured against it. The second is the commit just before the banner.
+
+| Figure | Baseline of the bench | Just before the banner | With it | Difference to the baseline |
+|---|---|---|---|---|
+| battles won by the first faction, all | 68.17 % | 70.75 % | **70.50 %** | +2.33 |
+| — in the field | 74.67 % | 78.67 % | 79.50 % | +4.83 |
+| — at a town | 61.67 % | 62.83 % | 61.50 % | −0.17 |
+| median of rounds, all | 9 | not recorded | 9 | 0 |
+| longer than 12 rounds, all | 23.83 % | not recorded | 26.08 % | +2.25 |
+| the bearer dies first | — | — | **17.38 %** | — |
+| the banner falls | — | — | 63.67 % | — |
 
 One number was moved, `AI_BANNER_VALUE`; radius, bonus and morale stay as the user gave them:
 

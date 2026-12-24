@@ -50,6 +50,33 @@ function untitled({ ranks, ...hero }: Hero): Omit<Hero, "ranks"> {
   return hero;
 }
 
+describe("the upgrades of old armies", () => {
+  it("a save from before the variants keeps every stack, its upgraded ones are what they were, and its basic ones take any variant", () => {
+    const raw = JSON.parse(sample("late-game")) as { heroes: { army: unknown }[]; objects: { garrison?: unknown }[] };
+    const world = createWorld(deserializeGame(sample("late-game")));
+    const { state } = world;
+    expect(state.heroes.map((h) => h.army)).toEqual(raw.heroes.map((h) => h.army));
+    expect(state.objects.map((o) => (o.kind === "town" ? o.garrison : null))).toEqual(raw.objects.map((o) => o.garrison ?? null));
+
+    const town = state.objects.find((o) => o.kind === "town" && o.owner === state.currentPlayer)!;
+    if (town.kind !== "town") throw new Error("no town");
+    for (const { faction, base, first, second } of [
+      { faction: "order", base: "crossbowman", first: "heavyCrossbowman", second: "siegeCrossbowman" },
+      { faction: "forest", base: "brownBear", first: "rogueBear", second: "stoneBear" },
+    ]) {
+      state.players[state.currentPlayer].resources.gold = 100_000;
+      Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "upgradedDwelling4"], garrison: [{ creature: base, count: 6 }, { creature: first, count: 6 }, { creature: base, count: 6 }] });
+      const ref = { kind: "garrison" as const, townId: town.id };
+      const upgrade = (slot: number, to: string) => dispatch(world, { type: "upgradeStack", townId: town.id, ref, slot, count: 6, to });
+      // What an old save calls upgraded is one of the variants for good.
+      expect(upgrade(1, second)).toEqual({ ok: false, reason: "rule" });
+      expect([upgrade(0, first).ok, upgrade(2, second).ok]).toEqual([true, true]);
+      expect(town.garrison).toEqual([first, first, second].map((creature) => ({ creature, count: 6 })));
+      expect(deserializeGame(serializeGame(state))).toEqual(state);
+    }
+  });
+});
+
 describe("version 10 samples", () => {
   it("there are five: a new game, a late game, a field battle, a siege and a pending level-up", () => {
     expect(SAMPLES.map((s) => s.name).sort()).toEqual(["field-battle", "late-game", "level-up", "new-game", "siege"]);

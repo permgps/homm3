@@ -1,6 +1,7 @@
 // The stack-upgrade card: the stack's creature and the upgraded one side by
-// side, the price, the upgrade button (then a confirmation), and in the town's rows
-// the split button. The core's `upgradeCheck` decides whether it is allowed.
+// side (a choice of the variant where there are several), the price, the
+// upgrade button (then a confirmation), and in the town's rows the split
+// button. The core's `upgradeCheck` decides what is allowed.
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
@@ -43,14 +44,17 @@ function CreatureSide({ id, count, label }: { id: string; count: number; label: 
 export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { game: GameState; armyRef: ArmyRef; slot: number; onClose: () => void; withSplit: boolean }) {
   const u = t.town.upgrade;
   const [confirming, setConfirming] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const [splitting, setSplitting] = useState(false);
   useEffect(() => controller.town.clearError(), []);
   const army = armyOf(game, armyRef);
   const stack = army[slot];
   if (!stack) return null;
-  const check = upgradeCheck(game, armyRef, slot);
+  // What the town can make of the stack, the player short of the price included.
+  const variants = upgradeCheck(game, armyRef, slot).filter((v) => v.refusal !== "rule");
+  const variant = variants.find((v) => v.to === picked) ?? variants[0];
   const canSplit = withSplit && stack.count > 1 && army.length < MAX_ARMY_SLOTS;
-  const reason = check.ok ? null : check.reason === "resources" ? t.town.rejection.resources : u.notHere;
+  const reason = !variant ? u.notHere : variant.refusal ? t.town.rejection[variant.refusal] : null;
   return (
     <>
       <TownModal
@@ -60,7 +64,7 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         closeLabel={u.close}
         footer={
           <>
-            <button type="button" className="btn primary ts-upgrade" disabled={!check.ok} onClick={() => setConfirming(true)}>
+            <button type="button" className="btn primary ts-upgrade" disabled={!variant || variant.refusal !== null} onClick={() => setConfirming(true)}>
               {u.go}
             </button>
             {withSplit ? (
@@ -71,37 +75,51 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
           </>
         }
       >
+        {variants.length > 1 ? (
+          <div className="ts-switch" role="group" aria-label={u.variant}>
+            {variants.map((v) => (
+              <button key={v.to} type="button" className={`btn ${v === variant ? "on" : ""}`} aria-pressed={v === variant} data-variant={v.to} onClick={() => setPicked(v.to)}>
+                {creatureName(v.to)}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="ts-up-pair">
           <CreatureSide id={stack.creature} count={stack.count} label={u.from} />
-          {check.ok ? (
+          {variant ? (
             <>
               <span className="ts-up-arrow" aria-hidden="true">→</span>
-              <CreatureSide id={check.to} count={stack.count} label={u.to} />
+              <CreatureSide id={variant.to} count={stack.count} label={u.to} />
             </>
           ) : null}
         </div>
+        {variant && t.creatureNotes[variant.to] ? (
+          <p className="ts-line" data-note>
+            {t.creatureNotes[variant.to]}
+          </p>
+        ) : null}
         <p className="ts-line" data-veteran>
           {veteranLines(stack.exp, true, stack.creature).join(". ")}
         </p>
-        {check.ok ? (
+        {variant ? (
           <p className="ts-line" data-up-cost>
-            {u.cost}: <CostChips cost={check.cost} have={game.players[game.currentPlayer].resources} />
+            {u.cost}: <CostChips cost={variant.cost} have={game.players[game.currentPlayer].resources} />
           </p>
         ) : null}
         {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
       </TownModal>
-      {confirming && check.ok ? (
+      {confirming && variant ? (
         <div className="ts-modal-backdrop ts-confirm-backdrop">
           <div className="dialog ts-confirm" role="dialog" aria-modal="true" aria-label={u.confirmTitle}>
             <h2 className="dialog-title ts-dialog-title">{u.confirmTitle}</h2>
-            <p className="dialog-text">{u.confirmText(creatureName(stack.creature), creatureName(check.to), stack.count)}</p>
-            <CostChips cost={check.cost} />
+            <p className="dialog-text">{u.confirmText(creatureName(stack.creature), creatureName(variant.to), stack.count)}</p>
+            <CostChips cost={variant.cost} />
             <div className="dialog-buttons">
               <button
                 type="button"
                 className="btn primary ts-confirm-yes"
                 onClick={() =>
-                  void controller.town.upgradeStack(armyRef, slot, stack.count).then((ok) => {
+                  void controller.town.upgradeStack(armyRef, slot, stack.count, variant.to).then((ok) => {
                     setConfirming(false);
                     if (ok) onClose();
                   })

@@ -152,21 +152,26 @@ function fingerprint(text: string): number {
 }
 
 describe("the map of every other game", () => {
-  // Recorded from the generator as it was before there were challenges: the whole state of gameOptions(seed).
+  // Recorded from the generator as it was before the upgrades had variants: the whole state of gameOptions(seed) but
+  // for what stands guard, whose kind and number a new creature changes.
   const SEED = [1, 2, 3, 7, 1234567];
   const BEFORE: Record<MapSize, number[]> = {
-    S: [3944352640, 1190961303, 2210952968, 2570076167, 1680049278],
-    M: [2940672731, 3489408654, 3505098522, 2082528670, 132675953],
-    L: [3474133325, 1986030657, 187717172, 326601679, 1249314261],
+    S: [2105555523, 3365986696, 2868106304, 694693579, 4253629846],
+    M: [1207261414, 378683179, 3210813211, 234389693, 309294109],
+    L: [3556747378, 1750157537, 3376089283, 1847434869, 1179919135],
   };
 
-  it("is as before, whatever its goal", { timeout: 60_000 }, () => {
+  /** The state with every guard's creature and count blanked out: the wandering stacks and the guards of objects. */
+  const withoutGuards = (state: unknown): string =>
+    JSON.stringify(state, (key, v) => (key === "guard" && Array.isArray(v) ? v.length : v?.kind === "monster" ? { ...v, creature: "", count: 0 } : v));
+
+  it("is as before but for the guards, whatever its goal", { timeout: 60_000 }, () => {
     for (const size of SIZES) {
       for (const [i, seed] of SEED.entries()) {
         for (const challenge of size === "S" ? [undefined, "lastRuler", "crownLands", "treasury", "huntRuler"] : [undefined]) {
           const state = generateGame({ ...gameOptions(seed), size, ...(challenge ? { challenge } : {}) });
           const { challenge: _challenge, outcome: _outcome, ...session } = state.session;
-          expect(fingerprint(JSON.stringify({ ...state, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
+          expect(fingerprint(withoutGuards({ ...state, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
         }
       }
     }

@@ -83,7 +83,7 @@ The conversion of `specialtyBonuses(hero)` at hero level L. Every bonus has sour
 
 ```
 creature c:      steps = floor(L / tier(c))
-                 for x in [c] + (upgrade of c, once upgrades exist):
+                 for x in [c] + (every variant of the upgrade of c, upgrade-variants.md):
                    a = ceil(attack(x)  × SPECIALTY_CREATURE_PERCENT_PER_STEP × steps / 100)
                    d = ceil(defense(x) × SPECIALTY_CREATURE_PERCENT_PER_STEP × steps / 100)
                    { type: attack,  value: a, limiter: { side: own, creature: x } }   if a > 0

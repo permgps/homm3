@@ -345,7 +345,7 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const town = addTown(state, FIRST_FACTION(), FACTIONS[FIRST_FACTION()].startingBuildings, { x: 10, y: 10, owner: 0 });
     return {
       world: createWorld(state),
-      cmd: { type: "recruit", townId: town.id, tier: 1, upgraded: false, count: town.available[0] + 1, to: "garrison" },
+      cmd: { type: "recruit", townId: town.id, creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: town.available[0] + 1, to: "garrison" },
       reason: "rule",
     };
   },
@@ -354,7 +354,7 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state } = small();
     const town = addTown(state, FIRST_FACTION(), [...FACTIONS[FIRST_FACTION()].startingBuildings, "upgradedDwelling1"], { x: 10, y: 10, owner: 0 });
     town.garrison = [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: 6 }];
-    return { world: createWorld(state), cmd: { type: "upgradeStack", townId: town.id, ref: { kind: "garrison", townId: town.id }, slot: 0, count: 3 }, reason: "rule" };
+    return { world: createWorld(state), cmd: { type: "upgradeStack", townId: town.id, ref: { kind: "garrison", townId: town.id }, slot: 0, count: 3, to: FACTIONS[FIRST_FACTION()].creatures[1].upgraded[0] }, reason: "rule" };
   },
   trade: () => {
     // An own town without a marketplace.
@@ -724,8 +724,8 @@ describe("replay", () => {
     // Town: gold by cheat, a building, a hire into the garrison and its upgrade.
     record({ type: "cheatGrantResources", resources: { gold: 50000, wood: 50, ore: 50 } });
     record({ type: "build", townId: a.townId, building: "marketplace" });
-    record({ type: "recruit", townId: a.townId, tier: 1, upgraded: false, count: 5, to: "garrison" });
-    record({ type: "upgradeStack", townId: a.townId, ref: { kind: "garrison", townId: a.townId }, slot: 0, count: 5 });
+    record({ type: "recruit", townId: a.townId, creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: 5, to: "garrison" });
+    record({ type: "upgradeStack", townId: a.townId, ref: { kind: "garrison", townId: a.townId }, slot: 0, count: 5, to: FACTIONS[FIRST_FACTION()].creatures[1].upgraded[0] });
     // Town services: a trade at the new marketplace, a hire, a war machine for the hired hero, and the hero into the garrison.
     record({ type: "trade", townId: a.townId, give: "gold", take: "ore", amount: 2 });
     record({ type: "hireHero", townId: a.serviceId, slot: 0 });
@@ -783,7 +783,7 @@ describe("replay", () => {
     expect(log.filter((c) => c.type === "chooseRank").length).toBe(1);
     expect(a.world.state.heroes[0].ranks).toHaveLength(1);
     const town = a.world.state.objects.find((o) => o.id === a.townId);
-    expect(town).toMatchObject({ garrison: [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].upgraded, count: 5 }] });
+    expect(town).toMatchObject({ garrison: [{ creature: FACTIONS[FIRST_FACTION()].creatures[1].upgraded[0], count: 5 }] });
     expect(town?.kind === "town" && town.built).toContain("marketplace");
     // The town services ran: the hired hero holds its machine and now leads the second town's garrison.
     expect(hiredId).not.toBeNull();
@@ -1028,8 +1028,8 @@ describe("replay", () => {
     record({ type: "splitArmyStack", ref: mine, fromSlot: 0, toSlot: 2, count: 10 });
     record({ type: "moveStack", from: mine, fromSlot: 2, to: his, toSlot: 0 });
     expect(army(inside)).toEqual([{ creature: "slinger", count: 15, exp: Math.floor((10 * (25 + gained)) / 15) }]);
-    record({ type: "recruit", townId: home, tier: 2, upgraded: false, count: 7, to: "visiting" });
-    record({ type: "upgradeStack", townId: home, ref: mine, slot: 0, count: army(guest)[0].count });
+    record({ type: "recruit", townId: home, creature: "shieldbearer", count: 7, to: "visiting" });
+    record({ type: "upgradeStack", townId: home, ref: mine, slot: 0, count: army(guest)[0].count, to: "hurler" });
     record({ type: "quickBattle", heroId: guest, target: { kind: "monster", id: monsters[1] } });
     pending();
     record({ type: "swapTownHeroes", townId: home });
@@ -1037,6 +1037,53 @@ describe("replay", () => {
     expect(army(guest)[0].exp).toBeGreaterThan(25 + gained);
 
     let b = start();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
+  });
+
+  it("a log with every variant of an upgrade, hired and upgraded into, replays byte-identically, also through a save after every command", () => {
+    const start = (): World => {
+      const { state, towns } = captivityWorld();
+      towns[0].built.push("dwelling4", "upgradedDwelling4", "dwelling6", "upgradedDwelling6");
+      towns[0].available = [0, 0, 0, 30, 0, 30, 0];
+      towns[1].built.push("fort");
+      towns[1].garrison = [{ creature: "stoneBear", count: 12 }, { creature: "thornDruid", count: 12 }];
+      const { x, y } = towns[0];
+      towns[0].visitingHeroId = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x, y, army: [{ creature: "crossbowman", count: 9 }, { creature: "templar", count: 9 }] }).id;
+      state.objects.filter((o) => o.kind === "town").forEach((o) => state.players[0].explored.fill(1, o.y * 30, o.y * 30 + 30));
+      return createWorld(state);
+    };
+    const a = start();
+    const hero = a.state.heroes[0];
+    const [home, foe] = a.state.objects.map((o) => o.id);
+    const log: Command[] = [];
+    const seen: GameEvent[] = [];
+    const record = (cmd: Command) => {
+      const r = dispatch(a, cmd);
+      expect(r, JSON.stringify(cmd)).toMatchObject({ ok: true });
+      if (r.ok) seen.push(...r.events);
+      log.push(cmd);
+    };
+    const mine = { kind: "hero" as const, heroId: hero.id };
+    record({ type: "upgradeStack", townId: home, ref: mine, slot: 0, count: 9, to: "siegeCrossbowman" });
+    record({ type: "upgradeStack", townId: home, ref: mine, slot: 1, count: 9, to: "oathkeeper" });
+    for (const creature of ["siegeCrossbowman", "heavyCrossbowman", "oathkeeper", "paladin"]) record({ type: "recruit", townId: home, creature, count: 5, to: "visiting" });
+    expect(hero.army).toEqual([["siegeCrossbowman", 14], ["oathkeeper", 14], ["heavyCrossbowman", 5], ["paladin", 5]].map(([creature, count]) => ({ creature, count })));
+    for (const to of ["heavyCrossbowman", "siegeCrossbowman"]) expect(dispatch(a, { type: "upgradeStack", townId: home, ref: mine, slot: 0, count: 14, to })).toEqual({ ok: false, reason: "rule" });
+    // The walls of the other player's town, from the tile beside it.
+    hero.x = 24;
+    hero.y = 5;
+    const from = JSON.stringify(a.state);
+    log.length = 0;
+    record({ type: "startBattle", heroId: hero.id, target: { kind: "town", id: foe } });
+    expect(a.state.battle!.siege).not.toBeNull();
+    while (a.state.battle) record({ type: "battleAction", action: chooseAction(a.state, a.state.battle) });
+    expect(seen.map((e) => e.type)).toEqual(expect.arrayContaining(["creaturesRecruited", "stackUpgraded"]));
+
+    let b = createWorld(deserializeGame(from));
     for (const cmd of log) {
       expect(dispatch(b, cmd)).toMatchObject({ ok: true });
       b = createWorld(deserializeGame(serializeGame(b.state)));
@@ -1787,7 +1834,7 @@ describe("content extensibility", () => {
       const town = addTown(state, TEST_FACTION, ["villageHall", "fort"], { x: 10, y: 10, owner: 0 });
       const world = createWorld(state);
       expect(dispatch(world, { type: "build", townId: town.id, building: "dwelling1" }).ok).toBe(true);
-      const r = dispatch(world, { type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 3, to: "garrison" });
+      const r = dispatch(world, { type: "recruit", townId: town.id, creature: testCreature(1), count: 3, to: "garrison" });
       expect(r.ok && r.events.map((e) => e.type)).toEqual(["creaturesRecruited"]);
       expect(world.state.objects.find((o) => o.id === town.id)).toMatchObject({ garrison: [{ creature: testCreature(1), count: 3 }] });
     } finally {
@@ -2089,7 +2136,7 @@ describe("game over", () => {
       { type: "chooseLevelUpSkill", heroId, choice: 0 },
       // town
       { type: "build", townId, building: "marketplace" },
-      { type: "recruit", townId, tier: 1, upgraded: false, count: 1, to: "garrison" },
+      { type: "recruit", townId, creature: FACTIONS[FIRST_FACTION()].creatures[1].base, count: 1, to: "garrison" },
       { type: "hireHero", townId, slot: 0 },
       // magic
       { type: "castAdventureSpell", heroId, spell: "visions" },

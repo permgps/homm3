@@ -51,7 +51,7 @@ Boundary: the weekly growth terms with their order and rounding, the week-start 
   - `drillYard` (Order, tier 2): **+4** at a basic growth of 8 — the same as both reference tier-2 growth buildings, one of which serves a creature of basic growth 8 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building));
   - `sanctuaryOfGrowth` (Forest, tier 1): **+7** at a basic growth of 14 — the same as the reference tier-1 growth building whose creature has basic growth 14 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building), [growth](https://heroes.thelazy.net/index.php/Growth)).
   The content row stores the amount computed by this rule from the faction creature's `growth` that task 15 writes (and task 28 finalises); a test keeps the two in step.
-- **Recruitment** (`fixed by the user (CL-103)`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or the upgraded one from the built `upgradedDwellingN`, paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
+- **Recruitment** (`fixed by the user (CL-103)`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or any variant of the upgraded one from the built `upgradedDwellingN` ([upgrade-variants](upgrade-variants.md)), paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
 - **Week effect only as an extension point** (`fixed by the user (CL-103)`: «Эффект недели … оставляем в движке без случайных событий: только как будущая точка расширения»): the reference's special weeks, months and plague are recorded above and **not adopted**. The growth step asks one function for the week's effect; it always answers "no effect", draws no random number and changes nothing.
 
 ## What we change and why
@@ -89,14 +89,14 @@ applyWeeklyGrowth(state):                                                     //
 onBuilt(town, "dwellingN"):   town stock[N] += base growth of tier N           // first-week stock, no other term
 onBuilt(town, "upgradedDwellingN"): nothing                                    // shared stock
 
-recruit(state, townId, tier, upgraded, count, to: "garrison" | heroId):
+recruit(state, townId, creature, count, to: "garrison" | "visiting"):
     town owned by the current player                                          // else refused
-    built: upgraded ? "upgradedDwelling<tier>" : "dwelling<tier>"             // else refused
+    tier     = the tier of the town's faction with this basic creature or this variant of its upgrade   // else refused
+    built: a variant ? "upgradedDwelling<tier>" : "dwelling<tier>"            // else refused
     1 <= count <= town stock[tier]                                            // else refused
-    creature = upgraded ? the faction's upgraded creature of tier : its basic creature
     cost[r]  = CREATURES[creature].cost[r] * count, every resource r
     player's resources >= cost                                                // else refused "resources"
-    army = to == "garrison" ? town.garrison : the army of hero `to`, who must stand at the town's entrance   // else refused
+    army = to == "garrison" ? town.garrison : the army of the visiting hero, who must stand at the town's entrance   // else refused
     slot = the stack of `creature` in army, else the first empty slot (< MAX_ARMY_SLOTS)   // else refused
     pay cost; town stock[tier] -= count; army[slot] += count of creature; event creaturesRecruited
 ```

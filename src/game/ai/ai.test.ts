@@ -95,16 +95,16 @@ describe("adventure AI", () => {
     town.builtToday = true;
     const stock = town.available[0];
     expect(stock).toBeGreaterThan(0);
-    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: stock, to: "garrison" });
+    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, creature: FACTIONS[FACTION].creatures[1].base, count: stock, to: "garrison" });
 
     const hero = addHero(state, { x: 10, y: 10 });
     town.visitingHeroId = hero.id;
-    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: stock, to: "visiting" });
+    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, creature: FACTIONS[FACTION].creatures[1].base, count: stock, to: "visiting" });
 
     // Only what keeps the reserve: gold for exactly two creatures above it.
     const price = CREATURES[FACTIONS[FACTION].creatures[1].base].cost.gold ?? 0;
     state.players[0].resources = resources(AI_GOLD_RESERVE + 2 * price, 100);
-    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 2, to: "visiting" });
+    expect(decide(state)).toEqual({ type: "recruit", townId: town.id, creature: FACTIONS[FACTION].creatures[1].base, count: 2, to: "visiting" });
   });
 
   it("chooses the level-up skill that comes first in its priority list", () => {

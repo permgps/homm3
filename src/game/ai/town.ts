@@ -9,6 +9,7 @@ import { armyStrength } from "../hero";
 import { hasSpellBook } from "../magic";
 import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
 import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
+import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and upgrade when given). */
 function matches(step: AiBuildStep, def: BuildingDef): boolean {
@@ -54,17 +55,20 @@ function buildCommand(ctx: AiContext, town: TownObject): Command | null {
 }
 
 /**
- * Recruiting, from the highest tier down: the tier's creature (the upgraded one when its dwelling stands), as
- * many as the stock and the reserve allow, into the visiting hero's army when it has room, else the garrison.
+ * Recruiting, from the highest tier down: the tier's creature (with the upgraded dwelling the best variant for the
+ * army of the town, the next one when that finds no room or no gold), as many as the stock and the reserve allow,
+ * into the visiting hero's army when it has room, else the garrison.
  */
 function recruitCommand(ctx: AiContext, town: TownObject): Command | null {
   const visitor = visitingHero(ctx.state, town);
-  for (const hire of aiHireable(town)) {
-    const count = aiAffordableCount(ctx, CREATURES[hire.creature].cost, hire.stock);
-    if (count < 1) continue;
-    const to = visitor && aiArmyFits(visitor.army, hire.creature) ? "visiting" : aiArmyFits(garrisonRow(ctx.state, town), hire.creature) ? "garrison" : null;
-    if (!to) continue;
-    return { type: "recruit", townId: town.id, tier: hire.tier as 1 | 2 | 3 | 4 | 5 | 6 | 7, upgraded: hire.upgraded, count, to };
+  const army = aiTownArmy(ctx.state, town, visitor);
+  for (const { creatures, stock } of aiHireable(town)) {
+    for (const creature of aiRankVariants(army, creatures)) {
+      const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock);
+      if (count < 1) continue;
+      const to = visitor && aiArmyFits(visitor.army, creature) ? "visiting" : aiArmyFits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
+      if (to) return { type: "recruit", townId: town.id, creature, count, to };
+    }
   }
   return null;
 }

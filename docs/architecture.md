@@ -140,12 +140,14 @@ A change to a persisted shape bumps `SAVE_VERSION` and adds a migration and its 
 
 ## Adding content
 
+A second variant of an upgrade is a creature with the same `upgradeOf`, its id added to the list `creatures[tier].upgraded` of its faction, and a line in `ru.creatureNotes`. Until it is painted, an entry of `BORROWED_ART` in `src/render/sprites.ts` lets it show the art of its sibling.
+
 A new creature, spell, artifact, building or map object is data in `src/game/content/`, a text in `src/i18n/ru.ts` and frames in `src/render/sprites.ts`; no rule changes. An errand is an entry of `ERRANDS` and its texts, a challenge of a known kind an entry of `CHALLENGES` and its texts, a rank title an entry of `RANK_TITLES` with its name and icon, a bond an entry of `HERO_BONDS` with its lines. Rules branch on ability ids, effect kinds, building kinds, map-object effect kinds, errand reward kinds, bonus types and `FactionDef` fields, never on a content id. The generic vocabularies are `AbilitySpec`, `BonusSpec`, `SpellEffectSpec`, `BuildingEffect`, `MapObjectEffect`, `ErrandReward` and `SpecialtySpec`; a behavior that none of them can express is a new kind with parameters, added to the vocabulary and to the one rule that reads it.
 
 A new faction is a recipe of data:
 
 1. One `FACTIONS` entry (`src/game/content/factions.ts`): `nativeTerrain`, `creatures` per tier, `heroClasses`, `mageGuildMax`, `blacksmithMachines`, `buildings`, `startingBuildings`.
-2. Its 14 creatures in `CREATURES`, inside the tier corridors of the balance brief.
+2. Its creatures in `CREATURES`: a basic one and one or more variants of the upgrade for each of seven tiers, inside the tier corridors of the balance brief.
 3. Its tree in `TOWN_BUILDINGS[faction]`.
 4. Two `HERO_CLASSES` and its `HEROES`.
 5. Its `FACTION_SPELL_WEIGHTS` row in `src/game/town/guild.ts` — a data table kept beside the guild rule, the one entry outside `content/`.

@@ -5,11 +5,28 @@ import { buildingDef, canAfford, getTown, payCost } from "./buildings";
 import { garrisonRow, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
 
-const TIERS: readonly number[] = [1, 2, 3, 4, 5, 6, 7];
+const TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** Whether the town has built the dwelling of the tier for the basic (`upgraded` false) or the upgraded creature. */
+/** Whether the town has built the dwelling of the tier for the basic creature (`upgraded` false) or for the variants of its upgrade. */
 export function hasDwelling(town: TownObject, tier: Tier, upgraded: boolean): boolean {
   return town.built.some((id) => buildingDef(town, id)?.effects.some((e) => e.kind === "dwelling" && e.tier === tier && e.upgraded === upgraded) ?? false);
+}
+
+/** The place of a creature in a faction's line-up: its tier, and whether it is a variant of the upgrade; null for every other creature. */
+export function lineOf(faction: string, creature: string): { tier: Tier; upgraded: boolean } | null {
+  for (const tier of TIERS) {
+    const line = FACTIONS[faction]?.creatures[tier];
+    if (line?.base === creature) return { tier, upgraded: false };
+    if (line?.upgraded.includes(creature)) return { tier, upgraded: true };
+  }
+  return null;
+}
+
+/** The creatures of a tier the town can hire now: the basic one with its dwelling, every variant with the upgraded one. */
+export function hireableForms(town: TownObject, tier: Tier): string[] {
+  const line = FACTIONS[town.faction]?.creatures[tier];
+  if (!line) return [];
+  return [...(hasDwelling(town, tier, false) ? [line.base] : []), ...(hasDwelling(town, tier, true) ? line.upgraded : [])];
 }
 
 /** `cost` of one creature times `count`, per resource (resources it does not need are left out). */
@@ -20,24 +37,24 @@ export function costTimes(cost: Partial<Resources>, count: number): Partial<Reso
 }
 
 /**
- * Hires `count` creatures of a tier into the garrison row or the visiting
- * hero's army: the faction's basic creature from the built basic dwelling, or
- * the upgraded one from the upgraded dwelling, from the tier's shared stock,
- * at the creature's cost × count. They merge into a stack of the same
- * creature or take the next free slot. Refused: "invalid" for an unknown
- * town, tier or count; "rule" without the dwelling, over the stock, without a
- * visiting hero or with no room; "resources" when the owner cannot pay.
- * Mutates after validating.
+ * Hires `count` of a creature into the garrison row or the visiting hero's
+ * army: the faction's basic creature of a tier from the built basic dwelling,
+ * or any variant of its upgrade from the upgraded dwelling, from the tier's
+ * shared stock, at the creature's cost × count. They merge into a stack of the
+ * same creature or take the next free slot. Refused: "invalid" for an unknown
+ * town, creature or count; "rule" for a creature the town does not breed,
+ * without the dwelling, over the stock, without a visiting hero or with no
+ * room; "resources" when the owner cannot pay. Mutates after validating.
  */
 export function recruit(state: GameState, cmd: Extract<Command, { type: "recruit" }>): CommandOutcome<TownEvent> {
   const town = getTown(state, cmd.townId);
   if (!town) return { ok: false, reason: "invalid" };
-  if (!TIERS.includes(cmd.tier) || !Number.isInteger(cmd.count) || cmd.count < 1) return { ok: false, reason: "invalid" };
-  if (typeof cmd.upgraded !== "boolean" || (cmd.to !== "garrison" && cmd.to !== "visiting")) return { ok: false, reason: "invalid" };
-  const line = FACTIONS[town.faction]?.creatures[cmd.tier];
-  const creature = line && (cmd.upgraded ? line.upgraded : line.base);
-  if (!creature || !CREATURES[creature] || !hasDwelling(town, cmd.tier, cmd.upgraded)) return { ok: false, reason: "rule" };
-  if (cmd.count > town.available[cmd.tier - 1]) return { ok: false, reason: "rule" };
+  const { creature } = cmd;
+  if (!CREATURES[creature] || !Number.isInteger(cmd.count) || cmd.count < 1) return { ok: false, reason: "invalid" };
+  if (cmd.to !== "garrison" && cmd.to !== "visiting") return { ok: false, reason: "invalid" };
+  const line = lineOf(town.faction, creature);
+  if (!line || !hasDwelling(town, line.tier, line.upgraded)) return { ok: false, reason: "rule" };
+  if (cmd.count > town.available[line.tier - 1]) return { ok: false, reason: "rule" };
   const hero = cmd.to === "visiting" ? visitingHero(state, town) : undefined;
   if (cmd.to === "visiting" && !hero) return { ok: false, reason: "rule" };
   const army = hero ? hero.army : garrisonRow(state, town);
@@ -47,7 +64,7 @@ export function recruit(state: GameState, cmd: Extract<Command, { type: "recruit
   if (!owner || !canAfford(owner.resources, cost)) return { ok: false, reason: "resources" };
 
   payCost(owner.resources, cost);
-  town.available[cmd.tier - 1] -= cmd.count;
+  town.available[line.tier - 1] -= cmd.count;
   addStack(army, newStack(creature, cmd.count));
   return { ok: true, events: [{ type: "creaturesRecruited", townId: town.id, creature, count: cmd.count, to: cmd.to, cost }] };
 }

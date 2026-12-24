@@ -12,7 +12,6 @@ import {
   type CommandResult,
   type GameState,
   type ResourceId,
-  type Tier,
   type TownObject,
 } from "../../game";
 import { t } from "../../i18n";
@@ -258,9 +257,9 @@ export class TownController {
     return ok;
   }
 
-  recruit(tier: Tier, upgraded: boolean, count: number, to: "garrison" | "visiting"): Promise<boolean> {
+  recruit(creature: string, count: number, to: "garrison" | "visiting"): Promise<boolean> {
     const town = this.townObject;
-    return town ? this.send({ type: "recruit", townId: town.id, tier, upgraded, count, to }) : Promise.resolve(false);
+    return town ? this.send({ type: "recruit", townId: town.id, creature, count, to }) : Promise.resolve(false);
   }
 
   /** Hires `count` creatures at the open dwelling for the hero standing at it. */
@@ -302,9 +301,10 @@ export class TownController {
     return this.send({ type: "splitArmyStack", ref, fromSlot, toSlot, count });
   }
 
-  upgradeStack(ref: ArmyRef, slot: number, count: number): Promise<boolean> {
+  /** Upgrades the stack to the variant `to`. */
+  upgradeStack(ref: ArmyRef, slot: number, count: number, to: string): Promise<boolean> {
     const town = this.townObject ?? this.townOfHero(ref);
-    return town ? this.send({ type: "upgradeStack", townId: town.id, ref, slot, count }) : Promise.resolve(false);
+    return town ? this.send({ type: "upgradeStack", townId: town.id, ref, slot, count, to }) : Promise.resolve(false);
   }
 
   /** The town a hero stands in as its visiting or garrison hero (the hero screen's upgrade card). */

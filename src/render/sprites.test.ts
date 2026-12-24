@@ -13,6 +13,8 @@ import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
   BATTLE_PAINTED_ATLAS,
+  BORROWED_ART,
+  artId,
   BUILDING_ICONS,
   BUILDING_SPRITES,
   CHEST_SPRITE,
@@ -207,8 +209,18 @@ describe("animations", () => {
     for (const id of Object.keys(CREATURES)) expect(CREATURE_ANIMATIONS[id], `creature ${id}`).toBeDefined();
   });
 
+  it("art is borrowed only from another variant of the same upgrade, of the same size and kind of attack", () => {
+    for (const [id, from] of Object.entries(BORROWED_ART)) {
+      expect(CREATURES[id].upgradeOf, id).toBe(CREATURES[from].upgradeOf);
+      expect([CREATURES[id].size, CREATURES[id].shots > 0], id).toEqual([CREATURES[from].size, CREATURES[from].shots > 0]);
+      expect(BORROWED_ART[from], `${from} is painted`).toBeUndefined();
+      expect(PORTRAITS.creatures[id], id).toEqual(PORTRAITS.creatures[from]);
+      expect(CREATURE_ANIMATIONS[id], id).toEqual(CREATURE_ANIMATIONS[from]);
+    }
+  });
+
   it("every creature's animations are painted: 4–8 frames, both facings, shadows, shoot and projectile exactly for shooters", () => {
-    for (const [id, def] of Object.entries(CREATURES)) checkUnit(id, CREATURE_ANIMATIONS[id], def.shots > 0, `creature ${id}`);
+    for (const [id, def] of Object.entries(CREATURES)) checkUnit(artId(id), CREATURE_ANIMATIONS[id], def.shots > 0, `creature ${id}`);
   });
 
   it("every war machine's animations are painted; shoot and projectile exactly for the two ranged-shot machines", () => {
@@ -267,7 +279,7 @@ describe("portraits", () => {
   it("the portraits atlas holds only portraits and class emblems, at the sizes the display table assumes", () => {
     const sheet = loadAtlas("portraits/portraits") ?? [];
     const frames = sheet.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
-    expect(frames.length).toBe(Object.keys(CREATURES).length + Object.keys(HEROES).length + Object.keys(HERO_CLASSES).length);
+    expect(frames.length).toBe(Object.keys(CREATURES).length - Object.keys(BORROWED_ART).length + Object.keys(HEROES).length + Object.keys(HERO_CLASSES).length);
     for (const [name, frame] of frames) {
       // Portraits 192 output px (96 CSS px), emblems 96 (48 CSS px), all square (scale 2).
       const size = name.startsWith("class_") ? 96 : 192;
@@ -443,7 +455,7 @@ describe("map", () => {
       expect(monster, `creature ${id}: monster`).toBeDefined();
       if (monster) {
         checkAnimation(atlas, monster, `monster ${id}`);
-        expect(hasAtlasFrame(atlas, `monster_${id}_shadow`), `monster ${id}: shadow`).toBe(true);
+        expect(hasAtlasFrame(atlas, `monster_${artId(id)}_shadow`), `monster ${id}: shadow`).toBe(true);
       }
     }
   });

@@ -27,7 +27,7 @@ import {
   type Tier,
   type TownObject,
 } from "../game";
-import { creatureName, t } from "../i18n";
+import { creatureNames, t } from "../i18n";
 import { BUILDING_ICONS } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
@@ -41,15 +41,15 @@ type Tab = "heroes" | "towns" | "income";
 const TABS: Tab[] = ["heroes", "towns", "income"];
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** The creatures the town has in stock for hire: the upgraded one where its dwelling is built, else the basic one. */
-function forHire(town: TownObject): { creature: string; count: number }[] {
-  const out: { creature: string; count: number }[] = [];
+/** What the town has in stock for hire, one line per tier: every variant of the upgrade where its dwelling is built, else the basic creature. */
+function forHire(town: TownObject): { creatures: string[]; count: number }[] {
+  const out: { creatures: string[]; count: number }[] = [];
   for (const tier of TIERS) {
     const line = FACTIONS[town.faction]?.creatures[tier];
     const count = town.available[tier - 1] ?? 0;
     if (!line || count <= 0) continue;
-    if (hasDwelling(town, tier, true)) out.push({ creature: line.upgraded, count });
-    else if (hasDwelling(town, tier, false)) out.push({ creature: line.base, count });
+    if (hasDwelling(town, tier, true)) out.push({ creatures: line.upgraded, count });
+    else if (hasDwelling(town, tier, false)) out.push({ creatures: [line.base], count });
   }
   return out;
 }
@@ -231,7 +231,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
           </span>
           <span className="muted">
             {t.kingdom.recruit}:{" "}
-            {hire.length > 0 ? hire.map((h) => `${creatureName(h.creature)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
+            {hire.length > 0 ? hire.map((h) => `${creatureNames(h.creatures)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
           </span>
           <span className="muted">
             {town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {t.kingdom.incomePerDay(townIncome(game, town.id).gold)}

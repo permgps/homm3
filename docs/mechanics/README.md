@@ -92,7 +92,7 @@ The table lists every item of the roadmap, one row each:
 | T-131 | banner: display and computer player | `battle-banner.md` | implemented | the flag, the outline of the radius, the line of the forecast, the fall; the computer hands the banner over and values the enemy bearer | — | |
 | T-132 | relief: rule | `battle-relief.md` | implemented | our own rule, a departure from a field whose free hexes are all alike; the numbers checked by the balance bench | `Combat`, `Damage`, `Native_terrain`, `Terrain` | |
 | T-133 | relief: display and computer player | `battle-relief.md`, `battle-ai.md` | implemented | painted hexes, the window of a hex, the line of the forecast; shooters placed on relief, ties and the way around a swamp | — | |
-| T-134 | upgrade fork: data | `upgrade-variants.md` | planned | | — | |
+| T-134 | upgrade fork: data | `upgrade-variants.md` | implemented | a second variant of the upgrade for four creatures, a departure from one upgrade per creature; one stock, no change between variants; the computer hires by strength and by the roles its army lacks | `List_of_creatures`, `Town` | |
 | T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | planned | | — | |
 | T-140 | regions: model | `war-of-lands.md` | planned | | — | |
 | T-141 | regions: turn | `war-of-lands.md` | planned | | — | |

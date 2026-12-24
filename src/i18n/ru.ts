@@ -144,10 +144,12 @@ export const ru = {
     warhound: "Боевой волкодав",
     crossbowman: "Арбалетчик",
     heavyCrossbowman: "Тяжёлый арбалетчик",
+    siegeCrossbowman: "Осадный арбалетчик",
     standardBearer: "Знаменосец",
     guardCaptain: "Капитан стражи",
     templar: "Храмовник",
     paladin: "Паладин",
+    oathkeeper: "Хранитель обета",
     sunLion: "Солнечный лев",
     giantLion: "Лев-исполин",
     // Forest (working names).
@@ -159,12 +161,26 @@ export const ru = {
     tusker: "Секач",
     brownBear: "Бурый медведь",
     rogueBear: "Медведь-шатун",
+    stoneBear: "Каменный медведь",
     druid: "Друид",
     archdruid: "Верховный друид",
+    thornDruid: "Друид терний",
     werewolf: "Оборотень",
     packLeader: "Вожак стаи",
     emeraldSerpent: "Изумрудный змей",
     ancientSerpent: "Древний змей",
+  } as Record<string, string>,
+
+  /** One line on each creature the player chooses between: the variants of an upgrade that has several. */
+  creatureNotes: {
+    heavyCrossbowman: "Болтов у него больше, а вплотную он бьёт в полную силу.",
+    siegeCrossbowman: "Городские стены ему не помеха, а болт пробивает часть защиты цели. Вплотную слаб.",
+    paladin: "Бьёт без ответа: цель не успевает отплатить за его удар.",
+    oathkeeper: "Держит строй: отвечает на удары дважды за раунд и прикрывает соседей от вражеской магии.",
+    rogueBear: "Рвётся вперёд и за одну атаку бьёт дважды, но защищён хуже.",
+    stoneBear: "Крепок и нетороплив: стоит на своём и отвечает на удары дважды за раунд.",
+    archdruid: "Стреляет, а дважды за бой благословляет своих.",
+    thornDruid: "Стреляет, и его попадания порой ослабляют врага.",
   } as Record<string, string>,
 
   /** Creature abilities: our own names and one-line descriptions. */
@@ -518,6 +534,8 @@ export const ru = {
       close: "Закрыть",
       blocked: "Улучшить нельзя",
       confirmTitle: "Улучшить отряд?",
+      /** The choice between the variants of the upgrade. */
+      variant: "В кого улучшить",
       yes: "Да",
       no: "Нет",
       confirmText: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
@@ -2256,6 +2274,7 @@ export const ru = {
       give: (who: string) => `Передать знамя отряду «${who}»`,
       notHim: "Этому отряду знамя не передать",
       carries: (hexes: number, attack: number, defense: number) => `Отряд со знаменем героя: свои не дальше ${hexes} кл. получают +${attack} к атаке и +${defense} к защите`,
+      idle: "Отряд со знаменем героя, но он под чужой властью: сейчас бонуса знамени нет ни у кого",
       passedBadge: "Знамя",
       fallenBadge: "Знамя пало",
     },

@@ -434,5 +434,9 @@ describe("placement pools", () => {
     const guardIds = TIERS.flatMap((t) => guardPool(t));
     expect(guardIds.every((e) => e.weight > 0)).toBe(true);
     expect([...guardIds, ...dwellings].filter((e) => CREATURES[e.id].summonOnly)).toEqual([]);
+    // Every variant of an upgrade stands guard as often as its sibling; a map dwelling gives basic creatures alone.
+    const variants = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => line.upgraded));
+    expect(variants.map((id) => guardIds.find((e) => e.id === id)?.weight)).toEqual(variants.map(() => 1));
+    expect(dwellings.filter((e) => variants.includes(e.id))).toEqual([]);
   });
 });

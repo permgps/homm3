@@ -223,11 +223,11 @@ export function veteranBonuses(exp: number | undefined): Bonus[] {
   });
 }
 
-/** The upgraded form of a faction creature: the creature of the same faction and tier with `upgraded` set. Neutrals and upgraded creatures have none. */
-function upgradeOf(creature: string): string | null {
+/** Every variant of a faction creature's upgrade: the creatures of the same faction and tier with `upgraded` set. Neutrals and upgraded creatures have none. */
+function upgradesOf(creature: string): string[] {
   const def = CREATURES[creature];
-  if (!def || def.upgraded || def.faction === "neutral") return null;
-  return Object.keys(CREATURES).find((id) => CREATURES[id].upgraded && CREATURES[id].faction === def.faction && CREATURES[id].tier === def.tier) ?? null;
+  if (!def || def.upgraded || def.faction === "neutral") return [];
+  return Object.keys(CREATURES).filter((id) => CREATURES[id].upgraded && CREATURES[id].faction === def.faction && CREATURES[id].tier === def.tier);
 }
 
 /** `percent` percent of `value`, rounded up. Integer arithmetic until the final division. */
@@ -237,7 +237,7 @@ const percentUp = (value: number, percent: number, steps: number): number => Mat
  * The hero's specialty as bonuses at its current level, all permanent with
  * source { kind: "specialty", id: hero.defId }. creature: +speed and a
  * percentage of attack and defense (rounded up) per completed step of tier-many
- * levels, for the creature and its upgrade; resource: gold or resource per
+ * levels, for the creature and every variant of its upgrade; resource: gold or resource per
  * day; skill: each bonus of the skill at the hero's level raised by 5 % per hero
  * level (none while the hero lacks the skill); speed: all own creatures;
  * warMachine: a percentage of the machine's attack and defense (rounded up)
@@ -257,8 +257,7 @@ export function specialtyBonuses(_state: GameState, hero: Hero): Bonus[] {
       if (!def) return [];
       const steps = Math.floor(level / def.tier);
       const out: Bonus[] = [];
-      for (const id of [spec.creature, upgradeOf(spec.creature)]) {
-        if (id === null) continue;
+      for (const id of [spec.creature, ...upgradesOf(spec.creature)]) {
         const base = creatureBonuses(id);
         const limiter: BonusLimiter = { side: "own", creature: [id] };
         const attack = percentUp(total(base, "attack"), SPECIALTY_CREATURE_PERCENT_PER_STEP, steps);

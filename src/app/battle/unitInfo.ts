@@ -9,6 +9,7 @@ import {
   CREATURES,
   WAR_MACHINES,
   bannerBearer,
+  bannerHexes,
   heroBonuses,
   isArmyStack,
   isWarMachineId,
@@ -106,6 +107,13 @@ function effectSpell(source: { kind: string; id?: string }): string | null {
   return cut < 0 ? source.id : source.id.slice(0, cut);
 }
 
+/** What the banner does while this stack carries it: its side's bonus, or nobody's while the stack fights for the other side; null for a stack without a banner. */
+function bannerLine(battle: BattleState, unit: BattleUnit): string | null {
+  const side = ownerSide(unit);
+  if (bannerBearer(battle, side)?.id !== unit.id) return null;
+  return bannerHexes(battle, side).length > 0 ? t.battle.banner.carries(BANNER_RADIUS, BANNER_ATTACK, BANNER_DEFENSE) : t.battle.banner.idle;
+}
+
 /** A player's stack tells its rank and the way to the next one; a copy only the rank it fights with; others nothing. */
 function unitVeteranLines(battle: BattleState, unit: BattleUnit): string[] {
   const gains = isArmyStack(unit) && battle.sides[unit.side].owner !== null;
@@ -159,7 +167,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
     veteran: unitVeteranLines(battle, unit),
     relief: ground ? [ground.under] : [],
-    banner: bannerBearer(battle, ownerSide(unit))?.id === unit.id ? t.battle.banner.carries(BANNER_RADIUS, BANNER_ATTACK, BANNER_DEFENSE) : null,
+    banner: bannerLine(battle, unit),
   };
 }
 

@@ -103,8 +103,18 @@ function factionTexts(faction: string): void {
 
   it("every creature of the faction has a name", () => {
     const own = Object.entries(CREATURES).filter(([, d]) => d.faction === faction);
-    expect(own).toHaveLength(14);
+    expect(own).toHaveLength(16);
     for (const [id] of own) expect(ru.creatures[id], `creature ${id}`).toBeTruthy();
+    expect(new Set(own.map(([id]) => ru.creatures[id])).size).toBe(16);
+  });
+
+  it("every variant of an upgrade that has several is told in one line of up to 120 characters", () => {
+    const variants = Object.values(FACTIONS[faction].creatures).flatMap((line) => (line.upgraded.length > 1 ? line.upgraded : []));
+    expect(variants).toHaveLength(4);
+    for (const id of variants) {
+      expect(ru.creatureNotes[id], `note ${id}`).toBeTruthy();
+      expect(ru.creatureNotes[id].length, `note ${id}`).toBeLessThanOrEqual(120);
+    }
   });
 
   it("every building of the faction's tree has a name and a description", () => {

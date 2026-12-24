@@ -52,7 +52,7 @@ export interface TownObject extends ObjectBase {
   built: string[];
   /** A building was ordered in this town today (one per day; cleared at the next day start). */
   builtToday: boolean;
-  /** Creatures for hire per tier (index tier − 1), one stock shared by the basic and the upgraded creature. */
+  /** Creatures for hire per tier (index tier − 1), one stock shared by the basic creature and every variant of its upgrade. */
   available: number[];
   /** The garrison row (at most MAX_ARMY_SLOTS stacks); empty while a garrison hero holds it. */
   garrison: ArmySlot[];

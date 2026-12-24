@@ -19,7 +19,7 @@ export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
   | { type: "moveStep"; heroId: number }
   | { type: "build"; townId: number; building: string }
-  | { type: "recruit"; townId: number; tier: Tier; upgraded: boolean; count: number; to: "garrison" | "visiting" }
+  | { type: "recruit"; townId: number; creature: string; count: number; to: "garrison" | "visiting" }
   | { type: "battleAction"; action: BattleAction }
   | { type: "endTurn" }
   // …
@@ -100,7 +100,7 @@ An ability is a data definition with parameters (50 of them: ranged attack, flig
 
 ## Creature tiers, growth and upgrades
 
-Every faction has seven tiers with a base and an upgraded form; tier decides the corridor of stats and the cost, and the weekly growth falls from 14 at the first tier to 1 at the seventh. A stack is upgraded at a town for the difference in price. Content is kept inside corridors and a faction-strength tolerance so that a new faction is comparable with the existing ones. Briefs: [creature-balance](mechanics/creature-balance.md), [creature-growth](mechanics/creature-growth.md), [upgrade](mechanics/upgrade.md).
+Every faction has seven tiers with a base and an upgraded form; tier decides the corridor of stats and the cost, and the weekly growth falls from 14 at the first tier to 1 at the seventh. A stack is upgraded at a town for the difference in price. Four creatures have two variants of the upgrade: the one upgraded dwelling opens both, all forms of a tier share one stock, every hire and upgrade names the creature wanted, and a variant never becomes the other. The specialist of the basic creature strengthens every variant. The computer player hires the stronger variant unless the other brings a kind of role its army lacks. Content is kept inside corridors and a faction-strength tolerance so that a new faction is comparable with the existing ones. Briefs: [creature-balance](mechanics/creature-balance.md), [creature-growth](mechanics/creature-growth.md), [upgrade](mechanics/upgrade.md), [upgrade-variants](mechanics/upgrade-variants.md).
 
 ## Town buildings, halls and forts
 

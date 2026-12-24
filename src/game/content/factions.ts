@@ -14,8 +14,11 @@ export interface FactionDef {
   heroClasses: { might: HeroClassId; magic: HeroClassId };
   /** Its creatures fight better here (config NATIVE_TERRAIN_BONUS). */
   nativeTerrain: TerrainId;
-  /** The creature of each tier (keys of CREATURES): the basic one and its upgrade. */
-  creatures: Record<Tier, { base: string; upgraded: string }>;
+  /**
+   * The creatures of each tier (keys of CREATURES): the basic one and the variants of its upgrade, one or more. One
+   * upgraded dwelling opens them all; another variant is one more id here. docs/mechanics/upgrade-variants.md
+   */
+  creatures: Record<Tier, { base: string; upgraded: string[] }>;
   /** The highest mage guild level the faction's town can build. */
   mageGuildMax: 4 | 5;
   /** War machines the faction's blacksmith sells. docs/mechanics/blacksmith.md#content-tables */
@@ -35,13 +38,13 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
     nativeTerrain: "grass",
     // The order's line-up (S-6.1).
     creatures: {
-      1: { base: "slinger", upgraded: "hurler" },
-      2: { base: "shieldbearer", upgraded: "ironclad" },
-      3: { base: "wolfhound", upgraded: "warhound" },
-      4: { base: "crossbowman", upgraded: "heavyCrossbowman" },
-      5: { base: "standardBearer", upgraded: "guardCaptain" },
-      6: { base: "templar", upgraded: "paladin" },
-      7: { base: "sunLion", upgraded: "giantLion" },
+      1: { base: "slinger", upgraded: ["hurler"] },
+      2: { base: "shieldbearer", upgraded: ["ironclad"] },
+      3: { base: "wolfhound", upgraded: ["warhound"] },
+      4: { base: "crossbowman", upgraded: ["heavyCrossbowman", "siegeCrossbowman"] },
+      5: { base: "standardBearer", upgraded: ["guardCaptain"] },
+      6: { base: "templar", upgraded: ["paladin", "oathkeeper"] },
+      7: { base: "sunLion", upgraded: ["giantLion"] },
     },
     mageGuildMax: 4,
     blacksmithMachines: ["ballista", "ammoCart"],
@@ -53,13 +56,13 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
     nativeTerrain: "swamp",
     // The forest's line-up (S-6.2).
     creatures: {
-      1: { base: "hornetSwarm", upgraded: "royalSwarm" },
-      2: { base: "falconer", upgraded: "masterFalconer" },
-      3: { base: "boar", upgraded: "tusker" },
-      4: { base: "brownBear", upgraded: "rogueBear" },
-      5: { base: "druid", upgraded: "archdruid" },
-      6: { base: "werewolf", upgraded: "packLeader" },
-      7: { base: "emeraldSerpent", upgraded: "ancientSerpent" },
+      1: { base: "hornetSwarm", upgraded: ["royalSwarm"] },
+      2: { base: "falconer", upgraded: ["masterFalconer"] },
+      3: { base: "boar", upgraded: ["tusker"] },
+      4: { base: "brownBear", upgraded: ["rogueBear", "stoneBear"] },
+      5: { base: "druid", upgraded: ["archdruid", "thornDruid"] },
+      6: { base: "werewolf", upgraded: ["packLeader"] },
+      7: { base: "emeraldSerpent", upgraded: ["ancientSerpent"] },
     },
     mageGuildMax: 5,
     blacksmithMachines: ["firstAidTent", "ammoCart"],

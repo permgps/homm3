@@ -78,7 +78,7 @@ The hexes of [battle-relief](battle-relief.md). Everything here is `our value` a
 
 The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 
-- **Handing over.** Before the first action of its side, and before it ends the tactics phase, the computer gives the banner to its sturdiest stack that does not shoot: the greatest total health with the defense counted in. A tie goes to the present bearer, then to the lower id. An army of shooters only leaves it where it is. It costs no turn, so the next call chooses the action as usual.
+- **Handing over.** Before the first action of its side, and before it ends the tactics phase, the computer gives the banner to its sturdiest stack that does not shoot: the greatest total health with the defense counted in. The defense of every candidate is counted as if it already carried the banner, with the bonus the banner would give it there. A tie goes to the present bearer, then to the lower id. An army of shooters only leaves it where it is. It costs no turn, so the next call chooses the action as usual.
 - **The enemy bearer.** A blow or a shot at the enemy bearer is worth more by `AI_BANNER_VALUE` = **250** × the share of its remaining health that the blow takes, the whole value when it kills. The own bearer has no such extra worth in what a retaliation costs. A fallen banner is worth nothing. It tips a choice between near scores; it does not send the army through the enemy's lines.
 - **Its bonus** needs no rule: attack and defense near the bearer are in the damage estimates, read where the stacks will stand when the blow falls. The computer makes no move only to stay in the radius.
 

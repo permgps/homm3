@@ -255,6 +255,21 @@ describe("the forecast, the log and the card", () => {
     expect(unitBonuses(world.state, b, b.units[0].id).filter((x) => x.source.kind === "banner").map((x) => x.type)).toEqual(["morale"]);
   });
 
+  it("the card of a subjugated bearer says that nobody has the bonus now", () => {
+    const c = creature("tA");
+    const { world, b } = battle([[c, 3, 5], [c, 4, 5]], [[c, 5, 5]]);
+    const [bearer, friend, foe] = b.units;
+    const card = () => unitCardModel(world.state, b, bearer).banner;
+    const withBonus = () => b.units.filter((u) => unitBonuses(world.state, b, u.id).some((x) => x.source.kind === "banner")).map((u) => u.id);
+    b.sides[1].banner = null;
+    expect([card(), withBonus()]).toEqual([t.battle.banner.carries(3, 1, 1), [bearer.id, friend.id]]);
+    // As the spell leaves it: the stack fights for the other side until the effect ends.
+    bearer.effects = [{ type: "control", subtype: "hypnotize", value: bearer.side, mode: "add", source: { kind: "spell", id: "hypnotize" }, duration: { kind: "rounds", rounds: 1 } }];
+    bearer.side = 1;
+    expect([card(), withBonus()]).toEqual([t.battle.banner.idle, []]);
+    expect([friend, foe].map((u) => unitCardModel(world.state, b, u).banner)).toEqual([null, null]);
+  });
+
   it("the words never call the bearer by the name of a creature", () => {
     const { bannerPassed, bannerFallen } = t.battle.log;
     const said = [bannerPassed("А", "Б"), bannerFallen("А", "Б", -1, 1), ...Object.values(t.battle.banner).map((x) => (typeof x === "function" ? (x as (...a: unknown[]) => string)("Б", 1, 1) : x)), t.battle.strikeTerm.banner(5)];

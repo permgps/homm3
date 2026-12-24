@@ -314,13 +314,13 @@ export function buildingCard(faction: string, building: string): CardText {
   return { title: text?.name ?? building, text: text?.description, lines: effectLines(faction, building) };
 }
 
-/** Card of a creature: name and its numbers; with a `count` the card of a stack, which tells its experience too. */
+/** Card of a creature: name, its line where it is one of several variants of an upgrade, and its numbers; with a `count` the card of a stack, which tells its experience too. */
 export function creatureCard(id: string, count?: number, exp?: number): CardText {
   const def = CREATURES[id];
   const b = t.ui.battle;
   return {
     title: creatureName(id),
-    text: count === undefined ? undefined : t.town.rows.stackLabel(creatureName(id), count),
+    text: count === undefined ? t.creatureNotes[id] : t.town.rows.stackLabel(creatureName(id), count),
     numbers: true,
     rows: def
       ? [

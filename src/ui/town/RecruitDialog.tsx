@@ -10,12 +10,11 @@ import { useTown } from "../../app/town/townController";
 import {
   CREATURES,
   DWELLING_FREE_TIER,
-  FACTIONS,
   MAX_ARMY_SLOTS,
   RESOURCE_IDS,
   costTimes,
   garrisonRow,
-  hasDwelling,
+  hireableForms,
   visitingHero,
   type DwellingObject,
   type GameState,
@@ -23,7 +22,7 @@ import {
   type Tier,
   type TownObject,
 } from "../../game";
-import { creatureName, t } from "../../i18n";
+import { creatureName, creatureNames, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
 import { creaturePic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
@@ -32,24 +31,26 @@ import { AmountControl, CostChips, TownModal, ownerResources } from "./shared";
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** The creature a tier's dwelling row shows: the upgraded one when its dwelling stands. */
-function tierCreature(town: TownObject, tier: Tier): string | null {
-  const line = FACTIONS[town.faction]?.creatures[tier];
-  if (!line) return null;
-  if (hasDwelling(town, tier, true)) return line.upgraded;
-  return hasDwelling(town, tier, false) ? line.base : null;
+/** The creatures a tier's dwelling row names: every variant of the upgrade when its dwelling stands, else the basic one; none without a dwelling. */
+function tierCreatures(town: TownObject, tier: Tier): string[] {
+  const forms = hireableForms(town, tier);
+  const variants = forms.filter((id) => CREATURES[id].upgraded);
+  return variants.length > 0 ? variants : forms;
 }
 
 function DwellingRow({ town, tier }: { town: TownObject; tier: Tier }) {
-  const id = tierCreature(town, tier)!;
+  const ids = tierCreatures(town, tier);
+  const name = creatureNames(ids);
   const r = t.town.recruit;
   const open = () => controller.town.openDialog("recruit", { tier });
   const press = useLongPress(open, open);
   return (
-    <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${r.tier(tier)}: ${creatureName(id)}, ${r.available(town.available[tier - 1])}`} {...press}>
-      <Picture image={creaturePic(id)} kind="small" />
+    <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${r.tier(tier)}: ${name}, ${r.available(town.available[tier - 1])}`} {...press}>
+      {ids.map((id) => (
+        <Picture key={id} image={creaturePic(id)} kind="small" />
+      ))}
       <span className="ts-row-main">
-        <b>{creatureName(id)}</b>
+        <b>{name}</b>
         <span className="muted">{r.tier(tier)}</span>
       </span>
       <span className="ts-row-side" data-available={town.available[tier - 1]}>
@@ -61,7 +62,7 @@ function DwellingRow({ town, tier }: { town: TownObject; tier: Tier }) {
 
 function RecruitList({ town }: { town: TownObject }) {
   const r = t.town.recruit;
-  const tiers = TIERS.filter((tier) => tierCreature(town, tier) !== null);
+  const tiers = TIERS.filter((tier) => tierCreatures(town, tier).length > 0);
   return (
     <TownModal title={r.listTitle} className="ts-recruit-dialog">
       {tiers.length === 0 ? <p className="muted">{r.noDwellings}</p> : <div className="ts-list">{tiers.map((tier) => <DwellingRow key={tier} town={town} tier={tier} />)}</div>}
@@ -78,13 +79,11 @@ function affordable(cost: Partial<Resources>, have: Resources): number {
 
 function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; tier: Tier }) {
   const r = t.town.recruit;
-  const line = FACTIONS[town.faction].creatures[tier];
-  const forms = ([false, true] as const).filter((up) => hasDwelling(town, tier, up));
-  const [upgraded, setUpgraded] = useState<boolean>(forms.includes(true));
+  const forms = hireableForms(town, tier);
+  const [id, setId] = useState(tierCreatures(town, tier)[0]);
   const [count, setCount] = useState(1);
   const [to, setTo] = useState<"garrison" | "visiting">("garrison");
   const visitor = visitingHero(game, town);
-  const id = upgraded ? line.upgraded : line.base;
   const def = CREATURES[id];
   const available = town.available[tier - 1] ?? 0;
   const have = ownerResources(game, town);
@@ -107,19 +106,24 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
       className="ts-recruit-dialog"
       onClose={() => controller.town.closeDialog()}
       footer={
-        <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruit(tier, upgraded, n, to)}>
+        <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruit(id, n, to)}>
           {r.hire}
         </button>
       }
     >
       {forms.length > 1 ? (
         <div className="ts-switch" role="group" aria-label={r.form}>
-          {forms.map((up) => (
-            <button key={String(up)} type="button" className={`btn ${up === upgraded ? "on" : ""}`} aria-pressed={up === upgraded} data-form={up ? "upgraded" : "base"} onClick={() => setUpgraded(up)}>
-              {creatureName(up ? line.upgraded : line.base)}
+          {forms.map((form) => (
+            <button key={form} type="button" className={`btn ${form === id ? "on" : ""}`} aria-pressed={form === id} data-form={form} onClick={() => setId(form)}>
+              {creatureName(form)}
             </button>
           ))}
         </div>
+      ) : null}
+      {t.creatureNotes[id] ? (
+        <p className="ts-line" data-note>
+          {t.creatureNotes[id]}
+        </p>
       ) : null}
       <button type="button" className="slot ts-creature" aria-label={creatureName(id)} {...press}>
         <Picture image={creaturePic(id)} kind="large" />
@@ -237,6 +241,6 @@ export function DwellingRecruitDialog() {
 export function RecruitDialog(props: { game: GameState; town: TownObject; tier?: number } | { game: GameState; dwelling: DwellingObject }) {
   if ("dwelling" in props) return <RecruitDwelling game={props.game} dwelling={props.dwelling} />;
   const { game, town, tier } = props;
-  if (tier === undefined || !TIERS.includes(tier as Tier) || tierCreature(town, tier as Tier) === null) return <RecruitList town={town} />;
+  if (tier === undefined || !TIERS.includes(tier as Tier) || tierCreatures(town, tier as Tier).length === 0) return <RecruitList town={town} />;
   return <RecruitTier key={tier} game={game} town={town} tier={tier as Tier} />;
 }

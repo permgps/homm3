@@ -123,7 +123,7 @@ describe("the question before a merge that costs a rank", () => {
   }
 
   it("a hire in the town", async () => {
-    await declineThenAccept(() => controller.town.recruit(1, false, 10, "visiting"), "Пращник: ★★ → ★", () => slings(hero.army), [slingers(20, 40)]);
+    await declineThenAccept(() => controller.town.recruit("slinger", 10, "visiting"), "Пращник: ★★ → ★", () => slings(hero.army), [slingers(20, 40)]);
   });
 
   it("a hire at a map dwelling", async () => {
@@ -162,10 +162,10 @@ describe("the question before a merge that costs a rank", () => {
 
   it("a merge that keeps the rank is done at once", async () => {
     hero.army = [slingers(10, 100), bearers(5)];
-    await controller.town.recruit(1, false, 2, "visiting");
+    await controller.town.recruit("slinger", 2, "visiting");
     expect(dialog()).toBeNull();
     expect(slings(hero.army)).toEqual([slingers(12, 83)]);
-    await controller.run({ type: "recruit", townId: town.id, tier: 1, upgraded: true, count: 3, to: "visiting" });
+    await controller.run({ type: "recruit", townId: town.id, creature: "hurler", count: 3, to: "visiting" });
     expect(dialog()).toBeNull();
     expect(hero.army).toHaveLength(3);
   });

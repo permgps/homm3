@@ -29,7 +29,7 @@ describe("the computer player", () => {
     town.available[0] = 10;
     const hero = placeHero(state, { defId: FOREST_HEROES[0], owner: ME, x: town.x, y: town.y, army: [{ creature: "slinger", count: 5, exp: 150 }] });
     town.visitingHeroId = hero.id;
-    expect(nextAiCommand(createWorld(state), ME)).toEqual({ type: "recruit", townId: town.id, tier: 1, upgraded: false, count: 10, to: "visiting" });
+    expect(nextAiCommand(createWorld(state), ME)).toEqual({ type: "recruit", townId: town.id, creature: "slinger", count: 10, to: "visiting" });
   });
 
   it("rates a rival's army with the ranks it sees", () => {

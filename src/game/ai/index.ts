@@ -15,6 +15,7 @@ export * from "./goals";
 export * from "./hero";
 export * from "./ranks";
 export * from "./town";
+export * from "./variants";
 
 /**
  * The next command of computer player `playerId`, or null when it has nothing more to do this turn (the

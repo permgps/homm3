@@ -27,7 +27,7 @@ function visit(state: GameState, town: TownObject): number {
 }
 
 function cmd(townId: number, tier: Tier, count: number, opts: { upgraded?: boolean; to?: "garrison" | "visiting" } = {}): Extract<Command, { type: "recruit" }> {
-  return { type: "recruit", townId, tier, upgraded: opts.upgraded ?? false, count, to: opts.to ?? "garrison" };
+  return { type: "recruit", townId, creature: testCreature(tier, opts.upgraded), count, to: opts.to ?? "garrison" };
 }
 
 function expectRefused(state: GameState, c: Extract<Command, { type: "recruit" }>, reason: Rejection): void {

@@ -23,7 +23,7 @@ describe("hiring", () => {
   it("recruits thin the experience of the stack they join, in the garrison and in the hero's army", () => {
     const { state, town, hero } = atGates([slingers(10, 80)]);
     town.garrison = [slingers(30, 41)];
-    const hire = (to: "garrison" | "visiting", count: number) => recruit(state, { type: "recruit", townId: town.id, tier: 1, upgraded: false, count, to });
+    const hire = (to: "garrison" | "visiting", count: number) => recruit(state, { type: "recruit", townId: town.id, creature: "slinger", count, to });
     expect(hire("visiting", 10)).toMatchObject({ ok: true });
     expect(hire("garrison", 10)).toMatchObject({ ok: true });
     expect([hero.army, town.garrison]).toStrictEqual([[slingers(20, 40)], [slingers(40, 30)]]);
@@ -63,7 +63,7 @@ describe("the garrison", () => {
 describe("an upgrade", () => {
   it("keeps the experience", () => {
     const { state, town, hero } = atGates([slingers(10, 80)]);
-    const r = upgradeStack(state, { type: "upgradeStack", townId: town.id, ref: { kind: "hero", heroId: hero.id }, slot: 0, count: 10 });
+    const r = upgradeStack(state, { type: "upgradeStack", townId: town.id, ref: { kind: "hero", heroId: hero.id }, slot: 0, count: 10, to: "hurler" });
     expect(r).toMatchObject({ ok: true });
     expect(hero.army).toMatchObject([{ count: 10, exp: 80 }]);
     expect(hero.army[0].creature).toBe("hurler");

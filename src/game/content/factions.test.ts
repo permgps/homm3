@@ -95,17 +95,19 @@ describe("references", () => {
     for (const [id, def] of Object.entries(HEROES)) for (const spell of def.startingSpells ?? []) expect(isSpellId(spell), `${id}: ${spell}`).toBe(true);
   });
 
-  it("every faction has 7 tiers of its own creatures, basic and upgraded", () => {
+  it("every faction has 7 tiers of its own creatures, basic and with every variant of the upgrade", () => {
     for (const [id, faction] of Object.entries(FACTIONS)) {
       for (const tier of [1, 2, 3, 4, 5, 6, 7] as const) {
         const { base, upgraded } = faction.creatures[tier];
         expect(CREATURES[base], `${id} tier ${tier}`).toMatchObject({ faction: id, tier, upgraded: false });
-        expect(CREATURES[upgraded], `${id} tier ${tier} upgraded`).toMatchObject({ faction: id, tier, upgraded: true, upgradeOf: base });
+        expect(upgraded.length, `${id} tier ${tier} variants`).toBeGreaterThan(0);
+        for (const variant of upgraded) expect(CREATURES[variant], `${id} tier ${tier} ${variant}`).toMatchObject({ faction: id, tier, upgraded: true, upgradeOf: base });
       }
     }
-    const own = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((c) => [c.base, c.upgraded]));
-    expect(new Set(own).size).toBe(28);
-    expect(Object.values(CREATURES).filter((c) => c.faction !== "neutral")).toHaveLength(28);
+    const own = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((c) => [c.base, ...c.upgraded]));
+    expect(own).toHaveLength(32);
+    expect(new Set(own).size).toBe(32);
+    expect(Object.values(CREATURES).filter((c) => c.faction !== "neutral")).toHaveLength(32);
   });
 
   it("a growth building adds half its tier's basic growth, rounded up", () => {
@@ -177,26 +179,28 @@ describe("library", () => {
   });
 });
 
-type Row = { tier: Tier; base: string; upgraded: string; size: 1 | 2; baseAbilities: AbilitySpec[]; upgradedAbilities: AbilitySpec[] };
+type Row = { tier: Tier; base: string; upgraded: string; size: 1 | 2; baseAbilities: AbilitySpec[]; upgradedAbilities: AbilitySpec[]; second?: { id: string; abilities: AbilitySpec[] } };
 
-/** The approved line-up of a faction, row by row: base id, upgraded id, size, abilities of each. */
+/** The approved line-up of a faction, row by row: base id, upgraded id, size, abilities of each; `second`: the other variant of the upgrade. */
 function lineUp(faction: string, rows: Row[]): void {
-  it("the 14 ids, tiers, upgrades, sizes and abilities equal the approved line-up", () => {
+  it("the 16 ids, tiers, upgrades, sizes and abilities equal the approved line-up", () => {
     const own = Object.entries(CREATURES).filter(([, d]) => d.faction === faction).map(([id]) => id);
-    expect(own.sort()).toEqual(rows.flatMap((r) => [r.base, r.upgraded]).sort());
+    expect(own.sort()).toEqual(rows.flatMap((r) => [r.base, r.upgraded, ...(r.second ? [r.second.id] : [])]).sort());
     for (const r of rows) {
-      expect(FACTIONS[faction].creatures[r.tier], `${faction} tier ${r.tier}`).toEqual({ base: r.base, upgraded: r.upgraded });
+      expect(FACTIONS[faction].creatures[r.tier], `${faction} tier ${r.tier}`).toEqual({ base: r.base, upgraded: [r.upgraded, ...(r.second ? [r.second.id] : [])] });
       const base = CREATURES[r.base];
-      const up = CREATURES[r.upgraded];
       expect(base, r.base).toMatchObject({ faction, tier: r.tier, upgraded: false, size: r.size });
-      expect(up, r.upgraded).toMatchObject({ faction, tier: r.tier, upgraded: true, upgradeOf: r.base, size: r.size });
       expect(base.upgradeOf, r.base).toBeUndefined();
       expect(base.summonOnly, r.base).toBeUndefined();
-      expect(up.summonOnly, r.upgraded).toBeUndefined();
       expect(base.abilities, `${r.base} abilities`).toEqual(r.baseAbilities);
-      expect(up.abilities, `${r.upgraded} abilities`).toEqual(r.upgradedAbilities);
-      // An upgraded creature keeps its base abilities (A9); a parameter may grow (tusker).
-      for (const a of base.abilities) expect(hasAbility(up, a.id), `${r.upgraded} keeps ${a.id}`).toBe(true);
+      for (const variant of [{ id: r.upgraded, abilities: r.upgradedAbilities }, ...(r.second ? [r.second] : [])]) {
+        const up = CREATURES[variant.id];
+        expect(up, variant.id).toMatchObject({ faction, tier: r.tier, upgraded: true, upgradeOf: r.base, size: r.size });
+        expect(up.summonOnly, variant.id).toBeUndefined();
+        expect(up.abilities, `${variant.id} abilities`).toEqual(variant.abilities);
+        // An upgraded creature keeps its base abilities (A9); a parameter may grow (tusker).
+        for (const a of base.abilities) expect(hasAbility(up, a.id), `${variant.id} keeps ${a.id}`).toBe(true);
+      }
     }
   });
 }
@@ -208,7 +212,7 @@ describe("order", () => {
     { tier: 1, base: "slinger", upgraded: "hurler", size: 1, baseAbilities: [id("shooter")], upgradedAbilities: [id("shooter")] },
     { tier: 2, base: "shieldbearer", upgraded: "ironclad", size: 1, baseAbilities: [id("retaliations", { count: 2 })], upgradedAbilities: [id("retaliations", { count: 2 })] },
     { tier: 3, base: "wolfhound", upgraded: "warhound", size: 1, baseAbilities: [id("strikeAndReturn")], upgradedAbilities: [id("strikeAndReturn")] },
-    { tier: 4, base: "crossbowman", upgraded: "heavyCrossbowman", size: 1, baseAbilities: [id("shooter")], upgradedAbilities: [id("shooter"), id("noMeleePenalty")] },
+    { tier: 4, base: "crossbowman", upgraded: "heavyCrossbowman", size: 1, baseAbilities: [id("shooter")], upgradedAbilities: [id("shooter"), id("noMeleePenalty")], second: { id: "siegeCrossbowman", abilities: [id("shooter"), id("noObstaclePenalty"), id("defenseReduction", { percent: 20 })] } },
     {
       tier: 5,
       base: "standardBearer",
@@ -217,7 +221,7 @@ describe("order", () => {
       baseAbilities: [id("moraleAura", { value: 1, side: "own" })],
       upgradedAbilities: [id("moraleAura", { value: 1, side: "own" }), id("luckAura", { value: 1, side: "own" })],
     },
-    { tier: 6, base: "templar", upgraded: "paladin", size: 1, baseAbilities: [id("mindImmunity")], upgradedAbilities: [id("mindImmunity"), id("noRetaliation")] },
+    { tier: 6, base: "templar", upgraded: "paladin", size: 1, baseAbilities: [id("mindImmunity")], upgradedAbilities: [id("mindImmunity"), id("noRetaliation")], second: { id: "oathkeeper", abilities: [id("mindImmunity"), id("magicResistanceAura", { percent: 20 }), id("retaliations", { count: 2 })] } },
     {
       tier: 7,
       base: "sunLion",
@@ -254,7 +258,7 @@ describe("forest", () => {
     },
     { tier: 2, base: "falconer", upgraded: "masterFalconer", size: 1, baseAbilities: [id("shooter")], upgradedAbilities: [id("shooter"), id("noRangePenalty")] },
     { tier: 3, base: "boar", upgraded: "tusker", size: 2, baseAbilities: [id("defenseReduction", { percent: 20 })], upgradedAbilities: [id("defenseReduction", { percent: 40 })] },
-    { tier: 4, base: "brownBear", upgraded: "rogueBear", size: 2, baseAbilities: [id("fearless")], upgradedAbilities: [id("fearless"), id("doubleStrike")] },
+    { tier: 4, base: "brownBear", upgraded: "rogueBear", size: 2, baseAbilities: [id("fearless")], upgradedAbilities: [id("fearless"), id("doubleStrike")], second: { id: "stoneBear", abilities: [id("fearless"), id("retaliations", { count: 2 })] } },
     {
       tier: 5,
       base: "druid",
@@ -263,6 +267,7 @@ describe("forest", () => {
       baseAbilities: [id("shooter")],
       // brief: docs/mechanics/creature-abilities.md#coverage — fixed-spell ally casters cast at school level 2, power 6
       upgradedAbilities: [id("shooter"), id("spellcaster", { spells: ["bless"], casts: 2, schoolLevel: 2, power: 6, target: "ally", choice: "fixed" })],
+      second: { id: "thornDruid", abilities: [id("shooter"), id("spellOnHit", { spell: ["weakness"], chance: 20, schoolLevel: 2, power: 3 })] },
     },
     { tier: 6, base: "werewolf", upgraded: "packLeader", size: 1, baseAbilities: [id("regeneration")], upgradedAbilities: [id("regeneration"), id("noRetaliation")] },
     {

@@ -208,7 +208,8 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 5. Set `growth = TIER_GROWTH[tier]`.
 6. If the creature flies, shoots (`shots > 0`) or takes no retaliation, its `hp` **or** its `attack` must be below the tier's pure-fighter median (`PURE_FIGHTER_MEDIANS[tier]`).
 7. The stat row (`attack, defense, minDamage, maxDamage, hp, speed, shots`) must differ from every reference row in at least one field.
-8. For a faction, Σ `aiValue × growth` over its seven tiers must be within `FACTION_STRENGTH_TOLERANCE` (±10 %) of `FACTION_STRENGTH_AVERAGE`, separately for base and upgraded. This check becomes active in stage 6.
+8. For a faction, Σ `aiValue × growth` over its seven tiers must be within `FACTION_STRENGTH_TOLERANCE` (±10 %) of `FACTION_STRENGTH_AVERAGE`, separately for base and upgraded. A tier whose upgrade has several variants counts one of them, and the limit holds for **every combination** of variants (`our value`: whichever a player takes, the faction stays comparable). This check becomes active in stage 6.
+9. A further variant of an upgrade is a row of its own: steps 1–7 hold for it, and its price is within **10 %** of the first variant's (`our value`). The four of them, with the reason of each number, are in [upgrade-variants](upgrade-variants.md).
 
 ## config.ts keys
 
@@ -519,6 +520,7 @@ The balance test (`src/game/content/balance.test.ts`, task 02) transcribes the r
 | `5/4/false/1` [Vampire](https://heroes.thelazy.net/index.php/Vampire) | 10/9/5–8/30/6/0, `["flying", "noRetaliation"]` | 6.279875 → 533.7219 → **534** (555) | 6.170992 → 478.6609 → **479** (518) |
 
 - Fit error: recomputing over the 141 rows gives a median relative error of 8.70 % (ai) and 7.69 % (fight), and a worst of 55.66 % and 59.62 %. A test may assert median error < 10 % and worst < 60 % (thresholds: `our value`).
+- Faction strength for all **4** combinations of variants of each faction, and the price of each further variant against the first one's.
 - Design-method checks on every creature of ours (corridors with the tolerance, cost ratio, growth, pure-fighter rule, stat row differs from all 141 rows). These checks are task 02's, using the rules of *Design method*.
 
 ## Sources

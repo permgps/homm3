@@ -20,6 +20,7 @@ import {
   type Player,
   type Point,
   type Resources,
+  type Tier,
   type TownObject,
   type VisitableObject,
 } from "../core";
@@ -61,6 +62,7 @@ import {
   visitRefused,
   type MovementModes,
 } from "../adventure";
+import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Everything one decision reads, gathered once per call; the caches only avoid recomputing pure values. */
 export interface AiContext {
@@ -373,25 +375,32 @@ export function aiGuardedTown(ctx: AiContext, hero: Hero): TownObject | undefine
   return aiOwnTowns(ctx).find((t) => t.x === hero.x && t.y === hero.y && aiTownThreatened(ctx, t));
 }
 
-/** The creatures the town can hire now: per tier with a built dwelling and stock, the upgraded one when its dwelling stands. */
-export function aiHireable(town: TownObject): { tier: number; upgraded: boolean; creature: string; stock: number }[] {
-  const out: { tier: number; upgraded: boolean; creature: string; stock: number }[] = [];
+/**
+ * What the town can hire now, from the highest tier down: per tier with a built dwelling and stock, every variant of
+ * the upgrade when the upgraded dwelling stands, else the basic creature alone. aiRankVariants orders the variants.
+ */
+export function aiHireable(town: TownObject): { creatures: string[]; stock: number }[] {
+  const out: { creatures: string[]; stock: number }[] = [];
   for (let tier = 7; tier >= 1; tier--) {
-    const t = tier as 1 | 2 | 3 | 4 | 5 | 6 | 7;
+    const t = tier as Tier;
     const stock = town.available[tier - 1] ?? 0;
     const line = FACTIONS[town.faction]?.creatures[t];
     if (stock <= 0 || !line) continue;
     const upgraded = hasDwelling(town, t, true);
     if (!upgraded && !hasDwelling(town, t, false)) continue;
-    const creature = upgraded ? line.upgraded : line.base;
-    if (CREATURES[creature]) out.push({ tier, upgraded, creature, stock });
+    const creatures = (upgraded ? line.upgraded : [line.base]).filter((id) => CREATURES[id]);
+    if (creatures.length > 0) out.push({ creatures, stock });
   }
   return out;
 }
 
 /** Whether the hero has a reason to go to the own town to recruit: creatures for hire, half of them payable, room. */
 function recruitDraws(ctx: AiContext, hero: Hero, town: TownObject): boolean {
-  const hire = aiHireable(town).filter((h) => aiArmyFits(hero.army, h.creature));
+  const army = aiTownArmy(ctx.state, town, hero);
+  const hire = aiHireable(town).flatMap(({ creatures, stock }) => {
+    const creature = aiRankVariants(army, creatures).find((id) => aiArmyFits(hero.army, id));
+    return creature === undefined ? [] : [{ creature, stock }];
+  });
   if (hire.length === 0) return false;
   const half: Partial<Resources> = {};
   for (const h of hire) {

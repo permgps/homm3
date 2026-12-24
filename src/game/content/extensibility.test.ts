@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vitest";
 import * as content from ".";
 import type { BattleReliefDef, ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";
-import { bestRank, rankWeight } from "../ai";
-import { heroBonuses, total } from "../bonus";
+import { bestRank, nextAiCommand, rankWeight } from "../ai";
+import { heroBonuses, total, unitBonuses } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
 import { chooseRank, pendingRank } from "../hero";
 import { battleSetup, dropGoalParts, startNewDay } from "../adventure";
@@ -15,7 +15,8 @@ import { chooseAction, createBattle, damageRange, reachable, strikeTerms } from 
 import { generateGame } from "../mapgen";
 import { challengeProgress, checkSession } from "../session";
 import { battleOf, captivityWorld, comeBack, flatWorld, gameOptions, placeHero, returnOf } from "../testing";
-import { errandChance, refreshErrands, sendOnErrand } from "../town";
+import { errandChance, recruit, refreshErrands, sendOnErrand, upgradeCheck, upgradeStack } from "../town";
+import { createWorld } from "../world";
 
 /** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
 const RULE_FILES = import.meta.glob(["../**/*.ts", "!../**/*.test.ts", "!./**", "!../testing/**"], {
@@ -210,6 +211,46 @@ describe("a new entry is data only", () => {
     } finally {
       for (const id of Object.keys(added)) delete table[id];
       Object.assign(table, Object.fromEntries(own));
+    }
+  });
+});
+
+describe("a variant of an upgrade added as data alone", () => {
+  it("is hired, upgraded into, strengthened by the specialist and chosen by the computer player by the rules as they are", () => {
+    const creatures = content.CREATURES as Record<string, CreatureDef>;
+    const { state, towns } = captivityWorld();
+    const [town] = towns;
+    const line = content.FACTIONS[town.faction].creatures[1];
+    const own = line.upgraded;
+    const specialist = Object.keys(content.HEROES)[0];
+    const specialty = content.HEROES[specialist].specialty;
+    creatures.fixtureVariant = { ...creatures[own[0]], cost: { gold: 77 }, aiValue: creatures[own[0]].aiValue * 2, abilities: [{ id: "retaliations", params: { count: 2 } }] };
+    line.upgraded = [...own, "fixtureVariant"];
+    content.HEROES[specialist].specialty = { kind: "creature", creature: line.base };
+    try {
+      town.built.push("dwelling1", "upgradedDwelling1");
+      town.available = [20, 0, 0, 0, 0, 0, 0];
+      const hero = placeHero(state, { defId: specialist, owner: 0, x: town.x, y: town.y, army: [{ creature: line.base, count: 5 }] });
+      town.visitingHeroId = hero.id;
+      const ref = { kind: "hero" as const, heroId: hero.id };
+      expect(upgradeCheck(state, ref, 0).map((o) => o.to)).toEqual([...own, "fixtureVariant"]);
+      expect(upgradeStack(state, { type: "upgradeStack", townId: town.id, ref, slot: 0, count: 5, to: "fixtureVariant" }).ok).toBe(true);
+      expect(recruit(state, { type: "recruit", townId: town.id, creature: "fixtureVariant", count: 3, to: "visiting" }).ok).toBe(true);
+      expect(hero.army).toEqual([{ creature: "fixtureVariant", count: 8 }]);
+      expect(town.available[0]).toBe(17);
+      const b = battleOf([{ side: 0, creature: "fixtureVariant", count: 8, x: 1, y: 5 }]);
+      const speed = () => total(unitBonuses(state, b, 1), "speed");
+      const plain = speed();
+      b.sides[0].heroId = hero.id;
+      expect(speed()).toBe(plain + 1);
+
+      state.players[0].isHuman = false;
+      town.builtToday = true;
+      expect(nextAiCommand(createWorld(state), 0)).toMatchObject({ type: "recruit", creature: "fixtureVariant", count: 17 });
+    } finally {
+      line.upgraded = own;
+      content.HEROES[specialist].specialty = specialty;
+      delete creatures.fixtureVariant;
     }
   });
 });

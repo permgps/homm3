@@ -28,7 +28,7 @@ const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.upgrad
 /** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
 const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
-/** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (37). */
+/** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (41). */
 const RECRUITABLE = creatures.filter(([, def]) => !def.summonOnly);
 
 describe("corridors", () => {
@@ -135,19 +135,39 @@ describe("R96", () => {
   const AVERAGE = { base: 16024, upgraded: 21956.375 };
   // brief: docs/mechanics/creature-balance.md#what-we-change-and-why — FACTION_STRENGTH_TOLERANCE 0.10, fixed by the user (CL-482)
   const TOLERANCE = 0.1;
-  it.each(Object.keys(FACTIONS))("R96 faction strength within tolerance: %s", (faction) => {
-    const rows = Object.values(CREATURES).filter((d) => d.faction === faction);
-    expect(rows, `${faction}: 7 basic and 7 upgraded creatures`).toHaveLength(14);
-    const s = factionStrength(rows);
-    for (const group of ["base", "upgraded"] as const) {
-      const avg = AVERAGE[group];
-      expect(Math.abs(s[group] - avg) <= avg * TOLERANCE, `${faction}: ${group} strength ${s[group]}, average ${avg}`).toBe(true);
+  /** Every way to take one variant of the upgrade per tier: lists of seven creature ids. */
+  const combinations = (faction: string): string[][] =>
+    Object.values(FACTIONS[faction].creatures).reduce<string[][]>((all, line) => all.flatMap((c) => line.upgraded.map((id) => [...c, id])), [[]]);
+
+  it.each(Object.keys(FACTIONS))("R96 faction strength within tolerance for every combination of variants: %s", (faction) => {
+    const base = Object.values(FACTIONS[faction].creatures).map((line) => line.base);
+    expect(base, `${faction}: 7 basic creatures`).toHaveLength(7);
+    // Two tiers with two variants each.
+    expect(combinations(faction), `${faction}: combinations`).toHaveLength(4);
+    expect(new Set(combinations(faction).flat()).size, `${faction}: upgraded creatures`).toBe(9);
+    for (const upgraded of combinations(faction)) {
+      expect(upgraded).toHaveLength(7);
+      const s = factionStrength([...base, ...upgraded].map((id) => CREATURES[id]));
+      for (const group of ["base", "upgraded"] as const) {
+        const avg = AVERAGE[group];
+        expect(Math.abs(s[group] - avg) <= avg * TOLERANCE, `${faction} with ${upgraded.join(", ")}: ${group} strength ${s[group]}, average ${avg}`).toBe(true);
+      }
+    }
+  });
+
+  it("the price of every further variant is within 10 % of the first one's", () => {
+    const further = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap(({ upgraded: [first, ...rest] }) => rest.map((id) => ({ id, first }))));
+    expect(further.map((x) => x.id).sort()).toEqual(["oathkeeper", "siegeCrossbowman", "stoneBear", "thornDruid"]);
+    for (const { id, first } of further) {
+      const [price, was] = [CREATURES[id].cost.gold, CREATURES[first].cost.gold];
+      expect(Math.abs(price - was) <= was * 0.1, `${id}: ${price} gold against ${was} of ${first}`).toBe(true);
+      expect(Object.keys(CREATURES[id].cost), `${id}: the same resources`).toEqual(Object.keys(CREATURES[first].cost));
     }
   });
 });
 
-it("the stat-row check covers the 28 faction creatures and the 9 neutral stacks", () => {
-  expect(RECRUITABLE).toHaveLength(37);
+it("the stat-row check covers the 32 faction creatures and the 9 neutral stacks", () => {
+  expect(RECRUITABLE).toHaveLength(41);
 });
 
 describe("R97", () => {

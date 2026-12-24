@@ -1146,6 +1146,10 @@ export const AI_NEUTRAL_RATIO = 1.3; // brief: docs/mechanics/adventure-ai.md#co
 export const AI_THREAT_DAYS = 1; // brief: docs/mechanics/adventure-ai.md#configts-keys
 /** Goals further away than this many days are not considered. */
 export const AI_MAX_GOAL_DAYS = 3; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** The worth of an upgrade variant that brings a role the army lacks, when the computer chooses what to hire: its AI value times this. */
+export const AI_LACKING_ROLE_FACTOR = 1.15; // brief: docs/mechanics/upgrade-variants.md#configts-keys
+/** An army lacks a role (shooter, support, holding) while stacks with it make up less than this share of its AI value. */
+export const AI_ROLE_MIN_SHARE = 0.25; // brief: docs/mechanics/upgrade-variants.md#configts-keys
 /** Gold the computer keeps when it builds, recruits, hires or pays. */
 export const AI_GOLD_RESERVE = 1000; // brief: docs/mechanics/adventure-ai.md#configts-keys
 /** The computer buys back its own captive hero from this level up. */

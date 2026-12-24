@@ -106,6 +106,18 @@ describe("neutral reactions", () => {
     expectChances(chances(predictNeutralReaction(state, hero.id, monster.id)), { join: 0.3, joinForGold: 0.2, flee: 0.5 });
   });
 
+  it("sympathy counts every variant of an upgrade as the stack's own kind", () => {
+    for (const [kind, creature] of [["stoneBear", "rogueBear"], ["stoneBear", "brownBear"], ["rogueBear", "stoneBear"]]) {
+      const { state, hero, monster } = scene(1);
+      monster.creature = creature;
+      hero.army = [{ creature: "militia", count: 10 }];
+      const strangers = predictNeutralReaction(state, hero.id, monster.id);
+      hero.army = [{ creature: kind, count: 60 }];
+      expect(predictNeutralReaction(state, hero.id, monster.id), `${kind} before ${creature}`).not.toEqual(strangers);
+      expect(chances(predictNeutralReaction(state, hero.id, monster.id)), `${kind} before ${creature}`).toHaveProperty("join");
+    }
+  });
+
   it("join adds creatures", () => {
     // Merge into a stack of the same creature.
     const a = scene(102);

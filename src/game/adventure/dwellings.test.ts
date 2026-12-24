@@ -258,7 +258,7 @@ describe("every creature", () => {
     cleanup();
     cleanup = () => {};
     const ids = [
-      ...Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => [line.base, line.upgraded])),
+      ...Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => [line.base, ...line.upgraded])),
       ...NEUTRAL_CREATURES,
     ];
     expect(ids.length).toBeGreaterThan(30);

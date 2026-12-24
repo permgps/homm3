@@ -30,8 +30,8 @@ function scene(opts: { gold?: number; gems?: number; built?: string[] } = {}): {
   return { state, town, hero };
 }
 
-function cmd(townId: number, ref: ArmyRef, slot: number, count: number): Extract<Command, { type: "upgradeStack" }> {
-  return { type: "upgradeStack", townId, ref, slot, count };
+function cmd(townId: number, ref: ArmyRef, slot: number, count: number, to = testCreature(2, true)): Extract<Command, { type: "upgradeStack" }> {
+  return { type: "upgradeStack", townId, ref, slot, count, to };
 }
 
 function expectRefused(state: GameState, c: Extract<Command, { type: "upgradeStack" }>, reason: Rejection): void {
@@ -45,7 +45,7 @@ describe("upgrade", () => {
     // brief: docs/mechanics/upgrade.md#tests (cost); example prices 60 → 75 gold, 3000 + 1 gem → 5000 + 3 gems
     const { state, town, hero } = scene();
     const ref: ArmyRef = { kind: "hero", heroId: hero.id };
-    expect(upgradeCheck(state, ref, 0)).toEqual({ ok: true, to: testCreature(2, true), cost: { gold: 150 } });
+    expect(upgradeCheck(state, ref, 0)).toEqual([{ to: testCreature(2, true), cost: { ...NONE, gold: 150 }, refusal: null }]);
     expect(upgradeStack(state, cmd(town.id, ref, 0, 10))).toEqual({
       ok: true,
       events: [{ type: "stackUpgraded", townId: town.id, ref, slot: 0, from: testCreature(2), to: testCreature(2, true), count: 10, cost: { gold: 150 } }],
@@ -54,7 +54,7 @@ describe("upgrade", () => {
 
     town.garrison = [{ creature: testCreature(7), count: 2 }];
     const garrison: ArmyRef = { kind: "garrison", townId: town.id };
-    expect(upgradeStack(state, cmd(town.id, garrison, 0, 2)).ok).toBe(true);
+    expect(upgradeStack(state, cmd(town.id, garrison, 0, 2, testCreature(7, true))).ok).toBe(true);
     expect(state.players[0].resources).toMatchObject({ gold: 100_000 - 150 - 4000, gems: 100 - 4 });
   });
 
@@ -80,7 +80,7 @@ describe("upgrade", () => {
     // brief: docs/mechanics/upgrade.md#tests (refused, state unchanged)
     const noDwelling = scene({ built: ["villageHall", "fort", "dwelling2"] });
     const ref = (s: { hero: Hero }): ArmyRef => ({ kind: "hero", heroId: s.hero.id });
-    expect(upgradeCheck(noDwelling.state, ref(noDwelling), 0)).toEqual({ ok: false, reason: "rule" });
+    expect(upgradeCheck(noDwelling.state, ref(noDwelling), 0)).toMatchObject([{ to: testCreature(2, true), refusal: "rule" }]);
     expectRefused(noDwelling.state, cmd(noDwelling.town.id, ref(noDwelling), 0, 10), "rule");
 
     const foreign = scene();
@@ -93,7 +93,7 @@ describe("upgrade", () => {
     expectRefused(upgraded.state, cmd(upgraded.town.id, ref(upgraded), 0, 10), "rule");
 
     const poor = scene({ gold: 149 });
-    expect(upgradeCheck(poor.state, ref(poor), 0)).toEqual({ ok: false, reason: "resources" });
+    expect(upgradeCheck(poor.state, ref(poor), 0)).toMatchObject([{ to: testCreature(2, true), refusal: "resources" }]);
     expectRefused(poor.state, cmd(poor.town.id, ref(poor), 0, 10), "resources");
 
     const away = scene();

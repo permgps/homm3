@@ -1,7 +1,6 @@
 // What a player is told before a command that thins a veteran stack out: the ranks its merge would cost.
 // docs/mechanics/stack-experience.md#formula
 import { mergeLosses, newStack, type Command, type GameState, type RankLoss } from "../core";
-import { FACTIONS } from "../content";
 import { moveLosses } from "../hero";
 import { garrisonHero, garrisonRow, getTown, visitingHero } from "../town";
 import { getDwelling } from "./dwellings";
@@ -18,9 +17,8 @@ export function rankLosses(state: GameState, cmd: Command): RankLoss[] {
   switch (cmd.type) {
     case "recruit": {
       const town = getTown(state, cmd.townId);
-      const line = town && FACTIONS[town.faction]?.creatures[cmd.tier];
       const army = town && (cmd.to === "visiting" ? visitingHero(state, town)?.army : garrisonRow(state, town));
-      return line && army ? mergeLosses(army, [newStack(cmd.upgraded ? line.upgraded : line.base, cmd.count)]) : [];
+      return army ? mergeLosses(army, [newStack(cmd.creature, cmd.count)]) : [];
     }
     case "recruitAtDwelling": {
       const hero = findHero(state, cmd.heroId);

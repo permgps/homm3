@@ -24,7 +24,7 @@ export type TownEvent =
   | { type: "townGrowth"; townId: number; added: number[] }
   /** Creatures were hired from the town's stock into the garrison or the visiting hero's army. */
   | { type: "creaturesRecruited"; townId: number; creature: string; count: number; to: "garrison" | "visiting"; cost: Partial<Resources> }
-  /** A stack became its upgraded creature, for `cost`. */
+  /** A stack became the variant `to` of its creature's upgrade, for `cost`. */
   | { type: "stackUpgraded"; townId: number; ref: ArmyRef; slot: number; from: string; to: string; count: number; cost: Partial<Resources> }
   /** A marketplace trade: the player paid `gave` of `give` and received `got` of `take`. */
   | { type: "resourcesTraded"; playerId: number; give: ResourceId; take: ResourceId; gave: number; got: number }
