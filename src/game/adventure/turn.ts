@@ -18,6 +18,8 @@ export function calendar(day: number): { month: number; week: number; dayOfWeek:
   };
 }
 
+const NOBODY: ReadonlySet<number> = new Set();
+
 /** The daily income of one player by source; `total` is the per-resource sum of the four parts. */
 export interface KingdomIncome {
   /** The towns' halls and other buildings without the silos. */
@@ -35,9 +37,10 @@ export interface KingdomIncome {
  * Resources the player receives each day, by source: towns (their halls and resource buildings,
  * town/income.ts, the resource silos apart), mines, and each hero's goldPerDay total (Estates) and
  * resourcePerDay total per resource (docs/mechanics/secondary-skills.md#what-reads-each-bonus). The one
- * place the per-source rule lives; `dailyIncome` is its total. Pure.
+ * place the per-source rule lives; `dailyIncome` is its total. `away`: ids of heroes that give nothing, because they
+ * were not on the map that day. Pure.
  */
-export function kingdomIncome(state: GameState, playerId: number): KingdomIncome {
+export function kingdomIncome(state: GameState, playerId: number, away: ReadonlySet<number> = NOBODY): KingdomIncome {
   const towns = emptyResources();
   const mines = emptyResources();
   const silos = emptyResources();
@@ -60,7 +63,7 @@ export function kingdomIncome(state: GameState, playerId: number): KingdomIncome
     if (obj.kind === "mine" && obj.owner === playerId) mines[obj.resource] += MINE_INCOME[obj.resource];
   }
   for (const hero of state.heroes) {
-    if (hero.owner !== playerId) continue;
+    if (hero.owner !== playerId || away.has(hero.id)) continue;
     const hb = heroBonuses(state, hero.id);
     specialties.gold += total(hb, "goldPerDay");
     for (const r of RESOURCE_IDS) specialties[r] += total(hb, "resourcePerDay", r);
@@ -70,9 +73,9 @@ export function kingdomIncome(state: GameState, playerId: number): KingdomIncome
   return { towns, mines, silos, specialties, total: sum };
 }
 
-/** Resources the player receives each day: the total of `kingdomIncome`. Pure. */
-export function dailyIncome(state: GameState, playerId: number): Resources {
-  return kingdomIncome(state, playerId).total;
+/** Resources the player receives each day: the total of `kingdomIncome`, without the heroes in `away`. Pure. */
+export function dailyIncome(state: GameState, playerId: number, away: ReadonlySet<number> = NOBODY): Resources {
+  return kingdomIncome(state, playerId, away).total;
 }
 
 /**
@@ -131,7 +134,8 @@ export function turnDays(state: GameState): number {
  *
  * `days`: how many days pass in this one step (1; a week, 7, in the regions mode,
  * docs/mechanics/war-of-lands.md#formula). What is given or counted by the day — income, spell points, effects in
- * days — is given for each of them, everything else happens once, on the last day.
+ * days — is given for each of them, everything else happens once, on the last day. So a hero back from an errand is
+ * back on the last day, and that one day is all it is paid for.
  */
 export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownEvent | HeroEvent)[] {
   const events: (AdventureEvent | TownEvent | HeroEvent)[] = [];
@@ -186,6 +190,7 @@ export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownE
   // Captives escape, after the taverns' redraw so that they keep their place (docs/mechanics/captivity.md#formula).
   events.push(...captivesDayStart(state, days));
   // Then heroes come back from errands, and a new week brings new boards, players in order (docs/mechanics/errands.md#formula).
+  const away = new Set(state.absences.map((a) => a.hero.id));
   const returns = errandsDayStart(state);
   events.push(...returns);
   // A hero back to no town is saved in the pool: the parts of the challenge's combination it carried return to the map.
@@ -197,8 +202,10 @@ export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownE
   // Bonded heroes together in a town meet, those just back included (docs/mechanics/hero-bonds.md#formula).
   events.push(...bondMeetings(state));
 
+  // Heroes that were away until the last day: the days before it gave them no spell points and their player none of their income.
+  const absentOn = (day: number): ReadonlySet<number> => (day === state.day ? NOBODY : away);
   // Spell points come back with the new day (docs/mechanics/mana-and-experience.md#daily-spell-points).
-  for (const player of state.players) for (const _ of passed) regenerateMana(state, player.id);
+  for (const player of state.players) for (const day of passed) regenerateMana(state, player.id, absentOn(day));
   // A hero starting the day in an own guild town, at its entrance or in its garrison, has its mana restored in full
   // (docs/mechanics/mage-guild.md#what-we-adopt).
   for (const obj of state.objects) {
@@ -211,7 +218,7 @@ export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownE
   for (const player of state.players) {
     const income = emptyResources();
     for (const day of passed) {
-      let paid = dailyIncome(state, player.id);
+      let paid = dailyIncome(state, player.id, absentOn(day));
       // The weekly resources of creature abilities come with the first day of a week, and so does the mines' share of regions.
       if (day % DAYS_PER_WEEK === 0) {
         for (const weekly of [weeklyIncome(state, player.id), regionMines(state, player.id)]) for (const r of RESOURCE_IDS) paid[r] += weekly[r];

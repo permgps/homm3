@@ -28,7 +28,8 @@
 //                   ArmySlot.exp and BattleUnit.exp, where no field means no experience, so a save of version 10 needs no default;
 //                   GameState.bondsMet, GameState.scenesShown; SessionState.challenge, SessionState.outcome; BattleState.relief;
 //                   BattleSideState.banner, null on both sides of a battle in progress;
-//                   GameState.lands, null in an ordinary game and so in every save of version 10.
+//                   GameState.lands, null in an ordinary game and so in every save of version 10. A save this branch wrote
+//                   under version 11 before that field existed opens as an ordinary game too (deserializeGame).
 //                   This branch adds all its persisted fields under version 11 and extends that one migration with
 //                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
@@ -165,5 +166,6 @@ export function deserializeGame(text: string): GameState {
   // Refuse before migrating when the chain of migrations does not reach the current version.
   if (!canReadSave(version)) throw new SaveFormatError(`No migration from save version ${version}`, "version");
   for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v](raw);
-  return raw as unknown as GameState;
+  // A game without the field knew no regions: it is an ordinary one.
+  return { ...raw, lands: raw.lands ?? null } as unknown as GameState;
 }

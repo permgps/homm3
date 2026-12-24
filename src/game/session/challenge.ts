@@ -17,7 +17,7 @@ export interface ChallengeProgress {
   goal: number;
   /** Days until the limit's day starts; null without a limit. */
   daysLeft: number | null;
-  /** For a goal of holding: the human's towns and how many are the majority. */
+  /** For a goal of holding: the human's towns and how many are the majority. For the goal of the last ruler in the regions mode: the human's regions and how many there are. */
   towns: { held: number; needed: number } | null;
   /** For a hunt: the hunted hero (a HEROES id) of every opponent still in the game that has one, also once it is over. */
   targets: string[];
@@ -37,6 +37,11 @@ export function newChallenge(state: GameState, id: string, dayLimit: number | nu
 function majority(state: GameState, playerId: number): { held: number; needed: number } {
   const towns = state.objects.filter((o) => o.kind === "town");
   return { held: towns.filter((t) => t.owner === playerId).length, needed: Math.floor(towns.length / 2) + 1 };
+}
+
+/** The regions the player holds and how many there are: all of them win (docs/mechanics/war-of-lands.md#what-we-adopt). */
+function allRegions(state: GameState, playerId: number): { held: number; needed: number } {
+  return { held: majority(state, playerId).held, needed: state.lands?.regions.length ?? 0 };
 }
 
 /** Day starts in a row the majority is held for: in the regions mode every one opens a turn (docs/mechanics/war-of-lands.md#formula). */
@@ -156,7 +161,7 @@ export function challengeProgress(state: GameState): ChallengeProgress | null {
   const base = { id: challenge.id, daysLeft, towns: null, targets: [] };
   switch (goal.kind) {
     case "outlast":
-      return { ...base, done: opponents(state).filter((p) => p.eliminated).length, goal: opponents(state).length };
+      return { ...base, done: opponents(state).filter((p) => p.eliminated).length, goal: opponents(state).length, towns: state.lands ? allRegions(state, human.id) : null };
     case "hold":
       return { ...base, done: challenge.daysHeld, goal: holdGoal(state), towns: majority(state, human.id) };
     case "assemble":

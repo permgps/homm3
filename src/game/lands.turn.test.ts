@@ -22,7 +22,7 @@ import {
   type TownObject,
   type World,
 } from "../game";
-import { FOREST_HEROES, addRegionHero, holdHero, misplacedHeroes, openLands, regionTown } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, addRegionHero, holdHero, misplacedHeroes, openLands, regionTown } from "./testing";
 
 const ME = 0;
 const FOE = 1;
@@ -100,7 +100,10 @@ describe("a hero's way between own regions", () => {
     const far = regionTown(state, 2, 2);
     expect(play(move(hero, far))).toEqual([{ type: "heroMovedToRegion", heroId: hero.id, regionId: far.id }]);
     expect([hero.x, hero.y, far.visitingHeroId, upper.visitingHeroId]).toEqual([far.x, far.y, hero.id, null]);
+    const mp = hero.mp;
     for (const town of [upper, lower, upper, far]) play(move(hero, town));
+    // A move costs nothing: neither movement points nor the hero's attack of the turn.
+    expect([hero.mp, mp > 0, state.lands!.attacked]).toEqual([mp, true, []]);
     expect(state.objects.filter((o) => o.kind === "town" && (o.visitingHeroId === hero.id || o.garrisonHeroId === hero.id))).toHaveLength(1);
   });
 
@@ -118,6 +121,11 @@ describe("a hero's way between own regions", () => {
     const inside = addRegionHero(state, upper, "garrison");
     play(move(inside, lower));
     expect([upper.garrisonHeroId, upper.visitingHeroId, lower.visitingHeroId]).toEqual([null, hero.id, inside.id]);
+    // So it may on an errand.
+    const second = addRegionHero(state, upper, "garrison");
+    state.players[ME].errands = [{ errand: "clearRoad", step: null }, null, null];
+    play({ type: "sendOnErrand", heroId: second.id, townId: upper.id, slot: 0 });
+    expect([upper.garrisonHeroId, upper.visitingHeroId, state.absences.length]).toEqual([null, hero.id, 1]);
   });
 
   it("asks before a merge that costs a stack its rank", () => {
@@ -140,6 +148,17 @@ describe("a hero's way between own regions", () => {
     expect(hero.spells).toEqual(["bless"]);
   });
 
+  it("coming to a region tells its gifts after the move: a bonus of a building, spell points, new spells; the same bonus is not given twice", () => {
+    lower.built.push("mageGuild1", "knightsCourt");
+    lower.guild = [["bless"]];
+    hero.artifacts.equipped.spellbook = "spellbook";
+    hero.spells = [];
+    hero.mana = 0;
+    expect(play(move(hero, lower)).map((e) => e.type)).toEqual(["heroMovedToRegion", "heroEffectAdded", "manaRestored", "spellsLearned"]);
+    play(move(hero, upper));
+    expect(play(move(hero, lower)).map((e) => e.type)).toEqual(["heroMovedToRegion"]);
+  });
+
   it("noWay: own regions that no own region joins", () => {
     own([2, 0]);
     refused(move(hero, regionTown(state, 2, 0)), "noWay");
@@ -157,6 +176,14 @@ describe("a hero's way between own regions", () => {
     refused(move(hero, lower), "regionFull");
     addRegionHero(state, lower, "garrison");
     refused(move(hero, lower), "regionFull");
+  });
+
+  it("a full region without a way to it: noWay is said first", () => {
+    own([2, 0]);
+    const far = regionTown(state, 2, 0);
+    addRegionHero(state, far, "visiting");
+    addRegionHero(state, far, "garrison");
+    refused(move(hero, far), "noWay");
   });
 
   it("rule: somebody else's region, a neutral one, the one the hero stands in; invalid: an unknown region or hero, a foreign hero", () => {
@@ -192,6 +219,22 @@ describe("the hero limit counts every hero", () => {
     fill(7);
     play({ type: "hireHero", townId: lower.id, slot: 0 });
     expect(heroesOnMap(state, ME)).toBe(8);
+  });
+
+  it("a hero away counts, and the limit holds for a ransom and a service too; a hero back never meets it", () => {
+    const mine = holdHero(state, { defId: spareOf(ORDER_HEROES), owner: ME, town: regionTown(state, 3, 2) }).hero;
+    const theirs = holdHero(state, { defId: spareOf(FOREST_HEROES), owner: FOE, town: lower, day: -14 }).hero;
+    fill(7);
+    state.players[ME].errands = [{ errand: "clearRoad", step: null }, null, null];
+    play({ type: "sendOnErrand", heroId: hero.id, townId: upper.id, slot: 0 });
+    play({ type: "hireHero", townId: upper.id, slot: 0 });
+    expect(heroesOnMap(state, ME)).toBe(8);
+    refused({ type: "hireHero", townId: lower.id, slot: 0 }, "rule");
+    refused({ type: "ransomHero", heroId: mine.id, townId: lower.id }, "heroLimit");
+    refused({ type: "recruitCaptive", heroId: theirs.id }, "heroLimit");
+    // The eighth hero is back, into the garrison: a hired one stands at the gates.
+    expect(nextTurn()).toContainEqual(expect.objectContaining({ type: "heroReturned", heroId: hero.id, townId: upper.id }));
+    expect([upper.garrisonHeroId, heroesOnMap(state, ME)]).toEqual([hero.id, 8]);
   });
 
   it("with eight heroes a garrison hero still moves, steps out and leaves on an errand", () => {
@@ -279,6 +322,78 @@ describe("a turn is a week", () => {
     expect(state.captives).toEqual([]);
   });
 
+  it("a term of service that ends within the week is told at the turn start after it, once", () => {
+    // Held since four days before the game: ready on day 10, in the second week.
+    const mine = holdHero(state, { defId: spareOf(FOREST_HEROES), owner: FOE, town: lower, day: -4 }).hero;
+    const told = () => nextTurn().filter((e) => e.type === "captiveReady");
+    expect(told()).toEqual([]);
+    expect(told()).toEqual([{ type: "captiveReady", heroId: mine.id }]);
+    expect(told()).toEqual([]);
+  });
+
+  it("the week's redraws come once a turn: growth, taverns and errand boards of both players", () => {
+    const events = nextTurn();
+    const count = (type: GameEvent["type"]) => events.filter((e) => e.type === type).length;
+    expect([count("newDay"), count("newWeek"), count("tavernRefreshed"), count("errandsRefreshed")]).toEqual([1, 1, 2, 2]);
+  });
+
+  it("what ends with a day or a week ends, days count down by seven also for a hero away, spells may be cast again", () => {
+    const effect = (id: string, duration: Hero["effects"][number]["duration"]): Hero["effects"][number] => ({ type: "luck", value: 1, mode: "add", duration, source: { kind: "object", id } });
+    const effects = () => [effect("day", { kind: "untilEndOfDay" }), effect("week", { kind: "untilEndOfWeek" }), effect("nine", { kind: "days", days: 9 }), effect("battle", { kind: "untilNextBattle" })];
+    const left = [effect("nine", { kind: "days", days: 2 }), effect("battle", { kind: "untilNextBattle" })];
+    hero.effects = effects();
+    hero.spellUsesToday = { viewAir: 1 };
+    const away = addRegionHero(state, lower, "visiting");
+    away.effects = effects();
+    state.players[ME].errands = [{ errand: "clearRoad", step: null }, null, null];
+    play({ type: "sendOnErrand", heroId: away.id, townId: lower.id, slot: 0 });
+    // Without room at home it is still away after the turn.
+    addRegionHero(state, lower, "visiting");
+    addRegionHero(state, lower, "garrison");
+    nextTurn();
+    expect(state.absences.map((a) => a.hero.effects)).toEqual([left]);
+    expect([hero.effects, hero.spellUsesToday]).toEqual([left, {}]);
+  });
+
+  it("a guild fills the spell points of the heroes in its region at a turn start, inside and at the gates", () => {
+    const inside = addRegionHero(state, upper, "garrison");
+    upper.built.push("mageGuild1");
+    upper.guild = [[]];
+    for (const h of [hero, inside]) {
+      h.primary.knowledge = 9;
+      h.skills = [];
+      h.mana = 0;
+    }
+    nextTurn();
+    // Ten points for each of knowledge, not the seven of seven days.
+    expect([hero.mana, inside.mana]).toEqual([90, 90]);
+  });
+
+  it("bonded heroes together in a region meet at the turn start, once", () => {
+    addRegionHero(state, lower, "visiting", { defId: "orderMarshalCole" });
+    addRegionHero(state, lower, "garrison", { defId: "orderMarshalBrand" });
+    const met = () => nextTurn().filter((e) => e.type === "bondMet");
+    expect(met()).toMatchObject([{ bond: "coleBrand", townId: lower.id }]);
+    expect(met()).toEqual([]);
+  });
+
+  it("the mercy for a released captive comes once a turn, and again in the next", () => {
+    const captives = [0, 1, 2].map(() => holdHero(state, { defId: spareOf(FOREST_HEROES), owner: FOE, town: lower }).hero);
+    const mercy = () => hero.effects.filter((e) => e.source.id === "mercy").length;
+    play({ type: "releaseCaptive", heroId: captives[0].id });
+    expect(mercy()).toBe(1);
+    hero.effects = [];
+    play({ type: "beginCampaign" });
+    play({ type: "releaseCaptive", heroId: captives[1].id });
+    expect(mercy()).toBe(0);
+    nextTurn();
+    play({ type: "releaseCaptive", heroId: captives[2].id });
+    expect(mercy()).toBe(1);
+    // It lasts until the end of the week, which is the end of the turn.
+    nextTurn();
+    expect(mercy()).toBe(0);
+  });
+
   it("a hero that came back to the tavern keeps its place through the next turn start, not a second one", () => {
     for (const phase of ["own turn", "after it"]) {
       open();
@@ -333,6 +448,32 @@ describe("a hero back from an errand", () => {
     expect(state.absences).toEqual([]);
   });
 
+  it("a hero that waits draws nothing: the game goes on as with one whose day has not come", () => {
+    send();
+    addRegionHero(state, upper, "visiting");
+    addRegionHero(state, upper, "garrison");
+    const waiting = state;
+    const later = structuredClone(state);
+    later.absences[0].returnDay = 99;
+    nextTurn();
+    use(later);
+    nextTurn();
+    expect([waiting.absences.length, later.absences.length]).toEqual([1, 1]);
+    expect(waiting.rngState).toBe(later.rngState);
+  });
+
+  it("that region lost and the nearest own one full, it waits, though a farther one has room", () => {
+    own([2, 0]);
+    send();
+    upper.owner = FOE;
+    const guest = addRegionHero(state, lower, "visiting");
+    addRegionHero(state, lower, "garrison");
+    expect(returned(nextTurn())).toEqual([]);
+    expect(state.absences).toHaveLength(1);
+    play({ type: "dismissHero", heroId: guest.id });
+    expect(returned(nextTurn())).toMatchObject([{ townId: lower.id }]);
+  });
+
   it("that region lost, it comes to the nearest own one by roads, the smaller id on a tie", () => {
     // From (0, 0): (2, 0) is two roads away, (0, 1) is one but leads nowhere here; the straight line would choose otherwise.
     own([1, 1], [3, 0]);
@@ -361,6 +502,8 @@ describe("a hero back from an errand", () => {
     expect(returned(events)).toMatchObject([{ townId: null, outcome: "noTown" }]);
     expect(state.session).toMatchObject({ phase: "over", outcome: { reason: "defeat", winner: FOE } });
     expect(misplacedHeroes(state)).toEqual([]);
+    // Its player is out, so it waits there as a novice.
+    expect(state.heroPool.filter((e) => e.defId === hero.defId)).toEqual([{ defId: hero.defId }]);
   });
 });
 
@@ -405,6 +548,24 @@ describe("both goals to their end", () => {
     const events = nextTurn();
     expect(events.at(-1)).toEqual({ type: "gameOver", winner: ME });
     expect(state.session.outcome).toEqual({ reason: "challenge", winner: ME });
+  });
+
+  it("crownLands: all regions held at the turn start that completes the count are a conquest", () => {
+    open({ goal: "crownLands" });
+    own([0, 2], [1, 0], [1, 1], [1, 2], [2, 2]);
+    nextTurn();
+    play({ type: "endTurn" });
+    all(ME);
+    play({ type: "endTurn" });
+    expect([state.session.challenge.daysHeld, state.session.outcome]).toEqual([2, { reason: "conquest", winner: ME }]);
+  });
+
+  it("crownLands: the computer's majority is counted for nobody", () => {
+    open({ goal: "crownLands" });
+    state.objects.forEach((o) => { if (o.kind === "town" && o.owner === null) o.owner = FOE; });
+    for (let i = 0; i < 3; i++) nextTurn();
+    expect(challengeProgress(state)).toMatchObject({ done: 0, goal: 2, towns: { held: 2, needed: 7 } });
+    expect([state.session.challenge.daysHeld, state.session.phase]).toEqual([0, "playing"]);
   });
 
   it("lastRuler: most of the regions win nothing, and there is no time limit", () => {

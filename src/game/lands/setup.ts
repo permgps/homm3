@@ -4,7 +4,7 @@ import { createRng, hashSeed, shuffle, type Difficulty, type GameMap, type GameS
 import { DEFAULT_CHALLENGE, FACTIONS, GENERATED_TOWN_NAMES, TOWN_BUILDINGS, challengeDef, type LandsGoalId } from "../content";
 import { LANDS_CELL_TILES, LANDS_COLUMNS, LANDS_ROWS, LANDS_START_TERRAINS } from "../config";
 import { createHero, heroMovementPoints } from "../hero";
-import { checkSeats, newPlayers, newState, startingHero, townFields, type PlayerSetup } from "../mapgen";
+import { checkSeats, newPlayers, newState, rollStartingGuilds, startingHero, townFields, type PlayerSetup } from "../mapgen";
 import { refreshErrands, refreshTavern, rollHeroArmy } from "../town";
 import { newChallenge } from "../session";
 import { generateRegions, type RegionPlan } from "./generate";
@@ -94,6 +94,7 @@ export function newLandsGame(setup: LandsSetup): GameState {
   };
   for (const hero of state.heroes) hero.mp = hero.maxMp = heroMovementPoints(state, hero);
   for (const player of state.players) refreshTavern(state, player.id);
+  rollStartingGuilds(state);
   for (const player of state.players) refreshErrands(state, player.id);
   return state;
 }

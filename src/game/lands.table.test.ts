@@ -101,7 +101,16 @@ const TABLE: Record<Exclude<CommandType, "attackRegion">, Row> = {
   resolveVisit: { phases: "never", cmd: () => ({ type: "resolveVisit", heroId: hero.id, objectId: upper.id, choice: null }) },
   startBattle: { phases: "never", cmd: () => ({ type: "startBattle", heroId: hero.id, target: { kind: "town", id: regionTown(state, 1, 0).id } }) },
   quickBattle: { phases: "never", cmd: () => ({ type: "quickBattle", heroId: hero.id, target: monster }) },
-  castAdventureSpell: { phases: "never", cmd: () => ({ type: "castAdventureSpell", heroId: hero.id, spell: "viewAir" }) },
+  castAdventureSpell: {
+    phases: "never",
+    cmd: () => {
+      // A hero that could cast it on a walked map.
+      hero.artifacts.equipped.spellbook = "spellbook";
+      hero.spells = ["viewAir"];
+      hero.mana = 99;
+      return { type: "castAdventureSpell", heroId: hero.id, spell: "viewAir" };
+    },
+  },
   recruitAtDwelling: { phases: "never", cmd: () => ({ type: "recruitAtDwelling", heroId: hero.id, objectId: upper.id, count: 1 }) },
   acceptJoin: { phases: "never", cmd: () => ({ type: "acceptJoin", heroId: hero.id, monsterId: upper.id, pay: false }) },
   declineJoin: { phases: "never", cmd: () => ({ type: "declineJoin", heroId: hero.id, monsterId: upper.id }) },

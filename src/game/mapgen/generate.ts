@@ -8,12 +8,12 @@ import { DEFAULT_CHALLENGE, challengeDef, goalParts } from "../content";
 import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
-import { refreshErrands, refreshTavern, rollGuildLevel, rollHeroArmy } from "../town";
+import { refreshErrands, refreshTavern, rollHeroArmy } from "../town";
 import { guardArmy, guardTotal, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { ensureGoalParts, placeGoalParts } from "./parts";
 import { Builder } from "./scenery";
-import { checkSeats, newPlayers, newState, startingHero, type PlayerSetup } from "./seats";
+import { checkSeats, newPlayers, newState, rollStartingGuilds, startingHero, type PlayerSetup } from "./seats";
 import { generateTerrain, placeRelief } from "./terrain";
 import { ZONE_KINDS, zonePlan } from "./zones";
 
@@ -119,11 +119,7 @@ export function generateGame(options: MapGenOptions): GameState {
   // Every player's tavern offers its first heroes on day one, players in order (docs/mechanics/tavern.md#what-we-adopt).
   for (const p of state.players) refreshTavern(state, p.id);
   fillPrisons(state, rng);
-  // A guild level a town starts with is rolled at game creation (docs/mechanics/mage-guild.md#what-we-adopt).
-  for (const obj of state.objects) {
-    if (obj.kind !== "town") continue;
-    for (let lvl = 1; lvl <= obj.guild.length; lvl++) rollGuildLevel(state, obj.id, lvl);
-  }
+  rollStartingGuilds(state);
   // Every player's errand board, last of all draws: nothing else of a new game depends on it (docs/mechanics/errands.md#what-we-adopt).
   for (const p of state.players) refreshErrands(state, p.id);
   return state;

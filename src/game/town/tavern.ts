@@ -165,9 +165,10 @@ export function offerFreeHero(state: GameState, playerId: number): string | null
 /**
  * Why the hero offered in tavern place `slot` may not be hired in the town by its owner, or null when `hireHero` would
  * be accepted. "invalid": an unknown or ownerless town, no such place; "rule": the town has no active tavern, its
- * visiting place is taken, the place is empty or the owner already has MAX_HEROES_PER_PLAYER heroes (absent ones
- * counted, garrison heroes not, docs/mechanics/tavern.md#what-we-adopt); "resources" below HERO_HIRE_COST gold — not
- * asked for a place marked free. Pure.
+ * visiting place is taken, the place is empty or the owner already has MAX_HEROES_PER_PLAYER heroes: absent ones are
+ * counted, garrison heroes only in the regions mode (docs/mechanics/tavern.md#what-we-adopt,
+ * docs/mechanics/war-of-lands.md#what-we-adopt); "resources" below HERO_HIRE_COST gold — not asked for a place marked
+ * free. Pure.
  */
 export function hireRefusal(state: GameState, townId: number, slot: number): Rejection | null {
   const town = getTown(state, townId);

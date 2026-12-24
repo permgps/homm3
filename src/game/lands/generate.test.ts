@@ -58,13 +58,16 @@ describe("generateRegions on 200 seeds", () => {
 
   it("closes some borders on every seed, always in mirrored pairs, and not the same ones", () => {
     const graphs = new Set<string>();
+    const counts = new Set<number>();
     for (const seed of SEEDS) {
       const plans = plansOf(seed);
       const roads = plans.reduce((n, p) => n + p.neighbours.length, 0) / 2;
-      expect(roads).toBeLessThan(17);
+      counts.add(roads);
       plans.forEach((p, i) => expect(sorted(plans[turned(i)].neighbours)).toEqual(sorted(p.neighbours.map(turned))));
       graphs.add(JSON.stringify(plans.map((p) => sorted(p.neighbours))));
     }
+    // The open pattern has 17 borders (3 rows of 3 and 4 columns of 2); one or two pairs are closed.
+    expect([...counts].sort()).toEqual([13, 15]);
     expect(graphs.size).toBeGreaterThan(3);
   });
 
@@ -114,6 +117,21 @@ describe("generateRegions on 200 seeds", () => {
       }
     }
     expect(Object.values(seen).map((s) => [...s].sort())).toEqual([[0, 1], [1, 2], [2, 3]]);
+  });
+
+  it("each half has the four lands that no start has, once each, and neutral towns of every faction come up", () => {
+    const factions = new Set<string>();
+    const order = new Set<string>();
+    for (const seed of SEEDS) {
+      const plans = plansOf(seed);
+      // The neutral cells of one half: 1, 2, 3 and 5; the others are their half turns.
+      const lands = [1, 2, 3, 5].map((i) => plans[i].terrain);
+      expect([...lands].sort()).toEqual(["rough", "sand", "snow", "swamp"]);
+      order.add(lands.join());
+      for (const i of [1, 2, 3, 5]) factions.add(plans[i].faction);
+    }
+    expect([...factions].sort()).toEqual(["forest", "order"]);
+    expect(order.size).toBeGreaterThan(10);
   });
 
   it("outlines are simple closed polygons inside the pattern that cover it without gaps, with the points of a common side shared", () => {

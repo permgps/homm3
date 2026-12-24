@@ -37,12 +37,16 @@ All of them are our own rule (`our value`).
 
 **A hero back from an errand** comes to the gates of the region it left, else inside by the rule of a move. Without room it waits and tries at every next turn start; the outcome is rolled when it is back. When the region is lost it comes to the nearest own one by the number of roads over any regions, the smaller id on a tie; that one full, it waits as well. Without an own region it goes to the pool (`noTown`).
 
+A hero back at a turn start was away for six of the seven days that pass and is paid for the last of them only, the day on which the new turn opens: one day of its own income (secondary skills, specialties, artifacts) and one day of spell points; its movement is renewed once, like everybody's. The towns and the heroes that stayed are paid for all seven. A computer player's hero is paid by the percentage of that day, the first of the new week. A hero that waits for a place is still away and is paid nothing. The reason: an absent hero gives no income ([errands](errands.md)), so an errand costs its player the hero's days here as in an ordinary game.
+
 **The tavern.** Every day start of this mode is a week start, so a hero that came back during the turn just ended keeps its place through that one, whether its player had ended its turn or not. So does one that escaped at the start of that turn: it has come back at the opening of the same turn.
 
 **The end.**
 
 - One owner of all regions has won at once, whoever it is, also while the other player still has heroes; the outcome is conquest under either goal.
 - The majority for `crownLands` is 7 of 12. It is counted at turn starts, after the returns of the morning; the majority lost at any moment starts the count again.
+- The progress of the goal of all regions (`challengeProgress`) names the human's regions and the number of all regions beside the opponents beaten; an ordinary game names no towns for that goal.
+- A save this branch wrote before the mode existed has no `lands` field and opens as an ordinary game.
 - A player without regions but with a hero has the ordinary seven days, and they pass at the next week. The seat that moves first and loses its last region in the other's turn therefore has no turn of its own left; the seat that moves last has one.
 - A game without a human has the goal `lastRuler`, as an ordinary one.
 
@@ -77,7 +81,7 @@ Boundary: the turn of two phases, the attack on a neighbour and every number are
 
 In an ordinary game the three commands of this mode are refused with `rule`.
 
-**A week in one step.** `startNewDay(state, 7)` gives what is given by the day — income, spell points — for each of the seven days, and does the rest once: growth, tavern, errand boards, movement points. Terms in days need no other numbers: 14 days of captivity before service are 2 turns, 28 before an escape 4, a wound of 3 days and an errand of up to 7 one.
+**A week in one step.** `startNewDay(state, 7)` gives what is given by the day — income, spell points — for each of the seven days, to a hero back from an errand for the one day it is back, and does the rest once: growth, tavern, errand boards, movement points. Terms in days need no other numbers: 14 days of captivity before service are 2 turns, 28 before an escape 4, a wound of 3 days and an errand of up to 7 one.
 
 **The goals.** `lastRuler`, shown in this mode as «Все области», and `crownLands` (`fixed by the user (CL-2916)`); no time limit.
 
@@ -121,6 +125,7 @@ generateRegions(seed, factions):                    an RNG of its own from the s
 
 newLandsGame:  a service map of 5 × 5 tiles a cell, the town in the middle of its cell; twelve different names;
                built = the faction's starting buildings without its fort, and its forts up to the fortification;
+               a guild a faction starts with has its shelves filled as in an ordinary game;
                players, heroes, armies, taverns and boards as in an ordinary game
 
 moveHeroToRegion:  unknown region or hero                                 invalid
@@ -132,7 +137,7 @@ endTurn:   phase = gathering, attacked = []
            after the last player:  turn += 1;  startNewDay(state, 7);  countChallengeDay;
                                    days without a region += 7  →  out at 7
 
-income of a turn = sum over 7 days of (towns, heroes, buildings by the day)
+income of a turn = sum over 7 days of (towns, heroes, buildings by the day)      a hero back from an errand: the last day only
                    + weekly resources of creatures + share of the mines of every own region     once a week
            a computer's: each day by the percentage of its difficulty
 
@@ -163,7 +168,7 @@ None of its own. The goals are the entries of `CHALLENGES` with `lands: true`, t
 
 ## Tests
 
-`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.saves.test.ts`: the same log with and without saves, a lost field, ten idle turns. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
+`src/game/lands/generate.test.ts`: 200 seeds — the graph, the half turn, the starts, the table of neutral regions, the outlines. `src/game/lands/setup.test.ts`: the new game, the income by terrain, refused setups. `src/game/lands.table.test.ts`: every command in both phases. `src/game/lands.turn.test.ts`: the phases, the ways and refusals, the limit, a full turn, terms in days, the returns, both goals, the score. `src/game/lands.days.test.ts`: the seven days in the score, the income on every difficulty, a wound in the pool and the pay of a hero back from an errand, the way home by roads, the progress of the goal, a save without the field. `src/game/lands.saves.test.ts`: the same log with and without saves, a lost field, ten idle turns. `src/game/commands.test.ts`: refusals in an ordinary game and the replay of a log. `src/game/save.samples.test.ts`: old saves. `src/game/battle/relief.test.ts`: the terrain a battle is given. `src/i18n/lands.test.ts`, `src/app/presenters/lands.test.ts`: texts and messages.
 
 ## Sources
 

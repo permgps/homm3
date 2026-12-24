@@ -2,10 +2,10 @@
 // Oracle: docs/mechanics/war-of-lands.md#what-we-adopt; the expected values are written out here.
 import { describe, expect, it } from "vitest";
 import { regionOf, type GameState, type Resources, type TerrainId, type TownObject } from "../core";
-import { GENERATED_TOWN_NAMES, HEROES } from "../content";
+import { FACTIONS, FACTION_SPELL_WEIGHTS, GENERATED_TOWN_NAMES, HEROES } from "../content";
 import { startNewDay } from "../adventure";
 import { newGame } from "../session";
-import { misplacedHeroes } from "../testing";
+import { TEST_FACTION, installTestFaction, misplacedHeroes } from "../testing";
 import { generateRegions, newLandsGame, type LandsSetup } from "./index";
 
 const setup = (extra: Partial<LandsSetup> = {}): LandsSetup => ({
@@ -73,6 +73,11 @@ describe("newLandsGame", () => {
     expect([state.cheats, newLandsGame(setup({ cheats: true })).cheats]).toEqual([false, true]);
   });
 
+  it("a game without a human has the goal of the last ruler, whatever was chosen", () => {
+    const players = setup().players.map((p) => ({ ...p, isHuman: false })) as LandsSetup["players"];
+    expect(newLandsGame(setup({ players, goal: "crownLands" })).session.challenge.id).toBe("lastRuler");
+  });
+
   it("gives each player two regions, its resources, a hero with the ordinary army in the grass one, a tavern and a board", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const state = newLandsGame(setup({ seed }));
@@ -94,6 +99,22 @@ describe("newLandsGame", () => {
       }
       expect(misplacedHeroes(state)).toEqual([]);
     }
+  });
+
+  it("gives the starting resources of every difficulty, the human's falling and the computer's rising", () => {
+    // Gold, wood and one of the rare resources (docs/mechanics/difficulty.md#how-the-reference-game-does-it).
+    const rows = [
+      [[30000, 30, 15], [5000, 5, 2]],
+      [[20000, 20, 10], [7500, 10, 4]],
+      [[15000, 15, 7], [10000, 15, 7]],
+      [[10000, 10, 4], [10000, 15, 7]],
+      [[0, 0, 0], [10000, 15, 7]],
+    ];
+    rows.forEach((row, difficulty) => {
+      const state = newLandsGame(setup({ difficulty: difficulty as LandsSetup["difficulty"] }));
+      expect(state.players.map(({ resources }) => [resources.gold, resources.wood, resources.gems]), `${difficulty}`).toEqual(row);
+      expect(state.session.difficulty).toBe(difficulty);
+    });
   });
 
   it("starts with the heroes the seats name", () => {
@@ -122,6 +143,22 @@ describe("newLandsGame", () => {
     expect(JSON.stringify(newLandsGame(setup()))).toBe(JSON.stringify(newLandsGame(setup())));
     expect(JSON.stringify(newLandsGame(setup()))).not.toBe(JSON.stringify(newLandsGame(setup({ seed: 6 }))));
     expect(newGame({ size: "S", players: setup().players, difficulty: 1, seed: 5, cheats: false }).lands).toBeNull();
+  });
+
+  it("fills the shelves of a guild a faction starts with, as an ordinary game does", () => {
+    // No faction of the game starts with one: a faction of the test does, with two levels and the spells of the order.
+    const remove = installTestFaction();
+    FACTION_SPELL_WEIGHTS[TEST_FACTION] = FACTION_SPELL_WEIGHTS.order;
+    FACTIONS[TEST_FACTION].startingBuildings.push("mageGuild1", "mageGuild2");
+    try {
+      const shelves = Array.from({ length: 10 }, (_, seed) => townsOf(newLandsGame(setup({ seed })))).flat().filter((t) => t.faction === TEST_FACTION).map((t) => t.guild);
+      expect(shelves.length).toBeGreaterThan(5);
+      // Five spells of the first level, four of the second (docs/mechanics/mage-guild.md#formula).
+      for (const guild of shelves) expect(guild.map((level) => new Set(level).size)).toEqual([5, 4]);
+    } finally {
+      delete FACTION_SPELL_WEIGHTS[TEST_FACTION];
+      remove();
+    }
   });
 
   it("refuses a setup that makes no game of regions", () => {

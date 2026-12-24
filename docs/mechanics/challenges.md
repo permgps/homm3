@@ -128,7 +128,7 @@ parts, when the goal is to assemble a combination:
            a tie: smaller y, then smaller x;  event regaliaPartFell { artifact, x, y }
 ```
 
-`challengeProgress(state)` gives the screens the goal, how much is done, the days left, the towns held and needed, and the targets; null without a human.
+`challengeProgress(state)` gives the screens the goal, how much is done, the days left, the towns held and needed (for the goal of holding, and in the regions mode for the last ruler: all regions), and the targets; null without a human.
 
 | Goal | `done` of `goal` |
 |---|---|

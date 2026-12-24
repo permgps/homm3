@@ -3,6 +3,7 @@
 import { PLAYER_COLOR_IDS, SAVE_VERSION, pick, type Difficulty, type GameMap, type GameState, type Hero, type MapObject, type MapSize, type Player, type PlayerColor, type Rng } from "../core";
 import { FACTIONS, HEROES } from "../content";
 import { STARTING_RESOURCES_BY_DIFFICULTY } from "../config";
+import { rollGuildLevel } from "../town";
 
 /** One seat of a new game: its colour, faction (a key of FACTIONS), whether a person plays it, and an optional starting hero (a HEROES id of that faction). */
 export interface PlayerSetup {
@@ -64,6 +65,14 @@ export function startingHero(who: string, seat: PlayerSetup, chosen: Set<string>
   const defId = pick(rng, own);
   chosen.add(defId);
   return defId;
+}
+
+/** Fills the shelves of every guild level a town starts with, towns in order (docs/mechanics/mage-guild.md#what-we-adopt). Mutates (the stored RNG too). */
+export function rollStartingGuilds(state: GameState): void {
+  for (const obj of state.objects) {
+    if (obj.kind !== "town") continue;
+    for (let level = 1; level <= obj.guild.length; level++) rollGuildLevel(state, obj.id, level);
+  }
 }
 
 /** The state of a new game around its map: day 0, the first seat to move, every hero nobody has in the pool. */
