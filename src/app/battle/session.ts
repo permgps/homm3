@@ -48,7 +48,7 @@ import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
 import { useUI, type BattleLogLine } from "../store";
 import { setStatus } from "../feedback";
 import { haptic } from "../haptics";
-import { bannerOutline, bannerTargets } from "./banner";
+import { bannerOutline, bannerTargets, withZone } from "./banner";
 import { battleUI, useBattleUI } from "./battleUI";
 import { strikeForecast, type StrikeForecast } from "./forecast";
 import { TapConfirm, type TapKind } from "./touch";
@@ -262,7 +262,7 @@ export class BattleSession implements BattlePlaybackHost {
     }
     const plan = this.plan(hit);
     this.aim(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan);
-    setStatus(plan.status);
+    this.say(hit.hex, plan.status);
     this.hooks.setCursor(plan.cursor);
   }
 
@@ -302,7 +302,7 @@ export class BattleSession implements BattlePlaybackHost {
     if (plan.pick !== undefined && this.pending) {
       this.taps.clear();
       this.pick(plan.pick);
-      setStatus(plan.status);
+      this.say(hit.hex, plan.status);
       return;
     }
     const from = plan.action?.type === "attack" ? plan.action.from : null;
@@ -312,7 +312,7 @@ export class BattleSession implements BattlePlaybackHost {
       return;
     }
     this.aim(hit.hex, plan);
-    setStatus(plan.status);
+    this.say(hit.hex, plan.status);
     if (this.pending && plan.kind === "none") this.refuse();
   }
 
@@ -323,6 +323,11 @@ export class BattleSession implements BattlePlaybackHost {
     this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
     this.scene.showBanner(this.bannerOutline(hex));
     battleUI.setForecast(strike);
+  }
+
+  /** The status line of an aimed hex, with what the zone of the own banner gives there. */
+  private say(hex: Hex, status: string): void {
+    setStatus(withZone(status, this.b, playerSide(game(), this.b), this.bannerOutline(hex), hex));
   }
 
   /** Where the player's banner reaches, while a stack of theirs is to act, is picked to be placed, is asked for or stands on `hex`. */

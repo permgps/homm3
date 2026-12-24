@@ -260,11 +260,11 @@ export const ru = {
       dwelling3: { name: "Псарня", description: "Здесь растят и обучают волкодавов для набегов." },
       upgradedDwelling3: { name: "Большая псарня", description: "Лучшие псы учатся бегать в доспехах и становятся боевыми." },
       dwelling4: { name: "Арбалетная башня", description: "Стрелки упражняются здесь с тяжёлыми самострелами." },
-      upgradedDwelling4: { name: "Тяжёлая арбалетная башня", description: "Арбалетчики берут оружие мощнее и не теряются в ближнем бою." },
+      upgradedDwelling4: { name: "Тяжёлая арбалетная башня", description: "Арбалетчики берут оружие мощнее: тяжёлое для открытого боя или осадное против стен и брони." },
       dwelling5: { name: "Знаменный зал", description: "Здесь хранят знамёна ордена и готовят их носителей." },
       upgradedDwelling5: { name: "Зал капитанов", description: "Лучшие знаменосцы получают звание капитанов стражи." },
       dwelling6: { name: "Храм ордена", description: "Храмовники молятся здесь и точат мечи." },
-      upgradedDwelling6: { name: "Собор ордена", description: "Под его сводами храмовники принимают обет паладина." },
+      upgradedDwelling6: { name: "Собор ордена", description: "Под его сводами храмовники принимают обет паладина или обет хранителя." },
       dwelling7: { name: "Солнечный прайд", description: "Каменный двор, где живут священные львы ордена." },
       upgradedDwelling7: { name: "Прайд исполинов", description: "Самые могучие львы вырастают здесь в исполинов." },
       drillYard: { name: "Учебный плац", description: "Новобранцы маршируют здесь, и щитоносцев каждую неделю приходит больше." },
@@ -283,9 +283,9 @@ export const ru = {
       dwelling3: { name: "Кабанья лёжка", description: "Сырая низина, где хозяйничают вепри." },
       upgradedDwelling3: { name: "Лёжка секачей", description: "Старые вепри отращивают здесь клыки и становятся секачами." },
       dwelling4: { name: "Медвежья берлога", description: "Глубокая нора под корнями, где зимуют бурые медведи." },
-      upgradedDwelling4: { name: "Берлога шатунов", description: "Медведи, что не спят зимой, бродят отсюда по лесу." },
+      upgradedDwelling4: { name: "Берлога шатунов", description: "Отсюда выходят шатуны, что рвутся вперёд, и каменные медведи, что стоят насмерть." },
       dwelling5: { name: "Круг друидов", description: "Каменный круг, где друиды слушают голос леса." },
-      upgradedDwelling5: { name: "Круг верховных друидов", description: "Старшие друиды учат здесь благословлять соратников." },
+      upgradedDwelling5: { name: "Круг верховных друидов", description: "Друиды учатся здесь благословлять соратников или ранить врагов тёрном." },
       dwelling6: { name: "Волчье урочище", description: "Глухое место, куда в полнолуние сходятся оборотни." },
       upgradedDwelling6: { name: "Логово вожака", description: "Здесь самые сильные оборотни ведут за собой стаю." },
       dwelling7: { name: "Изумрудная заводь", description: "Тихая вода, в которой дремлют изумрудные змеи." },
@@ -521,6 +521,15 @@ export const ru = {
       noSmith: "В городе нет кузницы",
     },
 
+    /** The table that sets the creatures of a tier side by side. */
+    compare: {
+      abilities: "Умения",
+      cost: "Цена",
+      costOne: "Цена за одного",
+      basic: "Базовый",
+      variant: "Вариант",
+    },
+
     /** The stack-upgrade card. */
     upgrade: {
       title: "Улучшение отряда",
@@ -696,7 +705,7 @@ export const ru = {
   /** What a hero's specialty does: one template per kind. */
   specialties: {
     creature: (creature: string) =>
-      `Мастер отряда «${creature}»: скорость +1, а атака и защита этих существ и их улучшенной формы растут по мере роста уровня героя.`,
+      `Мастер отряда «${creature}»: скорость +1, а атака и защита этих существ и всех их улучшенных форм растут по мере роста уровня героя.`,
     resource: (resource: string, perDay: number) => `Приносит ${perDay} ед. ресурса «${resource}» в день.`,
     skill: (skill: string) => `Мастер навыка «${skill}»: его действие усиливается на 5% за каждый уровень героя.`,
     spell: (spell: string) => `Знаток заклинания «${spell}»: оно действует сильнее с ростом уровня героя.`,
@@ -2275,6 +2284,9 @@ export const ru = {
       notHim: "Этому отряду знамя не передать",
       carries: (hexes: number, attack: number, defense: number) => `Отряд со знаменем героя: свои не дальше ${hexes} кл. получают +${attack} к атаке и +${defense} к защите`,
       idle: "Отряд со знаменем героя, но он под чужой властью: сейчас бонуса знамени нет ни у кого",
+      /** Added to the status line for an own stack or a hex in the outlined zone of the own banner. */
+      zoneName: "Зона знамени",
+      zone: (attack: number, defense: number) => (attack === defense ? `Зона знамени: +${attack} к атаке и защите` : `Зона знамени: +${attack} к атаке и +${defense} к защите`),
       passedBadge: "Знамя",
       fallenBadge: "Знамя пало",
     },

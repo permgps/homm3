@@ -2,8 +2,8 @@
  "frames": {
   "class_chaplain": {
    "frame": {
-    "x": 1376,
-    "y": 984,
+    "x": 200,
+    "y": 1180,
     "w": 86,
     "h": 88
    },
@@ -26,8 +26,8 @@
   },
   "class_hunter": {
    "frame": {
-    "x": 1466,
-    "y": 984,
+    "x": 290,
+    "y": 1180,
     "w": 75,
     "h": 88
    },
@@ -50,8 +50,8 @@
   },
   "class_marshal": {
    "frame": {
-    "x": 1545,
-    "y": 984,
+    "x": 369,
+    "y": 1180,
     "w": 81,
     "h": 88
    },
@@ -74,8 +74,8 @@
   },
   "class_seer": {
    "frame": {
-    "x": 1630,
-    "y": 984,
+    "x": 454,
+    "y": 1180,
     "w": 88,
     "h": 79
    },
@@ -672,9 +672,33 @@
     "y": 0.5
    }
   },
-  "portrait_creature_packLeader": {
+  "portrait_creature_oathkeeper": {
    "frame": {
     "x": 788,
+    "y": 396,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_creature_packLeader": {
+   "frame": {
+    "x": 984,
     "y": 396,
     "w": 192,
     "h": 192
@@ -698,7 +722,7 @@
   },
   "portrait_creature_paladin": {
    "frame": {
-    "x": 984,
+    "x": 1180,
     "y": 396,
     "w": 192,
     "h": 192
@@ -722,7 +746,7 @@
   },
   "portrait_creature_rogueBear": {
    "frame": {
-    "x": 1180,
+    "x": 1376,
     "y": 396,
     "w": 192,
     "h": 192
@@ -746,7 +770,7 @@
   },
   "portrait_creature_royalSwarm": {
    "frame": {
-    "x": 1376,
+    "x": 1572,
     "y": 396,
     "w": 192,
     "h": 192
@@ -770,7 +794,7 @@
   },
   "portrait_creature_sentinel": {
    "frame": {
-    "x": 1572,
+    "x": 1768,
     "y": 396,
     "w": 192,
     "h": 192
@@ -794,8 +818,32 @@
   },
   "portrait_creature_shieldbearer": {
    "frame": {
-    "x": 1768,
-    "y": 396,
+    "x": 4,
+    "y": 592,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_creature_siegeCrossbowman": {
+   "frame": {
+    "x": 200,
+    "y": 592,
     "w": 192,
     "h": 192
    },
@@ -818,7 +866,7 @@
   },
   "portrait_creature_slinger": {
    "frame": {
-    "x": 4,
+    "x": 396,
     "y": 592,
     "w": 192,
     "h": 192
@@ -842,7 +890,31 @@
   },
   "portrait_creature_standardBearer": {
    "frame": {
-    "x": 200,
+    "x": 592,
+    "y": 592,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_creature_stoneBear": {
+   "frame": {
+    "x": 788,
     "y": 592,
     "w": 192,
     "h": 192
@@ -866,7 +938,7 @@
   },
   "portrait_creature_sunLion": {
    "frame": {
-    "x": 396,
+    "x": 984,
     "y": 592,
     "w": 192,
     "h": 192
@@ -890,7 +962,7 @@
   },
   "portrait_creature_swordsman": {
    "frame": {
-    "x": 592,
+    "x": 1180,
     "y": 592,
     "w": 192,
     "h": 192
@@ -914,7 +986,31 @@
   },
   "portrait_creature_templar": {
    "frame": {
-    "x": 788,
+    "x": 1376,
+    "y": 592,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_creature_thornDruid": {
+   "frame": {
+    "x": 1572,
     "y": 592,
     "w": 192,
     "h": 192
@@ -938,7 +1034,7 @@
   },
   "portrait_creature_tusker": {
    "frame": {
-    "x": 984,
+    "x": 1768,
     "y": 592,
     "w": 192,
     "h": 192
@@ -962,8 +1058,8 @@
   },
   "portrait_creature_warden": {
    "frame": {
-    "x": 1180,
-    "y": 592,
+    "x": 4,
+    "y": 788,
     "w": 192,
     "h": 192
    },
@@ -986,8 +1082,8 @@
   },
   "portrait_creature_warhound": {
    "frame": {
-    "x": 1376,
-    "y": 592,
+    "x": 200,
+    "y": 788,
     "w": 192,
     "h": 192
    },
@@ -1010,8 +1106,8 @@
   },
   "portrait_creature_waterSpirit": {
    "frame": {
-    "x": 1572,
-    "y": 592,
+    "x": 396,
+    "y": 788,
     "w": 192,
     "h": 192
    },
@@ -1034,8 +1130,8 @@
   },
   "portrait_creature_werewolf": {
    "frame": {
-    "x": 1768,
-    "y": 592,
+    "x": 592,
+    "y": 788,
     "w": 192,
     "h": 192
    },
@@ -1058,7 +1154,7 @@
   },
   "portrait_creature_wolfhound": {
    "frame": {
-    "x": 4,
+    "x": 788,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1082,7 +1178,7 @@
   },
   "portrait_hero_forestHunterBriar": {
    "frame": {
-    "x": 200,
+    "x": 984,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1106,7 +1202,7 @@
   },
   "portrait_hero_forestHunterCrane": {
    "frame": {
-    "x": 396,
+    "x": 1180,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1130,7 +1226,7 @@
   },
   "portrait_hero_forestHunterFen": {
    "frame": {
-    "x": 592,
+    "x": 1376,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1154,7 +1250,7 @@
   },
   "portrait_hero_forestHunterThorn": {
    "frame": {
-    "x": 788,
+    "x": 1572,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1178,7 +1274,7 @@
   },
   "portrait_hero_forestSeerMoss": {
    "frame": {
-    "x": 984,
+    "x": 1768,
     "y": 788,
     "w": 192,
     "h": 192
@@ -1202,102 +1298,6 @@
   },
   "portrait_hero_forestSeerRowan": {
    "frame": {
-    "x": 1180,
-    "y": 788,
-    "w": 192,
-    "h": 192
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 192
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 192
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "portrait_hero_forestSeerVane": {
-   "frame": {
-    "x": 1376,
-    "y": 788,
-    "w": 192,
-    "h": 192
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 192
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 192
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "portrait_hero_forestSeerWren": {
-   "frame": {
-    "x": 1572,
-    "y": 788,
-    "w": 192,
-    "h": 192
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 192
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 192
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "portrait_hero_orderChaplainCrane": {
-   "frame": {
-    "x": 1768,
-    "y": 788,
-    "w": 192,
-    "h": 192
-   },
-   "rotated": false,
-   "trimmed": true,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 192,
-    "h": 192
-   },
-   "sourceSize": {
-    "w": 192,
-    "h": 192
-   },
-   "anchor": {
-    "x": 0.5,
-    "y": 0.5
-   }
-  },
-  "portrait_hero_orderChaplainHale": {
-   "frame": {
     "x": 4,
     "y": 984,
     "w": 192,
@@ -1320,7 +1320,7 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderChaplainLark": {
+  "portrait_hero_forestSeerVane": {
    "frame": {
     "x": 200,
     "y": 984,
@@ -1344,7 +1344,7 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderChaplainReed": {
+  "portrait_hero_forestSeerWren": {
    "frame": {
     "x": 396,
     "y": 984,
@@ -1368,7 +1368,7 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderMarshalBrand": {
+  "portrait_hero_orderChaplainCrane": {
    "frame": {
     "x": 592,
     "y": 984,
@@ -1392,7 +1392,7 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderMarshalCole": {
+  "portrait_hero_orderChaplainHale": {
    "frame": {
     "x": 788,
     "y": 984,
@@ -1416,7 +1416,7 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderMarshalHolt": {
+  "portrait_hero_orderChaplainLark": {
    "frame": {
     "x": 984,
     "y": 984,
@@ -1440,10 +1440,106 @@
     "y": 0.5
    }
   },
-  "portrait_hero_orderMarshalVane": {
+  "portrait_hero_orderChaplainReed": {
    "frame": {
     "x": 1180,
     "y": 984,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_hero_orderMarshalBrand": {
+   "frame": {
+    "x": 1376,
+    "y": 984,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_hero_orderMarshalCole": {
+   "frame": {
+    "x": 1572,
+    "y": 984,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_hero_orderMarshalHolt": {
+   "frame": {
+    "x": 1768,
+    "y": 984,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  "portrait_hero_orderMarshalVane": {
+   "frame": {
+    "x": 4,
+    "y": 1180,
     "w": 192,
     "h": 192
    },
@@ -1470,7 +1566,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 2048,
-   "h": 1180
+   "h": 1376
   },
   "scale": "2"
  }

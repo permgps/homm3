@@ -237,20 +237,6 @@ export interface CreatureAnimations {
   projectile?: string;
 }
 
-/**
- * Creatures that have no art of their own yet, each with the creature whose figure, portrait and map figure it shows.
- * An entry goes away when the creature is painted.
- */
-export const BORROWED_ART: Readonly<Record<string, string>> = {
-  siegeCrossbowman: "heavyCrossbowman",
-  oathkeeper: "paladin",
-  stoneBear: "rogueBear",
-  thornDruid: "archdruid",
-};
-
-/** The creature whose painted art a creature shows: its own id once it is painted. */
-export const artId = (creature: string): string => BORROWED_ART[creature] ?? creature;
-
 function animationsOf(id: string, atlas: string, projectile?: string): CreatureAnimations {
   const a: CreatureAnimations = { atlas, idle: `${id}_idle`, move: `${id}_move`, attack: `${id}_attack`, hit: `${id}_hit`, death: `${id}_death` };
   if (projectile) {
@@ -283,10 +269,12 @@ const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
   warhound: ["creatures/order"],
   crossbowman: ["creatures/order", PROJECTILES.bolt],
   heavyCrossbowman: ["creatures/order", PROJECTILES.bolt],
+  siegeCrossbowman: ["creatures/order", PROJECTILES.bolt],
   standardBearer: ["creatures/order"],
   guardCaptain: ["creatures/order"],
   templar: ["creatures/order"],
   paladin: ["creatures/order"],
+  oathkeeper: ["creatures/order"],
   sunLion: ["creatures/order"],
   giantLion: ["creatures/order"],
   hornetSwarm: ["creatures/forest"],
@@ -297,8 +285,10 @@ const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
   tusker: ["creatures/forest"],
   brownBear: ["creatures/forest"],
   rogueBear: ["creatures/forest"],
+  stoneBear: ["creatures/forest"],
   druid: ["creatures/forest", PROJECTILES.druidBolt],
   archdruid: ["creatures/forest", PROJECTILES.druidBolt],
+  thornDruid: ["creatures/forest", PROJECTILES.druidBolt],
   werewolf: ["creatures/forest"],
   packLeader: ["creatures/forest"],
   emeraldSerpent: ["creatures/forest"],
@@ -308,8 +298,8 @@ const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
 /** Painted battle animations of every creature, by creature id. */
 export const CREATURE_ANIMATIONS: Record<string, CreatureAnimations> = Object.fromEntries(
   Object.keys(CREATURES).flatMap((id) => {
-    const art = CREATURE_ART[artId(id)];
-    return art ? [[id, animationsOf(artId(id), ...art)]] : [];
+    const art = CREATURE_ART[id];
+    return art ? [[id, animationsOf(id, ...art)]] : [];
   }),
 );
 
@@ -350,7 +340,7 @@ function painted(atlas: string, prefix: string, ids: string[]): Record<string, A
 
 /** Portraits of every creature (CREATURES id) and every hero (HEROES id). */
 export const PORTRAITS: { creatures: Record<string, AtlasRef>; heroes: Record<string, AtlasRef> } = {
-  creatures: Object.fromEntries(Object.keys(CREATURES).map((id) => [id, { atlas: PORTRAITS_ATLAS, frame: `portrait_creature_${artId(id)}` }])),
+  creatures: Object.fromEntries(Object.keys(CREATURES).map((id) => [id, { atlas: PORTRAITS_ATLAS, frame: `portrait_creature_${id}` }])),
   heroes: painted(PORTRAITS_ATLAS, "portrait_hero_", Object.keys(HEROES)),
 };
 
@@ -648,11 +638,11 @@ export const CHEST_SPRITE = "chest";
 /** The owner's flag beside a dwelling, mine or town: the pole frame and the cloth animation (tinted), in MAP_OBJECTS_ATLAS. */
 export const MAP_FLAG = { pole: "flag_pole", anim: "flag" } as const;
 
-/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<artId>_shadow`). */
+/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`). */
 export const MONSTER_SPRITES: Record<string, string> = Object.fromEntries(
   Object.entries(CREATURES)
     .filter(([, c]) => !c.summonOnly)
-    .map(([id]) => [id, `monster_${artId(id)}_idle`]),
+    .map(([id]) => [id, `monster_${id}_idle`]),
 );
 
 /** Banner color of each faction (town screen, faction badges). */

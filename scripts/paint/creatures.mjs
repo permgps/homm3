@@ -539,6 +539,8 @@ function drawHumanoid(rig, cfg, p, t) {
     if (cfg.robeTrim) rig.limb(add(hem, [0, 0.012 * H, 0]), 0.172 * H * b, add(hem, [0, -0.004 * H, 0]), 0.175 * H * b, cfg.robeTrim);
   }
 
+  if (cfg.back) drawBack(rig, cfg.back, H, add(pelvis, up, 0.55 * torsoL), p);
+
   // Cape behind the body.
   if (cfg.cape) {
     for (const dz of [-0.07, 0, 0.07]) {
@@ -619,6 +621,43 @@ function drawHumanoid(rig, cfg, p, t) {
   if (cfg.falcon && p.falcon) drawFalcon(rig, add(wrists[1], [0, 0.02 * H, 0]), { scale: H / 220, wing: 0.15 + 0.05 * p.sway, dir: 1 });
 }
 
+/** What a figure carries on its back: a siege mantlet or a fan of thorn branches. */
+function drawBack(rig, back, H, c, p) {
+  if (back === "mantlet") {
+    // A tall wooden siege shield slung behind, rising well above the head.
+    const n = norm([1, 0, 0.75]);
+    const u = norm(cross([0, 1, 0], n));
+    const v = [0, 1, 0];
+    const cc = add(c, [-0.15 * H, 0.1 * H, -0.03 * H]);
+    const w = 0.19 * H;
+    const poly = [
+      [-w, -0.34 * H],
+      [w, -0.34 * H],
+      [w, 0.42 * H],
+      [0, 0.52 * H],
+      [-w, 0.42 * H],
+    ];
+    rig.prism(cc, u, v, n, poly, 0.018 * H, "timber");
+    for (const y of [-0.22, 0.05, 0.33]) rig.limb(add(add(add(cc, v, y * H), u, -w), n, 0.024 * H), 0.016 * H, add(add(add(cc, v, y * H), u, w), n, 0.024 * H), 0.016 * H, "darkSteel");
+    rig.limb(add(add(cc, v, 0.42 * H), u, -w), 0.02 * H, add(cc, v, 0.52 * H), 0.02 * H, "orderCloth");
+    rig.limb(add(cc, v, 0.52 * H), 0.02 * H, add(add(cc, v, 0.42 * H), u, w), 0.02 * H, "orderCloth");
+  } else if (back === "thorns") {
+    // Long hooked thorn branches fanning out behind the shoulders, with a few red berries.
+    const root = add(c, [-0.07 * H, 0.08 * H, 0]);
+    const sway = 0.012 * H * p.sway;
+    for (let k = 0; k < 7; k++) {
+      const a = 0.95 + k * 0.42;
+      const len = (k % 2 ? 0.3 : 0.4) * H;
+      const z = (k - 3) * 0.055 * H;
+      const mid = add(root, [Math.cos(a) * len * 0.6 + sway, Math.sin(a) * len * 0.6, z * 0.8]);
+      const tip = add(root, [Math.cos(a + 0.3) * len + sway * 2, Math.sin(a + 0.3) * len, z]);
+      rig.chain([root, mid, tip], [0.028 * H, 0.018 * H, 0.002 * H], "bark");
+      rig.limb(mid, 0.011 * H, add(mid, [Math.cos(a - 0.9) * 0.09 * H, Math.sin(a - 0.9) * 0.09 * H, 0.01 * H]), 0.001 * H, "bark");
+      if (k % 2 === 0) rig.sphere(add(mid, [0.01 * H, 0.015 * H, 0.02 * H]), 0.018 * H, "crimsonCloth");
+    }
+  }
+}
+
 function drawHead(rig, cfg, c, r, fwd, hup, p) {
   const h = cfg.head ?? { kind: "bare" };
   const sk = cfg.mats.skin ?? "skin";
@@ -660,9 +699,30 @@ function drawHead(rig, cfg, c, r, fwd, hup, p) {
       rig.limb(at(-0.7, 0), r * 0.9, at(-1.4, -1.3), r * 0.35, m);
       rig.sphere(at(-0.2, -1.3), r * 1.25, m);
       break;
+    case "widehat":
+      // A sapper's war hat: a low crown and a brim as wide as the shoulders.
+      rig.sphere(at(-0.05, 0.42), r * 1.02, m);
+      rig.disc(at(0, 0.5), norm([hup[0] - 0.12, hup[1], 0.1]), r * 2.35, r * 0.11, m);
+      rig.sphere(at(-0.05, 1.45), r * 0.22, m);
+      break;
+    case "cowl":
+      // A peaked cowl standing high over the head, its mantle over the shoulders.
+      rig.sphere(at(-0.2, 0.2), r * 1.32, m);
+      rig.limb(at(-0.35, 0.8), r * 0.95, at(-1.05, 2.35), r * 0.08, m);
+      rig.limb(at(-0.6, -0.2), r * 1.05, at(-1.0, -1.35), r * 1.3, m);
+      rig.sphere(at(-0.15, -1.35), r * 1.35, m);
+      break;
     default:
       break;
   }
+  if (h.thorns)
+    for (let k = -4; k <= 4; k++) {
+      // A crown of long black thorns.
+      const a = k * 0.34;
+      const base = at(Math.sin(a) * 0.9, 0.7 * Math.cos(a * 0.5), (k % 2) * 0.55);
+      const len = (k % 2 ? 1.1 : 1.75) * r;
+      rig.limb(base, r * 0.16, add(add(base, fwd, Math.sin(a) * len), hup, Math.cos(a) * len), r * 0.015, h.thorns);
+    }
   if (h.crest) rig.limb(at(-0.6, 1.05), r * 0.16, at(0.7, 1.1), r * 0.12, h.crest);
   if (h.plume) {
     const s = 0.08 * p.sway;
@@ -704,6 +764,26 @@ function drawShield(rig, s, H, chest, p) {
       const q0 = add(add(c, u, Math.cos(a0) * 0.13 * H), v, Math.sin(a0) * 0.13 * H);
       const q1 = add(add(c, u, Math.cos(a1) * 0.13 * H), v, Math.sin(a1) * 0.13 * H);
       rig.limb(add(q0, n, 0.01 * H), 0.012 * H, add(q1, n, 0.01 * H), 0.012 * H, s.rim);
+    }
+  } else if (s.kind === "bulwark") {
+    // A shield from the shins to the chin with a sun of eight rays.
+    const u = norm(cross([0, 1, 0], n));
+    const v = [0, 1, 0];
+    const cc = add(c, [0.06 * H, -0.1 * H, 0.02 * H]);
+    const poly = [
+      [-0.17 * H, -0.3 * H],
+      [0.17 * H, -0.3 * H],
+      [0.19 * H, 0.24 * H],
+      [0, 0.31 * H],
+      [-0.19 * H, 0.24 * H],
+    ];
+    rig.prism(cc, u, v, n, poly, 0.014 * H, s.mat);
+    rig.prism(add(cc, n, -0.006 * H), u, v, n, poly.map(([a, bb]) => [a * 1.13, bb * 1.07]), 0.012 * H, s.rim);
+    const boss = add(cc, n, 0.022 * H);
+    rig.sphere(boss, 0.055 * H, s.emblem);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * TAU;
+      rig.limb(boss, 0.018 * H, add(add(boss, u, Math.cos(a) * 0.13 * H), v, Math.sin(a) * 0.13 * H), 0.004 * H, s.emblem);
     }
   } else {
     const u = norm(cross([0, 1, 0], n));
@@ -788,6 +868,35 @@ function drawWeapon(rig, cfg, wrists, shoulders, H, p, t) {
       }
       break;
     }
+    case "hammer": {
+      const end = add(hand, d, 0.34 * H);
+      rig.limb(add(hand, d, -0.08 * H), 0.014 * H, end, 0.014 * H, wood);
+      const nrm = [-d[1], d[0], 0];
+      rig.box(end, [0.045 * H, 0.085 * H, 0.04 * H], steel, 0, [d, nrm, [0, 0, 1]]);
+      rig.sphere(add(end, d, 0.06 * H), 0.018 * H, "gilt");
+      break;
+    }
+    case "thornStaff": {
+      // A crooked blackthorn: a hooked head bristling with spikes around the orb.
+      const knee = add(add(hand, d, 0.18 * H), [-0.035 * H, 0, 0]);
+      const top = add(hand, d, 0.34 * H);
+      rig.chain([add(hand, d, -0.42 * H), hand, knee, top], [0.012 * H, 0.016 * H, 0.016 * H, 0.018 * H], wood);
+      const hook = [top, add(top, [0.02 * H, 0.11 * H, 0]), add(top, [0.11 * H, 0.14 * H, 0]), add(top, [0.17 * H, 0.08 * H, 0]), add(top, [0.14 * H, 0.02 * H, 0])];
+      rig.chain(hook, [0.02 * H, 0.018 * H, 0.015 * H, 0.011 * H, 0.004 * H], wood);
+      for (const [q, dx, dy] of [
+        [hook[1], -0.08, 0.02],
+        [hook[2], -0.01, 0.09],
+        [hook[3], 0.07, 0.04],
+        [knee, 0.07, 0.03],
+      ]) rig.limb(q, 0.012 * H, add(q, [dx * H, dy * H, 0.01 * H]), 0.001 * H, wood);
+      const orb = add(top, [0.075 * H, 0.06 * H, 0]);
+      rig.sphere(orb, 0.038 * H * (1 + 0.25 * p.glow), wpn.orb, -0.1 + 0.45 * p.glow);
+      if (p.burst > 0) for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * TAU;
+        rig.limb(add(orb, [Math.cos(a) * 0.05 * H, Math.sin(a) * 0.05 * H, 0.02 * H]), 0.016 * H * p.burst, add(orb, [Math.cos(a) * 0.14 * H * p.burst, Math.sin(a) * 0.14 * H * p.burst, 0.02 * H]), 0.001 * H, wpn.orb, 0.3);
+      }
+      break;
+    }
     case "staff": {
       const top = add(hand, d, 0.42 * H);
       rig.limb(add(hand, d, -0.42 * H), 0.012 * H, top, 0.014 * H, wood);
@@ -843,14 +952,23 @@ function drawWeapon(rig, cfg, wrists, shoulders, H, p, t) {
     case "crossbow": {
       const h0 = wrists[0];
       const dd = dirW(p.w);
-      const front = add(h0, dd, 0.22 * H);
-      rig.limb(add(h0, dd, -0.06 * H), 0.018 * H, front, 0.014 * H, wood);
+      const front = add(h0, dd, (wpn.siege ? 0.36 : 0.22) * H);
+      rig.limb(add(h0, dd, -0.06 * H), (wpn.siege ? 0.026 : 0.018) * H, front, (wpn.siege ? 0.022 : 0.014) * H, wood);
       const prodC = add(front, dd, -0.015 * H);
-      const span = wpn.heavy ? 0.16 : 0.13;
+      const span = wpn.siege ? 0.24 : wpn.heavy ? 0.16 : 0.13;
+      if (wpn.siege) {
+        // The windlass at the butt: a drum with two cranked handles.
+        const butt = add(h0, dd, -0.06 * H);
+        rig.sphere(butt, 0.04 * H, "darkSteel");
+        for (const s of [-1, 1]) rig.limb(butt, 0.01 * H, add(butt, [0, -0.06 * H * s, 0.06 * H * s]), 0.01 * H, "steel");
+      }
       const bend = 0.04 * H * (1 - 0.6 * (1 - p.draw));
       const left = add(add(prodC, [0, 0, -span * H]), dd, -bend);
       const right = add(add(prodC, [0, 0, span * H]), dd, -bend);
-      rig.chain([left, prodC, right], [0.007 * H, 0.014 * H, 0.007 * H], wpn.prod ?? steel);
+      const thick = wpn.siege ? 1.8 : 1;
+      // The siege bow also stands upright of the stock, so that its width shows from the side.
+      if (wpn.siege) rig.chain([add(add(prodC, [0, -0.15 * H, 0]), dd, -bend), prodC, add(add(prodC, [0, 0.15 * H, 0]), dd, -bend)], [0.01 * H, 0.024 * H, 0.01 * H], wpn.prod);
+      rig.chain([left, prodC, right], [0.007 * H * thick, 0.014 * H * thick, 0.007 * H * thick], wpn.prod ?? steel);
       const nut = add(prodC, dd, -0.1 * H * p.draw - 0.02 * H);
       rig.limb(left, 0.003 * H, nut, 0.003 * H, "linen");
       rig.limb(nut, 0.003 * H, right, 0.003 * H, "linen");
@@ -978,6 +1096,23 @@ function drawQuadruped(rig, cfg, p, t) {
         rig.limb(c, 0.022 * Hh, add(c, [-0.02 * L, 0.09 * Hh, 0]), 0.002 * Hh, cfg.spikes);
       }
 
+      if (cfg.rocks) {
+        // Slabs of rock grown over the back and the shoulders, mossy between them.
+        const slabs = [
+          [0.08, 0.14, 0.02, 0.13],
+          [0.3, 0.19, -0.1, 0.18],
+          [0.52, 0.22, 0.08, 0.2],
+          [0.74, 0.27, -0.06, 0.25],
+          [0.97, 0.22, 0.05, 0.19],
+        ];
+        for (const [f, h, lean, rad] of slabs) {
+          const c = [lerp(cHip[0], cChest[0], f), lerp(cHip[1], cChest[1], f) + lerp(rHip, rChest, f) * 0.72, 0];
+          rig.limb(c, rad * Hh, add(c, [(lean - 0.06) * L, h * Hh, 0]), 0.022 * Hh, cfg.rocks);
+          for (const side of [-1, 1]) rig.limb(add(c, [0.03 * L, -0.06 * Hh, side * bodyR * 0.6]), rad * 0.62 * Hh, add(c, [-0.02 * L, h * 0.42 * Hh, side * bodyR * 1.02]), 0.02 * Hh, cfg.rocks);
+          if (cfg.moss) rig.sphere(add(c, [0.07 * L, 0.04 * Hh, bodyR * 0.45]), 0.06 * Hh, cfg.moss);
+        }
+      }
+
       // Legs: trot pairs (near fore with far hind).
       const legs = [
         [shoulder, 1, 0],
@@ -1007,6 +1142,7 @@ function drawQuadruped(rig, cfg, p, t) {
         const thick = cfg.legThick ?? 1;
         rig.limb(top, 0.085 * Hh * thick, knee, 0.055 * Hh * thick, fur, side < 0 ? -0.06 : 0);
         rig.limb(knee, 0.05 * Hh * thick, paw, 0.04 * Hh * thick, cfg.lowerLeg ?? fur, side < 0 ? -0.06 : 0);
+        if (cfg.rocks && fore) rig.sphere(add(knee, [0.015 * L, 0, side * 0.03 * Hh]), 0.075 * Hh, cfg.rocks, side < 0 ? -0.06 : 0);
         rig.sphere(add(paw, [0.02 * L, 0.01 * Hh, 0]), 0.05 * Hh * thick, cfg.paw ?? cfg.lowerLeg ?? fur, side < 0 ? -0.06 : 0);
         if (cfg.hooves) rig.sphere(add(paw, [0.02 * L, 0.005 * Hh, 0]), 0.035 * Hh * thick, "chitinDark");
         if (cfg.claws && fore) for (const dz of [-1, 0, 1]) rig.limb(add(paw, [0.03 * L, 0, dz * 0.02 * Hh]), 0.008 * Hh, add(paw, [0.07 * L, -0.01 * Hh, dz * 0.025 * Hh]), 0.002 * Hh, "ivory");
@@ -1076,6 +1212,11 @@ function drawBeastHead(rig, cfg, c, p) {
     for (const d of [-0.65, 0.65]) rig.sphere(at(-0.1, 0.75, d), r * 0.26, fur);
   }
   for (const d of [-0.45, 0.45]) rig.sphere(at(0.72, 0.2, d), r * 0.11, cfg.eyes ?? "darkSteel");
+  if (cfg.rocks) {
+    // A rock brow with a horn of stone.
+    rig.limb(at(0.1, 0.65, -0.55), r * 0.36, at(0.1, 0.65, 0.55), r * 0.36, cfg.rocks);
+    rig.limb(at(0.2, 0.75), r * 0.42, at(0.75, 1.55), r * 0.05, cfg.rocks);
+  }
   if (cfg.helmet) {
     rig.sphere(at(0.05, 0.35), r * 0.95, cfg.helmet);
     rig.limb(at(0.3, 0.6), r * 0.16, at(1.1, 0.0), r * 0.12, cfg.helmet);
@@ -1418,10 +1559,12 @@ export const CREATURE_MODELS = {
   warhound: { plan: "quadruped", size: 1, cfg: { length: 222, height: 148, fur: "blackFur", head: "dog", tail: 0.8, collar: "gilt", barding: "steel", trim: O, helmet: "steel", attack: "bite", girth: 0.95, eyes: "magma" } },
   crossbowman: { plan: "humanoid", size: 1, ranged: "crossbow", cfg: HUMAN(222, { ranged: "crossbow", mats: { torso: "linen", tabard: O, legs: "wool", boots: "leather", arms: "linen", belt: "leather", hands: "leather" }, head: { kind: "kettle", mat: "steel" }, weapon: { kind: "crossbow", attack: "swing", rest: 0.05 }, idleArms: { armN: [0.6, 0.9], armF: [0.95, 0.6] } }) },
   heavyCrossbowman: { plan: "humanoid", size: 1, ranged: "crossbow", cfg: HUMAN(226, { ranged: "crossbow", bulk: 1.08, mats: { torso: "steel", armor: "steel", tabard: O, legs: "wool", shins: "steel", boots: "steel", arms: "steel", hands: "leather", pauldrons: "steel" }, head: { kind: "helm", mat: "steel", nasal: true, crest: O }, weapon: { kind: "crossbow", attack: "swing", rest: 0.05, heavy: true, prod: "darkSteel", pavise: O }, idleArms: { armN: [0.6, 0.9], armF: [0.95, 0.6] } }) },
+  siegeCrossbowman: { plan: "humanoid", size: 1, ranged: "crossbow", cfg: HUMAN(206, { ranged: "crossbow", bulk: 1.16, back: "mantlet", mats: { torso: "leather", tabard: "leather", legs: O, boots: "leather", arms: O, belt: "darkSteel", hands: "leather" }, head: { kind: "widehat", mat: "darkSteel", beard: "brownFur" }, weapon: { kind: "crossbow", attack: "swing", rest: 0.05, heavy: true, siege: true, prod: "darkSteel" }, idleArms: { armN: [0.6, 0.9], armF: [0.95, 0.6], legs: [[0.32, 0.3], [-0.28, 0.12]], lean: 0.16 } }) },
   standardBearer: { plan: "humanoid", size: 1, cfg: HUMAN(230, { bulk: 1.05, mats: { torso: "wool", armor: "steel", tabard: O, legs: "wool", shins: "steel", boots: "leather", arms: "steel", hands: "leather" }, head: { kind: "kettle", mat: "steel" }, weapon: { kind: "banner", attack: "bash", rest: 1.45, cloth: O, stripe: "linen" } }) },
   guardCaptain: { plan: "humanoid", size: 1, cfg: HUMAN(236, { bulk: 1.1, mats: { torso: "steel", armor: "gilt", tabard: O, legs: "steel", boots: "steel", arms: "steel", hands: "steel", pauldrons: "gilt" }, head: { kind: "helm", mat: "steel", plume: "crimsonCloth", crest: "gilt" }, cape: "crimsonCloth", weapon: { kind: "banner", attack: "bash", rest: 1.45, cloth: O, stripe: "crimsonCloth", big: true, trim: "gilt" } }) },
   templar: { plan: "humanoid", size: 1, cfg: HUMAN(238, { bulk: 1.12, mats: { torso: "steel", armor: "steel", tabard: "linen", legs: "steel", boots: "steel", arms: "steel", hands: "steel", pauldrons: "steel" }, emblem: O, head: { kind: "helm", mat: "steel", crest: O }, weapon: { kind: "sword", rest: 0.9 }, shield: { kind: "kite", mat: "linen", rim: "steel", emblem: O }, idleArms: { armF: [0.9, 0.7] } }) },
   paladin: { plan: "humanoid", size: 1, cfg: HUMAN(244, { bulk: 1.16, mats: { torso: "steel", armor: "gilt", tabard: O, legs: "steel", boots: "gilt", arms: "steel", hands: "gilt", pauldrons: "gilt" }, emblem: "linen", head: { kind: "helm", mat: "gilt", sunCrest: "gilt" }, cape: O, weapon: { kind: "greatsword", rest: 1.0, hilt: "gilt" }, idleArms: { armF: [0.5, 0.6] } }) },
+  oathkeeper: { plan: "humanoid", size: 1, cfg: HUMAN(232, { bulk: 1.3, mats: { torso: "darkSteel", armor: "darkSteel", tabard: O, legs: "darkSteel", boots: "darkSteel", arms: "steel", hands: "steel", pauldrons: "steel" }, head: { kind: "cowl", mat: O, beard: "linen" }, weapon: { kind: "hammer", attack: "swing", rest: 1.45 }, shield: { kind: "bulwark", mat: "linen", rim: "darkSteel", emblem: "gilt" }, idleArms: { armN: [0.15, 1.5], armF: [0.85, 0.8], legs: [[0.26, 0.2], [-0.24, 0.1]] } }) },
   sunLion: { plan: "quadruped", size: 2, cfg: { length: 360, height: 200, fur: "tawnyFur", head: "cat", mane: "brownFur", tail: 1, tailTuft: "brownFur", attack: "swipe", headScale: 1.1, chest: 0.15, claws: true } },
   giantLion: { plan: "quadruped", size: 2, cfg: { length: 384, height: 214, fur: "tawnyFur", head: "cat", mane: "blackFur", tail: 1, tailTuft: "blackFur", attack: "swipe", headScale: 1.15, chest: 0.18, helmet: "gilt", barding: "gilt", trim: O, claws: true, eyes: "magma" } },
 
@@ -1434,8 +1577,10 @@ export const CREATURE_MODELS = {
   tusker: { plan: "quadruped", size: 2, cfg: { length: 336, height: 175, hump: 0.05, headAt: [0.15 * 336, -0.02 * 175, 0], fur: "blackFur", head: "boar", tail: 0.4, bristles: "brownFur", spikes: "ivory", attack: "gore", girth: 1.28, legScale: 0.8, hooves: true, headScale: 1.2, tuskLen: 1.5, tusks: "gilt", barding: "bark", eyes: "magma" } },
   brownBear: { plan: "quadruped", size: 2, cfg: { length: 330, height: 200, hump: 0.08, headAt: [0.15 * 330, 0.05 * 200, 0], fur: "brownFur", head: "bear", tail: 0.15, attack: "rear", girth: 1.3, legThick: 1.3, headScale: 1.1, claws: true } },
   rogueBear: { plan: "quadruped", size: 2, cfg: { length: 344, height: 208, hump: 0.08, headAt: [0.15 * 344, 0.05 * 208, 0], fur: "blackFur", head: "bear", tail: 0.15, attack: "rear", girth: 1.35, legThick: 1.35, headScale: 1.12, claws: true, barding: "leather", spikes: "steel", collar: "steel", eyes: "magma" } },
+  stoneBear: { plan: "quadruped", size: 2, cfg: { length: 330, height: 196, hump: 0.02, headAt: [0.15 * 330, -0.03 * 196, 0], fur: "greyFur", head: "bear", tail: 0.15, attack: "rear", girth: 1.42, legThick: 1.55, legScale: 0.78, headScale: 1.06, claws: true, rocks: "cliff", moss: "mossCloth", eyes: "magma" } },
   druid: { plan: "humanoid", size: 1, ranged: "staff", cfg: HUMAN(226, { ranged: "staff", mats: { torso: F, legs: F, boots: "leather", arms: F }, robe: F, robeTrim: "mossCloth", head: { kind: "hood", mat: "mossCloth", beard: "linen", antlers: "bark" }, weapon: { kind: "staff", attack: "cast", rest: 1.45, orb: "glowGreen", wood: "bark", claw: "bark" } }) },
   archdruid: { plan: "humanoid", size: 1, ranged: "staff", cfg: HUMAN(232, { ranged: "staff", mats: { torso: "linen", legs: "linen", boots: "leather", arms: "linen", belt: "gilt" }, robe: "linen", robeTrim: F, cape: F, head: { kind: "hood", mat: F, beard: "linen", antlers: "ivory", circlet: "gilt" }, weapon: { kind: "staff", attack: "cast", rest: 1.45, orb: "glowGreen", wood: "bark", claw: "gilt" } }) },
+  thornDruid: { plan: "humanoid", size: 1, ranged: "staff", cfg: HUMAN(212, { ranged: "staff", bulk: 0.86, back: "thorns", mats: { torso: "bark", tabard: F, legs: "bark", boots: "leather", arms: F, belt: "crimsonCloth" }, robe: "bark", robeTrim: "crimsonCloth", head: { kind: "bare", hair: "blackFur", thorns: "bark" }, weapon: { kind: "thornStaff", attack: "cast", rest: 1.45, orb: "arcane", wood: "bark" }, idleArms: { armN: [0.55, 1.0], lean: 0.12 } }) },
   werewolf: { plan: "humanoid", size: 1, cfg: HUMAN(236, { bulk: 1.15, claws: true, mats: { skin: "greyFur", torso: "greyFur", legs: "greyFur", boots: "greyFur", arms: "greyFur", hands: "greyFur", belt: "leather", hips: "leather" }, head: { kind: "wolf", mat: "greyFur", eyes: "magma" }, weapon: { kind: "none", attack: "claws" }, idleArms: { lean: 0.22, armN: [0.5, 0.6], armF: [0.4, 0.6] } }) },
   packLeader: { plan: "humanoid", size: 1, cfg: HUMAN(244, { bulk: 1.22, claws: true, mats: { skin: "blackFur", torso: "blackFur", legs: "blackFur", boots: "blackFur", arms: "blackFur", hands: "blackFur", belt: "bone", hips: "leather", pauldrons: "bone" }, head: { kind: "wolf", mat: "blackFur", eyes: "glowGreen", mane: "greyFur" }, weapon: { kind: "none", attack: "claws" }, idleArms: { lean: 0.22, armN: [0.5, 0.6], armF: [0.4, 0.6] } }) },
   emeraldSerpent: { plan: "serpent", size: 2, cfg: { length: 400, height: 230, scale: "serpentScale", belly: "ivory", spines: "serpentScale", frill: F, eyes: "magma" } },

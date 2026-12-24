@@ -277,3 +277,93 @@ describe("the forecast, the log and the card", () => {
     expect(t.creatures.standardBearer).toBeDefined();
   });
 });
+
+describe("the status line in the outlined zone", () => {
+  const zone = t.battle.banner.zone(1, 1);
+  const status = () => useUI.getState().status;
+  /** The bearer at (3,5), a friend beside it, another far off, an enemy inside the zone and the enemy's bearer outside it. */
+  const field = () => {
+    const c = creature("tA");
+    return battle([[c, 3, 5], [c, 4, 5], [c, 1, 10]], [[c, 9, 5], [c, 5, 5]]);
+  };
+  const inside = { x: 4, y: 5 };
+  const empty = { x: 3, y: 6 };
+  const outside = { x: 1, y: 10 };
+  const enemy = { x: 5, y: 5 };
+
+  it("names the zone after what it says of an own stack and of an empty hex inside it, by mouse", async () => {
+    const { s } = await play(field());
+    s.onHover(hit(inside));
+    expect(status()).toBe(`${t.battle.unitHint(t.creatures.tA ?? "tA", 10)} · ${zone}`);
+    s.onHover(hit(empty));
+    expect(status()).toBe(`${t.battle.moveHere} · ${zone}`);
+  });
+
+  it("names it on the first touch too", async () => {
+    const { s } = await play(field());
+    s.onTap(hit(inside));
+    expect(status()).toBe(`${t.battle.unitHintTouch(t.creatures.tA ?? "tA", 10)} · ${zone}`);
+    s.onTap(hit(empty));
+    expect(status()).toBe(`${t.battle.moveHere} · ${zone}`);
+  });
+
+  it("says nothing of it outside the zone, for an enemy inside it and in the zone of the enemy", async () => {
+    const w = field();
+    const { s } = await play(w);
+    s.onHover(hit(inside));
+    expect(status()).toContain(zone);
+    for (const hex of [outside, enemy, { x: 9, y: 6 }]) {
+      s.onHover(hit(hex));
+      expect(status()).not.toContain(zone);
+      s.onTap(hit(hex));
+      expect(status()).not.toContain(zone);
+    }
+  });
+
+  it("says nothing of it for an own war machine, which the banner gives nothing", async () => {
+    const w = field();
+    w.b.units.filter((u) => u.side === 0)[1].machine = "firstAidTent";
+    const { s } = await play(w);
+    s.onHover(hit(inside));
+    expect(status()).not.toContain(zone);
+  });
+
+  it.each([
+    ["fallen", (b: BattleState) => void (b.sides[0].banner!.fallen = true)],
+    ["subjugated", (b: BattleState) => void (b.units[0].side = 1)],
+    ["gone", (b: BattleState) => void (b.sides[0].banner = null)],
+  ])("says nothing of it with the bearer %s", async (_, spoil) => {
+    const w = field();
+    w.b.activeId = w.b.units.filter((u) => u.side === 0)[1].id;
+    spoil(w.b);
+    const { s } = await play(w);
+    s.onHover(hit(empty));
+    expect(status()).toBe(t.battle.moveHere);
+    s.onTap(hit(empty));
+    expect(status()).toBe(t.battle.moveHere);
+  });
+
+  it("in the tactics phase names it for a stack aimed at or picked", async () => {
+    const c = creature("tA");
+    const w = battle([[c, 1, 5], [c, 1, 7]], [[c, 9, 5]]);
+    w.b.phase = "tactics";
+    w.b.sides[0].tacticsColumns = 3;
+    const { s } = await play(w);
+    s.onHover(hit({ x: 2, y: 5 }));
+    expect(status()).not.toContain(zone);
+    s.onHover(hit({ x: 1, y: 7 }));
+    expect(status()).toContain(zone);
+    s.onTap(hit({ x: 1, y: 7 }));
+    expect(status()).toContain(zone);
+    s.onTap(hit({ x: 2, y: 5 }));
+    expect(status()).toContain(zone);
+  });
+
+  it("names it while the banner is handed over", async () => {
+    const { s } = await play(field());
+    s.command("passBanner");
+    s.onHover(hit(inside));
+    expect(status()).toContain(zone);
+    expect(status().startsWith(t.battle.banner.give(t.creatures.tA ?? "tA").slice(0, 10))).toBe(true);
+  });
+});

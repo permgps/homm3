@@ -90,5 +90,7 @@ export function Toasts() {
 export function StatusBar() {
   const status = useUI((s) => s.status);
   const moving = useUI((s) => s.moving && s.battle === null);
-  return <div className="status-bar">{moving ? t.ui.heroMoving : status || " "}</div>;
+  // The zone of the banner is added to what the line says: then it may take more than one line, to be read whole.
+  const whole = !moving && status.includes(t.battle.banner.zoneName);
+  return <div className={whole ? "status-bar whole" : "status-bar"}>{moving ? t.ui.heroMoving : status || " "}</div>;
 }

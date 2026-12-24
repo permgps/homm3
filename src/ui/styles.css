@@ -253,6 +253,16 @@ label {
   text-overflow: ellipsis;
 }
 
+/* A line that must be read whole grows upward over the edge of the field. */
+.status-bar.whole {
+  height: auto;
+  min-height: var(--status-h);
+  line-height: 1.25;
+  padding-top: 2px;
+  padding-bottom: 3px;
+  white-space: normal;
+}
+
 .toasts {
   position: absolute;
   top: 12px;
@@ -3320,6 +3330,188 @@ label {
 .ts-up-arrow {
   font-size: 28px;
   color: var(--gold);
+}
+
+/* The creatures of a tier side by side: a column each, headed by the creature. */
+.ts-cmp {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.ts-cmp thead td {
+  width: 24%;
+}
+
+.ts-cmp th,
+.ts-cmp td {
+  padding: 2px 3px;
+  text-align: center;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.ts-cmp tbody th {
+  font-weight: 400;
+  color: var(--text-dim, inherit);
+  text-align: left;
+}
+
+.ts-cmp tbody tr {
+  border-top: 1px solid rgba(226, 199, 132, 0.25);
+}
+
+.ts-cmp .on {
+  background: rgba(226, 199, 132, 0.16);
+}
+
+/* What differs from the first column is heavier: a mark that needs no colour. */
+.ts-cmp td.differs {
+  font-weight: 700;
+}
+
+.ts-cmp th[data-creature] {
+  height: 1px;
+}
+
+.ts-cmp-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--tap);
+  padding: 3px 1px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: center;
+  background: none;
+  cursor: pointer;
+}
+
+.ts-cmp-head.fixed {
+  cursor: default;
+}
+
+.ts-cmp-head.on {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.ts-cmp-head.on b::before {
+  content: "✓ ";
+}
+
+.ts-cmp-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ts-cmp-name .muted {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ts-cmp .ts-cost {
+  justify-content: center;
+}
+
+.ts-cmp-abilities span {
+  display: block;
+  font-size: 12px;
+}
+
+/* A phone's columns are narrow: the frame of a head gives its width to the name. */
+.app[data-layout="portrait"] .ts-cmp-head,
+.app[data-layout="compact-landscape"] .ts-cmp-head {
+  border-width: 4px;
+  padding-inline: 0;
+  font-size: 12px;
+}
+
+/* A phone held sideways is wide and low: a smaller picture without the line under the name, and the hire window in
+   two columns. */
+.app[data-layout="compact-landscape"] .ts-cmp-head {
+  gap: 0;
+  padding-block: 0;
+  line-height: 1.1;
+}
+
+.app[data-layout="compact-landscape"] .ts-cmp-head .painted-img {
+  zoom: 0.65;
+}
+
+.app[data-layout="compact-landscape"] .ts-cmp-name .muted {
+  display: none;
+}
+
+.app[data-layout="compact-landscape"] .ts-choice .ts-dialog-title {
+  margin-bottom: 4px;
+}
+
+.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-recruit-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: start;
+}
+
+/* In the narrow second column the slider takes a line of its own, under the buttons. */
+.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount {
+  flex-wrap: wrap;
+}
+
+.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount .btn {
+  min-width: var(--tap);
+  padding-inline: 2px;
+}
+
+.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount-value {
+  margin-left: auto;
+}
+
+.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount .hs-slider {
+  order: 1;
+  flex-basis: 100%;
+}
+
+/* A row of two variants: the names under each other; held upright the stock stands under them. */
+.ts-row-pics {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.ts-row-side {
+  flex: none;
+}
+
+.app[data-layout="portrait"] .ts-row-variants {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "pics main"
+    "pics side";
+  row-gap: 0;
+}
+
+.app[data-layout="portrait"] .ts-row-variants .ts-row-pics {
+  grid-area: pics;
+}
+
+.app[data-layout="portrait"] .ts-row-variants .ts-row-main {
+  grid-area: main;
+}
+
+.app[data-layout="portrait"] .ts-row-variants .ts-row-side {
+  grid-area: side;
 }
 
 .ts-confirm {

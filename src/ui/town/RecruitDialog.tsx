@@ -28,6 +28,7 @@ import { creaturePic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { AmountControl, CostChips, TownModal, ownerResources } from "./shared";
+import { VariantTable } from "./VariantTable";
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -45,12 +46,16 @@ function DwellingRow({ town, tier }: { town: TownObject; tier: Tier }) {
   const open = () => controller.town.openDialog("recruit", { tier });
   const press = useLongPress(open, open);
   return (
-    <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${r.tier(tier)}: ${name}, ${r.available(town.available[tier - 1])}`} {...press}>
-      {ids.map((id) => (
-        <Picture key={id} image={creaturePic(id)} kind="small" />
-      ))}
+    <button type="button" className={`slot ts-row${ids.length > 1 ? " ts-row-variants" : ""}`} data-tier={tier} aria-label={`${r.tier(tier)}: ${name}, ${r.available(town.available[tier - 1])}`} {...press}>
+      <span className="ts-row-pics">
+        {ids.map((id) => (
+          <Picture key={id} image={creaturePic(id)} kind="small" />
+        ))}
+      </span>
       <span className="ts-row-main">
-        <b>{name}</b>
+        {ids.map((id) => (
+          <b key={id}>{creatureName(id)}</b>
+        ))}
         <span className="muted">{r.tier(tier)}</span>
       </span>
       <span className="ts-row-side" data-available={town.available[tier - 1]}>
@@ -103,7 +108,7 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
   return (
     <TownModal
       title={creatureName(id)}
-      className="ts-recruit-dialog"
+      className={`ts-recruit-dialog${forms.length > 1 ? " ts-choice" : ""}`}
       onClose={() => controller.town.closeDialog()}
       footer={
         <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruit(id, n, to)}>
@@ -111,53 +116,69 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
         </button>
       }
     >
-      {forms.length > 1 ? (
-        <div className="ts-switch" role="group" aria-label={r.form}>
-          {forms.map((form) => (
-            <button key={form} type="button" className={`btn ${form === id ? "on" : ""}`} aria-pressed={form === id} data-form={form} onClick={() => setId(form)}>
-              {creatureName(form)}
+      <div className="ts-recruit-cols">
+        <div className="ts-recruit-col">
+          {forms.length > 1 ? (
+            <VariantTable
+              attr="data-form"
+              info
+              label={r.form}
+              costLabel={t.town.compare.costOne}
+              columns={forms.map((form) => ({
+                id: form,
+                note: CREATURES[form].upgraded ? t.town.compare.variant : t.town.compare.basic,
+                cost: CREATURES[form].cost,
+                picked: form === id,
+                onPick: () => setId(form),
+              }))}
+            />
+          ) : null}
+          {t.creatureNotes[id] ? (
+            <p className="ts-line" data-note>
+              {t.creatureNotes[id]}
+            </p>
+          ) : null}
+          {forms.length > 1 ? null : (
+            <button type="button" className="slot ts-creature" aria-label={creatureName(id)} {...press}>
+              <Picture image={creaturePic(id)} kind="large" />
+              <span className="ts-creature-stats">
+                {(card.rows ?? []).map((row) => (
+                  <span key={row.label}>
+                    {row.label}: <b>{row.value}</b>
+                  </span>
+                ))}
+              </span>
             </button>
-          ))}
+          )}
         </div>
-      ) : null}
-      {t.creatureNotes[id] ? (
-        <p className="ts-line" data-note>
-          {t.creatureNotes[id]}
-        </p>
-      ) : null}
-      <button type="button" className="slot ts-creature" aria-label={creatureName(id)} {...press}>
-        <Picture image={creaturePic(id)} kind="large" />
-        <span className="ts-creature-stats">
-          {(card.rows ?? []).map((row) => (
-            <span key={row.label}>
-              {row.label}: <b>{row.value}</b>
-            </span>
-          ))}
-        </span>
-      </button>
-      <p className="ts-line" data-available={available}>
-        {r.available(available)} · {r.growth(def.growth)}
-      </p>
-      <p className="ts-line">
-        {r.costOne}: <CostChips cost={def.cost} />
-      </p>
-      <h3 className="hs-h">{r.count}</h3>
-      <AmountControl value={n} min={limit > 0 ? 1 : 0} max={limit} onChange={setCount} labels={{ slider: r.slider, minus: r.minus, plus: r.plus, max: r.max }} />
-      <h3 className="hs-h">{r.to}</h3>
-      <div className="ts-switch" role="group" aria-label={r.to}>
-        <button type="button" className={`btn ${to === "garrison" ? "on" : ""}`} aria-pressed={to === "garrison"} data-to="garrison" onClick={() => setTo("garrison")}>
-          {r.toGarrison}
-        </button>
-        {visitor ? (
-          <button type="button" className={`btn ${to === "visiting" ? "on" : ""}`} aria-pressed={to === "visiting"} data-to="visiting" onClick={() => setTo("visiting")}>
-            {r.toVisiting}
-          </button>
-        ) : null}
+        <div className="ts-recruit-col">
+          <p className="ts-line" data-available={available}>
+            {r.available(available)} · {r.growth(def.growth)}
+          </p>
+          {forms.length > 1 ? null : (
+            <p className="ts-line">
+              {r.costOne}: <CostChips cost={def.cost} />
+            </p>
+          )}
+          <h3 className="hs-h">{r.count}</h3>
+          <AmountControl value={n} min={limit > 0 ? 1 : 0} max={limit} onChange={setCount} labels={{ slider: r.slider, minus: r.minus, plus: r.plus, max: r.max }} />
+          <h3 className="hs-h">{r.to}</h3>
+          <div className="ts-switch" role="group" aria-label={r.to}>
+            <button type="button" className={`btn ${to === "garrison" ? "on" : ""}`} aria-pressed={to === "garrison"} data-to="garrison" onClick={() => setTo("garrison")}>
+              {r.toGarrison}
+            </button>
+            {visitor ? (
+              <button type="button" className={`btn ${to === "visiting" ? "on" : ""}`} aria-pressed={to === "visiting"} data-to="visiting" onClick={() => setTo("visiting")}>
+                {r.toVisiting}
+              </button>
+            ) : null}
+          </div>
+          <p className="ts-line">
+            {r.total}: <CostChips cost={total} have={have} />
+          </p>
+          {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
+        </div>
       </div>
-      <p className="ts-line">
-        {r.total}: <CostChips cost={total} have={have} />
-      </p>
-      {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
     </TownModal>
   );
 }

@@ -106,7 +106,9 @@ An empty army lacks nothing. The factor counts once, however many lacking roles 
 
 **The computer player** hires the variant of the greatest worth, the earlier one of the table when equal; when there is no gold or no room for it, the next one. It chooses at every hire anew, and it does not upgrade stacks. The roles are read from the abilities, so a new creature needs no setting of its own. `heavyCrossbowman` and `siegeCrossbowman` have the same one role and the first has the greater value, so the computer hires `siegeCrossbowman` only when it cannot hire the other.
 
-**What the player sees.** The hire window has a button for the basic creature and for each variant, with a line on what sets the variant apart; the row of the tier, here and in the kingdom overview, names all variants. The card of an upgrade has a button for each variant and shows its numbers beside those of the stack, its price and why it cannot be had. A stack that can become only one creature has no buttons.
+**What the player sees.** Each of the four variants has a figure, a map figure and a portrait of its own, told from its sibling by silhouette: a wide war hat and a tall mantlet on the back, a peaked cowl and a shield from shins to chin, a back of rock slabs, a crown and a fan of thorns. The row of the tier, in the hire window and in the kingdom overview, names all variants.
+
+**The two windows.** Where a tier has several upgrades, both windows set the creatures side by side in one table, a column each: the price, the characteristics and the abilities by name, a value heavier where it differs from the first column. The head of a column is the button that chooses the creature. The hire window has the basic creature and each variant, with the price of one; the card of an upgrade has the stack as it is and each variant, with the price of the whole stack and why it cannot be had. A stack that can become only one creature is shown as a pair, with nothing to choose. On a phone held upright nothing scrolls sideways; held sideways, the hire window puts the table and the count side by side.
 
 ## config.ts keys
 
@@ -129,6 +131,7 @@ A further variant is data only: a row of `CREATURES`, its id in the list of its 
 5. `src/game/content/extensibility.test.ts`: a variant added as data alone.
 6. `src/game/save.samples.test.ts` and `src/game/commands.test.ts`: an old save keeps its armies; a log with every variant and a siege replays byte-identically.
 7. `src/ui/town/variants.test.ts`: the windows and the real controller.
+8. `src/app/town/variantModel.test.ts`: the numbers and abilities of the comparison. `src/render/sprites.test.ts`: every creature has a figure, a portrait and a map figure of its own.
 
 ## Sources
 

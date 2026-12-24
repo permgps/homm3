@@ -70,10 +70,12 @@ const PROJECTILE = {
   hurler: "projectile_stone",
   crossbowman: "projectile_bolt",
   heavyCrossbowman: "projectile_bolt",
+  siegeCrossbowman: "projectile_bolt",
   falconer: "projectile_falcon",
   masterFalconer: "projectile_falcon",
   druid: "projectile_druidBolt",
   archdruid: "projectile_druidBolt",
+  thornDruid: "projectile_druidBolt",
   ballista: "projectile_bolt",
   catapult: "projectile_stone",
 };
@@ -693,21 +695,15 @@ function writePreviews(dir, name, sink, layout) {
   console.log(`${name}: previews written to ${dir}`);
 }
 
-/** Preview rows of a faction: base and upgraded creatures side by side, both facings. */
+/** Preview rows of a faction: a base creature and its upgrades side by side, four cells to a row, both facings. */
 function factionLayout(ids) {
   const cellOf = (id, sfx) => ({ frame: `${id}_idle${sfx}_0`, shadow: `${id}_shadow${sfx}` });
   const rows = [];
-  const done = new Set();
   for (const id of ids) {
-    if (done.has(id)) continue;
-    const up = ids.find((u) => CREATURES[u].upgradeOf === id);
-    if (up) {
-      rows.push([cellOf(id, ""), cellOf(id, "_l"), cellOf(up, ""), cellOf(up, "_l")]);
-      done.add(up);
-    } else if (!CREATURES[id].upgradeOf) {
-      rows.push([cellOf(id, ""), cellOf(id, "_l")]);
-    }
-    done.add(id);
+    if (CREATURES[id].upgradeOf && ids.includes(CREATURES[id].upgradeOf)) continue;
+    const ups = ids.filter((u) => CREATURES[u].upgradeOf === id);
+    const cells = [id, ...ups].flatMap((u) => [cellOf(u, ""), cellOf(u, "_l")]);
+    for (let i = 0; i < cells.length; i += 4) rows.push(cells.slice(i, i + 4));
   }
   // Two creatures per row where they have no upgrade.
   const out = [];
