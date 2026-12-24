@@ -24,9 +24,11 @@ export interface BattleUIState {
   outline: { battle: BattleState; side: Side; hexes: Hex[] } | null;
   /** What the status line says without the zone of the banner, and the hex it is about (statusLine.ts). */
   line: { status: string; hex: Hex | null } | null;
+  /** The hex the pointer rests on (null: none, or a finger). */
+  pointer: Hex | null;
 }
 
-const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null };
+const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null, pointer: null };
 
 export const useBattleUI = create<BattleUIState>(() => CLEAR);
 
@@ -66,6 +68,9 @@ export const battleUI = {
   },
   setLine(line: BattleUIState["line"]): void {
     useBattleUI.setState({ line });
+  },
+  setPointer(pointer: Hex | null): void {
+    useBattleUI.setState({ pointer });
   },
   reset(): void {
     useBattleUI.setState(CLEAR);

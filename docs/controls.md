@@ -58,6 +58,24 @@ The game opens on the main menu.
 
 The first player row is always you; the other rows are computer players and no control changes that.
 
+In the row «Режим» choose «Обычная партия» or «Война земель · пробный режим». The regions mode has two player rows (yours and the computer's), its own two goals («Все области», «Земли короны»), the difficulty and the seed; it has no map size, player count or time limit.
+
+## The war of lands
+
+| Action | Input |
+|--------|-------|
+| See a region | Click or tap it on the map: its card opens (beside the map on a computer, over it on a phone); «Закрыть» or `Esc` closes it |
+| Open your town | «Открыть город» in the card of your region |
+| Move a hero (gathering) | In the card of another region of yours, «Перевести сюда» beside the hero |
+| Open a hero | «Герой» in the card of the region it stands in, or the hero's row in the kingdom overview (which opens its region) |
+| End the gathering | «В поход» |
+| Attack (campaign) | In the card of a neighbouring region, «Напасть» (on the battle screen) or «Быстрый бой» beside a hero that has not attacked; the card says the defenders' strength against it |
+| End the turn | «Конец хода» (`E`) |
+| Kingdom overview, system options | «Обзор королевства» («Обзор» on a phone, `K`) and the gear button (`O`, `Esc`) |
+| News of the regions | A window at the start of your turn, or at once after an attack that needed no battle; «Понятно», `Enter` or `Esc` closes it |
+
+A button the rules refuse stays on the screen with the reason under it. The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats and goal.
+
 ## Game summary
 
 A finished game that is loaded opens its summary again. The summary names the goal and how the game ended (conquest, the goal reached, the time limit, defeat) and, for a won game, the score, the medal and the previous best of this goal and map size.

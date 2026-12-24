@@ -2,6 +2,7 @@
 // must have an entry in HANDLERS (the compiler enforces it), so a new event
 // always gets an explicit presentation decision, even if it is "nothing".
 import {
+  turnDays,
   MINE_INCOME,
   calendar,
   getObject,
@@ -18,7 +19,8 @@ import { creatureName, stackSizeWord, t } from "../../i18n";
 import { showBattleScene, sceneLinesOf, tellMeeting } from "../bonds/news";
 import { placeText, viewerId, visitableName } from "../describe";
 import { audio } from "../audio";
-import { noteOf } from "../captivity/news";
+import { isSilent, noteOf } from "../captivity/news";
+import { sessionController } from "../session/sessionController";
 import type { BattleNote } from "../captivity/models";
 import { haptic } from "../haptics";
 import { ask, toast } from "../feedback";
@@ -121,11 +123,13 @@ export const HANDLERS: Handlers = {
   // townLost toast; a capture between computer players is only the change on the map.
   townCaptured: async (e, host) => {
     const { state } = host.world;
+    if (isSilent(e)) return;
     if (state.heroes.find((h) => h.id === e.heroId)?.owner !== viewerId(state)) return;
     audio.play("confirm");
     await ask({
       title: e.name,
-      text: t.events.townCaptured(townIncome(host.world.state, e.objectId).gold),
+      // A turn of the regions mode pays the day's income of every day of its week.
+      text: (state.lands ? t.lands.captured : t.events.townCaptured)(townIncome(host.world.state, e.objectId).gold * (state.lands ? turnDays(host.world.state) : 1)),
       icon: "town",
       buttons: [{ label: t.common.great, primary: true }],
     });
@@ -162,6 +166,8 @@ export const HANDLERS: Handlers = {
   },
 
   townVisited: (e, host) => {
+    // In the regions mode a hero comes to a town by a move or a capture, not by a visit the player asked to see.
+    if (host.world.state.lands) return;
     audio.play("door");
     host.showTown(e.objectId);
   },
@@ -281,12 +287,13 @@ export const HANDLERS: Handlers = {
 
   heroDefeated: async (e, host) => {
     const { state } = host.world;
+    if (isSilent(e)) return;
     // An enemy hero (or one of ours while others remain) falls: a toast; the last of ours: the choice what next.
     if (e.owner !== state.currentPlayer || state.heroes.some((h) => h.owner === state.currentPlayer)) {
       toast(t.events.heroFell(e.name), "hero");
       return;
     }
-    await ask({ ...lastHeroDialog(state, () => host.newGame()), icon: "hero" });
+    await ask({ ...lastHeroDialog(state, () => (state.lands ? sessionController.rematch() : host.newGame())), icon: "hero" });
   },
 
   goldGained: (e) => {
@@ -294,12 +301,16 @@ export const HANDLERS: Handlers = {
     toast(t.events.goldGained(e.amount), "gold");
   },
 
-  newDay: (e) => {
+  newDay: (e, host) => {
+    const { lands } = host.world.state;
+    if (lands) return toast(t.lands.turn(lands.turn), "end-turn");
     const c = calendar(e.day);
     toast(t.events.newDay(c.month, c.week, c.dayOfWeek), "end-turn");
   },
 
-  newWeek: async (e) => {
+  newWeek: async (e, host) => {
+    // A turn of the regions mode is a week: a window of its own would open at every turn.
+    if (host.world.state.lands) return;
     await ask({
       title: t.events.newWeekTitle(e.week),
       text: t.events.newWeekText,
@@ -330,16 +341,17 @@ function lastHeroDialog(state: GameState, newGame: () => void): Omit<Parameters<
   const held = state.captives.some((c) => c.hero.owner === me);
   const towns = state.objects.filter((o) => o.kind === "town" && o.owner === me);
   const tavern = towns.some((o) => hasTavern(state, o.id));
-  const newMap = { label: t.events.newMap, action: newGame };
+  const x = state.lands ? t.lands.noHeroes : null;
+  const newMap = { label: x?.newGame ?? t.events.newMap, action: newGame };
   if (over) {
-    return { title: t.events.allHeroesLostTitle, text: t.events.allHeroesLostText, buttons: [{ ...newMap, primary: true }, { label: t.common.close }] };
+    return { title: t.events.allHeroesLostTitle, text: x?.over ?? t.events.allHeroesLostText, buttons: [{ ...newMap, primary: true }, { label: t.common.close }] };
   }
   const c = t.captivity;
   const text = [
     c.noHeroesLead,
-    ...(away.length > 0 ? [towns.length > 0 ? c.noHeroesAway(away) : c.noHeroesAwayFar(away)] : []),
-    ...(held ? [tavern ? c.noHeroesCaptive : c.noHeroesCaptiveFar] : []),
-    ...(towns.length > 0 ? [c.noHeroesTowns] : []),
+    ...(away.length > 0 ? [towns.length > 0 ? c.noHeroesAway(away) : (x?.awayFar ?? c.noHeroesAwayFar)(away)] : []),
+    ...(held ? [tavern ? c.noHeroesCaptive : (x?.captiveFar ?? c.noHeroesCaptiveFar)] : []),
+    ...(towns.length > 0 ? [x?.regions ?? c.noHeroesTowns] : []),
   ].join("\n\n");
   return { title: c.noHeroesTitle, text, buttons: [{ label: c.goOn, primary: true, escape: true }, newMap] };
 }
@@ -398,7 +410,8 @@ async function showBattleResult(
   else {
     const town = target.kind === "town" ? getObject(state, target.id) : undefined;
     const townName = town?.kind === "town" ? town.name : "";
-    text = won ? t.battle.garrisonVictoryText(townName, ours, theirs) : t.battle.garrisonDefeatText(townName, theirs);
+    const words = state.lands ? { won: t.lands.garrisonVictory, lost: t.lands.garrisonDefeat } : { won: t.battle.garrisonVictoryText, lost: t.battle.garrisonDefeatText };
+    text = won ? words.won(townName, ours, theirs) : words.lost(townName, theirs);
   }
   // A quick battle's scene does not interrupt: its lines are told here, a quick battle having no log to open.
   for (const line of [said.join("\n"), note?.line, note?.ranked]) if (line) text = `${text}\n\n${line}`;

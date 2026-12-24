@@ -10,6 +10,7 @@ import {
   PLAYER_COLOR_IDS,
   type Difficulty,
   type GameSetup,
+  type LandsGoalId,
   type MapSize,
   type PlayerColor,
   type PlayerSetup,
@@ -31,6 +32,7 @@ const DIFFICULTIES: Difficulty[] = [0, 1, 2, 3, 4];
 const MAX_PLAYERS = 4;
 const FACTION_IDS = Object.keys(FACTIONS);
 const SEED_LIMIT = 1_000_000;
+const LANDS_GOALS: LandsGoalId[] = ["lastRuler", "crownLands"];
 
 /** One seat of the setup: row 1 is the human player, every other row a computer player (fixed, no control). */
 interface Row {
@@ -86,8 +88,12 @@ export function NewGameScreen() {
   const [picking, setPicking] = useState<number | null>(null);
   const [challenge, setChallenge] = useState<string>(DEFAULT_CHALLENGE);
   const [limited, setLimited] = useState(false);
+  const [mode, setMode] = useState<"ordinary" | "lands">("ordinary");
+  const [goal, setGoal] = useState<LandsGoalId>("lastRuler");
+  const lands = mode === "lands";
   const s = t.setup;
-  const shown = rows.slice(0, count);
+  // The regions mode has two seats and no size of a map.
+  const shown = rows.slice(0, lands ? 2 : count);
 
   const updateRow = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
@@ -107,17 +113,23 @@ export function NewGameScreen() {
 
   const start = () => {
     const entered = Number.parseInt(seed, 10);
+    const value = Number.isFinite(entered) ? Math.abs(entered) : randomSeed();
+    audio.play("page");
+    if (lands) {
+      const [first, second] = resolvePlayers(shown);
+      sessionController.startLandsGame({ players: [first, second], difficulty, goal, seed: value, cheats: import.meta.env.DEV });
+      return;
+    }
     const setup: GameSetup = {
       size,
       players: resolvePlayers(shown),
       difficulty,
       challenge,
       dayLimit: limited ? CHALLENGE_DAY_LIMITS[size] : null,
-      seed: Number.isFinite(entered) ? Math.abs(entered) : randomSeed(),
+      seed: value,
       // Debug commands in dev builds only.
       cheats: import.meta.env.DEV,
     };
-    audio.play("page");
     sessionController.startNewGame(setup);
   };
 
@@ -145,6 +157,28 @@ export function NewGameScreen() {
             ))}
           </section>
           <section className="setup-col setup-options">
+            <Segmented
+              label={t.lands.mode}
+              options={[
+                { value: "ordinary", label: t.lands.ordinary },
+                { value: "lands", label: t.lands.trialMode(t.lands.name, t.lands.trial) },
+              ]}
+              value={mode}
+              onChange={setMode}
+              wrap
+            />
+            {lands ? (
+              <>
+                <p className="setup-hint" data-hint="mode">
+                  {t.lands.modeHint}
+                </p>
+                <Segmented label={t.challenges.choose} options={LANDS_GOALS.map((id) => ({ value: id, label: t.lands.goals[id].name }))} value={goal} onChange={setGoal} wrap />
+                <p className="setup-hint" data-hint="challenge">
+                  {t.lands.goals[goal].description}
+                </p>
+              </>
+            ) : (
+              <>
             <Segmented label={t.challenges.choose} options={Object.keys(CHALLENGES).map((id) => ({ value: id, label: t.challenges.entries[id].name }))} value={challenge} onChange={setChallenge} wrap />
             <p className="setup-hint" data-hint="challenge">
               {t.challenges.entries[challenge].description}
@@ -164,6 +198,8 @@ export function NewGameScreen() {
             </p>
             <Segmented label={s.mapSize} options={SIZES.map((v) => ({ value: v, label: `${v} · ${s.sizes[v]}` }))} value={size} onChange={setSize} />
             <Segmented label={s.playerCount} options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={changeCount} />
+              </>
+            )}
             <Segmented
               label={s.difficulty}
               options={DIFFICULTIES.map((d) => ({ value: d, label: capitalized(t.difficulty[d]) }))}

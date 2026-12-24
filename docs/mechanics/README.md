@@ -95,8 +95,8 @@ The table lists every item of the roadmap, one row each:
 | T-134 | upgrade fork: data | `upgrade-variants.md` | implemented | a second variant of the upgrade for four creatures, a departure from one upgrade per creature; one stock, no change between variants; the computer hires by strength and by the roles its army lacks | `List_of_creatures`, `Town` | |
 | T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | implemented | a figure and a portrait of its own for each variant; the hire window and the card of an upgrade set the variants side by side in numbers | `List_of_creatures`, `Town` | |
 | T-140 | regions: model | `war-of-lands.md` | implemented | a mode of our own, a departure from a walked map: twelve regions from the seed, each an ordinary town; a graph equal to its half turn | `Town`, `Mine` | |
-| T-141 | regions: turn | `war-of-lands.md` | implemented | a turn is a week with a gathering and a campaign; the attack itself is T-142, until then it is refused | `Hero`, `Victory_and_Loss_Conditions` | |
+| T-141 | regions: turn | `war-of-lands.md` | implemented | a turn is a week with a gathering and a campaign; the attack of the campaign is T-142 | `Hero`, `Victory_and_Loss_Conditions` | |
 | T-142 | regions: battle and capture | `war-of-lands.md` | implemented | the ordinary battle for a town on the land of its region; the victor comes in, a departure from a hero that stays before the gates | `Town`, `Combat` | |
 | T-143 | regions: computer player | `war-of-lands.md` | implemented | our own judgement by value and strength; it reads only what the borders show; checked by the balance bench | — | |
-| T-144 | regions: screen | `war-of-lands.md` | planned | | — | |
-| T-145 | regions: game and saves | `war-of-lands.md` | planned | | — | |
+| T-144 | regions: screen | `war-of-lands.md` | implemented | our own screen: one picture of the regions that fits a phone, a card with the actions | — | |
+| T-145 | regions: game and saves | `war-of-lands.md` | implemented | the mode on the new-game screen, saves of both phases and of a battle, news and summary | — | |

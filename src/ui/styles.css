@@ -263,9 +263,15 @@ label {
   white-space: normal;
 }
 
-/* The grown line lies over the lowest hexes: a spell is still aimed at them through it. */
-.status-bar.aiming {
+/* The grown line lies over the lowest hexes: they are still aimed at through it. */
+.status-bar.whole {
   pointer-events: none;
+}
+
+/* A phone held sideways: aimed low on the field, the grown line stands at its top and hides nothing aimed at. */
+.status-bar.whole.top {
+  top: 0;
+  bottom: auto;
 }
 
 .toasts {
@@ -3466,8 +3472,20 @@ label {
   top: -12px;
 }
 
-.app:not([data-layout="desktop"]) .ts-choice .ts-dialog-body[data-more] {
+.app:not([data-layout="desktop"]) .ts-choice .ts-dialog-body[data-more],
+.app:not([data-layout="desktop"]) .ts-dwelling .ts-dialog-body[data-more] {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+}
+
+/* A phone held sideways: the price of a single upgrade and the reason of a refusal stay in sight while the card scrolls. */
+.app[data-layout="compact-landscape"] .ts-up-sum {
+  position: sticky;
+  bottom: 0;
+  background: #2a1a0f;
+}
+
+.ts-up-sum:empty {
+  display: none;
 }
 
 /* A phone's columns are narrow: the frame of a head gives its width to the name. */
@@ -5927,4 +5945,371 @@ button.sv-main {
 
 .app[data-layout="compact-landscape"] .ts-tavern-dialog .ts-error {
   grid-area: 3 / 1 / 4 / -1;
+}
+
+/* --- The regions mode (src/ui/lands) ---------------------------------------- */
+
+/* No side panel and no action rail: the screen of the regions carries its own buttons. A battle keeps its own grid. */
+.app[data-layout][data-lands]:not([data-battle]) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) calc(var(--bar-h) + var(--safe-bottom));
+  grid-template-areas:
+    "map"
+    "res";
+}
+
+.app[data-layout="compact-landscape"][data-lands]:not([data-battle]),
+.app[data-layout="portrait"][data-lands]:not([data-battle]) {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "res"
+    "map";
+}
+
+.lands-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head"
+    "map"
+    "actions";
+  gap: 4px;
+  padding: 4px calc(6px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
+}
+
+.app[data-layout="compact-landscape"] .lands-screen {
+  grid-template-columns: minmax(70px, 130px) minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "head map actions";
+  padding-bottom: calc(2px + var(--safe-bottom));
+}
+
+.app:has(.lands-screen) .toasts {
+  z-index: 8;
+}
+
+.lands-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 14px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.app[data-layout="compact-landscape"] .lands-head {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+/* On a computer the card stands beside the map, so that the chosen region stays in sight; a phone has no room for both
+   and lays the card over the map. */
+.app[data-layout="desktop"] .lands-screen[data-card] {
+  padding-right: calc(388px + var(--safe-right));
+}
+
+.app[data-layout="desktop"] .lands-card {
+  width: 380px;
+}
+
+.app[data-layout="compact-landscape"] .lands-card {
+  width: min(380px, 62%);
+}
+
+.app[data-layout="desktop"] .lands-name {
+  font-size: 17px;
+}
+
+.lands-turn {
+  color: var(--gold);
+  font: 700 17px "Alegreya SC", serif;
+}
+
+.lands-map {
+  grid-area: map;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The largest board of --w × --h cells that fits into the place: nothing scrolls. */
+.lands-board {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--w) / var(--h));
+  aspect-ratio: var(--w) / var(--h);
+}
+
+.lands-board svg:not(.owner-mark) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lands-region {
+  cursor: pointer;
+  outline: none;
+}
+
+.lands-edge {
+  stroke: #e2c784;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.lands-region[data-owner="unknown"] .lands-edge {
+  stroke: #b0aba0;
+}
+
+.lands-region:focus-visible .lands-edge {
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+.lands-closed {
+  fill: none;
+  stroke: #0c0704;
+  stroke-width: 7px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lands-picked {
+  stroke: #fff;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lands-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: calc(100% / var(--w) - 8px);
+  pointer-events: none;
+  text-align: center;
+}
+
+.lands-marker-pics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lands-question {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(20, 14, 9, 0.65);
+  color: #e8e2d0;
+  font: 700 20px "Alegreya SC", serif;
+}
+
+.lands-face {
+  display: inline-grid;
+  border: 2px solid #8d8679;
+  border-radius: 4px;
+  background: #140e09;
+}
+
+.lands-face.own {
+  border-color: var(--gold);
+  border-style: double;
+  border-width: 4px;
+}
+
+.lands-name {
+  max-width: 100%;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(20, 12, 6, 0.82);
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.lands-name .owner-mark,
+.lands-owner .owner-mark {
+  vertical-align: -2px;
+}
+
+.app[data-layout="compact-landscape"] .lands-name {
+  font-size: 12px;
+}
+
+.lands-actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lands-actions .btn {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 2px 8px;
+}
+
+.app[data-layout="portrait"] .lands-actions .btn:not(.lands-icon) {
+  flex: 1 1 0;
+}
+
+.app[data-layout="compact-landscape"] .lands-actions {
+  flex-direction: column;
+  width: 84px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app[data-layout="compact-landscape"] .lands-actions .btn {
+  flex: 0 0 auto;
+  font-size: 13px;
+}
+
+.lands-card {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: calc(6px + var(--safe-right));
+  bottom: calc(4px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  background: #1f150e;
+  border: 2px solid #9a7434;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+}
+
+.app[data-layout="portrait"] .lands-card {
+  top: auto;
+  left: calc(4px + var(--safe-left));
+  right: calc(4px + var(--safe-right));
+  width: auto;
+  max-height: 72%;
+}
+
+.lands-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #6b5126;
+}
+
+.lands-card-title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 17px;
+}
+
+.lands-owner {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.lands-card .btn {
+  min-height: var(--tap);
+  min-width: var(--tap);
+}
+
+.lands-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  font-size: 15px;
+}
+
+.lands-card-body > * {
+  flex: 0 0 auto;
+}
+
+.lands-card-body section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lands-card h3 {
+  margin: 4px 0 0;
+  color: var(--gold-dim);
+  font: 700 15px "Alegreya SC", serif;
+}
+
+.lands-facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lands-army {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.lands-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.lands-row-text {
+  display: flex;
+  flex: 1 1 120px;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.lands-row-buttons {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 6px;
+}
+
+.lands-row-buttons .btn {
+  flex: 1;
+}
+
+.lands-reason,
+.lands-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lands-row > .lands-reason {
+  flex: 1 1 100%;
+}
+
+.ts-over {
+  color: var(--gold);
+  font-size: 14px;
 }

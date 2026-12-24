@@ -207,7 +207,7 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
   return (
     <TownModal
       title={r.dwellingTitle(creatureName(dwelling.creature))}
-      className="ts-recruit-dialog"
+      className="ts-recruit-dialog ts-dwelling"
       onClose={() => controller.town.closeDwelling()}
       note={reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
       footer={

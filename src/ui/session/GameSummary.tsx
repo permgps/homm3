@@ -59,7 +59,7 @@ export function GameSummary() {
         <div className="summary-body">
           <div className="summary-outcome">
             <p className="summary-text">{result.text}</p>
-            <p className="summary-days">{s.daysPlayed(game.day + 1)}</p>
+            <p className="summary-days">{game.lands ? t.lands.turnsPlayed(game.lands.turn) : s.daysPlayed(game.day + 1)}</p>
             {result.goal ? (
               <dl className="summary-result">
                 <dt>{s.goal}</dt>
@@ -85,7 +85,7 @@ export function GameSummary() {
             <div className="summary-row summary-head" role="row">
               <span role="columnheader">{s.player}</span>
               <span role="columnheader">{s.faction}</span>
-              <span role="columnheader">{s.towns}</span>
+              <span role="columnheader">{game.lands ? t.lands.regionsColumn : s.towns}</span>
               <span role="columnheader">{s.heroes}</span>
               <span role="columnheader">{s.strength}</span>
             </div>

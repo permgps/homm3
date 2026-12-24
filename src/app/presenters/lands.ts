@@ -2,6 +2,7 @@
 import { regionView, type GameState, type LandsEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
+import { isSilent } from "../captivity/news";
 import { toast } from "../feedback";
 import type { PresenterHost } from "./adventure";
 
@@ -30,6 +31,7 @@ export const LANDS_HANDLERS: Handlers = {
   // Only what the human sees after it: a region beside its own land. Its own hero's capture has the window of townCaptured.
   regionTaken: (e, host) => {
     const { state } = host.world;
+    if (isSilent(e)) return;
     const human = state.players.find((p) => p.isHuman);
     const hero = state.heroes.find((h) => h.id === e.heroId);
     if (!human || !hero || e.playerId === human.id) return;

@@ -122,10 +122,10 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
           {veteranLines(stack.exp, true, stack.creature).join(". ")}
         </p>
         {choice ? null : (
-          <>
+          <div className="ts-up-sum">
             {costLine}
             {reasonLine}
-          </>
+          </div>
         )}
       </TownModal>
       {confirming && variant ? (

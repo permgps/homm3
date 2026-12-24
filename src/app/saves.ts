@@ -4,7 +4,7 @@
 // Record shape, one per slot id (`slot1` … `slot5`, `auto`) in the object store `saves` of the database
 // `realmforge`, under that slot id as its key:
 //   { text: serializeGame(state),
-//     meta: { version: SAVE_VERSION, day, size, faction, savedAt },
+//     meta: { version: SAVE_VERSION, day, size, faction, savedAt, mode?, turn? },   // mode and turn: a game of regions
 //     unread }
 // `unread` (optional) is what the player has not been told yet (unread.ts): carried as it is, neither read nor checked
 // here, and no part of the game; a record without it loads all the same.
@@ -42,6 +42,8 @@ export interface SaveSlotInfo {
   faction?: FactionId;
   /** Wall-clock time of the save, ms since the epoch. */
   savedAt?: number;
+  mode?: "ordinary" | "lands";
+  turn?: number;
 }
 
 /** What a slot holds: the game, and the unread messages as they were stored, unchecked. */
@@ -81,6 +83,10 @@ interface SaveMeta {
   size: MapSize;
   faction: FactionId;
   savedAt: number;
+  /** Written for a game of regions only: a record without it is of an ordinary game. */
+  mode?: "ordinary" | "lands";
+  /** The turn of a game of regions. */
+  turn?: number;
 }
 
 interface SaveRecord {
@@ -157,7 +163,7 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
             loads = false;
           }
         }
-        rows.push(meta && loads ? { slot, status: "ok", day: meta.day, size: meta.size, faction: meta.faction, savedAt: meta.savedAt } : { slot, status: "incompatible" });
+        rows.push(meta && loads ? { slot, status: "ok", day: meta.day, size: meta.size, faction: meta.faction, savedAt: meta.savedAt, ...(meta.mode ? { mode: meta.mode, turn: meta.turn } : {}) } : { slot, status: "incompatible" });
       }
       for (const key of legacyKeys(legacy)) rows.push({ slot: `${LEGACY_ID}${key}`, status: "incompatible" });
       return rows;
@@ -175,7 +181,7 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
     async save(slot, state, unread) {
       const record: SaveRecord = {
         text: serializeGame(state),
-        meta: { version: SAVE_VERSION, day: state.day, size: state.session.size, faction: humanFaction(state), savedAt: Date.now() },
+        meta: { version: SAVE_VERSION, day: state.day, size: state.session.size, faction: humanFaction(state), savedAt: Date.now(), ...(state.lands ? { mode: "lands" as const, turn: state.lands.turn } : {}) },
         unread,
       };
       await backend.set(slot, record);

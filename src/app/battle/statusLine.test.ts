@@ -180,6 +180,26 @@ describe("the zone of the banner while a spell is aimed", () => {
     await vi.waitFor(() => expect(b.sides[0].castThisRound).toBe(true));
   });
 
+  it("a spell chosen while the pointer rests on a hex names its zone without a move", async () => {
+    await play();
+    point(FRIEND);
+    await aim("bless");
+    expect(status()).toBe(target.battlePick + ZONE);
+  });
+
+  it("the outline of a new turn names the zone under a resting pointer", async () => {
+    await play();
+    point(FRIEND);
+    controller.battleCommand("defend");
+    await vi.waitFor(() => expect([b.activeId, controller.battlePlayerTurn]).toEqual([b.units[0].id, true]), { timeout: 10_000 });
+    expect(status()).toBe(t.battle.unitHint(name("archdruid"), 10) + ZONE);
+  });
+
+  it("a spell aimed at an empty hex reads without a dash that nothing follows", () => {
+    expect(target.preview(t.spells.fireWall.name, "")).not.toContain("—");
+    expect(target.preview(t.spells.fireWall.name, "стены")).toContain("— стены");
+  });
+
   it("a spell of a creature", async () => {
     await play();
     await aim("bless", true);

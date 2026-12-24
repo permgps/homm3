@@ -19,6 +19,10 @@ export function ResourceBar() {
   const income = controller.income();
   const c = calendar(game.day);
   const tappable = compact || touch;
+  // The regions mode counts turns, not days.
+  const turn = game.lands ? t.lands.turn(game.lands.turn) : null;
+  const date = turn ?? t.ui.date(c.month, c.week, c.dayOfWeek);
+  const perTurn = (r: (typeof RESOURCE_IDS)[number]) => (game.lands ? t.lands.resourceIncome : t.ui.resourceIncome)(t.resources[r], income[r]);
   return (
     <footer className="resource-bar">
       <div className="resources">
@@ -26,8 +30,8 @@ export function ResourceBar() {
           <div
             key={r}
             className="resource"
-            title={compact ? undefined : t.ui.resourceIncome(t.resources[r], income[r])}
-            aria-label={compact ? t.ui.resourceIncome(t.resources[r], income[r]) : undefined}
+            title={compact ? undefined : perTurn(r)}
+            aria-label={compact ? perTurn(r) : undefined}
             role={tappable ? "button" : undefined}
             onClick={tappable ? () => controller.showResourceInfo(r) : undefined}
           >
@@ -38,12 +42,12 @@ export function ResourceBar() {
         ))}
       </div>
       {compact ? (
-        <div className="date" role="button" aria-label={t.ui.date(c.month, c.week, c.dayOfWeek)} onClick={() => controller.showDateInfo()}>
-          {t.ui.dateShort(c.month, c.week, c.dayOfWeek)}
+        <div className="date" role="button" aria-label={date} onClick={() => controller.showDateInfo()}>
+          {turn ?? t.ui.dateShort(c.month, c.week, c.dayOfWeek)}
         </div>
       ) : (
-        <div className="date" title={t.ui.date(c.month, c.week, c.dayOfWeek)}>
-          {t.ui.date(c.month, c.week, c.dayOfWeek)}
+        <div className="date" title={date}>
+          {date}
         </div>
       )}
     </footer>

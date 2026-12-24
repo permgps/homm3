@@ -129,6 +129,7 @@ function confirmToMenu(): void {
 function GameSection({ touch }: { touch: boolean }) {
   const busy = useUI((st) => st.aiTurn !== null);
   const inBattle = useUI((st) => st.battle !== null);
+  const lands = useUI((st) => !!st.game?.lands);
   const saveOff = sessionController.saveHold() === "opponentTurn";
   const act = (fn: () => void) => () => {
     controller.closeSettings();
@@ -162,9 +163,9 @@ function GameSection({ touch }: { touch: boolean }) {
             <button
               className="btn"
               disabled={busy || inBattle}
-              onClick={act(() => controller.newGame())}
+              onClick={act(() => (lands ? sessionController.rematch() : controller.newGame()))}
             >
-              {t.ui.settings.newMap}
+              {lands ? t.lands.noHeroes.newGame : t.ui.settings.newMap}
             </button>
           </div>
         </div>
@@ -201,8 +202,11 @@ function ScreenSection() {
 function AdventurePage() {
   const s = useUI((st) => st.settings);
   const set = controller.updateSettings.bind(controller);
+  // The regions mode has no walked map: its grid and the pace of a walking hero say nothing.
+  const lands = useUI((st) => !!st.game?.lands);
   return (
     <>
+      {lands ? null : (
       <Section title={t.ui.settings.map}>
         <Check
           label={t.ui.settings.showGrid}
@@ -216,6 +220,7 @@ function AdventurePage() {
           onChange={(v) => set({ heroPace: v })}
         />
       </Section>
+      )}
 
       <Section title={t.ui.settings.battle}>
         <Choice

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { controller } from "../app/controller";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
@@ -10,6 +11,7 @@ import { heroPic } from "./pictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 import { CaptivityNews } from "./captivity/CaptivityNews";
+import { LandsNews } from "./lands/LandsNews";
 import { ReturnNews } from "./errands/ReturnNews";
 import { focusStill } from "./focus";
 import { RankNames } from "./hero/RankNames";
@@ -26,6 +28,7 @@ export function DialogView() {
       <VisitChoiceDialog />
       <ReturnNews />
       <CaptivityNews />
+      <LandsNews />
       <EventDialog />
     </>
   );
@@ -88,11 +91,35 @@ export function Toasts() {
   );
 }
 
+/** Whether the last press or move on the field was in its lower part. */
+function useLowPointer(on: boolean): boolean {
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const look = (e: PointerEvent) => {
+      if (!(e.target instanceof HTMLCanvasElement)) return;
+      const box = e.target.getBoundingClientRect();
+      setLow(e.clientY > box.top + box.height * 0.6);
+    };
+    window.addEventListener("pointerdown", look, true);
+    window.addEventListener("pointermove", look, true);
+    return () => {
+      window.removeEventListener("pointerdown", look, true);
+      window.removeEventListener("pointermove", look, true);
+    };
+  }, [on]);
+  return on && low;
+}
+
 export function StatusBar() {
   const status = useUI((s) => s.status);
   const moving = useUI((s) => s.moving && s.battle === null);
   const aiming = useMagicUI((s) => s.targeting?.kind === "battle");
-  // The zone of the banner is added to what the line says, and a spell says much: then it may take more than one line, to be read whole.
-  const whole = !moving && (aiming || status.includes(t.battle.banner.zoneName));
-  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}`}>{moving ? t.ui.heroMoving : status || " "}</div>;
+  const phoneBattle = useUI((s) => s.layout !== "desktop" && s.battle !== null);
+  const sideways = useUI((s) => s.layout === "compact-landscape" && s.battle !== null);
+  const low = useLowPointer(sideways);
+  // The zone of the banner is added to what the line says, a spell says much, and a phone is narrow (the shots left stand
+  // at the end of an aimed shot): then it may take more than one line, to be read whole.
+  const whole = !moving && (aiming || phoneBattle || status.includes(t.battle.banner.zoneName));
+  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}${whole && low ? " top" : ""}`}>{moving ? t.ui.heroMoving : status || " "}</div>;
 }

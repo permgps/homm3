@@ -27,7 +27,7 @@ function GoalLines({ goal, portrait = 36 }: { goal: GoalModel; portrait?: number
           </span>
         ))
       )}
-      <span className="goal-days">{goal.days}</span>
+      {goal.days ? <span className="goal-days">{goal.days}</span> : null}
     </>
   );
 }

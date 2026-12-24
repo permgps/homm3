@@ -13,11 +13,13 @@ function write(status: string, hex: Hex | null): void {
 /** Writes the line; `hex`: the one it is about (null: none), whose zone it names when the outline is shown. */
 export function sayBattle(status: string, hex: Hex | null): void {
   battleUI.setLine({ status, hex });
-  write(status, hex);
+  // A line about no hex (a spell just chosen) names the zone of the one the pointer rests on.
+  write(status, hex ?? useBattleUI.getState().pointer);
 }
 
 /** The pointer over a hex while a spell is aimed: the line stays, the zone is that of this hex (null: off the field). */
 export function pointLine(hex: Hex | null): void {
+  battleUI.setPointer(hex);
   const { line } = useBattleUI.getState();
   if (line) write(line.status, hex ?? line.hex);
 }

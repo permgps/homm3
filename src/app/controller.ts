@@ -7,11 +7,9 @@
 // game or a load leads to.
 import {
   calendar,
-  dailyIncome,
   dispatch,
   isBattleEvent,
   FACTIONS,
-  findPath,
   footprint,
   getHero,
   hasLevelChoice,
@@ -57,8 +55,12 @@ import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews } from "./captivity/news";
 import { closeBondScene, collectBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
-import { CURSORS } from "./cursors";
+import { CURSORS, mapCursor } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
+import { watchBefore, watchLands } from "./lands/news";
+import { battleOrder, turnIncome } from "./lands/shell";
+import { closeRegion } from "./lands/ui";
+import { townsOf, toastLostTowns } from "./lostTowns";
 import type { FpsReport } from "./debug";
 import { toggleFullscreen } from "./fullscreen";
 import { haptic } from "./haptics";
@@ -234,6 +236,7 @@ export class GameController implements PresenterHost {
     useExchangeUI.setState({ pair: null });
     if (useTown.getState().townId !== null) this.town.close();
     useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false, dialog: null });
+    closeRegion();
     sessionController.returnToMenu();
   }
 
@@ -245,6 +248,7 @@ export class GameController implements PresenterHost {
     this.walkStop.reset();
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
+    closeRegion();
     bringBackUnread(unread);
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
@@ -271,9 +275,11 @@ export class GameController implements PresenterHost {
    */
   private exec(cmd: Command, events: "present" | "byCaller" = "present", ai = false): CommandResult {
     const before = beforeCommand(this.state, this.viewer, cmd, ai);
+    const lands = watchBefore(this.state, this.viewer, cmd, ai);
     const result = dispatch(this.world, cmd);
     if (!result.ok) return result;
     collectNews(this.state, result.events, before);
+    watchLands(this.state, result.events, lands);
     collectReturns(this.state, result.events, this.viewer);
     collectBonds(this.state, result.events, cmd, this.viewer);
     this.bump();
@@ -308,10 +314,14 @@ export class GameController implements PresenterHost {
     const result = this.exec(cmd, "byCaller");
     if (!result.ok) {
       this.refuse();
+      // The hero screen has no line for a reason: the gathering being over is said by a toast.
+      if (result.reason === "wrongPhase" && useHeroUI.getState().heroScreenId !== null) toast(t.lands.gatheringOver);
       return result;
     }
     this.syncScene(result.events);
     await presentEvents(this.presenterHost(), result.events);
+    // What the gathering has done is kept at once: the campaign is a moment of its own.
+    if (cmd.type === "beginCampaign") void sessionController.autosave();
     this.driver.poke();
     return result;
   }
@@ -322,7 +332,7 @@ export class GameController implements PresenterHost {
    * Of its events the human is shown only SHOWN_FROM_AI, plus the loss of one of its towns.
    */
   private async dispatchAi(cmd: Command): Promise<CommandResult> {
-    const ownTowns = this.viewerTowns();
+    const ownTowns = townsOf(this.state, this.viewer);
     const result = this.exec(cmd, "byCaller", true);
     if (!result.ok) return result;
     const renderer = this.renderer;
@@ -332,23 +342,12 @@ export class GameController implements PresenterHost {
       await renderer.animateHeroStep(e.heroId, e.from, e.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
     }
     this.syncScene(result.events);
-    this.toastLostTowns(result.events, ownTowns);
+    toastLostTowns(this.state, result.events, ownTowns);
     await presentEvents(
       this.presenterHost(),
       result.events.filter((e) => SHOWN_FROM_AI.has(e.type)),
     );
     return result;
-  }
-
-  /** The ids of the towns the human player owns now (to tell, after a command, which of them it lost). */
-  private viewerTowns(): Set<number> {
-    const viewer = this.viewer;
-    return new Set(this.state.objects.filter((o) => o.kind === "town" && o.owner === viewer).map((o) => o.id));
-  }
-
-  /** Toasts the loss of each of `ownTowns` (the human's towns before the events) that the events capture. */
-  private toastLostTowns(events: readonly GameEvent[], ownTowns: ReadonlySet<number>): void {
-    for (const e of events) if (e.type === "townCaptured" && ownTowns.has(e.objectId)) toast(t.events.townLost(e.name), "town");
   }
 
   /** Whether the human player has explored the tile (an AI move there is shown). */
@@ -811,21 +810,8 @@ export class GameController implements PresenterHost {
       return;
     }
     setStatus(describeTile(this.world, tile.x, tile.y, useUI.getState().selectedHeroId));
-    this.renderer?.setCursor(this.cursorFor(tile));
-  }
-
-  private cursorFor(tile: Point): string {
-    const { state, occ } = this.world;
-    const hero = this.selectedHero();
-    const player = state.players[this.viewer];
-    if (!hero || this.inputLocked || !isExplored(state.map, player, tile.x, tile.y)) return CURSORS.default;
-    const i = tileIndex(state.map, tile.x, tile.y);
-    if (occ.heroAt[i] !== -1) return CURSORS.visit;
-    if (isTownBody(objectAt(this.world, i), tile)) return CURSORS.visit;
-    if (!findPath(state.map, occ, hero, tile, this.pathfinding(hero.id), [], movementModes(state, hero.id))) return CURSORS.default;
-    if (occ.cell[i] === CELL_MONSTER || occ.guard[i] !== -1) return CURSORS.attack;
-    if (occ.cell[i] === CELL_VISIT) return CURSORS.visit;
-    return CURSORS.move;
+    const hero = this.inputLocked ? null : this.selectedHero();
+    this.renderer?.setCursor(mapCursor(this.world, this.viewer, hero, tile, hero ? this.pathfinding(hero.id) : 0));
   }
 
   // ---------------------------------------------------------------------------
@@ -908,7 +894,8 @@ export class GameController implements PresenterHost {
   requestEndTurn(): void {
     if (useUI.getState().moving || useUI.getState().dialog || this.inputLocked) return;
     const idle = this.state.heroes.filter((h) => h.owner === this.state.currentPlayer && !h.asleep && h.mp === h.maxMp);
-    if (idle.length > 0) {
+    // In the regions mode nobody walks: a hero that has not moved is no reason to ask.
+    if (idle.length > 0 && !this.state.lands) {
       showDialog({
         title: t.turn.endTitle,
         text: t.turn.idleHeroes(idle.map((h) => h.name)),
@@ -932,13 +919,13 @@ export class GameController implements PresenterHost {
     const renderer = this.renderer;
     audio.play("battle");
     if (quick || !renderer) {
-      await this.run({ type: "quickBattle", heroId, target });
+      await this.run(battleOrder(this.state, heroId, target, true));
       return;
     }
     // A siege can end inside the command (its round-1 volley kills every attacker): the state before it lets the
     // battle screen still show that volley (endedSiege).
     const prior = target.kind === "town" ? structuredClone(this.state) : null;
-    const start = this.exec({ type: "startBattle", heroId, target }, "byCaller");
+    const start = this.exec(battleOrder(this.state, heroId, target, false), "byCaller");
     if (!start.ok) {
       this.refuse();
       return;
@@ -972,7 +959,7 @@ export class GameController implements PresenterHost {
     const battle = ended ?? this.state.battle;
     if (!battle) return;
     // A computer player's siege of the human's town: its loss is toasted after the result, as on the walk-in path.
-    const ownTowns = this.viewerTowns();
+    const ownTowns = townsOf(this.state, this.viewer);
 
     let session: BattleSession | null = null;
     // While a battle spell waits for its target, taps and left clicks go to the magic controller (first previews, second casts).
@@ -1018,7 +1005,7 @@ export class GameController implements PresenterHost {
     this.battle = null;
     useUI.setState({ battle: null, battleLog: [], battleAuto: false, battleLogOpen: false });
     this.syncScene(events);
-    this.toastLostTowns(events, ownTowns);
+    toastLostTowns(this.state, events, ownTowns);
     await presentEvents(this.presenterHost(), events.slice(split));
     await this.hero.offerWaiting();
     this.driver.poke();
@@ -1161,6 +1148,12 @@ export class GameController implements PresenterHost {
     audio.play("open", 0.4);
   }
 
+  /** An attack of the card of a region: by hand on the battle screen, or `quick`. */
+  attackRegion(heroId: number, regionId: number, quick: boolean): void {
+    closeRegion();
+    void this.fight(heroId, { kind: "town", id: regionId }, quick);
+  }
+
   /** Opens the screen of one of the current player's towns (PresenterHost); another player's town opens nothing. */
   showTown(objectId: number): void {
     this.town.open(objectId);
@@ -1210,18 +1203,20 @@ export class GameController implements PresenterHost {
   // ---------------------------------------------------------------------------
   // Read-only helpers for the UI
 
+  /** Of a day; in the regions mode of a turn. */
   income() {
-    return dailyIncome(this.state, this.viewer);
+    return turnIncome(this.state, this.viewer);
   }
 
   /** Tap on a resource (touch has no tooltips): stock and daily income as a toast. */
   showResourceInfo(resource: ResourceId): void {
     const amount = this.state.players[this.viewer].resources[resource];
-    toast(t.ui.resourceInfo(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
+    toast((this.state.lands ? t.lands.resourceInfo : t.ui.resourceInfo)(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
   }
 
   /** Phones show the date shortened in the resource strip; a tap on it shows the full date. */
   showDateInfo(): void {
+    if (this.state.lands) return toast(t.lands.turn(this.state.lands.turn));
     const c = calendar(this.state.day);
     toast(t.ui.date(c.month, c.week, c.dayOfWeek));
   }

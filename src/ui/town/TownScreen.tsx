@@ -140,6 +140,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
           <h1 className="ts-name" data-town-name>
             {town.name}
           </h1>
+          {game.lands?.phase === "campaign" ? <span className="ts-over">{t.lands.gatheringOver}</span> : null}
           <span className="muted ts-faction">{s.faction(t.factions[town.faction] ?? town.faction)}</span>
           <span className="ts-income" data-income>
             {incomeParts.length > 0 ? s.incomeLine(incomeParts.join(", ")) : s.noIncome}

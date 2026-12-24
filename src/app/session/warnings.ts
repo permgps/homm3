@@ -38,8 +38,9 @@ export function dialogsClosed(): Promise<void> {
   });
 }
 
-export function warnTownless(daysLeft: number): void {
-  show("townless", t.summary.townlessTitle, t.summary.townlessText(daysLeft), "town");
+/** `lands`: the regions mode, whose one turn of grace is named in place of the days. */
+export function warnTownless(daysLeft: number, lands: boolean): void {
+  show("townless", lands ? t.lands.townlessTitle : t.summary.townlessTitle, lands ? t.lands.townlessText : t.summary.townlessText(daysLeft), "town");
 }
 
 /** Shows the warning of the day after the windows before it, unless the day or the game has passed meanwhile. */
@@ -63,7 +64,7 @@ export function showWarnings(now: () => GameState): void {
   if (given.get("townless") === "broughtBack") {
     const { daysWithoutTown } = state.players[viewerId(state)];
     given.delete("townless");
-    if (daysWithoutTown !== null) warnTownless(TOWNLESS_DAYS - daysWithoutTown);
+    if (daysWithoutTown !== null) warnTownless(TOWNLESS_DAYS - daysWithoutTown, !!state.lands);
   }
   if (given.get("deadline") === "broughtBack") {
     given.delete("deadline");

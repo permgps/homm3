@@ -3,7 +3,7 @@
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
 import { create } from "zustand";
-import { SaveFormatError, createWorld, hasLevelChoice, newGame, type GameSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type SessionEvent, type World } from "../../game";
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
@@ -74,8 +74,24 @@ class SessionController {
 
   /** A new game from the setup screen's choices (every random choice already resolved): the game screen shows it. */
   startNewGame(setup: GameSetup): void {
+    this.begin(newGame(setup));
+  }
+
+  /** The same for a game of regions. */
+  startLandsGame(setup: LandsSetup): void {
+    this.begin(newLandsGame(setup));
+  }
+
+  /** The game of regions on the screen again with the same seats, goal and difficulty, in another country. */
+  rematch(seed = Math.floor(Math.random() * 1_000_000)): void {
+    const { players, session } = this.need().state;
+    const seat = (p: GameState["players"][number]) => ({ color: p.color, faction: p.faction, isHuman: p.isHuman });
+    this.startLandsGame({ players: [seat(players[0]), seat(players[1])], difficulty: session.difficulty, goal: session.challenge.id as LandsSetup["goal"], seed, cheats: import.meta.env.DEV });
+  }
+
+  private begin(game: GameState): void {
     const host = this.need();
-    host.setWorld(createWorld(newGame(setup)));
+    host.setWorld(createWorld(game));
     useUI.setState({ screen: "game" });
     const { state } = host;
     // The first day's autosave.
@@ -264,7 +280,7 @@ class SessionController {
   }
 
   /** Writes the autosave slot; a failure is shown and never holds the turn up. */
-  private async autosave(): Promise<void> {
+  async autosave(): Promise<void> {
     try {
       const { state } = this.need();
       await this.saves.save("auto", state, takeUnread(state));

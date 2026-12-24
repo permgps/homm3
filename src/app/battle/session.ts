@@ -199,6 +199,8 @@ export class BattleSession implements BattlePlaybackHost {
       if (playerTurn) {
         const chosen = new Promise<BattleAction>((resolve) => (this.pending = resolve));
         this.showOutline(null);
+        // The outline is new: what the pointer rests on is said again, with its zone, without a move.
+        if (this.lastHit && useBattleUI.getState().pointer) this.onHover(this.lastHit);
         action = await chosen;
         this.pending = null;
         battleUI.setPassing(false);
@@ -254,6 +256,7 @@ export class BattleSession implements BattlePlaybackHost {
 
   onHover(hit: BattleHit | null): void {
     this.lastHit = hit;
+    battleUI.setPointer(hit?.hex ?? null);
     if (!hit) {
       this.aim(null, null);
       sayBattle("", null);

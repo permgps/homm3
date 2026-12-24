@@ -4,6 +4,7 @@ import { create } from "zustand";
 import {
   CHALLENGES,
   CHALLENGE_WARNING_DAYS,
+  DAYS_PER_WEEK,
   HERO_DEF_NAMES,
   challengeProgress,
   gameScore,
@@ -11,6 +12,7 @@ import {
   type ChallengeGoal,
   type ChallengeProgress,
   type GameState,
+  type LandsGoalId,
   type Medal,
 } from "../../game";
 import { t } from "../../i18n";
@@ -53,10 +55,26 @@ const PROGRESS: Record<ChallengeGoal["kind"], (state: GameState, p: ChallengePro
   hunt: (state, p) => [t.challenges.progress.hunt(hunted(state, p).map((h) => h.text))],
 };
 
+/** A goal of the regions mode, which counts regions and turns and has no limit. */
+function landsGoal(p: ChallengeProgress): GoalModel {
+  const { name, description } = t.lands.goals[p.id as LandsGoalId];
+  const x = t.lands;
+  const lines =
+    CHALLENGES[p.id].kind === "hold"
+      ? [x.turnsInRow(p.done, p.goal), ...(p.towns ? [x.heldNeeded(p.towns.held, p.towns.needed)] : [])]
+      : p.towns
+        ? [x.held(p.towns.held, p.towns.needed)]
+        : [];
+  return { name, rule: description, lines, hunted: [], days: "" };
+}
+
+const goalName = (state: GameState): string => (state.lands ? t.lands.goals[state.session.challenge.id as LandsGoalId] : t.challenges.entries[state.session.challenge.id])?.name ?? "";
+
 /** The goal panel; null in a game without a human. */
 export function goalModel(state: GameState): GoalModel | null {
   const progress = challengeProgress(state);
   if (!progress) return null;
+  if (state.lands) return landsGoal(progress);
   const { name, description } = t.challenges.entries[progress.id];
   const { kind } = CHALLENGES[progress.id];
   return { name, rule: description, lines: PROGRESS[kind](state, progress), hunted: kind === "hunt" ? hunted(state, progress) : [], days: t.challenges.daysLeft(progress.daysLeft) };
@@ -76,14 +94,15 @@ export function deadlineWarning(state: GameState): { title: string; text: string
 /** The best result as it stood before the game that just ended, and whether that game has replaced it. */
 const useResult = create<{ previous: BestResult | null; newRecord: boolean }>(() => ({ previous: null, newRecord: false }));
 
-const recordKey = (state: GameState) => ["ordinary", state.session.challenge.id, state.session.size] as const;
+// The mode of regions has no size of a map: the session's field holds a placeholder there.
+const recordKey = (state: GameState) => [state.lands ? "lands" : "ordinary", state.session.challenge.id, state.lands ? "-" : state.session.size] as const;
 
 /** Called once when a game ends, before the summary shows: remembers the previous best and offers the new result. */
 export function settleResult(state: GameState): void {
   const [mode, challenge, size] = recordKey(state);
   const previous = readRecord(mode, challenge, size);
   const score = gameScore(state);
-  const newRecord = score !== null && offerRecord(mode, challenge, size, { score, medal: medalOf(score), days: state.day + 1, difficulty: state.session.difficulty });
+  const newRecord = score !== null && offerRecord(mode, challenge, size, { score, medal: medalOf(score), days: state.lands ? DAYS_PER_WEEK * state.lands.turn : state.day + 1, difficulty: state.session.difficulty });
   useResult.setState({ previous, newRecord });
 }
 
@@ -112,8 +131,11 @@ export function summaryModel(state: GameState): SummaryModel {
   const human = state.players.find((p) => p.isHuman);
   const { winner, outcome, challenge } = state.session;
   const won = human !== undefined && winner === human.id;
-  const name = t.challenges.entries[challenge.id]?.name ?? "";
-  const texts = { conquest: won ? s.victoryText : s.defeatText, challenge: s.goalText(name), timeLimit: s.timeText(name), defeat: s.defeatText };
+  const name = goalName(state);
+  const lands = state.lands ? t.lands : null;
+  const victory = lands?.victoryText ?? s.victoryText;
+  const defeat = lands?.defeatText ?? s.defeatText;
+  const texts = { conquest: won ? victory : defeat, challenge: s.goalText(name), timeLimit: s.timeText(name), defeat };
   const score = gameScore(state);
   const medal = score === null ? null : medalOf(score);
   const { previous, newRecord } = useResult.getState();
@@ -121,12 +143,14 @@ export function summaryModel(state: GameState): SummaryModel {
     won,
     title: won ? s.victoryTitle : s.defeatTitle,
     // A finished game of an earlier version has no outcome recorded.
-    text: outcome ? texts[outcome.reason] : won ? s.victoryText : s.defeatText,
-    goal: human ? `${name} · ${s.limit(challenge.dayLimit)}` : null,
+    text: outcome ? texts[outcome.reason] : won ? victory : defeat,
+    goal: human ? (lands ? name : `${name} · ${s.limit(challenge.dayLimit)}`) : null,
     score: score === null ? s.noScore : number(score),
     medal,
     medalText: score === null ? null : medal ? s.medals[medal] : s.noMedal,
-    best: previous ? s.bestLine(previous.score, previous.medal ? s.medals[previous.medal] : s.noMedal, previous.days, t.difficulty[previous.difficulty]) : s.noBest,
+    best: previous
+      ? (lands ? lands.bestLine : s.bestLine)(previous.score, previous.medal ? s.medals[previous.medal] : s.noMedal, lands ? previous.days / DAYS_PER_WEEK : previous.days, t.difficulty[previous.difficulty])
+      : s.noBest,
     newRecord,
   };
 }
