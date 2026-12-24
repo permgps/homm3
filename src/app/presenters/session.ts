@@ -4,10 +4,9 @@
 import { HERO_DEF_NAMES, type GameState, type SessionEvent } from "../../game";
 import { t } from "../../i18n";
 import { audio } from "../audio";
-import { deadlineWarning } from "../challenge/models";
-import { showDialog, toast } from "../feedback";
+import { toast } from "../feedback";
 import { sessionController } from "../session/sessionController";
-import { useUI } from "../store";
+import { dialogsClosed, warnDeadline, warnTownless } from "../session/warnings";
 import type { PresenterHost } from "./adventure";
 
 type Handler<K extends SessionEvent["type"]> = (e: Extract<SessionEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
@@ -15,32 +14,12 @@ type Handlers = { [K in SessionEvent["type"]]: Handler<K> };
 
 const playerOf = (state: GameState, playerId: number) => state.players.find((p) => p.id === playerId);
 
-/** Resolves once no event dialog is open (at once when none is). */
-function dialogsClosed(): Promise<void> {
-  if (useUI.getState().dialog === null) return Promise.resolve();
-  return new Promise((resolve) => {
-    const stop = useUI.subscribe((s) => {
-      if (s.dialog !== null) return;
-      stop();
-      resolve();
-    });
-  });
-}
-
-/** Shows the warning of the day after the windows before it, unless the day or the game has passed meanwhile. */
-async function warnDeadline(host: PresenterHost, day: number): Promise<void> {
-  if (!deadlineWarning(host.world.state)) return;
-  await dialogsClosed();
-  const { state } = host.world;
-  const warning = state.day === day ? deadlineWarning(state) : null;
-  if (warning) showDialog({ ...warning, icon: "end-turn", buttons: [{ label: t.summary.understood, primary: true }] });
-}
-
 export const HANDLERS: Handlers = {
   // A computer player's turn starts its run; the human's turn starts with the warning of a near time limit, if due.
+  // It is given out first, so that the autosave of the day knows it is unread.
   playerTurnStarted: (e, host) => {
+    if (playerOf(host.world.state, e.playerId)?.isHuman) void warnDeadline(() => host.world.state);
     sessionController.onPlayerTurnStarted(e);
-    if (playerOf(host.world.state, e.playerId)?.isHuman) void warnDeadline(host, e.day);
   },
 
   playerDefeated: (e, host) => {
@@ -54,7 +33,7 @@ export const HANDLERS: Handlers = {
   townlessWarning: (e, host) => {
     if (!playerOf(host.world.state, e.playerId)?.isHuman) return;
     audio.play("error", 0.6);
-    showDialog({ title: t.summary.townlessTitle, text: t.summary.townlessText(e.daysLeft), icon: "town", buttons: [{ label: t.summary.understood, primary: true }] });
+    warnTownless(e.daysLeft);
   },
 
   // Whom the human hunts now, never where that hero is.

@@ -54,8 +54,8 @@ import { audio } from "./audio";
 import { BattleSession, endedSiege } from "./battle/session";
 import { pointLine } from "./battle/statusLine";
 import { armyStackDialog } from "./battle/unitInfo";
-import { beforeCommand, collectNews, resetNews } from "./captivity/news";
-import { closeBondScene, collectBonds, resetBonds } from "./bonds/news";
+import { beforeCommand, collectNews } from "./captivity/news";
+import { closeBondScene, collectBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
@@ -73,6 +73,7 @@ import { sessionController } from "./session/sessionController";
 import { skipDays } from "./skipDays";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
+import { bringBackUnread } from "./unread";
 import { askMerge } from "./veterans";
 import { WalkStop } from "./walkStop";
 
@@ -236,17 +237,15 @@ export class GameController implements PresenterHost {
     sessionController.returnToMenu();
   }
 
-  /** Makes `world` the game (a new game or a load; SessionHost): any run of the previous game is dropped. */
-  setWorld(world: World): void {
+  /** Makes `world` the game (a new game or a load with what was unread; SessionHost): any run of the previous game is dropped. */
+  setWorld(world: World, unread?: unknown): void {
     this.driver.reset();
     this.world = world;
     this.stepping = false;
     this.walkStop.reset();
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
-    resetNews();
-    resetReturns();
-    resetBonds();
+    bringBackUnread(unread);
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
     useExchangeUI.setState({ pair: null });

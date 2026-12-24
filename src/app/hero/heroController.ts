@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { hasLevelChoice, type ArmyRef, type ArtifactLocation, type Command, type GameState, type SlotId } from "../../game";
 import { sceneWaits } from "../bonds/news";
 import { viewerId } from "../describe";
+import { returnShown } from "../errands/news";
 import { useUI } from "../store";
 
 /** What the player has picked on the hero screen, waiting for a destination (tap, then tap). */
@@ -60,8 +61,9 @@ export class HeroController {
    */
   private pending(heroId: number): boolean {
     const { state } = this.host;
-    // A scene of bonded heroes is read first; closing the last one asks again (controller.readBondScene).
-    if (state.battle !== null || useUI.getState().battle !== null || sceneWaits()) return false;
+    // A scene of bonded heroes and the window of the hero's own return are read first; closing them asks again
+    // (controller.readBondScene, closeReturns).
+    if (state.battle !== null || useUI.getState().battle !== null || sceneWaits() || returnShown(heroId)) return false;
     const hero = state.heroes.find((h) => h.id === heroId);
     return state.session.phase === "playing" && hero !== undefined && hasLevelChoice(hero);
   }

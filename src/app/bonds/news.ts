@@ -2,10 +2,11 @@
 // day start wait for the human's turn, behind the captivity messages and the returns; those of a quick battle do not
 // interrupt and are told by its result window.
 import { create } from "zustand";
-import { hasLevelChoice, type GameEvent, type GameState } from "../../game";
+import { HEROES, hasLevelChoice, type GameEvent, type GameState } from "../../game";
 import { useCaptivityNews } from "../captivity/news";
 import { useReturnNews } from "../errands/news";
 import { toast } from "../feedback";
+import type { UnreadPart } from "../unread";
 import { sceneLines, sceneModel, type SceneModel } from "./models";
 
 type SceneEvent = Extract<GameEvent, { type: "bondScene" }>;
@@ -114,3 +115,30 @@ export function resetBonds(): void {
   finishBattleScene?.();
   finishBattleScene = null;
 }
+
+function isTownScene(data: unknown): data is TownScene {
+  const scene = (data ?? {}) as Partial<TownScene>;
+  const isRow = (row: Partial<SceneModel["rows"][number]> | null) =>
+    typeof row?.defId === "string" && Object.hasOwn(HEROES, row.defId) && typeof row.name === "string" && typeof row.line === "string";
+  return (
+    typeof scene.title === "string" &&
+    (scene.effect === null || typeof scene.effect === "string") &&
+    Array.isArray(scene.rows) &&
+    scene.rows.every(isRow) &&
+    Array.isArray(scene.heroIds) &&
+    scene.heroIds.every((id) => typeof id === "number")
+  );
+}
+
+/** The scenes of the day start not yet read, for a save. The scene before a battle is not among them: no save is made while it stands. */
+export const bondsUnread: UnreadPart<Pick<BondNewsState, "town" | "open">> = {
+  take: () => {
+    const { town, open } = useBondNews.getState();
+    return { town, open };
+  },
+  check: (data): data is Pick<BondNewsState, "town" | "open"> => {
+    const { town, open } = (data ?? {}) as Partial<BondNewsState>;
+    return typeof open === "boolean" && Array.isArray(town) && town.every(isTownScene);
+  },
+  put: ({ town, open }) => useBondNews.setState({ town, open }),
+};

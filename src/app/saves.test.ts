@@ -79,7 +79,7 @@ describe("saves", () => {
       const state = game(i + 20);
       state.commandCount = i + 5;
       await store.save(slot, state);
-      expect(await store.load(slot)).toEqual(state);
+      expect((await store.load(slot)).state).toEqual(state);
     }
   });
 
@@ -117,13 +117,13 @@ describe("saves", () => {
     expect(rows[1]).toEqual({ slot: "slot2", status: "incompatible" });
     expect(rows[5]).toEqual({ slot: "auto", status: "ok", day: 12, size: "S", faction: "forest", savedAt: 77 });
     for (const slot of ["slot1", "auto"] as const) {
-      const state = await store.load(slot);
+      const { state } = await store.load(slot);
       expect(state).toEqual(game(6));
       expect(await backend.get(slot)).toEqual(old(10));
     }
     expect((await rejection(store.load("slot2"))).reason).toBe("version");
     // The next save writes the present version.
-    await store.save("slot1", await store.load("slot1"));
+    await store.save("slot1", (await store.load("slot1")).state);
     expect(((await backend.get("slot1")) as { meta: { version: number } }).meta.version).toBe(11);
   });
 

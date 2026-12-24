@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { WOUND_DAYS, WOUND_MOVEMENT_PERCENT, hasLevelChoice, type ErrandOutcome, type GameEvent, type GameState } from "../../game";
 import { errandText, t } from "../../i18n";
 import { useHeroUI } from "../hero/heroController";
+import type { UnreadPart } from "../unread";
 import { defName, gainsText } from "./models";
 
 export interface ReturnRow {
@@ -20,7 +21,13 @@ export interface ReturnRow {
   where: string | null;
 }
 
-export const useReturnNews = create<{ rows: ReturnRow[]; open: boolean }>()(() => ({ rows: [], open: false }));
+export interface ReturnNewsState {
+  /** The returns not yet read, and whether their window is open. */
+  rows: ReturnRow[];
+  open: boolean;
+}
+
+export const useReturnNews = create<ReturnNewsState>()(() => ({ rows: [], open: false }));
 
 /** Where the hero stands after the command, in words. */
 function standsAt(state: GameState, heroId: number, townId: number): string {
@@ -65,7 +72,33 @@ export function revealReturns(): void {
 /** Whether the hero's return is still to be read: its level-up is offered after the window. */
 export const returnWaits = (heroId: number): boolean => useReturnNews.getState().rows.some((r) => r.heroId === heroId);
 
+/** Whether the window that tells the hero's return is open: closing it offers the hero's level-up. */
+export const returnShown = (heroId: number): boolean => useReturnNews.getState().open && returnWaits(heroId);
+
 /** The window is read, or a new or loaded game forgets everything. */
 export function resetReturns(): void {
   useReturnNews.setState({ rows: [], open: false });
 }
+
+function isRow(data: unknown): data is ReturnRow {
+  const row = (data ?? {}) as Partial<ReturnRow>;
+  const texts = [row.name, row.title, row.outcomeLabel, row.text];
+  const maybe = [row.reward, row.wound, row.where];
+  return (
+    typeof row.heroId === "number" &&
+    typeof row.outcome === "string" &&
+    Object.hasOwn(t.errands.returns.outcome, row.outcome) &&
+    texts.every((x) => typeof x === "string") &&
+    maybe.every((x) => x === null || typeof x === "string")
+  );
+}
+
+/** The returns not yet read, for a save. */
+export const returnsUnread: UnreadPart<ReturnNewsState> = {
+  take: () => useReturnNews.getState(),
+  check: (data): data is ReturnNewsState => {
+    const { rows, open } = (data ?? {}) as Partial<ReturnNewsState>;
+    return typeof open === "boolean" && Array.isArray(rows) && rows.every(isRow);
+  },
+  put: ({ rows, open }) => useReturnNews.setState({ rows, open }),
+};

@@ -7,13 +7,13 @@ import { SaveFormatError, createWorld, hasLevelChoice, newGame, type GameSetup, 
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
-import { resetBonds, revealBonds } from "../bonds/news";
+import { revealBonds } from "../bonds/news";
 import { recallResult, settleResult } from "../challenge/models";
-import { resetNews, revealNews } from "../captivity/news";
-import { resetReturns, revealReturns } from "../errands/news";
 import { toast } from "../feedback";
-import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore } from "../saves";
+import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore, type SavedGame } from "../saves";
 import { useUI } from "../store";
+import { forgetUnread, revealUnread, takeUnread } from "../unread";
+import { showWarnings } from "./warnings";
 
 /** The saves window: whether it is open, in which mode, and the rows of the save store's list. */
 export interface SavesViewState {
@@ -42,8 +42,8 @@ export interface SessionHost {
   readonly battlePlayerTurn: boolean;
   /** A window opens over the battle: what the player is aiming or choosing in it is put down. */
   putDownAim(): void;
-  /** Makes a fresh world the controller's world (new game or load). */
-  setWorld(world: World): void;
+  /** Makes a fresh world the controller's world (new game, or a load with the unread messages of the slot). */
+  setWorld(world: World, unread?: unknown): void;
   /** Plays the battle in progress on the battle screen; resolves when it ended and its events were presented. */
   playBattle(): Promise<void>;
   /** Shows the hero's pending level-up dialogs, titles included; resolves when none is left. */
@@ -92,35 +92,36 @@ class SessionController {
     }
     host.focusHumanTurn();
     // The day start that ended the game tells nothing more: the summary comes.
-    if (host.state.session.phase === "playing") {
-      revealNews();
-      revealReturns();
-      revealBonds();
-    }
-    // The start of each of the human's days is saved to the autosave slot.
+    if (host.state.session.phase === "playing") revealUnread();
+    // The start of each of the human's days is saved to the autosave slot, with the windows that have just opened.
     void this.autosave();
   }
 
   /**
    * Goes on from a state that was just loaded or after a run stopped: a battle in progress opens the battle
-   * screen; then the human heroes' pending level-ups and titles open their dialogs (a pending visit choice opens its
-   * dialog from the state); then, when it is a computer player's turn of a game in play, its run starts — always
-   * from the current real state.
+   * screen; then, on the human's own turn, the windows not read yet open; then the human heroes' pending level-ups and
+   * titles open their dialogs (a pending visit choice opens its dialog from the state); then, when it is a computer
+   * player's turn of a game in play, its run starts — always from the current real state.
    */
   async resumeFromState(): Promise<void> {
     const host = this.need();
     if (host.state.battle) await host.playBattle();
-    const humans = new Set(host.state.players.filter((p) => p.isHuman).map((p) => p.id));
-    for (const hero of host.state.heroes.filter((h) => humans.has(h.owner) && hasLevelChoice(h))) await host.showLevelUp(hero.id);
     const { state } = host;
+    const humans = new Set(state.players.filter((p) => p.isHuman).map((p) => p.id));
+    const choosing = state.heroes.filter((h) => humans.has(h.owner) && hasLevelChoice(h));
+    if (state.session.phase === "playing") {
+      showWarnings(() => host.state);
+      if (humans.has(state.currentPlayer)) revealUnread();
+      // The computer waits for a level won in the battle, and the level for the scenes: they cannot wait for the turn.
+      else if (choosing.length > 0) revealBonds();
+    }
+    for (const hero of choosing) await host.showLevelUp(hero.id);
     if (state.session.phase === "playing" && this.isComputer(state, state.currentPlayer)) void this.driver?.startRun(state.currentPlayer);
   }
 
   /** The game is over: the summary screen. The messages, the returns and the level-ups still unread are dropped with it. */
   showSummary(): void {
-    resetNews();
-    resetReturns();
-    resetBonds();
+    forgetUnread();
     this.host?.hero.dropWindows();
     // The finished game's score meets the best result kept on the device.
     if (this.host) settleResult(this.host.state);
@@ -135,6 +136,7 @@ class SessionController {
   /** Back to the main menu: the game is left (a run in progress is dropped). */
   returnToMenu(): void {
     this.driver?.reset();
+    forgetUnread();
     useUI.setState({ screen: "menu", game: null, selectedHeroId: null, dialog: null, battle: null });
   }
 
@@ -156,10 +158,10 @@ class SessionController {
     return ui.battleAuto ? "autoBattle" : "battlePlays";
   }
 
-  /** Tells the player why something of the saves is held off. */
+  /** Tells the player why something of the saves is held off; the message that is still on the screen is enough. */
   private refuse(hold: SaveHold): void {
     audio.play("error", 0.4);
-    toast(HOLD_TEXT[hold]);
+    if (!useUI.getState().toasts.some((line) => line.text === HOLD_TEXT[hold])) toast(HOLD_TEXT[hold]);
   }
 
   /** Whether the hold stands in the way of a save; the player is told of it. */
@@ -200,12 +202,12 @@ class SessionController {
     useUI.setState({ autosaveAvailable: rows.some((r) => r.slot === "auto" && r.status === "ok") });
   }
 
-  /** The slot's game becomes the game; the session goes on from the state alone (resumeFromState). */
+  /** The slot's game becomes the game, with what the player had not read; the session goes on from there (resumeFromState). */
   async loadSlot(slot: SaveSlotId | LegacySaveId): Promise<void> {
     if (this.busy()) return;
-    let state: GameState;
+    let saved: SavedGame;
     try {
-      state = await this.saves.load(slot);
+      saved = await this.saves.load(slot);
     } catch (e) {
       if (!(e instanceof SaveFormatError)) throw e;
       audio.play("error", 0.4);
@@ -214,8 +216,10 @@ class SessionController {
     }
     useSaves.setState({ open: false });
     useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false });
-    this.need().setWorld(createWorld(state));
-    if (state.session.phase === "over") {
+    const { state, unread } = saved;
+    const over = state.session.phase === "over";
+    this.need().setWorld(createWorld(state), over ? undefined : unread);
+    if (over) {
       // Nothing is left to play: the summary, not the map.
       recallResult(state);
       useUI.setState({ screen: "summary" });
@@ -226,11 +230,12 @@ class SessionController {
     await this.resumeFromState();
   }
 
-  /** The game is written to the slot, a battle in progress with it. */
+  /** The game is written to the slot, with a battle in progress and what the player has not read yet. */
   async saveSlot(slot: SaveSlotId): Promise<void> {
     if (this.saveHeld()) return;
     try {
-      await this.saves.save(slot, this.need().state);
+      const { state } = this.need();
+      await this.saves.save(slot, state, takeUnread(state));
     } catch {
       audio.play("error", 0.4);
       toast(t.saves.writeFailed);
@@ -261,7 +266,8 @@ class SessionController {
   /** Writes the autosave slot; a failure is shown and never holds the turn up. */
   private async autosave(): Promise<void> {
     try {
-      await this.saves.save("auto", this.need().state);
+      const { state } = this.need();
+      await this.saves.save("auto", state, takeUnread(state));
     } catch {
       toast(t.saves.writeFailed);
       return;

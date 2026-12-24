@@ -5,6 +5,7 @@ import { create } from "zustand";
 import type { GameEvent, GameState } from "../../game";
 import { battleNote, type BattleNote } from "./models";
 import { captivityMessage, isCaptivityEvent } from "./messages";
+import type { UnreadPart } from "../unread";
 import { rankedLine } from "../veterans";
 
 export interface CaptivityNewsState {
@@ -92,3 +93,16 @@ export function openCaptiveCard(heroId: number | null): void {
 export function resetNews(): void {
   useCaptivityNews.setState({ lines: [], open: false, card: null });
 }
+
+/** The messages not yet read, for a save. */
+export const captivityUnread: UnreadPart<Pick<CaptivityNewsState, "lines" | "open">> = {
+  take: () => {
+    const { lines, open } = useCaptivityNews.getState();
+    return { lines, open };
+  },
+  check: (data): data is Pick<CaptivityNewsState, "lines" | "open"> => {
+    const { lines, open } = (data ?? {}) as Partial<CaptivityNewsState>;
+    return typeof open === "boolean" && Array.isArray(lines) && lines.every((line) => typeof line === "string");
+  },
+  put: ({ lines, open }) => useCaptivityNews.setState({ lines, open }),
+};

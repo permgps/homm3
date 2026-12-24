@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { controller } from "../../app/controller";
 import { showDialog } from "../../app/feedback";
+import { swallowPresses } from "../../app/ghostClick";
 import { sessionController, useSaves } from "../../app/session/sessionController";
 import type { SaveSlotInfo } from "../../app/saves";
 import { useUI } from "../../app/store";
@@ -21,12 +22,21 @@ function rowName(slot: SaveSlotInfo["slot"]): string {
   return t.saves.slot(Number(slot.slice(-1)));
 }
 
+/** What closes the saves window by a press: a second press of a double click reaches neither the field nor the map. */
+function closing(action: () => void): () => void {
+  return () => {
+    swallowPresses(window);
+    action();
+  };
+}
+const close = closing(() => controller.closeSaves());
+
 function askConfirm(title: string, text: string, label: string, action: () => void): void {
   showDialog({
     title,
     text,
     icon: "settings",
-    buttons: [{ label, primary: true, action }, { label: t.common.cancel }],
+    buttons: [{ label, primary: true, action: closing(action) }, { label: t.common.cancel }],
   });
 }
 
@@ -43,7 +53,7 @@ function askLoad(row: SaveSlotInfo): void {
   const go = () => void sessionController.loadSlot(row.slot);
   // Unsaved progress is at stake only when a game is on the screen.
   if (useUI.getState().screen === "game") askConfirm(t.saves.loadTitle, t.saves.loadText, t.saves.load, go);
-  else go();
+  else closing(go)();
 }
 
 function askRemove(row: SaveSlotInfo): void {
@@ -158,7 +168,7 @@ export function SavesDialog() {
     <div
       className="dialog-backdrop"
       onPointerDown={(e) => (pressedOutside.current = e.target === e.currentTarget)}
-      onClick={(e) => pressedOutside.current && e.target === e.currentTarget && controller.closeSaves()}
+      onClick={(e) => pressedOutside.current && e.target === e.currentTarget && close()}
     >
       <div className="dialog saves" role="dialog" aria-label={title} data-mode={mode}>
         <div className="dialog-title">
@@ -171,7 +181,7 @@ export function SavesDialog() {
           ))}
         </div>
         <div className="dialog-buttons">
-          <button type="button" className="btn primary" autoFocus onClick={() => controller.closeSaves()}>
+          <button type="button" className="btn primary" autoFocus onClick={close}>
             {t.common.close}
           </button>
         </div>

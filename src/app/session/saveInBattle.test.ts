@@ -295,6 +295,16 @@ describe("when a battle can be saved", () => {
     expect([useSaves.getState().open, lastMessage()]).toEqual([false, t.saves.busy]);
   });
 
+  it("pressed again and again, the reason stands on the screen once, and again after it has gone", () => {
+    open();
+    useUI.setState({ aiTurn: { playerId: 1 } });
+    for (let n = 0; n < 4; n++) controller.save();
+    expect(useUI.getState().toasts.map((line) => line.text)).toEqual([t.saves.busy]);
+    useUI.setState({ toasts: [] });
+    controller.save();
+    expect(useUI.getState().toasts.map((line) => line.text)).toEqual([t.saves.busy]);
+  });
+
   it("a load stays out of reach in a battle, and so does the autosave", async () => {
     void field();
     await myTurn();
