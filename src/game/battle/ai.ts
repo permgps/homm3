@@ -7,6 +7,7 @@ import { newStack, type ArmySlot, type BattleState, type BattleUnit, type GameSt
 import { CREATURES, WAR_MACHINES, hasAbility, isWarMachineId, spellDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import {
+  AI_BANNER_VALUE,
   AI_BUFF_VALUE_PERCENT,
   AI_CAST_MIN_VALUE,
   AI_CAST_VALUE_PER_MANA,
@@ -20,6 +21,7 @@ import {
 import { armyStrength } from "../hero";
 import { affectedUnits, hasSpellBook, isImmune, manaCost, resistChance, schoolLevel, spellEffectValue, validTargets, type CasterRef } from "../magic";
 import { blowsPerAttack, extraMeleeTargets, extraShotTargets, isShooter, retaliates, shotsPerAction } from "./abilities";
+import { bannerBearer, canCarryBanner, canPassBanner, withoutBannerOf } from "./banner";
 import type { BattleAction, BattleEvent } from "./events";
 import { exitCheck } from "./exit";
 import { hexDistance, hexGeometry, hexIndex, hexNeighbors, inField, unitCentreX2 } from "./hex";
@@ -70,6 +72,26 @@ function afterDamage(state: GameState, b: BattleState, unit: BattleUnit, damage:
   return { ...unit, count, hp: count > 0 ? left - (count - 1) * hp : 0 };
 }
 
+/** The whole health the unit has left. */
+const healthLeft = (state: GameState, b: BattleState, unit: BattleUnit): number => (unit.count - 1) * hpOf(state, b, unit) + unit.hp;
+
+/**
+ * What the blows of one action at the enemy bearer are worth on top of their damage: AI_BANNER_VALUE × the share of its
+ * remaining health each takes, the whole value once at the most; 0 for every other unit.
+ */
+function bannerStake(state: GameState, b: BattleState, attacker: BattleUnit): (unit: BattleUnit, damage: number) => number {
+  const bearer = bannerBearer(b, attacker.side === 0 ? 1 : 0);
+  if (!bearer || bearer.count <= 0 || bearer.side === attacker.side) return () => 0;
+  const health = healthLeft(state, b, bearer);
+  let left = health;
+  return (unit, damage) => {
+    if (unit.id !== bearer.id) return 0;
+    const taken = Math.min(left, damage);
+    left -= taken;
+    return (AI_BANNER_VALUE * taken) / health;
+  };
+}
+
 /** +1 for a unit of the other side, −1 for one of `side` (own losses count in full). */
 const signFor = (unit: BattleUnit, side: Side): number => (ownerSide(unit) === side ? -1 : 1);
 
@@ -78,7 +100,8 @@ const signFor = (unit: BattleUnit, side: Side): number => (ownerSide(unit) === s
  * takes from the target, plus the extra targets of breath and attack-all-
  * adjacent (enemies +, own units −), minus what the target's retaliation would
  * take (none against noRetaliation); a double striker's second blow is scored
- * on the target as the first left it, after the retaliation it drew.
+ * on the target as the first left it, after the retaliation it drew. A blow at the enemy bearer counts for its banner
+ * too, and a bearer the blow should kill takes its banner from the blows after it.
  */
 export function meleeScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUnit, from: Hex): number {
   const side = ownerSide(a);
@@ -88,37 +111,50 @@ export function meleeScore(state: GameState, b: BattleState, a: BattleUnit, t: B
   let { attacker, target } = strikeStance(a, t, from);
   // Which other stacks a breath or a sweep reaches is judged as the attacker arrives, before anybody turns.
   const arriving = standingAt(a, from);
+  const stake = bannerStake(state, b, a);
+  let field = b;
   let score = 0;
   let retaliated = false;
   for (let blow = 0; blow < blowsPerAttack(a) && attacker.count > 0 && target.count > 0; blow++) {
-    const d = mean(damageRange(state, b, attacker, target, false, false, { charge }));
-    score += damageValue(state, b, target, d);
+    const d = mean(damageRange(state, field, attacker, target, false, false, { charge }));
+    score += damageValue(state, field, target, d) + stake(target, d);
+    target = afterDamage(state, field, target, d);
+    if (target.count === 0) field = withoutBannerOf(field, target.id);
     for (const e of extraMeleeTargets(b, arriving, t, approachX2)) {
       if (e.id === a.id) continue;
-      score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, attacker, e, false, false, { charge, secondary: true })));
+      const de = mean(damageRange(state, field, attacker, e, false, false, { charge, secondary: true }));
+      score += signFor(e, side) * damageValue(state, field, e, de) + stake(e, de);
+      if (afterDamage(state, field, e, de).count === 0) field = withoutBannerOf(field, e.id);
     }
-    target = afterDamage(state, b, target, d);
     if (!retaliated && target.count > 0 && retaliates(a, target)) {
       retaliated = true;
-      const dr = mean(damageRange(state, b, target, attacker, false, false, { retaliation: true }));
-      score -= damageValue(state, b, attacker, dr);
-      attacker = afterDamage(state, b, attacker, dr);
+      const dr = mean(damageRange(state, field, target, attacker, false, false, { retaliation: true }));
+      score -= damageValue(state, field, attacker, dr);
+      attacker = afterDamage(state, field, attacker, dr);
     }
   }
   return score;
 }
 
-/** The shot score of `a` at `t`: each shot of the action (two for a double shooter, the ballista's by Artillery) on the target as the last left it, plus the area (enemies +, own units −). */
+/** The shot score of `a` at `t`: each shot of the action (two for a double shooter, the ballista's by Artillery) on the target as the last left it, plus the area (enemies +, own units −) and the banner of an enemy bearer it hits. */
 function shootScore(state: GameState, b: BattleState, a: BattleUnit, t: BattleUnit): number {
   const side = ownerSide(a);
   const shots = a.machine === "ballista" ? ballistaShots(state, b, a) : shotsPerAction(a);
+  const stake = bannerStake(state, b, a);
+  let field = b;
   let target = t;
   let score = 0;
   for (let n = 0; n < shots && target.count > 0; n++) {
-    const d = mean(damageRange(state, b, a, target, true));
-    score += damageValue(state, b, target, d);
-    for (const e of extraShotTargets(b, a, target)) score += signFor(e, side) * damageValue(state, b, e, mean(damageRange(state, b, a, e, true)));
-    target = afterDamage(state, b, target, d);
+    const d = mean(damageRange(state, field, a, target, true));
+    score += damageValue(state, field, target, d) + stake(target, d);
+    const struck = target;
+    target = afterDamage(state, field, target, d);
+    if (target.count === 0) field = withoutBannerOf(field, target.id);
+    for (const e of extraShotTargets(b, a, struck)) {
+      const de = mean(damageRange(state, field, a, e, true));
+      score += signFor(e, side) * damageValue(state, field, e, de) + stake(e, de);
+      if (afterDamage(state, field, e, de).count === 0) field = withoutBannerOf(field, e.id);
+    }
   }
   return score;
 }
@@ -449,6 +485,28 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
 }
 
 // ---------------------------------------------------------------------------
+// The banner (docs/mechanics/battle-ai.md#the-banner)
+
+/** How long the unit would stand as the bearer: its whole remaining health × its defense with every bonus, the banner's own included. */
+function sturdiness(state: GameState, b: BattleState, unit: BattleUnit): number {
+  const sides = structuredClone(b.sides);
+  sides[unit.side].banner!.unitId = unit.id;
+  const defense = total(unitBonuses(state, { ...b, sides }, unit.id), "defense");
+  return healthLeft(state, b, unit) * Math.max(0, defense);
+}
+
+/** Handing the banner of the side over to its sturdiest stack that does not shoot (the bearer among equals, then the lower id), or null to keep it. */
+function bannerAction(state: GameState, b: BattleState, side: Side): BattleAction | null {
+  const bearer = bannerBearer(b, side);
+  if (!bearer || !b.sides[side].banner?.passable) return null;
+  const [best] = b.units
+    .filter((u) => !isShooter(u) && (u.id === bearer.id ? canCarryBanner(side, u) : canPassBanner(b, side, u.id)))
+    .map((u) => ({ id: u.id, value: sturdiness(state, b, u) }))
+    .sort((p, q) => q.value - p.value || Number(q.id === bearer.id) - Number(p.id === bearer.id) || p.id - q.id);
+  return best && best.id !== bearer.id ? { type: "passBanner", unitId: best.id } : null;
+}
+
+// ---------------------------------------------------------------------------
 // The tactics phase (docs/mechanics/battle-ai.md#relief)
 
 /**
@@ -458,6 +516,8 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
  */
 function tacticsAction(state: GameState, b: BattleState): BattleAction {
   const side = tacticsSide(b);
+  const pass = side === null ? null : bannerAction(state, b, side);
+  if (pass) return pass;
   const shooters = alive(b)
     .filter((u) => u.side === side && u.machine === null && isShooter(u) && u.shots > 0)
     .sort((p, q) => q.count * aiValueOf(q) - p.count * aiValueOf(p) || p.id - q.id);
@@ -474,9 +534,9 @@ function tacticsAction(state: GameState, b: BattleState): BattleAction {
 
 /**
  * One legal action for the side whose turn it is (docs/mechanics/battle-ai.md#what-we-adopt):
- * the tactics phase puts shooters on relief and ends; an uncontrolled war machine takes its
- * machine action; otherwise a hopeless computer side leaves, then the side's
- * hero casts the best spell worth its mana (the next call, with the cast of
+ * the tactics phase hands the banner over, puts shooters on relief and ends; an uncontrolled war machine takes its
+ * machine action; otherwise a hopeless computer side leaves, then the side hands its banner
+ * over while it still may, then its hero casts the best spell worth its mana (the next call, with the cast of
  * the round spent, chooses the unit's action), then a war machine or creature
  * acts by its scores. Pure: the state, the battle and its RNG are untouched.
  */
@@ -489,6 +549,8 @@ export function chooseAction(state: GameState, b: BattleState): BattleAction {
     const leave = leaveAction(state, b, side);
     if (leave) return leave;
   }
+  const pass = bannerAction(state, b, side);
+  if (pass) return pass;
   const cast = bestSpell(state, b, side);
   if (cast) return cast;
   if (unit.machine !== null) return machineAction(state, b, unit);

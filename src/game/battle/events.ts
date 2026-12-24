@@ -68,7 +68,11 @@ export type BattleEvent =
    */
   | { type: "catapultFired"; segment: WallSegmentId; hit: boolean; struck: WallSegmentId; damage: number }
   /** An arrow tower of the besieged town shot the unit for `damage` (no defense, no luck). */
-  | { type: "towerShot"; tower: string; targetId: number; damage: number; killed: number };
+  | { type: "towerShot"; tower: string; targetId: number; damage: number; killed: number }
+  /** The side gave its banner to the stack `unitId`. */
+  | { type: "bannerPassed"; side: Side; unitId: number }
+  /** The stack `unitId` that carried the banner of `side` was wiped out: the banner is lost for the rest of the battle. */
+  | { type: "bannerFallen"; side: Side; unitId: number };
 
 /** Every BattleEvent type; the Record type makes the compiler demand new ones here. */
 export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
@@ -99,6 +103,8 @@ export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   unitHealedByTent: true,
   catapultFired: true,
   towerShot: true,
+  bannerPassed: true,
+  bannerFallen: true,
 };
 
 export function isBattleEvent(e: { type: string }): e is BattleEvent {

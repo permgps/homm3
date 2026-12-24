@@ -184,6 +184,7 @@ export function battleOf(
     bonuses: [],
     guardObjectId: null,
     exit: null,
+    banner: null,
   });
   return {
     sides: [side(), side()],

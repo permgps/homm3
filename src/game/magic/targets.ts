@@ -195,48 +195,15 @@ export function isImmune(unit: BattleUnit, spell: string): boolean {
 }
 
 /**
- * The magic resistance an adjacency aura gives the unit: the largest
- * magicResistanceAura percent among the living units of its side standing next
- * to it (the carrier itself gets none; several carriers count once).
- * docs/mechanics/creature-abilities.md#coverage (magicResistanceAura)
- */
-function auraResistance(battle: BattleState, unit: BattleUnit): number {
-  let best = 0;
-  const mine = occupied(unit);
-  for (const carrier of battle.units) {
-    if (carrier.id === unit.id || carrier.count <= 0 || carrier.side !== unit.side) continue;
-    const def = CREATURES[carrier.creature];
-    if (!def || !hasAbility(def, "magicResistanceAura")) continue;
-    const percent = abilityParam(def, "magicResistanceAura", "percent");
-    if (typeof percent === "number" && percent > best && occupied(carrier).some((p) => mine.some((q) => touches(p, q)))) best = percent;
-  }
-  return best;
-}
-
-/** The hexes a unit stands on (its head, and the tail behind it for a two-hex unit). */
-function occupied(unit: BattleUnit): Hex[] {
-  if (unit.size !== 2) return [{ x: unit.x, y: unit.y }];
-  return [{ x: unit.x, y: unit.y }, { x: unit.facing === 1 ? unit.x - 1 : unit.x + 1, y: unit.y }];
-}
-
-/** Whether two hexes are neighbours on the offset-row grid (odd rows shifted right). */
-function touches(a: Hex, b: Hex): boolean {
-  if (a.y === b.y) return Math.abs(a.x - b.x) === 1;
-  if (Math.abs(a.y - b.y) !== 1) return false;
-  const shift = a.y % 2 === 1 ? 0 : -1;
-  return b.x === a.x + shift || b.x === a.x + shift + 1;
-}
-
-/**
  * The chance in [0, 1] that the unit shrugs off the spell: its magicResistance
- * total (abilities, the hero's skill, artifacts — unitBonuses) plus the
- * adjacency aura of its neighbours, held within 0 … MAGIC_RESISTANCE_MAX_PERCENT;
+ * total (abilities, the aura of a neighbour, the hero's skill, artifacts —
+ * unitBonuses), held within 0 … MAGIC_RESISTANCE_MAX_PERCENT;
  * 0 for a spell that is not hostile (neither "damage" nor "negative"). The
  * own-side rule is the caster's (battle/spells.ts). Pure.
  */
 export function resistChance(state: GameState, battle: BattleState, unit: BattleUnit, spell: string): number {
   const def = spellDef(spell);
   if (!def || !(def.tags.includes("damage") || def.tags.includes("negative"))) return 0;
-  const percent = total(unitBonuses(state, battle, unit.id), "magicResistance") + auraResistance(battle, unit);
+  const percent = total(unitBonuses(state, battle, unit.id), "magicResistance");
   return Math.min(MAGIC_RESISTANCE_MAX_PERCENT, Math.max(0, percent)) / 100;
 }

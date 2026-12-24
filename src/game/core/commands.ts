@@ -40,6 +40,8 @@ export type BattleAction =
   | { type: "creatureCast"; spell: string; target: Hex }
   /** Tactics phase: the tactics side puts one of its stacks (its head) on `to`, inside its strip of columns. */
   | { type: "tacticsMove"; unitId: number; to: Hex }
+  /** The acting side gives its banner to another of its stacks, before its first other action; it takes no turn. */
+  | { type: "passBanner"; unitId: number }
   /** Tactics phase: the tactics side is done placing; round 1 starts. */
   | { type: "endTactics" }
   /** The active unit's side leaves the battle: its hero escapes, its army is lost; the other side wins. */
@@ -219,6 +221,7 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   cast: true,
   creatureCast: true,
   tacticsMove: true,
+  passBanner: true,
   endTactics: true,
   retreat: true,
   surrender: true,

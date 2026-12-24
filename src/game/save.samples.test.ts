@@ -78,7 +78,12 @@ describe("version 10 samples", () => {
       // A battle in progress has no relief.
       const { battle, ...world } = rest;
       expect(battle?.relief ?? []).toEqual([]);
-      expect({ ...world, session, battle: battle && { ...battle, relief: undefined } }).toEqual(rawRest);
+      // Nor a banner on either side, though the heroes fight in it.
+      const sides = battle && battle.sides.map(({ banner, ...side }) => {
+        expect(banner).toBeNull();
+        return side;
+      });
+      expect({ ...world, session, battle: battle && { ...battle, relief: undefined, sides } }).toEqual(rawRest);
       expect(heroes.map(untitled)).toEqual(rawHeroes);
       const saved = heroPool.flatMap((e) => (e.saved ? [untitled(e.saved)] : []));
       expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [e.saved] : [])));
@@ -89,7 +94,7 @@ describe("version 10 samples", () => {
     });
 
     if (name === "field-battle" || name === "siege") {
-      it(`${name}: the battle goes on without relief, exactly as before the rule`, () => {
+      it(`${name}: the battle goes on without relief and banners, exactly as before these rules`, () => {
         // The ends the code of version 10's branch gave before there was relief: rounds, winner, stacks left.
         const ends = {
           "field-battle": { winner: 0, round: 4, left: ["slinger 44", "shieldbearer 1", "falconer 1", "cultist 2"] },
@@ -99,6 +104,7 @@ describe("version 10 samples", () => {
         const battle = world.state.battle!;
         while (world.state.battle) expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, battle) }).ok).toBe(true);
         expect(battle.relief).toEqual([]);
+        expect(battle.sides.map((s) => s.banner)).toEqual([null, null]);
         expect({ winner: battle.winner, round: battle.round, left: battle.units.filter((u) => u.count > 0).map((u) => `${u.creature} ${u.count}`) }).toEqual(ends[name]);
       });
     }

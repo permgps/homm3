@@ -17,6 +17,7 @@ import {
   healPreview,
   isBattleEvent,
   isLegal,
+  occupiedHexes,
   openingEvents,
   ownerSide,
   reachable,
@@ -47,6 +48,7 @@ import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
 import { useUI, type BattleLogLine } from "../store";
 import { setStatus } from "../feedback";
 import { haptic } from "../haptics";
+import { bannerOutline, bannerTargets } from "./banner";
 import { battleUI, useBattleUI } from "./battleUI";
 import { strikeForecast, type StrikeForecast } from "./forecast";
 import { TapConfirm, type TapKind } from "./touch";
@@ -155,7 +157,8 @@ export class BattleSession implements BattlePlaybackHost {
   ) {
     scene.setHeroes(([0, 1] as const).map((side) => {
       const hero = game().heroes.find((h) => h.id === b.sides[side].heroId);
-      return hero ? { sprite: hero.sprite, name: hero.name } : null;
+      const owner = game().players.find((p) => p.id === hero?.owner);
+      return hero ? { sprite: hero.sprite, name: hero.name, color: owner?.color ?? null } : null;
     }));
   }
 
@@ -194,8 +197,11 @@ export class BattleSession implements BattlePlaybackHost {
 
       let action: BattleAction;
       if (playerTurn) {
-        action = await new Promise<BattleAction>((resolve) => (this.pending = resolve));
+        const chosen = new Promise<BattleAction>((resolve) => (this.pending = resolve));
+        this.scene.showBanner(this.bannerOutline(null));
+        action = await chosen;
         this.pending = null;
+        battleUI.setPassing(false);
       } else {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
         action = chooseAction(game(), this.b);
@@ -291,6 +297,8 @@ export class BattleSession implements BattlePlaybackHost {
       return;
     }
     const plan = this.plan(hit, true);
+    // The button has already said what the touch is for, and it takes no turn: one touch hands the banner over.
+    if (plan.action?.type === "passBanner" && this.pending) return this.pending(plan.action);
     if (plan.pick !== undefined && this.pending) {
       this.taps.clear();
       this.pick(plan.pick);
@@ -313,7 +321,15 @@ export class BattleSession implements BattlePlaybackHost {
     const strike = plan?.strike ?? null;
     this.scene.setHover(hex, plan?.kind ?? "none", plan?.from);
     this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
+    this.scene.showBanner(this.bannerOutline(hex));
     battleUI.setForecast(strike);
+  }
+
+  /** Where the player's banner reaches, while a stack of theirs is to act, is picked to be placed, is asked for or stands on `hex`. */
+  private bannerOutline(hex: Hex | null): Hex[] {
+    const { passing, tacticsUnit } = useBattleUI.getState();
+    const selected = this.pending !== null && (this.b.phase === "fight" || passing || tacticsUnit !== null);
+    return bannerOutline(this.b, playerSide(game(), this.b), selected, hex ? unitAt(this.b, hex.x, hex.y) : undefined);
   }
 
   /** Finger long-press: the stack card (the right click of the mouse), or the hero card. */
@@ -325,6 +341,7 @@ export class BattleSession implements BattlePlaybackHost {
   private pick(unitId: number): void {
     battleUI.pickTactics(unitId);
     this.showTactics();
+    this.scene.showBanner(this.bannerOutline(null));
     audio.play("click", 0.4);
   }
 
@@ -349,8 +366,8 @@ export class BattleSession implements BattlePlaybackHost {
     this.scene.setSpellPreview(preview);
   }
 
-  /** A panel button: wait, defend, the auto toggle, the end of the tactics phase («Тактика: начать бой»), or a confirmed exit («Бежать», «Сдаться»). */
-  command(kind: "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender"): void {
+  /** A panel button: wait, defend, the auto toggle, the handing over of the banner («Передать знамя»), the end of the tactics phase («Тактика: начать бой»), or a confirmed exit («Бежать», «Сдаться»). */
+  command(kind: "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender" | "passBanner"): void {
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
@@ -359,9 +376,31 @@ export class BattleSession implements BattlePlaybackHost {
       return;
     }
     if (!this.pending) return;
+    if (kind === "passBanner") return this.choosePassing(!useBattleUI.getState().passing);
     const action: BattleAction = { type: kind };
     if (isLegal(game(), this.b, action)) this.pending(action);
     else this.refuse();
+  }
+
+  /** «Передать знамя»: the stacks that may get it are outlined, and the next one touched does; pressed again, everything is as before. */
+  private choosePassing(on: boolean): void {
+    const targets = on ? bannerTargets(game(), this.b) : [];
+    if (on && targets.length === 0) return this.refuse();
+    battleUI.setPassing(on);
+    this.aim(null, null);
+    this.taps.clear();
+    const machine = this.b.phase === "fight" ? this.machineTargets(activeUnit(this.b)) : [];
+    this.scene.markTargets(on ? targets.flatMap((u) => occupiedHexes(u)).map((hex) => ({ hex })) : machine);
+    setStatus(on ? (useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse) : "");
+  }
+
+  /** What a touch or a click does while the banner is handed over. */
+  private bannerPlan(hex: Hex): Plan {
+    const none: Plan = { action: null, status: t.battle.banner.notHim, cursor: CURSORS.default, kind: "none" };
+    const unit = unitAt(this.b, hex.x, hex.y);
+    if (!unit) return { ...none, status: useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse };
+    const action: BattleAction = { type: "passBanner", unitId: unit.id };
+    return isLegal(game(), this.b, action) ? { action, status: t.battle.banner.give(unitLabel(unit)), cursor: CURSORS.move, kind: "heal" } : none;
   }
 
   private refuse(): void {
@@ -383,6 +422,7 @@ export class BattleSession implements BattlePlaybackHost {
       const hero = game().heroes.find((h) => h.id === this.b.sides[heroSide].heroId);
       return hero ? { ...none, kind: "info", status: t.battle.heroHint(hero.name) } : none;
     }
+    if (this.pending && useBattleUI.getState().passing) return this.bannerPlan(hit.hex);
     if (this.b.phase === "tactics") return this.tacticsPlan(hit, touch);
     const me = activeUnit(this.b);
     const target = unitAt(this.b, hit.hex.x, hit.hex.y);
@@ -546,6 +586,14 @@ export class BattleSession implements BattlePlaybackHost {
 
   animateTowerShot(tower: string, targetId: number): Promise<void> {
     return this.scene.animateTowerShot(tower, targetId);
+  }
+
+  animateBannerPass(side: Side, unitId: number): Promise<void> {
+    return this.scene.animateBannerPass(side, unitId);
+  }
+
+  animateBannerFall(side: Side, text: string): Promise<void> {
+    return this.scene.animateBannerFall(side, text);
   }
 
   animateHeroLeaves(side: Side): Promise<void> {

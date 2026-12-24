@@ -1,7 +1,7 @@
 // Battle events → animations, sounds and log lines. Every BattleEvent type
 // must have an entry in BATTLE_HANDLERS (the compiler enforces it); the battle
 // session plays them in order through BattlePlaybackHost.
-import { SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
+import { BANNER_FALL_MORALE, SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio, castSfx, deathSfx, hitSfx } from "../audio";
 
@@ -23,6 +23,10 @@ export interface BattlePlaybackHost {
   animateCatapult(aim: string, struck: string, hit: boolean): Promise<void>;
   /** An arrow flies from the town's tower `tower` to the unit. */
   animateTowerShot(tower: string, targetId: number): Promise<void>;
+  /** The banner of the side goes over to the unit. */
+  animateBannerPass(side: Side, unitId: number): Promise<void>;
+  /** The banner of the side falls where its bearer stood, with these words over it. */
+  animateBannerFall(side: Side, text: string): Promise<void>;
   /** The side's hero leaves the field (a retreat or a surrender). */
   animateHeroLeaves(side: Side): Promise<void>;
 }
@@ -222,5 +226,18 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     await host.animateTowerShot(e.tower, e.targetId);
     if (target) host.pulse(target.id, 0xe0a060, `−${e.damage}`);
     host.write(t.battle.log.towerShot(nameOf(host, e.targetId), e.damage, e.killed));
+  },
+
+  bannerPassed: async (e, host) => {
+    audio.play("confirm", 0.4);
+    host.write(t.battle.log.bannerPassed(host.heroName(e.side) ?? "", nameOf(host, e.unitId)));
+    await host.animateBannerPass(e.side, e.unitId);
+    host.pulse(e.unitId, 0xffe6a0, t.battle.banner.passedBadge);
+  },
+
+  bannerFallen: async (e, host) => {
+    audio.play("error", 0.6);
+    host.write(t.battle.log.bannerFallen(host.heroName(e.side) ?? "", nameOf(host, e.unitId), BANNER_FALL_MORALE.own, BANNER_FALL_MORALE.enemy));
+    await host.animateBannerFall(e.side, t.battle.banner.fallenBadge);
   },
 };

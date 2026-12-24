@@ -1112,6 +1112,37 @@ describe("replay", () => {
     expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
   });
 
+  it("a battle with a banner handed over and fallen replays byte-identically, also through a save after every command", () => {
+    const build = (): World => {
+      const state = flatWorld(16, 16);
+      // The strongest stack shoots, so the computer hands the banner to the other one, which the enemy then kills.
+      const hero = addHero(state, { x: 7, y: 8, army: [{ creature: "giantLion", count: 1 }, { creature: "heavyCrossbowman", count: 60 }] });
+      const monster = addMonster(state, { x: 8, y: 8, creature: "bandit", count: 400 });
+      const world = createWorld(state);
+      const start = dispatch(world, { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } });
+      if (!start.ok) throw new Error(`startBattle refused (${start.reason})`);
+      return world;
+    };
+    const a = build();
+    const log: Command[] = [];
+    const told: string[] = [];
+    for (let i = 0; i < 500 && a.state.battle; i++) {
+      const cmd: Command = { type: "battleAction", action: chooseAction(a.state, a.state.battle) };
+      log.push(cmd);
+      const r = dispatch(a, cmd);
+      expect(r.ok).toBe(true);
+      if (r.ok) told.push(...r.events.map((e) => e.type).filter((type) => type === "bannerPassed" || type === "bannerFallen"));
+    }
+    expect(a.state.battle).toBeNull();
+    expect(told).toEqual(["bannerPassed", "bannerFallen"]);
+    let b = build();
+    for (const cmd of log) {
+      expect(dispatch(b, cmd).ok).toBe(true);
+      b = createWorld(deserializeGame(serializeGame(b.state)));
+    }
+    expect(JSON.stringify(b.state), "byte-identical").toBe(JSON.stringify(a.state));
+  });
+
   it("a log with a challenge replays byte-identically, also through a save after every command", () => {
     const start = (): World => {
       const { state } = captivityWorld();

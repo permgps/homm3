@@ -95,7 +95,7 @@ function battle(own: Stand[], foe: Stand): { world: World; b: BattleState } {
   const start = dispatch(world, { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } });
   if (!start.ok) throw new Error(String(start.reason));
   const b = state.battle!;
-  // Hand-made places, no obstacles and no hero's bonus: only what a test puts there counts.
+  // Hand-made places, no obstacles, no hero's bonus and no banner: only what a test puts there counts.
   b.obstacles = [];
   b.terrain = "grass";
   b.units = [...b.units.filter((u) => u.side === 0), ...b.units.filter((u) => u.side === 1)];
@@ -104,6 +104,7 @@ function battle(own: Stand[], foe: Stand): { world: World; b: BattleState } {
     Object.assign(u, { x: place.x, y: place.y, count: place.count, initialCount: place.count, effects: [] });
   });
   b.sides[0].bonuses = b.sides[1].bonuses = [];
+  b.sides[0].banner = null;
   b.activeId = b.units[0].id;
   b.queue = b.units.slice(1).map((u) => u.id);
   b.waitQueue = [];

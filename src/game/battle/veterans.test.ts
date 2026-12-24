@@ -39,6 +39,8 @@ describe("veteran ranks in battle", () => {
 
   it("gives +1/+1, +2/+2 with morale, +3/+3 with morale and speed: totals, not sums over the ranks", () => {
     const { state, b, own } = fight(RANKS.map((exp) => ({ creature: "militia", count: 5, ...(exp && { exp }) })));
+    // The banner of a hero (battle-banner.md) is not measured here.
+    b.sides[0].banner = null;
     const [a, d, s, m] = stats(state, b, own[0]);
     expect(own.map((u) => stats(state, b, u))).toEqual([
       [a, d, s, m],

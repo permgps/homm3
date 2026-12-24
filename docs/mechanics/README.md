@@ -88,8 +88,8 @@ The table lists every item of the roadmap, one row each:
 | T-124 | bonds of heroes | `hero-bonds.md` | implemented | our own rule, a departure from heroes without ties; ten pairs, their effects, scenes and the line of the hero screen | `Hero`, `Scholar`, `Luck` | |
 | T-125 | challenges: goals | `challenges.md` | implemented | five goals for the human, a time limit, the hunted ruler, the parts of the combination on the map; the reference has such goals on drawn maps only | `Victory_and_Loss_Conditions`, `Artifact`, `Random_Map` | |
 | T-126 | challenges: score and screens | `victory-loss.md`, `challenges.md` | implemented | the reference's score without the Grail, three medals of ours, best results on the device; the choice of goal and limit, the goal panel, warnings, the summary | `Score` | |
-| T-130 | banner: rule | `battle-banner.md` | planned | | — | |
-| T-131 | banner: display and computer player | `battle-banner.md` | planned | | — | |
+| T-130 | banner: rule | `battle-banner.md` | implemented | our own rule, a departure from an army led alike wherever it stands; the numbers checked by the balance bench | `Primary_skill`, `Morale`, `Tactics`, `Unicorn_and_War_Unicorn`, `Damage` | |
+| T-131 | banner: display and computer player | `battle-banner.md` | implemented | the flag, the outline of the radius, the line of the forecast, the fall; the computer hands the banner over and values the enemy bearer | — | |
 | T-132 | relief: rule | `battle-relief.md` | implemented | our own rule, a departure from a field whose free hexes are all alike; the numbers checked by the balance bench | `Combat`, `Damage`, `Native_terrain`, `Terrain` | |
 | T-133 | relief: display and computer player | `battle-relief.md`, `battle-ai.md` | implemented | painted hexes, the window of a hex, the line of the forecast; shooters placed on relief, ties and the way around a swamp | — | |
 | T-134 | upgrade fork: data | `upgrade-variants.md` | planned | | — | |

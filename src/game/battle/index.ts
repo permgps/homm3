@@ -3,6 +3,7 @@
 export type { BattleState, BattleUnit, Hex, Side } from "../core";
 export * from "./abilities";
 export * from "./ai";
+export { bannerBearer, bannerHexes, canPassBanner } from "./banner";
 export * from "./events";
 export * from "./exit";
 export * from "./hex";

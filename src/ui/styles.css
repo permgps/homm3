@@ -3965,6 +3965,44 @@ button.unit-card {
   text-align: center;
 }
 
+/* Handing the hero's banner over: the button, and the line that asks for a stack. */
+.banner-pass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+}
+
+.battle-sheet-buttons .banner-pass {
+  grid-column: 1 / -1;
+}
+
+/* Side by side where the screen is low, so that the sheet still ends with its closing button in view. */
+[data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass,
+[data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass + .exit-action {
+  grid-column: auto;
+}
+
+.banner-choice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.banner-choice-text {
+  flex: 1 1 100px;
+}
+
+.banner-choice .btn {
+  flex: 1 1 auto;
+  min-height: var(--tap);
+  font-size: 13px;
+}
+
 /* Phones: the command column (compact-landscape), the bottom bar (portrait), the tactics bar. */
 .battle-bar {
   display: grid;
@@ -4052,6 +4090,15 @@ button.unit-card {
   margin-bottom: 6px;
   font-size: 14px;
   text-align: center;
+}
+
+.battle-card-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 14px;
 }
 
 .battle-card-stats {

@@ -66,7 +66,7 @@ const ABILITY_TABLE = {
     params: { percent: "number" },
     effect: "modifier",
     bonuses: [
-      { spec: { type: "magicResistance", value: { param: "percent" }, mode: "add", duration: PERMANENT, limiter: { adjacent: true } }, scope: "ownSide" },
+      { spec: { type: "magicResistance", value: { param: "percent" }, mode: "add", duration: PERMANENT, limiter: { radius: { hexes: 1, self: false } } }, scope: "ownSide" },
     ],
   },
   moraleAura: {

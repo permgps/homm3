@@ -322,6 +322,8 @@ describe("skills", () => {
         // Hero attack 0: base 2–3; the ballista's attack 10 against defense 10. The target in range (no long-shot halving).
         const target = b.units.find((u) => u.side === 1 && u.machine === null)!;
         target.x = 6;
+        // The banner of a hero (battle-banner.md) is not measured here.
+        b.sides[1].banner = null;
         b.activeId = ballista!.id;
         // Each shot: the double's draw (from basic on) below 0.5 — a double at 50 % and more — then the damage draw.
         const draws = level === 0 ? [() => true] : Array.from({ length: shots[level] }, () => [(r: number) => r < 0.5, () => true]).flat();

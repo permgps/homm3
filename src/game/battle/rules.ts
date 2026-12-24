@@ -43,11 +43,12 @@ import {
   wallBreakerAttacks,
 } from "./abilities";
 import { chooseAction } from "./ai";
+import { canPassBanner, passBanner, settleBanner, unitFell, withoutBanners } from "./banner";
 import { exitCheck, leaveBattle } from "./exit";
 import { ballistaShots, canHeal, isAutoMachine, machineBaseDamage, rollArtilleryDouble, suppliedByCart, tentHeal } from "./machines";
 import { catapultShot, siegeBlocks, siegeTargetKind, siegeTargetStanding, towerVolley, volleyDue, wallBreakerThrow, wallShotFactor } from "./siege";
 import type { BattleAction, BattleEvent } from "./events";
-import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, unitCentreX2 } from "./hex";
+import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, unitCentreX2, unitDistance } from "./hex";
 import { luckOf, moraleOf } from "./morale";
 import { enterCosts, reliefPercents } from "./relief";
 import { random, roll } from "./rng";
@@ -246,10 +247,34 @@ export interface StrikeMods {
 
 /** A named cause of a changed damage, with its whole percent; the forecast of a strike shows a line for each. */
 export interface StrikeTerm {
-  kind: "surround" | "relief";
+  kind: "surround" | "relief" | "banner";
   percent: number;
   /** Of `relief`: its kind (a BATTLE_RELIEF key). */
   id?: string;
+}
+
+/** The terms the damage takes its percents from: the surround and the relief factors, those of 0 % left out. */
+function damageTerms(b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): StrikeTerm[] {
+  const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
+  const stance = strikePlaces(attacker, target, ranged, from, mods);
+  const relief = reliefPercents(b, stance.attacker, stance.target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
+  return surround > 0 ? [{ kind: "surround", percent: surround }, ...relief] : relief;
+}
+
+/**
+ * What the banners of both sides together make of the strike: the change of its mean damage against the same strike
+ * without any banner, in whole percents (a half goes away from zero). docs/mechanics/battle-banner.md#formula
+ */
+function bannerPercent(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): number {
+  const plain = withoutBanners(b);
+  if (plain === b) return 0;
+  const sum = (battle: BattleState): number => {
+    const [lo, hi] = damageRange(state, battle, attacker, target, ranged, false, { ...mods, from });
+    return lo + hi;
+  };
+  const without = sum(plain);
+  const change = ((sum(b) - without) * 100) / without;
+  return Math.sign(change) * Math.round(Math.abs(change));
 }
 
 /** Attacker and target where the strike finds them: turned to each other in melee (./stance), as they stand for a shot and an extra target. */
@@ -259,19 +284,18 @@ function strikePlaces(attacker: BattleUnit, target: BattleUnit, ranged: boolean,
 
 /**
  * The named terms of a strike made from the hex `from` (the attacker's head),
- * without those of 0 %. damageRange takes their percents from here, so what is
- * shown and what is dealt cannot differ. `surround` joins the sum of increasers
+ * without those of 0 %. damageRange takes their percents from the same place, so what
+ * is shown and what is dealt cannot differ. `surround` joins the sum of increasers
  * and does not depend on where around the target the attacker stands; each
  * `relief` term, one for the attacker's hex and one for the target's, is a factor.
  * A melee strike reads the relief under the head as the blow finds it, after the
- * target has turned to the attacker (./stance).
- * docs/mechanics/surround.md#formula, docs/mechanics/battle-relief.md#formula
+ * target has turned to the attacker (./stance). `banner` only names what the damage has through its attack and defense.
+ * docs/mechanics/surround.md#formula, docs/mechanics/battle-relief.md#formula, docs/mechanics/battle-banner.md#formula
  */
-export function strikeTerms(_state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
-  const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
-  const stance = strikePlaces(attacker, target, ranged, from, mods);
-  const relief = reliefPercents(b, stance.attacker, stance.target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
-  return surround > 0 ? [{ kind: "surround", percent: surround }, ...relief] : relief;
+export function strikeTerms(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
+  const terms = damageTerms(b, attacker, target, ranged, from, mods);
+  const percent = bannerPercent(state, b, attacker, target, ranged, from, mods);
+  return percent === 0 ? terms : [...terms, { kind: "banner", percent }];
 }
 
 /** The battle with the given units standing where the given copies stand (itself when they already do): bonuses are read there. */
@@ -334,7 +358,7 @@ export function damageRange(
   // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
-  const named = strikeTerms(state, b, attacker, target, ranged, attacker, mods);
+  const named = damageTerms(b, attacker, target, ranged, attacker, mods);
   const increase =
     (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
     (lucky ? LUCK_DAMAGE_INCREASER : 0) +
@@ -469,11 +493,6 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
   }
 }
 
-/** The hexes between two units: the least distance between their occupied hexes. */
-function gapBetween(a: BattleUnit, b: BattleUnit): number {
-  return Math.min(...occupiedHexes(a).flatMap((p) => occupiedHexes(b).map((q) => hexDistance(p, q))));
-}
-
 /**
  * A berserk-like unit's turn: it shoots the nearest unit of either side when it
  * can shoot with no unit next to it, else it attacks the nearest unit it can
@@ -483,7 +502,7 @@ function gapBetween(a: BattleUnit, b: BattleUnit): number {
 function berserkTurn(state: GameState, b: BattleState, unit: BattleUnit, events: BattleEvent[]): void {
   const others = alive(b)
     .filter((u) => u.id !== unit.id)
-    .sort((p, q) => gapBetween(unit, p) - gapBetween(unit, q) || p.id - q.id);
+    .sort((p, q) => unitDistance(unit, p) - unitDistance(unit, q) || p.id - q.id);
   if (others.length === 0) return;
   if (isShooter(unit) && unit.shots > 0 && mayShoot(unit) && !others.some((u) => unitsAdjacent(u, unit))) {
     events.push(...rangedAttack(state, b, unit, others[0]));
@@ -582,7 +601,7 @@ function strike(
   target.count = Math.ceil(total / hp);
   target.hp = target.count > 0 ? total - (target.count - 1) * hp : 0;
   events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation, surround });
-  if (target.count === 0) events.push({ type: "unitDied", unitId: target.id });
+  if (target.count === 0) events.push(...unitFell(b, target));
   return { events, damage };
 }
 
@@ -678,11 +697,12 @@ function tacticsMoveLegal(b: BattleState, unitId: number, to: Hex): boolean {
 /** True if the action is legal for the active unit (in the tactics phase: for the tactics side). */
 export function isLegal(state: GameState, b: BattleState, action: BattleAction): boolean {
   if (b.winner !== null) return false;
-  // In the tactics phase only placing and ending it are possible; afterwards neither is.
+  // In the tactics phase only placing, handing the banner over and ending it are possible; afterwards the first and the last are not.
   if (b.phase === "tactics") {
     if (action.type === "endTactics") return tacticsSide(b) !== null;
     if (action.type === "tacticsMove") return tacticsMoveLegal(b, action.unitId, action.to);
-    return false;
+    const side = tacticsSide(b);
+    return action.type === "passBanner" && side !== null && canPassBanner(b, side, action.unitId);
   }
   if (action.type === "tacticsMove" || action.type === "endTactics") return false;
   const unit = activeUnit(b);
@@ -705,6 +725,8 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
     case "cast":
     case "creatureCast":
       return castRefusal(state, b, action) === null;
+    case "passBanner":
+      return canPassBanner(b, unit.side, action.unitId);
     case "retreat":
     case "surrender":
       return exitCheck(state, b, ownerSide(unit), action.type).ok;
@@ -789,7 +811,11 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
     nextTurn(state, b, events);
     return events;
   }
+  // Handing the banner over takes no turn; any other action the side chooses ends the time for it, but not the turn of a
+  // machine that acts by itself (docs/mechanics/battle-banner.md#edge-cases).
+  if (action.type === "passBanner") return passBanner(b, b.phase === "tactics" ? tacticsSide(b)! : activeUnit(b).side, action.unitId);
   const unit = activeUnit(b);
+  if (!isAutoMachine(state, b, unit)) settleBanner(b, unit.side);
   let halted = false;
 
   switch (action.type) {

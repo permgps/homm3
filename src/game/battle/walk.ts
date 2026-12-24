@@ -46,28 +46,26 @@ function wayToGoals(b: BattleState, cost: (h: Hex) => number, goals: Goal[]): nu
 }
 
 /**
- * The turns a unit standing on `start` still needs until it can strike a goal, around obstacles and walls but through
- * stacks (they move): 0 beside a goal, Infinity without a way. What a turn has left is lost when the next hex costs
- * more, and a whole turn always enters one hex.
+ * The turns a unit still needs from every hex until it can strike a goal, around obstacles and walls but through stacks
+ * (they move): 0 beside a goal, Infinity without a way. What a turn has left is lost when the next hex costs more, and a
+ * whole turn always enters one hex. One search backward from the goals answers for all hexes: counted from the end, the
+ * points a turn cannot use are lost just the same, so the way back costs what the way there does.
  */
-function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, speed: number, goals: Goal[], start: Hex): number {
+function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, speed: number, goals: Goal[]): number[] {
   const targets = goals.flatMap(hexesOf);
   const flying = !!CREATURES[unit.creature] && hasAbility(CREATURES[unit.creature], "flying");
-  const stands = (head: Hex) =>
-    flying || footprintAt(unit, head).every((h) => inField(b, h.x, h.y) && !b.obstacles.includes(hexIndex(b, h.x, h.y)) && !siegeBlocks(b, hexIndex(b, h.x, h.y), unit));
-  const points = spread(b, [start], (spent, _from, to) => {
-    if (!stands(to)) return Infinity;
-    const left = speed - (spent % speed);
-    const price = Math.min(cost(to), speed);
-    return spent + (price <= left ? price : left + price);
+  const free = (h: Hex) => inField(b, h.x, h.y) && !b.obstacles.includes(hexIndex(b, h.x, h.y)) && !siegeBlocks(b, hexIndex(b, h.x, h.y), unit);
+  const heads: Hex[] = Array.from({ length: b.width * b.height }, (_, i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
+  const stands = heads.map((head) => flying || footprintAt(unit, head).every(free));
+  const beside = heads.filter((head) => hexesAdjacent(footprintAt(unit, head), targets));
+  const points = spread(b, beside, (togo, entered, _from) => {
+    // Whoever comes from `_from` enters `entered`: it has to stand there.
+    if (!stands[hexIndex(b, entered.x, entered.y)]) return Infinity;
+    const left = speed - (togo % speed);
+    const price = Math.min(cost(entered), speed);
+    return togo + (price <= left ? price : left + price);
   });
-  let best = Infinity;
-  points.forEach((spent, i) => {
-    if (spent >= best) return;
-    const head = { x: i % b.width, y: Math.floor(i / b.width) };
-    if (hexesAdjacent(footprintAt(unit, head), targets)) best = spent;
-  });
-  return Math.ceil(best / speed);
+  return points.map((togo) => Math.ceil(togo / speed));
 }
 
 /**
@@ -83,6 +81,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
   const shooter = isShooter(unit);
   const hard = !shooter && b.relief.some((r) => isHardGround(b, r));
   const speed = hard ? total(unitBonuses(state, b, unit.id), "speed") : 0;
+  const turns = hard ? turnsToGoals(b, unit, cost, speed, goals) : null;
   const here = hexIndex(b, unit.x, unit.y);
   const places = [here, ...reach.keys()].map((index) => {
     const hex = { x: index % b.width, y: Math.floor(index / b.width) };
@@ -90,7 +89,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
       hex,
       index,
       way: way[index],
-      turns: hard ? turnsToGoals(b, unit, cost, speed, goals, hex) : 0,
+      turns: turns ? turns[index] : 0,
       hard: hard && isHardGround(b, hex) ? 1 : 0,
       standing: shooter ? standing(b, hex, true) : [],
     };

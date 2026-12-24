@@ -27,6 +27,7 @@ import {
 import { t } from "../i18n";
 import { PaintedImage } from "./PaintedImage";
 import { heroPic, unitPic } from "./pictures";
+import { BannerButton, BannerChoice } from "./battle/BannerButton";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { StrikeForecast } from "./battle/StrikeForecast";
 import { Icon } from "./Icon";
@@ -210,6 +211,8 @@ export function BattlePanel() {
           {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
         </div>
         <TacticsButton game={game} battle={battle} auto={auto} className="panel actions" />
+        <BannerButton game={game} battle={battle} auto={auto} />
+        <BannerChoice className="panel" />
 
         <div className="panel">
           <div className="panel-title">{t.ui.battle.queue}</div>
@@ -407,6 +410,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
             </li>
           ))}
         </ol>
+        <BannerChoice />
         {tactics ? (
           // The tactics phase: the tactics start button (or the enemy's placing) replaces the bar.
           <div className="battle-bar bar-tactics">
@@ -426,6 +430,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
       </aside>
       <BattleSheet>
+        <BannerButton game={game} battle={battle} auto={auto} />
         {portrait ? waitButton : null}
         {portrait ? defendButton : null}
         {portrait ? null : <SurrenderButton v={v} />}

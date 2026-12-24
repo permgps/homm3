@@ -10,6 +10,7 @@ import type { BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from 
 import { CREATURES, abilityParam, hasAbility, isWarMachineId, type AbilityId, type CreatureDef } from "../content";
 import { total, unitBonuses, veteranBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
+import { unitFell } from "./banner";
 import type { BattleEvent } from "./events";
 import { hexDirection, hexDistance, hexIndex, hexStep, hexesAdjacent, inField, isAdjacent, occupiedHexes, unitCentreX2 } from "./hex";
 import { roll } from "./rng";
@@ -394,7 +395,7 @@ export function afterBlow(
       events.push({ type: "abilityTriggered", unitId: attacker.id, ability: "deathStare", targetId: target.id });
       target.count -= kills;
       target.hp = target.count > 0 ? maxHp(state, b, target) : 0;
-      if (target.count === 0) events.push({ type: "unitDied", unitId: target.id }, ...onUnitDied(state, b, target));
+      if (target.count === 0) events.push(...unitFell(b, target), ...onUnitDied(state, b, target));
     }
   }
   // spellOnHit: after a damaging blow on a standing unit, `chance` % to cast its spells on it (not on a

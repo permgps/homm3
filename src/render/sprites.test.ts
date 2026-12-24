@@ -38,6 +38,9 @@ import {
   RELIEF_ATLAS,
   RELIEF_VARIANTS,
   MEDAL_ICONS,
+  BANNER_FRAMES,
+  BANNER_ICON,
+  BATTLE_BANNER_ATLAS,
   BATTLE_RELIEF_ATLAS,
   battleReliefImage,
   RANK_ICONS,
@@ -323,6 +326,15 @@ describe("icons", () => {
     const frames = sheet!.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
     expect(new Set(frames.map(([name]) => name)), "no frame that nothing shows").toEqual(used);
     for (const [name, f] of frames) expect(f.sourceSize, name).toEqual({ w: 168, h: 168 });
+  });
+
+  it("the hero's banner has its two layers of one size and its icon, and no frame that nothing shows", () => {
+    const sheet = loadAtlas(BATTLE_BANNER_ATLAS);
+    expect(sheet).not.toBeNull();
+    const frames = Object.fromEntries(sheet!.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>)));
+    expect(Object.keys(frames).sort()).toEqual([BANNER_FRAMES.cloth, BANNER_FRAMES.pole, BANNER_ICON.frame].sort());
+    expect(frames[BANNER_FRAMES.cloth].sourceSize).toEqual(frames[BANNER_FRAMES.pole].sourceSize);
+    expect(BANNER_ICON.atlas).toBe(BATTLE_BANNER_ATLAS);
   });
 
   it("every FACTIONS id has ICONS.towns[id]", () => {

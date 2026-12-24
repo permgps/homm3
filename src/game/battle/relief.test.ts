@@ -87,9 +87,10 @@ describe("relief and damage", () => {
     const [a, d] = [siege.units.find((u) => u.side === 0 && u.machine === null)!, siege.units.find((u) => u.side === 1)!];
     Object.assign(a, { x: (wall % siege.width) - 3, y: row });
     Object.assign(d, { x: (wall % siege.width) + 2, y: row });
-    // The hero's own skills are out of it: the shot over the wall without relief is the measure.
+    // The hero's own skills and banner are out of it: the shot over the wall without relief is the measure.
     hero.primary = { attack: 0, defense: 0, power: 0, knowledge: 0 };
     hero.skills = [];
+    siege.sides[0].banner = null;
     expect(damageRange(state, siege, a, d, true)).toEqual([100, 100]);
     siege.relief = [...on("hill", [a.x, a.y]), ...on("forest", [d.x, d.y])];
     expect(damageRange(state, siege, a, d, true)).toEqual([86, 86]);

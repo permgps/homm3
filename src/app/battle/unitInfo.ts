@@ -3,8 +3,12 @@
 // and a hero (class, level, primary skills, mana, the spells of this battle).
 // Pure reads of the state through the core queries; the cards are React (src/ui/battle).
 import {
+  BANNER_ATTACK,
+  BANNER_DEFENSE,
+  BANNER_RADIUS,
   CREATURES,
   WAR_MACHINES,
+  bannerBearer,
   heroBonuses,
   isArmyStack,
   isWarMachineId,
@@ -91,6 +95,8 @@ export interface UnitCardModel {
   veteran: string[];
   /** What the relief under the stack's head does to it, one line (that of a tail does nothing); empty on plain ground. */
   relief: string[];
+  /** That the stack carries the banner of its side, or null. */
+  banner: string | null;
 }
 
 /** The spell behind an effect (a ray's per-cast source id "<spell>:<n>" gives its spell); null for a bonus that is no spell. */
@@ -153,6 +159,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
     veteran: unitVeteranLines(battle, unit),
     relief: ground ? [ground.under] : [],
+    banner: bannerBearer(battle, ownerSide(unit))?.id === unit.id ? t.battle.banner.carries(BANNER_RADIUS, BANNER_ATTACK, BANNER_DEFENSE) : null,
   };
 }
 

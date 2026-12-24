@@ -13,14 +13,16 @@
 // figure of its class from the battlefield atlas, its banner tinted with the
 // side's colour.
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
-import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, hash2, hexesAt, occupiedHexes, veteranRank, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef, type WarMachineId } from "../game";
+import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hash2, hexesAt, occupiedHexes, veteranRank, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BATTLEFIELD_ATLAS,
+  BATTLE_BANNER_ATLAS,
   BATTLE_PAINTED_ATLAS,
   BATTLE_RELIEF_ATLAS,
   CREATURE_ANIMATIONS,
   GROUND_TEXTURE_TILES,
   MACHINE_ANIMATIONS,
+  PLAYER_COLORS,
   PROJECTILES,
   SIEGE_FRAMES,
   SCHOOL_COLORS,
@@ -37,6 +39,7 @@ import {
   type CreatureAnimations,
 } from "./sprites";
 import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
+import { BattleBanners, type StackPlace } from "./battleBanner";
 import { missingTexture } from "./missingTexture";
 import { drawBattleRelief } from "./battleRelief";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
@@ -76,6 +79,8 @@ export type HoverKind = "move" | "attack" | "shoot" | "heal" | "info" | "none";
 export interface BattleHeroView {
   sprite: string;
   name: string;
+  /** The colour of the player it fights for: its banner on the field has it. */
+  color: PlayerColor | null;
 }
 
 /** The pseudo hex a pointer on a hero's strip reports: x −1 for side 0, x −2 for side 1 (never a field hex). */
@@ -152,6 +157,7 @@ export class BattleScene {
   private helperMarksG = new Graphics();
   private unitLayer = new Container({ sortableChildren: true });
   private badges = new BadgeLayers();
+  private banners = new BattleBanners(BattleScene.center, R);
   private fxLayer = new Container();
   /** Painted spell obstacles over their hex tint. */
   private obstacleLayer = new Container();
@@ -184,6 +190,7 @@ export class BattleScene {
       this.obstacleG,
       this.zoneG,
       this.spellG,
+      this.banners.outline,
       this.helperG,
       this.hoverG,
       this.obstacleLayer,
@@ -191,6 +198,7 @@ export class BattleScene {
       this.targetLayer,
       this.heroLayer,
       this.unitLayer,
+      this.banners,
       this.badges.stars,
       this.badges.numbers,
       this.helperMarksG,
@@ -218,7 +226,9 @@ export class BattleScene {
           if (art && !this.destroyed) drawBattleRelief(this.reliefLayer, battle, art.textures, BattleScene.center, 2 * R);
         })
       : null;
-    this.ready = Promise.all([field, relief, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
+    this.banners.sync(BattleScene.bearers(battle));
+    const banner = battle.sides.some((s) => s.banner) ? this.loadAtlas(BATTLE_BANNER_ATLAS).then((art) => (art && !this.destroyed ? this.banners.dress(art.textures) : undefined)) : null;
+    this.ready = Promise.all([field, relief, banner, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
     // Dev builds only: the leak check of the spell effects reads the effects layer from outside.
     if (import.meta.env.DEV) (globalThis as { __battleScene?: { fxCount(): number } }).__battleScene = { fxCount: () => countObjects(this.fxLayer) };
   }
@@ -653,6 +663,7 @@ export class BattleScene {
   /** The badges keep a readable size on the screen whatever the scale of the field (battleBadge.ts). */
   private scaleBadges(): void {
     for (const v of this.views.values()) v.badge.scale.set(badgeScale(this.field.scale.x));
+    this.banners.rescale(this.field.scale.x);
   }
 
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
@@ -677,8 +688,37 @@ export class BattleScene {
       this.place(u);
       this.refreshBadge(u);
     }
+    this.banners.sync(BattleScene.bearers(b));
     this.drawSpellObstacles();
     this.drawSiege();
+  }
+
+  // ---------------------------------------------------------------------------
+  // The heroes' banners (battleBanner.ts)
+
+  /** The stack that carries each side's banner. */
+  private static bearers = (b: BattleState): [number | null, number | null] => [bannerBearer(b, 0)?.id ?? null, bannerBearer(b, 1)?.id ?? null];
+
+  private stackPlace = (unitId: number): StackPlace | null => {
+    const v = this.views.get(unitId);
+    return v ? { x: v.root.x, y: v.root.y, look: v.look, hexes: this.battle.units.find((u) => u.id === unitId)?.size ?? 1 } : null;
+  };
+
+  /** Outlines the hexes a banner reaches (none: clears). */
+  showBanner(hexes: Hex[]): void {
+    this.banners.show(hexes);
+  }
+
+  async animateBannerPass(side: Side, unitId: number): Promise<void> {
+    await this.ready;
+    await this.banners.pass(side, unitId, this.stackPlace(unitId), (ms, step) => this.tween(ms, step));
+  }
+
+  async animateBannerFall(side: Side, text: string): Promise<void> {
+    await this.ready;
+    const at = this.banners.placeOf(side);
+    this.floatText(at.x, at.y - 60, text, 0xffd0c0);
+    await this.banners.fall(side, (ms, step) => this.tween(ms, step));
   }
 
   // ---------------------------------------------------------------------------
@@ -692,6 +732,7 @@ export class BattleScene {
       const h = heroes[side] ?? null;
       this.heroes[side] = h;
       if (!h) continue;
+      this.banners.setColor(side, h.color ? PLAYER_COLORS[h.color] : SIDE_COLORS[side]);
       const view = new Container();
       const x = side === 0 ? HERO_X : this.fieldW - HERO_X;
       const y = MARGIN + R + ROW_H * 1.2;
@@ -1170,6 +1211,7 @@ export class BattleScene {
     const ticker = { deltaTime: deltaMS / (1000 / 60) } as Ticker;
     for (const a of this.anims) if (!a.destroyed) a.update(ticker);
     if (this.tweens.length) this.tweens = this.tweens.filter((tw) => tw.step(deltaMS));
+    this.banners.follow(this.stackPlace);
   }
 
   destroy(): void {

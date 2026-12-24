@@ -1,7 +1,7 @@
 // Collecting bonuses: the flat lists that totals are computed from, gathered
 // on demand from the JSON state (nothing derived is stored).
 // docs/mechanics/bonus-system.md#propagation
-import { veteranRank, type BattleState, type Bonus, type BonusLimiter, type BonusSpec, type BonusType, type GameState, type Hero, type Side, type TerrainId, type Tier } from "../core";
+import { unitDistance, veteranRank, type BattleState, type BattleUnit, type Bonus, type BonusLimiter, type BonusSpec, type BonusType, type GameState, type Hero, type TerrainId, type Tier } from "../core";
 import { total } from "./total";
 import {
   ABILITIES,
@@ -24,6 +24,10 @@ import {
   type ParamRef,
 } from "../content";
 import {
+  BANNER_ATTACK,
+  BANNER_DEFENSE,
+  BANNER_FALL_MORALE,
+  BANNER_RADIUS,
   NATIVE_TERRAIN_BONUS,
   SPECIALTY_CREATURE_PERCENT_PER_STEP,
   SPECIALTY_CREATURE_SPEED,
@@ -103,11 +107,12 @@ function bonusOf(def: CreatureDef, creature: string, id: AbilityId, template: Bo
   }
   const spec: BonusSpec = { ...template.spec, value, subtype };
   if (subtype === undefined) delete spec.subtype;
-  // One source per ability and creature kind: several stacks of one creature count once (same-source rule).
-  return { ...spec, source: { kind: "ability", id: `${id}:${creature}` } };
+  // One source per ability and creature kind: several stacks of one creature count once (same-source rule). An aura with
+  // a radius is one source whoever carries it.
+  return { ...spec, source: { kind: "ability", id: spec.limiter?.radius ? id : `${id}:${creature}` } };
 }
 
-/** Every bonus the abilities of one creature give, with who receives it. Adjacency auras are collected from task 11 on. */
+/** Every bonus the abilities of one creature give, with who receives it (a radius is not applied here). */
 function abilityBonuses(creature: string): { reach: Reach; bonus: Bonus }[] {
   const def = CREATURES[creature];
   if (!def) return [];
@@ -115,7 +120,6 @@ function abilityBonuses(creature: string): { reach: Reach; bonus: Bonus }[] {
   for (const id of BONUS_ABILITY_IDS) {
     if (!hasAbility(def, id)) continue;
     for (const template of ABILITIES[id].bonuses ?? []) {
-      if (template.spec.limiter?.adjacent) continue;
       const reach = reachOf(def, id, template.scope);
       const bonus = bonusOf(def, creature, id, template);
       if (reach && bonus) out.push({ reach, bonus });
@@ -124,8 +128,23 @@ function abilityBonuses(creature: string): { reach: Reach; bonus: Bonus }[] {
   return out;
 }
 
-/** The bonuses the creature abilities of every living unit on the field give `unitId` (auras of both sides, the unit's own modifiers). */
-function battleAbilityBonuses(battle: BattleState, unitId: number, side: Side): Bonus[] {
+/**
+ * Does a bonus that comes from the unit `source` reach `unit` by its radius: the hexes between their nearest hexes, and
+ * the source itself only when the radius says so? A bonus without a radius reaches everywhere.
+ * docs/mechanics/bonus-system.md#radius
+ */
+function inRadius(limiter: BonusLimiter | undefined, source: BattleUnit, unit: BattleUnit): boolean {
+  const radius = limiter?.radius;
+  if (!radius) return true;
+  return source.id === unit.id ? radius.self : unitDistance(source, unit) <= radius.hexes;
+}
+
+/**
+ * The bonuses the creature abilities of every living unit on the field give the unit (auras of both sides, the unit's
+ * own modifiers). Of the auras with a radius that give the same thing only the greatest counts.
+ */
+function battleAbilityBonuses(battle: BattleState, unit: BattleUnit): Bonus[] {
+  const { id: unitId, side } = unit;
   const out: Bonus[] = [];
   for (const carrier of battle.units) {
     if (carrier.count <= 0) continue;
@@ -134,9 +153,49 @@ function battleAbilityBonuses(battle: BattleState, unitId: number, side: Side): 
         (reach === "self" && carrier.id === unitId) ||
         (reach === "ownSide" && carrier.side === side) ||
         (reach === "enemySide" && carrier.side !== side);
-      if (gets) out.push(bonus);
+      if (!gets || !inRadius(bonus.limiter, carrier, unit)) continue;
+      const same = bonus.limiter?.radius ? out.findIndex((x) => x.source.id === bonus.source.id && x.type === bonus.type && x.subtype === bonus.subtype) : -1;
+      if (same < 0) out.push(bonus);
+      else if (bonus.value > out[same].value) out[same] = bonus;
     }
   }
+  return out;
+}
+
+/** What a banner gives the stacks around its bearer. */
+const BANNER_BONUSES: readonly Bonus[] = (["attack", "defense"] as const).map((type) => ({
+  type,
+  value: type === "attack" ? BANNER_ATTACK : BANNER_DEFENSE,
+  mode: "add",
+  source: { kind: "banner", id: "carried" },
+  duration: { kind: "untilEndOfBattle" },
+  limiter: { side: "own", radius: { hexes: BANNER_RADIUS, self: true } },
+}));
+
+/** The change of morale by a fallen banner: one's own or the enemy's; two sources, so both count when both have fallen. */
+const fallMorale = (whose: "own" | "enemy"): Bonus => ({
+  type: "morale",
+  value: BANNER_FALL_MORALE[whose],
+  mode: "add",
+  source: { kind: "banner", id: `${whose}Fallen` },
+  duration: { kind: "untilEndOfBattle" },
+});
+
+/**
+ * What the banners give a creature stack: attack and defense within the radius of the bearer of the side it fights for,
+ * unless that bearer fights for the enemy now, and the morale of every banner that has fallen. War machines get nothing.
+ * docs/mechanics/battle-banner.md#formula
+ */
+function bannerBonuses(battle: BattleState, unit: BattleUnit): Bonus[] {
+  if (unit.machine !== null) return [];
+  const out: Bonus[] = [];
+  const own = battle.sides[unit.side].banner;
+  if (own?.fallen) out.push(fallMorale("own"));
+  else if (own) {
+    const bearer = battle.units.find((u) => u.id === own.unitId);
+    if (bearer && bearer.count > 0 && bearer.side === unit.side) out.push(...BANNER_BONUSES.filter((b) => inRadius(b.limiter, bearer, unit)));
+  }
+  if (battle.sides[1 - unit.side].banner?.fallen) out.push(fallMorale("enemy"));
   return out;
 }
 
@@ -346,7 +405,7 @@ function admitsUnit(
  * The bonuses that act on one battle unit: its creature's base stats, its veteran rank's, its own
  * side's hero bonuses (no side limiter or "own"), the other side's hero bonuses
  * limited to "enemy", the side-wide `battle.sides[side].bonuses` likewise, its timed effects, the modifier abilities of the units on
- * the field that reach it (its own, its side's auras, the other side's auras)
+ * the field that reach it (its own, its side's auras, the other side's auras), what the banners give it
  * and the native-terrain bonus, kept only when their limiter admits the unit and
  * their type acts on a unit. Pure.
  */
@@ -366,7 +425,8 @@ export function unitBonuses(state: GameState, battle: BattleState, unitId: numbe
   out.push(...battle.sides[1 - unit.side].bonuses.filter((b) => b.limiter?.side === "enemy"));
 
   out.push(...unit.effects);
-  out.push(...battleAbilityBonuses(battle, unit.id, unit.side));
+  out.push(...battleAbilityBonuses(battle, unit));
+  out.push(...bannerBonuses(battle, unit));
 
   if (def && Object.prototype.hasOwnProperty.call(FACTIONS, def.faction) && FACTIONS[def.faction].nativeTerrain === battle.terrain) {
     const source = { kind: "terrain", id: battle.terrain } as const;

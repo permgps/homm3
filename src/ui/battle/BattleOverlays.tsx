@@ -14,7 +14,7 @@ import { battleReliefImage } from "../../render/sprites";
 import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { RankNames } from "../hero/RankNames";
-import { classPic, heroPic, spellPic, unitPic } from "../pictures";
+import { bannerPic, classPic, heroPic, spellPic, unitPic } from "../pictures";
 
 /** A modal window of the battle: Esc and a tap on the backdrop close it (the window's own key handler stops the global hotkeys). */
 function BattleWindow({ label, onClose, className, children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
@@ -59,6 +59,12 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
           {l}
         </div>
       ))}
+      {m.banner ? (
+        <div className="battle-card-banner">
+          <PaintedImage image={bannerPic} size={28} />
+          <span>{m.banner}</span>
+        </div>
+      ) : null}
       {m.machine ? (
         <div className="battle-card-machine">
           {c.machine}: {m.machine.acts} · {m.machine.control}

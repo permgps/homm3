@@ -346,6 +346,7 @@ describe("surround: everywhere the same, nothing stored", () => {
     put(helper, 5, 5);
     put(second, 2, 5);
     b.sides[0].heroId = b.sides[1].heroId = null;
+    b.sides[0].banner = null;
     const lone = (u: BattleUnit) => ({ ...b, units: b.units.filter((x) => x.id !== u.id) });
     const attack = damageRange(state, b, attacker, target, false)[0];
     const alone = damageRange(state, lone(helper), attacker, target, false)[0];

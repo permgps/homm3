@@ -2,10 +2,11 @@
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
 import { describe, expect, it } from "vitest";
 import { CREATURES, FACTIONS, HEROES } from "./content";
-import { veteranRank, type VeteranRank } from "./core";
+import { veteranRank, type BattleState, type VeteranRank } from "./core";
+import type { BattleEvent } from "./battle";
 import type { GameEvent } from "./events";
 import { captivityWorld, placeHero } from "./testing";
-import { benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simBattles, simGames, veteranCounters, type BattlesReport, type GamesReport } from "./sim";
+import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simBattles, simGames, veteranCounters, type BattlesReport, type GamesReport } from "./sim";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
@@ -287,6 +288,30 @@ function cells(text: string, label: string): string[] {
   if (line === undefined) throw new Error(`no row "${label}" in\n${text}`);
   return line.slice(label.length).trim().split(/\s+/);
 }
+
+describe("the banners of a bench battle", () => {
+  const unit = (id: number, side: 0 | 1, more: object = {}) => ({ id, side, machine: null, summoned: false, ...more });
+  const begun = (banners: [boolean, boolean]) =>
+    ({ sides: banners.map((has) => ({ banner: has ? { unitId: 1, fallen: false, passable: true } : null })), units: [unit(1, 0), unit(2, 0), unit(3, 0, { machine: "ballista" }), unit(4, 1), unit(5, 1)] }) as unknown as BattleState;
+  const died = (unitId: number): BattleEvent => ({ type: "unitDied", unitId });
+  const fell = (side: 0 | 1, unitId: number): BattleEvent => ({ type: "bannerFallen", side, unitId });
+
+  it("a bearer is the first to die when no other stack the side began with died before it; machines and later stacks do not count", () => {
+    expect(bannerCounts(begun([true, true]), [died(3), died(9), died(4), died(1), fell(0, 1), died(2), died(5), fell(1, 5)])).toEqual({ sides: 2, fallen: 2, bearerFirst: 1 });
+    // The bearer is the one that carried it when it fell, not the first one.
+    expect(bannerCounts(begun([true, false]), [died(2), fell(0, 2), died(1)])).toEqual({ sides: 1, fallen: 1, bearerFirst: 1 });
+    expect(bannerCounts(begun([true, false]), [died(2), died(4)])).toEqual({ sides: 1, fallen: 0, bearerFirst: 0 });
+    expect(bannerCounts(begun([false, false]), [died(2)])).toEqual({ sides: 0, fallen: 0, bearerFirst: 0 });
+  });
+
+  it("every side of the bench begins with a banner, and the report prints the shares", () => {
+    const report = simBattles({ n: 8, seed: 3, ranks: false });
+    for (const kind of ["field", "siege"] as const) expect(report.tally[kind].banners.sides).toBe(8);
+    const { banners } = report.tally.field;
+    expect(banners.bearerFirst).toBeLessThanOrEqual(banners.fallen);
+    expect(cells(formatReport(report), "field: bearer of the banner dies first")).toEqual([`${((banners.bearerFirst * 100) / 8).toFixed(2)}%`]);
+  });
+});
 
 describe("the printed report", () => {
   it("battles: win shares, median, 90th percentile and long battles per kind and in total", () => {

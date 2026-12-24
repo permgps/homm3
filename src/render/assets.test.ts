@@ -52,6 +52,8 @@ const PAINTED_BUDGET_KB: Record<string, number> = {
   "icons/medals": 24,
   // Fifteen battlefield hexes of 168 px: a hex is up to 60 px wide on a phone of three times the density.
   "battle/relief": 200,
+  // The banner in two layers and its icon (about 10 KB).
+  "battle/banner": 16,
   "map/painted": 520,
   "nature/painted": 400,
   "relief/painted": 440,

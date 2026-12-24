@@ -244,6 +244,8 @@ describe("war machine specialty", () => {
       hero.artifacts.equipped.ballista = "ballista";
       const monster = addMonster(state, { x: 3, y: 2, creature: "militia", count: 5 });
       const b = createBattle(state, versusMonster(hero.id, monster.id));
+      // The banner of a hero (battle-banner.md) is not measured here.
+      b.sides[0].banner = null;
       const ballista = b.units.find((u) => u.machine === "ballista");
       expect(ballista, "the specialist's ballista is on the field").toBeDefined();
       const bonuses = unitBonuses(state, b, ballista!.id);

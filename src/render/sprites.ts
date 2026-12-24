@@ -408,6 +408,16 @@ export function battleReliefImage(kind: string, terrain: TerrainId, k = 0): Atla
   return { atlas: BATTLE_RELIEF_ATLAS, frame: frames[k % frames.length] ?? "" };
 }
 
+/**
+ * The hero's banner on the battlefield: the pole with its fringe, the grey cloth that takes the player's colour (two
+ * frames of one picture), and the icon of handing it over.
+ */
+export const BATTLE_BANNER_ATLAS = "battle/banner";
+export const BANNER_FRAMES = { pole: "banner_pole", cloth: "banner_cloth" } as const;
+export const BANNER_ICON: AtlasRef = { atlas: BATTLE_BANNER_ATLAS, frame: "banner_icon" };
+/** The outline of the hexes a banner reaches: light dashes on a dark line. */
+export const BANNER_OUTLINE_COLORS = { line: 0xfffbe8, edge: 0x120c06 } as const;
+
 /** The town list picture of every faction (FACTIONS id): 2:1, it covers the whole list slot (PaintedCover). */
 export const TOWN_LIST_PICS: Record<string, AtlasRef> = painted(PAINTED_ICONS_ATLAS, "list_town_", Object.keys(FACTIONS));
 

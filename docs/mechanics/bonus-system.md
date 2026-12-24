@@ -107,12 +107,19 @@ Two equal artifacts, two visits of one stable, two casts of one spell: one key, 
 ```
 limiterPasses(limiter, ctx):
   if limiter is absent: return true
-  for each field f set in limiter except "side":
+  for each field f set in limiter except "side" and "radius":        // both are the collector's
     if ctx[f] is absent or ctx[f] != limiter[f]: return false
   return true
 ```
 
 `BonusContext` fields: `tier`, `creature`, `faction`, `terrain`, `ranged` (the unit has shots), `living`, `siegeDefender` — the same names as the limiter. A hero's own total passes an empty context, so a bonus limited to a creature never counts in the hero's own attack.
+
+### Radius
+
+A bonus with a source on the battlefield can reach only so far: `limiter.radius = { hexes, self }` names the greatest distance in hexes and whether the source unit has the bonus itself; the collector knows which unit the source is. The distance is that between the nearest hexes of the two stacks, so a large stack counts with either of its hexes. The collector (`unitBonuses`) decides it, where the stacks stand at that moment, and leaves out a bonus that does not reach; `total` never sees it. Nothing is stored. Two rules use it:
+
+- the aura of a creature ([creature-abilities](creature-abilities.md)): **1** hex, not the source; auras of one ability are one source, so the greatest counts once however many carriers stand near;
+- the banner of a hero ([battle-banner](battle-banner.md)): `BANNER_RADIUS` hexes, the bearer included, attack and defense for every creature stack that fights for the side.
 
 ### Propagation
 

@@ -369,7 +369,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond" | "banner";
   id: string;
 }
 
@@ -393,8 +393,11 @@ export interface BonusLimiter {
   ranged?: boolean;
   living?: boolean;
   siegeDefender?: boolean;
-  /** Own units on hexes next to the source unit, not the source itself (a creature aura); collected from task 11 on. */
-  adjacent?: boolean;
+  /**
+   * Only units within `hexes` of the unit the bonus comes from, the nearest hexes of both counted; `self`: that unit
+   * itself too. For bonuses that come from a unit on the battlefield (an ability, the banner).
+   */
+  radius?: { hexes: number; self: boolean };
 }
 
 /** A bonus as content tables write it; the collector adds the source. */
@@ -662,7 +665,7 @@ export interface BattleUnit {
   initialCount: number;
   /** Hit points left on the top creature of the stack. */
   hp: number;
-  /** The head hex; a two-hex unit also occupies its tail hex (battle/hex.ts tailHex). */
+  /** The head hex; a two-hex unit also occupies its tail hex (core/hex.ts tailHex). */
   x: number;
   y: number;
   /** Hexes the unit occupies: 1, or 2 for a large creature (CreatureDef.size). */
@@ -727,6 +730,16 @@ export interface SpellObstacle {
 }
 
 /**
+ * The banner of a side led by a hero (docs/mechanics/battle-banner.md): the unit that carries it, whether it has fallen
+ * (for good), and whether the side may still hand it over (until its first other action of the fight).
+ */
+export interface BannerState {
+  unitId: number;
+  fallen: boolean;
+  passable: boolean;
+}
+
+/**
  * One side of a battle (index = Side; 0 attacks from the left, 1 defends on the right).
  * docs/mechanics/battle-heroes.md#what-we-adopt
  */
@@ -751,6 +764,8 @@ export interface BattleSideState {
   guardObjectId: number | null;
   /** How the side left the battle (retreat or surrender, task 26); null while it fights or when it fought to the end. */
   exit: { kind: "retreat" } | { kind: "surrender"; cost: number } | null;
+  /** The side's banner; null without a hero, and in a battle saved before there were banners. */
+  banner: BannerState | null;
 }
 
 /** The id of a wall segment of a battle's siege layout (layouts are data: not a closed union). */

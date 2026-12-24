@@ -46,6 +46,7 @@ import {
   type SpellEffectValue,
 } from "../magic";
 import { channelMana, onUnitDied, releaseBonds, retaliationsOf } from "./abilities";
+import { unitFell } from "./banner";
 import type { BattleEvent } from "./events";
 import { hexDistance, hexGeometry, hexIndex, hexesAt, inField, occupiedHexes } from "./hex";
 import { random } from "./rng";
@@ -250,7 +251,7 @@ function vanish(b: BattleState, unit: BattleUnit, events: BattleEvent[]): void {
   unit.noCorpse = true;
   releaseBonds(b, unit);
   delete unit.boundBy;
-  events.push({ type: "unitDied", unitId: unit.id });
+  events.push(...unitFell(b, unit));
 }
 
 /**
@@ -349,7 +350,7 @@ function dealDamage(state: GameState, b: BattleState, unit: BattleUnit, damage: 
   unit.count = Math.ceil(left / hp);
   unit.hp = unit.count > 0 ? left - (unit.count - 1) * hp : 0;
   if (unit.count === 0) {
-    events.push({ type: "unitDied", unitId: unit.id });
+    events.push(...unitFell(b, unit));
     events.push(...onUnitDied(state, b, unit));
     copiesVanish(b, unit, events);
   }

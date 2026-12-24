@@ -18,6 +18,7 @@ import {
   WAR_MACHINE_ROWS,
 } from "../config";
 import type { BattleEvent } from "./events";
+import { firstBanner } from "./banner";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
 import { placeRelief } from "./relief";
@@ -81,9 +82,9 @@ export function splitStack(count: number): number[] {
   return Array.from({ length: n }, (_, i) => base + (i < count % n ? 1 : 0));
 }
 
-/** A side with nobody's flag yet: no hero, no stack, no town, no guarded object, nothing cast, no tactics, no bonus, no exit. */
+/** A side with nobody's flag yet: no hero, no stack, no town, no guarded object, nothing cast, no tactics, no bonus, no exit, no banner. */
 function emptySide(): BattleSideState {
-  return { owner: null, heroId: null, monsterId: null, townId: null, castThisRound: false, spellsCast: [], tacticsColumns: 0, bonuses: [], guardObjectId: null, exit: null };
+  return { owner: null, heroId: null, monsterId: null, townId: null, castThisRound: false, spellsCast: [], tacticsColumns: 0, bonuses: [], guardObjectId: null, exit: null, banner: null };
 }
 
 /** A side's Tactics level 0…3: its hero's skill level, 0 without a hero (docs/mechanics/battle-heroes.md#formula). */
@@ -286,6 +287,8 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
   });
   // The top creature of every stack starts with full hit points.
   for (const u of b.units) u.hp = total(unitBonuses(state, b, u.id), "hp");
+
+  for (const side of [0, 1] as const) b.sides[side].banner = firstBanner(state, b, side);
 
   // A few obstacles in the middle of the field (none in a siege: the wall is its obstacle).
   const taken = new Set(b.units.flatMap((u) => occupiedHexes(u).map((h) => hexIndex(b, h.x, h.y))));

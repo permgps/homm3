@@ -51,7 +51,7 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 ### Order of decisions for the active unit's side
 
-1. **Tactics phase**: a `tacticsMove` for each shooter that a hex of relief serves (*Relief*), then `endTactics`.
+1. **Tactics phase**: the banner (*The banner*), a `tacticsMove` for each shooter that a hex of relief serves (*Relief*), then `endTactics`.
 2. **Leave?** Only for a computer player's side with a hero, not defending a town, whose player owns a town with a tavern, and only when `exitCheck` allows: if r = `armyStrength`(own living creature units, own hero) / `armyStrength`(enemy living creature units, enemy hero) is below `AI_RETREAT_STRENGTH_PERCENT` %, or the failed-siege rule holds, the AI surrenders when `exitCheck(…, "surrender")` is ok and the price is at most `AI_SURRENDER_MAX_GOLD_PERCENT` % of its player's gold; otherwise it retreats. Units are counted as armies of `{ creature, count }`; war machines are not counted; summoned stacks are. The one estimate is `armyStrength` (`hero/strength.ts`, the formula of `neutral-creatures.md`); no second sum.
 3. **Hero spell**: if the side has a hero with a spell book, has not cast this round (`castThisRound`) and can pay, the AI evaluates every castable battle spell at every valid target (`validTargets`, `affectedUnits`, `spellEffectValue`, `resistChance`, `isImmune` of the magic API) and casts the best one when its value is at least max(`AI_CAST_MIN_VALUE`, mana cost × `AI_CAST_VALUE_PER_MANA`). A cast does not end the unit's turn (stage 4 rule); the next call chooses the unit's action.
 4. **War machine turn**: ballista — the shot with the highest shot score; tent — the own creature stack with the highest restorable value (*Formula*), else `defend`; catapult — the automatic aim of `siege.md` for the hero's ballistics level (level 0 rule without the skill, the "with ballistics" rule otherwise).
@@ -73,6 +73,14 @@ The hexes of [battle-relief](battle-relief.md). Everything here is `our value` a
 - **Placement.** With the right to the tactics phase the shooters with shots are placed one after another, the greatest AI value × count first (a tie: the lower id), each on the best free hex of relief in the strip. A shooter that no hex serves better than plain ground stays where it is. Other creatures are not moved.
 - **Which hex is better.** For a shooter: the higher bonus to its own shot, then the lower damage of a shot at it. For a creature that fights hand to hand: the lower damage of a strike at it. A swamp hex gives nothing and is worse than plain ground. A large creature about to strike is judged by the hex its head comes to when it turns to the target. This only breaks ties between hexes of an equal score.
 - **The walk to an enemy out of reach.** A creature counts the turns its way still takes with the price of every hex, and ends its move in a swamp only when that saves a turn; of equal ends it takes the one off the swamp, then the nearer one.
+
+### The banner
+
+The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
+
+- **Handing over.** Before the first action of its side, and before it ends the tactics phase, the computer gives the banner to its sturdiest stack that does not shoot: the greatest total health with the defense counted in. A tie goes to the present bearer, then to the lower id. An army of shooters only leaves it where it is. It costs no turn, so the next call chooses the action as usual.
+- **The enemy bearer.** A blow or a shot at the enemy bearer is worth more by `AI_BANNER_VALUE` = **250** × the share of its remaining health that the blow takes, the whole value when it kills. The own bearer has no such extra worth in what a retaliation costs. A fallen banner is worth nothing. It tips a choice between near scores; it does not send the army through the enemy's lines.
+- **Its bonus** needs no rule: attack and defense near the bearer are in the damage estimates, read where the stacks will stand when the blow falls. The computer makes no move only to stay in the radius.
 
 ### Siege play
 
@@ -151,6 +159,7 @@ All `our value`, listed with their reasons under *What we change and why*; task 
 - `AI_CONTROL_VALUE_PERCENT = 50`
 - `AI_SUMMON_VALUE_PERCENT = 100`
 - `AI_WOUND_VALUE_PERCENT = 25`
+- `AI_BANNER_VALUE = 250` (its reason and its trials are in [battle-banner](battle-banner.md))
 
 ## Content tables
 
@@ -169,7 +178,8 @@ For task 27, `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decis
 7. **Siege defender stays inside.** A defending melee stack with no attacker reachable from inside → `defend`, never a `move` through the gate.
 8. **Tent.** Two own stacks hurt: top creature of health 40 missing **30**, AI value **100**; top creature of health 10 missing **5**, AI value **20**; uncontrolled tent (H = **25**): values min(13, 30)/40 × 100 = **32.5** and min(13, 5)/10 × 20 = **10** → heals the first.
 9. **Tactics.** The AI side holding the tactics strip without relief in it → `endTactics`; with relief → its shooters take a hill before a forest, then `endTactics`. The other decisions of *Relief* have a case each: equal hexes of a strike, a hill under a shooter, a way around a swamp, a swamp that saves a turn.
-10. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
+10. **The banner** (`src/game/battle/bannerAi.test.ts`): handed to the sturdiest stack that does not shoot, once; the enemy bearer chosen before an equal stack; no value in a fallen banner.
+11. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
 
 ## Sources
 

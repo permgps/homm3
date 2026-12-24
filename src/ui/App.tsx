@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { controller } from "../app/controller";
+import { useBattleUI } from "../app/battle/battleUI";
 import { closeNews, openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { guardGhostClicks } from "../app/ghostClick";
 import { useReturnNews } from "../app/errands/news";
@@ -140,6 +141,11 @@ export function App() {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "Escape" && useUI.getState().drawerOpen) {
         controller.closeDrawer();
+        return;
+      }
+      // Handing the banner over: Esc leaves it where it is (the button of that line does the same).
+      if (e.key === "Escape" && useBattleUI.getState().passing) {
+        controller.battleCommand("passBanner");
         return;
       }
       if (e.key === "Escape") {

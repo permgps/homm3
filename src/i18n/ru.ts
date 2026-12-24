@@ -43,7 +43,6 @@ export interface ErrandText {
   steps: ErrandStepText[];
 }
 
-/** A single errand: its only step bears its name. */
 /** The numbers of a kind of relief as its texts name them: whole percents without a sign, speed points. */
 export interface ReliefNumbers {
   shotFrom: number;
@@ -60,6 +59,7 @@ export interface ReliefText {
   term: (percent: string, gain: boolean) => string;
 }
 
+/** A single errand: its only step bears its name. */
 const errand = (name: string, texts: Omit<ErrandStepText, "name">): ErrandText => ({ name, steps: [{ name, ...texts }] });
 
 /** "день", "дня" or "дней" for a count of days. */
@@ -749,6 +749,7 @@ export const ru = {
         rank: "Звание",
         veteran: "Ветераны",
         bond: "Связи",
+        banner: "Знамя",
       } satisfies Record<BonusSource["kind"], string>,
       bonusTypes: {
         attack: "Атака",
@@ -2178,6 +2179,10 @@ export const ru = {
       gateDestroyed: "Створки ворот разбиты в щепки: путь в город открыт.",
       tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
       tacticsEnded: "Войска расставлены, начинается бой.",
+      bannerPassed: (hero: string, who: string) => `Знамя героя ${hero} переходит к отряду «${who}».`,
+      /** `own` and `enemy`: the change of morale for the side of the banner and for the other one. */
+      bannerFallen: (hero: string, who: string, own: number, enemy: number) =>
+        `Знамя героя ${hero} пало вместе с отрядом «${who}»! Боевой дух до конца боя: у его войска ${own > 0 ? "+" : "−"}${Math.abs(own)}, у противника ${enemy > 0 ? "+" : "−"}${Math.abs(enemy)}.`,
       // Leaving a battle (side 0 attacks, side 1 defends).
       heroRetreated: (side: 0 | 1) =>
         side === 0 ? "Герой нападающих спасается бегством, его войско остаётся на поле." : "Герой обороняющихся спасается бегством, его войско остаётся на поле.",
@@ -2242,6 +2247,18 @@ export const ru = {
     surrender: "Сдаться",
     surrenderPrice: (gold: number) => `Сдаться — ${gold}`,
     stay: "Остаться",
+    // The hero's banner on the field. Whoever carries it is «отряд со знаменем», never «знаменосец»: that is a creature.
+    banner: {
+      pass: "Передать знамя",
+      cancel: "Оставить как есть",
+      choose: "Кому передать знамя? Коснитесь своего отряда",
+      chooseMouse: "Кому передать знамя? Щёлкните свой отряд",
+      give: (who: string) => `Передать знамя отряду «${who}»`,
+      notHim: "Этому отряду знамя не передать",
+      carries: (hexes: number, attack: number, defense: number) => `Отряд со знаменем героя: свои не дальше ${hexes} кл. получают +${attack} к атаке и +${defense} к защите`,
+      passedBadge: "Знамя",
+      fallenBadge: "Знамя пало",
+    },
     /** Why «Бежать» or «Сдаться» cannot be pressed now (exitCheck's reasons). */
     exitBlocked: {
       noHero: "Нет героя",
@@ -2328,6 +2345,7 @@ export const ru = {
     /** The lines of the forecast window, one per named cause of a changed damage. */
     strikeTerm: {
       surround: (percent: number) => `Окружение +${percent}%`,
+      banner: (percent: number) => `Знамя ${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`,
     },
     /**
      * Relief of the battlefield, by kind (BATTLE_RELIEF): its name, what the window of a hex says it does, the line of a

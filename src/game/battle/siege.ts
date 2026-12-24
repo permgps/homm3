@@ -19,6 +19,7 @@ import {
   WALL_SEGMENT_HP,
 } from "../config";
 import type { BattleEvent } from "./events";
+import { unitFell } from "./banner";
 import { hexDistance } from "./hex";
 import { random } from "./rng";
 import { onUnitDied } from "./abilities";
@@ -316,7 +317,7 @@ export function towerVolley(state: GameState, b: BattleState): BattleEvent[] {
     target.count = Math.ceil(left / hp);
     target.hp = target.count > 0 ? left - (target.count - 1) * hp : 0;
     events.push({ type: "towerShot", tower: tower.id, targetId: target.id, damage, killed: before - target.count });
-    if (target.count === 0) events.push({ type: "unitDied", unitId: target.id }, ...onUnitDied(state, b, target), ...onUnitKilled(b, target));
+    if (target.count === 0) events.push(...unitFell(b, target), ...onUnitDied(state, b, target), ...onUnitKilled(b, target));
   }
   return events;
 }

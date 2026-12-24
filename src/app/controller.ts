@@ -92,7 +92,7 @@ const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "t
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
 
 /** The battle panel's commands besides spells (an exit is sent after its confirmation). */
-export type BattleCommandKind = "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender";
+export type BattleCommandKind = "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender" | "passBanner";
 
 export class GameController implements PresenterHost {
   world!: World;

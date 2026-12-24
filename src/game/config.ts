@@ -339,6 +339,15 @@ export const BATTLE_RELIEF_PATCHES_MAX = 3;
 export const BATTLE_RELIEF_PATCH_MIN = 2;
 export const BATTLE_RELIEF_PATCH_MAX = 4;
 export const BATTLE_RELIEF_UNFAIR_MAX = 1;
+/**
+ * The banner of a side led by a hero (docs/mechanics/battle-banner.md#configts-keys): own stacks within the radius
+ * (hexes, the bearer included) get the attack and the defense; when the bearer falls, the morale of its side and of the
+ * enemy changes until the end of the battle.
+ */
+export const BANNER_RADIUS = 3;
+export const BANNER_ATTACK = 1;
+export const BANNER_DEFENSE = 1;
+export const BANNER_FALL_MORALE = { own: -1, enemy: 1 } as const;
 
 // --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
 
@@ -827,6 +836,8 @@ export const AI_CONTROL_VALUE_PERCENT = 50; // docs/mechanics/battle-ai.md#what-
 export const AI_SUMMON_VALUE_PERCENT = 100; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** Damage that kills no whole creature counts this percent of the creature fraction it takes. */
 export const AI_WOUND_VALUE_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A blow at the enemy bearer of the banner is worth this much more × the share of the bearer's remaining health it takes. */
+export const AI_BANNER_VALUE = 250; // docs/mechanics/battle-banner.md#what-we-change-and-why
 
 // --- Hero meeting and visitable map objects (docs/mechanics/hero-meeting.md, docs/mechanics/map-objects.md) ---
 // Each object's own numbers (amounts, fees, bonus values) are per-object data in content/mapObjects.ts.
