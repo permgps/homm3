@@ -263,6 +263,11 @@ label {
   white-space: normal;
 }
 
+/* The grown line lies over the lowest hexes: a spell is still aimed at them through it. */
+.status-bar.aiming {
+  pointer-events: none;
+}
+
 .toasts {
   position: absolute;
   top: 12px;
@@ -3428,6 +3433,43 @@ label {
   font-size: 12px;
 }
 
+/* What stays in sight above the buttons: the price against the stock and the reason of a refusal. */
+.ts-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  flex: none;
+}
+
+.ts-note .ts-line,
+.ts-note .ts-reason {
+  margin: 4px 0 0;
+}
+
+/* The comparison goes on below: its lower edge fades and an arrow points down. */
+.ts-more {
+  display: none;
+  flex: none;
+  position: relative;
+  height: 0;
+  line-height: 18px;
+  font-size: 20px;
+  text-align: center;
+  color: var(--gold);
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  pointer-events: none;
+}
+
+.app:not([data-layout="desktop"]) .ts-choice .ts-more {
+  display: block;
+  top: -12px;
+}
+
+.app:not([data-layout="desktop"]) .ts-choice .ts-dialog-body[data-more] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+}
+
 /* A phone's columns are narrow: the frame of a head gives its width to the name. */
 .app[data-layout="portrait"] .ts-cmp-head,
 .app[data-layout="compact-landscape"] .ts-cmp-head {
@@ -3448,7 +3490,7 @@ label {
   zoom: 0.65;
 }
 
-.app[data-layout="compact-landscape"] .ts-cmp-name .muted {
+.app[data-layout="compact-landscape"] .ts-cmp-name .muted:not(.keep) {
   display: none;
 }
 

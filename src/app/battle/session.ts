@@ -46,11 +46,11 @@ import { audio } from "../audio";
 import { CURSORS } from "../cursors";
 import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
 import { useUI, type BattleLogLine } from "../store";
-import { setStatus } from "../feedback";
 import { haptic } from "../haptics";
-import { bannerOutline, bannerTargets, withZone } from "./banner";
+import { bannerOutline, bannerTargets } from "./banner";
 import { battleUI, useBattleUI } from "./battleUI";
 import { strikeForecast, type StrikeForecast } from "./forecast";
+import { sayBattle } from "./statusLine";
 import { TapConfirm, type TapKind } from "./touch";
 import { unitLabel } from "./unitInfo";
 
@@ -198,7 +198,7 @@ export class BattleSession implements BattlePlaybackHost {
       let action: BattleAction;
       if (playerTurn) {
         const chosen = new Promise<BattleAction>((resolve) => (this.pending = resolve));
-        this.scene.showBanner(this.bannerOutline(null));
+        this.showOutline(null);
         action = await chosen;
         this.pending = null;
         battleUI.setPassing(false);
@@ -209,7 +209,7 @@ export class BattleSession implements BattlePlaybackHost {
       this.aim(null, null);
       this.scene.markTargets([]);
       this.taps.clear();
-      setStatus("");
+      sayBattle("", null);
       this.hooks.setCursor(CURSORS.default);
       if (action.type === "tacticsMove") battleUI.pickTactics(null);
       // A cast may shake the walls (the quake): no event names the parts it hit, so the log compares the points.
@@ -256,13 +256,13 @@ export class BattleSession implements BattlePlaybackHost {
     this.lastHit = hit;
     if (!hit) {
       this.aim(null, null);
-      setStatus("");
+      sayBattle("", null);
       this.hooks.setCursor(CURSORS.default);
       return;
     }
     const plan = this.plan(hit);
     this.aim(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan);
-    this.say(hit.hex, plan.status);
+    sayBattle(plan.status, hit.hex);
     this.hooks.setCursor(plan.cursor);
   }
 
@@ -302,7 +302,7 @@ export class BattleSession implements BattlePlaybackHost {
     if (plan.pick !== undefined && this.pending) {
       this.taps.clear();
       this.pick(plan.pick);
-      this.say(hit.hex, plan.status);
+      sayBattle(plan.status, hit.hex);
       return;
     }
     const from = plan.action?.type === "attack" ? plan.action.from : null;
@@ -312,7 +312,7 @@ export class BattleSession implements BattlePlaybackHost {
       return;
     }
     this.aim(hit.hex, plan);
-    this.say(hit.hex, plan.status);
+    sayBattle(plan.status, hit.hex);
     if (this.pending && plan.kind === "none") this.refuse();
   }
 
@@ -321,20 +321,18 @@ export class BattleSession implements BattlePlaybackHost {
     const strike = plan?.strike ?? null;
     this.scene.setHover(hex, plan?.kind ?? "none", plan?.from);
     this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
-    this.scene.showBanner(this.bannerOutline(hex));
+    this.showOutline(hex);
     battleUI.setForecast(strike);
   }
 
-  /** The status line of an aimed hex, with what the zone of the own banner gives there. */
-  private say(hex: Hex, status: string): void {
-    setStatus(withZone(status, this.b, playerSide(game(), this.b), this.bannerOutline(hex), hex));
-  }
-
-  /** Where the player's banner reaches, while a stack of theirs is to act, is picked to be placed, is asked for or stands on `hex`. */
-  private bannerOutline(hex: Hex | null): Hex[] {
+  /** Outlines where the player's banner reaches, while a stack of theirs is to act, is picked to be placed, is asked for or stands on `hex`. */
+  private showOutline(hex: Hex | null): void {
     const { passing, tacticsUnit } = useBattleUI.getState();
     const selected = this.pending !== null && (this.b.phase === "fight" || passing || tacticsUnit !== null);
-    return bannerOutline(this.b, playerSide(game(), this.b), selected, hex ? unitAt(this.b, hex.x, hex.y) : undefined);
+    const side = playerSide(game(), this.b);
+    const hexes = bannerOutline(this.b, side, selected, hex ? unitAt(this.b, hex.x, hex.y) : undefined);
+    this.scene.showBanner(hexes);
+    battleUI.setOutline({ battle: this.b, side, hexes });
   }
 
   /** Finger long-press: the stack card (the right click of the mouse), or the hero card. */
@@ -346,7 +344,7 @@ export class BattleSession implements BattlePlaybackHost {
   private pick(unitId: number): void {
     battleUI.pickTactics(unitId);
     this.showTactics();
-    this.scene.showBanner(this.bannerOutline(null));
+    this.showOutline(null);
     audio.play("click", 0.4);
   }
 
@@ -396,7 +394,7 @@ export class BattleSession implements BattlePlaybackHost {
     this.taps.clear();
     const machine = this.b.phase === "fight" ? this.machineTargets(activeUnit(this.b)) : [];
     this.scene.markTargets(on ? targets.flatMap((u) => occupiedHexes(u)).map((hex) => ({ hex })) : machine);
-    setStatus(on ? (useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse) : "");
+    sayBattle(on ? (useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse) : "", null);
   }
 
   /** What a touch or a click does while the banner is handed over. */

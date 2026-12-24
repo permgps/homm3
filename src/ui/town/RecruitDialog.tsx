@@ -110,6 +110,7 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
       title={creatureName(id)}
       className={`ts-recruit-dialog${forms.length > 1 ? " ts-choice" : ""}`}
       onClose={() => controller.town.closeDialog()}
+      note={reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
       footer={
         <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruit(id, n, to)}>
           {r.hire}
@@ -176,7 +177,6 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
           <p className="ts-line">
             {r.total}: <CostChips cost={total} have={have} />
           </p>
-          {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
         </div>
       </div>
     </TownModal>
@@ -209,6 +209,7 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
       title={r.dwellingTitle(creatureName(dwelling.creature))}
       className="ts-recruit-dialog"
       onClose={() => controller.town.closeDwelling()}
+      note={reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
       footer={
         <button type="button" className="btn primary ts-hire" disabled={reason !== null || n < 1} onClick={() => void controller.town.recruitAtDwelling(n)}>
           {r.hire}
@@ -238,7 +239,6 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
       <p className="ts-line">
         {r.total}: <CostChips cost={costTimes(unitCost, n)} have={have} />
       </p>
-      {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
     </TownModal>
   );
 }

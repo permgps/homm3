@@ -339,7 +339,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Hand the banner over | «Передать знамя» (before the first action of your side and while you place your stacks), then click an own stack |
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |
 
-The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line. The marked hexes of a move already count the price of a swamp.
+The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed. The marked hexes of a move already count the price of a swamp.
 
 ### Casting in battle
 
@@ -394,7 +394,7 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Surround forecast | The first tap on the target shows the «Окружение +N%» window and outlines the helping stacks; the second tap strikes. The window lets touches through |
 | Relief forecast | The same window on the first tap: «цель в лесу −25%», «с холма +15%», «цель на холме −10%» |
 | Hand the banner over | «Передать знамя» in the «…» sheet, then one tap on an own stack; «Оставить как есть» leaves it. The button is there only while the banner may be handed over |
-| What the dashed outline gives | The first tap on an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line |
+| What the dashed outline gives | The first tap on an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed |
 | What a forest, hill or swamp hex does | Long-press the hex; on a hex with a unit its card has a line about it |
 | Unit info | Long-press a unit, tap the active-unit line or a unit in the turn queue |
 | Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |

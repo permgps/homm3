@@ -1,6 +1,6 @@
 // Pieces the town dialogs share: the modal shell, the amount control, the cost
 // line and the reason line.
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { controller } from "../../app/controller";
 import { costText } from "../../app/describe";
 import { useTown } from "../../app/town/townController";
@@ -8,12 +8,36 @@ import { RESOURCE_IDS, type Resources, type TownObject } from "../../game";
 import { t } from "../../i18n";
 import { ResourceIcon } from "../PaintedImage";
 
-/** A modal of the town screen: a title, a body that scrolls inside, the reason line and the buttons. */
+/** Whether a scrolling box has more of its content below its lower edge. */
+function useMoreBelow() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const look = () => setMore(box.scrollHeight - box.clientHeight - box.scrollTop > 4);
+    look();
+    const sizes = new ResizeObserver(look);
+    for (const el of [box, ...box.children]) sizes.observe(el);
+    box.addEventListener("scroll", look, { passive: true });
+    return () => {
+      sizes.disconnect();
+      box.removeEventListener("scroll", look);
+    };
+  }, []);
+  return { ref, more };
+}
+
+/**
+ * A modal of the town screen: a title, a body that scrolls inside, the lines that stay in sight above the buttons
+ * (`note`), the reason line and the buttons.
+ */
 export function TownModal({
   title,
   className = "",
   onClose,
   closeLabel = t.town.grid.close,
+  note,
   footer,
   children,
 }: {
@@ -21,15 +45,23 @@ export function TownModal({
   className?: string;
   onClose?: () => void;
   closeLabel?: string;
+  note?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   const error = useTown((s) => s.error);
+  const { ref, more } = useMoreBelow();
   return (
     <div className="ts-modal-backdrop">
       <section className={`dialog ts-dialog ${className}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2 className="dialog-title ts-dialog-title">{title}</h2>
-        <div className="ts-dialog-body">{children}</div>
+        <div className="ts-dialog-body" ref={ref} data-more={more || undefined}>
+          {children}
+        </div>
+        <div className="ts-more" aria-hidden="true">
+          {more ? "▾" : null}
+        </div>
+        {note}
         {error ? (
           <p className="ts-error" role="alert" data-error>
             {error}

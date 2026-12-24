@@ -14,6 +14,8 @@ export interface VariantColumn {
   id: string;
   /** A second line under the name. */
   note?: string;
+  /** The note stays on a phone held sideways, where the others give way to the numbers. */
+  keepNote?: boolean;
   /** Null: nothing to pay. */
   cost: Partial<Resources> | null;
   /** Chooses the column; absent where it is no choice. */
@@ -35,7 +37,7 @@ function Head({ column, attr, info }: { column: VariantColumn; attr: "data-form"
       <Picture image={creaturePic(column.id)} kind="small" />
       <span className="ts-cmp-name">
         <b>{creatureName(column.id)}</b>
-        {column.note ? <span className="muted">{column.note}</span> : null}
+        {column.note ? <span className={column.keepNote ? "muted keep" : "muted"}>{column.note}</span> : null}
       </span>
     </>
   );

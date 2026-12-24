@@ -57,6 +57,11 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
   const canSplit = withSplit && stack.count > 1 && army.length < MAX_ARMY_SLOTS;
   const reason = !variant ? u.notHere : variant.refusal ? t.town.rejection[variant.refusal] : null;
   const reasonLine = reason ? <p className="ts-reason" data-reason>{reason}</p> : null;
+  const costLine = variant ? (
+    <p className="ts-line" data-up-cost>
+      {u.cost}: <CostChips cost={variant.cost} have={game.players[game.currentPlayer].resources} />
+    </p>
+  ) : null;
   // Several variants are compared in one table, the stack beside them; a single upgrade is shown as a pair.
   const choice = variants.length > 1;
   return (
@@ -66,6 +71,14 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         className={`ts-upgrade-card${choice ? " ts-choice" : ""}`}
         onClose={onClose}
         closeLabel={u.close}
+        note={
+          choice ? (
+            <div className="ts-note">
+              {costLine}
+              {reasonLine}
+            </div>
+          ) : null
+        }
         footer={
           <>
             <button type="button" className="btn primary ts-upgrade" disabled={!variant || variant.refusal !== null} onClick={() => setConfirming(true)}>
@@ -80,18 +93,15 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         }
       >
         {choice ? (
-          <>
-            {reasonLine}
-            <VariantTable
-              attr="data-variant"
-              label={u.variant}
-              costLabel={t.town.compare.cost}
-              columns={[
-                { id: stack.creature, note: `${u.from}: ${stack.count}`, cost: null },
-                ...variants.map((v) => ({ id: v.to, note: t.town.compare.variant, cost: v.cost, picked: v === variant, onPick: () => setPicked(v.to) })),
-              ]}
-            />
-          </>
+          <VariantTable
+            attr="data-variant"
+            label={u.variant}
+            costLabel={t.town.compare.cost}
+            columns={[
+              { id: stack.creature, note: `${u.from}: ${stack.count}`, keepNote: true, cost: null },
+              ...variants.map((v) => ({ id: v.to, note: t.town.compare.variant, cost: v.cost, picked: v === variant, onPick: () => setPicked(v.to) })),
+            ]}
+          />
         ) : (
           <div className="ts-up-pair">
             <CreatureSide id={stack.creature} count={stack.count} label={u.from} />
@@ -111,12 +121,12 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         <p className="ts-line" data-veteran>
           {veteranLines(stack.exp, true, stack.creature).join(". ")}
         </p>
-        {variant && !choice ? (
-          <p className="ts-line" data-up-cost>
-            {u.cost}: <CostChips cost={variant.cost} have={game.players[game.currentPlayer].resources} />
-          </p>
-        ) : null}
-        {choice ? null : reasonLine}
+        {choice ? null : (
+          <>
+            {costLine}
+            {reasonLine}
+          </>
+        )}
       </TownModal>
       {confirming && variant ? (
         <div className="ts-modal-backdrop ts-confirm-backdrop">

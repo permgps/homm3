@@ -1,9 +1,9 @@
 // View state of the battle screen that is not the battle: which card is open
 // (a stack's, a hero's or a relief hex's), which exit waits for its confirmation, whether the
 // «…» sheet is open, the stack picked in the tactics phase, and the forecast of
-// the strike aimed now, and whether the banner is being handed over. Never saved; cleared when a battle starts and ends.
+// the strike aimed now, whether the banner is being handed over, its outline and the status line. Never saved; cleared when a battle starts and ends.
 import { create } from "zustand";
-import type { Hex, Side } from "../../game";
+import type { BattleState, Hex, Side } from "../../game";
 import type { StrikeForecast } from "./forecast";
 
 export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | { kind: "relief"; hex: Hex } | null;
@@ -20,9 +20,15 @@ export interface BattleUIState {
   forecast: StrikeForecast | null;
   /** «Передать знамя» is pressed: the next own stack touched gets the banner. */
   passing: boolean;
+  /** The outline of the player's banner as the field shows it now. */
+  outline: { battle: BattleState; side: Side; hexes: Hex[] } | null;
+  /** What the status line says without the zone of the banner, and the hex it is about (statusLine.ts). */
+  line: { status: string; hex: Hex | null } | null;
 }
 
-export const useBattleUI = create<BattleUIState>(() => ({ card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false }));
+const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null };
+
+export const useBattleUI = create<BattleUIState>(() => CLEAR);
 
 export const battleUI = {
   openUnit(unitId: number): void {
@@ -55,8 +61,14 @@ export const battleUI = {
   setPassing(passing: boolean): void {
     if (useBattleUI.getState().passing !== passing) useBattleUI.setState({ passing });
   },
+  setOutline(outline: BattleUIState["outline"]): void {
+    useBattleUI.setState({ outline });
+  },
+  setLine(line: BattleUIState["line"]): void {
+    useBattleUI.setState({ line });
+  },
   reset(): void {
-    useBattleUI.setState({ card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false });
+    useBattleUI.setState(CLEAR);
   },
   /** A card, a confirmation or the sheet is open: battle hotkeys and field taps wait. */
   modalOpen(): boolean {

@@ -38,6 +38,7 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio } from "../audio";
+import { sayBattle } from "../battle/statusLine";
 import { setStatus, toast } from "../feedback";
 import { haptic } from "../haptics";
 
@@ -269,7 +270,7 @@ export class MagicController {
       return;
     }
     this.host.showBattleSpell({ valid, hex: null, affected: [] });
-    setStatus(t.magic.target.battlePick);
+    sayBattle(t.magic.target.battlePick, null);
   }
 
   /** The action a tap at `hex` would send (the destination stage fills `to`). */
@@ -300,10 +301,9 @@ export class MagicController {
     const name = t.spells[targeting.spell as keyof typeof t.spells]?.name ?? targeting.spell;
     // A spell without a target: the confirmation names what it reaches (the walls for the quake, else the marked units).
     const reaches = def.effects[level].some((e) => e.kind === "wallDamage") ? t.magic.target.battleConfirmWalls : t.magic.target.battleConfirmAll;
-    if (!ok) setStatus(units.length === 0 && !destination ? t.magic.target.battleNoOne : t.magic.battleCastRefused.illegal);
-    else if (destination) setStatus(t.magic.target.battlePickTo);
-    else if (hex === null) setStatus(t.magic.target.preview(name, lines.join("; ") || reaches));
-    else setStatus(t.magic.target.preview(name, lines.join("; ")));
+    if (!ok) sayBattle(units.length === 0 && !destination ? t.magic.target.battleNoOne : t.magic.battleCastRefused.illegal, hex);
+    else if (destination) sayBattle(t.magic.target.battlePickTo, hex);
+    else sayBattle(t.magic.target.preview(name, lines.join("; ") || (hex === null ? reaches : "")), hex);
   }
 
   /** One unit's line of the estimate: damage and kills for a damage spell, else that it is affected (or immune). */
@@ -328,7 +328,7 @@ export class MagicController {
     if (noTarget) {
       // A spell without a target: the preview is up since the cast button; this tap anywhere on the field casts.
       if (targeting.ok) this.cast(targeting, null);
-      else this.refuse(t.magic.target.battleNoOne);
+      else this.refuse(t.magic.target.battleNoOne, hex);
       return;
     }
     const same = targeting.preview !== null && targeting.preview.x === hex.x && targeting.preview.y === hex.y;
@@ -343,7 +343,7 @@ export class MagicController {
       const next: TargetingState = { ...targeting, target: hex, preview: null, ok: false };
       useMagicUI.setState({ targeting: next });
       this.host.showBattleSpell({ valid: [], hex: null, affected: battle.units.filter((u) => u.count > 0 && u.x === hex.x && u.y === hex.y).map((u) => u.id) });
-      setStatus(t.magic.target.battlePickTo);
+      sayBattle(t.magic.target.battlePickTo, hex);
       return;
     }
     this.cast(targeting, hex);
@@ -353,7 +353,7 @@ export class MagicController {
     const action = this.battleAction(targeting, hex);
     this.clearTargeting();
     if (!this.host.battleCommand(action)) {
-      this.refuse(targeting.unitId !== null ? t.magic.creatureCastRefused.illegal : t.magic.battleCastRefused.illegal);
+      this.refuse(targeting.unitId !== null ? t.magic.creatureCastRefused.illegal : t.magic.battleCastRefused.illegal, hex);
       return;
     }
     audio.play("magic");
@@ -451,8 +451,12 @@ export class MagicController {
     const targeting = this.ui.targeting;
     if (!targeting) return;
     useMagicUI.setState({ targeting: null });
-    if (targeting.kind === "battle") this.host.showBattleSpell(null);
-    else this.host.showMapSpell(null, false);
+    if (targeting.kind === "battle") {
+      this.host.showBattleSpell(null);
+      sayBattle("", null);
+      return;
+    }
+    this.host.showMapSpell(null, false);
     setStatus("");
   }
 
@@ -470,9 +474,11 @@ export class MagicController {
     useMagicUI.setState({ book: null, townList: null, info: null });
   }
 
-  private refuse(text: string | null): void {
+  /** `hex`: the hex of the battle that was refused. */
+  private refuse(text: string | null, hex: Hex | null = null): void {
     audio.play("error", 0.3);
     haptic("error");
-    if (text) setStatus(text);
+    if (text && hex) sayBattle(text, hex);
+    else if (text) setStatus(text);
   }
 }

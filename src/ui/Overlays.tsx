@@ -1,4 +1,5 @@
 import { controller } from "../app/controller";
+import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
 import { RESOURCE_IDS, type ResourceId } from "../game";
 import { t } from "../i18n";
@@ -90,7 +91,8 @@ export function Toasts() {
 export function StatusBar() {
   const status = useUI((s) => s.status);
   const moving = useUI((s) => s.moving && s.battle === null);
-  // The zone of the banner is added to what the line says: then it may take more than one line, to be read whole.
-  const whole = !moving && status.includes(t.battle.banner.zoneName);
-  return <div className={whole ? "status-bar whole" : "status-bar"}>{moving ? t.ui.heroMoving : status || " "}</div>;
+  const aiming = useMagicUI((s) => s.targeting?.kind === "battle");
+  // The zone of the banner is added to what the line says, and a spell says much: then it may take more than one line, to be read whole.
+  const whole = !moving && (aiming || status.includes(t.battle.banner.zoneName));
+  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}`}>{moving ? t.ui.heroMoving : status || " "}</div>;
 }

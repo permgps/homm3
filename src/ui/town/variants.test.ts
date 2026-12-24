@@ -101,6 +101,17 @@ describe("the windows", () => {
     expect(upgradeWindow()).toContain(t.town.upgrade.notHere);
   });
 
+  it("the price of the chosen variant stands with what the player has, and the reason of a refusal, outside what scrolls", () => {
+    state.players[0].resources.gold = 7;
+    // The part of a window under its scrolling body, where the buttons are.
+    const below = (markup: string) => markup.slice(markup.indexOf("ts-more"));
+    expect(below(upgradeWindow())).toMatch(/data-up-cost.*data-short.*есть 7.*data-reason.*ts-dialog-buttons/s);
+    expect(below(recruitWindow())).toMatch(/data-reason.*ts-dialog-buttons/s);
+    state.players[0].resources.gold = 7000;
+    expect(below(upgradeWindow())).toContain("есть 7000");
+    expect(below(upgradeWindow())).not.toMatch(/data-short|data-reason/);
+  });
+
   it("the cards of a stack name the variant, and the card of one for hire tells what sets it apart", () => {
     for (const id of [FIRST, SECOND]) {
       expect(armyStackDialog({ creature: id, count: 3 }).title).toContain(creatureName(id));

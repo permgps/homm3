@@ -52,6 +52,7 @@ import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
 import { AiDriver, type RunEnd } from "./ai/aiDriver";
 import { audio } from "./audio";
 import { BattleSession, endedSiege } from "./battle/session";
+import { pointLine } from "./battle/statusLine";
 import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews, resetNews } from "./captivity/news";
 import { closeBondScene, collectBonds, resetBonds } from "./bonds/news";
@@ -985,7 +986,7 @@ export class GameController implements PresenterHost {
     // A hero strip reports a pseudo hex (x < 0): it always goes to the session (the hero card).
     const spellTargeting = (hit?: { hex: Hex }) => useMagicUI.getState().targeting?.kind === "battle" && !(hit && hit.hex.x < 0);
     const scene = renderer.enterBattle(battle, {
-      onHover: (hit) => (spellTargeting() ? undefined : session?.onHover(hit)),
+      onHover: (hit) => (spellTargeting() ? pointLine(hit?.hex ?? null) : session?.onHover(hit)),
       onClick: (hit, button) => (spellTargeting(hit) && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
       onTap: (hit) => (spellTargeting(hit) ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
       onLongPress: (hit) => session?.onLongPress(hit),
