@@ -4,6 +4,7 @@ import { useState } from "react";
 import { goalModel, type GoalModel } from "../../app/challenge/models";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
+import { More } from "../More";
 import { PaintedImage } from "../PaintedImage";
 import { heroPic } from "../pictures";
 
@@ -57,8 +58,10 @@ export function GoalPanel() {
         <aside className="goal-panel pulled" role="dialog" aria-label={t.challenges.panelTitle}>
           <div className="goal-text">
             <b className="goal-name">{goal.name}</b>
-            <span className="goal-rule">{goal.rule}</span>
             <GoalLines goal={goal} />
+            {/* The count and the term come first: what scrolls out of a low screen is the rule. */}
+            <span className="goal-rule">{goal.rule}</span>
+            <More />
           </div>
           <button type="button" className="btn goal-close" onClick={() => setOpen(false)}>
             {t.common.close}

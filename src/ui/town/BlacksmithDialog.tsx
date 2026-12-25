@@ -16,7 +16,7 @@ function MachineCard({ game, town, machine }: { game: GameState; town: TownObjec
   const price = WAR_MACHINES[machine].price;
   const text = t.warMachines[machine];
   const card = warMachineCard(machine);
-  const press = useLongPress(() => controller.town.openCard(card), undefined);
+  const press = useLongPress(() => controller.town.openCard(card), () => controller.town.openCard(card));
   // The phase of the turn refuses every machine alike: the window says it once, above its button.
   const refused = phaseReason(game, "buyWarMachine") !== null;
   let reason: string | null = null;

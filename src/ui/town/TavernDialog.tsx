@@ -32,7 +32,7 @@ function Candidate({ hero, slot, reason }: { hero: TavernCandidate | null; slot:
   const defId = hero?.defId ?? null;
   const def = defId ? HEROES[defId] : undefined;
   const open = () => hero && controller.town.openCard(tavernHeroCard(hero.defId, hero));
-  const press = useLongPress(open, undefined);
+  const press = useLongPress(open, open);
   if (!hero || !defId || !def) {
     return (
       <div className="ts-hero ts-hero-empty" data-slot={slot}>

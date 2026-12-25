@@ -31,6 +31,7 @@ import { BannerButton, BannerChoice } from "./battle/BannerButton";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { StrikeForecast } from "./battle/StrikeForecast";
 import { Icon } from "./Icon";
+import { More } from "./More";
 import { Stars } from "./Stars";
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
@@ -241,6 +242,7 @@ export function BattlePanel() {
                 </button>
               </li>
             ))}
+            <More as="li" />
           </ol>
         </div>
 
@@ -276,6 +278,7 @@ export function BattlePanel() {
           </div>
         </div>
         <div className="muted seed">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+        <More />
       </aside>
       <StrikeForecast />
       <BattleOverlays side={v.side} />
@@ -442,6 +445,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
           </div>
         )}
         <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
+        <More />
       </aside>
       <BattleSheet>
         <BannerButton game={game} battle={battle} auto={auto} />

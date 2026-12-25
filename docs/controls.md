@@ -2,7 +2,9 @@
 
 # Controls
 
-The interface is in Russian; button names below are given in Russian with a translation. Every action has a mouse path, a touch path and, where one exists, a hotkey; no action needs hover or the keyboard. Every button and tap target is at least 44 px; a click, a tap or keyboard focus (`Tab`, then `Enter` or `Space`) works the same on a button.
+The interface is in Russian; button names below are given in Russian with a translation. Every action has a mouse path, a touch path and, where one exists, a hotkey; no action needs hover or the keyboard. On a touched screen every button and tap target is at least 44 px, in every layout; a click, a tap or keyboard focus (`Tab`, then `Enter` or `Space`) works the same on a button.
+
+On a phone and under a finger a list, a card or a window that goes on below its lower edge shows the sign «▾» there; it scrolls, and the sign goes at the end.
 
 ## Hotkeys
 
@@ -11,8 +13,8 @@ Hotkeys use physical keys, so they work in any keyboard layout (Russian included
 | Key | Where | What it does | Button or touch path |
 |-----|-------|--------------|----------------------|
 | `E` | Map | End turn | «Конец хода» (End turn) in the panel; «Конец хода» in the phone action bar |
-| `H` | Map | Next hero | «След. герой» (Next hero) in the panel; «Герой» in the phone action bar |
-| `Space` | Map | Center the map on the selected hero | Click or tap the selected hero's portrait in the panel |
+| `H` | Map | Next hero; when none of your heroes is on the map, shows your town | «След. герой» (Next hero) in the panel; «Герой» in the phone action bar |
+| `Space` | Map | Center the map on the selected hero; when none of your heroes is on the map (away on an errand, held captive), on your capital or first town | Click or tap the selected hero's portrait in the panel; without a hero «След. герой» |
 | `M` | Map | Move along the planned route | «Идти» (Move); click or tap the target tile again |
 | `K` | Map | Kingdom overview | «Обзор королевства» in the panel or the phone panel |
 | `Z` | Map | Sleep / wake the hero | «Спать / разбудить» in the panel or the phone panel |
@@ -75,11 +77,11 @@ In the row «Режим» choose «Обычная партия» or «Война
 | Kingdom overview, system options | «Обзор королевства» («Обзор» on a phone, `K`) and the gear button (`O`, `Esc`) |
 | News of the regions | A window at the start of your turn, or at once after an attack that needed no battle; «Понятно», `Enter` or `Esc` closes it |
 
-A button the rules refuse stays on the screen with the reason under it; after the gathering that holds for building, hiring, the market, the tavern, the smith, the guild and the stacks and artifacts of a hero as well, and a tap on a stack of a town opens its card. Beside the turn a short piece of the thick line says what it means on the map: «Прохода нет». The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats, factions, chosen heroes and goal.
+A button the rules refuse stays on the screen with the reason under it; after the gathering that holds for building, hiring, the market, the tavern, the smith, the guild and the stacks and artifacts of a hero as well, and a tap on a stack of a town opens its card. Beside the turn a short piece of the thick line says what it means on the map: «Прохода нет». The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats, factions and goal; a hero chosen on the new-game screen stays, and one left to «Случайный» is drawn anew for every game, also after a save and a load. On the hero screen the game answers a move the campaign refuses with a short message that says so: «Сбор окончен: это можно сделать в следующем ходу».
 
 ## Game summary
 
-A finished game that is loaded opens its summary again. The summary names the goal and how the game ended (conquest, the goal reached, the time limit, defeat) and, for a won game, the score, the medal and the previous best of this goal and map size.
+A finished game that is loaded opens its summary again. The summary names the goal and how the game ended (conquest, the goal reached, the time limit, defeat) and, for a won game, the score, the medal and the previous best of this goal and map size. The short messages of the last day go when it opens; a message that comes later stands above its buttons and covers nothing.
 
 | Action | Input |
 |--------|-------|
@@ -104,6 +106,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 | Action | Input |
 |--------|-------|
+| Read about a hero on offer | In the section «Герои» of the tavern, click or tap its card (a long press or a right click does the same) |
 | See the board | In the tavern of a town: the section «Поручения»; on a phone the tab «Поручения» |
 | Send a hero | On an errand's card, click or tap the hero standing in the town (the button shows the chance), then «Отправить» in the confirmation; «Отмена» or `Esc` leaves the hero in town |
 | Hire a hero offered for nothing | Section «Герои» of the tavern, «Нанять · Бесплатно» |
@@ -115,7 +118,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 | Action | Input |
 |--------|-------|
-| See the goal, the progress and the days left | Computer: the panel in the map's upper left corner. Phone: the button «Цель» in that corner pulls the panel out; a press on the button again, on «Закрыть» or outside closes it |
+| See the goal, the progress and the days left | Computer: the panel in the map's upper left corner. Phone: the button «Цель» in that corner pulls the panel out; a press on the button again, on «Закрыть» or outside closes it. The count and the days come first, the rule after them |
 | The same in the overview | It stands above the tabs of the kingdom overview |
 | Days are running out | A window at the start of the day 14, 7 and 1 days before the limit; «Понятно», `Enter` or `Esc` closes it |
 
@@ -318,7 +321,9 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 
 - **Phone held sideways** (`compact-landscape`): map, a vertical button rail on the right, a slide-over adventure panel, resources in a strip at the top.
 - **Phone held upright** (`portrait`): map, a button bar at the bottom, the adventure panel as a bottom sheet, resources at the top.
-- **Tablet** (`desktop` layout with touch): the desktop panel with touch gestures.
+- **Tablet or touch laptop** (`desktop` layout with touch): the desktop panel with touch gestures. The panel is wider: the commands stand beside the minimap, and the lists of heroes and towns are squares of four with their arrows under them, so that every target is 44 px.
+
+A device with both a mouse and a finger follows the one used last: after a press of the finger the panel takes the wide form and the words of the finger, after a click the form of a mouse. The change comes a moment after the press has ended, so the press itself always lands where it was aimed.
 
 | Action | Touch |
 |--------|-------|
@@ -328,7 +333,7 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 | Meet another own hero | With a hero selected, tap the other hero (route), then tap it again (go); the exchange screen opens |
 | Object info | Long-press a tile (~0.5 s); a visitable object shows «посещено» / «не посещено» for the selected hero |
 | Scroll / zoom | Drag with one finger / pinch with two fingers (two-finger drag also scrolls) |
-| Center on hero | Tap the hero's portrait in the panel (or `Space`) |
+| Center on hero | Tap the hero's portrait in the panel (or `Space`); without a hero on the map «Герой» or «След. герой» shows your town |
 | Adventure panel (minimap, heroes, towns, commands, hero) | «Панель» (Panel); close with a tap outside, a swipe on its header or ✕ |
 | Next hero / end turn / system options | «Герой» / «Конец хода» / «Меню» in the action bar |
 | Kingdom, sleep, adventure and system options | Labelled buttons in the panel |

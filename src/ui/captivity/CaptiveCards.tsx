@@ -6,6 +6,7 @@ import type { HeldCaptive, LostHero } from "../../app/captivity/models";
 import { t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { classPic, heroPic } from "../pictures";
+import { More } from "../More";
 
 type Shown = Pick<HeldCaptive, "heroId" | "defId" | "name" | "level" | "classId" | "day">;
 
@@ -62,6 +63,7 @@ export function HeldCard({ hero }: { hero: HeldCaptive }) {
         <span className="cp-knob" aria-hidden="true" />
         {x.ransomAllowed}: <b>{hero.ransomAllowed ? x.yes : x.no}</b>
       </button>
+      <More />
     </div>
   );
 }
@@ -91,6 +93,7 @@ export function LostCard({ hero }: { hero: LostHero }) {
           {reason}
         </span>
       ) : null}
+      <More />
     </div>
   );
 }

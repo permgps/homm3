@@ -4,7 +4,6 @@ import {
   CHALLENGE_DAY_LIMITS,
   CHALLENGE_GOLD,
   DEFAULT_CHALLENGE,
-  FACTIONS,
   HERO_DEF_NAMES,
   HEROES,
   PLAYER_COLOR_IDS,
@@ -13,39 +12,25 @@ import {
   type LandsGoalId,
   type MapSize,
   type PlayerColor,
-  type PlayerSetup,
 } from "../../game";
 import { audio } from "../../app/audio";
+import { FACTION_IDS, RANDOM, chosenHeroes, heroesOf, resolvePlayers, type Row } from "../../app/session/newGameRows";
 import { sessionController } from "../../app/session/sessionController";
 import { t } from "../../i18n";
 import { PLAYER_COLORS, cssColor } from "../../render/sprites";
 import { PaintedImage } from "../PaintedImage";
 import { heroPic } from "../pictures";
 import { specialtyText } from "../hero/heroText";
-
-/** A random choice of a row, resolved when the game starts. */
-const RANDOM = "random";
+import { More } from "../More";
 
 const SIZES: MapSize[] = ["S", "M", "L"];
 const COUNTS = [2, 3, 4];
 const DIFFICULTIES: Difficulty[] = [0, 1, 2, 3, 4];
 const MAX_PLAYERS = 4;
-const FACTION_IDS = Object.keys(FACTIONS);
 const SEED_LIMIT = 1_000_000;
 const LANDS_GOALS: LandsGoalId[] = ["lastRuler", "crownLands"];
 
-/** One seat of the setup: row 1 is the human player, every other row a computer player (fixed, no control). */
-interface Row {
-  color: PlayerColor;
-  /** A FACTIONS key or RANDOM. */
-  faction: string;
-  /** A HEROES key of the row's faction or RANDOM. */
-  hero: string;
-}
-
-const heroesOf = (faction: string) => Object.keys(HEROES).filter((id) => HEROES[id].faction === faction);
 const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
-const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function initialRows(): Row[] {
@@ -54,24 +39,6 @@ function initialRows(): Row[] {
     faction: i === 0 ? FACTION_IDS[0] : RANDOM,
     hero: RANDOM,
   }));
-}
-
-/**
- * Every random choice resolved here, in the shell (random faction, a random free hero of the row's faction):
- * the setup the core's newGame receives has exactly one human player, in row 1.
- */
-function resolvePlayers(rows: Row[]): PlayerSetup[] {
-  const taken = new Set(rows.filter((r) => r.hero !== RANDOM).map((r) => r.hero));
-  return rows.map((row, i) => {
-    const faction = row.faction === RANDOM ? pick(FACTION_IDS) : row.faction;
-    let heroDefId = row.hero !== RANDOM && HEROES[row.hero]?.faction === faction ? row.hero : undefined;
-    if (heroDefId === undefined) {
-      const free = heroesOf(faction).filter((id) => !taken.has(id));
-      heroDefId = free.length > 0 ? pick(free) : undefined;
-      if (heroDefId) taken.add(heroDefId);
-    }
-    return { color: row.color, faction, isHuman: i === 0, ...(heroDefId ? { heroDefId } : {}) };
-  });
 }
 
 /**
@@ -117,7 +84,8 @@ export function NewGameScreen() {
     audio.play("page");
     if (lands) {
       const [first, second] = resolvePlayers(shown);
-      sessionController.startLandsGame({ players: [first, second], difficulty, goal, seed: value, cheats: import.meta.env.DEV });
+      // «Новая партия» of the game keeps the heroes chosen here and draws the random ones anew.
+      sessionController.startLandsGame({ players: [first, second], difficulty, goal, seed: value, cheats: import.meta.env.DEV }, chosenHeroes(shown));
       return;
     }
     const setup: GameSetup = {
@@ -155,6 +123,7 @@ export function NewGameScreen() {
                 onPickHero={() => setPicking(i)}
               />
             ))}
+            <More />
           </section>
           <section className="setup-col setup-options">
             <Segmented
@@ -227,7 +196,9 @@ export function NewGameScreen() {
                 </button>
               </div>
             </div>
+            <More />
           </section>
+          <More />
         </div>
         <div className="setup-actions">
           <button className="btn setup-btn" onClick={back}>
@@ -354,6 +325,7 @@ function HeroPicker(props: { faction: string; value: string; taken: string[]; on
               </li>
             );
           })}
+          <More as="li" />
         </ul>
         <div className="dialog-buttons">
           <button className="btn" onClick={onClose}>

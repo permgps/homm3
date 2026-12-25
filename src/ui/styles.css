@@ -609,6 +609,79 @@ label {
   padding-top: 18px;
 }
 
+/* A phone held sideways: the drawer is narrower than seven slots of 44 px, so they stand four and three. */
+.app[data-layout="compact-landscape"] .info-window .army {
+  grid-template-columns: repeat(4, minmax(var(--tap), 1fr));
+}
+
+/* Held upright they stand in one row, or in two on the narrowest phones. */
+.app[data-layout="portrait"] .info-window .army {
+  grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr));
+}
+
+/* The panel on a large touched screen (a tablet, a touch laptop): every target is a full 44 px, so the panel is wider,
+   the commands stand beside the map in two columns, and each list is a square of four slots over its two arrows. It
+   fits 800 px of height. Under a mouse nothing of this applies. */
+.app[data-layout="desktop"][data-input="touch"]:not([data-battle]) {
+  --side-w: 376px;
+}
+
+.app[data-input="touch"] .side-panel.adventure {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto 1fr;
+  align-items: start;
+}
+
+.app[data-input="touch"] .side-panel.adventure .minimap-frame {
+  justify-self: start;
+}
+
+.app[data-input="touch"] .side-panel.adventure .command-area {
+  display: contents;
+}
+
+.app[data-input="touch"] .side-panel.adventure :is(.minimap-frame, .commands, .turn-buttons, .info-window) {
+  grid-column: 1 / -1;
+}
+
+.app[data-input="touch"] .side-panel.adventure .commands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--tap), 1fr);
+  grid-row: 1;
+  align-self: stretch;
+  justify-self: end;
+  width: calc(100% - 246px);
+}
+
+.app[data-input="touch"] .side-panel.adventure .minimap-frame {
+  grid-row: 1;
+}
+
+.app[data-input="touch"] .side-panel.adventure .commands .cmd {
+  height: auto;
+}
+
+.app[data-input="touch"] .side-panel.adventure .scroll-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app[data-input="touch"] .side-panel.adventure .btn.arrow {
+  order: 1;
+  height: var(--tap);
+  font-size: 14px;
+}
+
+.app[data-input="touch"] .side-panel.adventure .info-window {
+  align-self: stretch;
+}
+
+.app[data-input="touch"] .side-panel.adventure .btn:is(.big, .hero-open) {
+  min-height: var(--tap);
+}
+
 /* --- Buttons: bronze plates ---------------------------------------------- */
 
 .btn {
@@ -1413,7 +1486,7 @@ label {
 }
 
 [data-input="touch"] .segmented button {
-  min-height: 40px;
+  min-height: var(--tap);
 }
 
 [data-input="touch"] .settings-row input[type="range"] {
@@ -2288,7 +2361,17 @@ label {
   color: var(--gold);
 }
 
-.news-list .bond-effect {
+/* A low screen: smaller portraits leave the lines more room above what the meeting gives. */
+.app[data-layout="compact-landscape"] .bond-row .slot.portrait {
+  width: 46px;
+  height: 46px;
+}
+
+.news-window .bond-effect {
+  flex: none;
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 1.4;
   text-align: center;
   color: #fff3c8;
 }
@@ -3453,28 +3536,32 @@ label {
   margin: 4px 0 0;
 }
 
-/* The comparison goes on below: its lower edge fades and an arrow points down. */
-.ts-more {
+/* A box goes on below (More.tsx): an arrow over its faded lower edge, on a phone and under a finger, where no scroll
+   bar says it. The sign takes no room and stays at the edge while the box scrolls. */
+:not([data-more]) > .ts-more,
+.app[data-layout="desktop"]:not([data-input="touch"]) .ts-more {
   display: none;
+}
+
+:is(.app:not([data-layout="desktop"]), .app[data-input="touch"]) [data-more] > .ts-more {
+  display: block;
   flex: none;
-  position: relative;
-  height: 0;
-  line-height: 18px;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  position: sticky;
+  bottom: calc(-1 * var(--bottom, 0px));
+  z-index: 2;
+  height: 26px;
+  margin: -26px calc(-1 * var(--right, 0px)) 0 calc(-1 * var(--left, 0px));
+  padding: 0;
+  list-style: none;
+  line-height: 30px;
   font-size: 20px;
   text-align: center;
   color: var(--gold);
   text-shadow: 0 0 3px #000, 0 0 3px #000;
+  background: linear-gradient(to bottom, transparent, rgba(20, 12, 6, 0.9) 85%);
   pointer-events: none;
-}
-
-.app:not([data-layout="desktop"]) .ts-choice .ts-more {
-  display: block;
-  top: -12px;
-}
-
-.app:not([data-layout="desktop"]) .ts-choice .ts-dialog-body[data-more],
-.app:not([data-layout="desktop"]) .ts-dwelling .ts-dialog-body[data-more] {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
 }
 
 /* A phone held sideways: the price of a single upgrade and the reason of a refusal stay in sight while the card scrolls. */
@@ -3486,6 +3573,11 @@ label {
 
 .ts-up-sum:empty {
   display: none;
+}
+
+/* The sign that the card goes on stands above that price, which stays readable. */
+.app[data-layout="compact-landscape"] [data-more]:has(.ts-up-sum:not(:empty)) > .ts-more {
+  bottom: 25px;
 }
 
 /* A phone's columns are narrow: the frame of a head gives its width to the name. */
@@ -4583,6 +4675,33 @@ button.unit-card {
   gap: 8px;
 }
 
+/* A phone: where a panel is too narrow for seven cells of 44 px, they stand four and three. */
+.app:not([data-layout="desktop"]) .xs-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 331px) {
+  .xs-army {
+    grid-template-columns: repeat(4, minmax(var(--tap), 1fr));
+  }
+}
+
+/* The smallest phone held sideways, with a notch: the number of a skill needs the room more than its picture. */
+@container (max-width: 239px) {
+  .xs-stat {
+    gap: 2px;
+    padding-inline: 0;
+  }
+
+  .xs-stat .painted-img {
+    zoom: 0.65;
+  }
+}
+
+.xs-body > * {
+  min-width: 0;
+}
+
 .app[data-layout="portrait"] .xs-body {
   grid-template-columns: minmax(0, 1fr);
   padding: 4px 8px 10px;
@@ -4617,6 +4736,11 @@ button.unit-card {
     radial-gradient(ellipse at 30% 20%, rgba(233, 196, 106, 0.16), transparent 60%),
     radial-gradient(ellipse at 75% 85%, rgba(60, 110, 70, 0.22), transparent 55%),
     linear-gradient(160deg, #2a1c10, #0f0b07 70%);
+}
+
+/* Under a finger the controls are taller: a panel that no longer fits scrolls inside, its buttons in place. */
+.app[data-input="touch"] .screen {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 /* Toasts outside the game (the menu's «Загрузить» without a save). */
@@ -5256,6 +5380,14 @@ button.unit-card {
   max-width: min(300px, calc(100% - 16px));
   max-height: calc(100% - var(--tap) - var(--status-h) - 22px);
   font-size: 15px;
+}
+
+/* A phone held sideways: beside the button, so that it has the whole height of the map. */
+.app[data-layout="compact-landscape"] .goal-panel.pulled {
+  top: 8px;
+  left: calc(max(8px, var(--safe-left)) + 74px);
+  max-width: min(420px, calc(100% - var(--safe-left) - 90px));
+  max-height: calc(100% - var(--status-h) - 16px);
 }
 
 .goal-text {
@@ -6352,4 +6484,52 @@ button.sv-main {
 .ts-over {
   color: var(--gold);
   font-size: 14px;
+}
+
+/* The narrowest phones (320 px): last, so that it goes over the rules of the upright layout. */
+@media (max-width: 359px) {
+  /* The slider takes a line of its own under the buttons, else a finger cannot hold it. */
+  .ts-amount {
+    flex-wrap: wrap;
+  }
+
+  .ts-amount .hs-slider {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .app[data-layout="portrait"] .action-bar {
+    gap: 0;
+    padding-inline: calc(2px + var(--safe-left)) calc(2px + var(--safe-right));
+  }
+
+  .app[data-layout] .kingdom-res {
+    font-size: 12px;
+  }
+
+  .app[data-layout] .kingdom-res :is(th, td) {
+    padding-inline: 1px;
+  }
+
+  .app[data-layout] .kingdom-res thead th {
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
+
+  .app[data-layout] .kg-tabs {
+    gap: 2px;
+  }
+
+  .app[data-layout] .kg-tabs button {
+    padding-inline: 3px;
+    font-size: 14px;
+  }
+
+  .app[data-layout] .ts-cmp {
+    font-size: 12px;
+  }
+
+  .app[data-layout] .ts-cmp-head {
+    font-size: 10px;
+  }
 }

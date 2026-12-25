@@ -2546,7 +2546,9 @@ export const ru = {
   /** Labels of the React interface. */
   ui: {
     locale: "ru-RU",
-    heroMoving: "Герой в пути… (щелчок — остановить)",
+    /** The line while a hero walks, for a finger and for a mouse. */
+    heroMoving: "Герой в пути… (касание — остановить)",
+    heroMovingMouse: "Герой в пути… (щелчок — остановить)",
     resourceIncome: (name: string, income: number) => `${name}: +${income} в день`,
     date: (month: number, week: number, day: number) => `Месяц: ${month}, Неделя: ${week}, День: ${day}`,
     dateShort: (month: number, week: number, day: number) => `М${month} Н${week} Д${day}`,
@@ -2579,6 +2581,8 @@ export const ru = {
       noRoute: "Маршрут не задан",
       mapSeed: (seed: number) => `Карта #${seed}`,
       pickHero: "Выберите героя, чтобы увидеть его отряд",
+      /** The only hero is away on an errand or held by another player, or there is none. */
+      noHeroHere: "На карте нет вашего героя",
       centerOnHero: "Показать героя на карте (Пробел)",
     },
     /** Phone layouts: action bar and slide-over panel. */

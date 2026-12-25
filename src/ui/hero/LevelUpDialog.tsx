@@ -12,6 +12,7 @@ import { t } from "../../i18n";
 import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
 import { classPic, heroPic, markPic, rankPic, usePictureSize } from "../pictures";
 import { rankLines, rankName } from "./heroText";
+import { More } from "../More";
 
 /** Sprite key of a primary skill: "primary" + the skill name with a capital letter. */
 const primarySprite = (k: keyof PrimarySkills) => `primary${k[0].toUpperCase()}${k.slice(1)}`;
@@ -131,6 +132,7 @@ export function LevelUpDialog() {
           <span>{title}</span>
         </div>
         {step.body}
+        <More />
       </div>
     </div>
   );

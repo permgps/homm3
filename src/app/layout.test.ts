@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { COMPACT_MAX_H, DESKTOP_MIN_W, isCompact, pickLayout, primaryInput } from "./layout";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COMPACT_MAX_H, DESKTOP_MIN_W, PointerMode, SWITCH_MS, isCompact, pickLayout, primaryInput } from "./layout";
 
 describe("pickLayout", () => {
   it.each([
@@ -40,5 +40,46 @@ describe("primaryInput", () => {
   it("maps a coarse pointer to touch", () => {
     expect(primaryInput(true)).toBe("touch");
     expect(primaryInput(false)).toBe("mouse");
+  });
+});
+
+describe("the input mode of a device with both a mouse and a finger", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("follows the pointer used last, and only after its press and click are over", () => {
+    const change = vi.fn();
+    const mode = new PointerMode(change);
+    expect(mode.current).toBeNull();
+    mode.down("touch");
+    vi.advanceTimersByTime(5000);
+    expect(mode.current, "the finger is still down").toBeNull();
+    mode.up();
+    expect(mode.current, "its click has not come yet").toBeNull();
+    vi.advanceTimersByTime(SWITCH_MS);
+    expect(mode.current).toBe("touch");
+    mode.down("mouse");
+    mode.up();
+    vi.advanceTimersByTime(SWITCH_MS);
+    expect(mode.current).toBe("mouse");
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  it("a pen counts as a finger, the same pointer again changes nothing, and a second press waits for its own end", () => {
+    const change = vi.fn();
+    const mode = new PointerMode(change);
+    mode.down("pen");
+    mode.up();
+    vi.advanceTimersByTime(SWITCH_MS / 2);
+    mode.down("pen");
+    vi.advanceTimersByTime(SWITCH_MS * 2);
+    expect(mode.current).toBeNull();
+    mode.up();
+    vi.advanceTimersByTime(SWITCH_MS);
+    expect(mode.current).toBe("touch");
+    mode.down("touch");
+    mode.up();
+    vi.advanceTimersByTime(SWITCH_MS);
+    expect(change).toHaveBeenCalledTimes(1);
   });
 });

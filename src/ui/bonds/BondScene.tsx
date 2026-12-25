@@ -16,7 +16,7 @@ export function BondSceneWindow() {
   const scene = shownScene();
   if (!scene) return null;
   return (
-    <NewsWindow key={scene.rows.map((r) => r.line).join()} name="bond-scene" icon="hero" title={scene.title} close={t.bonds.close} onClose={() => controller.readBondScene()}>
+    <NewsWindow key={scene.rows.map((r) => r.line).join()} name="bond-scene" icon="hero" title={scene.title} note={scene.effect ? <p className="bond-effect">{scene.effect}</p> : null} close={t.bonds.close} onClose={() => controller.readBondScene()}>
       {scene.rows.map((r) => (
         <li key={r.defId} className="bond-row" data-hero-def={r.defId}>
           <span className="slot portrait">
@@ -28,7 +28,6 @@ export function BondSceneWindow() {
           </span>
         </li>
       ))}
-      {scene.effect ? <li className="bond-effect">{scene.effect}</li> : null}
     </NewsWindow>
   );
 }

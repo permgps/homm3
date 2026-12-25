@@ -12,6 +12,7 @@ import { HeroList } from "../adventure/HeroList";
 import { TownList } from "../adventure/TownList";
 import { useAdventureView } from "../adventure/useAdventureView";
 import { Minimap } from "../Minimap";
+import { More } from "../More";
 
 /** Distance (CSS px) a swipe on the header must travel to close the drawer. */
 const SWIPE_CLOSE_PX = 48;
@@ -56,6 +57,7 @@ export function Drawer() {
           <TownList towns={view.towns} variant="drawer" onPick={close} />
           <CommandButtons view={view} labels />
           <InfoWindow hero={view.selected} game={view.game} />
+          <More />
         </div>
       </aside>
     </div>

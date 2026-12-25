@@ -11,6 +11,7 @@ import { HeroList } from "./adventure/HeroList";
 import { TownList } from "./adventure/TownList";
 import { useAdventureView } from "./adventure/useAdventureView";
 import { Icon } from "./Icon";
+import { More } from "./More";
 import { Minimap } from "./Minimap";
 
 export function SidePanel() {
@@ -40,6 +41,7 @@ export function SidePanel() {
       </div>
 
       <InfoWindow hero={selected} game={game} />
+      <More />
     </aside>
   );
 }

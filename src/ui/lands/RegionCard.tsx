@@ -8,6 +8,7 @@ import { creatureName, t } from "../../i18n";
 import { PaintedImage } from "../PaintedImage";
 import { creaturePic, heroPic, townPic } from "../pictures";
 import { OwnerMark } from "./OwnerMark";
+import { More } from "../More";
 
 /** `busy`: a computer player moves, no order is taken. */
 export function RegionCard({ game, regionId, busy }: { game: GameState; regionId: number; busy: boolean }) {
@@ -99,6 +100,7 @@ export function RegionCard({ game, regionId, busy }: { game: GameState; regionId
             {card.captives ? <p className="lands-note">{card.captives}</p> : null}
           </>
         ) : null}
+        <More />
       </div>
     </aside>
   );

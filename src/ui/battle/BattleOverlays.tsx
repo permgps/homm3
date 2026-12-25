@@ -15,6 +15,7 @@ import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { RankNames } from "../hero/RankNames";
 import { bannerPic, classPic, heroPic, spellPic, unitPic } from "../pictures";
+import { More } from "../More";
 
 /** A modal window of the battle: Esc and a tap on the backdrop close it (the window's own key handler stops the global hotkeys). */
 function BattleWindow({ label, onClose, className, children }: { label: string; onClose: () => void; className?: string; children: ReactNode }) {
@@ -28,6 +29,7 @@ function BattleWindow({ label, onClose, className, children }: { label: string; 
     <div className="dialog-backdrop battle-window-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKey}>
       <div className={`dialog battle-window ${className ?? ""}`} role="dialog" aria-label={label}>
         {children}
+        <More />
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ import { heroPic, townPic } from "../pictures";
 import { useFullscreen } from "../useFullscreen";
 import { OwnerMark, ownerColor } from "./OwnerMark";
 import { RegionCard } from "./RegionCard";
+import { More } from "../More";
 
 const BASE = import.meta.env.BASE_URL;
 /** The country in cell units (LandsState.regions[].outline). */
@@ -63,6 +64,7 @@ function LandsView({ game }: { game: GameState }) {
         <span className="lands-legend">
           <i aria-hidden="true" /> {x.closedBorder}
         </span>
+        <More />
       </header>
       <div className="lands-map">
         <div className="lands-board" style={{ "--w": w, "--h": h } as React.CSSProperties}>
@@ -107,6 +109,7 @@ function LandsView({ game }: { game: GameState }) {
         <button type="button" className="btn lands-icon" data-act="menu" aria-label={t.ui.side.systemOptions} onClick={() => controller.openSettings("system")}>
           <Icon name="settings" size={22} />
         </button>
+        <More />
       </nav>
       {selected !== null ? <RegionCard game={game} regionId={selected} busy={busy} /> : null}
     </section>

@@ -5,6 +5,7 @@
 import { useRef, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { RankNames } from "./RankNames";
+import { More } from "../More";
 
 export interface CardSpec {
   title: string;
@@ -66,6 +67,7 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
             {t.hero.screen.cardClose}
           </button>
         </div>
+        <More />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { controller } from "../../app/controller";
 import { planTurns, type GameState, type Hero } from "../../game";
+import { viewerId } from "../../app/describe";
 import { stackLabel } from "../../app/veterans";
 import { t } from "../../i18n";
 import { PaintedCover, PaintedImage } from "../PaintedImage";
@@ -61,7 +62,7 @@ export function WeekInfo({ game }: { game: GameState }) {
   return (
     <div className="week-info">
       <div className="hero-info-name">{t.ui.side.mapSeed(game.seed)}</div>
-      <div className="muted">{t.ui.side.pickHero}</div>
+      <div className="muted">{game.heroes.some((h) => h.owner === viewerId(game)) ? t.ui.side.pickHero : t.ui.side.noHeroHere}</div>
     </div>
   );
 }

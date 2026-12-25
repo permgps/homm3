@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { type ArmySlot } from "../../game";
 import { creatureName, t } from "../../i18n";
+import { More } from "../More";
 
 export function SplitDialog({ stack, onConfirm, onCancel }: { stack: ArmySlot; onConfirm: (count: number) => void; onCancel: () => void }) {
   const max = stack.count - 1;
@@ -61,6 +62,7 @@ export function SplitDialog({ stack, onConfirm, onCancel }: { stack: ArmySlot; o
             {s.cancel}
           </button>
         </div>
+        <More />
       </div>
     </div>
   );

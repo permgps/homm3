@@ -48,6 +48,7 @@ import { RankNames } from "./RankNames";
 import { SplitDialog } from "./SplitDialog";
 import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
 import { useLongPress } from "./useLongPress";
+import { More } from "../More";
 
 type Tab = "hero" | "artifacts" | "army";
 const TABS: Tab[] = ["hero", "artifacts", "army"];
@@ -462,6 +463,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
           <div className="hs-pane hs-pane-army" data-pane="army">
             <Army game={game} hero={hero} readOnly={away !== null} onCard={setCard} onSplit={() => setSplitting(true)} onDismiss={() => setDismissing(true)} onUpgrade={() => setUpgrading(true)} />
           </div>
+          <More />
         </div>
       </section>
       {card ? <InfoCard card={card} onClose={() => setCard(null)} /> : null}

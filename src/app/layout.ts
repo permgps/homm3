@@ -32,3 +32,43 @@ export function primaryInput(coarse: boolean): InputMode {
 export function isCompact(layout: Layout): boolean {
   return layout !== "desktop";
 }
+
+/** How long after a press ends the input mode follows it (ms): the click of the press comes before that. */
+export const SWITCH_MS = 400;
+
+/**
+ * The input mode of a device with both a mouse and a finger: the one of the pointer used last. The mode decides how
+ * large the targets are and where they stand, so it changes only after the press that showed the new pointer has ended
+ * and its click has come: the press acts on what the player aimed at.
+ */
+export class PointerMode {
+  /** The pointer used last, or null before the first press (then the device's primary pointer counts). */
+  current: InputMode | null = null;
+  private next: InputMode | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(private readonly onChange: () => void) {}
+
+  /** A press began; `pointerType` as in PointerEvent. */
+  down(pointerType: string): void {
+    if (!pointerType) return;
+    this.stop();
+    this.next = pointerType === "mouse" ? "mouse" : "touch";
+  }
+
+  /** The press ended or was cancelled. */
+  up(): void {
+    if (this.next === null || this.next === this.current) return;
+    this.stop();
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.current = this.next;
+      this.onChange();
+    }, SWITCH_MS);
+  }
+
+  stop(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+}

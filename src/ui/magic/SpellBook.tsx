@@ -25,6 +25,7 @@ import { artifactPic, spellPic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
 import { effectSummary, schoolNames, spellDescription, spellName } from "./spellText";
+import { More } from "../More";
 
 type Level = 0 | 1 | 2 | 3;
 const SCHOOLS: School[] = ["air", "earth", "fire", "water"];
@@ -144,6 +145,7 @@ function SpellDetail({ card, inline = false }: { card: CardModel | null; inline?
       <button type="button" className="btn primary sb-cast" disabled={card.refusal !== null} onClick={() => void controller.magic.castSelected()}>
         {b.cast}
       </button>
+      <More />
     </div>
   );
 }
@@ -215,6 +217,7 @@ function SpellBookBody({ game, book }: { game: GameState; book: BookState }) {
             {cards.map((card) => (
               <SpellCard key={card.spell} card={card} selected={card.spell === book.selected} />
             ))}
+            <More />
           </div>
           <SpellDetail card={selected} />
         </div>

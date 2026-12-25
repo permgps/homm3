@@ -2,6 +2,7 @@ import { controller } from "../../app/controller";
 import { sessionController } from "../../app/session/sessionController";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
+import { More } from "../More";
 
 /**
  * The main menu the app opens on (docs/mechanics/session-screens.md, Our design 1): the game's title and one
@@ -32,6 +33,7 @@ export function MainMenu() {
           <button className="btn menu-btn" onClick={() => controller.openSettings("system")}>
             {m.settings}
           </button>
+          <More />
         </nav>
       </div>
     </div>

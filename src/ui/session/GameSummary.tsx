@@ -4,8 +4,10 @@ import { sessionController } from "../../app/session/sessionController";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
 import { PLAYER_COLORS, cssColor } from "../../render/sprites";
+import { Toasts } from "../Overlays";
 import { PaintedImage } from "../PaintedImage";
 import { medalPic } from "../pictures";
+import { More } from "../More";
 
 /** One player's line of the summary: what it held at the end of the game. */
 interface SummaryRow {
@@ -109,7 +111,9 @@ export function GameSummary() {
               </div>
             ))}
           </div>
+          <More />
         </div>
+        <Toasts />
         <div className="summary-actions">
           <button className="btn summary-btn" onClick={() => sessionController.returnToMenu()}>
             {s.toMenu}

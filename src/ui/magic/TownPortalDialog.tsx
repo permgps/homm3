@@ -8,6 +8,7 @@ import type { TownObject } from "../../game";
 import { t } from "../../i18n";
 import { Picture } from "../PaintedImage";
 import { townPic } from "../pictures";
+import { More } from "../More";
 
 export function TownPortalDialog() {
   const list = useMagicUI((s) => s.townList);
@@ -44,6 +45,7 @@ export function TownPortalDialog() {
                 </span>
               </button>
             ))}
+            <More />
           </div>
         ) : null}
         <div className="dialog-buttons">

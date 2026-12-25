@@ -12,6 +12,7 @@ import { artifactPic, markPic, usePictureSize } from "../pictures";
 import type { CardSpec } from "./InfoCard";
 import { artifactName, bonusLines, plain } from "./heroText";
 import { useLongPress } from "./useLongPress";
+import { More } from "../More";
 
 /** Sprite key of a slot: "slot" + the slot id with a capital letter. */
 export const slotSprite = (slot: SlotId): string => `slot${slot[0].toUpperCase()}${slot.slice(1)}`;
@@ -128,6 +129,7 @@ export function PaperDoll({ hero, onCard, readOnly = false, refused = null }: { 
           {hero.artifacts.backpack.map((_, i) => (
             <BackpackCell key={i} hero={hero} index={i} picked={picked} onCard={onCard} readOnly={readOnly} />
           ))}
+          <More />
         </div>
         {readOnly ? null : (
           <button

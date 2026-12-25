@@ -37,6 +37,7 @@ import { Stars } from "./Stars";
 import { useLongPress } from "./hero/useLongPress";
 import { HeldCard, LostCard } from "./captivity/CaptiveCards";
 import { GoalSummary } from "./challenge/GoalPanel";
+import { More } from "./More";
 
 type Tab = "heroes" | "towns" | "income";
 const TABS: Tab[] = ["heroes", "towns", "income"];
@@ -350,6 +351,7 @@ function KingdomView({ game }: { game: GameState }) {
             </>
           ) : null}
           {tab === "income" ? <IncomeTable income={turnKingdomIncome(game, me)} label={game.lands ? t.lands.perTurn : t.kingdom.perDay} /> : null}
+          <More />
         </div>
 
         <div className="dialog-buttons">

@@ -16,6 +16,7 @@ const { useCaptivityNews } = await import("../captivity/news");
 const { useLandsNews, watchBefore, watchLands } = await import("./news");
 const { useLandsUI, openRegion } = await import("./ui");
 const { regionCardModel, regionMapModel } = await import("./models");
+const { phaseReason } = await import("./shell");
 const { cardRefusal } = await import("../magic/magicController");
 const { MemoryBackend, indexedDbSaves } = await import("../saves");
 const { sessionController } = await import("../session/sessionController");
@@ -395,7 +396,7 @@ describe("each smaller rule of the mode in the shell has its test", () => {
     expect(useLandsUI.getState().regionId).toBeNull();
   });
 
-  it("the hero screen says that the gathering is over when it refuses a move of stacks", async () => {
+  it("the hero screen names the reason of each action it refuses in the campaign", async () => {
     const hero = heroOf(0);
     hero.army = [...many(5), ...many(5, "swordsman")];
     state.lands!.phase = "campaign";
@@ -403,8 +404,23 @@ describe("each smaller rule of the mode in the shell has its test", () => {
     const ref = { kind: "hero", heroId: hero.id } as const;
     await controller.hero.tapStack(ref, 0);
     await controller.hero.tapStack(ref, 1);
-    expect(toasts).toEqual([t.lands.gatheringOver]);
+    expect(toasts).toEqual([t.lands.reasons.gatheringOnly]);
     expect(hero.army.map((s) => s.creature)).toEqual(["militia", "swordsman"]);
+    // What the screen can ask for: each answers with the words the disabled buttons have, never with those of the town.
+    const asked: Command[] = [
+      { type: "splitArmyStack", ref, fromSlot: 0, toSlot: 2, count: 1 },
+      { type: "equipArtifact", heroId: hero.id, from: { backpack: 0 }, to: "head" },
+      { type: "unequipArtifact", heroId: hero.id, slot: "head" },
+      { type: "disassembleArtifact", heroId: hero.id, slot: "head" },
+      { type: "upgradeStack", townId: placeOf(hero).id, ref, slot: 0, count: 5, to: "militiaVeteran" },
+    ];
+    for (const cmd of asked) {
+      toasts.length = 0;
+      useUI.setState({ toasts: [] });
+      await controller.run(cmd);
+      expect(toasts, cmd.type).toEqual([phaseReason(state, cmd.type)]);
+      expect(toasts, cmd.type).toEqual([t.lands.reasons.gatheringOnly]);
+    }
   });
 
   it("the result of a battle a garrison fought alone speaks of the region", async () => {

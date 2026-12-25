@@ -248,6 +248,7 @@ export function App() {
 function GameView() {
   const inBattle = useUI((s) => s.battle !== null);
   const compact = useUI((s) => s.layout !== "desktop");
+  const playing = useUI((s) => s.screen === "game");
   // The regions mode shows its own screen over the map, which stays mounted to play the battles.
   const lands = useUI((s) => !!s.game?.lands);
   const regions = lands && !inBattle;
@@ -256,7 +257,8 @@ function GameView() {
       <main className="map-area">
         <MapView />
         {regions ? <LandsScreen /> : null}
-        <Toasts />
+        {/* The summary, drawn over the map, has a place of its own for them where they cover nothing. */}
+        {playing ? <Toasts /> : null}
         {regions ? null : <StatusBar />}
         <RotateHint />
         <AiTurnIndicator />

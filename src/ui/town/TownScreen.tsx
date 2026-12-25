@@ -22,6 +22,7 @@ import { RecruitDialog } from "./RecruitDialog";
 import { StackUpgradeCard } from "./StackUpgradeCard";
 import { TavernDialog } from "./TavernDialog";
 import { TownModal } from "./shared";
+import { More } from "../More";
 
 /** The function a tap on a building opens, by its kind (never by its id). */
 function openBuilding(building: string): void {
@@ -159,7 +160,9 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
       </div>
       <nav className="ts-side" aria-label={s.label(town.name)}>
         <QuickButtons kinds={kinds} />
+        <More />
       </nav>
+      <More />
       {dialog === "grid" ? <BuildGrid game={game} town={town} /> : null}
       {dialog === "building" && arg?.building ? <BuildingCard game={game} town={town} building={arg.building} /> : null}
       {dialog === "recruit" ? <RecruitDialog game={game} town={town} tier={arg?.tier} /> : null}

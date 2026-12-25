@@ -58,7 +58,7 @@ import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS, mapCursor } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
 import { watchBefore, watchLands } from "./lands/news";
-import { battleOrder, turnIncome } from "./lands/shell";
+import { battleOrder, phaseReason, turnIncome } from "./lands/shell";
 import { closeRegion } from "./lands/ui";
 import { townsOf, toastLostTowns } from "./lostTowns";
 import type { FpsReport } from "./debug";
@@ -69,6 +69,7 @@ import { isCompact, type InputMode, type Layout } from "./layout";
 import { MagicController, humanSide, useMagicUI, type SpellAction } from "./magic/magicController";
 import { describeTile, heroInfoText, isTownBody, objectAt, objectName, viewerId } from "./describe";
 import { closeDialog, setStatus, showDialog, toast } from "./feedback";
+import { mapFocus } from "./mapFocus";
 import { presentEvents, type PresenterHost } from "./presenters";
 import { PACE_FACTOR, storeSettings, type Settings } from "./settings";
 import { sessionController } from "./session/sessionController";
@@ -173,8 +174,7 @@ export class GameController implements PresenterHost {
     renderer.setBattleLayout(useUI.getState().layout);
     this.applyLayout();
     this.refreshScene(true);
-    const hero = this.selectedHero();
-    if (hero) renderer.centerOnTile(hero.x, hero.y);
+    this.centerOnSelected(false);
     for (const resolve of this.rendererWaiters.splice(0)) resolve();
   }
 
@@ -256,7 +256,7 @@ export class GameController implements PresenterHost {
     if (this.renderer) {
       this.renderer.setState(this.state);
       this.refreshScene(true);
-      if (first) this.renderer.centerOnTile(first.x, first.y);
+      this.centerOnSelected(false);
     }
     this.bump();
     // Pending level-ups are part of the state: their dialogs come back after a load.
@@ -314,8 +314,9 @@ export class GameController implements PresenterHost {
     const result = this.exec(cmd, "byCaller");
     if (!result.ok) {
       this.refuse();
-      // The hero screen has no line for a reason: the gathering being over is said by a toast.
-      if (result.reason === "wrongPhase" && useHeroUI.getState().heroScreenId !== null) toast(t.lands.gatheringOver);
+      // The hero screen has no line for a reason: what the phase of the turn refuses is said by a toast.
+      const refused = useHeroUI.getState().heroScreenId === null ? null : phaseReason(this.state, cmd.type);
+      if (refused) toast(refused);
       return result;
     }
     this.syncScene(result.events);
@@ -682,14 +683,15 @@ export class GameController implements PresenterHost {
   nextHero(): void {
     const id = nextHeroId(this.state, useUI.getState().selectedHeroId);
     if (id !== null) this.selectHero(id);
+    else if (!this.state.heroes.some((h) => h.owner === this.viewer)) this.centerOnSelected();
   }
 
-  centerOnSelected(): void {
-    const hero = this.selectedHero();
-    if (!hero) return;
+  /** Shows the selected hero; without a hero on the map the best place there is (mapFocus.ts). */
+  centerOnSelected(smooth = true): void {
     // The map leaves a town tapped in the list: its next tap centres again.
     useUI.setState({ listTap: null });
-    this.renderer?.centerOnTile(hero.x, hero.y, true);
+    const at = mapFocus(this.state, this.viewer, useUI.getState().selectedHeroId);
+    if (at) this.renderer?.centerOnTile(at.x, at.y, smooth);
   }
 
   /** Puts the selected hero to sleep or wakes it; sleeping heroes are skipped by "next hero". */
@@ -1197,12 +1199,11 @@ export class GameController implements PresenterHost {
 
   /** The turn came back to the human player (SessionHost): its hero is selected and the map shows it. */
   focusHumanTurn(): void {
-    const selected = this.selectedHero();
-    const hero = selected && selected.owner === this.viewer ? selected : this.state.heroes.find((h) => h.owner === this.viewer);
-    useUI.setState({ selectedHeroId: hero?.id ?? null, listTap: null });
+    const own = this.state.heroes.filter((h) => h.owner === this.viewer);
+    useUI.setState((s) => ({ selectedHeroId: (own.find((h) => h.id === s.selectedHeroId) ?? own[0])?.id ?? null }));
     this.bump();
     this.refreshScene();
-    if (hero) this.renderer?.centerOnTile(hero.x, hero.y, true);
+    this.centerOnSelected();
   }
 
   // ---------------------------------------------------------------------------

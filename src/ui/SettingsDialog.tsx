@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import { Icon } from "./Icon";
 import { SavesDialog } from "./session/SavesDialog";
 import { useFullscreen } from "./useFullscreen";
+import { More } from "./More";
 
 const PACES: Pace[] = ["slow", "normal", "fast"];
 
@@ -63,6 +64,7 @@ function OptionsWindow() {
             {t.common.close}
           </button>
         </div>
+        <More />
       </div>
     </div>
   );

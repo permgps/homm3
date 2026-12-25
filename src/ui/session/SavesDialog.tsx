@@ -14,6 +14,7 @@ import { keepFocusIn } from "../focus";
 import { PaintedImage } from "../PaintedImage";
 import { townPic } from "../pictures";
 import { Icon } from "../Icon";
+import { More } from "../More";
 
 /** The name a row shows: «Слот 3», «Автосохранение» or «Старое сохранение». */
 function rowName(slot: SaveSlotInfo["slot"]): string {
@@ -181,6 +182,7 @@ export function SavesDialog() {
           {rows.map((row) => (
             <SaveRow key={row.slot} row={row} mode={mode} />
           ))}
+          <More />
         </div>
         <div className="dialog-buttons">
           <button type="button" className="btn primary" autoFocus onClick={close}>

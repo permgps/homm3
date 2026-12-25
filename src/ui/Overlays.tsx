@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { useBattleUI } from "../app/battle/battleUI";
-import { controller } from "../app/controller";
+import { useBondNews } from "../app/bonds/news";
+import { useCaptivityNews } from "../app/captivity/news";
+import { controller, useExchangeUI } from "../app/controller";
+import { useReturnNews } from "../app/errands/news";
+import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
+import { useTown } from "../app/town/townController";
+import { walkLine } from "../app/walkLine";
 import { RESOURCE_IDS, type ResourceId } from "../game";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
@@ -16,6 +22,7 @@ import { LandsNews } from "./lands/LandsNews";
 import { ReturnNews } from "./errands/ReturnNews";
 import { focusStill } from "./focus";
 import { RankNames } from "./hero/RankNames";
+import { More } from "./More";
 
 /**
  * The overlays above every screen, in stacking order: the exchange screen of two
@@ -73,6 +80,7 @@ function EventDialog() {
             </button>
           ))}
         </div>
+        <More />
       </div>
     </div>
   );
@@ -114,13 +122,24 @@ function useLowAim(on: boolean): boolean {
 
 export function StatusBar() {
   const status = useUI((s) => s.status);
-  const moving = useUI((s) => s.moving && s.battle === null);
+  // Read so that the line of a walking hero follows the windows that hold the walk.
+  useUI((s) => s.moving);
+  useUI((s) => s.inputMode);
+  useUI((s) => s.dialog);
+  useUI((s) => s.version);
+  useBondNews();
+  useCaptivityNews((s) => s.open);
+  useReturnNews((s) => s.open);
+  useHeroUI();
+  useTown((s) => s.townId ?? s.dwellingId);
+  useExchangeUI();
+  const walking = walkLine();
   const aiming = useMagicUI((s) => s.targeting?.kind === "battle");
   const phoneBattle = useUI((s) => s.layout !== "desktop" && s.battle !== null);
   const sideways = useUI((s) => s.layout === "compact-landscape" && s.battle !== null);
   const low = useLowAim(sideways);
   // The zone of the banner is added to what the line says, a spell says much, and a phone is narrow (the shots left stand
   // at the end of an aimed shot): then it may take more than one line, to be read whole.
-  const whole = !moving && (aiming || phoneBattle || status.includes(t.battle.banner.zoneName));
-  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}${whole && low ? " top" : ""}`}>{moving ? t.ui.heroMoving : status || " "}</div>;
+  const whole = walking === null && (aiming || phoneBattle || status.includes(t.battle.banner.zoneName));
+  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}${whole && low ? " top" : ""}`}>{walking ?? (status || " ")}</div>;
 }

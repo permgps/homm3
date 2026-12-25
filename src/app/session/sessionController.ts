@@ -3,13 +3,14 @@
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
 import { create } from "zustand";
-import { HEROES, SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type SessionEvent, type World } from "../../game";
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
 import { revealBonds } from "../bonds/news";
 import { recallResult, settleResult } from "../challenge/models";
 import { toast } from "../feedback";
+import { starterSeats } from "../lands/starters";
 import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore, type SavedGame, type Starters } from "../saves";
 import { useUI } from "../store";
 import { forgetUnread, revealUnread, takeUnread } from "../unread";
@@ -79,19 +80,19 @@ class SessionController {
     this.begin(newGame(setup), null);
   }
 
-  /** The same for a game of regions. */
-  startLandsGame(setup: LandsSetup): void {
-    this.begin(newLandsGame(setup), setup.players.map((seat) => seat.heroDefId ?? null));
+  /**
+   * The same for a game of regions. `starters` are the heroes the player chose, null for a seat whose hero was drawn:
+   * the next game keeps the first and draws the second anew.
+   */
+  startLandsGame(setup: LandsSetup, starters: Starters = setup.players.map((seat) => seat.heroDefId ?? null)): void {
+    this.begin(newLandsGame(setup), starters);
   }
 
   /** The game of regions on the screen again with the same seats, factions, chosen heroes, goal and difficulty, in another country. */
   rematch(seed = Math.floor(Math.random() * 1_000_000)): void {
     const { players, session } = this.need().state;
-    const seat = ({ id, color, faction, isHuman }: GameState["players"][number]) => {
-      const heroDefId = this.starters?.[id];
-      // A slot may name a hero this version does not have.
-      return { color, faction, isHuman, ...(heroDefId && HEROES[heroDefId]?.faction === faction ? { heroDefId } : {}) };
-    };
+    const starters = starterSeats(this.starters, players.map((p) => p.faction));
+    const seat = ({ id, color, faction, isHuman }: GameState["players"][number]) => ({ color, faction, isHuman, ...(starters[id] ? { heroDefId: starters[id] } : {}) });
     this.startLandsGame({ players: [seat(players[0]), seat(players[1])], difficulty: session.difficulty, goal: session.challenge.id as LandsSetup["goal"], seed, cheats: import.meta.env.DEV });
   }
 
@@ -148,7 +149,8 @@ class SessionController {
     this.host?.hero.dropWindows();
     // The finished game's score meets the best result kept on the device.
     if (this.host) settleResult(this.host.state);
-    useUI.setState({ screen: "summary" });
+    // The messages of the days are over with the game: the summary says what came of it.
+    useUI.setState({ screen: "summary", toasts: [] });
   }
 
   /** The new-game setup screen (from the menu or the summary). */
@@ -246,7 +248,7 @@ class SessionController {
     if (over) {
       // Nothing is left to play: the summary, not the map.
       recallResult(state);
-      useUI.setState({ screen: "summary" });
+      useUI.setState({ screen: "summary", toasts: [] });
       return;
     }
     useUI.setState({ screen: "game" });

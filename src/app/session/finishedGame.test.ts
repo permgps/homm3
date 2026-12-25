@@ -55,6 +55,17 @@ describe("a finished game that is loaded", () => {
     expect(summaryModel(useUI.getState().game!).text).toBe(text);
   });
 
+  it("the messages of its last day do not stand over the summary, loaded or just ended", async () => {
+    const line = { id: 1, text: "Весть дня" };
+    end({ reason: "conquest", winner: 0 }, 0);
+    useUI.setState({ toasts: [line] });
+    await load();
+    expect(useUI.getState().toasts).toEqual([]);
+    useUI.setState({ screen: "game", toasts: [line] });
+    sessionController.showSummary();
+    expect(useUI.getState()).toMatchObject({ screen: "summary", toasts: [] });
+  });
+
   it("of an earlier version without an outcome keeps the old words", async () => {
     end(null, 1);
     await load();

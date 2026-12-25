@@ -36,6 +36,7 @@ import { artifactCard, slotSprite } from "./PaperDoll";
 import { SplitDialog } from "./SplitDialog";
 import { artifactName, plain } from "./heroText";
 import { useLongPress } from "./useLongPress";
+import { More } from "../More";
 
 /** What the player has picked on this screen, waiting for a destination. */
 type Pick = { kind: "stack"; heroId: number; slot: number } | { kind: "artifact"; heroId: number; from: ArtifactLocation } | null;
@@ -324,6 +325,7 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
           {heroes.map((h, i) => (
             <HeroPanel key={h.id} game={game} hero={h} pick={pick} gear={!portrait || active === i} onStack={onStack} onItem={onItem} onCard={setCard} onSplit={setSplitHero} />
           ))}
+          <More />
         </div>
       </section>
       {card ? <InfoCard card={card} onClose={() => setCard(null)} /> : null}

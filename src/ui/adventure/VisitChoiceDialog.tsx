@@ -7,15 +7,11 @@ import { useEffect } from "react";
 import { controller } from "../../app/controller";
 import { visitChoiceText } from "../../app/describe";
 import { useUI } from "../../app/store";
-import { getObject, type GameState } from "../../game";
+import { pendingHero } from "../../app/walkLine";
+import { getObject } from "../../game";
 import { t } from "../../i18n";
 import { Icon } from "../Icon";
-
-/** The first hero of the current human player with a pending visit, or undefined. */
-function pendingHero(game: GameState) {
-  if (!game.players[game.currentPlayer]?.isHuman || game.battle) return undefined;
-  return game.heroes.find((h) => h.owner === game.currentPlayer && h.pendingVisit !== null);
-}
+import { More } from "../More";
 
 interface Answer {
   label: string;
@@ -48,6 +44,7 @@ function ChoiceView({ title, text, icon, answers }: { title: string; text: strin
             </button>
           ))}
         </div>
+        <More />
       </div>
     </div>
   );
