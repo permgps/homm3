@@ -1,6 +1,6 @@
-// Cross-references between the faction, class, hero and skill tables. Each
-// stage adds its part (creature trees, spell weights, the full hero roster);
-// stage 6 adds the two factions' line-ups and special buildings.
+// Cross-references between the faction, class, hero and skill tables
+// (creature trees, spell weights, the full hero roster), and the two factions'
+// line-ups and special buildings.
 import { describe, expect, it } from "vitest";
 import type { GameState, Tier } from "../core";
 import { quickBattle, startBattle } from "../adventure";
@@ -138,7 +138,7 @@ describe("references", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The two factions' line-ups (S-6.1, S-6.2) and special buildings.
+// The two factions' line-ups and special buildings.
 
 /** Whether a parameter value has the schema kind. */
 function paramOk(kind: ParamKind, v: unknown): boolean {
@@ -198,7 +198,7 @@ function lineUp(faction: string, rows: Row[]): void {
         expect(up, variant.id).toMatchObject({ faction, tier: r.tier, upgraded: true, upgradeOf: r.base, size: r.size });
         expect(up.summonOnly, variant.id).toBeUndefined();
         expect(up.abilities, `${variant.id} abilities`).toEqual(variant.abilities);
-        // An upgraded creature keeps its base abilities (A9); a parameter may grow (tusker).
+        // An upgraded creature keeps its base abilities; a parameter may grow (tusker).
         for (const a of base.abilities) expect(hasAbility(up, a.id), `${variant.id} keeps ${a.id}`).toBe(true);
       }
     }
@@ -382,7 +382,7 @@ describe("order buildings", () => {
   });
 
   it("the silo adds 1 ore and 1 wood a day", () => {
-    // brief: docs/mechanics/marketplace.md#what-we-adopt — Order silo 1 ore and 1 wood (CL-213)
+    // brief: docs/mechanics/marketplace.md#what-we-adopt — Order silo 1 ore and 1 wood
     const plain = ownTown("order", ["villageHall", "marketplace"]);
     const silo = ownTown("order", ["villageHall", "marketplace", "resourceSilo"]);
     const a = townIncome(plain.state, plain.town.id);
@@ -439,7 +439,7 @@ describe("forest buildings", () => {
   });
 
   it("the silo adds 1 gem a day", () => {
-    // brief: docs/mechanics/marketplace.md#what-we-adopt — Forest silo 1 gem (CL-216)
+    // brief: docs/mechanics/marketplace.md#what-we-adopt — Forest silo 1 gem
     const plain = ownTown("forest", ["villageHall", "marketplace"]);
     const silo = ownTown("forest", ["villageHall", "marketplace", "resourceSilo"]);
     const a = townIncome(plain.state, plain.town.id);

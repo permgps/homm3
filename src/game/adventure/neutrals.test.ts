@@ -258,7 +258,7 @@ describe("neutral reactions", () => {
     expectRefused(state, () => acceptJoin(state, hero.id, monster.id, false), "invalid");
   });
 
-  it("battles and the stored reaction (PD-2)", () => {
+  it("battles and the stored reaction", () => {
     // No stored reaction: the battle runs as before.
     const a = scene(102);
     expect(canEngage(a.state, a.hero.id, a.monster.id)).toBe(true);

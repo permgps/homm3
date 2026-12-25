@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState } from "../core";
 import { addHero, flatWorld } from "../testing";
-import { applyNecromancy, armyStrength, createHero, moveStack, splitArmyStack } from ".";
+import { applyNecromancy, armyStrength, createHero, heroMovementPoints, moveStack, splitArmyStack } from ".";
 
 const militia = (count: number, exp?: number): ArmySlot => ({ creature: "militia", count, ...(exp === undefined ? {} : { exp }) });
 const archers = (count: number, exp?: number): ArmySlot => ({ ...militia(count, exp), creature: "archer" });
@@ -62,5 +62,21 @@ describe("armyStrength", () => {
   it("each stack is rounded down by itself; without a rank nothing changes", () => {
     expect(strength([militia(1, 30), militia(1, 30), militia(1, 30)])).toBe(3 * 89);
     expect(strength([militia(3, 29), archers(2)])).toBe(3 * 85 + 2 * 135);
+  });
+});
+
+describe("the speed on the map", () => {
+  it("is read from the creatures alone: the speed of three stars gives no movement points", () => {
+    const { state, a, b } = pair([militia(5)]);
+    a.skills = b.skills = [];
+    // brief: docs/mechanics/core-numbers.md — militia have speed 4: 1560 points a day; speed 5 would be 1630.
+    expect(heroMovementPoints(state, a)).toBe(1560);
+    for (const exp of [30, 80, 150, 5000]) {
+      a.army = [militia(5, exp)];
+      expect(heroMovementPoints(state, a), `${exp}`).toBe(1560);
+    }
+    // The slowest stack counts, whatever its stars.
+    a.army = [militia(5, 150), archers(5)];
+    expect(heroMovementPoints(state, a)).toBe(1560);
   });
 });

@@ -2,7 +2,7 @@
 
 > Roadmap stage 4 · T-41, air part · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief gives every hero-castable battle spell of the air school: its cost, target, effect and duration at each school level (none, basic, advanced, expert), its immunities as ability ids, its edge cases and its `SpellDef` row, and the expected values for a caster with spell power 5 (`example`). The rules all spells share — damage modifiers, resistance, immunity, durations, mass casts, areas, summoning, control — are in `battle-spells.md`, which also holds the spell of all four schools (`magicArrow`) and the shapes and bonus types used below. The air school's adventure spells belong to `adventure-spells.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief gives every hero-castable battle spell of the air school: its cost, target, effect and duration at each school level (none, basic, advanced, expert), its immunities as ability ids, its edge cases and its `SpellDef` row, and the expected values for a caster with spell power 5 (`example`). The rules all spells share — damage modifiers, resistance, immunity, durations, mass casts, areas, summoning, control — are in `battle-spells.md`, which also holds the spell of all four schools (`magicArrow`) and the shapes and bonus types used below. The air school's adventure spells belong to `adventure-spells.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -397,4 +397,4 @@ Study line of T-41: `List_of_spells`, every spell page, `Spell_damage`, `Magic_r
 - https://heroes.thelazy.net/index.php/Vulnerability — the double damage of the air elementals from the lightning spells.
 - Not reopened, carried from `creature-balance.md`: the tier of the reference creature ([town 9 list](https://heroes.thelazy.net/index.php/Template:Conflux_creature_table), [air elemental](https://heroes.thelazy.net/index.php/Air_Elemental)).
 
-The whole page budget of this task is accounted in `battle-spells.md` → *Sources*.
+The page loads for this brief, `battle-spells-fire.md` and the general rules are counted together in `battle-spells.md` → *Sources*.

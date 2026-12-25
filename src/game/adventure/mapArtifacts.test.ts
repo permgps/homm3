@@ -110,7 +110,7 @@ describe("combination", () => {
 
   it("taken apart, the parts stay apart when an unrelated artifact is equipped or picked up; putting a part on again assembles", () => {
     // brief: docs/mechanics/artifacts.md#formula — only the combination that has the equipped artifact among its parts
-    // assembles; disassembleArtifact's parts stay apart until one of them is put on (fixed by the user, CL-76)
+    // assembles; disassembleArtifact's parts stay apart until one of them is put on (fixed by the user)
     const { state, hero } = wearing();
     lying(state, "sageHood");
     expect(names(stepOnto(state, hero))).toContain("artifactAssembled");
@@ -274,7 +274,7 @@ describe("guard battles", () => {
 
 describe("no artifact merchant", () => {
   it("no map object type, building kind or command sells artifacts", () => {
-    // brief: docs/mechanics/map-artifacts.md#tests — a scope check over TOWN_BUILDINGS and MAP_OBJECTS; fixed by the user (CL-169)
+    // brief: docs/mechanics/map-artifacts.md#tests — a scope check over TOWN_BUILDINGS and MAP_OBJECTS; fixed by the user
     const merchant = /merchant|artifactShop|buyArtifact|sellArtifact/i;
     for (const id of Object.keys(MAP_OBJECTS)) expect(id, `map object ${id}`).not.toMatch(merchant);
     for (const tree of Object.values(TOWN_BUILDINGS)) {

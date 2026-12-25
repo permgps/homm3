@@ -187,7 +187,7 @@ describe("stock", () => {
 
 describe("week effect", () => {
   it("is null in every week, changes nothing and draws no random number", () => {
-    // brief: docs/mechanics/creature-growth.md#tests (week effect); the task's shape: WeekEffect | null, always null
+    // brief: docs/mechanics/creature-growth.md#tests (week effect); its shape is WeekEffect | null, and it is always null
     const { state, town } = testTown([...FORT, "dwelling1"]);
     for (let week = 1; week <= 8; week++) {
       // The week start draws for the taverns (docs/mechanics/tavern.md), never for the week effect.

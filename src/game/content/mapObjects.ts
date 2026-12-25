@@ -78,36 +78,36 @@ export const MAP_OBJECTS = {
     frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
   },
   arena: {
-    visitRule: "oncePerHero", // fixed by the user (CL-162)
-    effects: [{ kind: "primaryChoice", options: ["attack", "defense"], amount: 2 }], // fixed by the user (CL-162)
+    visitRule: "oncePerHero", // fixed by the user
+    effects: [{ kind: "primaryChoice", options: ["attack", "defense"], amount: 2 }], // fixed by the user
     blocksTile: false,
     value: 3000, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 50, // brief: docs/mechanics/map-generator.md#content-tables
   },
   attackShrine: {
-    visitRule: "oncePerHero", // fixed by the user (CL-162)
-    effects: [{ kind: "primary", skill: "attack", amount: 1 }], // fixed by the user (CL-162)
+    visitRule: "oncePerHero", // fixed by the user
+    effects: [{ kind: "primary", skill: "attack", amount: 1 }], // fixed by the user
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   defenseShrine: {
-    visitRule: "oncePerHero", // fixed by the user (CL-162)
-    effects: [{ kind: "primary", skill: "defense", amount: 1 }], // fixed by the user (CL-162)
+    visitRule: "oncePerHero", // fixed by the user
+    effects: [{ kind: "primary", skill: "defense", amount: 1 }], // fixed by the user
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   powerShrine: {
-    visitRule: "oncePerHero", // fixed by the user (CL-162)
-    effects: [{ kind: "primary", skill: "power", amount: 1 }], // fixed by the user (CL-162)
+    visitRule: "oncePerHero", // fixed by the user
+    effects: [{ kind: "primary", skill: "power", amount: 1 }], // fixed by the user
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
   },
   knowledgeShrine: {
-    visitRule: "oncePerHero", // fixed by the user (CL-162)
-    effects: [{ kind: "primary", skill: "knowledge", amount: 1 }], // fixed by the user (CL-162)
+    visitRule: "oncePerHero", // fixed by the user
+    effects: [{ kind: "primary", skill: "knowledge", amount: 1 }], // fixed by the user
     blocksTile: false,
     value: 1500, // brief: docs/mechanics/map-generator.md#content-tables
     frequency: 100, // brief: docs/mechanics/map-generator.md#content-tables
@@ -141,7 +141,7 @@ export const MAP_OBJECTS = {
   stables: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [
-      // brief: docs/mechanics/map-objects.md#configts-keys (+400); duration fixed by the user (CL-162)
+      // brief: docs/mechanics/map-objects.md#configts-keys (+400); duration fixed by the user
       { kind: "bonus", bonus: { type: "movementLand", value: 400, mode: "add", duration: { kind: "untilEndOfWeek" } }, addNow: true },
     ],
     blocksTile: false,
@@ -151,7 +151,7 @@ export const MAP_OBJECTS = {
   temple: {
     visitRule: "always", // brief: docs/mechanics/map-objects.md#content-tables
     effects: [
-      // brief: docs/mechanics/map-objects.md#configts-keys (+1, +2 on day 7); duration fixed by the user (CL-162)
+      // brief: docs/mechanics/map-objects.md#configts-keys (+1, +2 on day 7); duration fixed by the user
       { kind: "bonus", bonus: { type: "morale", value: 1, mode: "add", duration: { kind: "untilNextBattle" } }, lastDayOfWeek: 2 },
     ],
     blocksTile: false,

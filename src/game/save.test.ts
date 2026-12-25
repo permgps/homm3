@@ -36,47 +36,47 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v1))?.reason).toBe("version");
   });
 
-  it("refuses a version 2 save (the shape before stage 0) as incompatible", () => {
+  it("refuses a version 2 save (roads were yes or no) as incompatible", () => {
     const v2 = { ...generateGame(gameOptions(11)), version: 2 };
     expect(failure(JSON.stringify(v2))?.reason).toBe("version");
   });
 
-  it("refuses a version 3 save (the shape before stage 1) as incompatible", () => {
+  it("refuses a version 3 save (no random state of its own) as incompatible", () => {
     const { rngState: _rngState, cheats: _cheats, ...rest } = generateGame(gameOptions(11));
     const v3 = { ...rest, version: 3 };
     expect(failure(JSON.stringify(v3))?.reason).toBe("version");
   });
 
-  it("refuses a version 4 save (the shape before stage 2) as incompatible", () => {
+  it("refuses a version 4 save (before two-hex creatures) as incompatible", () => {
     const v4 = { ...generateGame(gameOptions(11)), version: 4 };
     expect(failure(JSON.stringify(v4))?.reason).toBe("version");
   });
 
-  it("refuses a version 5 save (the shape before stage 3) as incompatible", () => {
+  it("refuses a version 5 save (before towns could be built) as incompatible", () => {
     const { heroPool: _heroPool, ...rest } = generateGame(gameOptions(11));
     const v5 = { ...rest, version: 5 };
     expect(failure(JSON.stringify(v5))?.reason).toBe("version");
   });
 
-  it("refuses a version 6 save (the shape before stage 4) as incompatible", () => {
+  it("refuses a version 6 save (before spells) as incompatible", () => {
     const state = generateGame(gameOptions(11));
     const v6 = { ...state, heroes: state.heroes.map(({ spells: _spells, spellUsesToday: _uses, ...h }) => h), version: 6 };
     expect(failure(JSON.stringify(v6))?.reason).toBe("version");
   });
 
-  it("refuses a version 7 save (the shape before stage 5) as incompatible", () => {
+  it("refuses a version 7 save (before the battle had sides) as incompatible", () => {
     const state = generateGame(gameOptions(11));
     const hero = state.heroes[0];
-    // A stage-4 battle in progress: one hero id and one stack id on the battle itself, no sides or phase.
+    // A battle of that version in progress: one hero id and one stack id on the battle itself, no sides or phase.
     const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
     const v7 = { ...state, battle, version: 7 };
     expect(SAVE_VERSION).toBe(11);
     expect(failure(JSON.stringify(v7))?.reason).toBe("version");
   });
 
-  it("refuses a version 8 save (the shape before stage 7) as incompatible", () => {
+  it("refuses a version 8 save (before visitable objects) as incompatible", () => {
     const state = generateGame(gameOptions(11));
-    // A stage-5 save: no visitable objects and no pending visit on its heroes.
+    // Such a save has no visitable objects and no pending visit on its heroes.
     const v8 = {
       ...state,
       objects: state.objects.filter((o) => o.kind !== ("visitable" as string)),
@@ -86,8 +86,8 @@ describe("save format", () => {
     expect(failure(JSON.stringify(v8))?.reason).toBe("version");
   });
 
-  it("refuses a version 9 save (the shape before stage 8) as incompatible", () => {
-    // A stage-7 save: no session, no command count, players without the defeat fields.
+  it("refuses a version 9 save (before the session) as incompatible", () => {
+    // Such a save has no session, no command count, players without the defeat fields.
     const { session: _session, commandCount: _count, ...state } = generateGame(gameOptions(11));
     const v9 = {
       ...state,
@@ -116,7 +116,7 @@ describe("save format", () => {
   it("keeps the full state with visitable objects and a pending visit through a save", () => {
     const state = generateGame(gameOptions(11));
     const [hero, other] = state.heroes;
-    // A treasure chest's choice waits as the hero's pending visit (PD-4).
+    // A treasure chest's choice waits as the hero's pending visit.
     const chest = { id: state.nextId++, kind: "chest" as const, x: hero.x, y: hero.y, gold: 1000, exp: 500 };
     state.objects.push(chest);
     visitObject(state, hero, chest);
@@ -130,7 +130,7 @@ describe("save format", () => {
     expect(copy.heroes[0].pendingVisit).toEqual({ objectId: chest.id, options: 2, declinable: false });
   });
 
-  it("keeps the stage-5 battle sides, phase and unit origin through a save", () => {
+  it("keeps the battle sides, phase and unit origin through a save", () => {
     const state = generateGame(gameOptions(11));
     const hero = state.heroes[0];
     const m = state.objects.find((o) => o.kind === "monster");
@@ -145,7 +145,7 @@ describe("save format", () => {
     expect(copy.battle?.units.find((u) => u.side === 0)?.ownerHeroId).toBe(hero.id);
   });
 
-  it("keeps the stage-4 hero spells, daily uses and guild spell lists through a save", () => {
+  it("keeps the hero spells, daily uses and guild spell lists through a save", () => {
     const state = generateGame(gameOptions(11));
     const hero = state.heroes[0];
     hero.spells = ["haste", "bless"];
@@ -156,7 +156,7 @@ describe("save format", () => {
     expect(copy).toEqual(state);
   });
 
-  it("keeps the stage-3 town, player and hero-pool fields through a save", () => {
+  it("keeps the town, player and hero-pool fields through a save", () => {
     const state = generateGame(gameOptions(11));
     const town = state.objects.find((o) => o.kind === "town" && o.owner === 0);
     expect(town?.kind).toBe("town");

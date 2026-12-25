@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-11 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-A hero has four primary skills. Its class sets their starting values, the chance of each one growing at a level-up and the weight of each secondary skill being offered. This brief gives the rules and the numbers of our four classes, each taken from one class of the reference game. The damage formula, the level table and battle experience are in `core-numbers.md`; this brief refers to them and does not repeat them. Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+A hero has four primary skills. Its class sets their starting values, the chance of each one growing at a level-up and the weight of each secondary skill being offered. This brief gives the rules and the numbers of our four classes, each taken from one class of the reference game. The damage formula, the level table and battle experience are in `core-numbers.md`; this brief refers to them and does not repeat them. Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -236,4 +236,4 @@ The study line of T-11 is `Primary_skill`, `Hero_class`, `Level_up`. Pages were 
 - Artifact table, weapons (a negative primary skill): https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Weapon
 - Original manual, level advancement and primary skills: https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_33
 - Original manual, primary skill advancement by class: https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_34
-- `core-numbers.md` (damage formula, level table, battle experience) at the base of this task.
+- `core-numbers.md` (damage formula, level table, battle experience).

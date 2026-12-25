@@ -3,6 +3,11 @@
 // increasers (battle/rules.ts damageRange). A point of attack counts 5 %, its value while attack is not below the
 // target's defence. Relief is a factor on the damage, not a part of the sum: it only lowers a melee strike, and a shot
 // from a hill is measured on its own. Bonds of heroes change luck, morale and knowledge, not damage.
+//
+// What the sum leaves out: under the fire spell Frenzy (docs/mechanics/battle-spells-fire.md#frenzy) the defence of the
+// stars and of the banner works as attack too, four points or 20 % more at 100 % of the defence (no or basic fire magic),
+// 30 % at advanced and 40 % at expert. All novelties then add 85, 95 or 105 % of the weapon's damage instead of 65 %,
+// above the ceiling for the one round of the spell. The ceiling is held for strikes without that spell.
 import { describe, expect, it } from "vitest";
 import { ATTACK_BONUS_PER_POINT, BANNER_ATTACK, RANK_LEVELS, SURROUND_DAMAGE_STEP, SURROUND_MAX_ALLIES, VETERAN_BONUSES } from "../config";
 import { BATTLE_RELIEF, HERO_CLASSES, RANK_TITLES, rankTitle, rankTitlesOf } from "../content";

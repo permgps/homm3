@@ -100,37 +100,37 @@ No part of this brief was stopped. Every number of the must-have list has a sour
 
 ### Was and became
 
-Every number of `PROJECT.md` §7 (at the run base `9a6814a`) and every replaced `config.ts` key. "This task" means stage 0 (T-02).
+Every number of `PROJECT.md` §7 as it stood at commit `9a6814a`, and every replaced `config.ts` key. "This brief" in the last column means that the number was set in stage 0 (T-02).
 
 | item | was (prototype) | became | applied where |
 |---|---|---|---|
 | step cost by terrain | meadow / wasteland 100, rough 125, sand / snow 150, swamp 175 | unchanged: grass, dirt, lava, subterranean 100, rough 125, sand / snow 150, swamp 175 ([movement](https://heroes.thelazy.net/index.php/Movement)) | `src/game/content/terrain.ts`, unchanged (every value equals the reference) |
-| diagonal step | ×√2, rounded down (100 → 141) | unchanged: ×√2 rounded down, as the reference table lists 141 / 176 / 212 / 247 ([movement](https://heroes.thelazy.net/index.php/Movement)) | `DIAGONAL_FACTOR`, this task (stage 0) |
-| road on both tiles | 50 (diagonal 70) | by kind: dirt 75 (106), gravel 65 (91), cobblestone 50 (70); the road left sets the price ([road](https://heroes.thelazy.net/index.php/Road), [movement](https://heroes.thelazy.net/index.php/Movement)) | `ROAD_COST: Record<RoadKind, number>`, this task (stage 0) |
-| hero movement points | 1700 and 1500 per day | by the slowest creature's speed: 1300 … 2000 ([movement](https://heroes.thelazy.net/index.php/Movement)) | `MOVEMENT_POINTS_BY_SPEED`, `heroMovementPoints`, this task (stage 0) from the second day on; the starting heroes keep 1700 / 1500 on day one until stage 1; Logistics in `secondary-skills.md`, stage 1 |
+| diagonal step | ×√2, rounded down (100 → 141) | unchanged: ×√2 rounded down, as the reference table lists 141 / 176 / 212 / 247 ([movement](https://heroes.thelazy.net/index.php/Movement)) | `DIAGONAL_FACTOR`, this brief (stage 0) |
+| road on both tiles | 50 (diagonal 70) | by kind: dirt 75 (106), gravel 65 (91), cobblestone 50 (70); the road left sets the price ([road](https://heroes.thelazy.net/index.php/Road), [movement](https://heroes.thelazy.net/index.php/Movement)) | `ROAD_COST: Record<RoadKind, number>`, this brief (stage 0) |
+| hero movement points | 1700 and 1500 per day | by the slowest creature's speed: 1300 … 2000 ([movement](https://heroes.thelazy.net/index.php/Movement)) | `MOVEMENT_POINTS_BY_SPEED`, `heroMovementPoints`, this brief (stage 0) from the second day on; the starting heroes keep 1700 / 1500 on day one until stage 1; Logistics in `secondary-skills.md`, stage 1 |
 | scouting radius | hero 5, town 7 | skill levels add +1 / +2 / +3 to the hero's radius ([scouting](https://heroes.thelazy.net/index.php/Scouting)); the base radii are set by `secondary-skills.md` | `secondary-skills.md`, stage 1 |
 | town income | +1000 gold | by hall: 500 / 1000 / 2000 / 4000 ([halls](https://heroes.thelazy.net/index.php/Halls)) | `town-hall-fort.md`, stage 3 |
-| mine income | gold +1000, wood / ore +2, rare +1 | unchanged: gold 1000, wood 2, ore 2, crystal / gems / mercury / sulfur 1 ([mine](https://heroes.thelazy.net/index.php/Mine)) | `MINE_INCOME`, this task (unchanged) |
-| neutral growth | +10 % per week (rounded up) | +10 % per week from week 2, rounded down, at most 9999 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature), [growth](https://heroes.thelazy.net/index.php/Growth)) | `NEUTRAL_WEEKLY_GROWTH` (0.1, unchanged), `NEUTRAL_MAX_COUNT`, this task (stage 0); full rule in `neutral-creatures.md`, stage 2 |
-| level thresholds | 1000, 2200, 3600, 5300, 7300, … | 1000, 2000, 3200, 4600, 6200, … up to level 74 ([experience](https://heroes.thelazy.net/index.php/Experience)) | `LEVEL_EXP`, this task (stage 0) |
-| damage | count × (min…max) × 1.05^(attack − defense), multiplier 0.3…3 | × (1 + 0.05 × (A − D)) up to ×4 when A > D, × (1 − 0.025 × (D − A)) down to ×0.3 when D > A, rounded down ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_PER_POINT`, `ATTACK_BONUS_CAP`, `DEFENSE_REDUCTION_PER_POINT`, `DEFENSE_REDUCTION_CAP`, this task (stage 0) |
-| shooter penalties | ×0.5 in melee and beyond 10 hexes | unchanged: half damage in melee and beyond 10 hexes ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty), [range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | `SHOOTER_MELEE_FACTOR`, `LONG_SHOT_DISTANCE`, `LONG_SHOT_FACTOR`, this task (unchanged) |
-| Defend | +30 % defense, rounded up | +20 % defense, rounded down, no minimum ([combat order](https://heroes.thelazy.net/index.php/Combat#Order_in_Combat), [damage, example](https://heroes.thelazy.net/index.php/Damage)) | `DEFEND_BONUS`, this task (stage 0) |
-| battle experience | Σ power × 5 | 1 per hit point of the enemy creatures killed; +500 for a defeated hero ([experience](https://heroes.thelazy.net/index.php/Experience)) | `EXP_PER_KILLED_HP`, `EXP_FOR_DEFEATED_HERO`, `battleResult`, this task (stage 0); the hero bonus once hero battles exist (stage 5) |
+| mine income | gold +1000, wood / ore +2, rare +1 | unchanged: gold 1000, wood 2, ore 2, crystal / gems / mercury / sulfur 1 ([mine](https://heroes.thelazy.net/index.php/Mine)) | `MINE_INCOME`, this brief (unchanged) |
+| neutral growth | +10 % per week (rounded up) | +10 % per week from week 2, rounded down, at most 9999 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature), [growth](https://heroes.thelazy.net/index.php/Growth)) | `NEUTRAL_WEEKLY_GROWTH` (0.1, unchanged), `NEUTRAL_MAX_COUNT`, this brief (stage 0); full rule in `neutral-creatures.md`, stage 2 |
+| level thresholds | 1000, 2200, 3600, 5300, 7300, … | 1000, 2000, 3200, 4600, 6200, … up to level 74 ([experience](https://heroes.thelazy.net/index.php/Experience)) | `LEVEL_EXP`, this brief (stage 0) |
+| damage | count × (min…max) × 1.05^(attack − defense), multiplier 0.3…3 | × (1 + 0.05 × (A − D)) up to ×4 when A > D, × (1 − 0.025 × (D − A)) down to ×0.3 when D > A, rounded down ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_PER_POINT`, `ATTACK_BONUS_CAP`, `DEFENSE_REDUCTION_PER_POINT`, `DEFENSE_REDUCTION_CAP`, this brief (stage 0) |
+| shooter penalties | ×0.5 in melee and beyond 10 hexes | unchanged: half damage in melee and beyond 10 hexes ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty), [range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | `SHOOTER_MELEE_FACTOR`, `LONG_SHOT_DISTANCE`, `LONG_SHOT_FACTOR`, this brief (unchanged) |
+| Defend | +30 % defense, rounded up | +20 % defense, rounded down, no minimum ([combat order](https://heroes.thelazy.net/index.php/Combat#Order_in_Combat), [damage, example](https://heroes.thelazy.net/index.php/Damage)) | `DEFEND_BONUS`, this brief (stage 0) |
+| battle experience | Σ power × 5 | 1 per hit point of the enemy creatures killed; +500 for a defeated hero ([experience](https://heroes.thelazy.net/index.php/Experience)) | `EXP_PER_KILLED_HP`, `EXP_FOR_DEFEATED_HERO`, `battleResult`, this brief (stage 0); the hero bonus once hero battles exist (stage 5) |
 | starting armies | 30 / 12 / 6 and 16 / 6 | an army holds at least one stack ([heroes](https://heroes.thelazy.net/index.php/Hero)); the starting stacks are set by the tavern and generator briefs | `tavern.md`, `map-generator.md` |
 | neutral line-up | five neutral creature types | set by `neutral-creatures.md` | `neutral-creatures.md`, stage 2 |
-| `ATTACK_STEP` | 1.05 (multiplier per point, both ways) | removed: 0.05 per point above, 0.025 per point below ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_PER_POINT`, `DEFENSE_REDUCTION_PER_POINT`, this task |
-| `DAMAGE_MULT_MIN` | 0.3 | removed: the reduction cap 0.7 gives the same lowest multiplier 0.3 ([damage](https://heroes.thelazy.net/index.php/Damage)) | `DEFENSE_REDUCTION_CAP`, this task |
-| `DAMAGE_MULT_MAX` | 3 | removed: the bonus cap +300 % gives the highest multiplier ×4 ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_CAP`, this task |
-| `DEFEND_BONUS` | 0.3, rounded up | 0.2, rounded down ([combat order](https://heroes.thelazy.net/index.php/Combat#Order_in_Combat)) | `DEFEND_BONUS`, this task |
-| `LEVEL_EXP` | `[0, 0, 1000, 2200, 3600, 5300, 7300, 9700, 12500, 15800, 19600]` | the reference table to level 74 ([experience](https://heroes.thelazy.net/index.php/Experience)) | `LEVEL_EXP`, this task |
-| `EXP_PER_POWER` | 5 | removed, together with `CreatureDef.power`: 1 per hit point killed ([experience](https://heroes.thelazy.net/index.php/Experience)) | `EXP_PER_KILLED_HP`, this task |
-| `NEUTRAL_WEEKLY_GROWTH` | 0.1 | unchanged: 0.1 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature)); the rounding changed from up to down | `NEUTRAL_WEEKLY_GROWTH`, this task |
-| `ROAD_COST` | 50 | dirt 75, gravel 65, cobblestone 50 ([road](https://heroes.thelazy.net/index.php/Road)) | `ROAD_COST`, this task |
-| `SHOOTER_MELEE_FACTOR` | 0.5 | unchanged: 0.5 ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty)) | this task (unchanged) |
-| `LONG_SHOT_DISTANCE` | 10 | unchanged: beyond 10 hexes ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this task (unchanged) |
-| `LONG_SHOT_FACTOR` | 0.5 | unchanged: 0.5 ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this task (unchanged) |
-| `DIAGONAL_FACTOR` | √2 | unchanged: √2, rounded down ([movement](https://heroes.thelazy.net/index.php/Movement)) | this task (unchanged) |
+| `ATTACK_STEP` | 1.05 (multiplier per point, both ways) | removed: 0.05 per point above, 0.025 per point below ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_PER_POINT`, `DEFENSE_REDUCTION_PER_POINT`, this brief |
+| `DAMAGE_MULT_MIN` | 0.3 | removed: the reduction cap 0.7 gives the same lowest multiplier 0.3 ([damage](https://heroes.thelazy.net/index.php/Damage)) | `DEFENSE_REDUCTION_CAP`, this brief |
+| `DAMAGE_MULT_MAX` | 3 | removed: the bonus cap +300 % gives the highest multiplier ×4 ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_CAP`, this brief |
+| `DEFEND_BONUS` | 0.3, rounded up | 0.2, rounded down ([combat order](https://heroes.thelazy.net/index.php/Combat#Order_in_Combat)) | `DEFEND_BONUS`, this brief |
+| `LEVEL_EXP` | `[0, 0, 1000, 2200, 3600, 5300, 7300, 9700, 12500, 15800, 19600]` | the reference table to level 74 ([experience](https://heroes.thelazy.net/index.php/Experience)) | `LEVEL_EXP`, this brief |
+| `EXP_PER_POWER` | 5 | removed, together with `CreatureDef.power`: 1 per hit point killed ([experience](https://heroes.thelazy.net/index.php/Experience)) | `EXP_PER_KILLED_HP`, this brief |
+| `NEUTRAL_WEEKLY_GROWTH` | 0.1 | unchanged: 0.1 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature)); the rounding changed from up to down | `NEUTRAL_WEEKLY_GROWTH`, this brief |
+| `ROAD_COST` | 50 | dirt 75, gravel 65, cobblestone 50 ([road](https://heroes.thelazy.net/index.php/Road)) | `ROAD_COST`, this brief |
+| `SHOOTER_MELEE_FACTOR` | 0.5 | unchanged: 0.5 ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty)) | this brief (unchanged) |
+| `LONG_SHOT_DISTANCE` | 10 | unchanged: beyond 10 hexes ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this brief (unchanged) |
+| `LONG_SHOT_FACTOR` | 0.5 | unchanged: 0.5 ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this brief (unchanged) |
+| `DIAGONAL_FACTOR` | √2 | unchanged: √2, rounded down ([movement](https://heroes.thelazy.net/index.php/Movement)) | this brief (unchanged) |
 
 ## Formula
 
@@ -340,4 +340,4 @@ The study line of T-02 is `Damage`, `Defend`, `Experience`, `Movement`, `Neutral
 - Town_Hall (redirect): https://heroes.thelazy.net/index.php/Town_Hall → https://heroes.thelazy.net/index.php/Halls
 - Heroes: https://heroes.thelazy.net/index.php/Hero
 - Tried, no page: https://heroes.thelazy.net/index.php/Level, https://heroes.thelazy.net/index.php/Level_up (empty answer).
-- `PROJECT.md` §7 (the prototype numbers) at the run base `9a6814a`. `PROJECT.md` §9 sources other than the wiki and VCMI documents: not used.
+- `PROJECT.md` §7 (the prototype numbers) as it stood at commit `9a6814a`. `PROJECT.md` §9 sources other than the wiki and VCMI documents: not used.

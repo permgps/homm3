@@ -91,7 +91,7 @@ ransomPrice = floor(full × BOND_RANSOM_PERCENT / 100)   captive taken by a hero
 
 ## Tests
 
-`src/game/content/heroBonds.test.ts`: the pairs, every hero, the bonds of a hero. `src/game/adventure/bonds.test.ts`: luck, both scenes, every meeting, repetition, computer players, the ransom. `src/game/content/extensibility.test.ts`: a bond added as data acts. `src/game/commands.test.ts`: the replay of a log. `src/i18n/bonds.test.ts`: every line present and short. `src/app/bonds/news.test.ts`: the windows and their order, the quick battle, the line of the hero screen.
+`src/game/content/heroBonds.test.ts`: the pairs, every hero, the bonds of a hero. `src/game/adventure/bonds.test.ts`: luck, both scenes, every meeting, repetition, computer players, a hero in two bonds, the ransom. `src/game/content/extensibility.test.ts`: a bond added as data acts. `src/game/commands.test.ts`: the replay of a log. `src/i18n/bonds.test.ts`: every line present and short. `src/app/bonds/news.test.ts`: the windows and their order, the quick battle, the line of the hero screen.
 
 ## Sources
 

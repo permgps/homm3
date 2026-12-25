@@ -48,7 +48,7 @@ export function visitObject(state: GameState, hero: Hero, obj: MapObject): (Adve
     case "chest":
       // A chest holding an artifact gives it at once: no choice, no pending visit (docs/mechanics/map-artifacts.md#what-we-adopt).
       if (obj.artifact !== undefined) return takeChestArtifact(state, hero, { ...obj, artifact: obj.artifact });
-      // The choice waits as the hero's pending visit (PD-4), resolved by resolveChest() once the player chooses.
+      // The choice waits as the hero's pending visit, resolved by resolveChest() once the player chooses.
       hero.pendingVisit = { objectId: obj.id, options: 2, declinable: false };
       return [{ type: "chest", heroId: hero.id, objectId: obj.id, gold: obj.gold, exp: obj.exp }];
     case "visitable":

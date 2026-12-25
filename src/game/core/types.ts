@@ -120,7 +120,7 @@ export interface MonsterObject extends ObjectBase {
   neverFlees?: boolean;
   /** The stack does not grow at the start of a week. */
   noGrowth?: boolean;
-  /** The reaction drawn for a hero today: it waits for that hero's decision (PD-2). */
+  /** The reaction drawn for a hero today: it waits for that hero's decision. */
   pendingReaction: { heroId: number; day: number; reaction: NeutralReaction } | null;
 }
 
@@ -427,7 +427,7 @@ export interface PrimarySkills {
 export type SkillOffer = { skill: string; level: 1 | 2 | 3 };
 
 /**
- * A visit waiting for the player's choice (PD-3: a visitable object's option; PD-4: a treasure chest's
+ * A visit waiting for the player's choice (a visitable object's option, a treasure chest's
  * gold or experience): the object, how many options it offers (choices 0 … options − 1) and whether it
  * may be declined (choice null).
  */
@@ -760,9 +760,9 @@ export interface BattleSideState {
   tacticsColumns: number;
   /** Side-wide bonuses for the side's units for the whole battle (a town's defence buildings), fixed at the start. */
   bonuses: Bonus[];
-  /** The guarded dwelling or map artifact (map object id) the defending side holds in a guard battle, or null (PD-14). */
+  /** The guarded dwelling or map artifact (map object id) the defending side holds in a guard battle, or null. */
   guardObjectId: number | null;
-  /** How the side left the battle (retreat or surrender, task 26); null while it fights or when it fought to the end. */
+  /** How the side left the battle (retreat or surrender); null while it fights or when it fought to the end. */
   exit: { kind: "retreat" } | { kind: "surrender"; cost: number } | null;
   /** The side's banner; null without a hero, and in a battle saved before there were banners. */
   banner: BannerState | null;

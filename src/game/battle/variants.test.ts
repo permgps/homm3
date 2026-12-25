@@ -1,7 +1,7 @@
 // The four second variants of an upgrade fight by the abilities of their rows in CREATURES: each one seen at work.
 // brief: docs/mechanics/upgrade-variants.md#tests
 import { describe, expect, it } from "vitest";
-import { applyAction, chooseAction, createBattle, damageRange, type BattleEvent } from ".";
+import { applyAction, chooseAction, createBattle, damageRange, moraleOf, type BattleEvent } from ".";
 import { battleSetup } from "../adventure";
 import { total, unitBonuses } from "../bonus";
 import { CREATURES, HEROES } from "../content";
@@ -59,6 +59,22 @@ describe("the second variants in a battle", () => {
     };
     expect(shoot(false)).toMatchObject({ cast: false, lost: 0 });
     expect(shoot(true)).toMatchObject({ cast: true, lost: 6 });
+  });
+
+  it("two variants in one army cost no morale: they are of one faction, as the first of them alone", () => {
+    const morale = (creatures: string[]) => {
+      const { state } = captivityWorld();
+      const hero = placeHero(state, { defId: Object.keys(HEROES)[0], owner: 0, x: 10, y: 10, army: creatures.map((creature) => ({ creature, count: 5 })) });
+      const foe = placeHero(state, { defId: Object.keys(HEROES)[15], owner: 1, x: 11, y: 10 });
+      hero.skills = [];
+      const b = createBattle(state, battleSetup(state, hero.id, { kind: "hero", id: foe.id }));
+      return b.units.filter((u) => u.side === 0 && u.machine === null).map((u) => moraleOf(state, b, u));
+    };
+    // One faction +1, two 0 (docs/mechanics/morale-luck.md#formula).
+    expect(morale(["heavyCrossbowman"])).toEqual([1]);
+    expect(morale(["heavyCrossbowman", "siegeCrossbowman"])).toEqual([1, 1]);
+    expect(morale(["crossbowman", "heavyCrossbowman", "siegeCrossbowman", "paladin", "oathkeeper"])).toEqual([1, 1, 1, 1, 1]);
+    expect(morale(["heavyCrossbowman", "rogueBear"])).toEqual([0, 0]);
   });
 
   it("two heroes with all four fight to the end, the abilities act, and a second run is byte-identical", () => {

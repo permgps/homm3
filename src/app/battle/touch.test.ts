@@ -65,7 +65,7 @@ describe("TapConfirm", () => {
 });
 
 describe("every battle action by two taps", () => {
-  // CL-149: «первое касание — прицел, второе — действие» for cast, heal, catapult and tactics placement.
+  // The first tap aims, the second acts («первое касание — прицел, второе — действие»): for cast, heal, catapult and tactics placement.
   const cases: { kind: TapKind; first: TapPlan; other: TapPlan }[] = [
     { kind: "cast", first: { hex: { x: 6, y: 4 }, from: null, legal: true, kind: "cast", key: "magicArrow" }, other: { hex: { x: 7, y: 4 }, from: null, legal: true, kind: "cast", key: "magicArrow" } },
     { kind: "heal", first: { hex: { x: 2, y: 5 }, from: null, legal: true, kind: "heal", key: "4" }, other: { hex: { x: 2, y: 7 }, from: null, legal: true, kind: "heal", key: "5" } },

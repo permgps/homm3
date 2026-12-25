@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 (battle behaviour of the machines in stage 5) · T-36 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what a town's blacksmith sells: which war machines each of our factions offers, at what price, the rule that a hero carries at most one machine of each kind, what happens to a machine destroyed in battle, and which secondary skill controls each machine in battle. The implementation builds `content/warMachines.ts` (`WAR_MACHINES`, `WarMachineId`, `price`, `controlledBy`) and the command `buyWarMachine`; `FactionDef.blacksmithMachines` is the implementation's field; the machines' battle behaviour is stage 5's; the implementation builds the blacksmith dialog from `town-screen.md`. The blacksmith building's cost and requirement are in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what a town's blacksmith sells: which war machines each of our factions offers, at what price, the rule that a hero carries at most one machine of each kind, what happens to a machine destroyed in battle, and which secondary skill controls each machine in battle. In the code these are `content/warMachines.ts` (`WAR_MACHINES`, `WarMachineId`, `price`, `controlledBy`), the command `buyWarMachine` and the field `FactionDef.blacksmithMachines`. What the machines do in battle is in `war-machines.md`, the blacksmith dialog in `town-screen.md`. The blacksmith building's cost and requirement are in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -38,7 +38,7 @@ This brief fixes what a town's blacksmith sells: which war machines each of our 
 Boundary: the three prices, the catapult that is never sold, one machine of each kind per hero, a destroyed machine bought again, and the controlling skill of each machine are game rules and numbers adopted as facts; no machine picture, window, text or proper name of the reference game is copied — the machines are generic kinds with our own Russian names (`ru.warMachines`) and our own painted look, and the blacksmith dialog is our design.
 
 - **Prices** (the user asked for the reference prices): ballista **2500** gold, ammo cart **1000** gold, first aid tent **750** gold ([blacksmith](https://heroes.thelazy.net/index.php/Blacksmith)); the catapult is not sold.
-- **What each faction sells** (confirmed below with one recorded departure): `order` — `ballista` and `ammoCart`; `forest` — `firstAidTent` and `ammoCart` (`FactionDef.blacksmithMachines`).
+- **What each faction sells** (compared with the reference towns under *What we change and why*, one departure): `order` — `ballista` and `ammoCart`; `forest` — `firstAidTent` and `ammoCart` (`FactionDef.blacksmithMachines`).
 - **Who buys**: the hero visiting the town (standing at its entrance), owned by the current player, in a town of that player with `blacksmith` built.
 - **One of each kind**: refused when the hero's slot of that kind (`ballista`, `ammoCart`, `firstAidTent`) is already filled.
 - **Where it goes**: into the hero's war-machine slot of the same name (`HeroArtifacts.equipped`, `artifacts.md`); the paper doll's machine slots show it.
@@ -47,7 +47,7 @@ Boundary: the three prices, the catapult that is never sold, one machine of each
 
 ## What we change and why
 
-- **The assumption is confirmed for the faction machine, with the ammo cart added to both.** The reference pattern of the trees our factions follow (`town-buildings.md`) gives the knights' town a ballista and the woodland town a first aid tent ([blacksmith](https://heroes.thelazy.net/index.php/Blacksmith)), exactly the faction machines assumed. Neither of those two blacksmiths sells the ammo cart; we keep it in both, because the user lists the ammo cart among the machines sold («баллиста, палатка лекаря, повозка с боеприпасами») and with only two factions it would otherwise be sold nowhere — the reference itself sells it in three of its town kinds and has a town that sells two machines.
+- **Each faction sells the machine of its reference town, and both sell the ammo cart.** The reference pattern of the trees our factions follow (`town-buildings.md`) gives the knights' town a ballista and the woodland town a first aid tent ([blacksmith](https://heroes.thelazy.net/index.php/Blacksmith)), exactly the machines our factions sell beside the ammo cart. Neither of those two blacksmiths sells the ammo cart; we keep it in both, because the user lists the ammo cart among the machines sold («баллиста, палатка лекаря, повозка с боеприпасами») and with only two factions it would otherwise be sold nowhere — the reference itself sells it in three of its town kinds and has a town that sells two machines.
 - **No machine factory on the map in stage 3**; its three prices are the same as the blacksmith's and it is recorded for the map-object brief of stage 7.
 
 No part of this brief was stopped. The study line's page `War_machines` is a redirect to `War_Machine`, read under that name.
@@ -79,7 +79,7 @@ None: the prices and controlling skills are fields of the content table `WAR_MAC
 | `ballista` | [2500](https://heroes.thelazy.net/index.php/Blacksmith) | `artillery` ([artillery](https://heroes.thelazy.net/index.php/Artillery)) | `order` |
 | `ammoCart` | [1000](https://heroes.thelazy.net/index.php/Blacksmith) | none — `null` ([war machines](https://heroes.thelazy.net/index.php/War_Machine)) | `order`, `forest` |
 | `firstAidTent` | [750](https://heroes.thelazy.net/index.php/Blacksmith) | `firstAid` ([first aid](https://heroes.thelazy.net/index.php/First_Aid)) | `forest` |
-| `catapult` | not sold (the implementation stores `price: 0`) | `ballistics` ([ballistics](https://heroes.thelazy.net/index.php/Ballistics)) | nobody; every hero has one |
+| `catapult` | not sold (`WAR_MACHINES` has `price: 0`) | `ballistics` ([ballistics](https://heroes.thelazy.net/index.php/Ballistics)) | nobody; every hero has one |
 
 `FactionDef.blacksmithMachines`: `order` = `["ballista", "ammoCart"]`, `forest` = `["firstAidTent", "ammoCart"]`.
 

@@ -1,7 +1,7 @@
 // Visitable map objects: one group per object type, the repeat-visit rules,
 // the choices that wait as Hero.pendingVisit, and the prison. Oracle:
 // docs/mechanics/map-objects.md (What we adopt, Edge cases, config.ts keys,
-// Content tables, Tests) and the user's fixed values (CL-162, CL-163; the
+// Content tables, Tests) and the user's fixed values (the
 // fountain's +1 by the user's decision of 2026-12-08). Expected numbers are
 // literals; inputs marked `example` are ours.
 import { describe, expect, it } from "vitest";
@@ -214,7 +214,7 @@ describe("primary objects", () => {
       const before = { ...hero.primary };
       visit(state, hero, arena);
       expect(resolveVisit(state, hero.id, arena.id, choice).ok).toBe(true);
-      // fixed by the user (CL-417): +2 к атаке или защите на выбор (арена)
+      // fixed by the user: +2 к атаке или защите на выбор (арена)
       expect(hero.primary).toEqual({ ...before, [skill]: before[skill] + 2 });
     }
   });
@@ -229,7 +229,7 @@ describe("primary objects", () => {
       const { state, hero } = world();
       const before = { ...hero.primary };
       const events = visit(state, hero, place(state, type));
-      // fixed by the user (CL-417): +1 атака, +1 защита, +1 сила магии, +1 знания (по объекту на каждый)
+      // fixed by the user: +1 атака, +1 защита, +1 сила магии, +1 знания (по объекту на каждый)
       expect(hero.primary).toEqual({ ...before, [skill]: before[skill] + 1 });
       expect(events.at(-1)).toEqual({ type: "primaryChanged", heroId: hero.id, skill, amount: 1 });
     }
@@ -242,7 +242,7 @@ describe("primary objects", () => {
       visit(state, hero, obj);
       if (hero.pendingVisit) expect(resolveVisit(state, hero.id, obj.id, 0).ok).toBe(true);
       const before = JSON.stringify(state);
-      // fixed by the user (CL-163): «один раз на героя»
+      // fixed by the user: «один раз на героя»
       expect(visit(state, hero, obj)).toEqual([{ type: "objectAlreadyVisited", heroId: hero.id, objectId: obj.id }]);
       expect(hero.pendingVisit).toBeNull();
       expect(JSON.stringify(state)).toBe(before);
@@ -268,7 +268,7 @@ for (const [type, skill] of [
       const obj = place(state, type);
       const before = hero.primary[skill];
       visit(state, hero, obj);
-      // fixed by the user (CL-162)
+      // fixed by the user
       expect(hero.primary[skill]).toBe(before + 1);
       expect(hasVisited(state, obj.id, hero.id)).toBe(true);
       visit(state, hero, obj);
@@ -310,7 +310,7 @@ describe("witchHut", () => {
     hero.skills = [];
     const hut = place(state, "witchHut", { skill: "necromancy" });
     visit(state, hero, hut);
-    // fixed by the user (CL-418): вторичный навык (хижина ведьмы, через неё же «Некромантия»)
+    // fixed by the user: вторичный навык (хижина ведьмы, через неё же «Некромантия»)
     expect(resolveVisit(state, hero.id, hut.id, 0).ok).toBe(true);
     expect(hero.skills).toEqual([{ id: "necromancy", level: 1 }]);
   });
@@ -395,7 +395,7 @@ describe("stables", () => {
     const stables = place(state, "stables");
     const mp = hero.mp;
     visit(state, hero, stables);
-    // brief: docs/mechanics/map-objects.md#configts-keys — STABLES_MOVEMENT 400; until the end of the week (CL-421)
+    // brief: docs/mechanics/map-objects.md#configts-keys — STABLES_MOVEMENT 400; until the end of the week
     expect(hero.mp).toBe(mp + 400);
     expect(hero.effects).toEqual([{ type: "movementLand", value: 400, mode: "add", duration: { kind: "untilEndOfWeek" }, source: { kind: "object", id: "stables" } }]);
     const other = place(state, "stables", { x: 6 });
@@ -416,7 +416,7 @@ describe("temple", () => {
     const { state, hero } = world();
     const temple = place(state, "temple");
     visit(state, hero, temple);
-    // brief: docs/mechanics/map-objects.md#configts-keys — TEMPLE_MORALE 1; until the next battle (CL-422)
+    // brief: docs/mechanics/map-objects.md#configts-keys — TEMPLE_MORALE 1; until the next battle
     expect(hero.effects).toEqual([{ type: "morale", value: 1, mode: "add", duration: { kind: "untilNextBattle" }, source: { kind: "object", id: "temple" } }]);
     expect(types(visit(state, hero, temple))).toEqual(["objectAlreadyVisited"]);
     hero.army = [{ creature: "swordsman", count: 50 }];
@@ -436,7 +436,7 @@ describe("fountain", () => {
     const { state, hero } = world();
     const fountain = place(state, "fountain");
     visit(state, hero, fountain);
-    // user decision 2026-12-08 (docs/mechanics/map-objects.md#what-we-change-and-why): always +1, until the next battle (CL-422)
+    // user decision 2026-12-08 (docs/mechanics/map-objects.md#what-we-change-and-why): always +1, until the next battle
     expect(hero.effects).toEqual([{ type: "luck", value: 1, mode: "add", duration: { kind: "untilNextBattle" }, source: { kind: "object", id: "fountain" } }]);
     expect(types(visit(state, hero, fountain))).toEqual(["objectAlreadyVisited"]);
     hero.army = [{ creature: "swordsman", count: 50 }];

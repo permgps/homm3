@@ -13,7 +13,7 @@ import { DAYS_PER_WEEK } from "../config";
 import type { Bonus, GameState, Hero, Side } from "../core";
 import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 
-/** Modifier and adventure ids whose rule needs a later stage (placement P-13); each is a coverage row with Needs 4 or 5. */
+/** Modifier and adventure ids whose rule is not built yet; empty when every row of the coverage table has its rule. */
 const DEFERRED_ABILITIES: AbilityId[] = [];
 
 const covered = new Set<string>();
@@ -171,7 +171,7 @@ ability("spying", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Spell modifiers (stage 4)
+// Spell modifiers
 
 ability("magicResistance", () => {
   it("percent 20: a roll of 0.19 resists a hostile spell, a roll of 0.20 does not", () => {

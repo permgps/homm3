@@ -5,7 +5,7 @@
 export type MagicEvent =
   /** The hero wrote these spells into its book (a guild visit, a bought book). */
   | { type: "spellsLearned"; heroId: number; spells: string[] }
-  /** The hero cast an adventure spell (built by magic/adventure.ts, task 22). */
+  /** The hero cast an adventure spell (built by magic/adventure.ts). */
   | { type: "adventureSpellCast"; heroId: number; spell: string };
 
 /** Every MagicEvent type; the Record type makes the compiler demand new ones here. */

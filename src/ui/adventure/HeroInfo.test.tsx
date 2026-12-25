@@ -1,5 +1,4 @@
-// The panel of the selected hero without a selected hero. The runner takes *.test.ts alone, so
-// ui/lands/turnWords.test.ts imports this file.
+// The panel of the selected hero without a selected hero.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { captivityWorld, placeHero } from "../../app/testWorld";
@@ -19,5 +18,17 @@ describe("the hero panel without a selected hero", () => {
     state.heroes = state.heroes.filter((h) => h.owner !== me);
     expect(panel()).toContain(NONE);
     expect(panel()).not.toContain(PICK);
+  });
+
+  it("does not count the hero of another player", () => {
+    const { state } = captivityWorld();
+    const [me, other] = [state.players.find((p) => p.isHuman)!.id, state.players.find((p) => !p.isHuman)!.id];
+    state.heroes = [];
+    placeHero(state, { defId: "forestHunterThorn", owner: other, x: 0, y: 0 });
+    const panel = () => renderToStaticMarkup(<InfoWindow hero={null} game={state} />);
+    expect(panel()).toContain(NONE);
+    expect(panel()).not.toContain(PICK);
+    placeHero(state, { defId: "orderMarshalHolt", owner: me, x: 1, y: 1 });
+    expect(panel()).toContain(PICK);
   });
 });

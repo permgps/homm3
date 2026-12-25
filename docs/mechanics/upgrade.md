@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 (code in stage 3) · T-23 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how a stack of creatures is upgraded to the upgraded creature of the same dwelling: what it costs, where and for whom it is allowed, and what is refused. Nothing of it is built in stage 2. The implementation builds it in stage 3, after the town model (placement P-1): `town/upgrade.ts`, the command `upgradeStack`, the town event `stackUpgraded`, `upgrade.test.ts` and the «Улучшить» action; the creature field `CreatureDef.upgradeOf` already exists (stage 2). Every number from the reference game sits next to a link to its wiki page. A rule fixed by the user is marked `fixed by the user (CL-…)`, a rule of our own `our value`, and a test input `example`.
+This brief fixes how a stack of creatures is upgraded to the upgraded creature of the same dwelling: what it costs, where and for whom it is allowed, and what is refused. It is built in stage 3, after the town model: `town/upgrade.ts`, the command `upgradeStack`, the town event `stackUpgraded`, `upgrade.test.ts` and the «Улучшить» action; the creature field `CreatureDef.upgradeOf` already exists (stage 2). Every number from the reference game sits next to a link to its wiki page. A rule fixed by the user is marked `fixed by the user`, a rule of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -83,7 +83,7 @@ For stage 3, `src/game/town/upgrade.test.ts`, with `example` creatures of a test
 - **Refused, state unchanged:** without the upgraded dwelling of that tier (only the basic one built); for a creature of another faction; for an already upgraded creature; without the resources (149 gold for the 150-gold case → `resources`); for a hero not standing at the town's entrance (one tile away → refused).
 - **Allowed:** a visiting hero's stack and a garrison stack both upgrade in the same town.
 - **Variants:** see the tests of [upgrade-variants](upgrade-variants.md).
-- **Hero screen away from a town** shows no upgrade action (a check of the shell).
+- **Hero screen away from a town** shows no upgrade action (the hero screen checks it).
 
 ## Sources
 

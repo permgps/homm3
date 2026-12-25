@@ -1,5 +1,5 @@
-// The browser's listeners of the layout and the input mode. The runner takes *.test.ts alone, so
-// ui/lands/turnWords.test.ts imports this file. The hook's one effect is run by hand, the window is a stand-in.
+// The browser's listeners of the layout and the input mode. The hook's one effect is run by hand, the window is a
+// stand-in.
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { controller } from "../app/controller";

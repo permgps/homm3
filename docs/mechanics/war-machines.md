@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-52 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how the four war machines act in battle: their battle numbers, what each does on its own and what changes when its hero has the controlling skill, where each stands on our field, which can be attacked and by what, and what happens to a destroyed machine. Buying them, their prices, one of each kind and the controlling skill are owned by `blacksmith.md` (the implementation built `WAR_MACHINES`, `WarMachineId`, `price`, `controlledBy`); the skill levels by `secondary-skills.md`; the catapult's targets and hit chances by `siege.md`; the computer's choices for an uncontrolled machine by `battle-ai.md`. The implementation adds the battle fields `creatureStats` and `action` to `WAR_MACHINES` (P-5), the machine behaviour, `healPreview`, the event `unitHealedByTent`, and the loss of a destroyed machine; the implementation builds the machine actions on the screen (`battle-interface.md`). A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how the four war machines act in battle: their battle numbers, what each does on its own and what changes when its hero has the controlling skill, where each stands on our field, which can be attacked and by what, and what happens to a destroyed machine. Buying them, their prices, one of each kind and the controlling skill are owned by `blacksmith.md` (`WAR_MACHINES`, `WarMachineId`, `price`, `controlledBy`); the skill levels by `secondary-skills.md`; the catapult's targets and hit chances by `siege.md`; the computer's choices for an uncontrolled machine by `battle-ai.md`. This brief adds the battle fields `creatureStats` and `action` of `WAR_MACHINES`, the machine behaviour, `healPreview`, the event `unitHealedByTent`, and the loss of a destroyed machine. The machine actions on the screen are designed in `battle-interface.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -74,7 +74,7 @@ This brief fixes how the four war machines act in battle: their battle numbers, 
 
 Boundary: the four machines' battle numbers, the ballista's scaled damage, unlimited shots and double-damage chance, the tent's heal ranges on the top creature, the ammo cart's endless shots, the catapult only in sieges, the order in the round, immobility, the immunities and the computer running a machine whose skill the hero lacks are game rules and numbers adopted as facts; no machine picture, card, text or proper name of the reference game is copied — the machines are generic kinds with our own Russian names (`ru.warMachines`) and our own painted look.
 
-- **Battle numbers** (`WAR_MACHINES[id].creatureStats`, *Content tables*) are the reference cards' attack, defense, damage, health, speed and AI value; shots are unlimited for the ballista. A machine is a `BattleUnit` with `machine` set (the two-hex field), `count` **1**, its health from `creatureStats`.
+- **Battle numbers** (`WAR_MACHINES[id].creatureStats`, *Content tables*) are the reference cards' attack, defense, damage, health, speed and AI value; shots are unlimited for the ballista. A machine is a `BattleUnit` with its field `machine` set, `count` **1**, its health from `creatureStats`.
 - **Placement** (`our value`, *What we change and why*): each machine on its side's edge column, `x` = **0** for the attacker and **14** for the defender (the field's last column, `BATTLE_WIDTH` − 1), in a fixed row: ammo cart **1**, ballista **3**, catapult **7** (attacker in a siege only), first aid tent **9**. Creature stacks then deploy over the edge column's other rows.
 - **When they act**: the catapult at the start of a siege round, after the tower (`siege.md`); the ballista and then the tent at the end of the round (speed **0**, [combat](https://heroes.thelazy.net/index.php/Combat)); the ammo cart never takes a turn — it acts by standing (`action: "supply"`).
 - **Ballista** (`action: "shoot"`): one target enemy unit per shot, also with enemies adjacent; base damage range [2, 3] × (A + **1**) where A is the hero's attack total ([war machines: ballista](https://heroes.thelazy.net/index.php/War_Machine)), then the normal damage formula with the ballista's attack (**10** + the hero's attack) against the target's defense, with archery and luck; shots per turn **1**, **1**, **2**, **2** for artillery none, basic, advanced, expert; with artillery each shot doubles its base damage with chance **50**, **75**, **100** % ([artillery](https://heroes.thelazy.net/index.php/Artillery)); shots never run out.
@@ -133,7 +133,7 @@ after the battle: each destroyed machine except the catapult is removed from its
 
 ## config.ts keys
 
-All are new; the implementation transcribes them.
+All are new, in `config.ts`.
 
 - `BALLISTA_DAMAGE = [2, 3]` ([ballista card](https://heroes.thelazy.net/index.php/Template:Creature/Ballista); also in `creatureStats`). Section: *What we adopt → Ballista*.
 - `BALLISTA_ATTACK_OFFSET = 1` — the "+ 1" of (hero's attack + 1) ([war machines: ballista](https://heroes.thelazy.net/index.php/War_Machine)). Section: *What we adopt → Ballista*.
@@ -144,7 +144,7 @@ All are new; the implementation transcribes them.
 
 ## Content tables
 
-`WAR_MACHINES` battle fields (`content/warMachines.ts`, the implementation; `price` and `controlledBy` stay as the implementation built them). `creatureStats` from the cards ([ballista card](https://heroes.thelazy.net/index.php/Template:Creature/Ballista), [ammo cart card](https://heroes.thelazy.net/index.php/Template:Creature/Ammo_Cart), [first aid tent card](https://heroes.thelazy.net/index.php/Template:Creature/First_Aid_Tent), [catapult card](https://heroes.thelazy.net/index.php/Template:Creature/Catapult)); `size` **1** for all four is `our value`.
+`WAR_MACHINES` battle fields (`content/warMachines.ts`; `price` and `controlledBy` are `blacksmith.md`'s). `creatureStats` from the cards ([ballista card](https://heroes.thelazy.net/index.php/Template:Creature/Ballista), [ammo cart card](https://heroes.thelazy.net/index.php/Template:Creature/Ammo_Cart), [first aid tent card](https://heroes.thelazy.net/index.php/Template:Creature/First_Aid_Tent), [catapult card](https://heroes.thelazy.net/index.php/Template:Creature/Catapult)); `size` **1** for all four is `our value`.
 
 | `WarMachineId` | `action` | attack | defense | minDamage | maxDamage | hp | speed | shots | aiValue | size |
 |---|---|---|---|---|---|---|---|---|---|---|

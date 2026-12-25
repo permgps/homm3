@@ -1,6 +1,6 @@
 // Every sound the game plays has its file, every file shipped under public/assets/{sfx,music} is
-// credited in CREDITS.md, and every sound added in stage 9 is CC0 (the files that were there before
-// keep the licence their row lists).
+// credited in CREDITS.md, and every sound is CC0 except the first files, which
+// keep the licence their row lists.
 //
 // The project has no Node type declarations, so node:fs and node:path are loaded with the few
 // signatures this test uses.
@@ -24,8 +24,8 @@ const ROOT = (globalThis as unknown as { process: { cwd(): string } }).process.c
 const SFX_DIR = path.join(ROOT, "public/assets/sfx");
 const MUSIC_DIR = path.join(ROOT, "public/assets/music");
 
-/** The files under public/assets/{sfx,music} before stage 9 and the licence their row lists. */
-const BEFORE_STAGE_9: Record<string, string> = Object.fromEntries(
+/** The files under public/assets/{sfx,music} that keep a licence of their own, as their row lists it. */
+const FIRST_FILES: Record<string, string> = Object.fromEntries(
   [
     ...["step00", "step01", "step02", "step03", "step04", "coins", "wood", "ore", "door", "page", "chest"],
     ...["click", "confirm", "error", "open", "close"],
@@ -119,11 +119,11 @@ describe("credits", () => {
     }
   });
 
-  it("every file added in this run is CC0 and the older files keep their listed licence", () => {
+  it("every file is CC0 except the first ones, which keep their listed licence", () => {
     for (const file of shipped) {
       const licence = rowOf(file)?.[3] ?? "";
-      if (file in BEFORE_STAGE_9) expect(licence, file).toBe(BEFORE_STAGE_9[file]);
-      else expect(licence, `${file} was added in this run`).toMatch(/\bCC0\b/);
+      if (file in FIRST_FILES) expect(licence, file).toBe(FIRST_FILES[file]);
+      else expect(licence, `${file} is not one of the first files`).toMatch(/\bCC0\b/);
     }
   });
 

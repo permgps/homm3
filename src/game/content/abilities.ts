@@ -121,7 +121,7 @@ const ABILITY_TABLE = {
   spellCostModifier: {
     params: { amount: "number", side: "string" },
     effect: "modifier",
-    // The reduction falls by the amount (+2 makes spells dearer); the enemy form needs an enemy hero (stage 5).
+    // The reduction falls by the amount (+2 makes spells dearer); the enemy form needs an enemy hero.
     bonuses: [{ spec: { type: "spellCostReduction", value: { param: "amount", factor: -1 }, mode: "add", duration: PERMANENT }, scope: { param: "side", hero: true } }],
   },
   manaDrain: { params: { points: "number" }, effect: "battle" },

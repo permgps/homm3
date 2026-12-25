@@ -6,7 +6,7 @@ import { armyStrength } from "../hero";
 import { createWorld, footprint, isExplored } from "../world";
 import { artifactPlacementPool, dwellingPool, generateGame, guardPool, zoneLayout, type MapGenOptions, type PlayerSetup } from "./index";
 
-// brief: docs/mechanics/map-generator.md#configts-keys — map sizes fixed by the user (CL-…, F-100).
+// brief: docs/mechanics/map-generator.md#configts-keys — map sizes fixed by the user.
 const SIZE_TILES: Record<MapSize, number> = { S: 36, M: 72, L: 108 };
 const SIZES: MapSize[] = ["S", "M", "L"];
 const PLAYER_COUNTS = [2, 3, 4]; // brief: docs/mechanics/map-generator.md#what-we-adopt — 2 to 4 players
@@ -236,7 +236,7 @@ describe("zone map generator sweep (S/M/L × 2–4 seats × seeds 1–3)", () =>
   it("generates an L map within 5 s", () => {
     const start = performance.now();
     generateGame(options("L", 4, 9));
-    expect(performance.now() - start).toBeLessThan(5000); // brief: docs/mechanics/map-generator.md#tests-we-need
+    expect(performance.now() - start).toBeLessThan(5000); // brief: docs/mechanics/map-generator.md#tests
   });
 });
 

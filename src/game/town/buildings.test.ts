@@ -219,7 +219,7 @@ describe("per day", () => {
 });
 
 describe("skeleton", () => {
-  /** The special rows each faction's final tree may hold beyond the skeleton and its growth rows (task 28, U6/U7). */
+  /** The special rows each faction's final tree may hold beyond the skeleton and its growth rows. */
   const SPECIAL_ROWS: Record<string, string[]> = { order: ["knightsCourt"], forest: ["springOfLuck"] };
 
   for (const faction of FACTION_IDS) {

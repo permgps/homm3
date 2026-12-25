@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-54 · Rules studied: the reference edition (and the VCMI battle AI document, for ideas only); later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how the battle AI (`battle/ai.ts`, `chooseAction(state, b)`) picks one action for the active unit of a side it plays: how it scores melee, shooting, moving, waiting and defending with the creature abilities that change the outcome, when and which hero spell it casts by expected value, when it retreats or surrenders, how it plays war machines, and how it besieges and defends a town. The same function plays neutral stacks, computer heroes, a human's side in auto-battle and quick battle (`autoResolve`), and every war machine whose hero lacks the controlling skill (`war-machines.md`). The implementation extends `chooseAction` by this brief and transcribes the keys of *config.ts keys*. It reads the rules of `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, the spell briefs (`battle-spells.md` and the four school files) and the one army estimate `armyStrength` of `neutral-creatures.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how the battle AI (`battle/ai.ts`, `chooseAction(state, b)`) picks one action for the active unit of a side it plays: how it scores melee, shooting, moving, waiting and defending with the creature abilities that change the outcome, when and which hero spell it casts by expected value, when it retreats or surrenders, how it plays war machines, and how it besieges and defends a town. The same function plays neutral stacks, computer heroes, a human's side in auto-battle and quick battle (`autoResolve`), and every war machine whose hero lacks the controlling skill (`war-machines.md`). `chooseAction` follows this brief, and `config.ts` holds the keys of *config.ts keys*. It reads the rules of `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, the spell briefs (`battle-spells.md` and the four school files) and the one army estimate `armyStrength` of `neutral-creatures.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -100,7 +100,7 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 - **Wound weight** `AI_WOUND_VALUE_PERCENT` = **25** (`our value`, the factor 0.25 already in `battle/ai.ts`). Reason: damage that kills nothing is undone by healing and counts less than a kill.
 - **The tactics phase places shooters only** (`our value`, *Relief*). Reason: no rule in the sources; the formation is a fair start, and relief is the one thing in the strip that is worth a move. Without relief there the phase ends at once.
 - **Waiting**: a creature waits only when it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
-- **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, a later task's work.
+- **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, which the AI does not read.
 - **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
 - **Ties go to a fixed order** — the better hex by relief, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
 - **A human side under the AI never leaves** (`our value`, *Edge cases*). Reason: leaving gives up the army, and only the player decides that.
@@ -148,7 +148,7 @@ tentTarget = argmax over own creature stacks u of min((1 + H) / 2, missing hp of
 
 ## config.ts keys
 
-All `our value`, listed with their reasons under *What we change and why*; the implementation transcribes them by these names.
+All `our value`, listed with their reasons under *What we change and why*; `config.ts` holds them under these names.
 
 - `AI_RETREAT_STRENGTH_PERCENT = 25`
 - `AI_SURRENDER_MAX_GOLD_PERCENT = 50`

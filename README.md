@@ -4,7 +4,7 @@
 
 Realmforge (working title) brings the adventure map, heroes, towns, resources, weekly cycle and hex tactical combat of the genre to the browser. The mechanics follow the classic formula; the world, art, sound, names and texts are our own. The interface and all player-facing text are in Russian.
 
-**Status:** playable prototype of the adventure map and basic hex combat (see the roadmap in [PROJECT.md](PROJECT.md) §10).
+**Status:** a complete single-player game against the computer, from the main menu to victory or defeat, on a computer and on a phone. Multiplayer, a map editor and a third faction are still ahead (see the roadmap in [PROJECT.md](PROJECT.md) §10).
 
 ## Quick Start
 
@@ -17,11 +17,16 @@ Requires Node.js and npm. Asset painting scripts additionally need `cwebp`.
 
 ## Key Features
 
-- **Procedural adventure map** — seeded 72×72 map with 9 terrains, roads, forests, multi-tile relief, towns, mines, treasure and guarded objects.
-- **Heroes and movement** — movement points, terrain costs, roads, 8-direction A* pathing, multi-day route preview, monster zones of control.
-- **Hex tactical battle** — speed-ordered turns, wait/defend, ranged units, retaliation, obstacles, AI, auto and quick battle.
-- **Economy and calendar** — mine and town capture, daily income, weekly neutral growth, hero experience and levels.
-- **Original painted art** — terrain, trees, rocks, mountains and UI textures are rendered by our own procedural scripts.
+- **Procedural adventure map** — seeded maps of three sizes (36, 72 and 108 tiles a side) for 2–4 players with 9 terrains, roads, forests, multi-tile relief, towns, mines, treasure, dwellings and guarded objects.
+- **Two factions and their towns** — building trees, weekly growth, recruitment, two variants of some upgrades, market, tavern, mage guild, smith and garrison.
+- **Heroes** — four classes, 16 heroes with specialties, skills, titles, artifacts, bonds between heroes, captivity and ransom, errands from the tavern.
+- **Movement** — movement points, terrain costs, roads, 8-direction A* pathing, multi-day route preview, monster zones of control.
+- **Hex tactical battle** — speed-ordered turns, morale and luck, creature abilities, surround, relief of the field, the hero's banner, veteran stacks, war machines, sieges, retreat and surrender, auto and quick battle.
+- **Magic** — 67 spells of four schools, for the battle and for the map.
+- **Computer opponents** — one to three of them on five difficulty levels, playing by the same rules in a Web Worker.
+- **Goals and modes** — five challenges with an optional time limit, a score and medals; a trial mode of regions instead of a walked map.
+- **Saves** — five slots and an autosave, also in the middle of a battle.
+- **Original painted art** — land, towns, creatures, portraits and the interface are made for this game, partly by our own procedural scripts, partly with an open image model (see [CREDITS.md](CREDITS.md)).
 - **Deterministic core** — the same seed always produces the same game, ready for replays and multiplayer.
 - **Playable on phones** — landscape and portrait layouts, touch gestures (tap, long-press, drag, pinch), tap-to-aim battles, fullscreen and an installable web app.
 

@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-50 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what a hero does in a battle: that either side may be led by a hero, how the hero's attack and defense reach its units, the tactics phase before the first round, the battle effect of each battle skill (archery, offense, armorer, resistance, first aid, artillery, ballistics, eagle eye) per level, battle experience for the winner, and what becomes of a hero who loses. The implementation builds the battle sides (`BattleSideState`, `createBattle(state, setup)`, `BattleState.phase`, `sides[s].tacticsColumns`, `tacticsMove`, `endTactics`) and the battle-skill cases; the implementation builds the war machines (`war-machines.md`) and the exits (`retreat-surrender.md`); the implementation builds the screen (`battle-interface.md`). The skill levels themselves and their bonus rows are owned by `secondary-skills.md`; the battle experience formula by `core-numbers.md`; artifact placement by `artifacts.md`; the tavern pool by `tavern.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what a hero does in a battle: that either side may be led by a hero, how the hero's attack and defense reach its units, the tactics phase before the first round, the battle effect of each battle skill (archery, offense, armorer, resistance, first aid, artillery, ballistics, eagle eye) per level, battle experience for the winner, and what becomes of a hero who loses. In the code these are the battle sides (`BattleSideState`, `createBattle(state, setup)`, `BattleState.phase`, `sides[s].tacticsColumns`, `tacticsMove`, `endTactics`) and the cases of the battle skills. The war machines have their brief in `war-machines.md`, the exits in `retreat-surrender.md`, the screen in `battle-interface.md`. The skill levels themselves and their bonus rows are owned by `secondary-skills.md`; the battle experience formula by `core-numbers.md`; artifact placement by `artifacts.md`; the tavern pool by `tavern.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -100,7 +100,7 @@ Boundary: the two optional heroes, the hero's attack and defense added to its un
 - **No tight formation.** We keep the one spread formation of the existing setup; the formation switch of the hero screen is not built (`hero-screen.md`). Reason: it changes only the opening positions, and the tactics phase already lets a hero rearrange.
 - **Tactics strip in a siege** stops at the wall (*Edge cases*, `our value`). Reason: a stack placed beyond the wall would skip the siege.
 - **Two-hex stacks** must fit wholly inside the strip (`our value`). Reason: the strip is a column limit on every hex a stack occupies.
-- **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the request names the enemy hero, and creature casts are not stored per side.
+- **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the user names the enemy hero, and creature casts are not stored per side.
 - **Eagle eye needs a spell book** (`our value`). Reason: a learned spell is kept in the book.
 - **Siege bonus adds to the hero bonus** (`our value`): a siege won against a defending hero gives both the hero bonus and the capture bonus, their sum derived in *Edge cases*. Reason: the experience page names the two events separately and gives no rule that they share one bonus.
 - **A hero beaten by a player is held** by the winner, a rule of our own with its own brief: [captivity](captivity.md). The next line keeps the rule for a defeat by neutrals and by a player without a town.
@@ -112,7 +112,7 @@ No part of this brief was stopped. The study line's page `Battle` is a redirect 
 ## Formula
 
 ```
-sides:                                   // createBattle(state, setup), the implementation
+sides:                                   // createBattle(state, setup), src/game/battle/setup.ts
     sides[0] = attacker { owner, heroId | null, monsterId?, townId? }, sides[1] = defender { … }
     castThisRound = false, spellsCast = [], tacticsColumns = 0, bonuses = [], exit = null
 

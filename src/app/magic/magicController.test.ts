@@ -148,10 +148,10 @@ function quakeBattle(where: "siege" | "razed" | "field"): { world: World; state:
 const battleBook = (heroId: number): BookState => ({ heroId, mode: "battle", view: "battle", school: "all", selected: null, unitId: null, castDone: false });
 const coreRefusal = (state: GameState, battle: BattleState) => castRefusal(state, battle, { type: "cast", spell: QUAKE, target: null });
 
-describe("DF-59 the quake card agrees with the core's castRefusal", () => {
+describe("the quake card agrees with the core's castRefusal", () => {
   beforeEach(() => useMagicUI.setState({ book: null, targeting: null, townList: null, info: null }));
 
-  it("DF-59 siege with a wall standing: the card is enabled and the core accepts the cast", () => {
+  it("siege with a wall standing: the card is enabled and the core accepts the cast", () => {
     const { state, battle, heroId } = quakeBattle("siege");
     expect(battle.siege, "a siege battle").not.toBeNull();
     expect(battle.siege!.walls.some((w) => w.hp > 0), "a wall segment stands").toBe(true);
@@ -159,7 +159,7 @@ describe("DF-59 the quake card agrees with the core's castRefusal", () => {
     expect(cardRefusal(state, battleBook(heroId), QUAKE, true), "book card refusal").toBeNull();
   });
 
-  it("DF-59 outside a siege: the core refuses and the card shows the rule text, never «later»", () => {
+  it("outside a siege: the core refuses and the card shows the rule text, never «later»", () => {
     const { state, battle, heroId } = quakeBattle("field");
     expect(battle.siege, "no siege").toBeNull();
     expect(coreRefusal(state, battle), "core castRefusal").toBe("illegal");
@@ -168,7 +168,7 @@ describe("DF-59 the quake card agrees with the core's castRefusal", () => {
     expect(Object.keys(t.magic.reason), "the refusal reasons have no placeholder").not.toContain(LATER_KEY);
   });
 
-  it("DF-59 siege with every wall segment down: the core refuses and the card shows the rule text", () => {
+  it("siege with every wall segment down: the core refuses and the card shows the rule text", () => {
     const { state, battle, heroId } = quakeBattle("razed");
     expect(battle.siege, "a siege battle").not.toBeNull();
     expect(coreRefusal(state, battle), "core castRefusal").toBe("illegal");
@@ -177,7 +177,7 @@ describe("DF-59 the quake card agrees with the core's castRefusal", () => {
     expect(Object.keys(t.magic.reason), "the refusal reasons have no placeholder").not.toContain(LATER_KEY);
   });
 
-  it("DF-59 the quake cast from the book (two card taps, a field tap) reaches the core: wall segments lose points", async () => {
+  it("the quake cast from the book (two card taps, a field tap) reaches the core: wall segments lose points", async () => {
     const { world, state, battle, heroId } = quakeBattle("siege");
     const { host, sent } = hostFor(state);
     // The battle command goes to the core, as the controller's battle session sends it.

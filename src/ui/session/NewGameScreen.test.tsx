@@ -1,11 +1,12 @@
-// What the new-game screen starts the game with. The runner takes *.test.ts alone, so ui/lands/turnWords.test.ts imports
-// this file. The screen is called by itself, its state kept from one call to the next, and pressed through the
-// handlers of its elements.
+// What the new-game screen starts the game with. The screen is called by itself, its state kept from one call to the
+// next, and pressed through the handlers of its elements.
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionController } from "../../app/session/sessionController";
 import { t } from "../../i18n";
 import { NewGameScreen } from "./NewGameScreen";
+
+vi.mock("../../app/audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 
 /** The slot React's hooks are asked through; a test that calls a component by itself fills it. */
 const hooks = (React as unknown as { __CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE: { H: unknown } }).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;

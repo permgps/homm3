@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 · T-21 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how a large creature, one that is two hexes wide, stands, moves, attacks, retaliates and turns on the battlefield. The implementation builds it: the creature field `size: 1 | 2` (`src/game/content/creatures.ts`), the battle-unit fields `size` and `facing`, and `occupiedHexes` and `tailHex` in `src/game/battle/hex.ts`, which every battle rule uses through `unitAt`, `reachable`, `attackHexes` and adjacency. Every number from the reference game sits next to a link to its wiki page. A rule the pages read do not state is marked `our value`, and a test input is marked `example`.
+This brief fixes how a large creature, one that is two hexes wide, stands, moves, attacks, retaliates and turns on the battlefield. In the code these are the creature field `size: 1 | 2` (`src/game/content/creatures.ts`), the battle-unit fields `size` and `facing`, and `occupiedHexes` and `tailHex` in `src/game/battle/hex.ts`, which every battle rule uses through `unitAt`, `reachable`, `attackHexes` and adjacency. Every number from the reference game sits next to a link to its wiki page. A rule the pages read do not state is marked `our value`, and a test input is marked `example`.
 
 ## How the reference game does it
 

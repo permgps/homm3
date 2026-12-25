@@ -195,7 +195,7 @@ describe("a region taken by battle", () => {
       target.built = ["villageHall", ...built];
       state.lands!.regions.find((r) => r.townId === target.id)!.terrain = "swamp";
       play(attack(hero, target));
-      // Walls of two points and no tower, the same with a tower, walls of three with a tower (docs/mechanics/siege.md#config-ts-keys).
+      // Walls of two points and no tower, the same with a tower, walls of three with a tower (docs/mechanics/siege.md#configts-keys).
       const { siege } = state.battle!;
       expect(siege && [siege.walls[0].maxHp, siege.towers.length], `${level}`).toEqual([null, [2, 0], [2, 1], [3, 1]][level]);
       expect(state.battle!.terrain).toBe("swamp");

@@ -434,7 +434,7 @@ export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affecte
 /** The stacks that help an aimed strike: the outline of their hexes and the arrowhead toward the target, on a dark edge that keeps them readable on every ground. */
 export const STRIKE_HELPER_COLORS = { line: 0x5ff0d0, edge: 0x0d1f1b } as const;
 
-/** Spell obstacles on the battlefield by obstacle kind (placeholder colours until the stage-9 art). */
+/** Spell obstacles on the battlefield by obstacle kind. */
 export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, mine: 0x8e44ad, force: 0x6fc3ff, quicksand: 0xa0784a };
 
 /** The previewed tile of a map jump: green when it may go there, red when not. */

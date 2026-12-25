@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-85 · Layout study: the reference screen studied by function only, from the wiki's copy of the original manual; no image stored and no look copied · Research date: 2026-12-08
 
-This study covers the kingdom overview of index row T-85 (*UI studied*). It is committed before the first UI commit of the screen: the implementation builds it in `src/ui/KingdomDialog.tsx`, with `kingdomIncome` in `adventure/turn.ts` for the income list. The overview only reads the state; every action it offers opens another screen (hero screen, town screen).
+This study covers the kingdom overview of index row T-85 (*UI studied*). The study was written before the screen, which is `src/ui/KingdomDialog.tsx`, with `kingdomIncome` in `adventure/turn.ts` for the income list. The overview only reads the state; every action it offers opens another screen (hero screen, town screen).
 
 ## Reference layout (by function)
 

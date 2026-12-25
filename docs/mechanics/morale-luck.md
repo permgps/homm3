@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 · T-22 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes where a battle unit's morale and luck come from, how they are capped, how often they trigger and what they do. The implementation builds it: the `config.ts` keys below, `armyMorale`, `moraleOf` and `luckOf` in `src/game/battle/morale.ts`, the rolls in `src/game/battle/rules.ts`, and the morale card of the hero screen. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input is marked `example`.
+This brief fixes where a battle unit's morale and luck come from, how they are capped, how often they trigger and what they do. In the code these are the `config.ts` keys below, `armyMorale`, `moraleOf` and `luckOf` in `src/game/battle/morale.ts`, the rolls in `src/game/battle/rules.ts`, and the morale card of the hero screen. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input is marked `example`.
 
 ## How the reference game does it
 

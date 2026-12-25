@@ -74,7 +74,7 @@ it("faction strength reference", () => {
   expect(FACTION_STRENGTH_AVERAGE).toEqual({ base: 16024, upgraded: 21956.375 });
 });
 
-describe("R91", () => {
+describe("AI value and fight value", () => {
   it.each(creatures)("%s: aiValue and fightValue inside the tier corridor and equal to the method (±1)", (id, def) => {
     const c = corridorOf(def);
     const v = weightedValue(def, abilitiesOf(def));
@@ -87,7 +87,7 @@ describe("R91", () => {
   });
 });
 
-describe("R92", () => {
+describe("stats in the tier corridor", () => {
   it.each(creatures)("%s: stats inside the tier range (one may leave it by the tolerance with a strong ability)", (id, def) => {
     const c = corridorOf(def);
     const outside = STATS.filter((s) => def[s] < c[s].min || def[s] > c[s].max);
@@ -102,7 +102,7 @@ describe("R92", () => {
   });
 });
 
-describe("R93", () => {
+describe("gold per AI value", () => {
   it.each(creatures)("%s: gold per AI value within the tolerance of the tier ratio", (id, def) => {
     const ratio = def.cost.gold / def.aiValue;
     const want = COST_PER_AI_VALUE[def.tier];
@@ -110,19 +110,19 @@ describe("R93", () => {
   });
 });
 
-describe("R94", () => {
+describe("weekly growth of a tier", () => {
   it.each(creatures)("%s: growth equals the tier growth", (id, def) => {
     expect(def.growth, `${id}: growth ${def.growth}, tier ${def.tier} growth ${TIER_GROWTH[def.tier]}`).toBe(TIER_GROWTH[def.tier]);
   });
 });
 
-it("R94 anchor", () => {
+it("tier 7 grows by one a week", () => {
   // brief: docs/mechanics/creature-balance.md#tier-growth
   expect(TIER_GROWTH[7]).toBe(1);
   for (const [id, def] of creatures) if (def.tier === 7) expect(def.growth, `${id}: tier-7 growth`).toBe(1);
 });
 
-describe("R95", () => {
+describe("what a flier, a shooter and a creature without retaliation pay", () => {
   it.each(creatures)("%s: a flier, shooter or no-retaliation creature pays in hp or attack below the pure-fighter median", (id, def) => {
     if (!hasAbility(def, "flying") && !hasAbility(def, "shooter") && !hasAbility(def, "noRetaliation")) return;
     const m = PURE_FIGHTER_MEDIANS[def.tier];
@@ -130,16 +130,16 @@ describe("R95", () => {
   });
 });
 
-describe("R96", () => {
+describe("faction strength", () => {
   // brief: docs/mechanics/creature-balance.md#faction-strength — the average of towns 1–8
   const AVERAGE = { base: 16024, upgraded: 21956.375 };
-  // brief: docs/mechanics/creature-balance.md#what-we-change-and-why — FACTION_STRENGTH_TOLERANCE 0.10, fixed by the user (CL-482)
+  // brief: docs/mechanics/creature-balance.md#what-we-change-and-why — FACTION_STRENGTH_TOLERANCE 0.10, fixed by the user
   const TOLERANCE = 0.1;
   /** Every way to take one variant of the upgrade per tier: lists of seven creature ids. */
   const combinations = (faction: string): string[][] =>
     Object.values(FACTIONS[faction].creatures).reduce<string[][]>((all, line) => all.flatMap((c) => line.upgraded.map((id) => [...c, id])), [[]]);
 
-  it.each(Object.keys(FACTIONS))("R96 faction strength within tolerance for every combination of variants: %s", (faction) => {
+  it.each(Object.keys(FACTIONS))("faction strength within tolerance for every combination of variants: %s", (faction) => {
     const base = Object.values(FACTIONS[faction].creatures).map((line) => line.base);
     expect(base, `${faction}: 7 basic creatures`).toHaveLength(7);
     // Two tiers with two variants each.
@@ -170,7 +170,7 @@ it("the stat-row check covers the 32 faction creatures and the 9 neutral stacks"
   expect(RECRUITABLE).toHaveLength(41);
 });
 
-describe("R97", () => {
+describe("no stat row of the reference game", () => {
   const KEYS = ["attack", "defense", "minDamage", "maxDamage", "hp", "speed", "shots"] as const;
   it.each(RECRUITABLE)("%s: stat row equals no reference row", (id, def) => {
     const same = REFERENCE_CREATURES.filter((r) => KEYS.every((k) => r[k] === def[k]));

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   build: { target: "es2022" },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     environment: "node",
   },
 });

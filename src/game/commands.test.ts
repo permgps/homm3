@@ -201,7 +201,7 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   },
   planRoute: () => {
     const { state, heroId } = small();
-    // The target is water: no land route ends there (an own hero's tile is a meeting target since stage 7).
+    // The target is water: no land route ends there (an own hero's tile is a meeting target).
     state.map.tiles[8 * state.map.width + 9].terrain = "water";
     return { world: createWorld(state), cmd: { type: "planRoute", heroId, target: { x: 9, y: 8 } }, reason: "noPath" };
   },
@@ -436,7 +436,7 @@ describe("refusals", () => {
     });
   }
 
-  // Battle targets (F-4): a target that does not exist, and a hero or town of the attacker's own owner.
+  // Battle targets: a target that does not exist, and a hero or town of the attacker's own owner.
   for (const type of ["startBattle", "quickBattle"] as const) {
     it(`refuses ${type} against a target that does not exist`, () => {
       const { world, heroId } = versus();
@@ -1415,7 +1415,7 @@ describe("challenges through dispatch", () => {
 });
 
 describe("pending decisions", () => {
-  it("PD-1: pending level-up offers survive a save and resolve identically", () => {
+  it("pending level-up offers survive a save and resolve identically", () => {
     const { world, heroId } = pendingWorld();
     const copy = createWorld(deserializeGame(serializeGame(world.state)));
     expect(copy.state).toEqual(world.state);
@@ -1432,7 +1432,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-3: an arena choice survives a save and resolves identically", () => {
+  it("an arena choice survives a save and resolves identically", () => {
     const { world, heroId, objectId } = visitWorld("arena");
     expect(world.state.heroes[0].pendingVisit).toEqual({ objectId, options: 2, declinable: false });
     const copy = createWorld(deserializeGame(serializeGame(world.state)));
@@ -1453,7 +1453,7 @@ describe("pending decisions", () => {
     expect(world.state.heroes[0].pendingVisit).toBeNull();
   });
 
-  it("PD-4: a chest choice survives a save and resolves identically", () => {
+  it("a chest choice survives a save and resolves identically", () => {
     const { world, heroId, objectId } = visitWorld("chest");
     expect(world.state.heroes[0].pendingVisit).toEqual({ objectId, options: 2, declinable: false });
     const copy = createWorld(deserializeGame(serializeGame(world.state)));
@@ -1476,7 +1476,7 @@ describe("pending decisions", () => {
     expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
   });
 
-  it("PD-5: a battle in progress survives a save and resumes identically", () => {
+  it("a battle in progress survives a save and resumes identically", () => {
     const { state, heroId } = small();
     const monsterId = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 4 }).id;
     const world = createWorld(state);
@@ -1499,7 +1499,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-9: the hero's cast of the round survives a save; a second cast is refused alike on both", () => {
+  it("the hero's cast of the round survives a save; a second cast is refused alike on both", () => {
     const { world } = spellBattle(["magicArrow"]);
     expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "magicArrow", target: enemyHex(world) } }).ok).toBe(true);
     expect(world.state.battle?.sides.map((x) => x.castThisRound)).toEqual([true, false]);
@@ -1522,7 +1522,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-10: a spell obstacle and a timed spell effect survive a save; the next round start gives equal states", () => {
+  it("a spell obstacle and a timed spell effect survive a save; the next round start gives equal states", () => {
     const { world } = spellBattle(["haste", "forceField"]);
     const own = activeUnit(world.state.battle!)!;
     expect(dispatch(world, { type: "battleAction", action: { type: "cast", spell: "haste", target: { x: own.x, y: own.y } } }).ok).toBe(true);
@@ -1555,8 +1555,8 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-10: cast obstacles keep their spell, damage and revealed flag through a save; the next round start gives equal states", () => {
-    // SpellObstacle.spell, .damage and .revealed are part of the agreed persisted shape (interfaces.md, review-phase ruling DF-24).
+  it("cast obstacles keep their spell, damage and revealed flag through a save; the next round start gives equal states", () => {
+    // SpellObstacle.spell, .damage and .revealed are part of the persisted shape.
     const { world } = spellBattle(["fireWall", "landMine"]);
     let placed = false;
     for (let y = 0; y < 10 && !placed; y++) placed = dispatch(world, { type: "battleAction", action: { type: "cast", spell: "fireWall", target: { x: 7, y } } }).ok;
@@ -1598,7 +1598,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-11: a siege in progress survives a save; the next action gives equal results and states", () => {
+  it("a siege in progress survives a save; the next action gives equal results and states", () => {
     const { world } = siegeWorld();
     // A catapult shot first, so a wall part may already be damaged.
     toMachineTurn(world, "catapult");
@@ -1610,7 +1610,7 @@ describe("pending decisions", () => {
     playAlike(world, copy);
   });
 
-  it("PD-12: a recorded exit survives a save and finishes alike; surrender against neutrals is refused on both", () => {
+  it("a recorded exit survives a save and finishes alike; surrender against neutrals is refused on both", () => {
     const { world, heroId, foeId } = versus();
     expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
     // A hand-built end: side 0 retreated, side 1 won.
@@ -1634,7 +1634,7 @@ describe("pending decisions", () => {
     expectRefused(c2, { type: "battleAction", action: { type: "surrender" } }, "illegal");
   });
 
-  it("PD-6: the battle sides' owner, hero, stack and town survive a save; the battle resolves alike", () => {
+  it("the battle sides' owner, hero, stack and town survive a save; the battle resolves alike", () => {
     const { world, heroId, foeId } = versus();
     expect(dispatch(world, { type: "startBattle", heroId, target: { kind: "hero", id: foeId } }).ok).toBe(true);
     const sides = world.state.battle!.sides.map((x) => [x.owner, x.heroId, x.monsterId, x.townId]);
@@ -1650,7 +1650,7 @@ describe("pending decisions", () => {
     playAlike(world, copy);
   });
 
-  it("PD-7: each unit's army of origin survives a save; survivors go back alike", () => {
+  it("each unit's army of origin survives a save; survivors go back alike", () => {
     const { world, heroId, foeId } = versus();
     world.state.heroes[0].army = [
       { creature: "militia", count: 30 },
@@ -1665,7 +1665,7 @@ describe("pending decisions", () => {
     playAlike(world, copy);
   });
 
-  it("PD-8: the tactics phase and its columns survive a save; endTactics resolves alike, other actions are refused alike", () => {
+  it("the tactics phase and its columns survive a save; endTactics resolves alike, other actions are refused alike", () => {
     const { world, heroId, foeId } = versus();
     world.state.heroes[0].skills = [{ id: "tactics", level: 2 }];
     world.state.heroes.find((h) => h.id === foeId)!.skills = [];
@@ -1684,7 +1684,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-11: a town's defending side and its building bonuses survive a save; the siege resolves alike", () => {
+  it("a town's defending side and its building bonuses survive a save; the siege resolves alike", () => {
     const { world, heroId } = versus();
     const faction = FIRST_FACTION();
     TOWN_BUILDINGS[faction].testRampart = {
@@ -1709,7 +1709,7 @@ describe("pending decisions", () => {
     }
   });
 
-  it("PD-13: a town defended by its garrison and a hero survives a save; the battle resolves alike", () => {
+  it("a town defended by its garrison and a hero survives a save; the battle resolves alike", () => {
     const { world, heroId, foeId } = versus();
     const town = addTown(world.state, FIRST_FACTION(), [], { x: 4, y: 8, owner: 1 });
     town.garrison = [{ creature: "bandit", count: 3 }];
@@ -1725,7 +1725,7 @@ describe("pending decisions", () => {
     playAlike(world, copy);
   });
 
-  it("PD-14: a guard battle survives a save; the same battle actions give equal results and states", () => {
+  it("a guard battle survives a save; the same battle actions give equal results and states", () => {
     const { state, heroId } = small();
     state.heroes[0].army = [{ creature: "militia", count: 40 }];
     const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 4, y: 8, creature: "militia", owner: null, available: 5, guard: [{ creature: "militia", count: 6 }] };
@@ -1744,7 +1744,7 @@ describe("pending decisions", () => {
     expect((world.state.objects.find((o) => o.id === dwelling.id) as { owner: number | null }).owner).toBe(0);
   });
 
-  it("PD-2: a stack's stored reaction survives a save and resolves identically", () => {
+  it("a stack's stored reaction survives a save and resolves identically", () => {
     const { state, heroId } = small();
     const monster = addMonster(state, { x: 4, y: 8, creature: "bandit", count: 3 });
     monster.pendingReaction = { heroId, day: state.day, reaction: { kind: "joinForGold", cost: 285 } };
@@ -1766,7 +1766,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-15: an AI player's turn with a battle against a human hero and a pending level-up survives a save and resumes alike", () => {
+  it("an AI player's turn with a battle against a human hero and a pending level-up survives a save and resumes alike", () => {
     const { world, heroId, foeId } = sessionVersus();
     // The human ends the turn: the computer player's turn starts.
     expect(dispatch(world, { type: "endTurn" }).ok).toBe(true);
@@ -1794,7 +1794,7 @@ describe("pending decisions", () => {
     expect(JSON.stringify(copy.state)).toBe(JSON.stringify(world.state));
   });
 
-  it("PD-16: a finished game survives a save and refuses commands with gameOver alike", () => {
+  it("a finished game survives a save and refuses commands with gameOver alike", () => {
     const { world, heroId } = sessionVersus(true);
     const r = dispatch(world, { type: "cheatEliminatePlayer", playerId: 1 });
     expect(r.ok && r.events.at(-1)).toEqual({ type: "gameOver", winner: 0 });
@@ -2543,7 +2543,7 @@ function report(line: string): void {
   (globalThis as unknown as { process: { stdout: { write(text: string): void } } }).process.stdout.write(line);
 }
 
-/** Game days each smoke seed covers: three game months (R19). */
+/** Game days each smoke seed covers: three game months. */
 const SMOKE_DAYS = 3 * WEEKS_PER_MONTH * DAYS_PER_WEEK;
 
 describe("AI smoke", () => {

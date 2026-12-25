@@ -57,7 +57,7 @@ Boundary: the eight spells' schools, levels, costs, durations, ranges, reveal se
 - **Disguise wins over visions** (`our value`, the page commentaries disagree): a disguised hero's view is the disguise view for every enemy.
 - **Expert disguise uses the owner's faction** (`our value`): we do not track the longest-owned town; the player's faction is its starting town's faction. "Strongest" = the highest `aiValue` (`creature-balance.md`), ties the first in table order (`our value`).
 - **Every refused target is refused before payment** (`our value`): the reference loses the mana on a water target; our cast is checked first and refused with nothing spent.
-- **Dimension door needs an explored tile** (`our value`, the task's rule): the player chooses among tiles it sees; jumping into the shroud would leak the map like the reference cursor does.
+- **Dimension door needs an explored tile** (`our value`): the player chooses among tiles it sees; jumping into the shroud would leak the map like the reference cursor does.
 - **No stop over water or an obstacle** (`our value`): a step onto a tile where the hero may not stop (water, a blocked tile) is taken only when the hero can reach the next landing tile of its route today; else the step is refused for lack of movement points.
 - **Town portal needs at least its cost in movement points** (`our value` reading: the page says the points are spent; dimension door's page alone forbids reaching zero). "Nearest" = the smallest squared straight distance to the town entrance, ties the lower town id (`our value`).
 - **A garrison hero casts no map jump** (`our value`): it is off the map (`garrison.md`), so dimension door and town portal are refused for it.
@@ -99,7 +99,7 @@ None. Every number of these spells varies by spell and school level, so it lives
 
 ## Content tables
 
-Effects use these `SpellEffectSpec` kinds (the implementation's kinds are unchanged): `reveal { reveal: RevealKind; radiusMin?: number; radiusPerPower?: number; days: number }`, `heroEffect { bonus: BonusSpec }`, `mapTeleport { rangeUp: number; rangeOther: number }`, `townTeleport { choose: boolean }`. `RevealKind` = `stackCounts` | `artifacts` | `heroes` | `towns` | `resources` | `mines` | `terrain`. New bonus types (named by the state they give): `disguised`, `flight`, `waterWalking`. Index = school level none, basic, advanced, expert.
+Effects use these `SpellEffectSpec` kinds, beside the kinds of the battle spells (`battle-spells.md`), which are unchanged: `reveal { reveal: RevealKind; radiusMin?: number; radiusPerPower?: number; days: number }`, `heroEffect { bonus: BonusSpec }`, `mapTeleport { rangeUp: number; rangeOther: number }`, `townTeleport { choose: boolean }`. `RevealKind` = `stackCounts` | `artifacts` | `heroes` | `towns` | `resources` | `mines` | `terrain`. New bonus types (named by the state they give): `disguised`, `flight`, `waterWalking`. Index = school level none, basic, advanced, expert.
 
 | Spell id | Cost | Effects per school level | `adventure` (casts per day; movement points; keep more than the cost) |
 |---|---|---|---|

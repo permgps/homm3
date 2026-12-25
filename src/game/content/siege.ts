@@ -24,7 +24,7 @@ const at = (x: number, y: number): number => y * 15 + x;
 
 export const SIEGE_LAYOUTS: Record<string, SiegeLayoutDef> = {
   // brief: docs/mechanics/siege.md#content-tables — one wall hex per row at columns 11, 10, 10, 9, 9, 9, 9, 9, 10, 10, 11;
-  // segments in rows 1, 3, 7, 9, the gate in row 5, the keep beyond row 3, no moat built (CL-144).
+  // segments in rows 1, 3, 7, 9, the gate in row 5, the keep beyond row 3, no moat built.
   standard: {
     walls: [
       { id: "upper", hexes: [at(10, 1)] },

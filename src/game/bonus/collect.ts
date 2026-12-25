@@ -242,7 +242,7 @@ const percentUp = (value: number, percent: number, steps: number): number => Mat
  * level (none while the hero lacks the skill); speed: all own creatures;
  * warMachine: a percentage of the machine's attack and defense (rounded up)
  * per step of levels, added to that machine's unit;
- * spell: no bonus (the magic module reads the spell kind, stage 4). Pure.
+ * spell: no bonus (the magic module reads the spell kind). Pure.
  * docs/mechanics/specialties.md#formula
  */
 export function specialtyBonuses(_state: GameState, hero: Hero): Bonus[] {
@@ -379,7 +379,7 @@ export function heroBonuses(state: GameState, heroId: number): Bonus[] {
   out.push(...hero.effects);
   // Buildings of the owner's towns that strengthen every hero of that player.
   out.push(...ownerBuildingBonuses(state, hero.owner));
-  // Hero-wide abilities of the creatures in its army (the enemy-hero form needs an enemy army: stage 5).
+  // Hero-wide abilities of the creatures in its army (the enemy-hero form is read by manaCost, magic/cost.ts).
   for (const creature of new Set(hero.army.filter((s) => s.count > 0).map((s) => s.creature))) {
     for (const { reach, bonus } of abilityBonuses(creature)) if (reach === "ownHero") out.push(bonus);
   }

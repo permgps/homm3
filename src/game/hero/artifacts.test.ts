@@ -335,7 +335,7 @@ describe("transfer", () => {
 
 describe("slots", () => {
   it("SLOT_IDS lists the 19 slots of the doll in order", () => {
-    // fixed by the user (CL-76); brief: docs/mechanics/artifacts.md#shapes
+    // fixed by the user; brief: docs/mechanics/artifacts.md#shapes
     expect(SLOT_IDS).toEqual([
       "head", "neck", "shoulders", "torso", "rightHand", "leftHand", "ring1", "ring2", "feet",
       "misc1", "misc2", "misc3", "misc4", "misc5",
@@ -362,7 +362,7 @@ describe("slots", () => {
     expect(Object.keys(SLOT_KIND_OF)).toEqual(SLOT_IDS);
   });
 
-  it("the spell book is the only artifact of stage 1, in the spell book slot", () => {
+  it("the spell book is an artifact of the spell book slot", () => {
     expect(ARTIFACTS.spellbook.slot).toBe("spellbook");
   });
 });

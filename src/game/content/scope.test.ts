@@ -1,5 +1,4 @@
-// What the content tables hold in this stage (later stages add their own
-// absences here: map objects, offer sampling).
+// What the content tables hold, and what must be absent from them.
 import { describe, expect, it } from "vitest";
 import { FACTIONS, SKILLS, SPELLS } from ".";
 

@@ -233,6 +233,44 @@ describe("together in one town at a day start", () => {
   });
 });
 
+describe("a hero in two bonds", () => {
+  const CRANE = "orderChaplainCrane";
+  const HUNTER = "forestHunterCrane";
+  const LARK = "orderChaplainLark";
+  const FEN = "forestHunterFen";
+
+  it("each bond acts on its own: the kin's knowledge, then the pupil's experience, each once", () => {
+    const { state, towns } = captivityWorld();
+    const [mentor, kin] = gather(state, towns[0], CRANE, HUNTER);
+    const knowledge = [mentor.primary.knowledge, kin.primary.knowledge];
+    startNewDay(state);
+    expect(state.bondsMet).toEqual(["craneKin"]);
+    // The kinsman leaves the garrison to the pupil.
+    const pupil = placeHero(state, { defId: LARK, owner: 0, x: towns[0].x, y: towns[0].y });
+    towns[0].garrisonHeroId = pupil.id;
+    startNewDay(state);
+    startNewDay(state);
+    expect(state.bondsMet).toEqual(["craneKin", "craneLark"]);
+    expect(state.scenesShown).toEqual(["craneKin:town", "craneLark:town"]);
+    expect([mentor.primary.knowledge, kin.primary.knowledge]).toEqual(knowledge.map((k) => k + 1));
+    expect([mentor.exp, pupil.exp]).toEqual([0, 500]);
+  });
+
+  it("a rival met after the kin was met in a town: the luck comes from the rivals' bond alone", () => {
+    const { state, towns } = captivityWorld();
+    const [kin] = gather(state, towns[0], HUNTER, CRANE);
+    startNewDay(state);
+    expect(state.bondsMet).toEqual(["craneKin"]);
+    const bonuses = (theirs: string) => {
+      const foe = placeHero(state, { defId: theirs, owner: 1, x: 11, y: 10 });
+      return createBattle(state, battleSetup(state, kin.id, against(foe))).sides.map((s) => s.bonuses.map((b) => [b.type, b.value, b.source.id]));
+    };
+    expect(bonuses(FEN)).toEqual([[["luck", 1, "fenCrane"]], [["luck", 1, "fenCrane"]]]);
+    // Her kin's pupil is a stranger to her.
+    expect(bonuses(LARK)).toEqual([[], []]);
+  });
+});
+
 describe("the ransom between bonded heroes", () => {
   /** A captive of player 1's hero `defId`, level 3, taken by `capturedBy`: the full price is 2200. */
   function held(defId: string, capturedBy: string | null) {

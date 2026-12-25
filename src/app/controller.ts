@@ -93,7 +93,7 @@ const BATTLE_LOAD_CAP_MS = 15000;
  */
 const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned", "bondScene", "bondMet", "huntTargetChanged", "regaliaPartFell"]);
 
-/** The exchange screen: the pair of heroes it shows, or null when closed (view state only, PD-17). */
+/** The exchange screen: the pair of heroes it shows, or null when closed (view state only). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));
 
 /** The battle panel's commands besides spells (an exit is sent after its confirmation). */

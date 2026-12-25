@@ -1,5 +1,5 @@
 // The battle AI's decisions on typical positions (docs/mechanics/battle-ai.md
-// Tests, the user's acceptance CL-148): a damage spell over a weaker buff, the
+// Tests, and the user's acceptance): a damage spell over a weaker buff, the
 // no-retaliation attacker, the blocked shooter, leaving a hopeless battle, the
 // catapult's aim, the siege rules, the tent and the tactics phase; legality
 // and purity over random positions; quick battle plays the same AI. Creatures
@@ -366,7 +366,7 @@ describe("battle AI over random positions", () => {
 
 describe("quick battle", () => {
   it("quick-equals-stepped", () => {
-    // Spec S-5.5: autoResolve and quick battle use the same chooseAction as a battle played step by step.
+    // autoResolve and quick battle use the same chooseAction as a battle played step by step.
     const state = world();
     const hero = leader(state, 0, [{ creature: creature("tHeroStack", { speed: 6 }), count: 12 }, { creature: creature("tArcher", { shots: 8, abilities: [{ id: "shooter" }] }), count: 6 }], {
       power: 3,

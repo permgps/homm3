@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-53 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes the minimal siege the user asked for: a town with a fort is attacked on a field with a wall of segments, a gate only its defenders pass while it stands, and from the citadel one arrow tower; the attacker's catapult and the ballistics skill break the wall; there is no moat and no extra castle towers, but the layout data leaves room for them; the siege field is our own layout in the shape of the reference one. The implementation builds `SiegeState` and `WallSegmentId` (`core/types.ts`), `content/siege.ts` (`SiegeLayoutDef`, `SIEGE_LAYOUTS.standard`), `battle/siege.ts` (`buildSiege(layout, fortLevel)`), the action `catapultShot`, `catapultHitChance`, the events `catapultFired` and `towerShot`, the `wallDamage` spell effect, the `wallBreaker` and `noObstaclePenalty` abilities, and the generator's fortified neutral town with its garrison; the implementation builds the siege view and catapult targeting (`battle-interface.md`) and the AI's siege play (`battle-ai.md`). The fort levels are owned by `town-hall-fort.md`; who defends a town by `garrison.md`; the earthquake by `battle-spells-earth.md`; the catapult machine by `war-machines.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the minimal siege the user asked for: a town with a fort is attacked on a field with a wall of segments, a gate only its defenders pass while it stands, and from the citadel one arrow tower; the attacker's catapult and the ballistics skill break the wall; there is no moat and no extra castle towers, but the layout data leaves room for them; the siege field is our own layout in the shape of the reference one. In the code these are `SiegeState` and `WallSegmentId` (`core/types.ts`), `content/siege.ts` (`SiegeLayoutDef`, `SIEGE_LAYOUTS.standard`), `battle/siege.ts` (`buildSiege(layout, fortLevel)`), the action `catapultShot`, `catapultHitChance`, the events `catapultFired` and `towerShot`, the `wallDamage` spell effect, the `wallBreaker` and `noObstaclePenalty` abilities, and the generator's fortified neutral town with its garrison. The siege view and catapult targeting are designed in `battle-interface.md`, the AI's siege play in `battle-ai.md`. The fort levels are owned by `town-hall-fort.md`; who defends a town by `garrison.md`; the earthquake by `battle-spells-earth.md`; the catapult machine by `war-machines.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -101,8 +101,8 @@ Boundary: the siege rules — walls of four segments, an indestructible remainde
 
 ## What we change and why
 
-- **(a) A fortified neutral town on every generated map** (placement P-17). From stage 5 the map generator builds `fort` and `citadel` in its neutral town, so a siege with walls, gate and tower can be played in the browser. Reason: the stage-5 check besieges a town; the generator's other towns belong to players. Stage 7's zone rules (`map-generator.md`) replace this with at least one neutral town with fort and citadel on every map.
-- **(b) That neutral town also gets a garrison**, so a battle starts when a hero enters it (`our value`): one stack of the **basic** creature of each of tiers **1**, **2**, **3** of the town's own faction, each of the creature's weekly growth (`CreatureDef.growth`) × **1** week, in garrison slots 0, 1, 2. Reason: an empty town would be taken without a battle (`battle-heroes.md`); three low tiers of one week's growth keep the first siege winnable by a starting army while the tower and walls still matter. The implementation builds it in `mapgen/generate.ts`; the numbers are the config keys below.
+- **(a) A fortified neutral town on every generated map.** From stage 5 the map generator builds `fort` and `citadel` in its neutral town, so a siege with walls, gate and tower can be played in the browser. Reason: the stage-5 check besieges a town; the generator's other towns belong to players. Stage 7's zone rules (`map-generator.md`) replace this with at least one neutral town with fort and citadel on every map.
+- **(b) That neutral town also gets a garrison**, so a battle starts when a hero enters it (`our value`): one stack of the **basic** creature of each of tiers **1**, **2**, **3** of the town's own faction, each of the creature's weekly growth (`CreatureDef.growth`) × **1** week, in garrison slots 0, 1, 2. Reason: an empty town would be taken without a battle (`battle-heroes.md`); three low tiers of one week's growth keep the first siege winnable by a starting army while the tower and walls still matter. It is built in `mapgen/`; the numbers are the config keys below.
 - **No moat and no smaller towers** (`fixed by the user`). The layout holds their hexes and anchors so a later stage can switch them on.
 - **One-hex wall and simple gate** (`our value`): the gate is one hex; it is open to defenders and closed to attackers while it stands, with no open/closed state and no body trapping. Reason: our battle stores no bodies on hexes, and a gate state would only matter for the trapping trick; the passing rule is the user's «проходят только защитники, пока ворота целы».
 - **Tower target without the bug** (`our value`): the class weights **100**, **50**, **33** % of the reference times the stack's AI value per hit point times the tower's mean damage capped at the stack's total hit points. Reason: the reference AI counts the tower's damage as 1, which makes it prefer one-creature stacks; we do not copy bugs.
@@ -112,7 +112,7 @@ Boundary: the siege rules — walls of four segments, an indestructible remainde
 - **Wall shot penalty by row** (`our value`): "the wall protecting the target" is the wall part in the target's row. Reason: the page names no geometry; one part per row gives each target exactly one protecting part.
 - **Walls whole again in a second battle at the same town** (`our value`, *Edge cases*). Reason: the siege state belongs to one battle.
 - **Re-aim of the second shot** goes to the nearest standing target along the ring order upper tower, `upper`, `upperMiddle`, `gate`, `lowerMiddle`, `lower`, lower tower, `keep` (`our value`, the order the fortifications page uses for the quake). Reason: the page says "nearest" without a measure.
-- **Earthquake**: `battle-spells-earth.md`'s distinct-parts rule stays (*Edge cases*); the disagreement is reported to that brief's owner.
+- **Earthquake**: `battle-spells-earth.md`'s distinct-parts rule stays (*Edge cases*), although the page on fortifications lets several points land on one target.
 - **No random obstacles in a siege** (`our value`). Reason: obstacles could close the only path through a breach.
 - **Our siege field layout** (`our value`, every coordinate of *Content tables*): one wall hex per row at columns 11, 10, 10, 9, 9, 9, 9, 9, 10, 10, 11 for rows 0…10, the segments in rows 1, 3, 7, 9, the gate in row 5, the tower drawn off the field beyond row 3, the unbuilt moat one hex outside the wall. Reason: the user asked for our own layout in the reference's shape; a wall that bulges toward the attacker in the middle, with the gate at the centre row and the segments between indestructible pieces, keeps that shape on our 15 × 11 field.
 - **A flyer may not end its move on a standing wall hex** (`our value`). Reason: a standing wall piece is not ground; the pages say only that flyers cross the wall.
@@ -127,7 +127,7 @@ No part of this brief was stopped. The study line's page `Siege` is a redirect t
 buildSiege(layout, fortLevel):                                  // pure
     parts = { upper, upperMiddle, lowerMiddle, lower: WALL_SEGMENT_HP[fortLevel], gate: GATE_HP }
     if fortLevel ≥ 2: parts.keep = TOWER_HP
-    return { layout: layout.id, fortLevel, hp: parts }           // SiegeState shape: the implementation
+    return { layout: layout.id, fortLevel, hp: parts }           // the shape of SiegeState: core/types.ts
 
 walkable(hex, unit):
     part = wall part at hex (layout.wall)
@@ -167,7 +167,7 @@ earthquake: battle-spells-earth.md wallDamage (distinct intact parts, 1 point ea
 
 ## config.ts keys
 
-All new; the implementation transcribes them (the implementation reads the catapult keys for previews).
+All new, in `config.ts`; the battle screen reads the catapult keys for its previews.
 
 - `WALL_SEGMENT_HP = { 1: 2, 2: 2, 3: 3 }` by fort level ([fortifications](https://heroes.thelazy.net/index.php/Fortifications)). Section: *What we adopt → Parts*.
 - `GATE_HP = 2`, `TOWER_HP = 2` ([fortifications](https://heroes.thelazy.net/index.php/Fortifications)). Section: *What we adopt → Parts*.

@@ -1,26 +1,26 @@
 // Save format: the GameState as JSON plus schema migrations. Pure (no
 // storage access): the shell decides where the text is kept.
 //
-// Save versions (version → stage → what changed). Versions 2 to 9 have no
+// Save versions (version → what came with it → what changed). Versions 2 to 9 have no
 // migration: such a save is refused as incompatible. From version 10 on every
 // change of a persisted shape comes with one.
 //   1 → prototype → first format
 //   2 → prototype → battle in progress in the state; player color ids (migration 1 → 2)
-//   3 → stage 0   → Tile.road became RoadKind | null
-//   4 → stage 1   → GameState.rngState, GameState.cheats (tasks 06–08 add hero fields, Hero.levelUps and BattleUnit.effects under this version)
-//   5 → stage 2   → BattleUnit size, castsLeft, retaliationsLeft (renamed from retaliations), machine, summoned, facing, goodMoraleUsed;
-//                   MonsterObject disposition, neverFlees, noGrowth, pendingReaction (added by task 12 under this version)
-//   6 → stage 3   → towns, players, hero pool: TownObject faction, built, builtToday, available, garrison, garrisonHeroId,
-//                   visitingHeroId, guild, visitedBy; Player faction, tavern; GameState.heroPool
-//                   (task 16 adds Player.tavernRefill under this version)
-//   7 → stage 4   → Hero.spells, Hero.spellUsesToday, guild spell lists (task 20); Player.revealed, the BattleState hero-cast
-//                   flag pair, BattleState.spellObstacles (tasks 21–22)
-//   8 → stage 5   → battle sides: BattleState.sides (BattleSideState: owner, heroId, monsterId, townId, castThisRound replacing
-//                   the stage-4 hero-cast flags, spellsCast, tacticsColumns, bonuses, exit) replacing BattleState.heroId and
-//                   monsterId; BattleState.phase; BattleState.siege (task 26); BattleUnit.ownerHeroId
-//   9 → stage 7   → visitable map objects (MapObject kind "visitable": VisitableObject), Hero.pendingVisit, DwellingObject,
-//                   ArtifactObject, ChestObject.artifact, BattleSideState.guardObjectId (task 31)
-//  10 → stage 8   → GameState.session (SessionState: difficulty, size, phase, winner, turnOrder), Player.eliminated,
+//   3 → roads     → Tile.road became RoadKind | null
+//   4 → heroes    → GameState.rngState, GameState.cheats; hero fields, Hero.levelUps and BattleUnit.effects
+//   5 → creatures → BattleUnit size, castsLeft, retaliationsLeft (renamed from retaliations), machine, summoned, facing, goodMoraleUsed;
+//                   MonsterObject disposition, neverFlees, noGrowth, pendingReaction
+//   6 → towns     → TownObject faction, built, builtToday, available, garrison, garrisonHeroId,
+//                   visitingHeroId, guild, visitedBy; Player faction, tavern; GameState.heroPool;
+//                   Player.tavernRefill
+//   7 → magic     → Hero.spells, Hero.spellUsesToday, guild spell lists; Player.revealed, the BattleState hero-cast
+//                   flag pair, BattleState.spellObstacles
+//   8 → sieges    → battle sides: BattleState.sides (BattleSideState: owner, heroId, monsterId, townId, castThisRound replacing
+//                   the hero-cast flags of version 7, spellsCast, tacticsColumns, bonuses, exit) replacing BattleState.heroId and
+//                   monsterId; BattleState.phase; BattleState.siege; BattleUnit.ownerHeroId
+//   9 → the map   → visitable map objects (MapObject kind "visitable": VisitableObject), Hero.pendingVisit, DwellingObject,
+//                   ArtifactObject, ChestObject.artifact, BattleSideState.guardObjectId
+//  10 → session   → GameState.session (SessionState: difficulty, size, phase, winner, turnOrder), Player.eliminated,
 //                   Player.daysWithoutTown, GameState.commandCount
 //  11 → people and goals → GameState.captives, GameState.absences, Player.tavernMarks, Player.mercyWeek; a hero of a map
 //                   prison is nowhere else, a player out of the game offers and keeps no hero; Player.errands,
@@ -28,10 +28,9 @@
 //                   ArmySlot.exp and BattleUnit.exp, where no field means no experience, so a save of version 10 needs no default;
 //                   GameState.bondsMet, GameState.scenesShown; SessionState.challenge, SessionState.outcome; BattleState.relief;
 //                   BattleSideState.banner, null on both sides of a battle in progress;
-//                   GameState.lands, null in an ordinary game and so in every save of version 10. A save this branch wrote
-//                   under version 11 before that field existed opens as an ordinary game too (deserializeGame).
-//                   This branch adds all its persisted fields under version 11 and extends that one migration with
-//                   their defaults: players get version 11 only when the branch is merged. After that a migration is never edited and a new shape means a new version.
+//                   GameState.lands, null in an ordinary game and so in every save of version 10. A save
+//                   written under version 11 before that field existed opens as an ordinary game too (deserializeGame).
+// A migration is never edited: a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 import { DEFAULT_CHALLENGE, HEROES } from "./content";
 

@@ -267,7 +267,7 @@ describe("siege", () => {
     ["human attacker, AI town", [true, false]],
   ] as const)("tower-round-1-volley-ends-battle: a volley that kills every attacker ends the battle with its result (%s)", (_name, humans) => {
     // The attacker's one creature (health 1, speed 2) is slower than the garrison (speed 12): the keep fires before the
-    // garrison's first turn and kills it. A defender win removes the attacker through finishBattle (U14), in startBattle itself.
+    // garrison's first turn and kills it. A defender win removes the attacker through finishBattle, in startBattle itself.
     const s = siegeStarted({ attacker: { hp: 1, speed: 2 }, defender: { speed: 12 }, humans: [...humans] });
     const types = s.events.map((e) => e.type);
     expect(types.slice(0, 3)).toEqual(["battleStarted", "roundStarted", "towerShot"]);

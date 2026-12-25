@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-38 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's building pages; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. It is committed before the first UI commit of these screens: the implementation builds them (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
+This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. The study was written before the screens (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
 
 ## Reference layout (by function)
 
@@ -65,7 +65,7 @@ The wiki has no page of its own for the town screen (`Town_screen`: HTTP 404). T
 
 ### Sources of the study
 
-Study line of T-38: the reference town and hall screens by function (REF-4). Pages and pictures studied:
+Study line of T-38: the reference town and hall screens by function. Pages and pictures studied:
 
 - https://heroes.thelazy.net/index.php/Town_screen — no such page (HTTP 404).
 - https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_49 — the town screen's areas and its two army rows, and its annotated picture `RoE1_49.png`.

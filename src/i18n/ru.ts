@@ -2300,11 +2300,11 @@ export const ru = {
     // While the battlefield and the creatures' pictures load (the battle waits behind it).
     loading: "Готовим поле боя…",
     round: (n: number) => `Раунд ${n}`,
-    // The tactics phase before round 1 (CL-149: «Тактика: начать бой»).
+    // The tactics phase before round 1 («Тактика: начать бой»).
     tacticsStart: "Тактика: начать бой",
     tacticsTitle: "Расстановка войск",
     log: {
-      // Spells, abilities, morale and luck (stage 4); a hero's cast names its side and hero, a creature's its stack.
+      // Spells, abilities, morale and luck; a hero's cast names its side and hero, a creature's its stack.
       heroCast: (hero: string, spell: string, affected: number) =>
         affected > 0 ? `${hero} читает «${spell}» — чары настигают отряды: ${affected}.` : `${hero} читает «${spell}».`,
       creatureCast: (who: string, spell: string, affected: number) =>
@@ -2377,7 +2377,7 @@ export const ru = {
     defends: (who: string) => `${who} занимают оборону.`,
     waitBadge: "Ждёт",
     defendBadge: "Защита",
-    // The battle panel's spell buttons (CL-149: «Колдовать»).
+    // The battle panel's spell buttons («Колдовать»).
     cast: "Колдовать",
     creatureCast: (n: number | string) => `Колдовать (${n})`,
     cancelCast: "Отмена",
@@ -2395,7 +2395,7 @@ export const ru = {
       quicksand: "топкая яма",
       natural: "природная преграда",
     } as Record<string, string>,
-    // The battle panel's exits (CL-149: «Бежать», «Сдаться»); the adventure encounter dialog keeps its own «Отступить».
+    // The battle panel's exits («Бежать», «Сдаться»); the adventure encounter dialog keeps its own «Отступить».
     retreat: "Бежать",
     surrender: "Сдаться",
     surrenderPrice: (gold: number) => `Сдаться — ${gold}`,

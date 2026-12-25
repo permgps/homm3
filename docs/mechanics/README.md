@@ -11,6 +11,8 @@ The table lists every item of the roadmap, one row each:
 - **Study sources**: the wiki pages and documents to read first. These are starting points for the research, not a complete list.
 - **UI studied**: the screens a layout study covers.
 
+**Stages.** The briefs and some notes name the stage a rule was built in. A stage is the group of rows with the same first digit: 0 the core numbers (`T-0x`), 1 the hero, 2 creatures in battle, 3 towns, 4 magic, 5 battles of heroes and sieges, 6 factions and content, 7 the map, 8 the game against the computer, 9 pictures and sound. These are not the numbers of the roadmap in `PROJECT.md` §10. The rows from `T-110` on came later and have no stage.
+
 `npm run check:mechanics` checks this table and the briefs of every row that is not `planned`. `-- --rows T-00,T-02` checks only the rows named, and `-- --final` also fails rows that are still `planned`.
 
 | T-id | Topic | Brief | State | Note | Study sources | UI studied |

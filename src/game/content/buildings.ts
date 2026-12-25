@@ -28,11 +28,11 @@ export type BuildingEffect =
   | { kind: "blacksmith" }
   /** A dwelling of a tier: the basic creature, or the upgraded one. */
   | { kind: "dwelling"; tier: Tier; upgraded: boolean }
-  /** A bonus for the town's defenders in a siege (stage 5). */
+  /** A bonus for the town's defenders in a siege. */
   | { kind: "defenderBonus"; bonus: BonusSpec }
   /** A bonus a hero gets by visiting the town: once per hero, or on every visit. */
   | { kind: "visitBonus"; bonus: BonusSpec; once: boolean }
-  /** The fortification step a siege uses (stage 5). */
+  /** The fortification step a siege uses. */
   | { kind: "walls"; level: number }
   /** A bonus every hero of the town's owner has while the building stands. */
   | { kind: "heroBonus"; bonus: BonusSpec };
@@ -111,7 +111,7 @@ function genericRows(guildMax: number, silo: BuildingEffect[]): Record<BuildingI
 }
 
 // --- Dwellings: each costs its tier's reference median ------------------------------
-// brief: docs/mechanics/town-buildings.md#dwelling-cost-medians (stage 3: every cost is the median)
+// brief: docs/mechanics/town-buildings.md#dwelling-cost-medians (every cost is the median)
 
 const DWELLING_COST: Record<Tier, { base: Partial<Resources>; upgraded: Partial<Resources> }> = {
   1: { base: { gold: 400, wood: 5, ore: 5 }, upgraded: { gold: 1000, wood: 5 } },
@@ -172,7 +172,7 @@ export const TOWN_BUILDINGS: Record<FactionId, Record<BuildingId, BuildingDef>> 
     }),
     drillYard: { kind: "growth", tier: 2, cost: { gold: 1000 }, requires: ["dwelling2"], effects: [{ kind: "growthFlat", tier: 2, amount: 4 }] },
     // Special building: cost and requirement of the reference knights' siege-morale building
-    // (docs/mechanics/town-buildings.md#what-we-adopt, special buildings cost rule); effects fixed by the user (CL-213).
+    // (docs/mechanics/town-buildings.md#what-we-adopt, special buildings cost rule); effects fixed by the user.
     knightsCourt: {
       kind: "special",
       cost: { gold: 500, wood: 5 },
@@ -200,7 +200,7 @@ export const TOWN_BUILDINGS: Record<FactionId, Record<BuildingId, BuildingDef>> 
     ),
     sanctuaryOfGrowth: { kind: "growth", tier: 1, cost: { gold: 1000 }, requires: ["dwelling1"], effects: [{ kind: "growthFlat", tier: 1, amount: 7 }] },
     // Special building: cost of the reference woodland siege-luck building, requiring the village hall
-    // (docs/mechanics/town-buildings.md#what-we-adopt, #what-we-change-and-why); effects fixed by the user (CL-216).
+    // (docs/mechanics/town-buildings.md#what-we-adopt, #what-we-change-and-why); effects fixed by the user.
     springOfLuck: {
       kind: "special",
       cost: { gold: 1500, crystal: 10 },

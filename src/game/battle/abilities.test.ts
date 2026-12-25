@@ -13,9 +13,8 @@ import type { BattleAction, BattleState, BattleUnit, Bonus, GameState, Hero, Hex
 import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 
 /**
- * Battle ids whose rule needs a later stage (placement P-13): stage 4 builds the
- * spell library, stage 5 enemy heroes, war machines and walls. Each entry is a
- * coverage row with Needs 4 or 5.
+ * Battle ids whose rule is not built yet; empty when every row of the coverage
+ * table has its rule. An id in this list needs no describe block.
  */
 const DEFERRED_ABILITIES: AbilityId[] = [];
 
@@ -881,7 +880,7 @@ ability("reviveAlly", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Spell abilities (stage 4)
+// Spell abilities
 
 ability("mindImmunity", () => {
   it("a mind spell cast on it is refused, with no effect; a spell that is not of the mind still takes it", () => {
@@ -890,7 +889,7 @@ ability("mindImmunity", () => {
     const b = battleOf([unit(0, creature("testOwn"), 1, 2, 5), unit(1, giant, 1, 12, 5)]);
     caster(state, b, ["blind", "magicArrow"]);
     const before = JSON.stringify(b);
-    // brief: docs/mechanics/creature-abilities.md#coverage — stage 4: a mind spell cast on it: refused, no effect
+    // brief: docs/mechanics/creature-abilities.md#coverage — a mind spell cast on it: refused, no effect
     expect(heroSpell(state, b, "blind", { x: 12, y: 5 }).refusal).toBe("illegal");
     expect(JSON.stringify(b)).toBe(before);
     heroSpell(state, b, "magicArrow", { x: 12, y: 5 });
@@ -1120,7 +1119,7 @@ ability("spellcaster", () => {
 // Meta
 
 // ---------------------------------------------------------------------------
-// Abilities that need a hero on the enemy side (stage 5)
+// Abilities that need a hero on the enemy side
 
 ability("manaDrain", () => {
   /** Two drainer stacks on side 0, a foe on side 1 led by a hero of `mana`; every unit defends through round 1. */
@@ -1189,7 +1188,7 @@ ability("manaChannel", () => {
 
 
 // ---------------------------------------------------------------------------
-// Walls (stage 5): a hand-made siege of fort level 1 on the standard layout.
+// Walls: a hand-made siege of fort level 1 on the standard layout.
 
 /**
  * Puts a fort-level-1 siege into the battle, written out as data (the standard layout: segments of 2 points

@@ -1,8 +1,8 @@
-// Content as data (spec S-X.4): rules select content by ability id, effect
+// Content as data: rules select content by ability id, effect
 // kind, building kind, FactionDef fields or bonus type, never by a content id.
 // A source scan over every non-test rule file of src/game/ outside content/ and
 // the test-only testing/ module. Tables are taken from the content index by
-// name, so a table that a later stage adds is scanned without editing this file.
+// name, so a table added later is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
 import type { BattleReliefDef, ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";

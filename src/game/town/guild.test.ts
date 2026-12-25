@@ -1,5 +1,5 @@
 // The mage guild: guild levels per faction, one rolled spell list per built
-// level (stage 4), learning the guild's spells, and the full mana restore in a
+// level, learning the guild's spells, and the full mana restore in a
 // guild town.
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, TownObject } from "../core";
@@ -20,7 +20,7 @@ const RICH = { gold: 1_000_000, wood: 1000, ore: 1000, mercury: 1000, sulfur: 10
 
 describe("guild levels", () => {
   it("each faction's tree has guild levels exactly 1 … mageGuildMax (order 4, forest 5)", () => {
-    // brief: docs/mechanics/mage-guild.md#configts-keys (guild maxima fixed by the user, CL-211, CL-214)
+    // brief: docs/mechanics/mage-guild.md#configts-keys (guild maxima fixed by the user)
     expect(FACTIONS.order.mageGuildMax).toBe(4);
     expect(FACTIONS.forest.mageGuildMax).toBe(5);
     for (const [faction, def] of Object.entries(FACTIONS)) {
@@ -279,7 +279,7 @@ describe("mana", () => {
   }
 
   it("a hero with 0 mana and a hero with part of it end at the maximum on entering a guild town, one event each", () => {
-    // fixed by the user (CL-112): mana restored in full on a visit; brief: docs/mechanics/mage-guild.md#what-we-adopt
+    // fixed by the user: mana restored in full on a visit; brief: docs/mechanics/mage-guild.md#what-we-adopt
     for (const start of [0, 3]) {
       const { state, town, hero } = scene(["villageHall", "mageGuild1"], start);
       const max = maxMana(state, hero);

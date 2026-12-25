@@ -71,7 +71,7 @@ function casterPower(state: GameState, caster: CasterRef, battle: BattleState | 
  * every other kind 0 (its numbers are read from the spec). `rounds`: bonus
  * and control — see timedRounds; hexObstacle — its durationBase (null = no
  * round limit); every other kind null. Target-dependent factors (resistance,
- * protection, vulnerability, a specialty by target tier) are task 21's. Power
+ * protection, vulnerability, a specialty by target tier) are added in battle/spells.ts. Power
  * of a hero caster: its spellPower total, at least SPELL_POWER_MIN; of a
  * creature: see casterPower (looked up in `battle`, default the state's). Pure.
  */

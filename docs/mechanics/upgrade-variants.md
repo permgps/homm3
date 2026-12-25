@@ -127,7 +127,7 @@ A further variant is data only: a row of `CREATURES`, its id in the list of its 
 1. `src/game/town/variants.test.ts`: for each of the four tiers: hiring and upgrading into each variant, the offer with its prices and refusals, a variant refused as a target for another, one stock, nothing without the upgraded dwelling; the specialist strengthens all.
 2. `src/game/content/balance.test.ts`: corridors, values and prices of the four rows, the price beside the first variant, faction strength over every combination of variants.
 3. `src/game/ai/variants.test.ts`: the greater value; the factor; the factor once; the edge of a quarter; garrison and visiting hero together; an empty army; no gold; no room.
-4. `src/game/battle/variants.test.ts`: every ability of the four at work, and a battle of heroes with all four.
+4. `src/game/battle/variants.test.ts`: every ability of the four at work, the morale of an army with two variants, and a battle of heroes with all four.
 5. `src/game/content/extensibility.test.ts`: a variant added as data alone.
 6. `src/game/save.samples.test.ts` and `src/game/commands.test.ts`: an old save keeps its armies; a log with every variant and a siege replays byte-identically.
 7. `src/ui/town/variants.test.ts`: the windows and the real controller.

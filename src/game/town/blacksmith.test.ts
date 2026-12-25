@@ -36,7 +36,7 @@ describe("WAR_MACHINES", () => {
   });
 
   it("each faction's blacksmith sells its machine and the ammo cart", () => {
-    // brief: docs/mechanics/blacksmith.md#content-tables (FactionDef.blacksmithMachines; assumption A8)
+    // brief: docs/mechanics/blacksmith.md#content-tables (FactionDef.blacksmithMachines)
     expect(FACTIONS.order.blacksmithMachines).toEqual(["ballista", "ammoCart"]);
     expect(FACTIONS.forest.blacksmithMachines).toEqual(["firstAidTent", "ammoCart"]);
   });

@@ -128,7 +128,7 @@ describe("mana", () => {
     hero.skills = [];
     for (const k of [0, 1, 7]) {
       hero.primary.knowledge = k;
-      // brief: docs/mechanics/primary-skills.md#maximum-spell-points — knowledge × 10 (fixed by the user, CL-64)
+      // brief: docs/mechanics/primary-skills.md#maximum-spell-points — knowledge × 10 (fixed by the user)
       expect(maxMana(s, hero)).toBe(k * 10);
     }
   });
@@ -174,7 +174,7 @@ describe("scouting", () => {
     const s = flatWorld(4, 4);
     const hero = addHero(s, { x: 1, y: 1 });
     hero.skills = [];
-    // brief: docs/mechanics/secondary-skills.md#config-ts-keys — SCOUT_RADIUS_HERO 5
+    // brief: docs/mechanics/secondary-skills.md#configts-keys — SCOUT_RADIUS_HERO 5
     expect(scoutingRadius(s, hero.id)).toBe(5);
     hero.skills = [{ id: "scouting", level: 2 }];
     // brief: docs/mechanics/secondary-skills.md#effect-table — scouting advanced +2

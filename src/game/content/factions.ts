@@ -36,7 +36,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   order: {
     heroClasses: { might: "marshal", magic: "chaplain" },
     nativeTerrain: "grass",
-    // The order's line-up (S-6.1).
+    // The order's line-up.
     creatures: {
       1: { base: "slinger", upgraded: ["hurler"] },
       2: { base: "shieldbearer", upgraded: ["ironclad"] },
@@ -54,7 +54,7 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
   forest: {
     heroClasses: { might: "hunter", magic: "seer" },
     nativeTerrain: "swamp",
-    // The forest's line-up (S-6.2).
+    // The forest's line-up.
     creatures: {
       1: { base: "hornetSwarm", upgraded: ["royalSwarm"] },
       2: { base: "falconer", upgraded: ["masterFalconer"] },

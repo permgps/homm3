@@ -43,9 +43,9 @@ function battle(units: UnitSpec[], rngState = 1, heroId: number | null = null): 
   return b;
 }
 
-// brief: docs/mechanics/morale-luck.md#config-ts-keys — chance of the extra action / frozen turn by morale
+// brief: docs/mechanics/morale-luck.md#configts-keys — chance of the extra action / frozen turn by morale
 const MORALE: Record<number, number> = { 1: 1 / 24, 2: 1 / 12, 3: 1 / 8, [-1]: 1 / 12, [-2]: 1 / 6, [-3]: 1 / 4 };
-// brief: docs/mechanics/morale-luck.md#config-ts-keys — chance of a lucky strike by luck
+// brief: docs/mechanics/morale-luck.md#configts-keys — chance of a lucky strike by luck
 const LUCK: Record<number, number> = { 1: 1 / 24, 2: 1 / 12, 3: 1 / 8 };
 const under = (c: number) => (r: number) => r < c && r >= c - 0.01;
 const over = (c: number) => (r: number) => r >= c && r < c + 0.01;
@@ -217,7 +217,7 @@ describe("sources", () => {
       1,
       hero.id,
     );
-    // brief: docs/mechanics/morale-luck.md#config-ts-keys — morale and luck stay within −3…+3.
+    // brief: docs/mechanics/morale-luck.md#configts-keys — morale and luck stay within −3…+3.
     fight.units[0].effects.push(effect("morale", 5), effect("luck", 6));
     fight.units[1].effects.push(effect("morale", -7), effect("luck", -5));
     expect(moraleOf(state, fight, fight.units[0])).toBe(3);

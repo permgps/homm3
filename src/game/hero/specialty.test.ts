@@ -1,7 +1,7 @@
-// Hero specialties: one case per kind built so far (creature, resource, skill,
-// speed, and the `spell` kind with the battle spells of stage 4). The
-// `warMachine` kind's case comes with the war machines (stage 5): its
-// conversion needs that table (F-18).
+// Hero specialties: one case per kind (creature, resource, skill,
+// speed, and the `spell` kind with the battle spells). The
+// `warMachine` kind is tested with the war machines, whose table its
+// conversion needs.
 import { afterEach, describe, expect, it } from "vitest";
 import { heroMovementPoints } from ".";
 import { castSpell, createBattle } from "../battle";

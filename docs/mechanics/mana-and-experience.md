@@ -160,7 +160,7 @@ Hand-computed; inputs `example`. Tests in `src/game/hero/*.test.ts` (functions) 
 
 **Starting experience**: 1000 heroes created with a fixed seed (`example`) all have experience in **40…90** and level **1**; both ends of the range occur.
 
-The test values of the regeneration at each level of the regeneration skill and of the learning skill's bonus are in `secondary-skills.md` (the implementation writes them, with this file's base rule).
+The test values of the regeneration at each level of the regeneration skill and of the learning skill's bonus are in `secondary-skills.md`, computed with this file's base rule.
 
 ## Sources
 
@@ -174,5 +174,5 @@ The study line of T-14 is `Spell_points`, `Experience`. Pages were opened as raw
 - Magic spring: https://heroes.thelazy.net/index.php/Magic_Spring
 - Mana vortex (the doubling town building): https://heroes.thelazy.net/index.php/Mana_Vortex
 - Mage guild: https://heroes.thelazy.net/index.php/Mage_Guild
-- Also used, opened for the other briefs of this task: https://heroes.thelazy.net/index.php/Primary_skill, https://heroes.thelazy.net/index.php/Secondary_skill, https://heroes.thelazy.net/index.php/Combination_artifact, https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Miscellaneous, https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_33
-- `core-numbers.md` (level table, battle experience, level cap) at the base of this task.
+- Also used, opened for the other briefs of stage 1: https://heroes.thelazy.net/index.php/Primary_skill, https://heroes.thelazy.net/index.php/Secondary_skill, https://heroes.thelazy.net/index.php/Combination_artifact, https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Miscellaneous, https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_33
+- `core-numbers.md` (level table, battle experience, level cap).

@@ -2,7 +2,7 @@
 
 > Roadmap stage 7 · T-71 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-08
 
-This brief fixes the sixteen kinds of map object a hero visits for a reward: what each gives, with its numbers; when it can be visited again; which of them ask the player to choose; and what each one keeps as data from the map's creation. The implementation builds them (`content/mapObjects.ts` `MAP_OBJECTS`, `VisitableType`, `MapObjectEffect`; `adventure/visitables.ts` `hasVisited`, `Hero.pendingVisit`, `resolveVisit`), and the map generator places them. The last two sections study the reference visit dialogs and the object information by function and give our own design for the visit-choice dialog and the object card. Primary skills are `primary-skills.md`'s, secondary skills `secondary-skills.md`'s, experience and spell points `mana-and-experience.md`'s, morale and luck `morale-luck.md`'s, bonus rows and their durations `bonus-system.md`'s, the hero limit and the default army `tavern.md`'s. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the sixteen kinds of map object a hero visits for a reward: what each gives, with its numbers; when it can be visited again; which of them ask the player to choose; and what each one keeps as data from the map's creation. They are built (`content/mapObjects.ts` `MAP_OBJECTS`, `VisitableType`, `MapObjectEffect`; `adventure/visitables.ts` `hasVisited`, `Hero.pendingVisit`, `resolveVisit`), and the map generator places them. The last two sections study the reference visit dialogs and the object information by function and give our own design for the visit-choice dialog and the object card. Primary skills are `primary-skills.md`'s, secondary skills `secondary-skills.md`'s, experience and spell points `mana-and-experience.md`'s, morale and luck `morale-luck.md`'s, bonus rows and their durations `bonus-system.md`'s, the hero limit and the default army `tavern.md`'s. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -64,7 +64,7 @@ Boundary: the sixteen object types, each one's effect and numbers, its repeat-vi
 - **Witch hut skill pool**: every `SKILLS` id except `leadership` (the reference default) and `navigation` (no boats in this game; the level-up already never offers it, `secondary-skills.md`); `necromancy` is in the pool (`fixed by the user`: «вторичный навык (хижина ведьмы, через неё же «Некромантия»)»). The hut ignores the hero's class and `offeredOnLevelUp` ([witch hut](https://heroes.thelazy.net/index.php/Witch_Hut)). It never teaches a skill the hero already has, and never a hero with no free slot: then the visit only shows what the hut teaches.
 - **Spell shrine**: one type `spellShrine` with a level **1**, **2** or **3** ([shrine](https://heroes.thelazy.net/index.php/Shrine)); its spell is drawn among the `SPELLS` of that level; learning needs a spell book and `level ≤ learnableSpellLevel(hero)` (`mage-guild.md`: **2** without Wisdom, **3** with basic, [wisdom](https://heroes.thelazy.net/index.php/Wisdom)).
 - **Prison**: the freed hero is drawn from the hero pool among heroes not in play, of any faction; it gets the default starting army of a hired hero (`tavern.md`), the prison's experience through `addExperience`, and joins the visitor's player. Refused while the player has `MAX_HEROES_PER_PLAYER` = **8** heroes on the map ([prison](https://heroes.thelazy.net/index.php/Prison); `tavern.md`).
-- **Choices** go through `Hero.pendingVisit` and the command `resolveVisit { heroId, choice }` (interfaces stage 7): the arena (attack or defence, no decline), the paying tree (pay or decline). Every other object acts at once on the visit.
+- **Choices** go through `Hero.pendingVisit` and the command `resolveVisit { heroId, choice }`: the arena (attack or defence, no decline), the paying tree (pay or decline). Every other object acts at once on the visit.
 
 ## What we change and why
 
@@ -148,7 +148,7 @@ prison:     if heroesOnMap(player) ≥ MAX_HEROES_PER_PLAYER: "heroLimit" (priso
 
 ## Content tables
 
-`MAP_OBJECTS: Record<VisitableType, MapObjectDef>`, one row per type. The Value column is the reference generator value of the object, for the implementation's placement and guard rules ([list](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects); the guard rule is in `map-artifacts.md`).
+`MAP_OBJECTS: Record<VisitableType, MapObjectDef>`, one row per type. The Value column is the reference generator value of the object, for the placement and guard rules of the map generator ([list](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects); the guard rule is in `map-artifacts.md`).
 
 | Id | Reference object | Visit rule | Effect | Value | Source |
 |---|---|---|---|---|---|
@@ -169,7 +169,7 @@ prison:     if heroesOnMap(player) ≥ MAX_HEROES_PER_PLAYER: "heroLimit" (priso
 | `fountain` | the luck fountain | `always` | `bonus { luck −1…+3 (weekly per fountain), untilNextBattle }` | 100 | [fountain](https://heroes.thelazy.net/index.php/Fountain_of_Fortune_%28adventure_map%29) |
 | `prison` | prison | `single` | `freeHero` (experience 0 / 5000 / 10000 / 15000 / 20000) | 2500–30000 by level | [prison](https://heroes.thelazy.net/index.php/Prison): removed once the hero is freed; values from the [list](https://heroes.thelazy.net/index.php/List_of_adventure_map_objects) |
 
-Data each object keeps (proposal In `VisitableObject` in `core/types.ts`): `type`; `visitedBy: number[]` for `oncePerHero`; `lastWeek: number | null` for `oncePerWeek`; `fee` (tree), `skill` (witch hut), `level` and `spell` (shrine), `luck` (fountain), `heroDefId` and `exp` (prison). Per hero: `wellDay` (the day of the last drink) or an equivalent.
+Data each object keeps, as proposed here (the built shape is `VisitableObject` in `core/types.ts`): `type`; `visitedBy: number[]` for `oncePerHero`; `lastWeek: number | null` for `oncePerWeek`; `fee` (tree), `skill` (witch hut), `level` and `spell` (shrine), `luck` (fountain), `heroDefId` and `exp` (prison). Per hero: `wellDay` (the day of the last drink) or an equivalent.
 
 ## Tests
 
@@ -200,7 +200,7 @@ Described by function only, from the object pages read (each page lists the mess
 
 ## Our design
 
-Every value in this section is `our value`; the look is our own (stained wood panel, gilt frame, buttons: painted interface pieces); all labels are in `src/i18n/ru.ts`. The implementation builds the dialog in `src/ui/adventure/` and the card's text in `src/app/describe.ts`.
+Every value in this section is `our value`; the look is our own (stained wood panel, gilt frame, buttons: painted interface pieces); all labels are in `src/i18n/ru.ts`. The dialog is in `src/ui/adventure/`, the card's text in `src/app/describe.ts`.
 
 - **Visit message**: a toast or small dialog with the object's icon, our name and one line of what was gained or why nothing was (each refusal reason its own line); one «OK» button when it is a dialog.
 - **Visit-choice dialog** (arena, paying tree): a modal over the map with the object's icon and name, one line of explanation and one button per option, each at least **44 × 44** CSS px and wide enough for its label: arena «+2 к атаке» and «+2 к защите», no decline and no close button (the map's Escape does nothing while it is open; hotkeys blocked); paying tree «Заплатить 2000 золота» (or «10 самоцветов») and «Отказаться», the pay button disabled with the reason when the player cannot pay. The free tree and the witch hut use the visit message (no choice: the reference allows none). The chest uses its existing dialog.

@@ -2,7 +2,7 @@
 
 > Roadmap stage 0 · T-01 · Rules studied: the reference edition (SoD); later-edition (HotA) differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief is the single source of the creature balance numbers. Code takes them 1:1 from here: the corridors, ratios, growth and tolerances go to `src/game/config.ts`, the reference rows to the test-only table `src/game/testing/referenceCreatures.ts`, and the value method to `src/game/testing/balanceMethod.ts`. Every number that comes from the reference game sits next to, or in a table row with, a link to its wiki page. A derived number names its inputs and its rule. A number the user set is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief is the single source of the creature balance numbers. Code takes them 1:1 from here: the corridors, ratios, growth and tolerances go to `src/game/config.ts`, the reference rows to the test-only table `src/game/testing/referenceCreatures.ts`, and the value method to `src/game/testing/balanceMethod.ts`. Every number that comes from the reference game sits next to, or in a table row with, a link to its wiki page. A derived number names its inputs and its rule. A number the user set is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -73,8 +73,8 @@ Every row is identified by a neutral key `town/tier/upgraded/n`. Here `n` is the
 ## What we change and why
 
 - **Value numbers by method, not by hand.** The reference designers set AI and fight values by judgment ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). We cannot reuse their per-creature numbers for new creatures, so we fit a weighted method to the 141 rows and compute both values of every creature of ours with it.
-- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. Every other ability adds 0. The stage-2 ability library brings no new weights (interfaces).
-- **Faction average over 8 towns.** The corridors include town 9, but the faction-strength average uses only towns 1–8. This follows the user's answer, which excludes the expansion's elemental town from the average.
+- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. Every other ability adds 0. The stage-2 ability library brings no new weights.
+- **Faction average over 8 towns.** The corridors include town 9, but the faction-strength average uses only towns 1–8. This is the user's decision, which excludes the expansion's elemental town from the average.
 - **One growth per tier.** In the reference game the growth of a tier differs a little between towns. We use one value per tier, the median of the nine towns (see *Formula*), and it is shared by base and upgraded creatures. Tier 7 = 1 per week is `fixed by the user`. Our rule gives 1 for tier 7 too, so the two agree.
 - **Tolerances are the user's.** `STAT_TOLERANCE = 0.15` is `fixed by the user`, `COST_TOLERANCE = 0.10` is `fixed by the user` and `FACTION_STRENGTH_TOLERANCE = 0.10` is `fixed by the user`.
 - **Teleport as flying**, as described in *Edge cases*.
@@ -168,7 +168,7 @@ Each ability's weight is the fitted term added to `s`. Its multiplier is `exp(we
 | `shooter` (`shots > 0`) | 0.2068 | 1.2297 | -0.0236 | 0.9767 | 29 |
 | `noRetaliation` | 0.2343 | 1.2640 | 0.2065 | 1.2294 | 13 |
 
-The fight weights of `flying` and `shooter` come out slightly negative. They are fitted results, not design rules. They are consistent with the user's balance rule: in the reference rows, fliers and shooters pay for the ability with lower health and attack (see *Pure-fighter medians*).
+The fight weights of `flying` and `shooter` come out slightly negative. They are fitted results, not design rules. They agree with the rule for fliers and shooters (step 6 of *Design method*): in the reference rows, fliers and shooters pay for the ability with lower health and attack (see *Pure-fighter medians*).
 
 **Fit error over the 141 reference rows**, measured as the relative error `|computed − listed| / listed` with the rounded coefficients:
 
@@ -195,7 +195,7 @@ These abilities are strong enough to let **one** of the six stats `attack`, `def
 | `strikeAndReturn` | Returning to its start hex after attacking is paid for with damage. This creature has the lowest minimum damage of tier-2 base (`6/2/false/1`, 1). | [Harpy](https://heroes.thelazy.net/index.php/Harpy) |
 | `deathBlow` | A chance of double damage goes with the top stats of the tier. This creature has the highest attack (18), defense (18) and health (120) of tier-6 upgraded (`5/6/true/1`). | [Dread Knight](https://heroes.thelazy.net/index.php/Dread_Knight) |
 
-`flying` and `shooter` are deliberately not on this list. That rule makes them pay in health or attack below the pure-fighter median, not with a stat outside the corridor. These ids are mechanic words. The stage-2 ability library (`creature-abilities.md`) uses the same words or renames them in one place.
+`flying` and `shooter` are deliberately not on this list. The pure-fighter rule makes them pay in health or attack below the pure-fighter median, not with a stat outside the corridor. These ids are mechanic words. The stage-2 ability library (`creature-abilities.md`) uses the same words or renames them in one place.
 
 ### Design method for our creatures
 
@@ -490,7 +490,7 @@ The eight prototype creatures stay neutral in stage 0, with `faction: "neutral"`
 
 | id | current stats att/def/dmg/hp/spd/shots (`our value`) | weightedValue ai / fight | tier | why this tier | inside the tier-corridor? |
 |---|---|---|---|---|---|
-| `militia` | 4/5/1–3/10/4/0 | 90 / 100 | 1 | 6 of 6 stats and both values inside; at tier 2, attack and both values fall out | yes, but the stat row **equals reference row `1/1/false/1`** — step 7 fails; the implementation must change it |
+| `militia` | 4/5/1–3/10/4/0 | 90 / 100 | 1 | 6 of 6 stats and both values inside; at tier 2, attack and both values fall out | yes, but the stat row **equals reference row `1/1/false/1`** — step 7 fails, so the row had to change |
 | `archer` | 6/3/2–3/10/4/12 | 128 / 112 | 2 | 6 of 6 stats inside; at tier 1, attack and both values fall out | stats yes; fightValue 112 is below the min 115; the stat row **equals reference row `1/2/false/1`** — step 7 fails |
 | `swordsman` | 7/8/3–5/22/5/0 | 237 / 247 | 3 | 6 of 6 stats and both values inside | yes |
 | `bandit` | 5/3/1–4/8/6/0 | 107 / 103 | 2 | 5 of 6 stats at both tier 1 and tier 2; aiValue is inside only at tier 2 | no: hp 8 is below the min 10, fightValue 103 is below the min 115 |
@@ -499,7 +499,7 @@ The eight prototype creatures stay neutral in stage 0, with `faction: "neutral"`
 | `marauder` | 6/4/2–3/10/7/0 | 137 / 127 | 2 | 6 of 6 stats and both values inside | yes |
 | `warden` | 7/8/3–5/24/5/0 | 249 / 261 | 3 | 6 of 6 stats and both values inside | yes |
 
-The implementation adjusts each prototype creature with the design method (cost, growth, the out-of-corridor stats, and the two rows that equal reference rows). The resulting stats and values belong to the content, not to this table.
+Each prototype creature was then adjusted with the design method (cost, growth, the out-of-corridor stats, and the two rows that equal reference rows). The resulting stats and values are in `src/game/content/creatures.ts`, not in this table.
 
 ## Tests
 

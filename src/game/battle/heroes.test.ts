@@ -277,7 +277,7 @@ describe("skills", () => {
     });
   });
 
-  // War-machine skills (stage 5): each case builds the battle with createBattle, so the machine unit must exist.
+  // War-machine skills: each case builds the battle with createBattle, so the machine unit must exist.
 
   /** A battle of hero `a` (side 0) against hero `d` (side 1), each with one test stack of 1000 health per creature. */
   function machineBattle(level: Level, skillId: string, machine: string): { state: GameState; b: BattleState; unit: BattleState["units"][number] | undefined } {

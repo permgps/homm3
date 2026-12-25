@@ -6,11 +6,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createHero, createWorld, dispatch, kingdomIncome, newLandsGame, regionView, townIncome, turnDays, type Command, type GameState, type Hero, type TownObject } from "../../game";
 import { t } from "../../i18n";
 import { captivityWorld } from "../../app/testWorld";
-// The runner takes *.test.ts alone: the tests of these screens run from here.
-import "../More.test";
-import "../layoutWatcher.test";
-import "../adventure/HeroInfo.test";
-import "../session/NewGameScreen.test";
 
 /** The one call of node:fs used here: Vitest gives every stylesheet out empty, so it is read from disk. */
 const { readFileSync } = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string } } }).process.getBuiltinModule("node:fs");
@@ -369,6 +364,11 @@ describe("the screen of the regions and the line of a battle", () => {
   it("the border no road crosses is explained beside its sample", () => {
     useUI.setState({ game: state });
     expect(html(createElement(LandsScreen))).toContain(`<span class="lands-legend"><i aria-hidden="true"></i> ${t.lands.closedBorder}</span>`);
+    // No rule of the stylesheet that names it or the line it stands in takes it off the screen, in any layout.
+    const rules = [...readFileSync("src/ui/styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => /\.lands-(legend|head|screen)(?![\w-])/.test(selector));
+    expect(rules.length).toBeGreaterThan(3);
+    const hiding = rules.filter(([, selector, body]) => /\.lands-(legend|head|screen)[^\s>+~,]*\s*(,|$)/.test(selector) && /display:\s*none|visibility:\s*(hidden|collapse)|opacity:\s*0(\.0+)?\s*(;|$)/.test(body));
+    expect(hiding.map(([, selector]) => selector.trim())).toEqual([]);
   });
 
   it("no exchange while a computer player moves", () => {
@@ -398,5 +398,18 @@ describe("the screen of the regions and the line of a battle", () => {
     useUI.setState({ layout: "desktop", battle: null, status: "" });
     // That class is the top of the field.
     expect(readFileSync("src/ui/styles.css", "utf8")).toMatch(/\.status-bar\.whole\.top \{\s*top: 0;\s*bottom: auto;\s*\}/);
+  });
+
+  it("on an upright phone the line of a battle stays at the bottom, however low the aim is", () => {
+    vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+    useUI.setState({ game: state, layout: "portrait", battle: {} as never, status: "строка" });
+    useBattleUI.setState({ line: null, pointer: { x: 3, y: 8 } });
+    const depth = vi.spyOn(theController, "battleHexDepth").mockReturnValue(0.95);
+    mounted.cells = [];
+    draw(createElement(StatusBar), true);
+    expect(draw(createElement(StatusBar))).toContain('class="status-bar whole"');
+    depth.mockRestore();
+    vi.unstubAllGlobals();
+    useUI.setState({ layout: "desktop", battle: null, status: "" });
   });
 });

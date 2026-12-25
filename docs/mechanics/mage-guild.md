@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 (learning and the roll's spells in stage 4) · T-35 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what a mage guild does: how many spells each level offers, how they are rolled and with which weights for each of our factions, which spells never appear, when the roll happens, which spell levels a hero may learn by Wisdom, the spell book's role and price, and when a hero's mana is restored in a guild town. The guild levels' costs and requirements are in `town-buildings.md` (rows `mageGuild1`…`mageGuild5`) and are not restated here. The implementation builds the guild buildings with `TownObject.guild` empty per level and the full mana restore through `restoreMana`; the spell table, the roll and learning follow with the spells of stage 4; the implementation builds the guild dialog with level shelves from `town-screen.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what a mage guild does: how many spells each level offers, how they are rolled and with which weights for each of our factions, which spells never appear, when the roll happens, which spell levels a hero may learn by Wisdom, the spell book's role and price, and when a hero's mana is restored in a guild town. The guild levels' costs and requirements are in `town-buildings.md` (rows `mageGuild1`…`mageGuild5`) and are not restated here. The guild buildings and the full mana restore (`restoreMana`) came in stage 3, the spell table, the roll and learning with the spells of stage 4. The guild dialog with its level shelves is designed in `town-screen.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -166,11 +166,11 @@ guildManaRestore(state, heroId, townId):            // on a visit; at each day s
 | 5 | Sacrifice | — | 0 | Fire | [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) |
 | 5 | Summon Water Elemental | — | 16 | Water | [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) |
 
-The implementation keys this table by its `SpellId`s; the wiki names above are for finding each row on the source page.
+The code keys this table by its spell ids; the wiki names above are for finding each row on the source page.
 
 ## Tests
 
-The user's acceptance: roll tests deterministic from the seed, learning and mana restoration. Mana restoration is the implementation's (`src/game/town/guild.test.ts` or the town tests), the roll and learning the implementation's; expected values are literals with `// brief: docs/mechanics/mage-guild.md#…`.
+The user's acceptance: roll tests deterministic from the seed, learning and mana restoration. All three are tested in `src/game/town/guild.test.ts`; expected values are literals with `// brief: docs/mechanics/mage-guild.md#…`.
 
 - **Spells per level**: building `mageGuild1` … `mageGuild5` in a `forest` town fills `guild` with **5**, **4**, **3**, **2**, **1** distinct spells of levels 1–5 ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)); an `order` town has no fifth level (the build is refused, `town-buildings.md`).
 - **Weights respected**: no rolled spell has weight **0** in its faction's column ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)) (an `order` guild never holds `Bloodlust`, `Curse` or `Armageddon`; a `forest` guild never holds `Summon Fire Elemental`); no boat spell is ever rolled; no spell repeats within a level.

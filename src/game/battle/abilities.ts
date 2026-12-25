@@ -536,7 +536,7 @@ export function canRevive(state: GameState, b: BattleState, caster: BattleUnit, 
 /**
  * Revives an allied stack: health `hpPerCreature` × the caster's count joins
  * the target's pool (dead members rise first), capped at its starting count.
- * Null when not legal. Reached through the battle action that casts (stage 4).
+ * Null when not legal. Reached through the battle action that casts.
  */
 export function reviveAlly(state: GameState, b: BattleState, casterId: number, targetId: number): BattleEvent[] | null {
   const caster = b.units.find((u) => u.id === casterId);

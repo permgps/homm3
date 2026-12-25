@@ -90,7 +90,7 @@ describe("spell effect values", () => {
   });
 
   it("spell power below 1 counts as 1", () => {
-    // brief: docs/mechanics/battle-spells.md#config-ts-keys (SPELL_DURATION_MIN_ROUNDS row: "derived: power ≥ 1")
+    // brief: docs/mechanics/battle-spells.md#configts-keys (SPELL_DURATION_MIN_ROUNDS row: "derived: power ≥ 1")
     const { state, ref } = caster(0);
     expect(spellEffectValue(state, ref, "magicArrow", 1)[0].amount).toBe(20);
   });

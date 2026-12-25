@@ -49,7 +49,7 @@ function clearReaction(state: GameState, monsterId: number): void {
 /**
  * Why the hero may not attack the target ("invalid"), or null: the hero must
  * exist; a wandering stack must exist and not wait for another hero's decision
- * today (PD-2); an enemy hero must exist on the map (not in a garrison: the
+ * today; an enemy hero must exist on the map (not in a garrison: the
  * town is the target then) and have another owner; a town must exist and
  * belong to another owner (a neutral town included). A town with nobody to
  * defend it is taken by walking in, not by a battle ("rule"). A guard target

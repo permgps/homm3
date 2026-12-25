@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-16 · Layout study: the reference screen studied by function only, from the wiki's copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers the hero screen with its split dialog, its dismiss confirmation and the disassemble action of a combination artifact, and the level-up dialog (index row T-16, *UI studied*). It is committed before the first UI commit of these screens: the implementation builds the level-up dialog, the implementation the hero screen. The rules the screen shows come from `primary-skills.md`, `mana-and-experience.md`, `specialties.md`, `artifacts.md` and `bonus-system.md`.
+This study covers the hero screen with its split dialog, its dismiss confirmation and the disassemble action of a combination artifact, and the level-up dialog (index row T-16, *UI studied*). The study was written before the two screens, `src/ui/hero/LevelUpDialog.tsx` and `src/ui/hero/HeroScreen.tsx`. The rules the screen shows come from `primary-skills.md`, `mana-and-experience.md`, `specialties.md`, `artifacts.md` and `bonus-system.md`.
 
 ## Reference layout (by function)
 

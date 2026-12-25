@@ -74,7 +74,7 @@ export const MINE_INCOME: Record<ResourceId, number> = {
 export const BUILDINGS_PER_DAY = 1;
 /** Capitols a player may own at once. docs/mechanics/town-hall-fort.md#configts-keys */
 export const MAX_CAPITOLS_PER_PLAYER = 1;
-/** A dwelling's cost lies within this percent of its tier's reference median (fixed by the user, CL-219). docs/mechanics/town-buildings.md#configts-keys */
+/** A dwelling's cost lies within this percent of its tier's reference median (fixed by the user). docs/mechanics/town-buildings.md#configts-keys */
 export const DWELLING_COST_TOLERANCE_PERCENT = 10;
 
 // --- Town services: marketplace, tavern (docs/mechanics/marketplace.md, tavern.md) --
@@ -120,9 +120,9 @@ function rates(...cells: [number, number][]): Record<MarketPairClass, { give: nu
 /** Gold a tavern hire costs. */
 export const HERO_HIRE_COST = 2500; // brief: docs/mechanics/tavern.md#configts-keys
 /** Hero places of each player's tavern. */
-export const TAVERN_SLOTS = 2; // fixed by the user (CL-109); brief: docs/mechanics/tavern.md#configts-keys
+export const TAVERN_SLOTS = 2; // fixed by the user; brief: docs/mechanics/tavern.md#configts-keys
 /** Heroes a player may have on the map (garrison heroes are not counted). */
-export const MAX_HEROES_PER_PLAYER = 8; // fixed by the user (CL-109); brief: docs/mechanics/tavern.md#configts-keys
+export const MAX_HEROES_PER_PLAYER = 8; // fixed by the user; brief: docs/mechanics/tavern.md#configts-keys
 /** Chance in percent that a hired hero brings its first, second and third stack (tiers 1, 2, 3). */
 export const HERO_ARMY_STACK_CHANCE_PERCENT = [100, 88, 25]; // brief: docs/mechanics/tavern.md#configts-keys
 /** Creature counts [min, max] of a new hero's first, second and third default stack (the faction's tier 1, 2, 3 basic creature): the ranges of every HEROES[*].startingArmy row; read here by the prison's freed hero (its first stack). */
@@ -351,41 +351,41 @@ export const BANNER_FALL_MORALE = { own: -1, enemy: 1 } as const;
 
 // --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
 
-/** Lowest and highest morale of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#config-ts-keys */
+/** Lowest and highest morale of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#configts-keys */
 export const MORALE_MIN = -3;
 export const MORALE_MAX = 3;
-/** Lowest and highest luck of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#config-ts-keys */
+/** Lowest and highest luck of a unit; totals beyond are clamped. docs/mechanics/morale-luck.md#configts-keys */
 export const LUCK_MIN = -3;
 export const LUCK_MAX = 3;
 /**
  * Chance by morale: positive values give one more action right after the
  * unit's action, negative values freeze the unit at the start of its turn.
- * docs/mechanics/morale-luck.md#config-ts-keys
+ * docs/mechanics/morale-luck.md#configts-keys
  */
 export const MORALE_CHANCE: Record<number, number> = { 3: 1 / 8, 2: 1 / 12, 1: 1 / 24, 0: 0, [-1]: 1 / 12, [-2]: 1 / 6, [-3]: 1 / 4 };
 /**
  * Chance of a lucky strike by luck. The reference edition has no bad luck, so
- * negative luck never triggers. docs/mechanics/morale-luck.md#config-ts-keys
+ * negative luck never triggers. docs/mechanics/morale-luck.md#configts-keys
  */
 export const LUCK_CHANCE: Record<number, number> = { 3: 1 / 8, 2: 1 / 12, 1: 1 / 24, 0: 0, [-1]: 0, [-2]: 0, [-3]: 0 };
-/** A lucky strike adds this to the damage increasers: +100 % of the base damage. docs/mechanics/morale-luck.md#config-ts-keys */
+/** A lucky strike adds this to the damage increasers: +100 % of the base damage. docs/mechanics/morale-luck.md#configts-keys */
 export const LUCK_DAMAGE_INCREASER = 1;
-/** Morale of a hero's army by the number of different factions in it (neutrals count as one). docs/mechanics/morale-luck.md#config-ts-keys */
+/** Morale of a hero's army by the number of different factions in it (neutrals count as one). docs/mechanics/morale-luck.md#configts-keys */
 export const MORALE_FACTION_MIX: Record<number, number> = { 1: 1, 2: 0, 3: -1, 4: -2, 5: -3, 6: -4, 7: -5 };
-/** Morale of the living units of a hero's army that holds an undead unit. docs/mechanics/morale-luck.md#config-ts-keys */
+/** Morale of the living units of a hero's army that holds an undead unit. docs/mechanics/morale-luck.md#configts-keys */
 export const MORALE_UNDEAD_IN_ARMY = -1;
 
 // --- Creature abilities (docs/mechanics/creature-abilities.md) ----------------------
 
-/** Retaliations per round of a unit without the retaliations ability. docs/mechanics/creature-abilities.md#config-ts-keys */
+/** Retaliations per round of a unit without the retaliations ability. docs/mechanics/creature-abilities.md#configts-keys */
 export const RETALIATIONS_PER_ROUND = 1;
-/** A death blow multiplies the base damage by this (bonuses stay single). docs/mechanics/creature-abilities.md#config-ts-keys */
+/** A death blow multiplies the base damage by this (bonuses stay single). docs/mechanics/creature-abilities.md#configts-keys */
 export const DEATH_BLOW_MULTIPLIER = 2;
-/** Charge: extra damage in percent per hex between the start and end of the move. docs/mechanics/creature-abilities.md#config-ts-keys */
+/** Charge: extra damage in percent per hex between the start and end of the move. docs/mechanics/creature-abilities.md#configts-keys */
 export const CHARGE_BONUS_PERCENT_PER_HEX = 5;
-/** Regeneration: health restored to the top creature at the start of the unit's turn. docs/mechanics/creature-abilities.md#config-ts-keys */
+/** Regeneration: health restored to the top creature at the start of the unit's turn. docs/mechanics/creature-abilities.md#configts-keys */
 export const REGENERATION_HP = 50;
-/** Life drain: health regained, in percent of the damage dealt. docs/mechanics/creature-abilities.md#config-ts-keys */
+/** Life drain: health regained, in percent of the damage dealt. docs/mechanics/creature-abilities.md#configts-keys */
 export const LIFE_DRAIN_PERCENT = 100;
 
 // --- Creature balance (docs/mechanics/creature-balance.md) -------------------------
@@ -602,21 +602,21 @@ export const PURE_FIGHTER_MEDIANS: Record<Tier, { attack: number; hp: number }> 
   7: { attack: 19, hp: 230 },
 };
 
-/** One stat may leave its corridor by this share, only with a strong ability. Fixed by the user (CL-477): docs/mechanics/creature-balance.md#what-we-change-and-why */
+/** One stat may leave its corridor by this share, only with a strong ability. Fixed by the user: docs/mechanics/creature-balance.md#what-we-change-and-why */
 export const STAT_TOLERANCE = 0.15;
-/** Allowed deviation of cost / aiValue from COST_PER_AI_VALUE. Fixed by the user (CL-478): docs/mechanics/creature-balance.md#what-we-change-and-why */
+/** Allowed deviation of cost / aiValue from COST_PER_AI_VALUE. Fixed by the user: docs/mechanics/creature-balance.md#what-we-change-and-why */
 export const COST_TOLERANCE = 0.1;
-/** Allowed deviation of a faction's strength from the average. Fixed by the user (CL-482): docs/mechanics/creature-balance.md#what-we-change-and-why */
+/** Allowed deviation of a faction's strength from the average. Fixed by the user: docs/mechanics/creature-balance.md#what-we-change-and-why */
 export const FACTION_STRENGTH_TOLERANCE = 0.1;
 
 // --- Heroes and bonuses ------------------------------------------------------------
 
 /** A level-up to this level or higher rolls its primary skill with the class's high band. */
-export const PRIMARY_CHANCE_HIGH_FROM_LEVEL = 10; // fixed by the user (CL-64)
+export const PRIMARY_CHANCE_HIGH_FROM_LEVEL = 10; // fixed by the user
 /** The levels at which a hero picks one of the titles of its class (content/rankTitles.ts), rising. */
 export const RANK_LEVELS: readonly number[] = [5, 10]; // brief: docs/mechanics/rank-titles.md#configts-keys
 /** Maximum spell points per point of knowledge. */
-export const MANA_PER_KNOWLEDGE = 10; // fixed by the user (CL-64)
+export const MANA_PER_KNOWLEDGE = 10; // fixed by the user
 /** Creatures of a faction fighting on its native terrain get these additions. */
 export const NATIVE_TERRAIN_BONUS = {
   attack: 1, // brief: docs/mechanics/bonus-system.md#what-a-modifier-is-in-the-reference-rules
@@ -625,19 +625,19 @@ export const NATIVE_TERRAIN_BONUS = {
 } as const;
 
 /** Spell points a hero regains each day before skills and artifacts. */
-export const MANA_REGEN_BASE = 1; // brief: docs/mechanics/mana-and-experience.md#config-ts-keys
+export const MANA_REGEN_BASE = 1; // brief: docs/mechanics/mana-and-experience.md#configts-keys
 /** Most secondary skills a hero can hold. */
-export const MAX_SECONDARY_SKILLS = 8; // fixed by the user (CL-67)
+export const MAX_SECONDARY_SKILLS = 8; // fixed by the user
 /** Highest level of a secondary skill (1 basic, 2 advanced, 3 expert). */
-export const SKILL_LEVEL_MAX = 3; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const SKILL_LEVEL_MAX = 3; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /** Wisdom is offered at the latest this many levels after its last offer, by class kind. */
-export const WISDOM_GUARANTEE_LEVELS = { might: 6, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const WISDOM_GUARANTEE_LEVELS = { might: 6, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /** A school of magic is offered at the latest this many levels after the last one, by class kind. */
-export const MAGIC_SCHOOL_GUARANTEE_LEVELS = { might: 4, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const MAGIC_SCHOOL_GUARANTEE_LEVELS = { might: 4, magic: 3 } as const; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /** The share of killed creatures raised from the dead never exceeds this percentage. */
-export const NECROMANCY_MAX_PERCENT = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const NECROMANCY_MAX_PERCENT = 100; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /** The terrain-penalty skill never lowers a step below this cost. */
-export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /**
  * Straight step cost of a terrain without penalty (grass, dirt): what a step on a
  * terrain whose penalty an army ignores (terrainPenaltyRemoval) costs.
@@ -645,7 +645,7 @@ export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary
  */
 export const NO_PENALTY_STEP_COST = 100;
 /** Movement points at sea before the sea-movement skill (no boats yet). */
-export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#config-ts-keys
+export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#configts-keys
 /**
  * Two numbers of the stacks themselves, which core/army.ts needs and core may not read from here: the stacks an army
  * can hold (docs/mechanics/hero-screen.md#parts) and the experience of the three veteran ranks (docs/mechanics/stack-experience.md#configts-keys).
@@ -681,27 +681,27 @@ export const BOND_PUPIL_EXP = 500;
 /** The percentage of the ransom asked for a captive taken by a hero bonded to it, rounded down (rivals pay in full). */
 export const BOND_RANSOM_PERCENT = 50;
 
-// --- Specialties (docs/mechanics/specialties.md#config-ts-keys) --------------------
+// --- Specialties (docs/mechanics/specialties.md#configts-keys) --------------------
 
 /** A skill specialist raises the skill's effect by this many percent of it per hero level. */
-export const SPECIALTY_SKILL_PERCENT_PER_LEVEL = 5; // fixed by the user (CL-70); brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_SKILL_PERCENT_PER_LEVEL = 5; // fixed by the user; brief: docs/mechanics/specialties.md#configts-keys
 /** A spell specialist raises the spell's effect by this many percent per hero level, divided by the target's tier. */
-export const SPECIALTY_SPELL_PERCENT_PER_LEVEL = 3; // brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_SPELL_PERCENT_PER_LEVEL = 3; // brief: docs/mechanics/specialties.md#configts-keys
 /** A creature specialist raises the creature's attack and defense by this percent per completed step of tier-many levels. */
-export const SPECIALTY_CREATURE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_CREATURE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#configts-keys
 /** A creature specialist gives the creature this much speed. */
-export const SPECIALTY_CREATURE_SPEED = 1; // brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_CREATURE_SPEED = 1; // brief: docs/mechanics/specialties.md#configts-keys
 /** A war-machine specialist raises the machine's attack and defense by this percent per step. */
-export const SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_WAR_MACHINE_PERCENT_PER_STEP = 5; // brief: docs/mechanics/specialties.md#configts-keys
 /** Hero levels per step of a war-machine specialty. */
-export const SPECIALTY_WAR_MACHINE_LEVEL_STEP = 5; // brief: docs/mechanics/specialties.md#config-ts-keys
+export const SPECIALTY_WAR_MACHINE_LEVEL_STEP = 5; // brief: docs/mechanics/specialties.md#configts-keys
 
 // --- Artifacts and heroes (docs/mechanics/artifacts.md, hero-screen.md) ------------
 
 /** Hero class kinds that start with a spell book. Our value: the reference gives the book to its magic classes. */
 export const STARTING_SPELLBOOK_CLASS_KINDS: ReadonlyArray<"might" | "magic"> = ["magic"];
-/** Value classes of artifacts: AI value of each. docs/mechanics/artifacts.md#config-ts-keys */
-export const ARTIFACT_CLASS_AI_VALUE = { treasure: 2000, minor: 5000, major: 10000, relic: 20000 } as const; // brief: docs/mechanics/artifacts.md#config-ts-keys
+/** Value classes of artifacts: AI value of each. docs/mechanics/artifacts.md#configts-keys */
+export const ARTIFACT_CLASS_AI_VALUE = { treasure: 2000, minor: 5000, major: 10000, relic: 20000 } as const; // brief: docs/mechanics/artifacts.md#configts-keys
 /**
  * What a thing is worth in gold where different things are compared: the computer's choice of an errand and the
  * incomes of the balance bench. A resource stands between the market's best buying and selling rates; an artifact by
@@ -719,29 +719,29 @@ export const HERO_MEETING_DISTANCE = 1; // brief: docs/mechanics/artifacts.md#wh
 // --- Magic: spell book, costs, power, the mage guild (docs/mechanics/spell-book.md, mage-guild.md, battle-spells.md) ---
 
 /** Gold a hero pays for a spell book in a guild town. */
-export const SPELL_BOOK_PRICE = 500; // brief: docs/mechanics/spell-book.md#config-ts-keys
+export const SPELL_BOOK_PRICE = 500; // brief: docs/mechanics/spell-book.md#configts-keys
 /** A spell's mana cost never drops below this after every reduction. Our value. */
-export const SPELL_COST_MIN = 0; // brief: docs/mechanics/spell-book.md#config-ts-keys
+export const SPELL_COST_MIN = 0; // brief: docs/mechanics/spell-book.md#configts-keys
 /** Highest school level: 0 none, 1 basic, 2 advanced, 3 expert. */
-export const SCHOOL_LEVEL_MAX = 3; // brief: docs/mechanics/spell-book.md#config-ts-keys
+export const SCHOOL_LEVEL_MAX = 3; // brief: docs/mechanics/spell-book.md#configts-keys
 /** A hero's spell power counts as at least this much. */
-export const SPELL_POWER_MIN = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys (SPELL_DURATION_MIN_ROUNDS row: "derived: power ≥ 1")
+export const SPELL_POWER_MIN = 1; // brief: docs/mechanics/battle-spells.md#configts-keys (SPELL_DURATION_MIN_ROUNDS row: "derived: power ≥ 1")
 /** A power-scaled spell effect lasts at least this many rounds. */
-export const SPELL_DURATION_MIN_ROUNDS = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+export const SPELL_DURATION_MIN_ROUNDS = 1; // brief: docs/mechanics/battle-spells.md#configts-keys
 /** Spells a guild level offers, by guild level 1–5. */
-export const GUILD_SPELLS_PER_LEVEL: Readonly<Record<1 | 2 | 3 | 4 | 5, number>> = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 }; // brief: docs/mechanics/mage-guild.md#config-ts-keys
+export const GUILD_SPELLS_PER_LEVEL: Readonly<Record<1 | 2 | 3 | 4 | 5, number>> = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 }; // brief: docs/mechanics/mage-guild.md#configts-keys
 /** Highest spell level a hero without Wisdom may learn (Wisdom's learnSpellLevel raises it). */
-export const SPELL_LEVEL_WITHOUT_WISDOM = 2; // brief: docs/mechanics/mage-guild.md#config-ts-keys
+export const SPELL_LEVEL_WITHOUT_WISDOM = 2; // brief: docs/mechanics/mage-guild.md#configts-keys
 /** A magic-resistance chance never passes this percent. Our value. */
-export const MAGIC_RESISTANCE_MAX_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
-/** Spells a side's hero may cast per battle round. Fixed by the user (CL-127). */
-export const HERO_CASTS_PER_ROUND = 1; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+export const MAGIC_RESISTANCE_MAX_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#configts-keys
+/** Spells a side's hero may cast per battle round. Fixed by the user. */
+export const HERO_CASTS_PER_ROUND = 1; // brief: docs/mechanics/battle-spells.md#configts-keys
 /** Turns a berserk unit stays berserk at most (the effect usually ends after its first attack). */
-export const BERSERK_MAX_TURNS = 255; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+export const BERSERK_MAX_TURNS = 255; // brief: docs/mechanics/battle-spells.md#configts-keys
 /** Extra spell damage, in percent, a unit takes from a spell its elementVulnerability lists (the default of the ability's percent). */
-export const SPELL_VULNERABILITY_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#config-ts-keys
+export const SPELL_VULNERABILITY_PERCENT = 100; // brief: docs/mechanics/battle-spells.md#configts-keys
 /** A melee blow reflects fire damage (fire shield, damageReflect) only when the damage taken is at least this much. */
-export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battle-spells-fire.md#config-ts-keys
+export const DAMAGE_REFLECT_MIN_DAMAGE_TAKEN = 4; // brief: docs/mechanics/battle-spells-fire.md#configts-keys
 /** Sacrifice's raising part counts as a spell of this level: a stack immune to it is not raised (reference edition). */
 export const SACRIFICE_RAISE_SPELL_LEVEL = 4; // brief: docs/mechanics/battle-spells.md#edge-cases
 
@@ -754,68 +754,68 @@ export const TACTICS_COLUMNS_BY_LEVEL: readonly [number, number, number, number]
 
 // --- Retreat and surrender (docs/mechanics/retreat-surrender.md) ---------------------
 /** The share, in percent, of the surviving creatures' gold cost a hero pays to surrender. */
-export const SURRENDER_COST_PERCENT = 50; // docs/mechanics/retreat-surrender.md#config-ts-keys
+export const SURRENDER_COST_PERCENT = 50; // docs/mechanics/retreat-surrender.md#configts-keys
 /** The largest total reduction of the surrender price, in percent (the price never turns negative). Our value. */
-export const SURRENDER_REDUCTION_MAX_PERCENT = 100; // docs/mechanics/retreat-surrender.md#config-ts-keys
+export const SURRENDER_REDUCTION_MAX_PERCENT = 100; // docs/mechanics/retreat-surrender.md#configts-keys
 
 // --- War machines in battle (docs/mechanics/war-machines.md) -------------------------
 /** The ballista's base damage range per point of (hero attack + BALLISTA_ATTACK_OFFSET). */
-export const BALLISTA_DAMAGE: readonly [number, number] = [2, 3]; // docs/mechanics/war-machines.md#config-ts-keys
+export const BALLISTA_DAMAGE: readonly [number, number] = [2, 3]; // docs/mechanics/war-machines.md#configts-keys
 /** The "+ 1" added to the hero's attack before the ballista's damage range scales it. */
-export const BALLISTA_ATTACK_OFFSET = 1; // docs/mechanics/war-machines.md#config-ts-keys
+export const BALLISTA_ATTACK_OFFSET = 1; // docs/mechanics/war-machines.md#configts-keys
 /** Ballista shots per turn by Artillery level none, basic, advanced, expert. */
-export const BALLISTA_SHOTS_PER_TURN: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/war-machines.md#config-ts-keys
+export const BALLISTA_SHOTS_PER_TURN: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/war-machines.md#configts-keys
 /** Chance in percent that a ballista shot doubles its base damage, by Artillery level (none: no double). */
-export const ARTILLERY_DOUBLE_CHANCE_PERCENT: readonly [number, number, number, number] = [0, 50, 75, 100]; // docs/mechanics/war-machines.md#config-ts-keys
+export const ARTILLERY_DOUBLE_CHANCE_PERCENT: readonly [number, number, number, number] = [0, 50, 75, 100]; // docs/mechanics/war-machines.md#configts-keys
 /** The first aid tent restores a roll in [TENT_HEAL_MIN, TENT_HEAL_MAX[First Aid level]] hit points to a top creature. */
-export const TENT_HEAL_MIN = 1; // docs/mechanics/war-machines.md#config-ts-keys
-export const TENT_HEAL_MAX: readonly [number, number, number, number] = [25, 50, 75, 100]; // docs/mechanics/war-machines.md#config-ts-keys
+export const TENT_HEAL_MIN = 1; // docs/mechanics/war-machines.md#configts-keys
+export const TENT_HEAL_MAX: readonly [number, number, number, number] = [25, 50, 75, 100]; // docs/mechanics/war-machines.md#configts-keys
 /** The row of each machine on its side's edge column (column 0 for the attacker, the last column for the defender). Our value. */
 export const WAR_MACHINE_ROWS: Readonly<Record<"ammoCart" | "ballista" | "catapult" | "firstAidTent", number>> = {
   ammoCart: 1,
   ballista: 3,
   catapult: 7,
   firstAidTent: 9,
-}; // docs/mechanics/war-machines.md#config-ts-keys
+}; // docs/mechanics/war-machines.md#configts-keys
 
 // --- Siege (docs/mechanics/siege.md) ---------------------------------------------------
 /** Hit points of each wall segment by fort level 1 (fort), 2 (citadel), 3 (castle). */
-export const WALL_SEGMENT_HP: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 2, 3: 3 }; // docs/mechanics/siege.md#config-ts-keys
+export const WALL_SEGMENT_HP: Readonly<Record<1 | 2 | 3, number>> = { 1: 2, 2: 2, 3: 3 }; // docs/mechanics/siege.md#configts-keys
 /** Hit points of the gate and of an arrow tower. */
-export const GATE_HP = 2; // docs/mechanics/siege.md#config-ts-keys
-export const TOWER_HP = 2; // docs/mechanics/siege.md#config-ts-keys
+export const GATE_HP = 2; // docs/mechanics/siege.md#configts-keys
+export const TOWER_HP = 2; // docs/mechanics/siege.md#configts-keys
 /** An arrow tower's shot: a roll in TOWER_BASE_DAMAGE plus the town's structures × a roll in TOWER_DAMAGE_PER_STRUCTURE. */
-export const TOWER_BASE_DAMAGE: readonly [number, number] = [10, 20]; // docs/mechanics/siege.md#config-ts-keys
-export const TOWER_DAMAGE_PER_STRUCTURE: readonly [number, number] = [2, 4]; // docs/mechanics/siege.md#config-ts-keys
+export const TOWER_BASE_DAMAGE: readonly [number, number] = [10, 20]; // docs/mechanics/siege.md#configts-keys
+export const TOWER_DAMAGE_PER_STRUCTURE: readonly [number, number] = [2, 4]; // docs/mechanics/siege.md#configts-keys
 /** Tower target weights in percent by the target's class A (can hit a defender this turn), B (next turn), C (later). */
-export const TOWER_TARGET_CLASS_PERCENT: readonly [number, number, number] = [100, 50, 33]; // docs/mechanics/siege.md#config-ts-keys
+export const TOWER_TARGET_CLASS_PERCENT: readonly [number, number, number] = [100, 50, 33]; // docs/mechanics/siege.md#configts-keys
 /** Catapult shots per turn by Ballistics level none, basic, advanced, expert. */
-export const CATAPULT_SHOTS: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/siege.md#config-ts-keys
+export const CATAPULT_SHOTS: readonly [number, number, number, number] = [1, 1, 2, 2]; // docs/mechanics/siege.md#configts-keys
 /** Catapult hit chance in percent by target kind and Ballistics level (`keep` the main tower, `tower` a smaller one). */
 export const CATAPULT_HIT_PERCENT: Readonly<Record<"wall" | "gate" | "keep" | "tower", readonly [number, number, number, number]>> = {
   wall: [50, 60, 60, 75],
   gate: [25, 30, 30, 40],
   keep: [5, 7, 7, 10],
   tower: [10, 15, 15, 20],
-}; // docs/mechanics/siege.md#config-ts-keys
+}; // docs/mechanics/siege.md#configts-keys
 /** Chances in percent of 0, 1 and 2 points of damage per catapult shot, by Ballistics level. */
 export const CATAPULT_DAMAGE_PERCENT: readonly (readonly [number, number, number])[] = [
   [10, 60, 30],
   [0, 50, 50],
   [0, 50, 50],
   [0, 0, 100],
-]; // docs/mechanics/siege.md#config-ts-keys
+]; // docs/mechanics/siege.md#configts-keys
 /** The Ballistics level a wall-breaker creature's throw uses. */
-export const WALL_BREAKER_BALLISTICS_LEVEL = 1; // docs/mechanics/siege.md#config-ts-keys
+export const WALL_BREAKER_BALLISTICS_LEVEL = 1; // docs/mechanics/siege.md#configts-keys
 /** A shot from outside the walls at a unit inside, while the wall part of the target's row stands, deals this share. */
-export const SIEGE_WALL_SHOT_FACTOR = 0.5; // docs/mechanics/siege.md#config-ts-keys
+export const SIEGE_WALL_SHOT_FACTOR = 0.5; // docs/mechanics/siege.md#configts-keys
 /** Extra experience for the hero who captures a town in battle. */
 export const EXP_FOR_CAPTURED_TOWN = 500; // docs/mechanics/siege.md#what-we-adopt
-/** The generator's neutral town gets these fortifications (stage 5, F-31). Our value. */
-export const NEUTRAL_TOWN_FORT_BUILDINGS: readonly string[] = ["fort", "citadel"]; // docs/mechanics/siege.md#config-ts-keys
+/** The generator's neutral town gets these fortifications. Our value. */
+export const NEUTRAL_TOWN_FORT_BUILDINGS: readonly string[] = ["fort", "citadel"]; // docs/mechanics/siege.md#configts-keys
 /** The generator's neutral town's garrison: the faction's basic creature of each tier, its weekly growth × weeks. Our value. */
-export const NEUTRAL_TOWN_GARRISON_TIERS: readonly (1 | 2 | 3)[] = [1, 2, 3]; // docs/mechanics/siege.md#config-ts-keys
-export const NEUTRAL_TOWN_GARRISON_WEEKS = 1; // docs/mechanics/siege.md#config-ts-keys
+export const NEUTRAL_TOWN_GARRISON_TIERS: readonly (1 | 2 | 3)[] = [1, 2, 3]; // docs/mechanics/siege.md#configts-keys
+export const NEUTRAL_TOWN_GARRISON_WEEKS = 1; // docs/mechanics/siege.md#configts-keys
 
 // Battle AI (T-54): every value is our own, with its reason in the brief.
 /** A computer side leaves (surrender or retreat) when its army strength is below this percent of the enemy's. */
@@ -844,7 +844,7 @@ export const AI_BANNER_VALUE = 250; // docs/mechanics/battle-banner.md#what-we-c
 
 /** Movement points a meeting of two own heroes costs (the walk before it costs its steps). Our value. */
 export const MEETING_MOVEMENT_COST = 0; // brief: docs/mechanics/hero-meeting.md#configts-keys
-/** Skills a witch hut never teaches (leadership: the reference default; navigation: our value, no boats). Necromancy is allowed (CL-162). */
+/** Skills a witch hut never teaches (leadership: the reference default; navigation: our value, no boats). Necromancy is allowed. */
 export const WITCH_HUT_EXCLUDED_SKILLS: string[] = ["leadership", "navigation"]; // brief: docs/mechanics/map-objects.md#configts-keys
 /** The spell levels a spell shrine may hold (the generator draws one per shrine). */
 export const SPELL_SHRINE_LEVELS: (1 | 2 | 3)[] = [1, 2, 3]; // brief: docs/mechanics/map-objects.md#configts-keys
@@ -899,7 +899,7 @@ export const CHEST_ARTIFACT_CLASS = "treasure"; // brief: docs/mechanics/map-art
 
 // --- Map generator (docs/mechanics/map-generator.md) ---
 
-/** Map side in tiles by size (fixed by the user, CL-171). */
+/** Map side in tiles by size (fixed by the user). */
 export const MAP_SIZE_TILES: Record<MapSize, number> = { S: 36, M: 72, L: 108 }; // brief: docs/mechanics/map-generator.md#configts-keys
 /** Intermediate (neutral-town) zones beyond max(factions, 2), by size. Our value. */
 export const NEUTRAL_TOWN_ZONES_EXTRA: Record<MapSize, number> = { S: 0, M: 1, L: 2 }; // brief: docs/mechanics/map-generator.md#configts-keys
@@ -1106,7 +1106,7 @@ export const AI_DIFFICULTY: Record<Difficulty, AiDifficulty> = {
 };
 
 /**
- * Day starts a player may spend without a town before it is defeated: fixed by the user (CL-180), the
+ * Day starts a player may spend without a town before it is defeated: fixed by the user, the
  * reference's seven days. brief: docs/mechanics/victory-loss.md#configts-keys
  */
 export const TOWNLESS_DAYS = 7;

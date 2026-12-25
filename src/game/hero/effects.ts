@@ -18,7 +18,7 @@ export function addEffect(state: GameState, heroId: number, bonus: BonusSpec, so
   return [{ type: "heroEffectAdded", heroId, bonusType: bonus.type, duration: bonus.duration }];
 }
 
-/** Whether the hero waits for a decision: a pending level-up, a title or a pending visit choice (PD-1, PD-3, PD-4). Pure. */
+/** Whether the hero waits for a decision: a pending level-up, a title or a pending visit choice. Pure. */
 export function hasPendingChoice(state: GameState, heroId: number): boolean {
   const hero = state.heroes.find((h) => h.id === heroId);
   return !!hero && (hasLevelChoice(hero) || (hero.pendingVisit ?? null) !== null);

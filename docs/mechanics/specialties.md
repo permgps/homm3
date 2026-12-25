@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-13 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-Every hero has one specialty: a bonus of its own that often grows with its level. This brief gives the specialty kinds of the reference game as mechanics, their formulas, and the rule that turns a specialty into bonuses of the bonus system (`bonus-system.md`) at hero level L — the rule the implementation's `specialtyBonuses(hero)` implements. Concrete heroes and their specialties are stage 6 content (T-62). Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+Every hero has one specialty: a bonus of its own that often grows with its level. This brief gives the specialty kinds of the reference game as mechanics, their formulas, and the rule that turns a specialty into bonuses of the bonus system (`bonus-system.md`) at hero level L — the rule of `specialtyBonuses(hero)`. Concrete heroes and their specialties are stage 6 content (T-62). Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 

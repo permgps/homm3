@@ -45,7 +45,7 @@ export interface CreatureDef {
 export const CREATURES: Record<string, CreatureDef> = {
   // Abilities fit each creature's role: pikes against a charge, drilled parries,
   // hit and run, a caster at ease in melee, a stone guard, a mounted raider, a
-  // grove keeper that heals (stage-2 ids of docs/mechanics/creature-abilities.md#coverage).
+  // grove keeper that heals (ids of docs/mechanics/creature-abilities.md#coverage).
   militia: { faction: "neutral", tier: 1, upgraded: false, attack: 4, defense: 5, minDamage: 1, maxDamage: 3, hp: 9, speed: 4, shots: 0, cost: { gold: 60 }, growth: 14, aiValue: 85, fightValue: 94, abilities: [{ id: "chargeImmunity" }], size: 1 },
   archer: { faction: "neutral", tier: 2, upgraded: false, attack: 6, defense: 3, minDamage: 2, maxDamage: 3, hp: 11, speed: 4, shots: 12, cost: { gold: 105 }, growth: 8, aiValue: 135, fightValue: 119, abilities: [{ id: "shooter" }], size: 1 },
   swordsman: { faction: "neutral", tier: 3, upgraded: false, attack: 7, defense: 8, minDamage: 3, maxDamage: 5, hp: 22, speed: 5, shots: 0, cost: { gold: 175 }, growth: 7, aiValue: 237, fightValue: 247, abilities: [{ id: "retaliations", params: { count: 2 } }], size: 1 },
@@ -66,7 +66,7 @@ export const CREATURES: Record<string, CreatureDef> = {
   earthSpirit: { faction: "neutral", tier: 5, upgraded: false, attack: 11, defense: 11, minDamage: 5, maxDamage: 9, hp: 45, speed: 4, shots: 0, cost: { gold: 285 }, growth: 3, aiValue: 467, fightValue: 529, abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "mindImmunity" }, { id: "spellImmunity", params: { spells: ["armageddon", "lightningBolt", "chainLightning"] } }, { id: "elementVulnerability", params: { spells: ["meteorShower"], percent: 100 } }, { id: "hatred", params: { creatures: ["airSpirit"], percent: 100 } }], size: 1, summonOnly: true },
   waterSpirit: { faction: "neutral", tier: 3, upgraded: false, attack: 8, defense: 9, minDamage: 3, maxDamage: 6, hp: 28, speed: 5, shots: 0, cost: { gold: 220 }, growth: 7, aiValue: 297, fightValue: 312, abilities: [{ id: "fearless" }, { id: "nonLiving" }, { id: "mindImmunity" }, { id: "spellImmunity", params: { spells: ["iceBolt", "frostRing"] } }, { id: "elementVulnerability", params: { spells: ["armageddon", "fireball", "fireBlast"], percent: 100 } }, { id: "hatred", params: { creatures: ["fireSpirit"], percent: 100 } }], size: 2, summonOnly: true },
 
-  // Faction creatures (S-6.1, S-6.2; line-ups of the two factions as approved). Designed by
+  // Faction creatures (the line-ups of the two factions). Designed by
   // docs/mechanics/creature-balance.md#design-method-for-our-creatures: stats in the tier
   // corridor, aiValue / fightValue by the weighted method, gold = the tier's gold per AI
   // value × aiValue (rounded to 5), growth = TIER_GROWTH; each faction's weekly strength lies

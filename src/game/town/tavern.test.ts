@@ -251,7 +251,7 @@ describe("hireHero", () => {
   });
 
   it("refuses a ninth hero on the map; garrison heroes do not count", () => {
-    // brief: docs/mechanics/tavern.md#tests (limit of 8; garrison heroes not counted), MAX_HEROES_PER_PLAYER fixed by the user (CL-109)
+    // brief: docs/mechanics/tavern.md#tests (limit of 8; garrison heroes not counted), MAX_HEROES_PER_PLAYER fixed by the user
     withHeroes(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`testHero${i}`, { faction: "order" }])), () => {
       const eight = scene();
       fill(eight.state, 8, 0);

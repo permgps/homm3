@@ -409,7 +409,7 @@ describe("offers", () => {
   });
 
   it("the Wisdom guarantee comes at level 6 for might and 3 for magic, the school guarantee at 4 and 3", () => {
-    // brief: docs/mechanics/secondary-skills.md#config-ts-keys — Wisdom { might 6, magic 3 }, school { might 4, magic 3 }
+    // brief: docs/mechanics/secondary-skills.md#configts-keys — Wisdom { might 6, magic 3 }, school { might 4, magic 3 }
     // The first level at which every one of 200 rolls offers it, the other guarantee kept from being due.
     const forcedFrom = (classId: string, wants: (o: SkillOffer[]) => boolean, other: "wisdom" | "school") => {
       const s = flatWorld(4, 4);
@@ -487,7 +487,7 @@ describe("navigation", () => {
 
 describe("necromancy", () => {
   it("no class of ours has it in its skill weights", () => {
-    // brief: docs/mechanics/secondary-skills.md#what-we-change-and-why — weight 0 for all our classes (CL-67, CL-908)
+    // brief: docs/mechanics/secondary-skills.md#what-we-change-and-why — weight 0 for all our classes
     for (const classId of CLASSES) expect(HERO_CLASSES[classId].skillWeights.necromancy, classId).toBe(0);
   });
 

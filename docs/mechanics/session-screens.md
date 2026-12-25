@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-80 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's pages on victory, loss and score; no image stored and no look copied · Research date: 2026-12-08
 
-This study covers the screens of index row T-80 (*UI studied*): the main menu, the new-game setup, the end-of-game summary, the townless warning and the saves list. It is committed before the first UI commit of these screens: the implementation builds the menu, the setup, the summary and the warning (`src/ui/menu/MainMenu.tsx`, `src/ui/session/NewGameScreen.tsx`, `src/ui/session/GameSummary.tsx`, `src/app/session/sessionController.ts`), the implementation the saves list (`src/ui/session/SavesDialog.tsx`). The rules they show come from `difficulty.md` and `victory-loss.md`; the kingdom overview has its own study, `kingdom-overview.md`.
+This study covers the screens of index row T-80 (*UI studied*): the main menu, the new-game setup, the end-of-game summary, the townless warning and the saves list. The study was written before the screens: the menu, the setup, the summary and the warning (`src/ui/menu/MainMenu.tsx`, `src/ui/session/NewGameScreen.tsx`, `src/ui/session/GameSummary.tsx`, `src/app/session/sessionController.ts`) and the saves list (`src/ui/session/SavesDialog.tsx`). The rules they show come from `difficulty.md` and `victory-loss.md`; the kingdom overview has its own study, `kingdom-overview.md`.
 
 ## Reference layout (by function)
 
@@ -64,7 +64,6 @@ Common rules: every action by tap, no hover and no key needed (a hotkey always h
 - Opened on `gameOver`. A headline «Победа» or «Поражение» (the human's side; when no human plays, the winner's colour), the winner's colour, the day the game ended (month, week, day), and a short table per player: colour, faction, towns and heroes at the end, the day it was defeated. Buttons «Новая игра» and «Главное меню». No score and no high-score table (`victory-loss.md`).
 - **desktop**: a modal **560** px wide over the dimmed map.
 - **compact-landscape** and **portrait**: full screen; the table scrolls; the two buttons fixed at the bottom.
-- Until the implementation builds it, the session presenter shows the existing event dialog with the victory or defeat text.
 
 ### 5. Townless warning
 

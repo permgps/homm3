@@ -10,7 +10,7 @@ npm run test:watch   # watch mode
 npm run typecheck    # strict TypeScript check
 ```
 
-Configuration (`vite.config.ts`): files `src/**/*.test.ts`, `node` environment. The core has no browser dependencies, so tests run without a DOM.
+Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.tsx`, `node` environment. The core has no browser dependencies, so tests run without a DOM.
 
 | Spec | Covers |
 |------|--------|

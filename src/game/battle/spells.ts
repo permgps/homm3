@@ -852,7 +852,7 @@ function creatureCastRefusal(state: GameState, b: BattleState, action: CreatureC
  * Why the battle refuses this cast, or null when it is legal: "invalid" for a
  * spell id that is not a SPELLS key, else "illegal" — no hero on the active
  * unit's side, its cast of the round spent, no book or the spell not known,
- * not a battle spell or a siege effect at its level (stage 5), too little
+ * not a battle spell or a siege effect at its level, too little
  * mana, a target outside validTargets (null exactly when that list is empty),
  * or an effect's own refusal (a take-over over its limit, a second summoned
  * kind or no hex for it, a copy above its tier, a mine field against native

@@ -986,7 +986,7 @@ describe("rules", () => {
   });
 
   it("teleport and sacrifice: the battle action without `to` is refused and changes nothing; with `to` it acts", () => {
-    // The cast action's optional `to` is the second hex of a two-step spell (interfaces.md, review-phase ruling DF-24).
+    // The cast action's optional `to` is the second hex of a two-step spell.
     // brief: docs/mechanics/battle-spells-water.md#tests — the own stack stands on the chosen free hex
     const t = field("teleport", 0, creature("tOwn"), creature("tFoe"));
     const move: BattleAction = { type: "cast", spell: "teleport", target: at(t.A) };

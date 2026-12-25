@@ -1,6 +1,6 @@
 // Battle setup: the two sides and their stacks on the field. adventure/battles.ts
 // builds the whole BattleSetup (who attacks whom, a town's defenders); this
-// file deploys it and never reads the town module (F-12).
+// file deploys it and never reads the town module.
 import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side, type TerrainId } from "../core";
 import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
@@ -32,7 +32,7 @@ import { buildSiege } from "./siege";
  * the defending hero (its stacks come from the hero itself, never through
  * `army`), `army` the garrison stacks fighting beside it (a dense list in
  * garrison order: a garrison unit's slot indexes both), `fortLevel` 0–3 (read
- * by the siege, task 26) and `defenderBonuses` the town buildings' bonuses for
+ * by the siege) and `defenderBonuses` the town buildings' bonuses for
  * the defending side.
  */
 export type BattleSetup = {

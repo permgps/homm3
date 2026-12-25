@@ -288,7 +288,7 @@ describe("guard battles", () => {
   }
 
   it("the defending side holds the object's id, every other side none", () => {
-    // PD-14: a guard battle names its object on the defending side
+    // A guard battle names its object on the defending side
     const { state, d } = fight(10);
     const b = state.battle!;
     expect(b.sides[1].guardObjectId).toBe(d.id);

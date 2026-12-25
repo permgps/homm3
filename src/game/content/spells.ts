@@ -4,7 +4,7 @@
 // docs/mechanics/battle-spells.md#content-tables and the four school files
 // (battle-spells-air.md, -fire.md, -earth.md, -water.md; targets and effects).
 // The eight adventure spells' effects and per-level limits come from
-// docs/mechanics/adventure-spells.md#content-tables. No boat spell (fixed by the user, CL-12) and no
+// docs/mechanics/adventure-spells.md#content-tables. No boat spell (fixed by the user) and no
 // creature-only spell (battle-spells.md#creature-only-spells). Names and
 // descriptions are in src/i18n/ru.ts (ru.spells).
 import type { BonusSpec, BonusType, RevealKind, School } from "../core";
@@ -48,7 +48,7 @@ export type ControlMode = "berserk" | "hypnotize" | "blind" | "forgetful";
 /** Kinds of battlefield obstacle a spell makes or removes ("natural": the field's own rocks and trees). */
 export type SpellObstacleKind = "fire" | "mine" | "force" | "quicksand";
 
-/** One effect of a spell at one school level. Tasks 21 and 22 add kinds; none is renamed. */
+/** One effect of a spell at one school level. */
 export type SpellEffectSpec =
   | { kind: "damage"; base: number; perPower: number; element?: School }
   | { kind: "bonus"; bonus: BonusSpec; durationBase: number; durationPerPower: number }
@@ -467,7 +467,7 @@ export const SPELLS = {
     kind: "battle",
     cost: [20, 16, 16, 16],
     target: radius([0, 0, 1, 2]),
-    // durationBase = BERSERK_MAX_TURNS (docs/mechanics/battle-spells.md#config-ts-keys); the effect ends after one attack.
+    // durationBase = BERSERK_MAX_TURNS (docs/mechanics/battle-spells.md#configts-keys); the effect ends after one attack.
     effects: four<SpellEffectSpec[]>([{ kind: "control", mode: "berserk", durationBase: 255, durationPerPower: 0 }]),
     mind: true,
     tags: ["negative", "control", "area"],
@@ -520,7 +520,7 @@ export const SPELLS = {
     level: 5,
     kind: "battle",
     cost: [25, 20, 20, 20],
-    // An own living stack is the victim; the stack it raises is chosen by the cast (task 21).
+    // An own living stack is the victim; the stack it raises is chosen by the cast.
     target: single("ally"),
     effects: ([3, 3, 6, 10] as Four<number>).map((base) => [{ kind: "sacrifice", base, perPower: 1 }]) as Four<SpellEffectSpec[]>,
     mind: false,
@@ -828,7 +828,7 @@ export const SPELLS = {
     level: 3,
     kind: "battle",
     cost: [15, 12, 6, 3],
-    // An own unit, then a free hex chosen by the cast (task 21).
+    // An own unit, then a free hex chosen by the cast.
     target: single("ally"),
     effects: [
       [{ kind: "teleport", crossMoat: false, crossWalls: false }],

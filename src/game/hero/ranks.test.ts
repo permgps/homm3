@@ -15,7 +15,7 @@ const EXP_LEVEL_4 = 3200;
 const EXP_LEVEL_5 = 4600;
 const EXP_LEVEL_10 = 14_700;
 
-/** A hero of each class (docs/mechanics/hero-classes.md). */
+/** A hero of each class (docs/mechanics/primary-skills.md). */
 const HERO_OF: Record<string, string> = { marshal: "orderMarshalVane", chaplain: "orderChaplainCrane", hunter: "forestHunterCrane", seer: "forestSeerVane" };
 
 /** The two titles of each class at 5 and at 10, in the order of the table. */

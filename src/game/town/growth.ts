@@ -5,7 +5,7 @@ import { EXTERNAL_DWELLING_GROWTH } from "../config";
 import { activeBuildings, basicGrowth, buildingDef, getTown } from "./buildings";
 import type { TownEvent } from "./events";
 
-/** A week's effect on growth: the extension point for special weeks (none exist: CL-103). */
+/** A week's effect on growth: the extension point for special weeks (none exist). */
 export type WeekEffect = { multiplier: number };
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];

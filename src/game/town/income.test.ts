@@ -97,7 +97,7 @@ describe("silo", () => {
   }
 
   it("an order town with its silo gives +1 ore and +1 wood a day", () => {
-    // brief: docs/mechanics/marketplace.md#content-tables (silo rows: 1 wood and 1 ore, fixed by the user CL-213; assumption A7)
+    // brief: docs/mechanics/marketplace.md#content-tables (silo rows: 1 wood and 1 ore, fixed by the user)
     const { state, townId } = siloTown("order");
     const income = townIncome(state, townId);
     expect(income.wood).toBe(1);
@@ -111,7 +111,7 @@ describe("silo", () => {
   });
 
   it("a forest town with its silo gives +1 gem a day", () => {
-    // brief: docs/mechanics/marketplace.md#content-tables (silo row: 1 gems, fixed by the user CL-216; assumption A7)
+    // brief: docs/mechanics/marketplace.md#content-tables (silo row: 1 gems, fixed by the user)
     const { state, townId } = siloTown("forest");
     const income = townIncome(state, townId);
     expect(income.gems).toBe(1);

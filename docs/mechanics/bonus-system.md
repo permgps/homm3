@@ -98,7 +98,7 @@ dedupe(live):
   for each key keep one bonus: the one with the largest |value|; ties: the first in list order
 ```
 
-Two equal artifacts, two visits of one stable, two casts of one spell: one key, one bonus. Two different artifacts with +2 attack: two keys, +4. A recast also replaces the stored effect itself: the function that stores a timed effect (`addEffect`, the implementation; battle effects in stage 4) removes an effect with the same source before adding the new one, so the new value and the new duration hold.
+Two equal artifacts, two visits of one stable, two casts of one spell: one key, one bonus. Two different artifacts with +2 attack: two keys, +4. A recast also replaces the stored effect itself: the function that stores a timed effect (`addEffect` for a hero; the spell rules for a battle unit) removes an effect with the same source before adding the new one, so the new value and the new duration hold.
 
 `HIGHEST_TYPES = [schoolLevel]`, `ALWAYS_STACKING_TYPES = [goldPerDay, resourcePerDay]` (`our value`).
 
@@ -190,7 +190,7 @@ BonusLimiter  = { side?: "own" | "enemy"; tier?: Tier[]; creature?: string[]; fa
 
 ### Bonus types
 
-The minimum list of the specification, then the types this task's other briefs add. The implementation (`secondary-skills.md`) lists its own additions, and the implementation merges both lists into `BONUS_TYPES`. "Unit" marks a type that acts on a battle unit (`UNIT_BONUS_TYPES`).
+The first list of types the user asked for, then the types that other briefs of stage 1 need. `secondary-skills.md` lists its own additions; `BONUS_TYPES` holds both lists. "Unit" marks a type that acts on a battle unit (`UNIT_BONUS_TYPES`).
 
 | Type | Subtype | Value means | Mode used | First brief | Unit |
 |---|---|---|---|---|---|
@@ -233,7 +233,7 @@ The minimum list of the specification, then the types this task's other briefs a
 | `skillEffectPercent` | skill | percent more effect of that skill (skill specialty) | add | `specialties.md` | no |
 | `spellSpecialtyPercent` | spell | percent per hero level and tier, read as value ÷ target tier (spell specialty) | add | `specialties.md` | no |
 
-**Types this brief adds beyond the specification's minimum: `skillEffectPercent` and `spellSpecialtyPercent`** (both from `specialties.md`). The reference artifact effects that have no type here — creature growth, negating positive luck or morale, no range penalty, a whole school of spells, flight, water walking, casting bans, negated immunity, full mana every day — are listed in `artifacts.md`; stage 6 (T-63) adds a type only if one of our artifacts uses one.
+**Types this brief adds beyond the first list: `skillEffectPercent` and `spellSpecialtyPercent`** (both from `specialties.md`). The reference artifact effects that have no type here — creature growth, negating positive luck or morale, no range penalty, a whole school of spells, flight, water walking, casting bans, negated immunity, full mana every day — are listed in `artifacts.md`; stage 6 (T-63) adds a type only if one of our artifacts uses one.
 
 ## Tests
 

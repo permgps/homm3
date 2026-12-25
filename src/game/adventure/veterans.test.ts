@@ -1,8 +1,8 @@
 // The experience a won battle gives to the stacks, and the merges of the adventure map.
 // Expected values come from the brief. brief: docs/mechanics/stack-experience.md
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ArmySlot, BattleTarget, GameState, Hero, MonsterObject, TownObject } from "../core";
-import { createBattle } from "../battle";
+import type { ArmySlot, BattleState, BattleTarget, BattleUnit, GameState, Hero, MonsterObject, TownObject } from "../core";
+import { applyAction, createBattle } from "../battle";
 import { FOREST_HEROES, ORDER_HEROES, addMonster, captivityWorld, decideBattle, placeHero } from "../testing";
 import { acceptJoin, battleSetup, finishBattle, recruitAtDwelling, visibleArmy, type FinishEvent } from ".";
 
@@ -143,6 +143,62 @@ describe("the gain of a won battle", () => {
     decideBattle(state, hero, at("hero", enemy), 0, { exit: { kind: "retreat" } });
     expect(hero.army).toStrictEqual([militia(10, 80)]);
     for (const s of state.heroPool.find((e) => e.saved?.id === enemy.id)!.saved!.army) expect(s).not.toHaveProperty("exp");
+  });
+});
+
+describe("a subjugated stack", () => {
+  /** Subjugation as the spell leaves it: the stack fights for the other side, the effect keeps its home side. */
+  function subjugate(u: BattleUnit): void {
+    u.effects.push({ type: "control", subtype: "hypnotize", value: u.side, mode: "add", source: { kind: "spell", id: "hypnotize" }, duration: { kind: "rounds", rounds: 3 } });
+    u.side = u.side === 0 ? 1 : 0;
+  }
+  /** Player 0's hero with `own` against player 1's with `theirs`; the stack of player 0's militia is the one to act. */
+  function duel(own: ArmySlot[], theirs: ArmySlot[]): { hero: Hero; enemy: Hero; b: BattleState; actor: BattleUnit } {
+    const [hero, enemy] = [mine(own), foe(theirs)];
+    const b = createBattle(state, battleSetup(state, hero.id, at("hero", enemy)));
+    const actor = b.units.find((u) => u.side === 0 && u.creature === "militia")!;
+    b.phase = "fight";
+    b.activeId = actor.id;
+    return { hero, enemy, b, actor };
+  }
+
+  it("gains with its home side: a stack of the winner's army that the enemy subjugated", () => {
+    const { hero, b, actor } = duel([militia(10), archers(4, 70)], [militia(10)]);
+    subjugate(b.units.find((u) => u.side === 0 && u.creature === "archer")!);
+    // The militia strike down the last enemy: one creature of the ten is left beside them.
+    const last = b.units.find((u) => u.side === 1 && u.creature === "militia")!;
+    Object.assign(last, { count: 1, hp: 1, x: actor.x + 1, y: actor.y });
+    applyAction(state, b, { type: "attack", targetId: last.id, from: { x: actor.x, y: actor.y } });
+    expect(b.winner).toBe(0);
+    finishBattle(state, b);
+    // 850 and 621 (four archers of one star) against 850: a battle of 10 points, for both stacks.
+    expect(hero.army).toStrictEqual([militia(10, 10), archers(4, 80)]);
+  });
+
+  it("a stack of the loser's army that fought for the winner gains nothing", () => {
+    const { hero, enemy, b } = duel([militia(10)], [militia(10), archers(4, 70)]);
+    subjugate(b.units.find((u) => u.side === 1 && u.creature === "archer")!);
+    b.activeId = b.units.find((u) => u.side === 1 && u.creature === "militia")!.id;
+    applyAction(state, b, { type: "surrender" });
+    expect(b.winner).toBe(0);
+    finishBattle(state, b);
+    expect(hero.army).toStrictEqual([militia(10, 20)]);
+    expect(state.heroPool.find((e) => e.saved?.id === enemy.id)?.saved?.army).toStrictEqual([militia(10), archers(4, 70)]);
+  });
+});
+
+describe("experience has no upper limit", () => {
+  it("a stack of three stars goes on gaining, battle after battle, and so bears more recruits", () => {
+    const hero = mine([militia(10, 5000)]);
+    for (const exp of [5020, 5040, 5060]) {
+      decideBattle(state, hero, at("monster", wandering(20)), 0);
+      expect(hero.army).toStrictEqual([militia(10, exp)]);
+    }
+    // 10 × 5060 over 330: still three stars, where 10 of 150 points would be left with 4.
+    const monster = wandering(320);
+    monster.pendingReaction = { heroId: hero.id, day: state.day, reaction: { kind: "join" } };
+    expect(acceptJoin(state, hero.id, monster.id, false)).toMatchObject({ ok: true });
+    expect(hero.army).toStrictEqual([militia(330, 153)]);
   });
 });
 

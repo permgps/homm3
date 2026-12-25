@@ -1,5 +1,5 @@
 // The neutral line-up: the prototype creatures as neutral stacks with abilities
-// of the stage-2 library, and the stacks the generator places.
+// of the ability library, and the stacks the generator places.
 import { describe, expect, it } from "vitest";
 import { NEUTRAL_DISPOSITIONS } from "../core";
 import { generateGame } from "../mapgen";
@@ -62,7 +62,7 @@ describe("neutral content", () => {
   });
 
   it("neutral list", () => {
-    // The neutral stacks are the prototypes and boneWarrior; a summon-only creature is never neutral (S-4.2).
+    // The neutral stacks are the prototypes and boneWarrior; a summon-only creature is never neutral.
     expect([...NEUTRAL_CREATURES]).toEqual([...PROTOTYPES, "boneWarrior"]);
     expect(NEUTRAL_CREATURES).toContain("boneWarrior");
     for (const id of PROTOTYPES) expect(NEUTRAL_CREATURES).toContain(id);

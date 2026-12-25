@@ -75,7 +75,7 @@ const combinations = ours.filter(([, a]) => a.parts);
 
 describe("artifacts", () => {
   it("36 ordinary artifacts: 12 treasures, 12 minor, 9 major, 3 relics; exactly one combination", () => {
-    // brief: docs/mechanics/artifacts.md — our 36 artifacts and the combination are stage-6 content (T-63)
+    // brief: docs/mechanics/artifacts.md — our 36 artifacts and the combination (T-63)
     expect(ordinary).toHaveLength(36);
     const count = (c: Class) => ordinary.filter(([, a]) => a.class === c).length;
     expect({ treasure: count("treasure"), minor: count("minor"), major: count("major"), relic: count("relic") }).toEqual({ treasure: 12, minor: 12, major: 9, relic: 3 });
