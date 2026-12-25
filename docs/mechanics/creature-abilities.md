@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 · T-20 · Rules studied: the reference edition (SoD); later-edition (HotA) differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief lists every distinct creature ability of the reference edition as one mechanic with parameters. Each mechanic gets an `AbilityId`, a parameter schema, an effect kind and the stage whose structures its rule needs. Task 10 transcribes the coverage table into `ABILITIES` (`src/game/content/abilities.ts`) and checks it with `src/game/content/abilities.test.ts`. Task 11 writes the stage-2 rules and one `describe` block per id in `src/game/battle/abilities.test.ts` or `src/game/bonus/abilities.test.ts`. The spell-dependent ids follow in stage 4 and the ids that need an enemy hero, war machines or walls in stage 5 (placement P-13). A creature of ours is built from data: a list of `AbilityId(param=value, …)` entries, with no code written for one creature. Every number from the reference game sits next to, or in a table row with, a link to its wiki page. A derived number names its inputs. A number of our own is marked `our value`, and a test input `example`. A part the research budget did not cover is marked `Stopped` and listed under *What we change and why*.
+This brief lists every distinct creature ability of the reference edition as one mechanic with parameters. Each mechanic gets an `AbilityId`, a parameter schema, an effect kind and the stage whose structures its rule needs. The implementation transcribes the coverage table into `ABILITIES` (`src/game/content/abilities.ts`) and checks it with `src/game/content/abilities.test.ts`. The implementation writes the stage-2 rules and one `describe` block per id in `src/game/battle/abilities.test.ts` or `src/game/bonus/abilities.test.ts`. The spell-dependent ids follow in stage 4 and the ids that need an enemy hero, war machines or walls in stage 5 (placement P-13). A creature of ours is built from data: a list of `AbilityId(param=value, …)` entries, with no code written for one creature. Every number from the reference game sits next to, or in a table row with, a link to its wiki page. A derived number names its inputs. A number of our own is marked `our value`, and a test input `example`. A part the research budget did not cover is marked `Stopped` and listed under *What we change and why*.
 
 ## How the reference game does it
 
@@ -16,7 +16,7 @@ This brief lists every distinct creature ability of the reference edition as one
 
 ## Edge cases
 
-- **Same-id mismatches with earlier code (U12).** `STRONG_ABILITIES` in `src/game/content/abilities.ts` (task 02) spells two ids differently from this library. `breathAttack` is the coverage row `breath`. `doubleAttack` is the rows `doubleShot` and `doubleStrike`: the reference example it cites in `creature-balance.md` shoots twice, so it corresponds to `doubleShot`, and the floor list splits the reference's single "double attack" into two ids. The other seven ids (`noRetaliation`, `attackAllAdjacent`, `regeneration`, `spellcaster`, `binding`, `strikeAndReturn`, `deathBlow`) are coverage rows spelled identically. The three ability keys of `src/game/testing/balanceMethod.ts` (`flying`, `shooter`, `noRetaliation`) are rows spelled identically. Task 10 renames the two mismatched entries in one place. This task changes neither file.
+- **Same-id mismatches with earlier code.** `STRONG_ABILITIES` in `src/game/content/abilities.ts` spells two ids differently from this library. `breathAttack` is the coverage row `breath`. `doubleAttack` is the rows `doubleShot` and `doubleStrike`: the reference example it cites in `creature-balance.md` shoots twice, so it corresponds to `doubleShot`, and the floor list splits the reference's single "double attack" into two ids. The other seven ids (`noRetaliation`, `attackAllAdjacent`, `regeneration`, `spellcaster`, `binding`, `strikeAndReturn`, `deathBlow`) are coverage rows spelled identically. The three ability keys of `src/game/testing/balanceMethod.ts` (`flying`, `shooter`, `noRetaliation`) are rows spelled identically. The implementation renames the two mismatched entries in one place. This task changes neither file.
 - **Breath against a two-hex target.** A target that occupies both the hit hex and the hex behind it takes the damage once, not twice ([breath attack](https://heroes.thelazy.net/index.php/Breath_attack)). For a two-hex attacker striking straight up or down, the hex behind is chosen by the side the attacker came from. If it came straight down the column, the side its army faces decides ([breath attack](https://heroes.thelazy.net/index.php/Breath_attack)). Allies on the second hex are hit too.
 - **Area shots hit everyone.** The fireball and the death cloud damage every unit on the hexes around the target, allies included ([fireball attack](https://heroes.thelazy.net/index.php/Gog_and_Magog), [breath attack](https://heroes.thelazy.net/index.php/Breath_attack)). The death cloud does nothing to undead, elementals, golems, gargoyles and war machines ([spell immunity](https://heroes.thelazy.net/index.php/Spell_immunity)), so `livingOnly = true` skips every `undead`, `nonLiving` and war-machine unit. A two-hex unit standing on two of the hit hexes takes the damage once (`our value`; the pages say nothing on this).
 - **Strike and return with binding.** A returning unit that a binder hit while retaliating is bound once it is back on its start hex. In the reference edition the bond then never lapses, even if the binder moves or dies, because of a known bug. The later edition fixes this ([strike and return](https://heroes.thelazy.net/index.php/Harpy_and_Harpy_Hag)). We do not copy the bug: a bond always ends when its binder moves or dies.
@@ -41,7 +41,7 @@ This brief lists every distinct creature ability of the reference edition as one
 
 ## Reference edition vs later edition
 
-The reference edition is the rule set (R05). The later edition changes the following and is not adopted:
+The reference edition is the rule set. The later edition changes the following and is not adopted:
 
 - `luckAura`: the upgraded top Inferno-type creature lowers enemy luck by 1 here and by 2 in the later edition ([town 4 list](https://heroes.thelazy.net/index.php/Template:Inferno_creature_table)).
 - `spellImmunity`: the base top creature of town 9 is fire-immune here; in the later edition it has 50 % fire resistance instead ([town 9 list](https://heroes.thelazy.net/index.php/Template:Conflux_creature_table)).
@@ -60,7 +60,7 @@ Boundary: the ability mechanics, their triggers, chances, percentages, counts an
 
 - Every row of the coverage table, with the reference-edition rule as written there and in *Formula*.
 - Same mechanic, one id: all spell immunities are `spellImmunity`; every hatred, including the elementals' +100 % against their opposite element, is `hatred` ([hate](https://heroes.thelazy.net/index.php/Hate)); every spell-like effect on a hit is `spellOnHit`.
-- The user's minimum list (F-67, CL-82) maps to ids as follows:
+- The user's minimum list maps to ids as follows:
 
 | User's item | Id |
 |---|---|
@@ -92,17 +92,17 @@ Boundary: the ability mechanics, their triggers, chances, percentages, counts an
 
 ## What we change and why
 
-- **One parameterised id per mechanic.** The reference names many abilities per creature, such as "fire immunity", "1–3 level immunity" or "hates devils". We merge each mechanic into one id with parameters so that a new creature is pure data (R04, CL-82). The coverage table has 50 ids.
-- **Modifier and adventure abilities become bonuses.** Auras, the resistance aura, the minimum morale, the spell-cost change, the weekly resource and the terrain bonus produce bonus rows of `bonus-system.md` (task 11, `bonus/collect.ts`), not special code. The Mechanic cell of each such row names the bonus type, its value and who receives it. New bonus types proposed for task 10/11: `moraleMinimum` (morale is at least the value), `resourcePerWeek` (subtype resource; read by the weekly income), `terrainPenaltyRemoval` (subtype terrain; read by the step cost). `magicResistanceAura` reaches the own units on the hexes next to its source, not the source itself: the limiter `radius: { hexes: 1, self: false }` of `BonusLimiter`.
-- **Spell-like abilities use the spell library from stage 4.** `spellOnHit`, `spellcaster`, the spell parts of `undead`, and the spell immunities and resistances cast or block library spells (T-43: one library, no separate code). The creature-only effects (petrify, paralyze, aging, disease, acid breath, the lightning strike, dispelling only beneficial spells) are entries that task 20 adds to the spell library.
-- **Two-hex size is a field.** "Large creature on 2 hexes" is the creature field `size: 2` (task 10), not an ability.
+- **One parameterised id per mechanic.** The reference names many abilities per creature, such as "fire immunity", "1–3 level immunity" or "hates devils". We merge each mechanic into one id with parameters so that a new creature is pure data. The coverage table has 50 ids.
+- **Modifier and adventure abilities become bonuses.** Auras, the resistance aura, the minimum morale, the spell-cost change, the weekly resource and the terrain bonus produce bonus rows of `bonus-system.md` (`bonus/collect.ts`), not special code. The Mechanic cell of each such row names the bonus type, its value and who receives it. New bonus types proposed for the implementation: `moraleMinimum` (morale is at least the value), `resourcePerWeek` (subtype resource; read by the weekly income), `terrainPenaltyRemoval` (subtype terrain; read by the step cost). `magicResistanceAura` reaches the own units on the hexes next to its source, not the source itself: the limiter `radius: { hexes: 1, self: false }` of `BonusLimiter`.
+- **Spell-like abilities use the spell library from stage 4.** `spellOnHit`, `spellcaster`, the spell parts of `undead`, and the spell immunities and resistances cast or block library spells (T-43: one library, no separate code). The creature-only effects (petrify, paralyze, aging, disease, acid breath, the lightning strike, dispelling only beneficial spells) are entries that the implementation adds to the spell library.
+- **Two-hex size is a field.** "Large creature on 2 hexes" is the creature field `size: 2`, not an ability.
 - **Teleport merged into flying** (see *Edge cases*). `teleport` is not confirmed as a distinct reference ability and has no row.
 - **Conditional ids not confirmed:** `teleport` (as above); `effectOnHit`, because every on-hit effect of the reference edition is spell-like and is carried by `spellOnHit`; `attackIgnore`, because ignoring the enemy's attack skill exists only in the later edition ([special ability](https://heroes.thelazy.net/index.php/Special_ability)).
-- **Ids added beyond the U5 list:** `binding` (spelled as in `STRONG_ABILITIES`); `reviveAlly` (the top Castle-type creature's resurrection and the demon summoning: both revive a fallen allied stack by a health amount per caster); `immuneTargetPenalty` (two elementals deal −50 % damage to targets immune to mind spells or to all magic); `spying` (an adventure ability of a neutral).
+- **Ids added beyond the first list:** `binding` (spelled as in `STRONG_ABILITIES`); `reviveAlly` (the top Castle-type creature's resurrection and the demon summoning: both revive a fallen allied stack by a health amount per caster); `immuneTargetPenalty` (two elementals deal −50 % damage to targets immune to mind spells or to all magic); `spying` (an adventure ability of a neutral).
 - **Parameters added to floor ids.** `spellOnHit` and `spellcaster` also take `power`, because the duration and strength of the cast depend on it ([spellcaster](https://heroes.thelazy.net/index.php/Spellcaster)). `spellOnHit.spell` is a list, because one creature casts two spells on the same hit ([dragon fly](https://heroes.thelazy.net/index.php/Serpent_Fly_and_Dragon_Fly)). `spellOnHit.onRetaliation` marks effects that also trigger on a retaliation ([poisonous](https://heroes.thelazy.net/index.php/Poisonous)). `spellcaster` also takes `powerPerCreature`, `cooldown` and `freeAction` for the neutral casters. `areaShot` takes `livingOnly`.
 - **Kinds expressed by abilities.** The reference's "Elemental", "Unliving" and "Dragon" tags are not ids. Elementals and golems carry `fearless`, `nonLiving` and `mindImmunity`; gargoyles carry `nonLiving` only, since they are not mind-immune ([spell immunity](https://heroes.thelazy.net/index.php/Spell_immunity)). "Dragon" carries no rule on the pages read ([breath attack](https://heroes.thelazy.net/index.php/Breath_attack) lists dragons with and without breath), so it is not an ability.
 - **Our readings where the pages are silent**, each marked `our value` in *Formula*: one magic-resistance roll per stack and spell; stacking of the same aura from several stacks (counts once, the same-source rule of `bonus-system.md`); the timing of regeneration (start of the unit's turn); the cap of life drain and reviving (the stack's starting count); rounding of the defense reduction (the reduction is floored); only the main target of `attackAllAdjacent` may retaliate; a two-hex unit is hit once by an area attack; the spell-cost change never brings a cost below 0.
-- Stopped: the hex set of `frontArcAttack` — the creature page that defines the three-headed attack was not opened within the research budget; task 11 opens it before writing the rule.
+- Stopped: the hex set of `frontArcAttack` — the creature page that defines the three-headed attack was not opened within the research budget; the implementation opens it before writing the rule.
 - Stopped: the chance and school level of `spellOnHit` for petrify (two creature pairs), paralyze, aging, disease and acid breath — their pages were not opened within the budget; the rows carry `chance=Stopped`.
 - Stopped: the spell lists and targets of the three random casters (`spellcaster` with `choice="random"`) — their creature pages were not opened; casts, school level and power are sourced.
 - Stopped: the percent of `damageReflect` and the chance of `spellReflection` — they are the numbers of the matching spells (the reflected-damage shield and the mirror), which the stage-4 spell briefs (T-41) source.
@@ -110,7 +110,7 @@ Boundary: the ability mechanics, their triggers, chances, percentages, counts an
 - Stopped: the health per caster and the casts of `reviveAlly` for the demon summoning — its page was not opened; the other revive's numbers are sourced.
 - Stopped: the amount and condition of `resourcePerWeek`, the exact condition of `terrainPenaltyRemoval`, and the whole rule of `spying` — their pages were not opened; each row exists with its id and parameter names.
 - Stopped: the form of the tier-1 neutral shooter's "positive luck" (a +1 aura to itself, or a minimum of +1 like `minimumMorale`) — the luck page was not opened; its per-creature row shows `Stopped`.
-- **Research budget.** The research used 53 page loads (39 pages with content and 14 redirect stubs), above the "about 30" of F-2. The overrun is reported in the task's return, and the parts above remain stopped instead of opening more pages.
+- **Research budget.** The research used 53 page loads (39 pages with content and 14 redirect stubs), above the budget of "about 30". The overrun is reported, and the parts above remain stopped instead of opening more pages.
 
 ## Formula
 
@@ -326,13 +326,13 @@ These numbers are fixed by the reference rule for every creature that has the ab
 | `POISON_MAX_HP_LOSS_PERCENT` | 50 | [poisonous](https://heroes.thelazy.net/index.php/Poisonous) |
 | `LIGHTNING_STRIKE_DAMAGE_PER_CREATURE` | 10 | [spellcaster](https://heroes.thelazy.net/index.php/Spellcaster) |
 
-The three poison keys and the lightning key are numbers of creature-only spell effects. Task 20 may keep them in the effect spec of `SPELLS` instead of `config.ts`, as long as the values stay these. The −1 morale for living units next to undead belongs to `morale-luck.md` (task 10).
+The three poison keys and the lightning key are numbers of creature-only spell effects. The implementation may keep them in the effect spec of `SPELLS` instead of `config.ts`, as long as the values stay these. The −1 morale for living units next to undead belongs to `morale-luck.md`.
 
 ## Content tables
 
 ### Coverage
 
-One row per distinct ability of the reference edition, 50 rows. This table is the oracle of `src/game/content/abilities.test.ts` (task 10): its `AbilityId` column equals `Object.keys(ABILITIES)`. Parameter kinds are `number`, `string`, `string[]`, `boolean` and `count`, where `count` is a number or the string `"unlimited"`. A `?` marks an optional parameter. Values marked Stopped are listed under *What we change and why*.
+One row per distinct ability of the reference edition, 50 rows. This table is the oracle of `src/game/content/abilities.test.ts`: its `AbilityId` column equals `Object.keys(ABILITIES)`. Parameter kinds are `number`, `string`, `string[]`, `boolean` and `count`, where `count` is a number or the string `"unlimited"`. A `?` marks an optional parameter. Values marked Stopped are listed under *What we change and why*.
 
 | Ability (wiki link) | Mechanic in our words | AbilityId | Parameters and their meaning | Effect kind (battle / modifier / adventure) | Needs (stage) | Edge cases | Test |
 |---|---|---|---|---|---|---|---|
@@ -537,7 +537,7 @@ One row per creature of the reference edition, 141 rows: 9 towns (numbered as in
 
 ## Tests
 
-One expected-value case per id. Inputs are `example`. Reference numbers use the brief's values and carry `// brief: docs/mechanics/creature-abilities.md#coverage` in the test (F-2). Stage-2 ids go to `src/game/battle/abilities.test.ts`, or to `src/game/bonus/abilities.test.ts` for the `modifier` and `adventure` rows. Stage-4 and stage-5 ids stay in `DEFERRED_ABILITIES` until their stage (P-13). A random roll is forced with the `rngStateFor` fixture (task 10). "Damage 20" means a base damage of 20 with no other term.
+One expected-value case per id. Inputs are `example`. Reference numbers use the brief's values and carry `// brief: docs/mechanics/creature-abilities.md#coverage` in the test. Stage-2 ids go to `src/game/battle/abilities.test.ts`, or to `src/game/bonus/abilities.test.ts` for the `modifier` and `adventure` rows. Stage-4 and stage-5 ids stay in `DEFERRED_ABILITIES` until their stage (P-13). A random roll is forced with the `rngStateFor` fixture. "Damage 20" means a base damage of 20 with no other term.
 
 | Id | Situation (`example`) | Expected |
 |---|---|---|
@@ -594,7 +594,7 @@ One expected-value case per id. Inputs are `example`. Reference numbers use the 
 
 ## Sources
 
-Study line of T-20: `Creature_abilities`, `Creatures` and the creature pages. Both named pages are redirects, and both were opened. The creature pages are covered by the town and neutral list pages plus each member page opened below (F-2).
+Study line of T-20: `Creature_abilities`, `Creatures` and the creature pages. Both named pages are redirects, and both were opened. The creature pages are covered by the town and neutral list pages plus each member page opened below.
 
 **Counts.** The list of creatures holds **141** creatures of the reference edition: 9 towns × 7 tiers × base and upgrade = 126, plus 15 neutrals. That is the per-creature table's row count. It also holds **49** creatures of the later edition only, which are left out: 45 in three later-edition towns and 4 neutrals, named under *Reference edition vs later edition*.
 

@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-16 · Layout study: the reference screen studied by function only, from the wiki's copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers the hero screen with its split dialog, its dismiss confirmation and the disassemble action of a combination artifact, and the level-up dialog (index row T-16, *UI studied*). It is committed before the first UI commit of these screens (F-43, F-121): task 07 builds the level-up dialog, task 08 the hero screen. The rules the screen shows come from `primary-skills.md`, `mana-and-experience.md`, `specialties.md`, `artifacts.md` and `bonus-system.md`.
+This study covers the hero screen with its split dialog, its dismiss confirmation and the disassemble action of a combination artifact, and the level-up dialog (index row T-16, *UI studied*). It is committed before the first UI commit of these screens: the implementation builds the level-up dialog, the implementation the hero screen. The rules the screen shows come from `primary-skills.md`, `mana-and-experience.md`, `specialties.md`, `artifacts.md` and `bonus-system.md`.
 
 ## Reference layout (by function)
 
@@ -107,7 +107,7 @@ Boundary: we take the functions of the reference hero screen as facts — which 
 
 ### Dialogs
 
-- **Level-up dialog** (task 07): a modal over the map or any screen. It shows the new level, the primary skill gained (icon and +1), and two skill cards side by side — each card the skill icon, name, the level it gives (new at basic, or the next level) and a short description — each card a single button of at least 44 px. A tap on a card chooses it and closes the dialog; when more level-ups are pending, the next dialog opens at once, one per level, in order. With no skill to offer, the dialog shows the primary skill and a single confirm button (its label in `src/i18n/ru.ts`). On `portrait` the two cards stack vertically and the dialog scrolls inside if taller than the viewport.
+- **Level-up dialog**: a modal over the map or any screen. It shows the new level, the primary skill gained (icon and +1), and two skill cards side by side — each card the skill icon, name, the level it gives (new at basic, or the next level) and a short description — each card a single button of at least 44 px. A tap on a card chooses it and closes the dialog; when more level-ups are pending, the next dialog opens at once, one per level, in order. With no skill to offer, the dialog shows the primary skill and a single confirm button (its label in `src/i18n/ru.ts`). On `portrait` the two cards stack vertically and the dialog scrolls inside if taller than the viewport.
 - **Split dialog**: as above; fits in every layout without scrolling the page; on `portrait` a bottom sheet.
 - **Dismiss confirmation**: a small dialog that fits and scrolls inside on `portrait`.
 - **Combination information card**: a small dialog with the artifact's picture, name, description, its bonuses, its parts and the «Разобрать» button; it fits and scrolls inside on `portrait`.

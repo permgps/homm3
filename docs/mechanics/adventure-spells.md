@@ -51,7 +51,7 @@ Boundary: the eight spells' schools, levels, costs, durations, ranges, reveal se
 
 ## What we change and why
 
-- **Summon boat and scuttle boat are excluded** — the game has no boats (`fixed by the user (CL-12)`).
+- **Summon boat and scuttle boat are excluded** — the game has no boats (`fixed by the user`).
 - **View air and view earth last until the end of the day** (`our value`): the reference shows them once on an overview screen; our map has no separate overview, so the marks stay on the map for the rest of the day.
 - **Visions shows stack sizes only** (`our value`): our game already shows enemy heroes' armies and town garrisons exactly (`visibleArmy`), so the advanced and expert extras change nothing; the join hint stays with the existing neutral forecast of `neutral-creatures.md`. The range is measured as the larger of the column and row distance from the hero's current tile (`our value`; the page gives no metric).
 - **Disguise wins over visions** (`our value`, the page commentaries disagree): a disguised hero's view is the disguise view for every enemy.
@@ -99,7 +99,7 @@ None. Every number of these spells varies by spell and school level, so it lives
 
 ## Content tables
 
-Effects use these `SpellEffectSpec` kinds (task 20's kinds are unchanged): `reveal { reveal: RevealKind; radiusMin?: number; radiusPerPower?: number; days: number }`, `heroEffect { bonus: BonusSpec }`, `mapTeleport { rangeUp: number; rangeOther: number }`, `townTeleport { choose: boolean }`. `RevealKind` = `stackCounts` | `artifacts` | `heroes` | `towns` | `resources` | `mines` | `terrain`. New bonus types (named by the state they give): `disguised`, `flight`, `waterWalking`. Index = school level none, basic, advanced, expert.
+Effects use these `SpellEffectSpec` kinds (the implementation's kinds are unchanged): `reveal { reveal: RevealKind; radiusMin?: number; radiusPerPower?: number; days: number }`, `heroEffect { bonus: BonusSpec }`, `mapTeleport { rangeUp: number; rangeOther: number }`, `townTeleport { choose: boolean }`. `RevealKind` = `stackCounts` | `artifacts` | `heroes` | `towns` | `resources` | `mines` | `terrain`. New bonus types (named by the state they give): `disguised`, `flight`, `waterWalking`. Index = school level none, basic, advanced, expert.
 
 | Spell id | Cost | Effects per school level | `adventure` (casts per day; movement points; keep more than the cost) |
 |---|---|---|---|
@@ -114,7 +114,7 @@ Effects use these `SpellEffectSpec` kinds (task 20's kinds are unchanged): `reve
 
 Costs cross-checked with `spell-book.md` → *Content tables* (same rows). Sources of each row: [visions](https://heroes.thelazy.net/index.php/Visions), [disguise](https://heroes.thelazy.net/index.php/Disguise), [view air](https://heroes.thelazy.net/index.php/View_Air), [view earth](https://heroes.thelazy.net/index.php/View_Earth), [fly](https://heroes.thelazy.net/index.php/Fly), [water walk](https://heroes.thelazy.net/index.php/Water_Walk), [dimension door](https://heroes.thelazy.net/index.php/Dimension_Door), [town portal](https://heroes.thelazy.net/index.php/Town_Portal).
 
-What each reveal kind shows in `visibleObjects` beyond the fog: `artifacts` — map objects of kind `artifact` (from stage 7); `towns` — kind `town`; `resources` — kind `pile`; `mines` — kind `mine`. `heroes` and `terrain` are not map objects: the shell reads them from `Player.revealed` (task 23). `stackCounts` changes `visibleArmy` only.
+What each reveal kind shows in `visibleObjects` beyond the fog: `artifacts` — map objects of kind `artifact` (from stage 7); `towns` — kind `town`; `resources` — kind `pile`; `mines` — kind `mine`. `heroes` and `terrain` are not map objects: the shell reads them from `Player.revealed`. `stackCounts` changes `visibleArmy` only.
 
 ## Tests
 

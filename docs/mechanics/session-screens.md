@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-80 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's pages on victory, loss and score; no image stored and no look copied · Research date: 2026-12-08
 
-This study covers the screens of index row T-80 (*UI studied*): the main menu, the new-game setup, the end-of-game summary, the townless warning and the saves list. It is committed before the first UI commit of these screens (F-43, F-121): task 35 builds the menu, the setup, the summary and the warning (`src/ui/menu/MainMenu.tsx`, `src/ui/session/NewGameScreen.tsx`, `src/ui/session/GameSummary.tsx`, `src/app/session/sessionController.ts`), task 36 the saves list (`src/ui/session/SavesDialog.tsx`). The rules they show come from `difficulty.md` and `victory-loss.md`; the kingdom overview has its own study, `kingdom-overview.md`.
+This study covers the screens of index row T-80 (*UI studied*): the main menu, the new-game setup, the end-of-game summary, the townless warning and the saves list. It is committed before the first UI commit of these screens: the implementation builds the menu, the setup, the summary and the warning (`src/ui/menu/MainMenu.tsx`, `src/ui/session/NewGameScreen.tsx`, `src/ui/session/GameSummary.tsx`, `src/app/session/sessionController.ts`), the implementation the saves list (`src/ui/session/SavesDialog.tsx`). The rules they show come from `difficulty.md` and `victory-loss.md`; the kingdom overview has its own study, `kingdom-overview.md`.
 
 ## Reference layout (by function)
 
@@ -36,7 +36,7 @@ The wiki has no pages of its own for these screens (`Main_menu`, `Kingdom_Overvi
 
 Boundary: the functions — a menu of new game, continue, load and settings; a setup of map size, players, factions, starting heroes, difficulty and seed; a saves list; an end-of-game result; a warning with the days left — are taken as functions; no picture, frame, video, layout proportion, wording or name of the reference screens is copied. Our screens use the project's own panels, buttons and placeholder art, and our own Russian texts (`ru.menu`, `ru.setup`, `ru.summary`, `ru.saves`, `ru.difficulty`).
 
-Common rules (F-53): every action by tap, no hover and no key needed (a hotkey always has a button); every button, cell and row tap target at least **44 × 44** CSS px; the screens respect the safe-area insets (`env(safe-area-inset-*)`); a part taller than its box scrolls inside (`overflow-y: auto`); no information only in a `title`. Layouts come from `src/app/layout.ts`: **desktop**, **compact-landscape** (phone on its side), **portrait** (phone upright).
+Common rules: every action by tap, no hover and no key needed (a hotkey always has a button); every button, cell and row tap target at least **44 × 44** CSS px; the screens respect the safe-area insets (`env(safe-area-inset-*)`); a part taller than its box scrolls inside (`overflow-y: auto`); no information only in a `title`. Layouts come from `src/app/layout.ts`: **desktop**, **compact-landscape** (phone on its side), **portrait** (phone upright).
 
 ### 1. Main menu (`src/ui/menu/MainMenu.tsx`)
 
@@ -64,9 +64,9 @@ Common rules (F-53): every action by tap, no hover and no key needed (a hotkey a
 - Opened on `gameOver`. A headline «Победа» or «Поражение» (the human's side; when no human plays, the winner's colour), the winner's colour, the day the game ended (month, week, day), and a short table per player: colour, faction, towns and heroes at the end, the day it was defeated. Buttons «Новая игра» and «Главное меню». No score and no high-score table (`victory-loss.md`).
 - **desktop**: a modal **560** px wide over the dimmed map.
 - **compact-landscape** and **portrait**: full screen; the table scrolls; the two buttons fixed at the bottom.
-- Until task 35 builds it, the session presenter shows the existing event dialog with the victory or defeat text.
+- Until the implementation builds it, the session presenter shows the existing event dialog with the victory or defeat text.
 
 ### 5. Townless warning
 
-- For the human only, at the loss of the last town and at each day start while the countdown runs: the existing event dialog (`showDialog`) with the title «Нет ни одного города» and a text naming the days left, and one button «Понятно». The days left also show as a small badge next to the date in the resource bar while the countdown runs (task 35).
+- For the human only, at the loss of the last town and at each day start while the countdown runs: the existing event dialog (`showDialog`) with the title «Нет ни одного города» and a text naming the days left, and one button «Понятно». The days left also show as a small badge next to the date in the resource bar while the countdown runs.
 - **desktop**: the standard dialog. **compact-landscape** and **portrait**: the standard dialog's phone form (full width, button **48** px tall).

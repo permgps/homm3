@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-12 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-A hero learns up to eight secondary skills, each at one of three levels. This brief gives, for each of the 28 skills of the reference edition, what every level does, written as bonus rows of `bonus-system.md`; how the two offers of a level-up are drawn, with the forced Wisdom and magic-school offers; and the formula of raising the dead after a won battle. Task 06 transcribes the effect table into `SKILLS`, task 07 the offer draw into `rollSkillOffers`, the raising rule into `applyNecromancy` and both into `hero/skills.test.ts`. The class weights that drive the draw are in `primary-skills.md`; the base spell-point and experience rules are in `mana-and-experience.md`; the movement table and the step costs are in `core-numbers.md`. Every number from the reference game sits next to a link to its wiki page. A derived number names its inputs. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+A hero learns up to eight secondary skills, each at one of three levels. This brief gives, for each of the 28 skills of the reference edition, what every level does, written as bonus rows of `bonus-system.md`; how the two offers of a level-up are drawn, with the forced Wisdom and magic-school offers; and the formula of raising the dead after a won battle. The implementation transcribes the effect table into `SKILLS`, the implementation the offer draw into `rollSkillOffers`, the raising rule into `applyNecromancy` and both into `hero/skills.test.ts`. The class weights that drive the draw are in `primary-skills.md`; the base spell-point and experience rules are in `mana-and-experience.md`; the movement table and the step costs are in `core-numbers.md`. Every number from the reference game sits next to a link to its wiki page. A derived number names its inputs. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -15,7 +15,7 @@ A hero learns up to eight secondary skills, each at one of three levels. This br
 
 ### The skills, their kind and who reads them
 
-The kind follows the fixed list of the specification: **magic** when the skill concerns spells or spell points, **battle** when its effect applies only during a battle, **adventure** otherwise. The last column names the rule that interprets the skill's bonus and the stage that builds it (F-26).
+The kind follows the fixed list of the specification: **magic** when the skill concerns spells or spell points, **battle** when its effect applies only during a battle, **adventure** otherwise. The last column names the rule that interprets the skill's bonus and the stage that builds it.
 
 | Skill id | Kind | What it does (our words) | Interpreted by |
 |---|---|---|---|
@@ -115,7 +115,7 @@ The page that the Study line names `Level_up` does not exist on the wiki; the ru
 - **The two sources on an owned Wisdom.** The Wisdom page says the forced offer comes only while Wisdom is not yet among the hero's skills ([wisdom](https://heroes.thelazy.net/index.php/Wisdom)); the overview's algorithm applies the guarantee to both offers, so an owned basic or advanced Wisdom is forced into the upgrade offer ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). We follow the algorithm, which is the more detailed text.
 - **A guarantee met by the left offer.** The pages do not say whether a guarantee already met by the left offer also forces the right one. We force each guarantee at most once per level: once Wisdom (or a school) is in the left offer, forced or drawn, the right offer is drawn normally (`our value`). Wisdom and a school can both be forced in one level, one per offer.
 - **Both due, one slot.** Wisdom wins the slot ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)); the school stays due and is forced into the other offer if a school is in that pool, else at a later level.
-- **Exactly one skill left** (8 skills, one below expert): the reference adds it without a choice ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). We return one offer; whether the level-up dialog shows it as a single card or applies it directly is `hero-screen.md`'s and task 07's, and the result is the same.
+- **Exactly one skill left** (8 skills, one below expert): the reference adds it without a choice ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). We return one offer; whether the level-up dialog shows it as a single card or applies it directly is `hero-screen.md`'s and the implementation's, and the result is the same.
 - **Heroes above level 1 at the start** take the left offer at each skipped level ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). Not used: our heroes start below 1000 experience (`mana-and-experience.md`).
 - **Logistics scales only the base**, not artifact or object points ([logistics](https://heroes.thelazy.net/index.php/Logistics)); the bonus total of `bonus-system.md` does exactly this when the base enters as a `base` bonus.
 - **Pathfinding never goes below 100**, so it does nothing on terrain that already costs 100 and nothing on roads ([pathfinding](https://heroes.thelazy.net/index.php/Pathfinding)). The reduction applies to the terrain tile that sets the price of the step (`core-numbers.md` → *Step costs*); the diagonal cost is the reduced straight cost × √2, rounded down (derived from `core-numbers.md`'s rule).
@@ -157,16 +157,16 @@ The page that the Study line names `Level_up` does not exist on the wiki; the ru
 
 Boundary: we take as facts the 28 skills ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)) with their generic-word names, the effect of each level with its numbers, the eight-skill limit, the offer rules with both guarantees and their intervals, and the raising rule with its caps and rounding, all transcribed by hand from the linked pages. We copy no expression: every skill description here and in `src/i18n/ru.ts` is our own wording, no in-game text is quoted, and the reference creature, heroes and towns that the pages name appear only in this file's body text and links.
 
-- The 28 skill ids of the table above (they become `SkillId`), three levels each, at most `MAX_SECONDARY_SKILLS` = 8 per hero ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill); `fixed by the user (CL-67)`).
+- The 28 skill ids of the table above (they become `SkillId`), three levels each, at most `MAX_SECONDARY_SKILLS` = 8 per hero ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill); `fixed by the user`).
 - Each level as a list of permanent bonuses with no limiter (*Content tables → Effect table*), read through `total` of `bonus-system.md`.
 - The two-pool offer draw with the class weights, the weight-1 rule, the fallbacks and both guarantees (*Formula → Level-up offers*; [secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)).
 - Raising the dead with the per-stack rule, the three caps, rounding down and the level held at the battle's start (*Formula → Raising the dead*).
 
 ## What we change and why
 
-- **Navigation is built but never offered** (`offeredOnLevelUp: false`): there are no boats yet (CL-907). Its bonus is computed (*Tests*), and a hero can still get it from a map object.
-- **Necromancy is never offered on a level-up**, neither as a new skill nor as an upgrade of a raising skill the hero already owns (`offeredOnLevelUp: false`), and its weight is 0 for all our classes (`primary-skills.md`). The user's words: our classes do not get it, it comes only from a map object (CL-67, CL-908). This overrides the reference's weight-1 rule for this one skill.
-- **The raised creature is our `boneWarrior`** (F-17), a neutral tier-1 creature that task 07 adds, instead of the reference's skeleton; the rule takes its hit points as an input. It has no upgrade, so the two-thirds rule for an upgraded kind has nothing to act on.
+- **Navigation is built but never offered** (`offeredOnLevelUp: false`): there are no boats yet. Its bonus is computed (*Tests*), and a hero can still get it from a map object.
+- **Necromancy is never offered on a level-up**, neither as a new skill nor as an upgrade of a raising skill the hero already owns (`offeredOnLevelUp: false`), and its weight is 0 for all our classes (`primary-skills.md`). The user's words: our classes do not get it, it comes only from a map object. This overrides the reference's weight-1 rule for this one skill.
+- **The raised creature is our `boneWarrior`**, a neutral tier-1 creature that the implementation adds, instead of the reference's skeleton; the rule takes its hit points as an input. It has no upgrade, so the two-thirds rule for an upgraded kind has nothing to act on.
 - **One game RNG** (`GameState.rngState`) instead of a seed per hero. Saves keep the RNG state, so a reload still repeats the same offers.
 - **A guarantee is forced at most once per level** (*Edge cases*; the pages are silent).
 - **Navigation as fixed points.** The sea base does not depend on the army ([navigation](https://heroes.thelazy.net/index.php/Navigation)), so each level is written as the flat points it adds (750, 1500, 2250; derived: 50 %, 100 %, 150 % × 1500) instead of a percentage.
@@ -251,7 +251,7 @@ draw(options):                                     // one value of the game RNG,
 
 - The random draws of one call, in order: the left offer's draw (none when Wisdom is forced into it), then the right offer's draw (none when Wisdom is forced into it). So a call uses 0, 1 or 2 values, and a test that feeds a recorded list of values gets a fixed result.
 - `SKILL_IDS` is the order of the 28 ids ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)) in the table of *How the reference game does it*. The schools are `fireMagic`, `airMagic`, `waterMagic`, `earthMagic`.
-- `lastWisdomOffer` and `lastSchoolOffer` are two whole numbers kept on the hero, both 0 for a new hero, so the first forced offers come at levels 6 / 3 (Wisdom) and 4 / 3 (school) as the pages say ([wisdom](https://heroes.thelazy.net/index.php/Wisdom), [fire magic](https://heroes.thelazy.net/index.php/Fire_Magic)). Task 07 stores them with the hero (a persisted field).
+- `lastWisdomOffer` and `lastSchoolOffer` are two whole numbers kept on the hero, both 0 for a new hero, so the first forced offers come at levels 6 / 3 (Wisdom) and 4 / 3 (school) as the pages say ([wisdom](https://heroes.thelazy.net/index.php/Wisdom), [fire magic](https://heroes.thelazy.net/index.php/Fire_Magic)). The implementation stores them with the hero (a persisted field).
 - With 0 offers the level-up holds only the primary roll; with 1 the only offer is taken (*Edge cases*).
 
 ### Learning a skill
@@ -290,7 +290,7 @@ The product is computed in whole numbers before the one division, so no fraction
 
 | Key | Value | Where in this brief | Mark |
 |---|---|---|---|
-| `MAX_SECONDARY_SKILLS` | `8` | *Formula → Level-up offers*, *Learning a skill* | `fixed by the user (CL-67)`; the reference limit ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)) |
+| `MAX_SECONDARY_SKILLS` | `8` | *Formula → Level-up offers*, *Learning a skill* | `fixed by the user`; the reference limit ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)) |
 | `SKILL_LEVEL_MAX` | `3` | *Formula → Level-up offers*, *Learning a skill* | basic, advanced, expert ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)) |
 | `WISDOM_GUARANTEE_LEVELS` | `{ might: 6, magic: 3 }` | *Formula → Level-up offers* | ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill), [wisdom](https://heroes.thelazy.net/index.php/Wisdom)) |
 | `MAGIC_SCHOOL_GUARANTEE_LEVELS` | `{ might: 4, magic: 3 }` | *Formula → Level-up offers* | ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill), [fire magic](https://heroes.thelazy.net/index.php/Fire_Magic)) |
@@ -408,7 +408,7 @@ Notes on single rows: `surrenderCostPercent` is negative because it makes the su
 
 ### Bonus types added by this brief
 
-Task 06 adds these to `BonusType` and `BONUS_TYPES`; `bonus-system.md` does not list them. None acts on a battle unit, so none goes into `UNIT_BONUS_TYPES`.
+The implementation adds these to `BonusType` and `BONUS_TYPES`; `bonus-system.md` does not list them. None acts on a battle unit, so none goes into `UNIT_BONUS_TYPES`.
 
 | Type | Subtype | Value means | Mode | Read by |
 |---|---|---|---|---|
@@ -434,7 +434,7 @@ The control-level and joining-level rows stand for these reference numbers, whic
 
 ## Tests
 
-Inputs marked `example` are chosen here; the rest are reference numbers or follow from *Formula*. Each test that checks a number carries `// brief: docs/mechanics/secondary-skills.md#<section>` (F-2).
+Inputs marked `example` are chosen here; the rest are reference numbers or follow from *Formula*. Each test that checks a number carries `// brief: docs/mechanics/secondary-skills.md#<section>`.
 
 ### Effect rows
 
@@ -442,7 +442,7 @@ In `hero/skills.test.ts -t effects`. The test table is *Content tables → Effec
 
 ### Mechanic results in stage 1
 
-Task 07 writes these next to the code it builds (`hero/*.test.ts`).
+The implementation writes these next to the code it builds (`hero/*.test.ts`).
 
 - **Logistics** (`heroMovementPoints`): slowest speed 6 → base **1700** ([movement](https://heroes.thelazy.net/index.php/Movement), as in `core-numbers.md`): none **1700**, basic **1870**, advanced **2040**, expert **2210**. Slowest speed 11 or more → base **2000** ([movement](https://heroes.thelazy.net/index.php/Movement)): expert **2600** ([logistics](https://heroes.thelazy.net/index.php/Logistics)); basic 2200, advanced 2400.
 - **Pathfinding** (step cost, straight / diagonal): rough 125 → basic **100 / 141**, advanced **100 / 141**, expert **100 / 141**; sand 150 → basic **125 / 176**, advanced **100 / 141**, expert **100 / 141**; swamp 175 → basic **150 / 212**, advanced **125 / 176**, expert **100 / 141**; grass 100 → **100 / 141** at every level; a cobblestone road step → **50 / 70** at every level. The terrain costs grass 100, rough 125, sand 150 and swamp 175 come from [movement](https://heroes.thelazy.net/index.php/Movement); the cobblestone road step 50 / 70 from [road](https://heroes.thelazy.net/index.php/Road) and [movement](https://heroes.thelazy.net/index.php/Movement); the reductions 25 / 50 / 75 and the floor of 100 from [pathfinding](https://heroes.thelazy.net/index.php/Pathfinding).
@@ -514,11 +514,11 @@ Through `applyNecromancy`. The rule takes the raised creature's hit points H as 
 - No creature killed → **0**. A hero without the skill but with a `necromancyPercent` +10 artifact (`example`) → **0**.
 - Placement: the army holds a stack of the raised creature → the count grows by the raised number; no such stack but a free slot → a new stack; no stack and no free slot → **0**, the army unchanged.
 - Level at the battle's start: a hero with basic necromancy whose battle experience brings a level-up still raises with P = **10**.
-- Task 07 computes the same cases for `boneWarrior` with its own hit points H in the formula `floor(k × min(h, H) × P / (H × 100))` per stack.
+- The implementation computes the same cases for `boneWarrior` with its own hit points H in the formula `floor(k × min(h, H) × P / (H × 100))` per stack.
 
 ## Sources
 
-The study line of T-12 (CL-608) is `Secondary_skill`, the 28 skill pages and `Level_up`. Pages were opened as raw wiki text (`?action=raw`), 35 loads (the wiki answered several first requests with "too many requests"; those were repeated and are not counted):
+The study line of T-12 is `Secondary_skill`, the 28 skill pages and `Level_up`. Pages were opened as raw wiki text (`?action=raw`), 35 loads (the wiki answered several first requests with "too many requests"; those were repeated and are not counted):
 
 - Secondary skill: https://heroes.thelazy.net/index.php/Secondary_skill
 - Level_up: https://heroes.thelazy.net/index.php/Level_up — no page (empty answer). The offer rules were read from the overview, the Wisdom page and the school pages.
@@ -552,4 +552,4 @@ The study line of T-12 (CL-608) is `Secondary_skill`, the 28 skill pages and `Le
 - Resistance: https://heroes.thelazy.net/index.php/Resistance
 - First Aid: https://heroes.thelazy.net/index.php/First_Aid
 - Edge cases, beyond the Study line: the reference raised creature, https://heroes.thelazy.net/index.php/Skeleton (a redirect to https://heroes.thelazy.net/index.php/Skeleton_and_Skeleton_Warrior; its hit points also in `creature-balance.md`); the raising-the-dead combination artifact, for the rule's notes, https://heroes.thelazy.net/index.php/Cloak_of_the_Undead_King; the base sight radius, https://heroes.thelazy.net/index.php/Scouting_radius.
-- Cited from the briefs of task 03 without a new load: https://heroes.thelazy.net/index.php/Spell_Point (base regeneration, `mana-and-experience.md`).
+- Cited from the briefs of the implementation without a new load: https://heroes.thelazy.net/index.php/Spell_Point (base regeneration, `mana-and-experience.md`).

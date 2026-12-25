@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 (learning and the roll's spells in stage 4) · T-35 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what a mage guild does: how many spells each level offers, how they are rolled and with which weights for each of our factions, which spells never appear, when the roll happens, which spell levels a hero may learn by Wisdom, the spell book's role and price, and when a hero's mana is restored in a guild town. The guild levels' costs and requirements are in `town-buildings.md` (rows `mageGuild1`…`mageGuild5`) and are not restated here. Task 16 builds the guild buildings with `TownObject.guild` empty per level and the full mana restore through `restoreMana`; the spell table, the roll and learning follow with the spells of stage 4 (task 20); task 17 builds the guild dialog with level shelves from `town-screen.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what a mage guild does: how many spells each level offers, how they are rolled and with which weights for each of our factions, which spells never appear, when the roll happens, which spell levels a hero may learn by Wisdom, the spell book's role and price, and when a hero's mana is restored in a guild town. The guild levels' costs and requirements are in `town-buildings.md` (rows `mageGuild1`…`mageGuild5`) and are not restated here. The implementation builds the guild buildings with `TownObject.guild` empty per level and the full mana restore through `restoreMana`; the spell table, the roll and learning follow with the spells of stage 4; the implementation builds the guild dialog with level shelves from `town-screen.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -17,7 +17,7 @@ This brief fixes what a mage guild does: how many spells each level offers, how 
 
 - **A guild level above the town's maximum** does not exist (no row in the tree, `town-buildings.md`).
 - **Spells that never appear in a town kind**: those with chance **0** in its column ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)); for the knights' town that is, for example, the level-4 spell `Armageddon` and the level-1 spells `Bloodlust` and `Curse`.
-- **Excluded spells.** The two boat spells (`Summon Boat`, level 1; `Scuttle Boat`, level 2) are not in our game (`fixed by the user (CL-12)`: «все заклинания SoD (кроме двух корабельных)»); they are never drawn, and the other spells of their level are drawn with their own unchanged weights.
+- **Excluded spells.** The two boat spells (`Summon Boat`, level 1; `Scuttle Boat`, level 2) are not in our game (`fixed by the user`: «все заклинания SoD (кроме двух корабельных)»); they are never drawn, and the other spells of their level are drawn with their own unchanged weights.
 - **Fewer spells than slots** at a level (possible after exclusions only if the table were short; with our weights every level has more candidates than slots): a slot stays empty ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)).
 - **No spell book**: the hero learns nothing; after buying the book in the guild it learns at once (derived: learning happens whenever a hero with a book is in the town, [manual, magic system](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_55)).
 - **Wisdom too low**: the hero learns the spells of the levels it may learn and leaves the rest; it learns them on a later visit after improving Wisdom.
@@ -35,14 +35,14 @@ This brief fixes what a mage guild does: how many spells each level offers, how 
 
 Boundary: the number of spells per guild level, the weighted roll without repeats, the per-town-kind weights as numbers, the roll at construction, the Wisdom levels for learning, the spell book requirement and price, and the start-of-day refill are game rules and numbers adopted as facts; no spell description, picture, window or proper name of the reference game is copied — spell names are generic words, their Russian names and descriptions are our own in `src/i18n/ru.ts`, and the guild dialog's look is ours.
 
-- **Guild maxima**: `order` up to level **4** (`fixed by the user (CL-211)`), `forest` up to level **5** (`fixed by the user (CL-214)`) — the same maxima as the reference trees each faction follows ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)).
+- **Guild maxima**: `order` up to level **4** (`fixed by the user`), `forest` up to level **5** (`fixed by the user`) — the same maxima as the reference trees each faction follows ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)).
 - **Spells per level** `SPELLS_PER_GUILD_LEVEL` = **5**, **4**, **3**, **2**, **1** for levels 1–5 ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)).
-- **Faction weights** (assumption A5): `order` takes the weight column of the knights' town, `forest` that of the woodland town ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)) — the same reference towns whose building trees our factions follow (`town-buildings.md`). The two columns are under *Content tables*.
+- **Faction weights**: `order` takes the weight column of the knights' town, `forest` that of the woodland town ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)) — the same reference towns whose building trees our factions follow (`town-buildings.md`). The two columns are under *Content tables*.
 - **The roll**: for each slot of the level, draw one spell of that spell level among those with weight above zero ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)), not yet in this guild level and not excluded, with probability weight / sum of the remaining weights, using the game's stored RNG; the result is stored in `TownObject.guild[level - 1]`. It happens when the level is built (the `build` command) and, for a guild level a town has when the game is created, at game creation. Same seed, same spells.
 - **Learning**: a hero with a spell book learns every spell of `TownObject.guild` whose spell level is at most its learnable level, when it enters a town of its owner with a guild (a visit), when it stands in the town and a new guild level is built or it buys a spell book there (`our value`: the reference shows learning on a visit; these two cases follow from "every spell the hero may learn" while it is in the town). Learnable level: **2** without Wisdom, **3**, **4**, **5** with basic, advanced, expert Wisdom ([wisdom](https://heroes.thelazy.net/index.php/Wisdom)); in code `max(SPELL_LEVEL_WITHOUT_WISDOM, total(learnSpellLevel))` (`secondary-skills.md`).
 - **Spell book** `SPELL_BOOK_COST` **500** gold, bought by the visiting hero at a guild of any level ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)); it cannot be traded and is never lost (as `artifacts.md` already holds).
-- **Mana restoration** — the amount is the user's: **the hero's mana is restored in full, to its maximum** (`fixed by the user (CL-112)`, assumption A34). The edge conditions:
-  - **on every visit**: when a hero enters a town of its owner that has a guild of any level — moving onto its entrance, or capturing it and standing there — its mana is restored in full at once (`fixed by the user (CL-112)`: «при посещении города с гильдией»);
+- **Mana restoration** — the amount is the user's: **the hero's mana is restored in full, to its maximum** (`fixed by the user`). The edge conditions:
+  - **on every visit**: when a hero enters a town of its owner that has a guild of any level — moving onto its entrance, or capturing it and standing there — its mana is restored in full at once (`fixed by the user`: «при посещении города с гильдией»);
   - **at day start**: a hero that starts a day in such a town, as the visiting hero or as the garrison hero, is restored in full too ([spell points](https://heroes.thelazy.net/index.php/Spell_Point));
   - no limit per day: leaving and entering again restores again (`our value`);
   - the restore never lowers mana that is above the maximum;
@@ -50,11 +50,11 @@ Boundary: the number of spells per guild level, the weighted roll without repeat
 
 ## What we change and why
 
-- **The refill also happens on entering**, not only after a night in the town: the user's rule says the mana returns on a visit (CL-112); the reference's start-of-day refill is kept as well, so a hero resting in a town is never worse off than in the reference.
+- **The refill also happens on entering**, not only after a night in the town: the user's rule says the mana returns on a visit; the reference's start-of-day refill is kept as well, so a hero resting in a town is never worse off than in the reference.
 - **No daily limit on the refill.** Leaving and re-entering a town costs movement; in stage 3 no adventure spell exists to profit from it. The adventure-spell brief of stage 4 revisits this if a spell makes it cheap.
-- **Boat spells are excluded** (CL-12); the other weights of their levels stay unchanged, which keeps each spell's relative odds as in the reference.
+- **Boat spells are excluded**; the other weights of their levels stay unchanged, which keeps each spell's relative odds as in the reference.
 - **Learning on building a level or buying the book while in town** (`our value`, above): the pages read describe only the visit, and waiting for the next visit would only add a step.
-- **Stage split.** In stage 3 the guild levels exist with `TownObject.guild` empty per level and the mana restore works; the spell table, the roll and learning come with the spells in stage 4 (task 20), using this brief.
+- **Stage split.** In stage 3 the guild levels exist with `TownObject.guild` empty per level and the mana restore works; the spell table, the roll and learning come with the spells in stage 4, using this brief.
 
 No part of this brief was stopped.
 
@@ -87,12 +87,12 @@ guildManaRestore(state, heroId, townId):            // on a visit; at each day s
 - `SPELLS_PER_GUILD_LEVEL = { 1: 5, 2: 4, 3: 3, 4: 2, 5: 1 }` ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)).
 - `SPELL_BOOK_COST = 500` ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild); [guild table](https://heroes.thelazy.net/index.php/Template:Mage_Guilds)).
 - `SPELL_LEVEL_WITHOUT_WISDOM = 2` (derived from [wisdom](https://heroes.thelazy.net/index.php/Wisdom): basic Wisdom is what allows level 3), the key `secondary-skills.md` names.
-- The guild maxima are the factions' `mageGuildMax` (`FactionDef`, task 15): `order` **4**, `forest` **5** (`fixed by the user (CL-211, CL-214)`).
+- The guild maxima are the factions' `mageGuildMax` (`FactionDef`): `order` **4**, `forest` **5** (`fixed by the user`).
 - No key for the amount restored: it is always the maximum (`restoreMana(state, heroId, "full")`).
 
 ## Content tables
 
-`GUILD_SPELL_WEIGHTS` (task 20, next to `SPELLS`): per faction, the weight of each spell in one slot of its level. Columns: `order` = the knights' town, `forest` = the woodland town, every cell from the [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) (section "Spell Slot Probabilities"). "—" means the guild has no such level. The two boat spells are listed with their reference weights and marked excluded. Each level's weights add up to **100** (derived from the same table).
+`GUILD_SPELL_WEIGHTS` (next to `SPELLS`): per faction, the weight of each spell in one slot of its level. Columns: `order` = the knights' town, `forest` = the woodland town, every cell from the [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) (section "Spell Slot Probabilities"). "—" means the guild has no such level. The two boat spells are listed with their reference weights and marked excluded. Each level's weights add up to **100** (derived from the same table).
 
 | Level | Spell (wiki name) | `order` | `forest` | School | Source |
 |---|---|---|---|---|---|
@@ -166,11 +166,11 @@ guildManaRestore(state, heroId, townId):            // on a visit; at each day s
 | 5 | Sacrifice | — | 0 | Fire | [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) |
 | 5 | Summon Water Elemental | — | 16 | Water | [spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table) |
 
-Task 20 keys this table by its `SpellId`s; the wiki names above are for finding each row on the source page.
+The implementation keys this table by its `SpellId`s; the wiki names above are for finding each row on the source page.
 
 ## Tests
 
-The user's acceptance: roll tests deterministic from the seed, learning and mana restoration (CL-114). Mana restoration is task 16's (`src/game/town/guild.test.ts` or the town tests), the roll and learning task 20's; expected values are literals with `// brief: docs/mechanics/mage-guild.md#…`.
+The user's acceptance: roll tests deterministic from the seed, learning and mana restoration. Mana restoration is the implementation's (`src/game/town/guild.test.ts` or the town tests), the roll and learning the implementation's; expected values are literals with `// brief: docs/mechanics/mage-guild.md#…`.
 
 - **Spells per level**: building `mageGuild1` … `mageGuild5` in a `forest` town fills `guild` with **5**, **4**, **3**, **2**, **1** distinct spells of levels 1–5 ([mage guild](https://heroes.thelazy.net/index.php/Mage_Guild)); an `order` town has no fifth level (the build is refused, `town-buildings.md`).
 - **Weights respected**: no rolled spell has weight **0** in its faction's column ([spell slot table](https://heroes.thelazy.net/index.php/Template:Spell_probability_table)) (an `order` guild never holds `Bloodlust`, `Curse` or `Armageddon`; a `forest` guild never holds `Summon Fire Elemental`); no boat spell is ever rolled; no spell repeats within a level.

@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 (code in stage 3) · T-23 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how a stack of creatures is upgraded to the upgraded creature of the same dwelling: what it costs, where and for whom it is allowed, and what is refused. Nothing of it is built in stage 2. Task 15 builds it in stage 3, after the town model (placement P-1): `town/upgrade.ts`, the command `upgradeStack`, the town event `stackUpgraded`, `upgrade.test.ts` and the «Улучшить» action; the creature field `CreatureDef.upgradeOf` already exists (stage 2). Every number from the reference game sits next to a link to its wiki page. A rule fixed by the user is marked `fixed by the user (CL-…)`, a rule of our own `our value`, and a test input `example`.
+This brief fixes how a stack of creatures is upgraded to the upgraded creature of the same dwelling: what it costs, where and for whom it is allowed, and what is refused. Nothing of it is built in stage 2. The implementation builds it in stage 3, after the town model (placement P-1): `town/upgrade.ts`, the command `upgradeStack`, the town event `stackUpgraded`, `upgrade.test.ts` and the «Улучшить» action; the creature field `CreatureDef.upgradeOf` already exists (stage 2). Every number from the reference game sits next to a link to its wiki page. A rule fixed by the user is marked `fixed by the user (CL-…)`, a rule of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -14,7 +14,7 @@ This brief fixes how a stack of creatures is upgraded to the upgraded creature o
 
 ## Edge cases
 
-- **Resources other than gold.** A creature that costs gold and a rare resource is upgraded for the difference of each resource separately; a resource the base creature does not need is paid in full (`our value`, the only reading of "the difference of the costs" when the costs hold several resources; the user's rule CL-91 says "за разницу стоимости").
+- **Resources other than gold.** A creature that costs gold and a rare resource is upgraded for the difference of each resource separately; a resource the base creature does not need is paid in full (`our value`, the only reading of "the difference of the costs" when the costs hold several resources; the user's rule says "за разницу стоимости").
 - **Already upgraded.** An upgraded creature has no further upgrade: refused. That holds for each variant where a creature has several ([upgrade-variants](upgrade-variants.md)): none becomes another.
 - **No upgraded form.** A creature without an upgrade (no creature names it in `upgradeOf`) cannot be upgraded.
 - **Another faction's creature** in the town: refused, even when that town has an upgraded dwelling of the same tier ([upgrade location](https://heroes.thelazy.net/index.php/Hill_Fort), "associated town").
@@ -32,9 +32,9 @@ This brief fixes how a stack of creatures is upgraded to the upgraded creature o
 
 Boundary: the cost rule (the difference of the two recruit prices), the condition of an upgraded dwelling, the faction condition, upgrading the garrison and the visiting hero's army, and whole-stack upgrades are game rules adopted as facts. No text, picture or proper name of the reference game is copied: the reference creature above is named only in this brief's link text as an example of its price, and our creatures, factions and texts are our own.
 
-- Cost of upgrading a stack = (upgraded creature's cost − base creature's cost) × count, for each resource of either cost (`fixed by the user (CL-91)`: «за разницу стоимости»).
-- Allowed only in a town that has built the upgraded dwelling of the creature's tier (`fixed by the user (CL-91)`: «в городе с построенным улучшенным жилищем»), for a creature of the town's faction.
-- The stacks that can be upgraded there: the town's garrison and the army of a hero visiting the town, that is standing at its entrance (`fixed by the user (CL-91)`: «Улучшение армии героя, гостящего в городе»).
+- Cost of upgrading a stack = (upgraded creature's cost − base creature's cost) × count, for each resource of either cost (`fixed by the user`: «за разницу стоимости»).
+- Allowed only in a town that has built the upgraded dwelling of the creature's tier (`fixed by the user`: «в городе с построенным улучшенным жилищем»), for a creature of the town's faction.
+- The stacks that can be upgraded there: the town's garrison and the army of a hero visiting the town, that is standing at its entrance (`fixed by the user`: «Улучшение армии героя, гостящего в городе»).
 - A whole stack is upgraded; a part is upgraded by splitting it off first (the existing `splitArmyStack`).
 - The hero screen opened away from a town offers no upgrade.
 
@@ -71,19 +71,19 @@ None. The prices come from `CREATURES` (`cost`), the variants from `FACTIONS[fac
 
 - `FactionDef.creatures[tier] = { base, upgraded: string[] }`: the basic creature of the tier and every variant of its upgrade, most often one.
 - `CreatureDef.upgradeOf` (exists since stage 2): an upgraded creature names its base creature.
-- `TOWN_BUILDINGS` (task 15): each tier's basic and upgraded dwelling of a faction; the upgraded dwelling is what allows the upgrade.
+- `TOWN_BUILDINGS`: each tier's basic and upgraded dwelling of a faction; the upgraded dwelling is what allows the upgrade.
 - `CreatureDef.cost` of both forms: the difference is never negative in our tables (an upgrade never costs less than its base); `balance.test.ts` keeps both inside their corridors.
 
 ## Tests
 
-For stage 3, `src/game/town/upgrade.test.ts` (task 15), with `example` creatures of a test faction: base cost 60 gold, upgraded cost 75 gold; a tier-7 pair with base 3000 gold + 1 gem and upgrade 5000 gold + 3 gems.
+For stage 3, `src/game/town/upgrade.test.ts`, with `example` creatures of a test faction: base cost 60 gold, upgraded cost 75 gold; a tier-7 pair with base 3000 gold + 1 gem and upgrade 5000 gold + 3 gems.
 
 - **Cost:** 10 base creatures → **150** gold ((75 − 60) × 10); 2 tier-7 creatures → **4000** gold and **4** gems ((5000 − 3000) × 2, (3 − 1) × 2); the player's resources drop by exactly that.
 - **Result:** the stack keeps its slot and its count and becomes the upgraded creature.
 - **Refused, state unchanged:** without the upgraded dwelling of that tier (only the basic one built); for a creature of another faction; for an already upgraded creature; without the resources (149 gold for the 150-gold case → `resources`); for a hero not standing at the town's entrance (one tile away → refused).
 - **Allowed:** a visiting hero's stack and a garrison stack both upgrade in the same town.
 - **Variants:** see the tests of [upgrade-variants](upgrade-variants.md).
-- **Hero screen away from a town** shows no upgrade action (shell check of task 17).
+- **Hero screen away from a town** shows no upgrade action (a check of the shell).
 
 ## Sources
 

@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-85 · Layout study: the reference screen studied by function only, from the wiki's copy of the original manual; no image stored and no look copied · Research date: 2026-12-08
 
-This study covers the kingdom overview of index row T-85 (*UI studied*). It is committed before the first UI commit of the screen (F-43, F-121): task 36 builds it in `src/ui/KingdomDialog.tsx`, with `kingdomIncome` in `adventure/turn.ts` for the income list. The overview only reads the state; every action it offers opens another screen (hero screen, town screen).
+This study covers the kingdom overview of index row T-85 (*UI studied*). It is committed before the first UI commit of the screen: the implementation builds it in `src/ui/KingdomDialog.tsx`, with `kingdomIncome` in `adventure/turn.ts` for the income list. The overview only reads the state; every action it offers opens another screen (hero screen, town screen).
 
 ## Reference layout (by function)
 
@@ -19,7 +19,7 @@ The wiki has no page of its own for the screen (`Kingdom_Overview`: no such page
 
 Boundary: the functions — lists of every hero, every town and the kingdom's income, each row leading to its screen — are taken as functions; no picture, frame, layout proportion or wording of the reference screen is copied. Our dialog uses the project's own panels, icons and texts (`ru.kingdom.*`).
 
-Common rules (F-53): every action by tap, no hover and no key needed (the `K` hotkey has the side-panel and phone-drawer buttons); tap targets at least **44 × 44** CSS px; safe-area insets respected; a list taller than its box scrolls inside; no information only in a `title`. Layouts from `src/app/layout.ts`.
+Common rules: every action by tap, no hover and no key needed (the `K` hotkey has the side-panel and phone-drawer buttons); tap targets at least **44 × 44** CSS px; safe-area insets respected; a list taller than its box scrolls inside; no information only in a `title`. Layouts from `src/app/layout.ts`.
 
 - **Tabs** «Герои», «Города», «Доход», always at the top; the resource bar with the date stays visible below the tabs.
 - **«Герои»**: one row per own hero (map heroes first, then garrison heroes, in id order): portrait, name and level, the four primary skills, morale and luck, spell points, movement points left, and the army as up to seven small stacks. A tap on the row opens the hero screen.

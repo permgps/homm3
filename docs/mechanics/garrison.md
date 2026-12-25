@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 (the defenders are used from stage 5) · T-37 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes the two army rows of a town: the garrison row, with an optional garrison hero, and the visiting hero's row; how stacks move, merge, swap and split within and between them; how a hero moves into or out of the garrison and how the two heroes swap; the rule that a hero keeps at least one stack; and who defends a town that is attacked. Task 15 declares the fields (`TownObject.garrison`, the garrison hero, the `ArmyRef` member `{ kind: "garrison"; townId }`) and `town/defense.ts` `townDefenders`; task 16 builds the moves (`town/garrison.ts`); stage 5 uses the defenders in sieges; task 17 builds the two rows on the town screen from `town-screen.md`. The stack-move rules of one army are those of `hero-screen.md` and `hero/army.ts`. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
+This brief fixes the two army rows of a town: the garrison row, with an optional garrison hero, and the visiting hero's row; how stacks move, merge, swap and split within and between them; how a hero moves into or out of the garrison and how the two heroes swap; the rule that a hero keeps at least one stack; and who defends a town that is attacked. The implementation declares the fields (`TownObject.garrison`, the garrison hero, the `ArmyRef` member `{ kind: "garrison"; townId }`) and `town/defense.ts` `townDefenders`; the implementation builds the moves (`town/garrison.ts`); stage 5 uses the defenders in sieges; the implementation builds the two rows on the town screen from `town-screen.md`. The stack-move rules of one army are those of `hero-screen.md` and `hero/army.ts`. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -40,15 +40,15 @@ This brief fixes the two army rows of a town: the garrison row, with an optional
 
 Boundary: the two rows of seven, the optional garrison hero, free stack trading between the rows, the hero who keeps one stack, moving a hero into and out of the garrison with its whole army, the swap of the two heroes, the limit of eight heroes on the map that leaves garrison heroes out, and the order in which a town's defenders fight are game rules adopted as facts; no screen, picture, text or proper name of the reference game is copied, and the rows' look and labels are our own (`town-screen.md`, `src/i18n/ru.ts`).
 
-- **Rows** (the user's R52: «Два ряда как в HoMM3: гарнизон и гостящий герой», CL-118): the garrison row is `TownObject.garrison` (at most `MAX_ARMY_SLOTS` **7** stacks, [manual, town garrison](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54)) or, when the town has a garrison hero, that hero's army; the visiting row is the army of the hero standing at the town's entrance.
+- **Rows** (the user: «Два ряда как в HoMM3: гарнизон и гостящий герой»): the garrison row is `TownObject.garrison` (at most `MAX_ARMY_SLOTS` **7** stacks, [manual, town garrison](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_54)) or, when the town has a garrison hero, that hero's army; the visiting row is the army of the hero standing at the town's entrance.
 - **Stack moves** between and within the rows, through `ArmyRef` (`{ kind: "garrison"; townId }` or a hero), with the existing `moveStack` and `splitArmyStack` semantics: empty slot → move; same creature → merge; other creature → swap; split → empty slot or same creature. Allowed only in a town of the current player with a visiting hero of that player, except garrison-only moves (no hero in the town), which are allowed from the town screen of any own town.
 - **Dismissing a garrison stack** is allowed when no garrison hero is there, or when that hero keeps another stack.
 - **At least one stack** for every hero, as above.
 - **Hero into the garrison**: the visiting hero becomes the garrison hero; the garrison stacks merge into its army — equal creatures combined, the others in free slots in garrison order — and `TownObject.garrison` becomes empty; refused if the result would need more than **7** slots (`our value`) or if a garrison hero is already there (use the swap). The visiting place is then free.
-- **Hero out of the garrison**: the garrison hero with its whole army becomes the visiting hero at the town's entrance; the garrison row becomes empty; refused if a hero is visiting or the player already has `MAX_HEROES_PER_PLAYER` **8** heroes on the map (`fixed by the user (CL-109)`, `tavern.md`).
+- **Hero out of the garrison**: the garrison hero with its whole army becomes the visiting hero at the town's entrance; the garrison row becomes empty; refused if a hero is visiting or the player already has `MAX_HEROES_PER_PLAYER` **8** heroes on the map (`fixed by the user`, `tavern.md`).
 - **Swap**: the visiting hero and the garrison hero exchange places, each with its own army; event `townHeroesSwapped`.
-- **Artifacts between the two heroes** of one town pass by `transferArtifact` as between two heroes who meet (`our value`: the pages read show no such trade on the town screen; interfaces name it for task 16).
-- **Defenders of an attacked town** (the user's R52: «защита города гарнизоном с героем или без», CL-118; the composition follows the pages above). `townDefenders(state, townId)` returns the defender of the next battle:
+- **Artifacts between the two heroes** of one town pass by `transferArtifact` as between two heroes who meet (`our value`: the pages read show no such trade on the town screen; interfaces name it for the implementation).
+- **Defenders of an attacked town** (the user: «защита города гарнизоном с героем или без»; the composition follows the pages above). `townDefenders(state, townId)` returns the defender of the next battle:
   1. **No hero in the town, garrison stacks present**: the garrison stacks defend alone, without a hero (`heroId: null`, `army`: a copy of `town.garrison`).
   2. **A garrison hero, no visiting hero**: the garrison hero defends with its army, which already holds the garrison's creatures (`heroId`: the garrison hero, `army: []`).
   3. **A visiting hero, no garrison hero**: the visiting hero defends with its own army, and the garrison stacks fight in the same battle as their own units beside it (`heroId`: the visiting hero, `army`: a copy of `town.garrison`); the garrison's survivors return to `town.garrison` after the battle.
@@ -57,9 +57,9 @@ Boundary: the two rows of seven, the optional garrison hero, free stack trading 
 
 ## What we change and why
 
-- **Case 3 is one battle with the garrison beside the hero, not a merge into its seven slots.** The pages show that the unled garrison joins the visiting hero's siege but not how its stacks are fitted into seven slots; fighting as separate units keeps every garrison stack in the battle and sends the survivors back to the garrison (the run's interface for task 15's `townDefenders`).
+- **Case 3 is one battle with the garrison beside the hero, not a merge into its seven slots.** The pages show that the unled garrison joins the visiting hero's siege but not how its stacks are fitted into seven slots; fighting as separate units keeps every garrison stack in the battle and sends the survivors back to the garrison (the interface for the implementation's `townDefenders`).
 - **Refusing a garrison move that does not fit** (`our value`): the alternative — dropping or swapping out stacks — would lose creatures without the player's choice.
-- **No garrison-hero artifact trade restriction**: the two heroes of one town trade artifacts like two heroes who meet; the town screen opens the exchange (`hero-meeting.md`, stage 7, and task 17's shell).
+- **No garrison-hero artifact trade restriction**: the two heroes of one town trade artifacts like two heroes who meet; the town screen opens the exchange (`hero-meeting.md`, stage 7, and the implementation's shell).
 
 No part of this brief was stopped. The study line's page `Town_screen` does not exist on the wiki (HTTP 404); the town screen's garrison part was read from the first-release manual pages and the tutorial pages copied on the wiki (under *Sources*).
 
@@ -104,7 +104,7 @@ None.
 
 ## Tests
 
-For task 16, `src/game/town/garrison.test.ts` (the user's acceptance: moving stacks and heroes, CL-120), and for task 15 the defender cases in its `defense` tests; refusals leave `JSON.stringify(state)` unchanged.
+In `src/game/town/garrison.test.ts` (the user's acceptance: moving stacks and heroes), and there the defender cases in its `defense` tests; refusals leave `JSON.stringify(state)` unchanged.
 
 - **Move**: a visiting hero with **2** stacks moves one into an empty garrison slot; the hero keeps **1**, the garrison has it (`example`).
 - **Merge**: **10** creatures of a kind (`example`) from the hero onto **5** of the same kind in the garrison make **15** there.

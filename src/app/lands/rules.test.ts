@@ -388,6 +388,32 @@ describe("each smaller rule of the mode in the shell has its test", () => {
     expect(controller.state.heroes.map((h) => h.defId)).toEqual([HOLT, THORN]);
   });
 
+  const chosen = (human: string, computer: string, seed: number): Parameters<typeof sessionController.startLandsGame>[0] => ({
+    players: [{ color: "blue", faction: "order", isHuman: true, heroDefId: human }, { color: "red", faction: "forest", isHuman: false, heroDefId: computer }],
+    difficulty: 1,
+    goal: "lastRuler",
+    seed,
+    cheats: true,
+  });
+
+  it("the autosave keeps the chosen heroes for the next game", async () => {
+    (sessionController as unknown as { store: unknown }).store = indexedDbSaves(new MemoryBackend(), null);
+    sessionController.startLandsGame(chosen(HOLT, THORN, 3));
+    await sessionController.autosave();
+    // Another game on the screen, one that writes no save of its own.
+    controller.setWorld(createWorld(captivityWorld().state));
+    await sessionController.loadSlot("auto");
+    sessionController.rematch(6);
+    expect(controller.state.heroes.map((h) => h.defId)).toEqual([HOLT, THORN]);
+  });
+
+  it("the next game takes no recorded hero of another faction than its seat's", () => {
+    // A record as a changed save may hold it: each seat names the other's hero.
+    sessionController.startLandsGame(chosen(HOLT, THORN, 3), [THORN, HOLT]);
+    sessionController.rematch(6);
+    expect(controller.state.heroes.map((h) => h.defId.slice(0, 5))).toEqual(["order", "fores"]);
+  });
+
   it("another game forgets the news of the regions and closes the card", () => {
     useLandsNews.setState({ lines: ["весть"], open: true });
     openRegion(emptyOwn().id);

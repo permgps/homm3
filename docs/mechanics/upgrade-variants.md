@@ -7,7 +7,7 @@ This brief fixes the second variant of an upgrade: how it is hired and upgraded 
 ## How the reference game does it
 
 - **One upgrade per creature.** Every level of a town has a basic creature and one upgrade of it ([list of creatures](https://heroes.thelazy.net/index.php/List_of_creatures)); the upgraded dwelling hires the upgraded form ([town](https://heroes.thelazy.net/index.php/Town)). A choice between two upgrades is a departure from this.
-- **The fifth game of the series** gives one. Its second add-on has an alternate upgrade for every creature ([the game](https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic_V)); an upgraded dwelling offers both forms whenever creatures are hired, and an upgraded creature may be changed into the other form for a small fee ([the add-on](https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic_V:_Tribes_of_the_East)). We had this from memory; the two pages confirm it.
+- **The fifth game of the series** gives one. Its second add-on has an alternate upgrade for every creature ([the game](https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic_V)); an upgraded dwelling offers both forms whenever creatures are hired, and an upgraded creature may be changed into the other form for a small fee ([the add-on](https://en.wikipedia.org/wiki/Heroes_of_Might_and_Magic_V:_Tribes_of_the_East)).
 
 ### The idea from another game
 

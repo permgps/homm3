@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-83, T-126 (the score) · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-08, the score 2026-12-24
 
-This brief fixes how a game of 2–4 players runs from its first turn to its end: in which order the players move, when a new day starts, when a player is defeated, how long a player without a town may go on, what happens to a defeated player's heroes and property, when the game is over, what a won game scores, which medal the score earns and where the best result is kept. Task 33 builds it in the core module `session` (`turns.ts` `endTurn`, `victory.ts` `checkSession`, `cheats.ts` `eliminatePlayer`) with the persisted `GameState.session`, `Player.eliminated` and `Player.daysWithoutTown`; the shell's summary screen and townless warning are designed in `session-screens.md`. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how a game of 2–4 players runs from its first turn to its end: in which order the players move, when a new day starts, when a player is defeated, how long a player without a town may go on, what happens to a defeated player's heroes and property, when the game is over, what a won game scores, which medal the score earns and where the best result is kept. The implementation builds it in the core module `session` (`turns.ts` `endTurn`, `victory.ts` `checkSession`, `cheats.ts` `eliminatePlayer`) with the persisted `GameState.session`, `Player.eliminated` and `Player.daysWithoutTown`; the shell's summary screen and townless warning are designed in `session-screens.md`. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -50,10 +50,10 @@ Boundary: the turn order with one day start after every player's turn, the stand
   - heroes but no town and no countdown yet → the countdown starts: `daysWithoutTown = 0`, warning `townlessWarning` with **7** days left;
   - a town again while counting → the countdown ends (`daysWithoutTown = null`, no event);
   - `daysWithoutTown` reached `TOWNLESS_DAYS` → **defeated**.
-- **The countdown advances once per day start**: the end of a turn that starts a new day adds **1** to every counting player's `daysWithoutTown` and warns while days remain (`townlessWarning` with `TOWNLESS_DAYS − daysWithoutTown` days left). A player that loses its last town on day d is warned with **7** days at the loss, with 6 … 1 at the next six day starts, and is defeated by the day start of day d + **7** (**7** = `TOWNLESS_DAYS`, `fixed by the user (CL-180)`, the reference's seven days of [town](https://heroes.thelazy.net/index.php/Town)).
+- **The countdown advances once per day start**: the end of a turn that starts a new day adds **1** to every counting player's `daysWithoutTown` and warns while days remain (`townlessWarning` with `TOWNLESS_DAYS − daysWithoutTown` days left). A player that loses its last town on day d is warned with **7** days at the loss, with 6 … 1 at the next six day starts, and is defeated by the day start of day d + **7** (**7** = `TOWNLESS_DAYS`, `fixed by the user`, the reference's seven days of [town](https://heroes.thelazy.net/index.php/Town)).
 - **A defeated player** (`our value`: the pages read do not say what becomes of its property): `eliminated = true`, `daysWithoutTown = null`; its remaining heroes leave the map and go back to the hero pool as fresh heroes (any tavern may offer them again), its heroes away on a task and its saved ones in the pool too, and its tavern places are emptied; what becomes of its captives and of its heroes held by others is [captivity](captivity.md)'s; its towns, mines and map dwellings become unowned (`owner = null`). It stays in `players` and `turnOrder` and is skipped.
 - **End of the game**: when exactly one player is not eliminated, `phase = "over"` and `winner` = that player; when the only human player is defeated while two or more computer players remain, `phase = "over"` and `winner = null` (the human's defeat). The event `gameOver { winner }` is emitted once. From then on every command is refused with `"gameOver"`; the state is still saved and loaded.
-- **Debug elimination** (`cheatEliminatePlayer`, games with cheats only): takes every hero of a player off the map and every town and mine of it out of its hands; the next check defeats the player as above (the user's end-to-end scenario may end a game this way, CL-196 step 10).
+- **Debug elimination** (`cheatEliminatePlayer`, games with cheats only): takes every hero of a player off the map and every town and mine of it out of its hands; the next check defeats the player as above (the user's end-to-end scenario may end a game this way).
 
 ## What we change and why
 
@@ -133,7 +133,7 @@ Worked numbers (`example`):
 
 ## config.ts keys
 
-- `TOWNLESS_DAYS = 7` — `fixed by the user (CL-180)`; the reference's seven days ([town](https://heroes.thelazy.net/index.php/Town)).
+- `TOWNLESS_DAYS = 7` — `fixed by the user`; the reference's seven days ([town](https://heroes.thelazy.net/index.php/Town)).
 - `SCORE_BASE = 200`, `SCORE_DAYS_OFFSET = 10`, `SCORE_TOWNS_OFFSET = 5`, `SCORE_ALL_BEATEN_BONUS = 25`, `SCORE_DIFFICULTY_MULTIPLIERS = { 0: 0.8, 1: 1, 2: 1.3, 3: 1.6, 4: 2 }` — the reference's ([score](https://heroes.thelazy.net/index.php/Score)).
 - `MEDAL_SCORES = { bronze: 120, silver: 200, gold: 260 }` — `our value`.
 

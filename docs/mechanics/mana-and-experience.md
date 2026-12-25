@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-14 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief covers a hero's spell points from day to day and a hero's experience from gain to level-up: the daily regeneration and its sources, what happens above the maximum, where experience comes from, the experience bonus of the learning skill, and what happens when one gain crosses several levels. The maximum itself (knowledge × 10) is in `primary-skills.md`; the level table and battle experience are owned by `core-numbers.md`; the level values of the regeneration and learning skills are owned by `secondary-skills.md` (task 04, written after this brief). This brief cites them and restates none of their numbers. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input `example`.
+This brief covers a hero's spell points from day to day and a hero's experience from gain to level-up: the daily regeneration and its sources, what happens above the maximum, where experience comes from, the experience bonus of the learning skill, and what happens when one gain crosses several levels. The maximum itself (knowledge × 10) is in `primary-skills.md`; the level table and battle experience are owned by `core-numbers.md`; the level values of the regeneration and learning skills are owned by `secondary-skills.md` (written after this brief). This brief cites them and restates none of their numbers. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -52,7 +52,7 @@ Boundary: we take as facts the rules and numbers of spell points and experience 
 - Full restore (guild town, well) and doubling (spring, town building) as separate operations, owned by the briefs of those objects and buildings.
 - Starting experience 40–90 ([experience](https://heroes.thelazy.net/index.php/Experience)).
 - Experience bonus as a percentage of every gain.
-- Several levels from one gain: one level-up after another, each with its own primary roll and its own skill choice, shown as several dialogs one after another (F-64).
+- Several levels from one gain: one level-up after another, each with its own primary roll and its own skill choice, shown as several dialogs one after another.
 
 ## What we change and why
 
@@ -99,7 +99,7 @@ chooseLevelUpSkill(hero, choice):
   the next pending level-up, if any, gets its skill offer now
 ```
 
-The table `LEVEL_EXP` and the cap 74 are `core-numbers.md`'s. While a level-up is pending the hero has a pending choice, and commands naming that hero are refused until it is made (F-4, task 07).
+The table `LEVEL_EXP` and the cap 74 are `core-numbers.md`'s. While a level-up is pending the hero has a pending choice, and commands naming that hero are refused until it is made.
 
 ### Starting experience
 
@@ -160,11 +160,11 @@ Hand-computed; inputs `example`. Tests in `src/game/hero/*.test.ts` (functions) 
 
 **Starting experience**: 1000 heroes created with a fixed seed (`example`) all have experience in **40…90** and level **1**; both ends of the range occur.
 
-The test values of the regeneration at each level of the regeneration skill and of the learning skill's bonus are in `secondary-skills.md` (task 04 writes them, with this file's base rule).
+The test values of the regeneration at each level of the regeneration skill and of the learning skill's bonus are in `secondary-skills.md` (the implementation writes them, with this file's base rule).
 
 ## Sources
 
-The study line of T-14 (CL-614) is `Spell_points`, `Experience`. Pages were opened as raw wiki text (`?action=raw`), 9 loads:
+The study line of T-14 is `Spell_points`, `Experience`. Pages were opened as raw wiki text (`?action=raw`), 9 loads:
 
 - Spell_points (redirect): https://heroes.thelazy.net/index.php/Spell_points → https://heroes.thelazy.net/index.php/Spell_Point
 - Experience: https://heroes.thelazy.net/index.php/Experience

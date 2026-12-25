@@ -72,17 +72,17 @@ Boundary: conditions of victory, a time limit and numbers are rules and free. Th
 | What | Our value | Reason |
 |---|---|---|
 | goals of random maps | five, chosen with the new game | the reference has goals on drawn maps only; ours are all random |
-| for whom | the human only (`fixed by the user (CL-2204)`) | computer players are rivals and win in the ordinary way |
-| holding towns | more than half of the map's towns, **7** day starts in a row (`fixed by the user (CL-2634)`) | half a map held for a week is a won war without its last sieges |
-| gold | **50 000 / 100 000 / 150 000** on S / M / L (`fixed by the user (CL-2636)`) | the income grows with the towns of the map |
-| time limit | none, or **56 / 84 / 112** days on S / M / L (`fixed by the user (CL-2638)`); the core takes any whole number from 1 on | two, three and four months |
-| the hunted hero | the starting hero of any opponent, taken in battle (`fixed by the user (CL-2637)`) | one hero of several leaves a choice of whom to go for |
-| a new target | the strongest hero of the same opponent, when others beat the first or it is off the map **7** day starts in a row (`fixed by the user (CL-2643, CL-2913)`) | the goal must not vanish with somebody else's battle or in a tavern |
+| for whom | the human only (`fixed by the user`) | computer players are rivals and win in the ordinary way |
+| holding towns | more than half of the map's towns, **7** day starts in a row (`fixed by the user`) | half a map held for a week is a won war without its last sieges |
+| gold | **50 000 / 100 000 / 150 000** on S / M / L (`fixed by the user`) | the income grows with the towns of the map |
+| time limit | none, or **56 / 84 / 112** days on S / M / L (`fixed by the user`); the core takes any whole number from 1 on | two, three and four months |
+| the hunted hero | the starting hero of any opponent, taken in battle (`fixed by the user`) | one hero of several leaves a choice of whom to go for |
+| a new target | the strongest hero of the same opponent, when others beat the first or it is off the map **7** day starts in a row (`fixed by the user`) | the goal must not vanish with somebody else's battle or in a tavern |
 | what the human knows of the target | its name and player, never its place | the search is the game |
-| the parts on the map | all three, guarded, in zones that are nobody's start (`fixed by the user (CL-2635)`); one in the centre, the others in zones of their own while there is room (`our value`) | a way through the whole map, the same for every player |
+| the parts on the map | all three, guarded, in zones that are nobody's start (`fixed by the user`); one in the centre, the others in zones of their own while there is room (`our value`) | a way through the whole map, the same for every player |
 | guard of a part | that of its class in its zone (`our value`) | the parts are minor artifacts here as anywhere; the centre's guard is the strongest |
 | other sources of parts | none: the pools of objects, chests and errands leave them out | three parts and no more, so that a lost part matters |
-| a lost part | falls on the nearest free tile, for every player's hero alike (`fixed by the user (CL-2914, CL-2915)`) | the goal stays within reach; in the reference it would go with its hero |
+| a lost part | falls on the nearest free tile, for every player's hero alike (`fixed by the user`) | the goal stays within reach; in the reference it would go with its hero |
 
 ## Formula
 

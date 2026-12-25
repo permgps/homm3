@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-38 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's building pages; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. It is committed before the first UI commit of these screens (F-43, F-121): task 17 builds them (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
+This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. It is committed before the first UI commit of these screens: the implementation builds them (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
 
 ## Reference layout (by function)
 
@@ -121,7 +121,7 @@ The quick buttons are the always-available path to every function, so nothing de
   - **not enough resources** — requirements met, the kingdom lacks resources (the missing amounts on the card);
   - **missing requirements** — at least one required building absent;
   - **already built today** — the town built its one building today (`BUILDINGS_PER_DAY`), shown on every unbuilt card until the next day.
-  The reference shows the two "cannot" reasons with one mark; we split them, as the user asked (CL-121).
+  The reference shows the two "cannot" reasons with one mark; we split them, as the user asked.
 - **Building card**: tap a card (or long-press it) → the card with the picture, what the building gives (our text), each requirement with a met / not met mark (a tap on an unmet one jumps to its card), the cost per resource with what the kingdom has, and «Построить» (enabled only when available; otherwise the reason line) and «Отмена». Tap «Построить» = build: the card closes, the grid closes, and the panorama shows the new building appearing.
 - `portrait`: two cards per row, the grid scrolls; the building card is a full-screen sheet with the button fixed at the bottom. `compact-landscape`: three to four cards per row; the card is a full-screen panel.
 
@@ -139,7 +139,7 @@ The quick buttons are the always-available path to every function, so nothing de
 
 ### Tavern dialog (`TavernDialog`)
 
-- Our painted tavern picture at the top; two candidate cards (portrait, name, class, level, specialty icon with one line); the price; «Нанять» for the selected card; «Закрыть». A tap selects a card, «Нанять» hires; long-press a card opens the hero's information (its hero screen in a read-only form). When hiring is not possible, «Нанять» is disabled with one line of reason under it (no free visiting place, 8 heroes on the map, not enough gold). No rumour line (CL-109).
+- Our painted tavern picture at the top; two candidate cards (portrait, name, class, level, specialty icon with one line); the price; «Нанять» for the selected card; «Закрыть». A tap selects a card, «Нанять» hires; long-press a card opens the hero's information (its hero screen in a read-only form). When hiring is not possible, «Нанять» is disabled with one line of reason under it (no free visiting place, 8 heroes on the map, not enough gold). No rumour line.
 - `portrait`: the two cards stacked; the button fixed at the bottom.
 
 ### Mage guild dialog (`MageGuildDialog`)
@@ -166,7 +166,7 @@ The quick buttons are the always-available path to every function, so nothing de
 
 ### Kingdom towns
 
-- The existing kingdom overview lists the player's towns with their built buildings and income (R53); a tap on a town opens its town screen. Its own layout study is `kingdom-overview.md` (stage 8); stage 3 adds only this list.
+- The existing kingdom overview lists the player's towns with their built buildings and income; a tap on a town opens its town screen. Its own layout study is `kingdom-overview.md` (stage 8); stage 3 adds only this list.
 
 ### Touch rules for every screen above
 

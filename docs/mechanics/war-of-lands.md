@@ -87,11 +87,11 @@ The later edition has no mode of regions either; no known differences for the we
 Boundary: the turn of two phases, the attack on a neighbour and every number are rules and free. The names of the mode, its phases, regions and goals and all texts are ours; the regions are drawn by our generator, their names come from our generated names; nothing of another game's map, castles, rulers, terms or tables is used.
 
 - **From the reference game** — the whole town: hire, tavern, guild, market, growth by the week, captivity, errands and the limit of eight run by the same code as in the ordinary game, because a region is an ordinary town.
-- **From Brigandine** — the idea of two phases: first arrange the heroes among one's own regions, then attack the neighbours. Changed: a turn is a week and both seats play it one after another, not together; the unit moved is a hero with its army; several heroes attack one region in turn and never together (`fixed by the user (CL-2779)`).
+- **From Brigandine** — the idea of two phases: first arrange the heroes among one's own regions, then attack the neighbours. Changed: a turn is a week and both seats play it one after another, not together; the unit moved is a hero with its army; several heroes attack one region in turn and never together (`fixed by the user`).
 
 **The model.**
 
-- Twelve regions for two players, at most one of them human (`fixed by the user (CL-2767)`), in four columns and three rows; every region has 2 to 4 neighbours and the graph is connected.
+- Twelve regions for two players, at most one of them human (`fixed by the user`), in four columns and three rows; every region has 2 to 4 neighbours and the graph is connected.
 - The map is equal to its half turn: the cell (c, r) and the cell (3 − c, 2 − r) have the same terrain, fortification and garrison, and neutral ones the same faction. So the starts are equal.
 - A player starts with two regions of its faction with a fort and no garrison: a grass one with its hero at the gates and a dirt one. The first seat has the two upper cells of the left column, the second the two lower cells of the right one, or the other way round, as the seed says.
 
@@ -109,11 +109,11 @@ In an ordinary game the three commands of this mode are refused with `rule`.
 
 **The battle for a region** is the ordinary battle for a town: a siege with fortification 1 to 3, a field without; on the land of the attacked region, while an attack in an ordinary game keeps the land of the attacker's tile. Who defends is the rule of a town ([garrison](garrison.md)). `quick: true` is always open to the attacker. With nobody left to defend, the region is the attacker's and the hero stands at its gates; a region with nobody in it, or only heroes without a stack, is taken without a battle. A lost battle follows the ordinary rules of defeat, retreat, surrender and captivity; a captive is held in the region of the battle when it is the captor's, else in the captor's region with the fewest roads to it, the smaller id on a tie. The event `regionTaken` tells who took which region.
 
-**What a player knows.** Of its own regions and of those a road joins to them: owner, land, faction, fortification, buildings, income of a turn, garrison with its numbers, heroes with level, titles and the army as others see it, captives with level. Of every other region only the name and the shape. `regionView` is the one place that decides it; the screen and the computer player read the same view (`fixed by the user (CL-2793)`, the list `our value`).
+**What a player knows.** Of its own regions and of those a road joins to them: owner, land, faction, fortification, buildings, income of a turn, garrison with its numbers, heroes with level, titles and the army as others see it, captives with level. Of every other region only the name and the shape. `regionView` is the one place that decides it; the screen and the computer player read the same view (`fixed by the user`, the list `our value`).
 
 **A week in one step.** `startNewDay(state, 7)` gives what is given by the day — income, spell points — for each of the seven days, to a hero back from an errand for the one day it is back, and does the rest once: growth, tavern, errand boards, movement points. Terms in days need no other numbers: 14 days of captivity before service are 2 turns, 28 before an escape 4, a wound of 3 days and an errand of up to 7 one.
 
-**The goals.** `lastRuler`, shown in this mode as «Все области», and `crownLands` (`fixed by the user (CL-2916)`); no time limit.
+**The goals.** `lastRuler`, shown in this mode as «Все области», and `crownLands` (`fixed by the user`); no time limit.
 
 ### The computer player
 
@@ -131,16 +131,16 @@ After the first three it ends the gathering, after the last its turn. An errand 
 | What | Our value | Reason |
 |---|---|---|
 | closed borders | 1 or 2 mirrored pairs of the four that can be closed (`our value`) | another graph from game to game; three pairs would leave regions with one neighbour or cut the map |
-| start | 2 regions, fortification 1, no garrison (2 regions `fixed by the user (CL-2770)`, the rest `our value`) | both are worth defending from turn one, and the hero's army is the only force |
-| neutral regions | the table below (`our value`; growing towards the middle `fixed by the user (CL-2770)`) | the first ones fall to a starting army, the middle asks for some weeks of growth |
+| start | 2 regions, fortification 1, no garrison (2 regions `fixed by the user`, the rest `our value`) | both are worth defending from turn one, and the hero's army is the only force |
+| neutral regions | the table below (`our value`; growing towards the middle `fixed by the user`) | the first ones fall to a starting army, the middle asks for some weeks of growth |
 | terrains | grass and dirt at the start, the other four once on either half (`our value`) | every resource can be had on one's own half |
 | the share of mines | the table below (`our value`) | what one mine gives in two or three days: the towns stay the main income |
-| holding | most of the regions at **2** turn starts in a row (`fixed by the user (CL-2916)`) | two weeks; seven turn starts would outlast the war |
+| holding | most of the regions at **2** turn starts in a row (`fixed by the user`) | two weeks; seven turn starts would outlast the war |
 | heroes | all of a player's heroes count in the eight (`fixed by the user`) | in a map of towns the garrison is no place beside the map |
 | computer's income | its difficulty's percentage, as everywhere, on the share of mines too (`our value`) | one rule for one difficulty |
-| the attacker after a victory | stands in the region (`fixed by the user (CL-2786)`) | there is no tile before the town to stay on |
-| sight | own regions and their neighbours (`fixed by the user (CL-2793)`) | exactly the regions one can attack or be attacked from |
-| `AI_ATTACK_RATIO` | **1.5**, as on a map (`fixed by the user (CL-2792)`) for the attack; for a threat too (`our value`) | one measure of «strong enough» for both sides |
+| the attacker after a victory | stands in the region (`fixed by the user`) | there is no tile before the town to stay on |
+| sight | own regions and their neighbours (`fixed by the user`) | exactly the regions one can attack or be attacked from |
+| `AI_ATTACK_RATIO` | **1.5**, as on a map (`fixed by the user`) for the attack; for a threat too (`our value`) | one measure of «strong enough» for both sides |
 | walls in the computer's judgement | not counted (`our value`) | a fort costs an attacker of 1.5 times the strength losses, seldom the battle; the bench ends its games without it |
 | computer's building days | a turn counts all its seven days (`our value`) | with only the first day counted, a difficulty that builds every second day would build every second week |
 | score | seven days for every turn begun; the 25 points for all regions as for all opponents (`our value`) | the mode is measured by the same scale |
@@ -222,7 +222,7 @@ best target        = empty first (no garrison, no stack of a hero), by value;  t
 
 ### The bench
 
-`npm run sim -- lands --n 50 --seed 1`: two computer players, the seats of the factions changed every second game, difficulty 1, up to turn 40 (`fixed by the user (CL-2794)`: at least 70 % won). Result: 50 games without an error, 49 won within 40 turns (98 %), turn of victory 11 in the median and 24 at the latest, 12.5 turns and 20.7 battles a game; the Order won 12, the Forest Union 37, so the two factions are far from even here. No number of the mode had to be tuned.
+`npm run sim -- lands --n 50 --seed 1`: two computer players, the seats of the factions changed every second game, difficulty 1, up to turn 40 (`fixed by the user`: at least 70 % won). Result: 50 games without an error, 49 won within 40 turns (98 %), turn of victory 11 in the median and 24 at the latest, 12.5 turns and 20.7 battles a game; the Order won 12, the Forest Union 37, so the two factions are far from even here. No number of the mode had to be tuned.
 
 **Why the factions are uneven.** A town builds once a turn, that is once a week, and the Order's dwelling of tier 4 needs the blacksmith, its dwelling of tier 3 the one of tier 4; the Forest Union's tier 3 needs only its tier 1, its tier 4 the tier 3. The computer's building order (`AI_BUILD_ORDER`, [adventure-ai](adventure-ai.md#building)) has the blacksmith late, after the castle, so in this mode the Order's third and fourth tiers seldom stand before a game is decided: in 60 games the Order built tier 4 in 10 within twelve turns and tier 3 in 3, the Forest Union tier 3 in all 60, in turn 3 in the median. Over 200 games (`--n 200 --seed 1`) the Order won 61 and the Forest Union 137; a trial order with the blacksmith and tier 4 before tier 3 gave 106 to 89. The order is not changed: the ordinary game uses the same one.
 

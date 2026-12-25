@@ -2,7 +2,7 @@
 
 > Roadmap stage 4 · T-40 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what the spell book is and how a hero's spells are kept and priced: which heroes start with a book, where and for how much a hero buys one, the four schools and the five spell levels, spells of several schools, the mana cost of a spell at each school level and what lowers it, how the four school skills give a school level, and how the book sorts and filters spells. Its *Content tables* hold one row per spell of the game with its schools, level, kind and four costs. The battle spells' effects are in `battle-spells.md` and its four school files; the eight adventure spells' effects are task 22's `adventure-spells.md`; the guild roll and learning by Wisdom are in `mage-guild.md`. The last two sections study the reference book screen and spell targeting by function and give our own design (task 23 builds it). A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what the spell book is and how a hero's spells are kept and priced: which heroes start with a book, where and for how much a hero buys one, the four schools and the five spell levels, spells of several schools, the mana cost of a spell at each school level and what lowers it, how the four school skills give a school level, and how the book sorts and filters spells. Its *Content tables* hold one row per spell of the game with its schools, level, kind and four costs. The battle spells' effects are in `battle-spells.md` and its four school files; the eight adventure spells' effects are in `adventure-spells.md`; the guild roll and learning by Wisdom are in `mage-guild.md`. The last two sections study the reference book screen and spell targeting by function and give our own design (the implementation builds it). A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -15,7 +15,7 @@ This brief fixes what the spell book is and how a hero's spells are kept and pri
 - **Cost.** Each spell costs spell points; its page gives the price without the school and the price with it ([spell](https://heroes.thelazy.net/index.php/Spell)). Holding the school's skill lowers the price by **1**, **2**, **3**, **4**, **5** points for spells of levels 1–5, the same at basic, advanced and expert ([spell](https://heroes.thelazy.net/index.php/Spell), cost reduction table; [schools of magic](https://heroes.thelazy.net/index.php/Schools_of_magic)). One water spell of level 3 has four different prices (15 / 12 / 6 / 3, [teleport](https://heroes.thelazy.net/index.php/Teleport); `battle-spells-water.md`). A hero cannot cast a spell that costs more than the points it has ([spell](https://heroes.thelazy.net/index.php/Spell)).
 - **Other cost changes.** In battle, two creature abilities change the price of one hero's battle spells by **2** points, down for the own hero and up for the enemy hero; they do not touch adventure spells ([mage](https://heroes.thelazy.net/index.php/Mage_and_Arch_Mage); `creature-abilities.md`, `spellCostModifier`). The two reductions — the school and the creatures — add up ([mage](https://heroes.thelazy.net/index.php/Mage_and_Arch_Mage)).
 - **Two kinds.** The book lists spells by school and splits them into battle spells and adventure spells; a battle spell is cast only in battle, an adventure spell only on the map ([spell](https://heroes.thelazy.net/index.php/Spell)).
-- **The adventure spells.** Eight adventure spells exist besides the two boat spells: visions (all schools, level **2**, **4**/**2**), disguise (air, level **2**, **4**/**2**), view air (air, level **1**, **2**/**1**), view earth (earth, level **1**, **2**/**1**), fly (air, level **5**, **20**/**15**), water walk (water, level **4**, **12**/**8**), dimension door (air, level **5**, **25**/**20**) and town portal (earth, level **4**, **16**/**12**) ([visions](https://heroes.thelazy.net/index.php/Visions), [disguise](https://heroes.thelazy.net/index.php/Disguise), [view air](https://heroes.thelazy.net/index.php/View_Air), [view earth](https://heroes.thelazy.net/index.php/View_Earth), [fly](https://heroes.thelazy.net/index.php/Fly), [water walk](https://heroes.thelazy.net/index.php/Water_Walk), [dimension door](https://heroes.thelazy.net/index.php/Dimension_Door), [town portal](https://heroes.thelazy.net/index.php/Town_Portal)). Their effects are task 22's brief; dimension door may be cast up to **2**, **3** or **4** times a day by school level ([dimension door](https://heroes.thelazy.net/index.php/Dimension_Door)), the one per-day count the book keeps.
+- **The adventure spells.** Eight adventure spells exist besides the two boat spells: visions (all schools, level **2**, **4**/**2**), disguise (air, level **2**, **4**/**2**), view air (air, level **1**, **2**/**1**), view earth (earth, level **1**, **2**/**1**), fly (air, level **5**, **20**/**15**), water walk (water, level **4**, **12**/**8**), dimension door (air, level **5**, **25**/**20**) and town portal (earth, level **4**, **16**/**12**) ([visions](https://heroes.thelazy.net/index.php/Visions), [disguise](https://heroes.thelazy.net/index.php/Disguise), [view air](https://heroes.thelazy.net/index.php/View_Air), [view earth](https://heroes.thelazy.net/index.php/View_Earth), [fly](https://heroes.thelazy.net/index.php/Fly), [water walk](https://heroes.thelazy.net/index.php/Water_Walk), [dimension door](https://heroes.thelazy.net/index.php/Dimension_Door), [town portal](https://heroes.thelazy.net/index.php/Town_Portal)). Their effects are in `adventure-spells.md`; dimension door may be cast up to **2**, **3** or **4** times a day by school level ([dimension door](https://heroes.thelazy.net/index.php/Dimension_Door)), the one per-day count the book keeps.
 
 ## Edge cases
 
@@ -26,14 +26,14 @@ This brief fixes what the spell book is and how a hero's spells are kept and pri
 - **A spell of all schools** costs the reduced price with any one of the four school skills and is cast at the best of the four levels ([magic arrow](https://heroes.thelazy.net/index.php/Magic_Arrow); [schools of magic](https://heroes.thelazy.net/index.php/Schools_of_magic)).
 - **Plain level = basic effect**, full price ([spell](https://heroes.thelazy.net/index.php/Spell)).
 - **Cost after all reductions** cannot drop below **0** (`our value`, as `creature-abilities.md` already holds for the creatures' change); with the reference numbers no battle price reaches it (the cheapest reduced battle price is **4**, minus **2**).
-- **Not enough mana**: the cast is refused (the cast commands of tasks 21 and 22 check it with `manaCost`).
+- **Not enough mana**: the cast is refused (the cast commands of the implementation check it with `manaCost`).
 - **A known spell** is not added twice to the book.
 
 ## Reference edition vs later edition
 
 - The later edition adds town kinds whose heroes start with or without a book differently and adds new spells to some schools ([spell](https://heroes.thelazy.net/index.php/Spell); [list of spells](https://heroes.thelazy.net/index.php/List_of_spells)). Not adopted.
-- Disguise lasts until the caster's next turn in the later edition, one day here ([disguise](https://heroes.thelazy.net/index.php/Disguise)); an effect question for task 22. Not adopted.
-- The later edition fixes bugs of fly and water walk ([fly](https://heroes.thelazy.net/index.php/Fly), [water walk](https://heroes.thelazy.net/index.php/Water_Walk)); effects are task 22's.
+- Disguise lasts until the caster's next turn in the later edition, one day here ([disguise](https://heroes.thelazy.net/index.php/Disguise)); an effect question for the implementation. Not adopted.
+- The later edition fixes bugs of fly and water walk ([fly](https://heroes.thelazy.net/index.php/Fly), [water walk](https://heroes.thelazy.net/index.php/Water_Walk)); effects are in `adventure-spells.md`.
 - The book's price, the four schools, the five levels, the cost reduction by level and the eight adventure spells' schools, levels and costs: no known differences on the pages read.
 
 ## What we adopt
@@ -42,13 +42,13 @@ Boundary: the book requirement, who starts with a book, the book's price and tha
 
 - **A book is the `spellbook` artifact in the slot `spellbook`** (`artifacts.md`): `hasSpellBook(hero)` is `true` when `hero.artifacts.equipped.spellbook` is set.
 - **Starting book**: a new hero whose class kind is in `STARTING_SPELLBOOK_CLASS_KINDS` = `["magic"]` gets the book (`our value` reading of [spell book](https://heroes.thelazy.net/index.php/Spell_Book): magic classes start with one; no class of ours copies the two might exceptions). The rule reads the class's `kind`, never a class or hero id.
-- **Starting spells**: a hero definition may list `startingSpells` (spell ids, data); a new hero with a book knows them from the start ([hero table of that class](https://heroes.thelazy.net/index.php/Template:Cleric_hero_table): one spell per such hero; a spell specialist's own spell, `specialties.md`). The provisional magic heroes of `HEROES` get one level-1 spell each (`our value`, which one: `orderChaplainCrane` `bless`, `forestSeerVane` `slow`); the final hero table (task 28) fills it for every hero.
+- **Starting spells**: a hero definition may list `startingSpells` (spell ids, data); a new hero with a book knows them from the start ([hero table of that class](https://heroes.thelazy.net/index.php/Template:Cleric_hero_table): one spell per such hero; a spell specialist's own spell, `specialties.md`). The provisional magic heroes of `HEROES` get one level-1 spell each (`our value`, which one: `orderChaplainCrane` `bless`, `forestSeerVane` `slow`); the final hero table fills it for every hero.
 - **Buying**: `buySpellBook { townId, heroId }` — the town's visiting hero or its garrison hero (both are in the town), a town with a built guild of any level, a hero without a book, `SPELL_BOOK_PRICE` = **500** gold ([spell book](https://heroes.thelazy.net/index.php/Spell_Book)); the book is put in the hero's `spellbook` slot and the hero learns the guild's spells it may learn at once (`mage-guild.md`). The garrison hero may buy too (`our value`: it stands in the same town; the reference window serves the visiting hero).
 - **Schools** `School = "air" | "earth" | "fire" | "water"`; `SpellDef.schools` lists one school, or all four for `magicArrow` and `visions` ([schools of magic](https://heroes.thelazy.net/index.php/Schools_of_magic)).
 - **School level** of a hero for a spell = the best over the spell's schools of the `schoolLevel` bonus total with that school as subtype, at most **3** (0 none, 1 basic, 2 advanced, 3 expert); the four school skills give `schoolLevel` **1**, **2**, **3** at basic, advanced and expert (`secondary-skills.md`, effect table; [air magic](https://heroes.thelazy.net/index.php/Air_Magic)). Artifacts that raise a school level use the same bonus type (`artifacts.md`).
-- **Cost** = `SpellDef.cost[schoolLevel]`, four numbers per spell: the page's full price at none and its reduced price at basic, advanced and expert ([spell](https://heroes.thelazy.net/index.php/Spell)), except the one spell with four prices; then minus the hero's `spellCostReduction` total (the best over the spell's schools, a bonus without subtype counting for every school) — the bonus type through which artifacts of ours and, in battle, the creatures' cost change (`creature-abilities.md`, task 21) reach the price; never below `SPELL_COST_MIN` = **0** (`our value`).
+- **Cost** = `SpellDef.cost[schoolLevel]`, four numbers per spell: the page's full price at none and its reduced price at basic, advanced and expert ([spell](https://heroes.thelazy.net/index.php/Spell)), except the one spell with four prices; then minus the hero's `spellCostReduction` total (the best over the spell's schools, a bonus without subtype counting for every school) — the bonus type through which artifacts of ours and, in battle, the creatures' cost change (`creature-abilities.md`) reach the price; never below `SPELL_COST_MIN` = **0** (`our value`).
 - **Kinds**: `SpellDef.kind` `"battle"` or `"adventure"`; the book filters by it.
-- **Uses per day**: `Hero.spellUsesToday: Record<spellId, number>` counts adventure casts of the current day for spells with a daily limit (dimension door, [dimension door](https://heroes.thelazy.net/index.php/Dimension_Door)); it is emptied when the hero's day starts. Task 22 reads and writes it.
+- **Uses per day**: `Hero.spellUsesToday: Record<spellId, number>` counts adventure casts of the current day for spells with a daily limit (dimension door, [dimension door](https://heroes.thelazy.net/index.php/Dimension_Door)); it is emptied when the hero's day starts. The implementation reads and writes it.
 - **The book's spells**: `Hero.spells: string[]`, spell ids in the order learned; learning adds a spell only once.
 
 ## What we change and why
@@ -56,9 +56,9 @@ Boundary: the book requirement, who starts with a book, the book's price and tha
 - **Starting book by class kind** (`our value`): the reference gives books to the magic classes and to two might classes by name; our classes are our own, and a rule on the class kind keeps the data the only place to decide.
 - **The garrison hero may buy the book** (`our value`, above): it stands in the town like the visiting hero; the buy command already serves both for war machines (`blacksmith.md`).
 - **Cost floor 0** (`our value`): the pages read give no floor; `creature-abilities.md` already fixed "never below 0" for the creatures' change.
-- **A general cost reduction bonus** (R04): the reference has no artifact that lowers a hero's spell price; the bonus type `spellCostReduction` (with or without a school subtype) exists in `bonus-system.md` so that one of our artifacts or a creature can lower it as data.
+- **A general cost reduction bonus**: the reference has no artifact that lowers a hero's spell price; the bonus type `spellCostReduction` (with or without a school subtype) exists in `bonus-system.md` so that one of our artifacts or a creature can lower it as data.
 - **Spell ids of our own words**: the summon spells' wiki names hold a creature word of the reference; our ids are `summonAirSpirit`, `summonEarthSpirit`, `summonFireSpirit`, `summonWaterSpirit` (the battle-spell briefs); the level-4 fire area spell is `fireBlast` (`battle-spells-fire.md`, stopped there for its proper-name wiki title).
-- **No boat spells** (`fixed by the user (CL-12)`: «кроме двух корабельных»): the two boat spells are not in `SPELLS`.
+- **No boat spells** (`fixed by the user`: «кроме двух корабельных»): the two boat spells are not in `SPELLS`.
 
 No part of this brief was stopped. The spell `fireBlast` keeps the provisional id that `battle-spells-fire.md` recorded as a stopped part.
 
@@ -74,7 +74,7 @@ schoolLevel(state, heroId, spell):                       // 0 none … 3 expert
 manaCost(state, heroId, spell):
     lvl = schoolLevel(state, heroId, spell)
     reduction = max over s in SPELLS[spell].schools of total(hb, "spellCostReduction", s)   // no-subtype bonuses count for every school
-    // battle: + the battle side's cost change (task 21, spellCostModifier)
+    // battle: + the battle side's cost change (spellCostModifier)
     return max(SPELL_COST_MIN, SPELLS[spell].cost[lvl] − reduction)
 
 buySpellBook(state, townId, heroId):
@@ -95,13 +95,13 @@ day start: hero.spellUsesToday = {}
 | `SPELL_BOOK_PRICE` | 500 | [spell book](https://heroes.thelazy.net/index.php/Spell_Book) (`mage-guild.md` names it `SPELL_BOOK_COST`; one key, this name) |
 | `SPELL_COST_MIN` | 0 | `our value` (as `creature-abilities.md`) |
 | `SCHOOL_LEVEL_MAX` | 3 | [schools of magic](https://heroes.thelazy.net/index.php/Schools_of_magic): none, basic, advanced, expert |
-| `STARTING_SPELLBOOK_CLASS_KINDS` | `["magic"]` | exists (task 06); [spell book](https://heroes.thelazy.net/index.php/Spell_Book) |
+| `STARTING_SPELLBOOK_CLASS_KINDS` | `["magic"]` | exists; [spell book](https://heroes.thelazy.net/index.php/Spell_Book) |
 
 The guild keys (`GUILD_SPELLS_PER_LEVEL`, the spells per level) are `mage-guild.md`'s. The four costs of each spell live in `SPELLS`, not in `config.ts`.
 
 ## Content tables
 
-One row per spell of the game: 59 battle spells (every hero-castable battle spell of `battle-spells.md` and its four school files) and the eight adventure spells; no boat spell (`fixed by the user (CL-12)`), no creature-only spell (`battle-spells.md` → *Creature-only spells*). Costs are for school level none, basic, advanced, expert. The battle rows are cross-checked against the school files' *Content tables*; the adventure rows are read from each spell's page (school, level and the cost pair only).
+One row per spell of the game: 59 battle spells (every hero-castable battle spell of `battle-spells.md` and its four school files) and the eight adventure spells; no boat spell (`fixed by the user`), no creature-only spell (`battle-spells.md` → *Creature-only spells*). Costs are for school level none, basic, advanced, expert. The battle rows are cross-checked against the school files' *Content tables*; the adventure rows are read from each spell's page (school, level and the cost pair only).
 
 | Id | Schools | Level | Kind | None | Basic | Advanced | Expert | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -177,7 +177,7 @@ Spell ids sorted by school (a spell of all schools counted once): air 13 battle 
 
 ## Tests
 
-The user's acceptance: a mana-cost test (CL-126). Expected values are literals with `// brief: docs/mechanics/spell-book.md#…`; inputs marked `example` are ours.
+The user's acceptance: a mana-cost test. Expected values are literals with `// brief: docs/mechanics/spell-book.md#…`; inputs marked `example` are ours.
 
 - **Cost at each school level** (rows of *Content tables*): `magicArrow` **5**, **4**, **4**, **4**; `haste` (air, level 1) **6**, **5**, **5**, **5**; `fireball` (fire, level 3) **15**, **12**, **12**, **12**; `meteorShower` (earth, level 4) **16**, **12**, **12**, **12**; `iceBolt` (water, level 2) **8**, **6**, **6**, **6**; `implosion` (earth, level 5) **30**, **25**, **25**, **25**; `teleport` **15**, **12**, **6**, **3**.
 - **School level from the skills**: basic, advanced and expert of each of the four school skills give school level **1**, **2**, **3** for a spell of that school and **0** for a spell of another school ([air magic](https://heroes.thelazy.net/index.php/Air_Magic) and the three others; `secondary-skills.md`).
@@ -199,7 +199,7 @@ Described by function only, from the pages read ([spell](https://heroes.thelazy.
 
 ## Our design
 
-Our own look (book frame and tabs from the stained-wood and gilt-frame textures, F-14); every value here is `our value`.
+Our own look (book frame and tabs from the stained-wood and gilt-frame textures); every value here is `our value`.
 
 - **Layouts.** `desktop`: a two-page book over the screen, left page the list, right page the selected spell's card. `compact-landscape`: full screen, two columns of spell cards, the selected card's details in a bottom strip. `portrait`: full screen, one page as a vertical list of cards, the details expand under the selected card.
 - **Filters.** Tabs by school — «Воздух», «Земля», «Огонь», «Вода» — plus «Все»; a toggle «Бой / Карта» (defaults to the context: battle in a battle, map on the map). A spell of all schools shows under every school tab. Sorted by level, then by name.
@@ -211,7 +211,7 @@ Our own look (book frame and tabs from the stained-wood and gilt-frame textures,
 
 ## Sources
 
-Study line of T-40: `Spell_book`, `Spells`, `Magic_school` (CL-668). On the wiki these three names are redirects; each was opened and followed to its page.
+Study line of T-40: `Spell_book`, `Spells`, `Magic_school`. On the wiki these three names are redirects; each was opened and followed to its page.
 
 - https://heroes.thelazy.net/index.php/Spell_book — redirect to the spell book page.
 - https://heroes.thelazy.net/index.php/Spell_Book — the book's purpose, who starts with one, the price, no trade, never lost.

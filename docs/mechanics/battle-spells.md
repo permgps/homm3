@@ -2,7 +2,7 @@
 
 > Roadmap stage 4 (wall damage in stage 5) · T-41, general part · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes the rules every battle spell shares: what a school level changes, how spell power turns into damage and rounds, which modifiers touch spell damage and in what order, who resists and who is immune, which spells act on the mind, the one hero cast per round, mass versions, areas on hexes, summoning, raising the dead, mind control, obstacles made by spells, dispelling, stacking and the siege spells. It also holds the one battle spell that belongs to every school (`magicArrow`), the shapes `SpellDef`, `SpellTarget` and `SpellEffectSpec` that task 20 transcribes, the bonus types the spell briefs need, and the list of creature-only spells that stay out of our spell table. The spells of one school are in `battle-spells-air.md` and `battle-spells-fire.md` (this task) and `battle-spells-earth.md` and `battle-spells-water.md` (task 19); each spell is described in exactly one file. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the rules every battle spell shares: what a school level changes, how spell power turns into damage and rounds, which modifiers touch spell damage and in what order, who resists and who is immune, which spells act on the mind, the one hero cast per round, mass versions, areas on hexes, summoning, raising the dead, mind control, obstacles made by spells, dispelling, stacking and the siege spells. It also holds the one battle spell that belongs to every school (`magicArrow`), the shapes `SpellDef`, `SpellTarget` and `SpellEffectSpec` that the implementation transcribes, the bonus types the spell briefs need, and the list of creature-only spells that stay out of our spell table. The spells of one school are in `battle-spells-air.md` and `battle-spells-fire.md` (this task) and `battle-spells-earth.md` and `battle-spells-water.md`; each spell is described in exactly one file. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -45,7 +45,7 @@ The mind spells are berserk, blind, forgetfulness, frenzy, hypnotize, mirth and 
 
 ### One cast per round
 
-A hero casts at most one spell per battle round (`fixed by the user (CL-127)`: «Один каст героя за раунд»). The pages read do not say whether the cast uses the turn of the creature that is acting.
+A hero casts at most one spell per battle round (`fixed by the user`: «Один каст героя за раунд»). The pages read do not say whether the cast uses the turn of the creature that is acting.
 
 ### Mass versions at expert
 
@@ -86,7 +86,7 @@ The raising spells restore a number of hit points to a dead or damaged own stack
 
 ### Siege spells
 
-In a siege the earthquake takes **1** point off each of **2**, **3** or **4** wall parts chosen at random ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)). Its code belongs to stage 5 (F-25); its numbers are in `battle-spells-earth.md`.
+In a siege the earthquake takes **1** point off each of **2**, **3** or **4** wall parts chosen at random ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)). Its code belongs to stage 5; its numbers are in `battle-spells-earth.md`.
 
 ### Creature-only spells
 
@@ -126,17 +126,17 @@ Boundary: the schools, levels, costs and their reduction, the damage equations a
 - **Schools and levels** as the reference: `School = "air" | "earth" | "fire" | "water"`; a spell has `schools` (one, or all four for `magicArrow`) and `level` 1–5 ([spell](https://heroes.thelazy.net/index.php/Spell)).
 - **Four rows per spell**, indexed by the caster's school level 0–3 (none, basic, advanced, expert); row 0 equals row 1 except for the cost ([spell](https://heroes.thelazy.net/index.php/Spell)).
 - **Cost** `[full, full − r, full − r, full − r]` with r = the level (1–5) ([spell](https://heroes.thelazy.net/index.php/Spell)); every spell's four numbers are in its school file.
-- **Power** = the hero's total spell power, at least 1 (`primary-skills.md`, [primary skills](https://heroes.thelazy.net/index.php/Primary_skill)); a creature caster uses its ability's power (`creature-abilities.md`, task 22).
+- **Power** = the hero's total spell power, at least 1 (`primary-skills.md`, [primary skills](https://heroes.thelazy.net/index.php/Primary_skill)); a creature caster uses its ability's power (`creature-abilities.md`).
 - **Damage order** (*Formula → Damage*): spell equation, specialty, school orb × Sorcery, then the target's protection, spell damage reduction and vulnerability, rounded down once.
 - **Duration**: rounds = power + `spellDuration` for power-scaled effects, at least 1 (derived from the power floor, [primary skills](https://heroes.thelazy.net/index.php/Primary_skill)); fixed durations stay fixed; the other kinds as the reference (*Formula → Duration*).
 - **Resistance**: one roll per affected stack against its `magicResistance` total, for hostile spells of the other side only (*Formula → Resistance*).
 - **Immunity** through `spellImmunity`, `mindImmunity`, `undead`, `nonLiving` and the bonus type `immunity`; vulnerability through `elementVulnerability` with percent **100** ([vulnerability](https://heroes.thelazy.net/index.php/Vulnerability): double damage).
 - **Mind spells**: the seven of the reference list; our `mind: true` flag on each.
-- **One hero cast per round** (`fixed by the user (CL-127)`); stage 4: `BattleState.heroCast: [boolean, boolean]`, reset in `startRound` (F-25).
+- **One hero cast per round** (`fixed by the user`); stage 4: `BattleState.heroCast: [boolean, boolean]`, reset in `startRound`.
 - **Mass at expert** per spell, as each school file gives it.
 - **Areas, summoning, raising, control, obstacles, dispelling, counters, stacking** as in *How the reference game does it* and *Formula*.
-- **Siege spell** (`wallDamage`) as a rule now, code in stage 5 (F-25).
-- **Creature-only spells** stay out of the hero spell table (`fixed by the user (CL-127)`: «кроме доступных только существам»).
+- **Siege spell** (`wallDamage`) as a rule now, code in stage 5.
+- **Creature-only spells** stay out of the hero spell table (`fixed by the user`: «кроме доступных только существам»).
 
 ### magicArrow
 
@@ -167,8 +167,8 @@ Edition difference: none on the page read.
 - **Frenzy's end** (`our value`): the reference ends it when the target's turn comes in the next round ([frenzy](https://heroes.thelazy.net/index.php/Frenzy)); our rounds count from round start (`bonus-system.md`), so it lasts to the end of the round of the cast. The unit still attacks with the raised attack in that round; it is spared the zero defense between the next round's start and its turn.
 - **Summoning details** (`our value`): the pages give the first column on the caster's side but not the hex; we take the free hex of that column closest to its middle row, and refuse the cast when the column has no free hex. A second cast of the same kind adds its creatures to the summoned stack while it lives, otherwise it makes a new stack; a summon of another kind in the same battle is refused ([summon air elemental](https://heroes.thelazy.net/index.php/Summon_Air_Elemental): one kind per battle).
 - **Wall of fire placement** (`our value`): the page says only that the caster picks the place; the wall runs from the chosen hex down its column (two or three hexes).
-- **New effect parameters and bonus types** (R04, generic, never one spell's rule): the `control` kind gains `retaliationPercent?`, `hpLimitBase?`, `hpLimitPerPower?`; the `hexObstacle` kind gains `hexes`, `placement`, `damageBase?`, `damagePerPower?` and a `durationBase` that may be `null` (until touched); the `sacrifice` kind gains `base` and `perPower`; `SpellDef` gains `counters?`; `SpellTarget` has the kinds `field` (no choice: random hexes, a summon) and `sacrifice` (an own living stack, then a dead own stack). The ten new bonus types are listed in *Content tables → Bonus types proposed by the spell briefs*; task 20 declares them in `BONUS_TYPES` and, for the unit ones, in `UNIT_BONUS_TYPES`.
-- **Filled numbers of `creature-abilities.md`** (that brief stopped them for T-41): `elementVulnerability.percent` = **100** ([vulnerability](https://heroes.thelazy.net/index.php/Vulnerability)); `spellReflection.chance` = **20**, the mirror's basic level the natural carrier has ([magic mirror](https://heroes.thelazy.net/index.php/Magic_Mirror)); `damageReflect.percent` = **20**, the fire shield's basic level the natural carrier has ([fire shield](https://heroes.thelazy.net/index.php/Fire_Shield)). Task 20/21 use these values; `creature-abilities.md` is not edited here.
+- **New effect parameters and bonus types** (generic, never one spell's rule): the `control` kind gains `retaliationPercent?`, `hpLimitBase?`, `hpLimitPerPower?`; the `hexObstacle` kind gains `hexes`, `placement`, `damageBase?`, `damagePerPower?` and a `durationBase` that may be `null` (until touched); the `sacrifice` kind gains `base` and `perPower`; `SpellDef` gains `counters?`; `SpellTarget` has the kinds `field` (no choice: random hexes, a summon) and `sacrifice` (an own living stack, then a dead own stack). The ten new bonus types are listed in *Content tables → Bonus types proposed by the spell briefs*; the implementation declares them in `BONUS_TYPES` and, for the unit ones, in `UNIT_BONUS_TYPES`.
+- **Filled numbers of `creature-abilities.md`** (that brief stopped them for T-41): `elementVulnerability.percent` = **100** ([vulnerability](https://heroes.thelazy.net/index.php/Vulnerability)); `spellReflection.chance` = **20**, the mirror's basic level the natural carrier has ([magic mirror](https://heroes.thelazy.net/index.php/Magic_Mirror)); `damageReflect.percent` = **20**, the fire shield's basic level the natural carrier has ([fire shield](https://heroes.thelazy.net/index.php/Fire_Shield)). The implementation use these values; `creature-abilities.md` is not edited here.
 
 Stopped: war-machine immunities (haste, bloodlust, counterstrike and others on their spell pages) — no AbilityId in creature-abilities.md; war machines are units with `BattleUnit.machine` (stage 5), and the stage-5 brief decides whether that flag carries these immunities.
 
@@ -178,7 +178,7 @@ Stopped: war-machine immunities (haste, bloodlust, counterstrike and others on t
 
 ```
 lvl(caster, spell) = max over s in spell.schools of schoolLevel(caster, s)    // 0 none … 3 expert; bonus schoolLevel (highest)
-manaCost(caster, spell) = spell.cost[lvl] − spell cost reductions of the hero  // spell-book.md (task 20) owns the reductions
+manaCost(caster, spell) = spell.cost[lvl] − spell cost reductions of the hero  // spell-book.md owns the reductions
 ```
 
 ### Duration
@@ -312,13 +312,13 @@ highest-only types: meleeDamageReflectPercent, spellSchoolProtectionPercent (rea
 
 ### Siege
 
-`wallDamage { segments }`: in a siege, `segments` random intact wall parts lose **1** point each ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)); stage 5 (F-25).
+`wallDamage { segments }`: in a siege, `segments` random intact wall parts lose **1** point each ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)); stage 5.
 
 ## config.ts keys
 
 | Key | Value | Source |
 |---|---|---|
-| `HERO_CASTS_PER_ROUND` | 1 | `fixed by the user (CL-127)` |
+| `HERO_CASTS_PER_ROUND` | 1 | `fixed by the user` |
 | `SPELL_DURATION_MIN_ROUNDS` | 1 | derived: power ≥ 1 ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)) |
 | `BERSERK_MAX_TURNS` | 255 | [berserk](https://heroes.thelazy.net/index.php/Berserk) |
 | `SPELL_VULNERABILITY_PERCENT` | 100 | [vulnerability](https://heroes.thelazy.net/index.php/Vulnerability) (the `elementVulnerability.percent` of every elemental) |
@@ -336,7 +336,7 @@ SpellDef = {
   id: SpellId;
   schools: School[];                       // one school, or all four (magicArrow)
   level: 1 | 2 | 3 | 4 | 5;
-  kind: "battle";                          // task 22's adventure spells use "adventure"
+  kind: "battle";                          // the implementation's adventure spells use "adventure"
   cost: [number, number, number, number];  // school level none, basic, advanced, expert
   target: [SpellTarget, SpellTarget, SpellTarget, SpellTarget];
   effects: [SpellEffectSpec[], SpellEffectSpec[], SpellEffectSpec[], SpellEffectSpec[]];
@@ -375,18 +375,18 @@ Notation in the school files' tables: `damage(b + f×P)` = `{ kind: "damage", ba
 
 ### Bonus types proposed by the spell briefs
 
-None of these exists in `bonus-system.md` or `BONUS_TYPES`; each is generic (R04). "Unit" marks a type for `UNIT_BONUS_TYPES`.
+None of these exists in `bonus-system.md` or `BONUS_TYPES`; each is generic. "Unit" marks a type for `UNIT_BONUS_TYPES`.
 
 | Type | Subtype | Value means | Mode | First spell | Unit |
 |---|---|---|---|---|---|
 | `meleeAttack` | — | attack points used only in melee strikes | add | `bloodlust` | yes |
 | `rangedAttack` | — | attack points used only in ranged strikes | add | `precision` | yes |
-| `spellSchoolProtectionPercent` | school | percent less damage from spells of that school; a multi-school spell reads the largest | add | `protectionFromAir`, `protectionFromFire` (task 19: earth, water) | yes |
-| `strikeDamageReductionPercent` | `"melee"` or `"ranged"` | percent less damage from that kind of strike, a reducer of its own beside Armorer's `damageReductionPercent` | add | `airShield` (task 19: the melee shield) | yes |
+| `spellSchoolProtectionPercent` | school | percent less damage from spells of that school; a multi-school spell reads the largest | add | `protectionFromAir`, `protectionFromFire` (earth, water) | yes |
+| `strikeDamageReductionPercent` | `"melee"` or `"ranged"` | percent less damage from that kind of strike, a reducer of its own beside Armorer's `damageReductionPercent` | add | `airShield` (the melee shield) | yes |
 | `retaliationsPerRound` | — | extra retaliations per round | add | `counterstrike` | yes |
 | `spellReflectChance` | — | percent chance that an enemy hero's spell aimed at this one unit goes to a random unit of the caster's side | add | `magicMirror` | yes |
 | `meleeDamageReflectPercent` | — | percent of the melee damage the unit takes that strikes back at the attacker as fire spell damage; the largest counts | add (highest) | `fireShield` | yes |
-| `damageRoll` | `"min"` or `"max"` | every creature's damage roll is fixed at that end of its range plus the value (never below 1, [curse](https://heroes.thelazy.net/index.php/Curse)) | add | `curse` (subtype `min`, 0 or −1; task 19: the blessing, `max`) | yes |
+| `damageRoll` | `"min"` or `"max"` | every creature's damage roll is fixed at that end of its range plus the value (never below 1, [curse](https://heroes.thelazy.net/index.php/Curse)) | add | `curse` (subtype `min`, 0 or −1; the implementation: the blessing, `max`) | yes |
 | `defenseToAttackPercent` | — | attack raised by this percent of the unit's defense, and its defense counts as 0 ([frenzy](https://heroes.thelazy.net/index.php/Frenzy)) | add | `frenzy` | yes |
 | `attackAgainstClass` | `"1"`, `"2"` or `"3"` | attack points against a defender whose creature class is at most the subtype | add | `slayer` | yes |
 
@@ -398,7 +398,7 @@ None of these exists in `bonus-system.md` or `BONUS_TYPES`; each is generic (R04
 
 ### Creature-only spells
 
-Spells that only creatures cast; no hero learns them and none is in the hero spell table (`fixed by the user (CL-127)`). Task 21's absence test copies these ids. They are the spells that `spellOnHit` of `creature-abilities.md` names; their numbers belong to the creature brief and task 22. Each link is the casting creature's wiki page, as `creature-abilities.md` gives it.
+Spells that only creatures cast; no hero learns them and none is in the hero spell table (`fixed by the user`). The absence test copies these ids. They are the spells that `spellOnHit` of `creature-abilities.md` names; their numbers belong to the creature brief and the implementation. Each link is the casting creature's wiki page, as `creature-abilities.md` gives it.
 
 | Id | What it does (our words) | Wiki link |
 |---|---|---|
@@ -415,7 +415,7 @@ Spells that only creatures cast; no hero learns them and none is in the hero spe
 
 ## Tests
 
-The user's acceptance: a test for every spell — damage or effect at every school level, the number from the brief (CL-129). Expected values are literals with `// brief: docs/mechanics/battle-spells.md#tests`; spell power **5** is the reference input of all spell briefs (`example`), no other modifier unless stated.
+The user's acceptance: a test for every spell — damage or effect at every school level, the number from the brief. Expected values are literals with `// brief: docs/mechanics/battle-spells.md#tests`; spell power **5** is the reference input of all spell briefs (`example`), no other modifier unless stated.
 
 ### Rule cases
 
@@ -433,7 +433,7 @@ The user's acceptance: a test for every spell — damage or effect at every scho
 - **Vulnerability**: a unit whose `elementVulnerability` lists `lightningBolt` takes 135 × 2 = **270** from a basic bolt at power 5 (base 10 + 25 × 5, [lightning bolt](https://heroes.thelazy.net/index.php/Lightning_Bolt); ×2, [vulnerability](https://heroes.thelazy.net/index.php/Vulnerability)).
 - **Spell damage reduction**: the same bolt on a unit with `spellDamageReduction` 50 → floor(135 × 50 / 100) = **67** ([spell damage reduction](https://heroes.thelazy.net/index.php/Spell_damage_reduction)).
 - **Protection**: the same bolt on a unit under basic `protectionFromAir` → floor(135 × 70 / 100) = **94** ([protection from air](https://heroes.thelazy.net/index.php/Protection_from_Air): 30 %).
-- **Second hero cast in a round refused**: after one cast in round 1 (`example`) the next `cast` in round 1 is refused and leaves the state unchanged; in round 2 it is accepted (`fixed by the user (CL-127)`).
+- **Second hero cast in a round refused**: after one cast in round 1 (`example`) the next `cast` in round 1 is refused and leaves the state unchanged; in round 2 it is accepted (`fixed by the user`).
 - **The cast keeps the turn**: after the hero casts during its unit's turn, the same unit is still the active unit (`our value`).
 - **Mass at expert**: expert `haste` gives +5 speed to every own unit that is not immune and to none of the enemy ([haste](https://heroes.thelazy.net/index.php/Haste)).
 - **Area including own units**: a `fireball` on a hex next to an own unit damages that unit with the same amount as the enemies in the area ([fireball](https://heroes.thelazy.net/index.php/Fireball)); a two-hex unit with one hex in the area is hit once (`our value`).
@@ -443,7 +443,7 @@ The user's acceptance: a test for every spell — damage or effect at every scho
 - **Sorcery at each level**: a spell damage of **100** (`example`) with Sorcery basic, advanced, expert → **105**, **110**, **115** ([sorcery](https://heroes.thelazy.net/index.php/Sorcery)).
 - **Orb and Sorcery multiply**: damage 100 (`example`), a fire orb (+50, `artifacts.md`) and expert Sorcery (+15) on a fire spell → floor(100 × 1.5 × 1.15) = **172**, not 165 (derived from [armageddon](https://heroes.thelazy.net/index.php/Armageddon), *How the reference game does it*).
 - **Summon limit**: a second summon of another kind in the same battle is refused ([summon air elemental](https://heroes.thelazy.net/index.php/Summon_Air_Elemental)).
-- **Wall damage** (stage 5, F-25): `wallDamage` with 2 segments lowers two intact wall parts by 1 each ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)).
+- **Wall damage** (stage 5): `wallDamage` with 2 segments lowers two intact wall parts by 1 each ([list of spells](https://heroes.thelazy.net/index.php/List_of_spells)).
 
 ### magicArrow at power 5
 
@@ -456,7 +456,7 @@ The user's acceptance: a test for every spell — damage or effect at every scho
 
 ## Sources
 
-Study line of T-41 (CL-671): «`List_of_spells` (SoD) и страницу каждого заклинания, `Spell_damage`, `Magic_resistance`». Pages read as raw wiki text (`?action=raw`), one at a time; this task (air, fire, general rules) made 45 distinct requests in all (51 with retries of the missing page) — see the budget note at the end.
+Study line of T-41: «`List_of_spells` (SoD) и страницу каждого заклинания, `Spell_damage`, `Magic_resistance`». Pages read as raw wiki text (`?action=raw`), one at a time; this task (air, fire, general rules) made 45 distinct requests in all (51 with retries of the missing page) — see the budget note at the end.
 
 - https://heroes.thelazy.net/index.php/List_of_spells — every spell's school, level, cost, damage equation, area and short effect; read first.
 - https://heroes.thelazy.net/index.php/Spell_damage — requested raw (also as `Spell_Damage`); the page does not exist (HTTP 404).
@@ -475,6 +475,6 @@ Study line of T-41 (CL-671): «`List_of_spells` (SoD) и страницу каж
 - Fire spell pages (their numbers are in `battle-spells-fire.md`): https://heroes.thelazy.net/index.php/Bloodlust, https://heroes.thelazy.net/index.php/Curse, https://heroes.thelazy.net/index.php/Protection_from_Fire, https://heroes.thelazy.net/index.php/Blind, https://heroes.thelazy.net/index.php/Fire_Wall, https://heroes.thelazy.net/index.php/Fireball, https://heroes.thelazy.net/index.php/Land_Mine, https://heroes.thelazy.net/index.php/Misfortune, https://heroes.thelazy.net/index.php/Armageddon, https://heroes.thelazy.net/index.php/Berserk, https://heroes.thelazy.net/index.php/Fire_Shield, https://heroes.thelazy.net/index.php/Frenzy, https://heroes.thelazy.net/index.php/Inferno_%28spell%29, https://heroes.thelazy.net/index.php/Slayer, https://heroes.thelazy.net/index.php/Sacrifice, https://heroes.thelazy.net/index.php/Summon_Fire_Elemental.
 - Links carried from earlier briefs, not reopened here: the creature pages of *Creature-only spells* (`creature-abilities.md`), [primary skills](https://heroes.thelazy.net/index.php/Primary_skill) (`primary-skills.md`), [artifact table, miscellaneous](https://heroes.thelazy.net/index.php/Template:Artifact_table_-_Miscellaneous) (`artifacts.md`).
 
-Budget note: the T-41 budget is about 30 loads per task (F-2); the study line alone asks for 29 spell pages of these two schools plus `magicArrow`, `List_of_spells`, `Spell_damage` and `Magic_resistance`. The other 12 requests (the second spelling of the missing damage page, one search, one redirect, `Spell`, `Template:Spell`, `Mind_spell`, `Template:Mind_spells`, `Vulnerability`, `Spell_damage_reduction`, `Direct_damage_spells`, `Sorcery`, `Resistance`) fill rules no spell page states. The summoned creatures' data came from the summon pages; their tiers from `creature-balance.md`.
+Budget note: the T-41 budget is about 30 loads per task; the study line alone asks for 29 spell pages of these two schools plus `magicArrow`, `List_of_spells`, `Spell_damage` and `Magic_resistance`. The other 12 requests (the second spelling of the missing damage page, one search, one redirect, `Spell`, `Template:Spell`, `Mind_spell`, `Template:Mind_spells`, `Vulnerability`, `Spell_damage_reduction`, `Direct_damage_spells`, `Sorcery`, `Resistance`) fill rules no spell page states. The summoned creatures' data came from the summon pages; their tiers from `creature-balance.md`.
 
 Project files read: `docs/mechanics/bonus-system.md`, `docs/mechanics/creature-abilities.md`, `docs/mechanics/specialties.md`, `docs/mechanics/secondary-skills.md`, `docs/mechanics/artifacts.md`, `docs/mechanics/primary-skills.md`, `docs/mechanics/core-numbers.md`, `docs/mechanics/mage-guild.md`, `docs/mechanics/creature-balance.md`, `src/game/core/types.ts` (`BONUS_TYPES`), `src/game/bonus/collect.ts` (`UNIT_BONUS_TYPES`).

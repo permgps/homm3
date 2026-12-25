@@ -609,6 +609,27 @@ describe("where a captive of the mode is held", () => {
     expect(firstDefenderTaken()).toBe(home.id);
   });
 
+  it("also a hero beaten without a battle: by roads, not by tiles", () => {
+    for (const quick of [false, true]) {
+      open();
+      target.owner = FOE;
+      // A hero without a stack at the gates, a second defender with one inside: the region stays the foe's.
+      addRegionHero(state, target, "garrison", { army: structuredClone(WEAK) });
+      const unarmed = addRegionHero(state, target, "visiting", { army: [] });
+      // The region that is as near by tiles as the captor's first one and has the smaller id, with two roads to here.
+      const beside = regionTown(state, 1, 1);
+      beside.owner = ME;
+      for (const [a, b] of [[target, beside], [beside, target]]) {
+        const region = state.lands!.regions.find((r) => r.townId === a.id)!;
+        region.neighbours = region.neighbours.filter((id) => id !== b.id);
+      }
+      renumber(beside, 1);
+      play(attack(hero, target, quick));
+      expect([state.battle, target.owner]).toEqual([null, FOE]);
+      expect(state.captives.map((c) => [c.hero.id, c.townId])).toEqual([[unarmed.id, home.id]]);
+    }
+  });
+
   /** The town and its region get another id. */
   function renumber(town: TownObject, id: number): void {
     const { regions } = state.lands!;

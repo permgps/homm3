@@ -12,11 +12,11 @@ This brief is the single source of the creature balance numbers. Code takes them
 - **AI value.** A hidden worth per creature. Adding these values up over an army gives its army strength, which feeds the diplomacy checks and how neutral armies are split into stacks. A sacrificed creature gives 12.5 % of its AI value as experience, and the random map generator uses AI value / 2.5 + 2300 for guards and content ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)).
 - **Fight value.** A second hidden worth. It drives battle target priority (after speed) and the losses at a whirlpool ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). The values of all creatures are listed together on one table ([value table](https://heroes.thelazy.net/index.php/Template:AIFightTable)).
 - **No formula.** The wiki records that the designers chose these values by judgment, helped by a spreadsheet, without any underlying equation ([AI and fight value, trivia](https://heroes.thelazy.net/index.php/AI/Fight_Value)). The page does give a formula for how much a single *stack* is worth in battle. That formula reads the fight value, the hero's attack and defense and active spells, so it is not a way to derive the per-creature value. We therefore fit our own weighted method (see *Formula*).
-- **Faction strength.** The game does not define it. The user defines it for this project as Σ over the seven tiers of AI value × weekly growth (CL-207), computed from the reference rows below.
+- **Faction strength.** The game does not define it. The user defines it for this project as Σ over the seven tiers of AI value × weekly growth, computed from the reference rows below.
 
 ## Edge cases
 
-- **Edition markers in the source.** The wiki writes a value that differs between editions as a pair whose *first* argument is shown with the later edition enabled and whose *second* is shown with it disabled ([edition switch template](https://heroes.thelazy.net/index.php/Template:Swh)). The reference rows take the **second** value. This is the opposite of the order the argument names suggest. The town list pages and the value table agree under this reading for all 141 rows, and the ten spot checks in the C-046 record confirm it.
+- **Edition markers in the source.** The wiki writes a value that differs between editions as a pair whose *first* argument is shown with the later edition enabled and whose *second* is shown with it disabled ([edition switch template](https://heroes.thelazy.net/index.php/Template:Swh)). The reference rows take the **second** value. This is the opposite of the order the argument names suggest. The town list pages and the value table agree under this reading for all 141 rows, and ten spot checks confirm it.
 - **Teleport counts as flying.** The two top-level creatures of town 4 teleport. The wiki links this to its flying page ([town 4 list](https://heroes.thelazy.net/index.php/Template:Inferno_creature_table)). Like flying, teleport ignores obstacles, so the `flying` flag is `true` for them. This decision is ours.
 - **Level labels of three town-9 creatures.** In the reference edition the game itself treats the tier-3 upgrade of town 9 as level 4, its tier-4 upgrade as level 5 and its tier-5 upgrade as level 3. The wiki calls this a bug, fixed in the later edition ([list of creatures, note](https://heroes.thelazy.net/index.php/List_of_creatures)). The rows use the listed dwelling level, not the bugged internal one.
 - **Neutral tier 7 is extreme.** The four neutral dragons cost 10 000–30 000 gold and have AI values up to 78 845 ([neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table)). Because they are in the population, the *max* of the tier-7 base corridor is very wide. The *median* is robust against them and is the better anchor for designing a creature (see *Design method*).
@@ -26,7 +26,7 @@ This brief is the single source of the creature balance numbers. Code takes them
 
 ## Reference edition vs later edition
 
-SoD numbers are used everywhere (R05). The differences that touch these numbers are listed below, with the reference value first and the later edition's value in brackets. Each one comes from the linked list page or value table.
+SoD numbers are used everywhere. The differences that touch these numbers are listed below, with the reference value first and the later edition's value in brackets. Each one comes from the linked list page or value table.
 
 - The later edition adds three towns. Their creatures are excluded ([list of creatures](https://heroes.thelazy.net/index.php/List_of_creatures)).
 - The later edition adds four neutrals. They get no key and are excluded: [Leprechaun](https://heroes.thelazy.net/index.php/Leprechaun), [Satyr](https://heroes.thelazy.net/index.php/Satyr), [Steel Golem](https://heroes.thelazy.net/index.php/Steel_Golem), [Fangarm](https://heroes.thelazy.net/index.php/Fangarm) ([neutral list](https://heroes.thelazy.net/index.php/Template:Neutral_creature_table)).
@@ -72,11 +72,11 @@ Every row is identified by a neutral key `town/tier/upgraded/n`. Here `n` is the
 
 ## What we change and why
 
-- **Value numbers by method, not by hand.** The reference designers set AI and fight values by judgment ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). We cannot reuse their per-creature numbers for new creatures, so we fit a weighted method to the 141 rows and compute both values of every creature of ours with it (R91).
-- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. Every other ability adds 0. The stage-2 ability library brings no new weights (F-28, interfaces).
-- **Faction average over 8 towns.** The corridors include town 9, but the faction-strength average uses only towns 1–8. This follows the user's answer to R96, which excludes the expansion's elemental town from the average.
-- **One growth per tier.** In the reference game the growth of a tier differs a little between towns. We use one value per tier, the median of the nine towns (see *Formula*), and it is shared by base and upgraded creatures. Tier 7 = 1 per week is `fixed by the user (CL-479)`. Our rule gives 1 for tier 7 too, so the two agree.
-- **Tolerances are the user's.** `STAT_TOLERANCE = 0.15` is `fixed by the user (CL-477)`, `COST_TOLERANCE = 0.10` is `fixed by the user (CL-478)` and `FACTION_STRENGTH_TOLERANCE = 0.10` is `fixed by the user (CL-482)`.
+- **Value numbers by method, not by hand.** The reference designers set AI and fight values by judgment ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). We cannot reuse their per-creature numbers for new creatures, so we fit a weighted method to the 141 rows and compute both values of every creature of ours with it.
+- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. Every other ability adds 0. The stage-2 ability library brings no new weights (interfaces).
+- **Faction average over 8 towns.** The corridors include town 9, but the faction-strength average uses only towns 1–8. This follows the user's answer, which excludes the expansion's elemental town from the average.
+- **One growth per tier.** In the reference game the growth of a tier differs a little between towns. We use one value per tier, the median of the nine towns (see *Formula*), and it is shared by base and upgraded creatures. Tier 7 = 1 per week is `fixed by the user`. Our rule gives 1 for tier 7 too, so the two agree.
+- **Tolerances are the user's.** `STAT_TOLERANCE = 0.15` is `fixed by the user`, `COST_TOLERANCE = 0.10` is `fixed by the user` and `FACTION_STRENGTH_TOLERANCE = 0.10` is `fixed by the user`.
 - **Teleport as flying**, as described in *Edge cases*.
 
 No part of this brief was stopped. Every number has a source within the page budget, and no part needed a proper name outside body text and links, or a copied text.
@@ -99,7 +99,7 @@ CREATURE_CORRIDORS[t][g][c] = { min: min(rows.c), median: median(rows.c), max: m
 
 ```
 strength(town, upgraded) = Σ over the 7 rows of that town with that upgraded flag of (aiValue × growth)   // an integer
-REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]                                                     // town 9 excluded (R96 answer)
+REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]                                                     // town 9 excluded
 FACTION_STRENGTH_AVERAGE.base     = (Σ strength(town, false) for town in REFERENCE_FACTION_TOWNS) / 8   // exact, not rounded
 FACTION_STRENGTH_AVERAGE.upgraded = (Σ strength(town, true)  for town in REFERENCE_FACTION_TOWNS) / 8   // exact, not rounded
 ```
@@ -121,14 +121,14 @@ pure(t) = reference rows with tier = t and flying = false and shooter = false an
 PURE_FIGHTER_MEDIANS[t] = { attack: median(pure(t).attack), hp: median(pure(t).hp) }
 ```
 
-The population is base and upgraded together, towns 1–9 and neutrals (assumption A20). A median can end in `.5`.
+The population is base and upgraded together, towns 1–9 and neutrals. A median can end in `.5`.
 
 ### Tier growth rule
 
 ```
 TIER_GROWTH[t] = median( growth of the 9 town rows with tier = t and upgraded = false )   // towns 1–9, neutrals excluded
                  if the median ends in .5, round half up (does not happen today: the count is 9, odd)
-TIER_GROWTH[7] = 1   // fixed by the user (CL-479); the rule also gives 1
+TIER_GROWTH[7] = 1   // fixed by the user; the rule also gives 1
 ```
 
 ### Weighted value method
@@ -168,7 +168,7 @@ Each ability's weight is the fitted term added to `s`. Its multiplier is `exp(we
 | `shooter` (`shots > 0`) | 0.2068 | 1.2297 | -0.0236 | 0.9767 | 29 |
 | `noRetaliation` | 0.2343 | 1.2640 | 0.2065 | 1.2294 | 13 |
 
-The fight weights of `flying` and `shooter` come out slightly negative. They are fitted results, not design rules. They are consistent with R95: in the reference rows, fliers and shooters pay for the ability with lower health and attack (see *Pure-fighter medians*).
+The fight weights of `flying` and `shooter` come out slightly negative. They are fitted results, not design rules. They are consistent with the user's balance rule: in the reference rows, fliers and shooters pay for the ability with lower health and attack (see *Pure-fighter medians*).
 
 **Fit error over the 141 reference rows**, measured as the relative error `|computed − listed| / listed` with the rounded coefficients:
 
@@ -181,7 +181,7 @@ The worst row is the tier-7 neutral spellcaster dragon. Its value comes mostly f
 
 ### Strong abilities
 
-These abilities are strong enough to let **one** of the six stats `attack`, `defense`, `hp`, `minDamage`, `maxDamage`, `speed` sit up to `STAT_TOLERANCE` outside its tier corridor (assumption A21, R92). Each entry links a reference creature that shows the pattern: it carries the ability and sits at the edge of its tier and group for a stat, as the reference rows show.
+These abilities are strong enough to let **one** of the six stats `attack`, `defense`, `hp`, `minDamage`, `maxDamage`, `speed` sit up to `STAT_TOLERANCE` outside its tier corridor. Each entry links a reference creature that shows the pattern: it carries the ability and sits at the edge of its tier and group for a stat, as the reference rows show.
 
 | id | reason (the trade-off it pays for) | example |
 |---|---|---|
@@ -195,7 +195,7 @@ These abilities are strong enough to let **one** of the six stats `attack`, `def
 | `strikeAndReturn` | Returning to its start hex after attacking is paid for with damage. This creature has the lowest minimum damage of tier-2 base (`6/2/false/1`, 1). | [Harpy](https://heroes.thelazy.net/index.php/Harpy) |
 | `deathBlow` | A chance of double damage goes with the top stats of the tier. This creature has the highest attack (18), defense (18) and health (120) of tier-6 upgraded (`5/6/true/1`). | [Dread Knight](https://heroes.thelazy.net/index.php/Dread_Knight) |
 
-`flying` and `shooter` are deliberately not on this list. R95 makes them pay in health or attack below the pure-fighter median, not with a stat outside the corridor. These ids are mechanic words. The stage-2 ability library (`creature-abilities.md`) uses the same words or renames them in one place.
+`flying` and `shooter` are deliberately not on this list. That rule makes them pay in health or attack below the pure-fighter median, not with a stat outside the corridor. These ids are mechanic words. The stage-2 ability library (`creature-abilities.md`) uses the same words or renames them in one place.
 
 ### Design method for our creatures
 
@@ -221,9 +221,9 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 | `FACTION_STRENGTH_AVERAGE` | `{ base: 16024, upgraded: 21956.375 }` | *Content tables → Faction strength* |
 | `COST_PER_AI_VALUE` | `{ 1: 0.6909, 2: 0.7908, 3: 0.7371, 4: 0.6140, 5: 0.6111, 6: 0.5732, 7: 0.5303 }` | *Content tables → Cost per AI value* |
 | `PURE_FIGHTER_MEDIANS` | `{ 1: { attack: 4, hp: 6 }, 2: { attack: 7, hp: 15 }, 3: { attack: 8.5, hp: 30 }, 4: { attack: 11, hp: 35 }, 5: { attack: 11, hp: 50 }, 6: { attack: 15, hp: 100 }, 7: { attack: 19, hp: 230 } }` | *Content tables → Pure-fighter medians* |
-| `STAT_TOLERANCE` | `0.15` — `fixed by the user (CL-477)` | *What we change and why* |
-| `COST_TOLERANCE` | `0.10` — `fixed by the user (CL-478)` | *What we change and why* |
-| `FACTION_STRENGTH_TOLERANCE` | `0.10` — `fixed by the user (CL-482)` | *What we change and why* |
+| `STAT_TOLERANCE` | `0.15` — `fixed by the user` | *What we change and why* |
+| `COST_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
+| `FACTION_STRENGTH_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
 
 Outside `config.ts`: `REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]` and the reference rows go to `src/game/testing/referenceCreatures.ts`, `weightedValue` with the coefficients of *Formula* goes to `src/game/testing/balanceMethod.ts`, and `STRONG_ABILITIES` goes to `src/game/content/abilities.ts`.
 
@@ -490,7 +490,7 @@ The eight prototype creatures stay neutral in stage 0, with `faction: "neutral"`
 
 | id | current stats att/def/dmg/hp/spd/shots (`our value`) | weightedValue ai / fight | tier | why this tier | inside the tier-corridor? |
 |---|---|---|---|---|---|
-| `militia` | 4/5/1–3/10/4/0 | 90 / 100 | 1 | 6 of 6 stats and both values inside; at tier 2, attack and both values fall out | yes, but the stat row **equals reference row `1/1/false/1`** — step 7 fails; task 02 must change it |
+| `militia` | 4/5/1–3/10/4/0 | 90 / 100 | 1 | 6 of 6 stats and both values inside; at tier 2, attack and both values fall out | yes, but the stat row **equals reference row `1/1/false/1`** — step 7 fails; the implementation must change it |
 | `archer` | 6/3/2–3/10/4/12 | 128 / 112 | 2 | 6 of 6 stats inside; at tier 1, attack and both values fall out | stats yes; fightValue 112 is below the min 115; the stat row **equals reference row `1/2/false/1`** — step 7 fails |
 | `swordsman` | 7/8/3–5/22/5/0 | 237 / 247 | 3 | 6 of 6 stats and both values inside | yes |
 | `bandit` | 5/3/1–4/8/6/0 | 107 / 103 | 2 | 5 of 6 stats at both tier 1 and tier 2; aiValue is inside only at tier 2 | no: hp 8 is below the min 10, fightValue 103 is below the min 115 |
@@ -499,15 +499,15 @@ The eight prototype creatures stay neutral in stage 0, with `faction: "neutral"`
 | `marauder` | 6/4/2–3/10/7/0 | 137 / 127 | 2 | 6 of 6 stats and both values inside | yes |
 | `warden` | 7/8/3–5/24/5/0 | 249 / 261 | 3 | 6 of 6 stats and both values inside | yes |
 
-Task 02 adjusts each prototype creature with the design method (cost, growth, the out-of-corridor stats, and the two rows that equal reference rows). The resulting stats and values belong to task 02's content, not to this table.
+The implementation adjusts each prototype creature with the design method (cost, growth, the out-of-corridor stats, and the two rows that equal reference rows). The resulting stats and values belong to the content, not to this table.
 
 ## Tests
 
-The balance test (`src/game/content/balance.test.ts`, task 02) transcribes the reference rows into `referenceCreatures.ts`, recomputes the numbers below from them by the rules of *Formula*, and compares them with the config. Every literal below is a derived number. Its inputs and rule are given in *Content tables* and *Formula*. Expected literals:
+The balance test (`src/game/content/balance.test.ts`) transcribes the reference rows into `referenceCreatures.ts`, recomputes the numbers below from them by the rules of *Formula*, and compares them with the config. Every literal below is a derived number. Its inputs and rule are given in *Content tables* and *Formula*. Expected literals:
 
 - Row counts: 141 rows. Each town 1–9 has 14 rows, the neutrals have 15, and the base and upgraded groups hold 78 and 63 rows.
 - `CREATURE_CORRIDORS`: every cell of *Corridor table*.
-- `TIER_GROWTH = { 1: 14, 2: 8, 3: 7, 4: 4, 5: 3, 6: 2, 7: 1 }`. Tier 7 is `fixed by the user (CL-479)` and is also the value the rule gives.
+- `TIER_GROWTH = { 1: 14, 2: 8, 3: 7, 4: 4, 5: 3, 6: 2, 7: 1 }`. Tier 7 is `fixed by the user` and is also the value the rule gives.
 - `FACTION_STRENGTH_AVERAGE = { base: 16024, upgraded: 21956.375 }`, over `REFERENCE_FACTION_TOWNS = [1, …, 8]`.
 - `COST_PER_AI_VALUE = { 1: 0.6909, 2: 0.7908, 3: 0.7371, 4: 0.6140, 5: 0.6111, 6: 0.5732, 7: 0.5303 }`.
 - `PURE_FIGHTER_MEDIANS` as in *Pure-fighter medians*.
@@ -521,11 +521,11 @@ The balance test (`src/game/content/balance.test.ts`, task 02) transcribes the r
 
 - Fit error: recomputing over the 141 rows gives a median relative error of 8.70 % (ai) and 7.69 % (fight), and a worst of 55.66 % and 59.62 %. A test may assert median error < 10 % and worst < 60 % (thresholds: `our value`).
 - Faction strength for all **4** combinations of variants of each faction, and the price of each further variant against the first one's.
-- Design-method checks on every creature of ours (corridors with the tolerance, cost ratio, growth, pure-fighter rule, stat row differs from all 141 rows). These checks are task 02's, using the rules of *Design method*.
+- Design-method checks on every creature of ours (corridors with the tolerance, cost ratio, growth, pure-fighter rule, stat row differs from all 141 rows). These checks belong to the balance test, using the rules of *Design method*.
 
 ## Sources
 
-The study line of T-01 (CL-595) is `Creatures`, `AI_Value`, `Fight_value` and the creature pages by level. The pages below were all opened as raw wiki text (`?action=raw`):
+The study line of T-01 is `Creatures`, `AI_Value`, `Fight_value` and the creature pages by level. The pages below were all opened as raw wiki text (`?action=raw`):
 
 - Creatures (redirects to the list): https://heroes.thelazy.net/index.php/Creatures
 - List of creatures: https://heroes.thelazy.net/index.php/List_of_creatures

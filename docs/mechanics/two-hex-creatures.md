@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 · T-21 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how a large creature, one that is two hexes wide, stands, moves, attacks, retaliates and turns on the battlefield. Task 10 builds it: the creature field `size: 1 | 2` (`src/game/content/creatures.ts`), the battle-unit fields `size` and `facing`, and `occupiedHexes` and `tailHex` in `src/game/battle/hex.ts`, which every battle rule uses through `unitAt`, `reachable`, `attackHexes` and adjacency. Every number from the reference game sits next to a link to its wiki page. A rule the pages read do not state is marked `our value`, and a test input is marked `example`.
+This brief fixes how a large creature, one that is two hexes wide, stands, moves, attacks, retaliates and turns on the battlefield. The implementation builds it: the creature field `size: 1 | 2` (`src/game/content/creatures.ts`), the battle-unit fields `size` and `facing`, and `occupiedHexes` and `tailHex` in `src/game/battle/hex.ts`, which every battle rule uses through `unitAt`, `reachable`, `attackHexes` and adjacency. Every number from the reference game sits next to a link to its wiki page. A rule the pages read do not state is marked `our value`, and a test input is marked `example`.
 
 ## How the reference game does it
 
@@ -23,7 +23,7 @@ This brief fixes how a large creature, one that is two hexes wide, stands, moves
 - **Path through narrow gaps.** A two-hex unit walks only through positions where both of its hexes are free, so it cannot squeeze through a one-hex gap in a line of obstacles or units (`our value`, from the "needs room for both hexes" rule above).
 - **Attacked from both sides.** An enemy standing next to the back hex only is still adjacent: it can attack, and the two-hex unit retaliates.
 - **Turning keeps the hexes.** When a two-hex unit turns, its front and back hexes swap; it occupies the same two hexes as before (`our value`).
-- **Breath and area shots.** A two-hex unit on two hit hexes takes the damage once ([breath attack](https://heroes.thelazy.net/index.php/Breath_attack)); the ability rules (task 11) apply it.
+- **Breath and area shots.** A two-hex unit on two hit hexes takes the damage once ([breath attack](https://heroes.thelazy.net/index.php/Breath_attack)); the ability rules apply it.
 - **Siege.** Walls, moat and gate hexes count as obstacles for both hexes of the unit (stage 5).
 
 ## Reference edition vs later edition
@@ -100,7 +100,7 @@ No new key. The rules use the existing `BATTLE_WIDTH` (15) and `BATTLE_HEIGHT` (
 - **attacked via the tail** — a large unit of side 1 at head `(8, 5)`, tail `(9, 5)`; an enemy at `(10, 5)`, next to the tail only (`example`): `unitAt(9, 5)` is the large unit, `(10, 5)` is an attack hex, the attack is legal and deals damage.
 - **retaliates** — the same attack: the large unit strikes back, and has no retaliation left that round.
 - **turns to face** — the same attack comes from behind: the large unit's `facing` becomes 1, its head `(9, 5)` and tail `(8, 5)`, the same two hexes; the attacker, which had the target on its left, turns too.
-- With the ability rules (task 11), the same file gains: `attackAllAdjacent` hits the neighbours of both hexes, and breath from a two-hex unit.
+- With the ability rules, the same file gains: `attackAllAdjacent` hits the neighbours of both hexes, and breath from a two-hex unit.
 
 ## Sources
 

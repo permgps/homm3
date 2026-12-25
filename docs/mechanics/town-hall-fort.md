@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-31 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes the two building chains every town has: the hall chain, which pays the kingdom gold every day, and the fortification chain, which raises creature growth and, from stage 5, defends the town in a siege. Task 15 builds the incomes and growth shares in stage 3 (`town/income.ts` `townIncome`, the `growthPercent` term of `town/growth.ts` `weeklyGrowth`, the capitol rules in `canBuild` and in town capture); the siege effects are recorded here for stage 5 (`siege.md`, T-53). Costs and requirements of these buildings are in `town-buildings.md`; the full growth formula is in `creature-growth.md`. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the two building chains every town has: the hall chain, which pays the kingdom gold every day, and the fortification chain, which raises creature growth and, from stage 5, defends the town in a siege. The implementation builds the incomes and growth shares in stage 3 (`town/income.ts` `townIncome`, the `growthPercent` term of `town/growth.ts` `weeklyGrowth`, the capitol rules in `canBuild` and in town capture); the siege effects are recorded here for stage 5 (`siege.md`, T-53). Costs and requirements of these buildings are in `town-buildings.md`; the full growth formula is in `creature-growth.md`. A number from the reference game sits next to a link to its wiki page; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -38,14 +38,14 @@ This brief fixes the two building chains every town has: the hall chain, which p
 
 Boundary: the hall incomes, the hall requirements, the one-capitol rule with its capture downgrade, the fort chain's growth shares with their base and rounding, and the siege parts of each fortification step are game rules and numbers adopted as facts. No text, picture or proper name of the reference game is copied; our building ids (`villageHall` … `capitol`, `fort`, `citadel`, `castle`) and their Russian names «Управа», «Ратуша», «Магистрат», «Капитолий», «Форт», «Цитадель», «Замок» are our own wording of generic building kinds.
 
-- **Income 1:1** (`fixed by the user (CL-100)`: «доход 1:1 с HoMM3»): `villageHall` **500**, `townHall` **1000**, `cityHall` **2000**, `capitol` **4000** gold a day ([halls](https://heroes.thelazy.net/index.php/Halls)). A town pays the income of its active hall only (`activeBuildings`: a replaced hall pays nothing). Only a town with an owner pays, to that owner, every day at the owner's day start, like the existing daily income.
-- **At most one capitol per player** (`fixed by the user (CL-100)`: «не больше одного Капитолия на игрока»; the reference number is **1**, [halls](https://heroes.thelazy.net/index.php/Halls)). `canBuild` refuses `capitol` while the player owns another town whose built list holds `capitol`. When a player captures a town with `capitol` and already owns a town with `capitol`, the captured town's `capitol` is removed from its built list (the reference downgrade).
-- **Growth shares**: `citadel` +50 % and `castle` +100 % of the dwelling's basic growth (`fixed by the user (CL-100)`: «Форт → Цитадель → Замок (оборона и прирост +50% / +100%)»). The share applies to the creature's basic weekly growth only, before growth buildings and map dwellings, and the extra is rounded down ([growth](https://heroes.thelazy.net/index.php/Growth)). The fort adds no growth.
+- **Income 1:1** (`fixed by the user`: «доход 1:1 с HoMM3»): `villageHall` **500**, `townHall` **1000**, `cityHall` **2000**, `capitol` **4000** gold a day ([halls](https://heroes.thelazy.net/index.php/Halls)). A town pays the income of its active hall only (`activeBuildings`: a replaced hall pays nothing). Only a town with an owner pays, to that owner, every day at the owner's day start, like the existing daily income.
+- **At most one capitol per player** (`fixed by the user`: «не больше одного Капитолия на игрока»; the reference number is **1**, [halls](https://heroes.thelazy.net/index.php/Halls)). `canBuild` refuses `capitol` while the player owns another town whose built list holds `capitol`. When a player captures a town with `capitol` and already owns a town with `capitol`, the captured town's `capitol` is removed from its built list (the reference downgrade).
+- **Growth shares**: `citadel` +50 % and `castle` +100 % of the dwelling's basic growth (`fixed by the user`: «Форт → Цитадель → Замок (оборона и прирост +50% / +100%)»). The share applies to the creature's basic weekly growth only, before growth buildings and map dwellings, and the extra is rounded down ([growth](https://heroes.thelazy.net/index.php/Growth)). The fort adds no growth.
 - **Defence** (recorded for stage 5): `fort` gives the wall and the drawbridge, `citadel` adds the moat and the keep, `castle` adds two secondary towers and the sturdier wall, with the hit points above. In content the chain carries `walls` 1, 2 and 3.
 
 ## What we change and why
 
-- **No neutral-town reinforcement in stage 3.** The weekly chance of extra troops for neutral towns ([town](https://heroes.thelazy.net/index.php/Town)) is recorded, not built: it is not part of the user's T-31 (CL-100) and the garrison rules are task 14's (`garrison.md`).
+- **No neutral-town reinforcement in stage 3.** The weekly chance of extra troops for neutral towns ([town](https://heroes.thelazy.net/index.php/Town)) is recorded, not built: it is not part of the user's T-31 and the garrison rules are in `garrison.md`.
 - **No map-maker capitols.** Our maps are generated; a player never starts with two capitols, so the reference's exception for hand-made maps does not arise.
 - **The prototype's flat town income** (`TOWN_INCOME` = 1000 for every owned town, `our value` of the prototype in `src/game/config.ts`) is replaced by the hall income; a new town (village hall) therefore pays [500](https://heroes.thelazy.net/index.php/Halls) instead of 1000.
 
@@ -75,9 +75,9 @@ onTownCaptured(state, town, newOwner):
 
 | Key | Value | Kind |
 |---|---|---|
-| `MAX_CAPITOLS_PER_PLAYER` | **1** | reference number ([halls](https://heroes.thelazy.net/index.php/Halls)), `fixed by the user (CL-100)` |
+| `MAX_CAPITOLS_PER_PLAYER` | **1** | reference number ([halls](https://heroes.thelazy.net/index.php/Halls)), `fixed by the user` |
 
-Incomes, growth shares and wall levels are content rows of `TOWN_BUILDINGS` (below). `TOWN_INCOME` (prototype) is removed or left unused by task 15.
+Incomes, growth shares and wall levels are content rows of `TOWN_BUILDINGS` (below). `TOWN_INCOME` (prototype) is removed or left unused by the implementation.
 
 ## Content tables
 
@@ -90,8 +90,8 @@ The rows below are the hall and fort rows of both factions' trees (`town-buildin
 | `cityHall` | hall | 3 | `townHall` | `income` [2000](https://heroes.thelazy.net/index.php/Halls) |
 | `capitol` | hall | 4 | `cityHall` | `income` [4000](https://heroes.thelazy.net/index.php/Halls) |
 | `fort` | fort | 1 | — | `walls` 1 |
-| `citadel` | fort | 2 | `fort` | `walls` 2, `growthPercent` 50 (`fixed by the user (CL-100)`) |
-| `castle` | fort | 3 | `citadel` | `walls` 3, `growthPercent` 100 (`fixed by the user (CL-100)`) |
+| `citadel` | fort | 2 | `fort` | `walls` 2, `growthPercent` 50 (`fixed by the user`) |
+| `castle` | fort | 3 | `citadel` | `walls` 3, `growthPercent` 100 (`fixed by the user`) |
 
 Siege parts per `walls` level, for `siege.md` (stage 5), from [fortifications](https://heroes.thelazy.net/index.php/Fortifications):
 
@@ -103,7 +103,7 @@ Siege parts per `walls` level, for `siege.md` (stage 5), from [fortifications](h
 
 ## Tests
 
-For `src/game/town/income.test.ts`, `growth.test.ts` and `buildings.test.ts` (task 15) and the capture flow in `src/game/commands.test.ts`; each test of a reference number carries `// brief: docs/mechanics/town-hall-fort.md#<section>` and keeps its expected values in the test file.
+For `src/game/town/income.test.ts`, `growth.test.ts` and `buildings.test.ts` and the capture flow in `src/game/commands.test.ts`; each test of a reference number carries `// brief: docs/mechanics/town-hall-fort.md#<section>` and keeps its expected values in the test file.
 
 - **Income per hall level** ([halls](https://heroes.thelazy.net/index.php/Halls)): a town of player 0 with only `villageHall` → **500**; with `villageHall`, `townHall` → **1000**; with `villageHall`, `townHall`, `cityHall` → **2000**; with all four halls → **4000**. The player's gold rises by exactly that at the next day start. A town without an owner → 0.
 - **Second capitol refused** ([halls](https://heroes.thelazy.net/index.php/Halls); players and towns are `example` fixtures): player 0 owns town A with `capitol`; town B of player 0 has `cityHall`, `castle` and the resources → `build capitol` refused, state unchanged. After town A is captured by player 1, `build capitol` in town B succeeds (on a new day).

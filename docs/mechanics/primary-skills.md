@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-11 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-A hero has four primary skills. Its class sets their starting values, the chance of each one growing at a level-up and the weight of each secondary skill being offered. This brief gives the rules and the numbers of our four classes, each taken from one class of the reference game (assumption A4). The damage formula, the level table and battle experience are in `core-numbers.md`; this brief refers to them and does not repeat them. Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+A hero has four primary skills. Its class sets their starting values, the chance of each one growing at a level-up and the weight of each secondary skill being offered. This brief gives the rules and the numbers of our four classes, each taken from one class of the reference game. The damage formula, the level table and battle experience are in `core-numbers.md`; this brief refers to them and does not repeat them. Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -20,7 +20,7 @@ A hero has four primary skills. Its class sets their starting values, the chance
 - **Starting primary skills** come from the class, between 0 and 4 per skill ([hero class](https://heroes.thelazy.net/index.php/Hero_class)).
 - **Primary growth.** For each class the wiki gives four percentages for level-ups to levels **2–9** and four for levels **10 and above**; each set sums to 100. Might classes lean to attack and defense in the low band, magic classes to power and knowledge, and from level 10 all classes are more balanced ([hero class](https://heroes.thelazy.net/index.php/Hero_class); the same table is in the original manual: [manual page 34](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_34), with the band boundary after level 9 on [manual page 33](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_33)).
 - **Secondary skill weights.** For each class, each of the 28 secondary skills has a whole-number weight from 0 to 10, and every class's weights sum to **112**. A skill's chance to fill an offer is its weight divided by the sum of the weights of the skills that may be offered ([hero class](https://heroes.thelazy.net/index.php/Hero_class), [template note on the 112 total](https://heroes.thelazy.net/index.php/Template:Secondary_skill_chance_explanation), [secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)). A weight of 0 bans the skill from level-ups for that class; the raising-the-dead skill has weight **10** for the two classes of the undead town and 0 for every other class. A hero who owns a banned skill (learned elsewhere) counts its weight as **1** ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)).
-- The other offer rules — the left offer upgrading an owned skill, the forced magic school and wisdom offers every few levels, the eight-skill limit — are the secondary-skill brief's (`secondary-skills.md`, task 04) ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)).
+- The other offer rules — the left offer upgrading an owned skill, the forced magic school and wisdom offers every few levels, the eight-skill limit — are the secondary-skill brief's (`secondary-skills.md`) ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)).
 
 ## Edge cases
 
@@ -44,13 +44,13 @@ A hero has four primary skills. Its class sets their starting values, the chance
 Boundary: we take as facts the four primary skills, their floors and cap, the rule that a hero's attack and defense are added to its creatures, knowledge × 10 spell points ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)), the two growth bands with their boundary, and the starting values, growth percentages and skill weights of four reference classes, transcribed by hand. We copy no text and no class name: our classes have our own ids, names and descriptions, and the reference classes are named only in this brief's body as the source of the numbers.
 
 - Primary skills `attack`, `defense`, `power`, `knowledge`; floors 0, 0, 1, 1 and the cap 99 ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)) ([hero class](https://heroes.thelazy.net/index.php/Hero_class)).
-- One primary roll per level-up by the class's band; the high band from level 10 (`fixed by the user (CL-64)`).
-- Maximum spell points = knowledge × 10 (`fixed by the user (CL-64)`), then the skill and artifact bonuses of `mana-and-experience.md`.
+- One primary roll per level-up by the class's band; the high band from level 10 (`fixed by the user`).
+- Maximum spell points = knowledge × 10 (`fixed by the user`), then the skill and artifact bonuses of `mana-and-experience.md`.
 - Skill offers weighted by the class weights over the skills that may be offered, with weight 1 for an owned weight-0 skill ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)).
 
 ### Our classes and their source classes
 
-Each of our classes takes all its numbers — starting primary skills, both growth bands and all 28 weights ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) — from one class of the reference edition of the same archetype (A4):
+Each of our classes takes all its numbers — starting primary skills, both growth bands and all 28 weights ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) — from one class of the reference edition of the same archetype:
 
 | Our class | Name | Kind | Faction | Source class | Why this one |
 |---|---|---|---|---|---|
@@ -63,8 +63,8 @@ The class names «Маршал», «Капеллан», «Охотник», «В
 
 ## What we change and why
 
-- **Our own classes on reference numbers** (A4). Our factions are our own, so their classes are too; the numbers are the reference's, so the balance between might and magic stays the tested one.
-- **No raising-the-dead skill for our classes.** The `necromancy` weight is **0** for all four classes (R35), whatever the source class says; the four source classes have 0 there anyway ([hero class](https://heroes.thelazy.net/index.php/Hero_class)).
+- **Our own classes on reference numbers**. Our factions are our own, so their classes are too; the numbers are the reference's, so the balance between might and magic stays the tested one.
+- **No raising-the-dead skill for our classes.** The `necromancy` weight is **0** for all four classes, whatever the source class says; the four source classes have 0 there anyway ([hero class](https://heroes.thelazy.net/index.php/Hero_class)).
 - **Totals stop at 99 and never wrap** ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill); *Edge cases*). Totals below the floor are clamped (`our value`).
 - **Roll order.** The primary roll walks the four skills in the order attack, defense, power, knowledge over the cumulative percentages (`our value`; the pages do not give an order, and only the percentages matter).
 
@@ -126,8 +126,8 @@ P(offer = s) = weight(hero, s) / Σ weight(hero, e) over the skills e that may b
 
 | Key | Value | Mark |
 |---|---|---|
-| `PRIMARY_CHANCE_HIGH_FROM_LEVEL` | `10` | `fixed by the user (CL-64)`; the reference's band boundary ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) |
-| `MANA_PER_KNOWLEDGE` | `10` | `fixed by the user (CL-64)`; the reference's ratio ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)) |
+| `PRIMARY_CHANCE_HIGH_FROM_LEVEL` | `10` | `fixed by the user`; the reference's band boundary ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) |
+| `MANA_PER_KNOWLEDGE` | `10` | `fixed by the user`; the reference's ratio ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)) |
 | `PRIMARY_SKILL_MIN` | `{ attack: 0, defense: 0, power: 1, knowledge: 1 }` | power and knowledge 1 ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)); attack and defense 0, the lowest starting value of the class table ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) |
 | `PRIMARY_SKILL_MAX` | `99` | ([primary skills](https://heroes.thelazy.net/index.php/Primary_skill)) |
 
@@ -148,7 +148,7 @@ The two growth bands of the four source classes match the original manual's tabl
 
 ### Skill weights
 
-`skillWeights` per class, in the order of our 28 skill ids. Every value is transcribed from the class table of the wiki, which lists each class's weights twice (by class and by skill) with the same values ([hero class](https://heroes.thelazy.net/index.php/Hero_class)). `necromancy` is 0 for all four (R35).
+`skillWeights` per class, in the order of our 28 skill ids. Every value is transcribed from the class table of the wiki, which lists each class's weights twice (by class and by skill) with the same values ([hero class](https://heroes.thelazy.net/index.php/Hero_class)). `necromancy` is 0 for all four.
 
 | SkillId | `marshal` | `chaplain` | `hunter` | `seer` | Source |
 |---|---|---|---|---|---|
@@ -164,7 +164,7 @@ The two growth bands of the four source classes match the original manual's tabl
 | `luck` | 3 | 5 | 6 | 9 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
 | `ballistics` | 8 | 4 | 4 | 4 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
 | `eagleEye` | 2 | 6 | 2 | 7 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
-| `necromancy` | 0 | 0 | 0 | 0 | R35; the source classes also 0 ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) |
+| `necromancy` | 0 | 0 | 0 | 0 | fixed by the user; the source classes also 0 ([hero class](https://heroes.thelazy.net/index.php/Hero_class)) |
 | `estates` | 6 | 3 | 2 | 3 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
 | `fireMagic` | 1 | 2 | 0 | 1 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
 | `airMagic` | 3 | 4 | 1 | 2 | [hero class](https://heroes.thelazy.net/index.php/Hero_class) |
@@ -222,7 +222,7 @@ Hand-computed values; inputs marked `example`. Rolls use a fixed seed (`example`
 
 ## Sources
 
-The study line of T-11 (CL-605) is `Primary_skill`, `Hero_class`, `Level_up`. Pages were opened as raw wiki text (`?action=raw`), 15 loads:
+The study line of T-11 is `Primary_skill`, `Hero_class`, `Level_up`. Pages were opened as raw wiki text (`?action=raw`), 15 loads:
 
 - Primary skills: https://heroes.thelazy.net/index.php/Primary_skill
 - Hero class: https://heroes.thelazy.net/index.php/Hero_class

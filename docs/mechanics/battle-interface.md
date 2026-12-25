@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-55 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers the battle screen of stage 5 (index row T-55, *UI studied*): the battle panel with the turn queue, the stack information card with its active effects, morale and luck, the hero card, the retreat and surrender confirmations, the tactics phase and its placement, the siege view with catapult targeting, the machine targeting of the tent and the ballista, the cast button in its final place, and the battle log's new lines. It is committed before the first UI commit of these screens (F-43, F-121): task 27 builds them in `src/ui/BattlePanel.tsx`, `src/ui/battle/**`, `src/app/battle/**` and `src/render/BattleScene.ts`. The rules it shows come from `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, `battle-ai.md` and the spell briefs; the spell book and the spell aiming of stage 4 are studied in `spell-book.md`.
+This study covers the battle screen of stage 5 (index row T-55, *UI studied*): the battle panel with the turn queue, the stack information card with its active effects, morale and luck, the hero card, the retreat and surrender confirmations, the tactics phase and its placement, the siege view with catapult targeting, the machine targeting of the tent and the ballista, the cast button in its final place, and the battle log's new lines. It is committed before the first UI commit of these screens: the implementation builds them in `src/ui/BattlePanel.tsx`, `src/ui/battle/**`, `src/app/battle/**` and `src/render/BattleScene.ts`. The rules it shows come from `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, `battle-ai.md` and the spell briefs; the spell book and the spell aiming of stage 4 are studied in `spell-book.md`.
 
 ## Reference layout (by function)
 
@@ -76,8 +76,8 @@ Boundary: we take the functions of the reference battle screen as facts — a fi
 
 - **`desktop`** (the existing side panel, width as today): from the top — the round title; the **hero row** (own hero's portrait, name, mana `current / max`; a tap opens the hero card); the active stack's card (existing `UnitCard`, with effects added, below); the **turn queue** (existing list, `our value`: 9 entries as today); the **action group**: «Колдовать» first, then «Ждать», «Защита», «Автобой»; the **exit row**: «Бежать» and «Сдаться — N» (N the price in gold, from `exitCheck`); the **log** (the last lines; scrollable inside its box). In the tactics phase the action group and the exit row are replaced by «Тактика: начать бой» and the line «Тактика: расставьте отряды в подсвеченных колонках».
 - **`compact-landscape`** (the existing right column `battle-compact`): round title; the active-unit line (tap: stack card); the queue strip (icons at least **44 × 44** CSS px, `our value` — today's 38 px icons are raised); a vertical button column: «Колдовать», «Ждать», «Защита», «Бежать», «…». The «…» button opens a sheet with «Сдаться — N», «Автобой», «Журнал» and the hero card. When the column has room for all (viewport height ≥ **400** CSS px, `our value`), «Сдаться» and «Автобой» stand in the column and «…» holds only the rest.
-- **`portrait`** (the existing bar under the field): the active-unit line and queue strip above; a **bottom action bar** of four buttons: «Колдовать», «Бежать», «Сдаться», «…» — the four new battle actions of the user's list («Колдовать», «Бежать», «Сдаться», «Тактика: начать бой», `fixed by the user (CL-149)`), with «Тактика: начать бой» replacing the bar in the tactics phase. «…» opens a bottom sheet with «Ждать», «Защита», «Автобой», «Журнал», the hero card. When the bar is narrower than 4 × 44 CSS px plus gaps (`our value`), «Сдаться» moves into «…». Cards, the hero card and the spell book open full screen; the rotate hint stays.
-- Every disabled button shows its reason as visible text beside or under it (not in a `title`): «Нет героя», «Против нейтралов нельзя», «Не хватает золота», «Сейчас нельзя» (exact wording in `src/i18n/ru.ts`, task 27), from `exitCheck`'s reasons; «Колдовать» keeps its stage-4 reasons.
+- **`portrait`** (the existing bar under the field): the active-unit line and queue strip above; a **bottom action bar** of four buttons: «Колдовать», «Бежать», «Сдаться», «…» — the four new battle actions of the user's list («Колдовать», «Бежать», «Сдаться», «Тактика: начать бой», `fixed by the user`), with «Тактика: начать бой» replacing the bar in the tactics phase. «…» opens a bottom sheet with «Ждать», «Защита», «Автобой», «Журнал», the hero card. When the bar is narrower than 4 × 44 CSS px plus gaps (`our value`), «Сдаться» moves into «…». Cards, the hero card and the spell book open full screen; the rotate hint stays.
+- Every disabled button shows its reason as visible text beside or under it (not in a `title`): «Нет героя», «Против нейтралов нельзя», «Не хватает золота», «Сейчас нельзя» (exact wording in `src/i18n/ru.ts`), from `exitCheck`'s reasons; «Колдовать» keeps its stage-4 reasons.
 
 ### Stack card with active effects
 
@@ -95,7 +95,7 @@ Boundary: we take the functions of the reference battle screen as facts — a fi
 
 ### Retreat confirmation («Бежать»)
 
-- «Бежать» (button; desktop hotkey `R`) opens a confirmation dialog: title «Бежать с поля боя?»; body: the army is lost, the hero keeps level, skills, artifacts and spells and returns to the tavern of its kingdom; buttons «Бежать» (primary) and «Остаться». The panel button is «Бежать», not «Отступить» (`fixed by the user (CL-149)`); the adventure encounter dialog's «Отступить» is a different control and keeps its label.
+- «Бежать» (button; desktop hotkey `R`) opens a confirmation dialog: title «Бежать с поля боя?»; body: the army is lost, the hero keeps level, skills, artifacts and spells and returns to the tavern of its kingdom; buttons «Бежать» (primary) and «Остаться». The panel button is «Бежать», not «Отступить» (`fixed by the user`); the adventure encounter dialog's «Отступить» is a different control and keeps its label.
 - Confirm sends the `retreat` action; the battle ends with the retreat result window (our wording) and the map returns.
 
 ### Surrender confirmation («Сдаться»)
@@ -131,7 +131,7 @@ Boundary: we take the functions of the reference battle screen as facts — a fi
 
 ### Touch and keys
 
-- Every action has a tap path; first tap aims and previews, a second tap on the same target acts (the existing scheme, CL-149); long-press opens a card; nothing needs hover or keys. Tap targets are at least **44 × 44** CSS px (`fixed by the user (CL-43)`: «цели касания от 44 px»); safe areas are respected (`env(safe-area-inset-*)`) in the portrait bar and sheets; no page scrolls sideways.
+- Every action has a tap path; first tap aims and previews, a second tap on the same target acts (the existing scheme); long-press opens a card; nothing needs hover or keys. Tap targets are at least **44 × 44** CSS px (`fixed by the user`: «цели касания от 44 px»); safe areas are respected (`env(safe-area-inset-*)`) in the portrait bar and sheets; no page scrolls sideways.
 - Desktop hotkeys: `C` — «Колдовать», `R` — «Бежать» (opens its confirmation); each has its visible button. While a card, a sheet or a confirmation is open the battle hotkeys do nothing; `Esc` closes the top one and `Enter` presses its primary button. The existing `W`, `D`, `A` keep their meaning.
 
 ### Animation

@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-32 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how many creatures a town's dwellings offer: the weekly growth with all its terms, their order and rounding, when growth is added, how unhired creatures pile up, what a newly built dwelling offers, and how creatures are recruited into the garrison or a visiting hero's army. Task 15 builds it in stage 3 (`town/growth.ts` `weeklyGrowth`, `applyWeeklyGrowth`; `town/recruit.ts` the command `recruit`; the week-effect extension point `WeekEffect`); the map-dwelling term is recorded now and built in stage 7 (`creature-dwellings.md`, T-72). The fort chain's shares are in `town-hall-fort.md`, the growth buildings' cost and requirement in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how many creatures a town's dwellings offer: the weekly growth with all its terms, their order and rounding, when growth is added, how unhired creatures pile up, what a newly built dwelling offers, and how creatures are recruited into the garrison or a visiting hero's army. The implementation builds it in stage 3 (`town/growth.ts` `weeklyGrowth`, `applyWeeklyGrowth`; `town/recruit.ts` the command `recruit`; the week-effect extension point `WeekEffect`); the map-dwelling term is recorded now and built in stage 7 (`creature-dwellings.md`, T-72). The fort chain's shares are in `town-hall-fort.md`, the growth buildings' cost and requirement in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -38,28 +38,28 @@ This brief fixes how many creatures a town's dwellings offer: the weekly growth 
 
 Boundary: the weekly growth terms with their order and rounding, the week-start timing, accumulation, the first-week stock of a new dwelling, the shared stock of a level, the growth-building pattern, the recruit price per creature and the stack rules are game rules and numbers adopted as facts. No text, picture or proper name of the reference game is copied: reference creatures and buildings appear only in this brief's body text and wiki links, and our creatures, buildings (`drillYard` «Учебный плац», `sanctuaryOfGrowth` «Святилище роста») and texts are our own.
 
-- **Growth at each week start** from week 2 on (`fixed by the user (CL-103)`: «Прирост жилищ в начале недели»), using `DAYS_PER_WEEK` (existing key).
-- **The terms** (`fixed by the user (CL-103)`: «база + постройки прироста + Цитадель/Замок + внешние жилища на карте»), applied in the reference order with rounding down after each step ([growth](https://heroes.thelazy.net/index.php/Growth)):
+- **Growth at each week start** from week 2 on (`fixed by the user`: «Прирост жилищ в начале недели»), using `DAYS_PER_WEEK` (existing key).
+- **The terms** (`fixed by the user`: «база + постройки прироста + Цитадель/Замок + внешние жилища на карте»), applied in the reference order with rounding down after each step ([growth](https://heroes.thelazy.net/index.php/Growth)):
   1. the basic growth of the tier's basic creature (`CreatureDef.growth`);
-  2. plus the fort chain's share of the basic growth, rounded down: +50 % with `citadel`, +100 % with `castle` (`fixed by the user (CL-100)`; base and rounding from [growth](https://heroes.thelazy.net/index.php/Growth); see `town-hall-fort.md`);
+  2. plus the fort chain's share of the basic growth, rounded down: +50 % with `citadel`, +100 % with `castle` (`fixed by the user`; base and rounding from [growth](https://heroes.thelazy.net/index.php/Growth); see `town-hall-fort.md`);
   3. plus the `growthFlat` of each active growth building of that tier;
-  4. plus **1** for each map dwelling of that creature owned by the town's owner ([growth](https://heroes.thelazy.net/index.php/Growth)) — built in stage 7 (`fixed by the user (CL-720)`: «Захват жилища добавляет прирост городу фракции»); 0 until then.
-- **Accumulation**: unhired creatures stay; each week's growth is added to the stock (`fixed by the user (CL-103)`: «Существа копятся, если их не нанимают»).
+  4. plus **1** for each map dwelling of that creature owned by the town's owner ([growth](https://heroes.thelazy.net/index.php/Growth)) — built in stage 7 (`fixed by the user`: «Захват жилища добавляет прирост городу фракции»); 0 until then.
+- **Accumulation**: unhired creatures stay; each week's growth is added to the stock (`fixed by the user`: «Существа копятся, если их не нанимают»).
 - **New dwelling**: building `dwellingN` adds the tier's basic growth to the stock at once, without any term 2–4 ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
 - **One stock per tier** that both forms of the tier's creature are hired from.
 - **Growth-building rule**: a growth building adds half the basic growth of its tier's basic creature, rounded up (`our value` for the rounding: the reference amounts are about half the basic growth, and rounding half up reproduces 9 of the 11 reference amounts, rounding down only 7 — derived from the pairs listed under *How the reference game does it*). It applies to its own tier only, to basic and upgraded creatures alike. At the median basic growths of our corridors' reference rows (`TIER_GROWTH` in `creature-balance.md`: **14** for tier 1, **8** for tier 2, derived there) this gives:
   - `drillYard` (Order, tier 2): **+4** at a basic growth of 8 — the same as both reference tier-2 growth buildings, one of which serves a creature of basic growth 8 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building));
   - `sanctuaryOfGrowth` (Forest, tier 1): **+7** at a basic growth of 14 — the same as the reference tier-1 growth building whose creature has basic growth 14 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building), [growth](https://heroes.thelazy.net/index.php/Growth)).
-  The content row stores the amount computed by this rule from the faction creature's `growth` that task 15 writes (and task 28 finalises); a test keeps the two in step.
-- **Recruitment** (`fixed by the user (CL-103)`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or any variant of the upgraded one from the built `upgradedDwellingN` ([upgrade-variants](upgrade-variants.md)), paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
-- **Week effect only as an extension point** (`fixed by the user (CL-103)`: «Эффект недели … оставляем в движке без случайных событий: только как будущая точка расширения»): the reference's special weeks, months and plague are recorded above and **not adopted**. The growth step asks one function for the week's effect; it always answers "no effect", draws no random number and changes nothing.
+  The content row stores the amount computed by this rule from the faction creature's `growth` that the implementation writes (and the balance pass finalises); a test keeps the two in step.
+- **Recruitment** (`fixed by the user`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or any variant of the upgraded one from the built `upgradedDwellingN` ([upgrade-variants](upgrade-variants.md)), paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
+- **Week effect only as an extension point** (`fixed by the user`: «Эффект недели … оставляем в движке без случайных событий: только как будущая точка расширения»): the reference's special weeks, months and plague are recorded above and **not adopted**. The growth step asks one function for the week's effect; it always answers "no effect", draws no random number and changes nothing.
 
 ## What we change and why
 
-- **No special weeks, months or plague.** The user keeps only the extension point (CL-103).
-- **No halving for towns without an owner.** The reference halves the final growth of a neutral town ([growth](https://heroes.thelazy.net/index.php/Growth)); the user's term list has four terms (CL-103), so every town grows the same. A neutral town's stock is read only by whoever captures it.
+- **No special weeks, months or plague.** The user keeps only the extension point.
+- **No halving for towns without an owner.** The reference halves the final growth of a neutral town ([growth](https://heroes.thelazy.net/index.php/Growth)); the user's term list has four terms, so every town grows the same. A neutral town's stock is read only by whoever captures it.
 - **No growth-artifact or grail terms.** Our artifact table (stage 1, `artifacts.md`) has no growth bonus and our maps have no grail; if one is added, it enters at its reference position (after the fort share for artifact shares and flat bonuses, last for the grail).
-- **The player picks the destination.** The reference manual sends recruits to the garrison ([manual](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)); the user allows the visiting hero's army too (CL-103), so `recruit` names the destination.
+- **The player picks the destination.** The reference manual sends recruits to the garrison ([manual](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_52)); the user allows the visiting hero's army too, so `recruit` names the destination.
 - **The growth-building amount is a rule, not a copied number**, because our creatures' basic growths are our own; the rule reproduces the reference amount at the same basic growth (8 → 4, 14 → 7; derived, see *What we adopt*).
 - **The starting dwelling's first stock** follows the newly-built rule (`our value`; the pages read do not say what a map's starting town offers on day 1).
 
@@ -105,15 +105,15 @@ recruit(state, townId, creature, count, to: "garrison" | "visiting"):
 
 | Key | Value | Kind |
 |---|---|---|
-| `DAYS_PER_WEEK` | 7 (exists) | week length; growth on day 1 of each week (`fixed by the user (CL-103)`) |
-| `MAX_ARMY_SLOTS` | **7** (exists, task 07) | reference number ([troop stack](https://heroes.thelazy.net/index.php/Troop_stack)) |
+| `DAYS_PER_WEEK` | 7 (exists) | week length; growth on day 1 of each week (`fixed by the user`) |
+| `MAX_ARMY_SLOTS` | **7** (exists) | reference number ([troop stack](https://heroes.thelazy.net/index.php/Troop_stack)) |
 | `EXTERNAL_DWELLING_GROWTH` | **1** | reference number ([growth](https://heroes.thelazy.net/index.php/Growth)); added in stage 7 with the map dwellings |
 
 The basic growth is `CreatureDef.growth`; the fort shares (`growthPercent`) and growth-building amounts (`growthFlat`) are content rows of `TOWN_BUILDINGS`. No other key.
 
 ## Content tables
 
-- `CreatureDef.growth` of each faction creature: the basic weekly growth (task 15 writes the provisional values inside the corridors of `creature-balance.md`; task 28 finalises them). An upgraded creature's `growth` is not read by this rule (the level's growth comes from its basic creature).
+- `CreatureDef.growth` of each faction creature: the basic weekly growth (the implementation writes the provisional values inside the corridors of `creature-balance.md`; the balance pass finalises them). An upgraded creature's `growth` is not read by this rule (the level's growth comes from its basic creature).
 - `TOWN_BUILDINGS` growth rows:
 
 | id | faction | kind | tier | effects |
@@ -121,11 +121,11 @@ The basic growth is `CreatureDef.growth`; the fort shares (`growthPercent`) and 
 | `drillYard` | `order` | growth | 2 | `growthFlat` = ceil(growth of the Order tier-2 basic creature / 2); **4** at a growth of 8 (`example`) |
 | `sanctuaryOfGrowth` | `forest` | growth | 1 | `growthFlat` = ceil(growth of the Forest tier-1 basic creature / 2); **7** at a growth of 14 (`example`) |
 
-- `TOWN_BUILDINGS` fort rows: `citadel` `growthPercent` 50, `castle` `growthPercent` 100 (`fixed by the user (CL-100)`; `town-hall-fort.md`).
+- `TOWN_BUILDINGS` fort rows: `citadel` `growthPercent` 50, `castle` `growthPercent` 100 (`fixed by the user`; `town-hall-fort.md`).
 
 ## Tests
 
-For `src/game/town/growth.test.ts` and `recruit.test.ts` (task 15), with `example` creatures of a test faction: a tier-1 creature with growth 14 and cost 100 gold, a tier-2 creature with growth 8, a tier-7 pair costing 3000 gold + 1 gem (basic) and 5000 gold + 3 gems (upgraded). Each test of a reference rule carries `// brief: docs/mechanics/creature-growth.md#<section>`.
+For `src/game/town/growth.test.ts` and `recruit.test.ts`, with `example` creatures of a test faction: a tier-1 creature with growth 14 and cost 100 gold, a tier-2 creature with growth 8, a tier-7 pair costing 3000 gold + 1 gem (basic) and 5000 gold + 3 gems (upgraded). Each test of a reference rule carries `// brief: docs/mechanics/creature-growth.md#<section>`.
 
 - **Weekly growth, worked examples** (expected values from the formula's terms and rounding):
 

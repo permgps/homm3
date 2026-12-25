@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-10 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-Every modifier of a hero, a creature stack or a kingdom in stage 1 and later goes through one mechanism: a list of bonuses and a pure function that adds them up. Skills, artifacts, specialties, spells, buildings, terrain and map objects only produce bonuses; no rule changes a characteristic around this system (F-60). This brief fixes the model, the arithmetic of totals, the stacking and propagation rules, the durations and the list of bonus types the stage-1 briefs need. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input is marked `example`.
+Every modifier of a hero, a creature stack or a kingdom in stage 1 and later goes through one mechanism: a list of bonuses and a pure function that adds them up. Skills, artifacts, specialties, spells, buildings, terrain and map objects only produce bonuses; no rule changes a characteristic around this system. This brief fixes the model, the arithmetic of totals, the stacking and propagation rules, the durations and the list of bonus types the stage-1 briefs need. Every number from the reference game sits next to a link to its wiki page. A number of our own is marked `our value`, and a test input is marked `example`.
 
 ## How the reference game does it
 
@@ -57,7 +57,7 @@ Boundary: we take as facts the reference rules of how modifiers combine: differe
 
 ## What we change and why
 
-- **No graph of nodes.** The reference reimplementation keeps a graph with caches. We collect a flat list on demand (`heroBonuses`, `unitBonuses`, `creatureBonuses`) from the JSON state, so nothing derived is saved and the core stays pure. The lists are short (a hero has at most 8 skills ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)), 19 slots (`artifacts.md`, `fixed by the user (CL-76)`) and one specialty).
+- **No graph of nodes.** The reference reimplementation keeps a graph with caches. We collect a flat list on demand (`heroBonuses`, `unitBonuses`, `creatureBonuses`) from the JSON state, so nothing derived is saved and the core stays pure. The lists are short (a hero has at most 8 skills ([secondary skill](https://heroes.thelazy.net/index.php/Secondary_skill)), 19 slots (`artifacts.md`, `fixed by the user`) and one specialty).
 - **No updaters.** A value that grows with hero level (specialties) is computed when the list is collected, from the hero's current level. The same result, one mechanism less.
 - **One rounding point.** `total` rounds down once, after the percentage step. Rules that round otherwise compute whole values before they become bonuses.
 - **Own/enemy is a collection rule.** The `side` limiter is applied when `unitBonuses` gathers bonuses from both heroes; `total` evaluates the other limiter fields against the unit's context.
@@ -98,7 +98,7 @@ dedupe(live):
   for each key keep one bonus: the one with the largest |value|; ties: the first in list order
 ```
 
-Two equal artifacts, two visits of one stable, two casts of one spell: one key, one bonus. Two different artifacts with +2 attack: two keys, +4. A recast also replaces the stored effect itself: the function that stores a timed effect (`addEffect`, task 07; battle effects in stage 4) removes an effect with the same source before adding the new one, so the new value and the new duration hold.
+Two equal artifacts, two visits of one stable, two casts of one spell: one key, one bonus. Two different artifacts with +2 attack: two keys, +4. A recast also replaces the stored effect itself: the function that stores a timed effect (`addEffect`, the implementation; battle effects in stage 4) removes an effect with the same source before adding the new one, so the new value and the new duration hold.
 
 `HIGHEST_TYPES = [schoolLevel]`, `ALWAYS_STACKING_TYPES = [goldPerDay, resourcePerDay]` (`our value`).
 
@@ -190,7 +190,7 @@ BonusLimiter  = { side?: "own" | "enemy"; tier?: Tier[]; creature?: string[]; fa
 
 ### Bonus types
 
-The minimum list of the specification, then the types this task's other briefs add. Task 04 (`secondary-skills.md`) lists its own additions, and task 06 merges both lists into `BONUS_TYPES`. "Unit" marks a type that acts on a battle unit (`UNIT_BONUS_TYPES`).
+The minimum list of the specification, then the types this task's other briefs add. The implementation (`secondary-skills.md`) lists its own additions, and the implementation merges both lists into `BONUS_TYPES`. "Unit" marks a type that acts on a battle unit (`UNIT_BONUS_TYPES`).
 
 | Type | Subtype | Value means | Mode used | First brief | Unit |
 |---|---|---|---|---|---|
@@ -276,7 +276,7 @@ Inputs are `example` values. Expected values follow from *Formula*. Bonuses are 
 
 ## Sources
 
-The study line of T-10 (CL-602) is the VCMI document `Bonus_System.md`, read for its ideas only. Wiki pages were opened as raw wiki text (`?action=raw`); 18 loads plus 3 searches:
+The study line of T-10 is the VCMI document `Bonus_System.md`, read for its ideas only. Wiki pages were opened as raw wiki text (`?action=raw`); 18 loads plus 3 searches:
 
 - VCMI, idea source only (no code or data copied): https://github.com/vcmi/vcmi/blob/develop/docs/developers/Bonus_System.md (read raw: https://raw.githubusercontent.com/vcmi/vcmi/develop/docs/developers/Bonus_System.md)
 - Primary skills: https://heroes.thelazy.net/index.php/Primary_skill

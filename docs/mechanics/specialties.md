@@ -2,7 +2,7 @@
 
 > Roadmap stage 1 · T-13 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-Every hero has one specialty: a bonus of its own that often grows with its level. This brief gives the specialty kinds of the reference game as mechanics, their formulas, and the rule that turns a specialty into bonuses of the bonus system (`bonus-system.md`) at hero level L — the rule task 08's `specialtyBonuses(hero)` implements. Concrete heroes and their specialties are stage 6 content (T-62). Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+Every hero has one specialty: a bonus of its own that often grows with its level. This brief gives the specialty kinds of the reference game as mechanics, their formulas, and the rule that turns a specialty into bonuses of the bonus system (`bonus-system.md`) at hero level L — the rule the implementation's `specialtyBonuses(hero)` implements. Concrete heroes and their specialties are stage 6 content (T-62). Every number from the reference game sits next to a link to its wiki page. A number fixed by the user is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -64,12 +64,12 @@ The reference game groups specialties into five kinds — secondary skill, spell
 Boundary: we take as facts the specialty kinds and their formulas — the skill effect × (1 + 0.05 × L), the spell effect × (1 + 0.03 × L / n), the creature's +1 speed and +5 % attack and defense per n levels rounded up, the machine's +5 % per 5 levels, the fixed daily resource and the speed bonus to all creatures ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)). We copy no hero, no hero name and no specialty text: our heroes and their specialties are our own content (T-62), and every rule here is written in our words.
 
 - Six kinds: `creature`, `resource`, `skill`, `spell`, `speed`, `warMachine`.
-- The common form of each kind with its reference numbers; the skill rate `fixed by the user (CL-70)`.
+- The common form of each kind with its reference numbers; the skill rate `fixed by the user`.
 - The conversion to bonuses at the hero's current level, recomputed whenever the list is collected.
 
 ## What we change and why
 
-- **Only the common form of each kind.** Unique, fixed-stat and upgrade specialties are left out: our heroes are our own, and one rule per kind is what the tests can pin (one test per kind, CL-72).
+- **Only the common form of each kind.** Unique, fixed-stat and upgrade specialties are left out: our heroes are our own, and one rule per kind is what the tests can pin (one test per kind).
 - **War machine: the ballista only.** The reference has no specialist for the other machines, so a `warMachine` specialty names `ballista`; a content test of stage 6 refuses another machine (`our value`). The machine's stats come from `war-machines.md` (stage 5).
 - **Spell rounding.** The pages read do not say how the spell formula rounds. We round the final effect down (`our value`), as the damage formula does.
 - **Skill effect not rounded here.** The specialty multiplies the skill's own value (for example a percentage); the formula that uses it rounds where its brief says (`secondary-skills.md`).
@@ -115,7 +115,7 @@ spell effect   C' = floor(C × (100 + total(heroBonuses, "spellSpecialtyPercent"
 
 | Key | Value | Mark |
 |---|---|---|
-| `SPECIALTY_SKILL_PERCENT_PER_LEVEL` | `5` | `fixed by the user (CL-70)`; the reference rate ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) |
+| `SPECIALTY_SKILL_PERCENT_PER_LEVEL` | `5` | `fixed by the user`; the reference rate ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) |
 | `SPECIALTY_SPELL_PERCENT_PER_LEVEL` | `3` | ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) |
 | `SPECIALTY_CREATURE_PERCENT_PER_STEP` | `5` | ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) |
 | `SPECIALTY_CREATURE_SPEED` | `1` | ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) |
@@ -137,7 +137,7 @@ SpecialtySpec = { kind: "creature"; creature: string }
               | { kind: "warMachine"; machine: WarMachineId }
 ```
 
-`HeroDef.specialty` (task 06) holds one `SpecialtySpec`. `spell` and `warMachine` specialties are written once their ids exist (stage 4 spells, stage 5 machines).
+`HeroDef.specialty` holds one `SpecialtySpec`. `spell` and `warMachine` specialties are written once their ids exist (stage 4 spells, stage 5 machines).
 
 ### Bonuses per kind at hero level L
 
@@ -164,7 +164,7 @@ SpecialtySpec = { kind: "creature"; creature: string }
 
 ## Tests
 
-One test per kind (CL-72), in `src/game/hero/*.test.ts` through `specialtyBonuses` and the totals of `bonus-system.md`. Creature stats are those of our prototype creatures (`src/game/content/creatures.ts`), test inputs (`example`).
+One test per kind, in `src/game/hero/*.test.ts` through `specialtyBonuses` and the totals of `bonus-system.md`. Creature stats are those of our prototype creatures (`src/game/content/creatures.ts`), test inputs (`example`).
 
 **creature** — specialty `swordsman` (tier 3, attack 7, defense 8, speed 5; `example`):
 
@@ -189,7 +189,7 @@ A `militia` unit of the same hero keeps 4 / 5 / 4: the bonus reaches the named c
 
 ## Sources
 
-The study line of T-13 (CL-611) is `Specialty`. Pages were opened as raw wiki text (`?action=raw`), 12 loads:
+The study line of T-13 is `Specialty`. Pages were opened as raw wiki text (`?action=raw`), 12 loads:
 
 - Specialty (redirect): https://heroes.thelazy.net/index.php/Specialty → https://heroes.thelazy.net/index.php/Hero_specialty
 - List of hero specialties: https://heroes.thelazy.net/index.php/List_of_hero_specialties

@@ -2,7 +2,7 @@
 
 > Roadmap stage 7 · T-70 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-08
 
-This brief fixes what happens when two heroes of one player meet on the map: how the meeting starts and what it costs, what the two heroes may hand to each other (stacks, artifacts, war machines; never the spell book), the rule that each hero keeps at least one stack, splitting a stack across the two armies, and the spells the two heroes teach each other through the Scholar skill. The last two sections study the reference exchange screen by function and give our own design for it (task 30 builds both the rules and the screen). The stack moves inside one army are `hero-screen.md`'s and `hero/army.ts`'s; artifact moves and the paper doll are `artifacts.md`'s; the Scholar and Wisdom level values are `secondary-skills.md`'s; the trade between a garrison and a visiting hero in a town is `garrison.md`'s. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what happens when two heroes of one player meet on the map: how the meeting starts and what it costs, what the two heroes may hand to each other (stacks, artifacts, war machines; never the spell book), the rule that each hero keeps at least one stack, splitting a stack across the two armies, and the spells the two heroes teach each other through the Scholar skill. The last two sections study the reference exchange screen by function and give our own design for it (the implementation builds both the rules and the screen). The stack moves inside one army are `hero-screen.md`'s and `hero/army.ts`'s; artifact moves and the paper doll are `artifacts.md`'s; the Scholar and Wisdom level values are `secondary-skills.md`'s; the trade between a garrison and a visiting hero in a town is `garrison.md`'s. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -27,7 +27,7 @@ This brief fixes what happens when two heroes of one player meet on the map: how
 - **A split onto the other army** fills an empty slot there or adds to a stack of the same creature; the source keeps at least **1** creature ([manual page 29](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29)).
 - **A slow creature handed over** leaves both heroes' movement points as they are until the day ends ([movement](https://heroes.thelazy.net/index.php/Movement)); the next day's movement is computed from the new army.
 - **A war machine into an occupied machine slot** is refused; a catapult never moves ([war machine](https://heroes.thelazy.net/index.php/War_Machine)).
-- **An assembled combination** moves as one artifact and frees the slots it held (`artifacts.md`); a part equipped onto the receiver that completes a combination assembles it there (`artifacts.md`, the automatic assembly of F-65).
+- **An assembled combination** moves as one artifact and frees the slots it held (`artifacts.md`); a part equipped onto the receiver that completes a combination assembles it there (`artifacts.md`, the automatic assembly).
 - **Scholar with two skilled heroes.** The pages read do not say whose level counts when both heroes hold the skill; since one hero's skill already serves both, the higher of the two levels is used (derived: one skilled hero suffices, [scholar](https://heroes.thelazy.net/index.php/Scholar)).
 - **Scholar and a learner without Wisdom** learns only spells of level 1 and 2 ([wisdom](https://heroes.thelazy.net/index.php/Wisdom)); a learner without a book learns nothing; a spell already known is not learned twice.
 - **A garrison hero** sits inside its town and is not on the map (`garrison.md`); a hero on the map cannot meet it from outside. Trading with it is the town screen's job.
@@ -47,7 +47,7 @@ Boundary: the meeting of two own heroes from adjacent tiles, the free trade of s
 - **Cost of the meeting.** The meeting itself costs **0** movement points (`MEETING_MOVEMENT_COST`, `our value`; no page read states a cost) and is possible with **0** points left, since the heroes are already adjacent; the walk before it costs its normal steps.
 - **Stacks** (`moveStack`, `splitArmyStack` with `ArmyRef` of either hero, `hero/army.ts`): every move of one army is also allowed between the two armies — empty slot: move; same creature: merge; another creature: swap. Each army keeps at most `MAX_ARMY_SLOTS` = **7** stacks ([troop stack](https://heroes.thelazy.net/index.php/Troop_stack)) and at least **1** ([manual page 32](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_32)). Dismissing a stack on the exchange screen follows the hero screen's dismiss rule for that hero.
 - **Split** across the two armies: the source keeps at least **1** creature, the part goes to an empty slot or onto the same creature in either army ([manual page 29](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_29)).
-- **Artifacts** (`transferArtifact`, `artifacts.md`): from a slot or the backpack of one hero to the other's backpack or to a matching empty slot; equipping on the receiver goes through `equip`, so a completed combination assembles (F-65). The spell book never moves ([spell book](https://heroes.thelazy.net/index.php/Spell_Book)).
+- **Artifacts** (`transferArtifact`, `artifacts.md`): from a slot or the backpack of one hero to the other's backpack or to a matching empty slot; equipping on the receiver goes through `equip`, so a completed combination assembles. The spell book never moves ([spell book](https://heroes.thelazy.net/index.php/Spell_Book)).
 - **War machines**: a ballista, ammo cart or first aid tent moves to the other hero when that hero's slot of the same machine is empty; the catapult never moves; no machine goes to a backpack ([war machine](https://heroes.thelazy.net/index.php/War_Machine)).
 - **Movement points** do not change when creatures change hands during the day ([movement](https://heroes.thelazy.net/index.php/Movement)): `Hero.mp` is untouched by the exchange; the next day start recomputes from the new army (`core-numbers.md`).
 - **Scholar** (`magic/learn.ts` `scholarExchange`, interfaces stage 7): when the meeting starts, before the screen opens, both heroes learn each other's spells at once. The limit is `L = max(scholarSpellLevel of A, scholarSpellLevel of B)` — the bonus `scholarSpellLevel` is **2**, **3**, **4** at basic, advanced, expert (`secondary-skills.md`; [scholar](https://heroes.thelazy.net/index.php/Scholar)); `L = 0` when neither has the skill. A spell `s` of the other hero's book is learned when `level(s) ≤ L`, `level(s) ≤ learnableSpellLevel(learner)` (the Wisdom limit of `mage-guild.md`: **2** without Wisdom, **3**, **4**, **5** with it, [wisdom](https://heroes.thelazy.net/index.php/Wisdom)), the learner has a spell book, and the learner does not know it yet. Events: one `spellLearned` per spell, the same event as the guild's (`magic/learn.ts` `learnSpell`).
@@ -55,10 +55,10 @@ Boundary: the meeting of two own heroes from adjacent tiles, the free trade of s
 ## What we change and why
 
 - **The meeting costs nothing and works with 0 points** (`our value`): no page read gives a cost; a meeting moves no one, and charging a step would forbid trading at the end of a day for no rule-based reason.
-- **No allied one-way trade**: this run has no alliances (as `artifacts.md` already states).
+- **No allied one-way trade**: the game has no alliances (as `artifacts.md` already states).
 - **No exchange screen inside a town**: the later edition's town button is not adopted; in a town the two heroes use `garrison.md`'s rows (swap the heroes, trade stacks with the garrison).
 - **Whose Scholar level counts** — the higher of the two (above, *Edge cases*): the pages read do not say; this reading follows from one skilled hero being enough.
-- **No quest log button**: the reference screen has one ([manual page 32](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_32)); this run has no quests.
+- **No quest log button**: the reference screen has one ([manual page 32](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_32)); the game has no quests of this kind.
 
 No part of this brief was stopped.
 
@@ -121,7 +121,7 @@ No new table. The meeting reads existing ones:
 
 ## Tests
 
-The user's acceptance: exchange tests and the screen by touch (CL-160). Expected values are literals with `// brief: docs/mechanics/hero-meeting.md#…`; inputs marked `example` are ours.
+The user's acceptance: exchange tests and the screen by touch. Expected values are literals with `// brief: docs/mechanics/hero-meeting.md#…`; inputs marked `example` are ours.
 
 - **Meeting from an adjacent tile**: hero A routed onto own hero B's tile stops on the tile before it, B does not move, the event `heroesMet` names both; A's points drop by the walk only (with **0** points left next to B, `example`, the meeting still happens). An enemy hero on that tile still gives the battle encounter, not a meeting.
 - **Not adjacent / a garrison hero / another player's hero**: refused or no meeting; state unchanged.
@@ -166,7 +166,7 @@ The exchange screen's functions — both heroes' skills, armies, slots and backp
 
 ## Sources
 
-Study line of T-70: `Hero_meeting` / `Trade` screen (CL-705). Both page names were opened and answer "not found"; the screen was found through the wiki search and the manual pages.
+Study line of T-70: `Hero_meeting` / `Trade` screen. Both page names were opened and answer "not found"; the screen was found through the wiki search and the manual pages.
 
 - https://heroes.thelazy.net/index.php/Hero_meeting — not found (404).
 - https://heroes.thelazy.net/index.php/Trade — not found (404).

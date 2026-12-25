@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-34 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how heroes are hired in a town's tavern: what a hire costs, which two heroes a player is offered and how they are drawn, when the offer changes, which army a hired hero brings, what a hero who left a battle by retreat or surrender keeps when hired again, and how many heroes a player may have. Task 15 declares the persisted fields (`GameState.heroPool: HeroPoolEntry[]`, `HeroPoolEntry = { defId; saved?: Hero }`, `Player.tavern`); task 16 builds their behaviour (`town/tavern.ts`: `tavernCandidates`, `refreshTavern`, the command `hireHero`); task 26 returns a retreating or surrendering hero to the tavern; task 17 builds the tavern dialog from `town-screen.md`. The tavern building's cost and requirement are in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how heroes are hired in a town's tavern: what a hire costs, which two heroes a player is offered and how they are drawn, when the offer changes, which army a hired hero brings, what a hero who left a battle by retreat or surrender keeps when hired again, and how many heroes a player may have. The implementation declares the persisted fields (`GameState.heroPool: HeroPoolEntry[]`, `HeroPoolEntry = { defId; saved?: Hero }`, `Player.tavern`); the implementation builds their behaviour (`town/tavern.ts`: `tavernCandidates`, `refreshTavern`, the command `hireHero`); the implementation returns a retreating or surrendering hero to the tavern; the implementation builds the tavern dialog from `town-screen.md`. The tavern building's cost and requirement are in `town-buildings.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -39,10 +39,10 @@ This brief fixes how heroes are hired in a town's tavern: what a hire costs, whi
 
 ## What we adopt
 
-Boundary: the hire price, two candidates per player, the weekly change and the refill after a hire, the default army's tiers, counts and chances, the one-creature army of a refill hero, the state a retreating or surrendering hero keeps, the limit of eight heroes on the map with garrison heroes not counted, and the free visiting place are game rules and numbers adopted as facts; no hero, name, portrait, rumour, window text or picture of the reference game is copied — our heroes are the run's own `HEROES`, and every label of the tavern dialog is our own, in `src/i18n/ru.ts`.
+Boundary: the hire price, two candidates per player, the weekly change and the refill after a hire, the default army's tiers, counts and chances, the one-creature army of a refill hero, the state a retreating or surrendering hero keeps, the limit of eight heroes on the map with garrison heroes not counted, and the free visiting place are game rules and numbers adopted as facts; no hero, name, portrait, rumour, window text or picture of the reference game is copied — our heroes are our own `HEROES`, and every label of the tavern dialog is our own, in `src/i18n/ru.ts`.
 
 - **Price** `HERO_HIRE_COST` **2500** gold ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
-- **Two places per player**, `TAVERN_SLOTS` **2** (`fixed by the user (CL-109)`: «2 кандидата в неделю на игрока»), shown in every tavern of that player.
+- **Two places per player**, `TAVERN_SLOTS` **2** (`fixed by the user`: «2 кандидата в неделю на игрока»), shown in every tavern of that player.
 - **Drawing the candidates** (`our value` where the reference is silent):
   - Place 0, the faction place: a hero of the player's faction (`Player.faction`), drawn with equal weight among the available heroes of that faction; if none is available, drawn as place 1.
   - Place 1, the open place: a hero of any faction, drawn with equal weight **1** (`our value`) among all available heroes.
@@ -51,25 +51,25 @@ Boundary: the hire price, two candidates per player, the weekly change and the r
   - All draws use the game's stored RNG state, so the same seed gives the same candidates.
 - **When**: every player's two places are redrawn at each week start (day 1 of a week, after the week's growth) and once when a new game starts; the heroes left in the places go back to the pool first. After a hire, the freed place is refilled at once by its own rule (place 0 from the faction, place 1 from all).
 - **Army of a hired hero** (rolled when the hero is hired, with the stored RNG; `our value` for the moment of the roll):
-  - a week-start candidate: its default army — stack 1: the faction's tier-1 basic creature, **10–20**, always; stack 2: the tier-2 basic creature, **4–7**, with **88 %** chance; stack 3: the tier-3 basic creature, **2–3**, with **25 %** chance; each chance rolled on its own (`our value`: the reference card gives one chance per stack) ([hero card template](https://heroes.thelazy.net/index.php/Template:HeroNew), [a knight's hero card](https://heroes.thelazy.net/index.php/Orrin)). The counts are each hero's `HeroDef.startingArmy` rows; this brief sets them to these three ranges for every hero (task 28 writes the final `HEROES`).
+  - a week-start candidate: its default army — stack 1: the faction's tier-1 basic creature, **10–20**, always; stack 2: the tier-2 basic creature, **4–7**, with **88 %** chance; stack 3: the tier-3 basic creature, **2–3**, with **25 %** chance; each chance rolled on its own (`our value`: the reference card gives one chance per stack) ([hero card template](https://heroes.thelazy.net/index.php/Template:HeroNew), [a knight's hero card](https://heroes.thelazy.net/index.php/Orrin)). The counts are each hero's `HeroDef.startingArmy` rows; this brief sets them to these three ranges for every hero (the balance pass writes the final `HEROES`).
   - a war-machine specialist also gets its machine with **88 %** chance ([war machines](https://heroes.thelazy.net/index.php/War_Machine)), once the machine table exists (`blacksmith.md`).
   - a hero who refilled a place during the week: **1** tier-1 basic creature of its faction ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **Where it appears**: as the visiting hero at the town's entrance, owned by the player, with its full mana and the movement points it would have at a day start (`our value`; the pages read do not say).
 - **A free hire** ([errands](errands.md), *A new hero*): the hero an errand brought takes a place by that place's draw; the hire costs nothing, the hero brings its default army, and the place keeps it through every week refresh until it is hired. It ends early only when a hero that left a battle pushes it out (then its player gets **2500** gold, [captivity](captivity.md)) or its player leaves the game.
-- **Refusals** (`hireRefusal(state, townId, slot)`, which the command and the screen both ask): no `tavern` built in the town; the visiting place taken (a garrison hero does not block); fewer than **2500** gold, unless the hire is free; the player already has `MAX_HEROES_PER_PLAYER` **8** heroes outside garrisons (`fixed by the user (CL-109)`: «не больше 8 героев на карте у игрока»; garrison heroes not counted, [heroes](https://heroes.thelazy.net/index.php/Hero)); the place is empty; not the current player's town.
-- **A hero who left a battle** (the return itself is task 26's, in `finishBattle`):
+- **Refusals** (`hireRefusal(state, townId, slot)`, which the command and the screen both ask): no `tavern` built in the town; the visiting place taken (a garrison hero does not block); fewer than **2500** gold, unless the hire is free; the player already has `MAX_HEROES_PER_PLAYER` **8** heroes outside garrisons (`fixed by the user`: «не больше 8 героев на карте у игрока»; garrison heroes not counted, [heroes](https://heroes.thelazy.net/index.php/Hero)); the place is empty; not the current player's town.
+- **A hero who left a battle** (the return itself is the implementation's, in `finishBattle`):
   - it goes back to its player's place 1 at once (the hero there returns to the pool, or moves to place 2 when it is protected: [captivity](captivity.md), *Return to a tavern*) as a `HeroPoolEntry` with `saved`: the same level, experience, primary and secondary skills, spells and artifacts;
   - after a retreat its army is **1** creature of its first default stack; after a surrender, its surviving army ([combat: retreat and surrender](https://heroes.thelazy.net/index.php/Combat));
   - a hero that came back on the last day of a week after its player's own turn keeps its place through the coming week refresh ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)); `Player.tavernMarks` keeps for each place the day of the return and whether that turn was over;
   - a hero freed from captivity comes back by the same function, `returnToTavern` ([captivity](captivity.md));
   - when it leaves the place unhired at a later refresh, it stays in the pool with its `saved` state, and whoever hires it later gets that state.
-- **Rumours are not adopted** (`fixed by the user (CL-109)`: «Слухи не делаем»).
+- **Rumours are not adopted** (`fixed by the user`: «Слухи не делаем»).
 
 ## What we change and why
 
 - **Equal weights instead of the reference's hidden draw.** The pages read do not give how the open place or the heroes within a faction are chosen; equal weights make every hero reachable and are easy to test (`our value`).
-- **The faction place uses `Player.faction`** (the player's own faction in this run), the same as the reference's "starting faction".
-- **No thieves' guild, no troop estimates by tavern count, no taverns on the map in stage 3.** The user's tavern item asks for hiring only (CL-109). The siege-morale bonus of a built tavern is recorded for the siege brief of stage 5, which decides it together with `knightsCourt`.
+- **The faction place uses `Player.faction`** (the player's own faction in this game), the same as the reference's "starting faction".
+- **No thieves' guild, no troop estimates by tavern count, no taverns on the map in stage 3.** The user's tavern item asks for hiring only. The siege-morale bonus of a built tavern is recorded for the siege brief of stage 5, which decides it together with `knightsCourt`.
 - **The army is rolled at the hire**, not at the draw: the dialog shows the hero, its class, level and specialty before the hire, not its counts (`our value`, it keeps `Player.tavern` small).
 
 No part of this brief was stopped.
@@ -114,24 +114,24 @@ hireHero(state, townId, place):
 ## config.ts keys
 
 - `HERO_HIRE_COST = 2500` ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
-- `TAVERN_SLOTS = 2` (`fixed by the user (CL-109)`).
-- `MAX_HEROES_PER_PLAYER = 8` (`fixed by the user (CL-109)`; the same number in [heroes](https://heroes.thelazy.net/index.php/Hero)); counts heroes outside garrisons.
+- `TAVERN_SLOTS = 2` (`fixed by the user`).
+- `MAX_HEROES_PER_PLAYER = 8` (`fixed by the user`; the same number in [heroes](https://heroes.thelazy.net/index.php/Hero)); counts heroes outside garrisons.
 - `HERO_ARMY_STACK_CHANCE_PERCENT = [100, 88, 25]` ([hero card template](https://heroes.thelazy.net/index.php/Template:HeroNew)).
 - `TAVERN_REFILL_ARMY_COUNT = 1` ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - `WAR_MACHINE_SPECIALIST_START_PERCENT = 88` ([war machines](https://heroes.thelazy.net/index.php/War_Machine)).
-- `RETREAT_ARMY_COUNT = 1` ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)), used by task 26.
+- `RETREAT_ARMY_COUNT = 1` ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)), used by the implementation.
 
 ## Content tables
 
-- `HEROES[*].startingArmy` (task 28's final table; the provisional heroes follow it too): three rows in this order — the hero's faction's tier-1 basic creature with `min` **10**, `max` **20**; tier-2 basic, **4–7**; tier-3 basic, **2–3** ([a knight's hero card](https://heroes.thelazy.net/index.php/Orrin)). Row k is present with `HERO_ARMY_STACK_CHANCE_PERCENT[k]`.
-- `Player.tavern` (task 15's type): per place, the hero id or empty, and a marker: `full` (week-start candidate), `refill` (came after a hire) or `keep` (a hero that came back from a battle on the last day of a week, kept through one refresh).
+- `HEROES[*].startingArmy` (the final table; the provisional heroes follow it too): three rows in this order — the hero's faction's tier-1 basic creature with `min` **10**, `max` **20**; tier-2 basic, **4–7**; tier-3 basic, **2–3** ([a knight's hero card](https://heroes.thelazy.net/index.php/Orrin)). Row k is present with `HERO_ARMY_STACK_CHANCE_PERCENT[k]`.
+- `Player.tavern` (the implementation's type): per place, the hero id or empty, and a marker: `full` (week-start candidate), `refill` (came after a hire) or `keep` (a hero that came back from a battle on the last day of a week, kept through one refresh).
 
 ## Tests
 
-For task 16, `src/game/town/tavern.test.ts` (the user's acceptance: candidate pool, weekly refresh and the hero limit, CL-111); expected values written as literals with `// brief: docs/mechanics/tavern.md#…`.
+In `src/game/town/tavern.test.ts` (the user's acceptance: candidate pool, weekly refresh and the hero limit); expected values written as literals with `// brief: docs/mechanics/tavern.md#…`.
 
 - **Cost**: a hire takes exactly **2500** gold; with **2499** gold (`example`) it is refused and the state is unchanged.
-- **Limit of 8**: a player with **8** heroes on the map is refused (`MAX_HEROES_PER_PLAYER`); with **7** on the map and **2** in garrisons the hire succeeds and the map count becomes **8**; with **8** on the map and **1** in a garrison it is refused (the limit `fixed by the user (CL-109)`, the counts `example`).
+- **Limit of 8**: a player with **8** heroes on the map is refused (`MAX_HEROES_PER_PLAYER`); with **7** on the map and **2** in garrisons the hire succeeds and the map count becomes **8**; with **8** on the map and **1** in a garrison it is refused (the limit `fixed by the user`, the counts `example`).
 - **Visiting place**: refused while a hero of the player stands at the town's entrance; allowed when the only hero in the town leads the garrison.
 - **No tavern**: refused in a town without `tavern`.
 - **Pool**: `tavernCandidates` lists every available hero with weight **1** (`our value`), so every hero of `HEROES` not owned and not offered has a weight > 0; a hero owned by a player or offered in another player's place is absent.
@@ -139,7 +139,7 @@ For task 16, `src/game/town/tavern.test.ts` (the user's acceptance: candidate po
 - **Weekly refresh**: on day **8** and day **15** (`example`, the first days of weeks 2 and 3) both places of every player are redrawn; on the days between they do not change; the same seed gives the same heroes.
 - **Refill after a hire**: right after a hire the freed place holds a new hero marked `refill`; hiring it gives an army of exactly **1** tier-1 basic creature ([tavern](https://heroes.thelazy.net/index.php/Tavern)).
 - **Starting army** (seeded, **200** hires of week-start candidates, `example`): stack 1 is always present with **10–20** tier-1 creatures; stack 2, when present, has **4–7** tier-2 creatures; stack 3, when present, has **2–3** tier-3 creatures; both "present" and "absent" occur for stacks 2 and 3; no stack is upgraded.
-- **Return after a battle** (task 26's tests, recorded here): a hero that retreated is in its player's place 1 with its level, skills and artifacts and **1** creature ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)); after a surrender with its surviving army; on the last day of a week it is still there after the refresh.
+- **Return after a battle** (the implementation's tests, recorded here): a hero that retreated is in its player's place 1 with its level, skills and artifacts and **1** creature ([combat: retreat](https://heroes.thelazy.net/index.php/Combat)); after a surrender with its surviving army; on the last day of a week it is still there after the refresh.
 
 ## Sources
 

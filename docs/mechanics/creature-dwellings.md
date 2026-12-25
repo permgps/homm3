@@ -2,7 +2,7 @@
 
 > Roadmap stage 7 · T-72 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-08
 
-This brief fixes the creature dwellings that stand on the map outside towns: how many creatures one offers each week and what happens to those nobody hired, what recruiting there costs and where the recruits go, how a hero takes a dwelling for its player, which dwellings are guarded and by how many creatures, and the weekly growth an owned dwelling adds to its player's towns. Task 31 builds them (`DwellingObject` in `core/types.ts`, `adventure/dwellings.ts`, the recruit dialog opened from the map, the external-dwelling term of `weeklyGrowth`), and task 32's generator places them. The town growth formula with all its terms is `creature-growth.md`'s; this brief owns its map-dwelling term. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes the creature dwellings that stand on the map outside towns: how many creatures one offers each week and what happens to those nobody hired, what recruiting there costs and where the recruits go, how a hero takes a dwelling for its player, which dwellings are guarded and by how many creatures, and the weekly growth an owned dwelling adds to its player's towns. The implementation builds them (`DwellingObject` in `core/types.ts`, `adventure/dwellings.ts`, the recruit dialog opened from the map, the external-dwelling term of `weeklyGrowth`), and the map generator places them. The town growth formula with all its terms is `creature-growth.md`'s; this brief owns its map-dwelling term. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -27,30 +27,30 @@ This brief fixes the creature dwellings that stand on the map outside towns: how
 
 ## Reference edition vs later edition
 
-- In the later edition a map dwelling keeps unhired creatures and piles them up like a town dwelling ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling); [growth](https://heroes.thelazy.net/index.php/Growth)). Not adopted; the reference edition's one-week stock is also the user's rule (`fixed by the user (CL-166)`: «найм раз в неделю»).
+- In the later edition a map dwelling keeps unhired creatures and piles them up like a town dwelling ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling); [growth](https://heroes.thelazy.net/index.php/Growth)). Not adopted; the reference edition's one-week stock is also the user's rule (`fixed by the user`: «найм раз в неделю»).
 - In the later edition the plague month halves the creatures of flagged map dwellings ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)). Not adopted (no week or month effects, `creature-growth.md`).
 - The later edition changes the guards and growth of one tier-7 dwelling of the elemental town and adds dwellings for its new town kinds and neutrals ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)). Not adopted; our line-ups are our own.
 - Price, capture, the growth term and the guard rule for tiers 5–7: no known differences on the pages read.
 
 ## What we adopt
 
-Boundary: the weekly refill to one week's growth without accumulation, the town price with tier 1 free, hiring only by a visiting hero into its army, capture by visiting, the +1 weekly growth per owned dwelling in every town of the owner that has the creature, and the guards of tiers 5–7 of three times the growth that return each week are game rules and numbers adopted as facts; no dwelling name, picture or text of the reference game is copied — every dwelling is the dwelling of one of our own creatures, named in `src/i18n/ru.ts` (task 31).
+Boundary: the weekly refill to one week's growth without accumulation, the town price with tier 1 free, hiring only by a visiting hero into its army, capture by visiting, the +1 weekly growth per owned dwelling in every town of the owner that has the creature, and the guards of tiers 5–7 of three times the growth that return each week are game rules and numbers adopted as facts; no dwelling name, picture or text of the reference game is copied — every dwelling is the dwelling of one of our own creatures, named in `src/i18n/ru.ts`.
 
-- **One dwelling per basic creature**: `DwellingObject` (interfaces stage 7) names the creature id it houses; dwellings exist for tiers **1**–**7** of both factions and for every neutral creature (*Content tables*; `fixed by the user (CL-166)`: «уровней 1–7 обеих фракций и нейтралов»). The upgraded form is never offered ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
-- **Stock**: at every week start each map dwelling's stock is set to its creature's `growth` (`CreatureDef.growth`), owned or not; nothing accumulates ([growth](https://heroes.thelazy.net/index.php/Growth); `fixed by the user (CL-166)`: weekly hiring). A new map starts each dwelling with one week's growth (`our value`; the pages read do not say what a dwelling holds on day 1).
+- **One dwelling per basic creature**: `DwellingObject` (interfaces stage 7) names the creature id it houses; dwellings exist for tiers **1**–**7** of both factions and for every neutral creature (*Content tables*; `fixed by the user`: «уровней 1–7 обеих фракций и нейтралов»). The upgraded form is never offered ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
+- **Stock**: at every week start each map dwelling's stock is set to its creature's `growth` (`CreatureDef.growth`), owned or not; nothing accumulates ([growth](https://heroes.thelazy.net/index.php/Growth); `fixed by the user`: weekly hiring). A new map starts each dwelling with one week's growth (`our value`; the pages read do not say what a dwelling holds on day 1).
 - **Price**: `CreatureDef.cost` per creature, every resource; free for tier **1** (`DWELLING_FREE_TIER`, [creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
 - **Recruiting**: only the hero standing at the dwelling, only after it is its player's; the S-3.3 recruit dialog opens from the map (interfaces stage 7: `townController` holds the dwelling's open state, `src/ui/App.tsx` mounts `RecruitDialog`); the count is from 0 to the stock, limited by what the player can pay and by room in the army; recruits join a stack of the same creature or a free slot of the hero's army. Event `dwellingRecruited` (interfaces).
 - **Capture**: a visit by a hero of another player (after its guards, if any, are beaten or gone) sets `owner` to that player; event for the flag change; a visit by the owner opens the recruit dialog directly.
-- **Growth term**: for each town, for its creature of tier t, `+ EXTERNAL_DWELLING_GROWTH × (map dwellings owned by the town's owner whose creature is that tier's basic creature)`, `EXTERNAL_DWELLING_GROWTH` = **1** ([growth](https://heroes.thelazy.net/index.php/Growth); `creature-growth.md` → *config.ts keys*); `fixed by the user (CL-166)`: «Захват жилища добавляет прирост городу фракции». It is step 4 of `creature-growth.md`'s formula and serves both the basic and the upgraded dwelling of that tier, which share one stock.
+- **Growth term**: for each town, for its creature of tier t, `+ EXTERNAL_DWELLING_GROWTH × (map dwellings owned by the town's owner whose creature is that tier's basic creature)`, `EXTERNAL_DWELLING_GROWTH` = **1** ([growth](https://heroes.thelazy.net/index.php/Growth); `creature-growth.md` → *config.ts keys*); `fixed by the user`: «Захват жилища добавляет прирост городу фракции». It is step 4 of `creature-growth.md`'s formula and serves both the basic and the upgraded dwelling of that tier, which share one stock.
 - **Guards**: tiers **5**, **6**, **7** (`DWELLING_GUARD_TIERS`) get a guard of `DWELLING_GUARD_GROWTH_FACTOR` = **3** × growth basic creatures of the dwelling's own kind ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)). At every week start the guard is restored in full; a guard fights a hero of any player but the owner; a won fight removes it until the week start; after a retreat or a loss the survivors stay. The fight is a battle against the dwelling's guard (`BattleTarget` kind `guard`, interfaces stage 7).
 
 ## What we change and why
 
-- **No generator guard on top of the dwelling's own guard** (`our value`): the reference generator may also put a value-based monster stack in front of a dwelling ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)); our dwellings carry only the tier-5–7 guard of the reference dwelling itself, so one battle decides a dwelling and our small maps are not crowded with guards. Task 32 may still place zone guards on roads.
+- **No generator guard on top of the dwelling's own guard** (`our value`): the reference generator may also put a value-based monster stack in front of a dwelling ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)); our dwellings carry only the tier-5–7 guard of the reference dwelling itself, so one battle decides a dwelling and our small maps are not crowded with guards. The map generator may still place zone guards on roads.
 - **Day-1 stock** (`our value`, above).
 - **No dwelling flagged at the start**: our generator gives no player a map dwelling at the start, so the first-week rule for pre-flagged dwellings does not arise.
 - **Neutral dwellings for every neutral creature**: our neutrals are tiers 1–3 only (`neutral-creatures.md`, `content/creatures.ts`), so the neutral dwellings are of tiers 1–3 and none is guarded; the user's "tiers 1–7 of the neutrals" is met by every neutral tier there is.
-- **No allied visit rule**: no alliances in this run.
+- **No allied visit rule**: no alliances in this game.
 
 No part of this brief was stopped.
 
@@ -91,7 +91,7 @@ weeklyGrowth(state, town, tier) term 4 (creature-growth.md):
 
 ## Content tables
 
-Dwellings exist for tiers 1–7 of both factions and for the neutrals (R71): one dwelling kind per basic, recruitable creature — **7** for `order`, **7** for `forest`, **9** for the neutrals — **23** in all (derived: 7 + 7 + 9). The four summoned spirits have none (`summonOnly`). Growth and price are the creature's own (`content/creatures.ts`, task 28's final values); the guard is derived: 3 × growth for tiers 5–7.
+Dwellings exist for tiers 1–7 of both factions and for the neutrals: one dwelling kind per basic, recruitable creature — **7** for `order`, **7** for `forest`, **9** for the neutrals — **23** in all (derived: 7 + 7 + 9). The four summoned spirits have none (`summonOnly`). Growth and price are the creature's own (`content/creatures.ts`, the final values); the guard is derived: 3 × growth for tiers 5–7.
 
 | Faction | Tier | Creature id | Weekly stock | Price per creature | Guard |
 |---|---|---|---|---|---|
@@ -119,13 +119,13 @@ Dwellings exist for tiers 1–7 of both factions and for the neutrals (R71): one
 | neutral | 3 | `sentinel` | 7 | 185 gold | — |
 | neutral | 3 | `warden` | 7 | 185 gold | — |
 
-The stock, price and guard columns are read from `content/creatures.ts` at the base of this task (they are our creatures' values, not reference numbers); the rules that turn them into a stock, a price and a guard are the reference's (*What we adopt*). If task 31 or a later balance change alters a creature, the table follows the creature, not the reverse.
+The stock, price and guard columns are read from `content/creatures.ts` at the base of this task (they are our creatures' values, not reference numbers); the rules that turn them into a stock, a price and a guard are the reference's (*What we adopt*). If the implementation or a later balance change alters a creature, the table follows the creature, not the reverse.
 
-Proposed persisted shape (task 31 decides, `core/types.ts`): `DwellingObject { kind: "dwelling"; creature: string; owner: number | null; available: number; guard: ArmySlot[] }`.
+Proposed persisted shape (the implementation decides, `core/types.ts`): `DwellingObject { kind: "dwelling"; creature: string; owner: number | null; available: number; guard: ArmySlot[] }`.
 
 ## Tests
 
-The user's acceptance: growth and recruitment tests (CL-168). Expected values are literals with `// brief: docs/mechanics/creature-dwellings.md#…`; inputs marked `example` are ours.
+The user's acceptance: growth and recruitment tests. Expected values are literals with `// brief: docs/mechanics/creature-dwellings.md#…`; inputs marked `example` are ours.
 
 - **Weekly refill without accumulation**: a tier-4 dwelling (`example`: growth **4**) with **4** left at the week's end holds **4** after the week start; with **1** left, also **4**.
 - **Price**: hiring **3** of a tier-2 creature (`example`: 110 gold each) costs **330**; hiring **10** tier-1 creatures costs nothing; with too little gold: refused, state unchanged.
@@ -138,7 +138,7 @@ The user's acceptance: growth and recruitment tests (CL-168). Expected values ar
 
 ## Sources
 
-Study line of T-72: `Creature_generator` (CL-721). The page name was opened and answers "not found"; the dwelling page is its counterpart.
+Study line of T-72: `Creature_generator`. The page name was opened and answers "not found"; the dwelling page is its counterpart.
 
 - https://heroes.thelazy.net/index.php/Creature_generator — not found (404).
 - https://heroes.thelazy.net/index.php/Creature_Generator — other spelling, not found (404).

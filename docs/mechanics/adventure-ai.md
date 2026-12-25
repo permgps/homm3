@@ -2,7 +2,7 @@
 
 > Roadmap stage 8 · T-82 · Rules studied: the reference edition's described computer behaviour and an open engine's adventure-AI document (ideas only, no code) · Research date: 2026-12-08
 
-This brief fixes how a computer player plays its turn on the adventure map: which goals it considers, in which order, how it judges whether an army is weak enough to attack (only through the one army estimate `armyStrength` of `hero/strength.ts`), how it builds, recruits, hires heroes, chooses skills and learns spells, and how the difficulty level changes it. Task 34 builds it as the pure function `nextAiCommand(world, playerId): Command | null` in the core module `ai`, driven one command at a time through `dispatch` (`aiStep`, `runAiTurn`). It owns no new rule of the game: every move it makes is an ordinary command, refused or accepted like a person's. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
+This brief fixes how a computer player plays its turn on the adventure map: which goals it considers, in which order, how it judges whether an army is weak enough to attack (only through the one army estimate `armyStrength` of `hero/strength.ts`), how it builds, recruits, hires heroes, chooses skills and learns spells, and how the difficulty level changes it. The implementation builds it as the pure function `nextAiCommand(world, playerId): Command | null` in the core module `ai`, driven one command at a time through `dispatch` (`aiStep`, `runAiTurn`). It owns no new rule of the game: every move it makes is an ordinary command, refused or accepted like a person's. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -18,7 +18,7 @@ This brief fixes how a computer player plays its turn on the adventure map: whic
 - **A pending visit choice** (arena, paying tree, witch hut, chest) blocks the hero's other commands: the AI resolves it first.
 - **No reachable goal**: the hero sleeps (`setAsleep`) or simply stops; the turn ends when no hero and no town has anything left to do.
 - **A target that moved or vanished** (another hero took it, a stack fled): the next call re-plans from the state; nothing is remembered between calls.
-- **A refused command**: the AI never sends a command it has not checked through the same pure queries the shell uses; if `dispatch` still refuses, the driver ends the turn (task 34's `runAiTurn` guard).
+- **A refused command**: the AI never sends a command it has not checked through the same pure queries the shell uses; if `dispatch` still refuses, the driver ends the turn (the implementation's `runAiTurn` guard).
 - **The whole turn must end**: a turn is capped at `AI_MAX_COMMANDS_PER_TURN` commands.
 - **Ties** between equal options are broken by a seeded draw (`hashSeed(state.seed, state.day, playerId, state.commandCount)`), so the same state always gives the same command.
 
@@ -131,7 +131,7 @@ The goal values, the building order and the skill order above; nothing keyed by 
 
 ## Tests
 
-Task 34, in `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("aiStep")`, `"runAiTurn"`, `"AI determinism"`, `"AI resume"`, `"AI smoke"`):
+The implementation, in `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("aiStep")`, `"runAiTurn"`, `"AI determinism"`, `"AI resume"`, `"AI smoke"`):
 
 - a hero with a pending level-up gets `chooseLevelUpSkill` with the first offered skill of `AI_SKILL_PRIORITY` first;
 - a town with resources builds the first buildable entry of `AI_BUILD_ORDER`, and on easy and normal not on two days in a row;

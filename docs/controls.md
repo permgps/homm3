@@ -323,7 +323,7 @@ The game picks a layout from the screen size (`src/app/layout.ts`):
 - **Phone held upright** (`portrait`): map, a button bar at the bottom, the adventure panel as a bottom sheet, resources at the top.
 - **Tablet or touch laptop** (`desktop` layout with touch): the desktop panel with touch gestures. The panel is wider: the commands stand beside the minimap, and the lists of heroes and towns are squares of four with their arrows under them, so that every target is 44 px.
 
-A device with both a mouse and a finger follows the one used last: after a press of the finger the panel takes the wide form and the words of the finger, after a click the form of a mouse. The change comes a moment after the press has ended, so the press itself always lands where it was aimed.
+A device with both a mouse and a finger follows the one used last: after a press of the finger the panel takes the wide form and the words of the finger, after a click the form of a mouse. The change comes a moment (0.4 s) after the press has ended, so the first press lands where it was aimed. After the change the panel's buttons have their other sizes, so a second press at the old place can meet another button.
 
 | Action | Touch |
 |--------|-------|

@@ -65,9 +65,9 @@ This brief gives the artifact mechanics: the slots of the hero's paper doll and 
 
 ## What we adopt
 
-Boundary: we take as facts the slot layout of the paper doll (`fixed by the user (CL-76)`), which kind fits which slot, the backpack, the four value classes with their AI values and the reference's gold values as corridors, the combination rules (parts occupy their slots, the parts' bonuses stay and the combination's add), the trade between two heroes who meet, and the special status of the spell book and the war machines. We copy no artifact, no artifact name and no description: our artifacts are our own designs (T-63), built against the corridors below, and every rule here is written in our words.
+Boundary: we take as facts the slot layout of the paper doll (`fixed by the user`), which kind fits which slot, the backpack, the four value classes with their AI values and the reference's gold values as corridors, the combination rules (parts occupy their slots, the parts' bonuses stay and the combination's add), the trade between two heroes who meet, and the special status of the spell book and the war machines. We copy no artifact, no artifact name and no description: our artifacts are our own designs (T-63), built against the corridors below, and every rule here is written in our words.
 
-- 14 artifact slots plus 4 war-machine slots and the spell book, 19 slots in all (derived: the sum of the slot list), as our `SlotId` values (`fixed by the user (CL-76)`).
+- 14 artifact slots plus 4 war-machine slots and the spell book, 19 slots in all (derived: the sum of the slot list), as our `SlotId` values (`fixed by the user`).
 - Bonuses only while equipped; the same artifact counts once.
 - Four classes treasure, minor, major, relic.
 - Combinations: parts' slots locked, bonuses of parts and combination together, assembled and taken apart on the doll.
@@ -76,14 +76,14 @@ Boundary: we take as facts the slot layout of the paper doll (`fixed by the user
 
 ## What we change and why
 
-- **Automatic assembly (F-65, the user's decision).** A combination assembles **automatically** inside `equip` when its last missing part is equipped (event `artifactAssembled`); it is taken apart by the command `disassembleArtifact` (event `artifactDisassembled`). There is no assembly prompt and no assembly command. The reference needs a secondary click on a part (*How the reference game does it*); a secondary click is a long-press on a touch screen, and an automatic step removes one hidden action.
+- **Automatic assembly (the user's decision).** A combination assembles **automatically** inside `equip` when its last missing part is equipped (event `artifactAssembled`); it is taken apart by the command `disassembleArtifact` (event `artifactDisassembled`). There is no assembly prompt and no assembly command. The reference needs a secondary click on a part (*How the reference game does it*); a secondary click is a long-press on a touch screen, and an automatic step removes one hidden action.
 - **One `hand` kind.** The reference keeps weapons in the right hand and shields in the left. Our slot kinds (specification) have one `hand` kind that fits either hand, so a hero may hold two weapons or two shields; our artifacts are designed with this in mind (T-63).
-- **Unlimited backpack.** The reference stops at 64 ([artifact](https://heroes.thelazy.net/index.php/Artifact)). Our backpack has no limit (the run's interface fixes "the unlimited bag"); with 36 artifacts and one combination in our set the limit could never matter, and no pick-up is ever lost.
+- **Unlimited backpack.** The reference stops at 64 ([artifact](https://heroes.thelazy.net/index.php/Artifact)). Our backpack has no limit (the interface fixes "the unlimited bag"); with 36 artifacts and one combination in our set the limit could never matter, and no pick-up is ever lost.
 - **Backpack order.** New and unequipped artifacts go to the end; taking one out keeps the order of the rest (`our value`).
 - **Swap.** Equipping onto an occupied slot swaps: the artifact that was there goes where the new one came from — its backpack place, or the other slot if it fits there, else the end of the backpack (`our value`).
-- **Assembly after a gift is the caller's.** `giveArtifact` (pick-ups, rewards, loot) puts the artifact into the first free fitting slot, else at the end of the backpack, and emits no event, as the run's interface fixes it for tasks 08 and 31; a part that completes a combination is put on like any other. It never assembles by itself: a caller that may have put on a last part runs `assembleCompleted` straight after and passes on its `artifactAssembled` events (a map pick-up after `artifactFound`, stage 7). So the F-65 rule holds for gifts too, and `giveArtifact`'s result type stays a location (`our value`).
+- **Assembly after a gift is the caller's.** `giveArtifact` (pick-ups, rewards, loot) puts the artifact into the first free fitting slot, else at the end of the backpack, and emits no event, as the interface fixes it for the implementation; a part that completes a combination is put on like any other. It never assembles by itself: a caller that may have put on a last part runs `assembleCompleted` straight after and passes on its `artifactAssembled` events (a map pick-up after `artifactFound`, stage 7). So the automatic-assembly rule holds for gifts too, and `giveArtifact`'s result type stays a location (`our value`).
 - **Disassembly on the doll only.** `disassembleArtifact` takes apart an equipped combination; the parts go back to the combination's slot and the slots it locked. A combination in the backpack must be equipped first (`our value`, as the reference's action is on the figure).
-- **Transfer.** Between two own heroes on adjacent tiles (8 neighbours), from a slot or the backpack to the receiver's backpack or to a matching empty slot; a part put on the receiver's doll goes through the same `equip` rule and may assemble. No allied one-way trade (no alliances in this run).
+- **Transfer.** Between two own heroes on adjacent tiles (8 neighbours), from a slot or the backpack to the receiver's backpack or to a matching empty slot; a part put on the receiver's doll goes through the same `equip` rule and may assemble. No allied one-way trade (no alliances in this game).
 - **Town transfer.** In a town, the garrison hero and the visiting hero trade artifacts through the same `transferArtifact`, with the same refusals and the same `equip` rule on the receiver's doll, as if they stood on adjacent tiles (`our value`; `garrison.md` fixes it for the town screen, stage 3).
 - **The spell book is an artifact entry (`ARTIFACTS.spellbook`, slot `spellbook`)** that cannot be unequipped, put into the backpack or transferred.
 - **War machines are not artifacts in our tables.** They occupy their slots but are defined in `WAR_MACHINES` (stage 5, `war-machines.md`); `equip`, `unequip` and `transferArtifact` refuse the four machine slots, and trading machines is `war-machines.md`'s.
@@ -171,7 +171,7 @@ The slot list is a type (`SlotId`), not a number. The backpack has no capacity k
 ```
 SlotId = "head" | "neck" | "shoulders" | "torso" | "rightHand" | "leftHand" | "ring1" | "ring2" | "feet"
        | "misc1" | "misc2" | "misc3" | "misc4" | "misc5"
-       | "ballista" | "ammoCart" | "firstAidTent" | "catapult" | "spellbook"        // fixed by the user (CL-76)
+       | "ballista" | "ammoCart" | "firstAidTent" | "catapult" | "spellbook"        // fixed by the user
 ArtifactSlotKind = "head" | "neck" | "shoulders" | "torso" | "hand" | "ring" | "feet" | "misc" | "spellbook"
 ArtifactClass = "treasure" | "minor" | "major" | "relic"
 ArtifactDef = { slot: ArtifactSlotKind; class: ArtifactClass; value: number;   // value = gold value
@@ -283,7 +283,7 @@ Hand-computed; inputs `example`. Tests in `src/game/hero/*.test.ts` through `equ
 
 ## Sources
 
-The study line of T-15 (CL-617) is `Artifacts`, `Combination_artifacts`, `Artifact_slot`. Pages were opened as raw wiki text (`?action=raw`), 28 loads:
+The study line of T-15 is `Artifacts`, `Combination_artifacts`, `Artifact_slot`. Pages were opened as raw wiki text (`?action=raw`), 28 loads:
 
 - Artifacts (redirect): https://heroes.thelazy.net/index.php/Artifacts → https://heroes.thelazy.net/index.php/List_of_artifacts
 - Artifact (slots, backpack, classes, AI values): https://heroes.thelazy.net/index.php/Artifact

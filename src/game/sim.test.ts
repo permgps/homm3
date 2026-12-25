@@ -12,6 +12,21 @@ import { newLandsGame } from "./lands";
 import { captivityWorld, placeHero } from "./testing";
 import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simBattles, simGames, simLands, veteranCounters, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
 
+/** Set by one test: the next command of the computer player is one the rules of the mode refuse. */
+const refuse = vi.hoisted(() => ({ on: false }));
+vi.mock("./commands", async (original) => {
+  const real = await original<typeof import("./commands")>();
+  return {
+    ...real,
+    aiStep: (...args: Parameters<typeof real.aiStep>) => {
+      if (!refuse.on) return real.aiStep(...args);
+      // The answer is the rules' own: a command of a walked map in a game of regions.
+      const command = { type: "planRoute", heroId: args[0].state.heroes[0].id, target: { x: 0, y: 0 } } as const;
+      return { command, result: real.dispatch(args[0], command), stop: "refused" as const };
+    },
+  };
+});
+
 const [FIRST, SECOND] = Object.keys(FACTIONS);
 
 describe("bench battles", () => {
@@ -447,6 +462,15 @@ describe("bench games of the regions mode", () => {
       expect(() => simLands({ n: 2, seed: 1 })).toThrow("a broken rule");
     } finally {
       broken.mockRestore();
+    }
+  });
+
+  it("a command the rules refuse stops the run", () => {
+    refuse.on = true;
+    try {
+      expect(() => simLands({ n: 2, seed: 1 })).toThrow(/game 0 of seed 1 stopped in turn 1: .*"reason":"rule"/);
+    } finally {
+      refuse.on = false;
     }
   });
 

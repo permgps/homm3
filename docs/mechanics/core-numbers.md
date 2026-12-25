@@ -321,7 +321,7 @@ Hand-computed expected values. The creature stats used are those of our prototyp
 
 ## Sources
 
-The study line of T-02 (CL-598) is `Damage`, `Defend`, `Experience`, `Movement`, `Neutral_creatures` / `Wandering_monsters`. All pages were opened as raw wiki text (`?action=raw`), 24 loads in total:
+The study line of T-02 is `Damage`, `Defend`, `Experience`, `Movement`, `Neutral_creatures` / `Wandering_monsters`. All pages were opened as raw wiki text (`?action=raw`), 24 loads in total:
 
 - Damage: https://heroes.thelazy.net/index.php/Damage
 - Defend (a redirect to the combat order): https://heroes.thelazy.net/index.php/Defend → https://heroes.thelazy.net/index.php/Combat

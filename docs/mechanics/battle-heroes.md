@@ -2,7 +2,7 @@
 
 > Roadmap stage 5 · T-50 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes what a hero does in a battle: that either side may be led by a hero, how the hero's attack and defense reach its units, the tactics phase before the first round, the battle effect of each battle skill (archery, offense, armorer, resistance, first aid, artillery, ballistics, eagle eye) per level, battle experience for the winner, and what becomes of a hero who loses. Task 25 builds the battle sides (`BattleSideState`, `createBattle(state, setup)`, `BattleState.phase`, `sides[s].tacticsColumns`, `tacticsMove`, `endTactics`) and the battle-skill cases; task 26 builds the war machines (`war-machines.md`) and the exits (`retreat-surrender.md`); task 27 builds the screen (`battle-interface.md`). The skill levels themselves and their bonus rows are owned by `secondary-skills.md`; the battle experience formula by `core-numbers.md`; artifact placement by `artifacts.md`; the tavern pool by `tavern.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes what a hero does in a battle: that either side may be led by a hero, how the hero's attack and defense reach its units, the tactics phase before the first round, the battle effect of each battle skill (archery, offense, armorer, resistance, first aid, artillery, ballistics, eagle eye) per level, battle experience for the winner, and what becomes of a hero who loses. The implementation builds the battle sides (`BattleSideState`, `createBattle(state, setup)`, `BattleState.phase`, `sides[s].tacticsColumns`, `tacticsMove`, `endTactics`) and the battle-skill cases; the implementation builds the war machines (`war-machines.md`) and the exits (`retreat-surrender.md`); the implementation builds the screen (`battle-interface.md`). The skill levels themselves and their bonus rows are owned by `secondary-skills.md`; the battle experience formula by `core-numbers.md`; artifact placement by `artifacts.md`; the tavern pool by `tavern.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -79,7 +79,7 @@ Per level basic, advanced, expert (the values `secondary-skills.md` already reco
 Boundary: the two optional heroes, the hero's attack and defense added to its units, one hero cast per round, the tactics strips of [3](https://heroes.thelazy.net/index.php/Tactics), [5](https://heroes.thelazy.net/index.php/Tactics) and [7](https://heroes.thelazy.net/index.php/Tactics) columns and their level-for-level cancelling, the battle numbers of the eight battle skills, battle experience with its hero and capture bonus, and the artifacts that pass to the winner are game rules and numbers adopted as facts; no screen, picture, text, hero or other proper name of the reference game is copied — the descriptions here are ours, and every label in play is in `src/i18n/ru.ts`.
 
 - **Sides.** Every battle has two `BattleSideState`s (attacker 0 on the left, defender 1 on the right); each may have a hero (`heroId`) or none. The hero is not a unit: it has no hex, cannot be targeted, and is drawn behind its side's back edge.
-- **Hero attack and defense** reach every own unit, war machines included, through `heroBonuses` (primary attack/defense with the limiter `side: "own"`, task 06); a side without a hero adds nothing.
+- **Hero attack and defense** reach every own unit, war machines included, through `heroBonuses` (primary attack/defense with the limiter `side: "own"`); a side without a hero adds nothing.
 - **One hero cast per round**: `HERO_CASTS_PER_ROUND` **1** (`battle-spells.md`; [combat](https://heroes.thelazy.net/index.php/Combat)), recorded per side in `castThisRound`; the spells cast are listed in `spellsCast` (for eagle eye).
 - **Tactics phase** (`BattleState.phase = "tactics"`): with d = own tactics level − enemy tactics level (a side without a hero counts 0), the side with d > 0 gets `tacticsColumns` = **3**, **5**, **7** for d = 1, 2, 3 ([tactics](https://heroes.thelazy.net/index.php/Tactics)); the other side gets **0**. Only that side acts in the phase: `tacticsMove` moves one own creature stack to a free, walkable hex whose column lies within the strip (both hexes for a two-hex stack), any number of times; `endTactics` ends the phase and starts round 1. No spell, wait, defend, attack or exit is possible in the phase (*What we change and why*).
 - **The banner** of a side with a hero is carried by one of its stacks, strengthens the stacks near it and costs morale when it falls: a rule of our own, [battle-banner](battle-banner.md). It can be handed over in the tactics phase too.
@@ -96,11 +96,11 @@ Boundary: the two optional heroes, the hero's attack and defense added to its un
 
 ## What we change and why
 
-- **No exits during the tactics phase.** The reference lets the hero retreat or surrender during the phase ([combat: tactics phase](https://heroes.thelazy.net/index.php/Combat)); ours does not (the run's `exitCheck` answers `notNow` in the phase). Reason: the phase is a placement step before any blow; ending the battle there gives nothing the first round does not give, and keeping the exit buttons off the tactics bar leaves it with one action, «Тактика: начать бой».
+- **No exits during the tactics phase.** The reference lets the hero retreat or surrender during the phase ([combat: tactics phase](https://heroes.thelazy.net/index.php/Combat)); ours does not (`exitCheck` answers `notNow` in the phase). Reason: the phase is a placement step before any blow; ending the battle there gives nothing the first round does not give, and keeping the exit buttons off the tactics bar leaves it with one action, «Тактика: начать бой».
 - **No tight formation.** We keep the one spread formation of the existing setup; the formation switch of the hero screen is not built (`hero-screen.md`). Reason: it changes only the opening positions, and the tactics phase already lets a hero rearrange.
 - **Tactics strip in a siege** stops at the wall (*Edge cases*, `our value`). Reason: a stack placed beyond the wall would skip the siege.
 - **Two-hex stacks** must fit wholly inside the strip (`our value`). Reason: the strip is a column limit on every hex a stack occupies.
-- **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the run's task statement names the enemy hero, and creature casts are not stored per side.
+- **Eagle eye learns only the enemy hero's spells**, not those of enemy creature casters (`our value`). Reason: the reference page speaks of spells "used in combat" without naming creatures; the request names the enemy hero, and creature casts are not stored per side.
 - **Eagle eye needs a spell book** (`our value`). Reason: a learned spell is kept in the book.
 - **Siege bonus adds to the hero bonus** (`our value`): a siege won against a defending hero gives both the hero bonus and the capture bonus, their sum derived in *Edge cases*. Reason: the experience page names the two events separately and gives no rule that they share one bonus.
 - **A hero beaten by a player is held** by the winner, a rule of our own with its own brief: [captivity](captivity.md). The next line keeps the rule for a defeat by neutrals and by a player without a town.
@@ -112,7 +112,7 @@ No part of this brief was stopped. The study line's page `Battle` is a redirect 
 ## Formula
 
 ```
-sides:                                   // createBattle(state, setup), task 25
+sides:                                   // createBattle(state, setup), the implementation
     sides[0] = attacker { owner, heroId | null, monsterId?, townId? }, sides[1] = defender { … }
     castThisRound = false, spellsCast = [], tacticsColumns = 0, bonuses = [], exit = null
 
@@ -154,7 +154,7 @@ defeatedHero(loser, winner):
 
 - `TACTICS_COLUMNS_BY_LEVEL = [0, 3, 5, 7]` — columns of the strip for a tactics advantage of 0…3 levels ([tactics](https://heroes.thelazy.net/index.php/Tactics); the same numbers as the `tacticsColumns` rows of `secondary-skills.md`). Section: *What we adopt → Tactics phase*.
 - `EXP_FOR_CAPTURED_TOWN = 500` ([experience](https://heroes.thelazy.net/index.php/Experience)). Section: *What we adopt → Battle experience*.
-- Already in `config.ts`, used as they are: `EXP_PER_KILLED_HP` **1**, `EXP_FOR_DEFEATED_HERO` **500** ([experience](https://heroes.thelazy.net/index.php/Experience), `core-numbers.md`), `HERO_CASTS_PER_ROUND` **1** (`battle-spells.md`), `BATTLE_WIDTH` **15**, `BATTLE_HEIGHT` **11** ([combat](https://heroes.thelazy.net/index.php/Combat)). `RETREAT_ARMY_COUNT` **1** is `tavern.md`'s key (task 26).
+- Already in `config.ts`, used as they are: `EXP_PER_KILLED_HP` **1**, `EXP_FOR_DEFEATED_HERO` **500** ([experience](https://heroes.thelazy.net/index.php/Experience), `core-numbers.md`), `HERO_CASTS_PER_ROUND` **1** (`battle-spells.md`), `BATTLE_WIDTH` **15**, `BATTLE_HEIGHT` **11** ([combat](https://heroes.thelazy.net/index.php/Combat)). `RETREAT_ARMY_COUNT` **1** is `tavern.md`'s key.
 
 ## Content tables
 
@@ -176,7 +176,7 @@ The basic artillery level's single shot and the 1-point bottom of every heal ran
 
 ## Tests
 
-For task 25, `src/game/battle/heroes.test.ts` (the user's acceptance: a test of each skill's effect in battle, CL-137). Expected values are literals with `// brief: docs/mechanics/battle-heroes.md#tests`; test creatures are defined by their numbers in the test file. Each sample number is `example` unless linked.
+In `src/game/battle/heroes.test.ts` (the user's acceptance: a test of each skill's effect in battle). Expected values are literals with `// brief: docs/mechanics/battle-heroes.md#tests`; test creatures are defined by their numbers in the test file. Each sample number is `example` unless linked.
 
 - **Hero attack and defense**: a test creature with attack 5, defense 5, damage 10–10, health 100 (`example`) hits an equal one: no hero → **10** damage per creature; the attacker's hero has attack 4 (`example`) → 10 × (1 + 4 × [0.05](https://heroes.thelazy.net/index.php/Damage)) = **12**; the defender's hero has defense 4 instead → 10 × (1 − 4 × [0.025](https://heroes.thelazy.net/index.php/Damage)) = **9**.
 - **Offense** (melee, base 100 `example`, attack = defense): none **100**, basic **110**, advanced **120**, expert **130** (`secondary-skills.md`, *Mechanic results in later stages*).

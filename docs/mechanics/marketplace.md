@@ -2,7 +2,7 @@
 
 > Roadmap stage 3 · T-33 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how a player swaps one resource for another at a marketplace, how the rate depends on how many marketplaces the player owns, how a trade is counted in whole units, and what the resource silo of each faction yields per day. Task 16 builds the market (`town/market.ts`: `marketRate`, `marketCount`, the command `trade`); the silo is a row of `TOWN_BUILDINGS` with its `resourcePerDay` effect (task 15, from `town-buildings.md`); task 17 builds the market dialog from `town-screen.md`. The building costs and requirements of the marketplace and the silo are in `town-buildings.md` and are not repeated here. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
+This brief fixes how a player swaps one resource for another at a marketplace, how the rate depends on how many marketplaces the player owns, how a trade is counted in whole units, and what the resource silo of each faction yields per day. The implementation builds the market (`town/market.ts`: `marketRate`, `marketCount`, the command `trade`); the silo is a row of `TOWN_BUILDINGS` with its `resourcePerDay` effect (from `town-buildings.md`); the implementation builds the market dialog from `town-screen.md`. The building costs and requirements of the marketplace and the silo are in `town-buildings.md` and are not repeated here. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user (CL-…)`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -35,18 +35,18 @@ This brief fixes how a player swaps one resource for another at a marketplace, h
 
 Boundary: the rate table, the three resource classes, the whole-lot trade, the count of marketplaces as the only input, the cap at nine and the silo's per-day yield are game rules and numbers adopted as facts; no window text, picture, offer sentence or proper name of the reference game is copied, and every label of our market dialog is our own, in `src/i18n/ru.ts`.
 
-- **Rates** 1:1 from the reference table for **1** to **9** marketplaces and every pair class (*Content tables*; [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace)); a count above **9** uses the row of **9** (the user asked for "формула 1:1" in CL-106; the table is that rule).
+- **Rates** 1:1 from the reference table for **1** to **9** marketplaces and every pair class (*Content tables*; [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace)); a count above **9** uses the row of **9** (the user asked for "формула 1:1"; the table is that rule).
 - **Count**: the number of towns owned by the trading player that have a built `marketplace` (`marketCount(state, playerId)`).
 - **Where**: a trade is made from the market dialog of one of the player's towns that has a `marketplace`; no hero needs to be present.
 - **Whole lots** as described: buying k units at "N → 1" costs k × N; selling k units at "1 → N" yields k × N gold. A trade between two different non-gold resources is always "N → 1" in the table, so it buys k units (derived from the [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace)).
 - **Refusals**: the same resource on both sides; zero marketplaces; a town without a marketplace or not the current player's; k < 1; not enough of the resource given.
-- **Silo yields** (assumption A7): `order` «Склад руды и дерева» gives **1** ore and **1** wood a day (`fixed by the user (CL-213)`); `forest` «Склад самоцветов» gives **1** gem a day (`fixed by the user (CL-216)`). These are the silo rows of `town-buildings.md`.
+- **Silo yields**: `order` «Склад руды и дерева» gives **1** ore and **1** wood a day (`fixed by the user`); `forest` «Склад самоцветов» gives **1** gem a day (`fixed by the user`). These are the silo rows of `town-buildings.md`.
 
 ## What we change and why
 
-- **The Forest silo yields gems, not crystal.** The woodland town of the reference yields **1** crystal ([resource silo](https://heroes.thelazy.net/index.php/Resource_Silo)); the user fixed **1** gem for our Forest faction (`fixed by the user (CL-216)`, assumption A7). The Order silo matches the reference.
+- **The Forest silo yields gems, not crystal.** The woodland town of the reference yields **1** crystal ([resource silo](https://heroes.thelazy.net/index.php/Resource_Silo)); the user fixed **1** gem for our Forest faction (`fixed by the user`). The Order silo matches the reference.
 - **The silo pays from the next day start**, together with the halls' income at day start (`our value`; the pages read do not settle the day of construction, and paying at day start keeps all income in one place, `town-hall-fort.md`).
-- **No giving resources to other players.** The game has no alliances between players in this run; the reference's gift function is not built.
+- **No giving resources to other players.** The game has no alliances between players; the reference's gift function is not built.
 - **No trading map location in stage 3.** Its fixed five-marketplace rate is recorded for the map-object brief of stage 7.
 - **No town-kind trading upgrades** (artifact or creature trading): our two trees have none.
 
@@ -102,18 +102,18 @@ Example lots: with one marketplace, buying **3** ore (`example`) costs 3 × 2500
 | 8 | 556 → 1 | 1111 → 1 | 1 → 112 | 2 → 1 | 4 → 1 | 1 → 225 | 1 → 1 | 2 → 1 | [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace) |
 | 9 or more | 500 → 1 | 1000 → 1 | 1 → 125 | 2 → 1 | 4 → 1 | 1 → 250 | 1 → 1 | 2 → 1 | [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace) |
 
-Silo rows (from `town-buildings.md`, repeated for the tests): `order` `resourceSilo` `resourcePerDay` **1** wood and **1** ore (`fixed by the user (CL-213)`); `forest` `resourceSilo` `resourcePerDay` **1** gems (`fixed by the user (CL-216)`).
+Silo rows (from `town-buildings.md`, repeated for the tests): `order` `resourceSilo` `resourcePerDay` **1** wood and **1** ore (`fixed by the user`); `forest` `resourceSilo` `resourcePerDay` **1** gems (`fixed by the user`).
 
 ## Tests
 
-For task 16, `src/game/town/market.test.ts`; expected values are this brief's table, kept in the test file (F-2), with `// brief: docs/mechanics/marketplace.md#content-tables`.
+In `src/game/town/market.test.ts`; expected values are this brief's table, kept in the test file, with `// brief: docs/mechanics/marketplace.md#content-tables`.
 
-- **Rates for 1 … N marketplaces** (the user's acceptance, CL-108): for every count from **1** to **9** and for **10** (`example`), and for every one of the eight pair classes, `marketRate` returns the cell of the table above; the counts **9** and **10** return the same row. One concrete pair per class is enough per count (for example wood → ore for `commonToCommon`, wood → gems for `commonToRare`, gems → wood for `rareToCommon`, sulfur → crystal for `rareToRare`).
+- **Rates for 1 … N marketplaces** (the user's acceptance): for every count from **1** to **9** and for **10** (`example`), and for every one of the eight pair classes, `marketRate` returns the cell of the table above; the counts **9** and **10** return the same row. One concrete pair per class is enough per count (for example wood → ore for `commonToCommon`, wood → gems for `commonToRare`, gems → wood for `rareToCommon`, sulfur → crystal for `rareToRare`).
 - **Count**: a player with marketplaces in **3** of its towns (`example`) and a fourth town without one gets `marketCount` **3**; a marketplace in another player's town is not counted.
 - **Whole lots**: with **1** marketplace, `trade` of **3** lots gold → ore takes **7500** gold and gives **3** ore; **4** lots gems → gold takes **4** gems and gives **200** gold (derived above); with **2** marketplaces, **2** lots wood → ore takes **14** wood and gives **2** ore (derived: 2 × the **7** of the [rate table](https://heroes.thelazy.net/index.php/Template:Marketplace)).
 - **Refused, state unchanged** (`JSON.stringify` equal): **0** marketplaces; wood → wood; **0** lots; **7499** gold for the **7500**-gold trade (`example`); a town without a marketplace; a town of another player.
 - **Count changes at once**: building a second marketplace (another town) between two trades moves the second trade to row **2** (`example`).
-- **Silo**: an `order` town with `resourceSilo` adds **1** wood and **1** ore at the next day start, a `forest` town **1** gems (`fixed by the user (CL-213)`, `fixed by the user (CL-216)`); nothing on the day it is built.
+- **Silo**: an `order` town with `resourceSilo` adds **1** wood and **1** ore at the next day start, a `forest` town **1** gems (`fixed by the user`, `fixed by the user`); nothing on the day it is built.
 
 ## Sources
 
