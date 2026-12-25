@@ -34,7 +34,7 @@ The wiki has no pages of its own for these screens (`Main_menu`, `Kingdom_Overvi
 
 ## Our design
 
-Boundary: the functions — a menu of new game, continue, load and settings; a setup of map size, players, factions, starting heroes, difficulty and seed; a saves list; an end-of-game result; a warning with the days left — are taken as functions; no picture, frame, video, layout proportion, wording or name of the reference screens is copied. Our screens use the project's own panels, buttons and placeholder art, and our own Russian texts (`ru.menu`, `ru.setup`, `ru.summary`, `ru.saves`, `ru.difficulty`).
+Boundary: the functions — a menu of new game, continue, load and settings; a setup of map size, players, factions, starting heroes, difficulty and seed; a saves list; an end-of-game result; a warning with the days left — are taken as functions; no picture, frame, video, layout proportion, wording or name of the reference screens is copied. Our screens use the project's own panels, buttons and painted art, and our own Russian texts (`ru.menu`, `ru.setup`, `ru.summary`, `ru.saves`, `ru.difficulty`).
 
 Common rules: every action by tap, no hover and no key needed (a hotkey always has a button); every button, cell and row tap target at least **44 × 44** CSS px; the screens respect the safe-area insets (`env(safe-area-inset-*)`); a part taller than its box scrolls inside (`overflow-y: auto`); no information only in a `title`. Layouts come from `src/app/layout.ts`: **desktop**, **compact-landscape** (phone on its side), **portrait** (phone upright).
 

@@ -2,7 +2,7 @@
 
 # Assets
 
-Most art is painted procedurally by our own Node scripts; the rest are temporary CC0 / CC BY placeholders.
+The art is our own, apart from some interface icons: part of it is rendered by our Node scripts, part is drawn with an open image model from our own descriptions. Those icons, the sounds, the music and the fonts are third-party; [CREDITS.md](../CREDITS.md) lists them with their licenses.
 
 ## Where assets live
 
@@ -31,7 +31,7 @@ Most art is painted procedurally by our own Node scripts; the rest are temporary
 | `scripts/pack-town-art.mjs` | `node scripts/pack-town-art.mjs <faction> <dir>` | Packs finished town images (panorama 2000×860, cut-out buildings at atlas scale with their foot anchors, 96 px icons) into the faction's town atlas and prints its `BUILDING_SPRITES` places; used for both factions, whose towns `paint:town` now skips |
 | `scripts/pack-art.mjs` | `node scripts/pack-art.mjs <atlas> <dir>… [--only <prefix>,…] [--quality <q>]` | Packs finished pictures (every `<frame>.png` becomes the frame `<frame>`) into an interface atlas at webp quality 70; used for the painted portraits and class emblems (`portraits/portraits`: 192 px portraits, 96 px emblems) and the painted icons (`icons/painted`: 96 px spell, skill, artifact, war machine, map object, town and resource icons and the hero screen marks, 288 × 144 town list pictures that cover the list slot); a folder with an `anchors.json` gives its frames their foot anchors, `<frame>_shadow` follows `<frame>` (the painted map, nature and relief atlases) |
 
-All painters need `cwebp`.
+All painters and packers need `cwebp`, except `scripts/paint-icon.mjs`, which writes PNG files itself.
 
 ## Installable web app
 

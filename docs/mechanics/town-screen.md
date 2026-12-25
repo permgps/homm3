@@ -45,7 +45,7 @@ The wiki has no page of its own for the town screen (`Town_screen`: HTTP 404). T
 ### 5. Tavern
 
 - A picture of the tavern's interior at the top, a rumour line, the two heroes for hire as portraits with an information line about the selected one, the price, hire, a button for the players' standings and exit; a secondary click on a portrait opens that hero's screen ([manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51)).
-- **What is animated**: the manual page names no motion; the picture at the top shows the tavern's interior (the annotated picture of [manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51)). Ours is a still painted picture (*Our design*).
+- **What is animated**: the manual page names no motion; the picture at the top shows the tavern's interior (the annotated picture of [manual page 51](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_51)). Our window has no such picture (*Our design*).
 
 ### 6. Mage guild with level shelves
 
@@ -85,7 +85,7 @@ The pictures were looked at in the session's scratchpad and deleted; none is sto
 
 ## Our design
 
-Boundary: we take the functions of the reference town screens as facts — a town view of the built buildings that opens each building's function, the town's income, levels and growth at a glance, a construction grid with the states of each building and a card with requirements and cost, one recruit dialog with a slider and a maximum, a market with give and get sides and rates, a tavern with two candidates and a price, a guild with one shelf per level, a blacksmith offering its machines, two army rows with the garrison and the visiting hero, and the upgrade from a stack's card. Their expression is not copied: no reference image is stored, and the layout proportions, frames, icons, colours, pictures and every text are our own — the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), our own painted buildings in the panorama, and all labels in `src/i18n/ru.ts`.
+Boundary: we take the functions of the reference town screens as facts — a town view of the built buildings that opens each building's function, the town's income, levels and growth at a glance, a construction grid with the states of each building and a card with requirements and cost, one recruit dialog with a slider and a maximum, a market with give and get sides and rates, a tavern with two candidates and a price, a guild with one shelf per level, a blacksmith offering its machines, two army rows with the garrison and the visiting hero, and the upgrade from a stack's card. Their expression is not copied: no reference image is stored, and the layout proportions, frames, icons (apart from some taken from game-icons.net, see `CREDITS.md`), colours, pictures and every text are our own — the project's stained wood, gilt frames and bronze buttons (`public/assets/ui/painted/`), our own painted buildings in the panorama, and all labels in `src/i18n/ru.ts`.
 
 ### Opening, switching, closing
 
@@ -139,8 +139,8 @@ The quick buttons are the always-available path to every function, so nothing de
 
 ### Tavern dialog (`TavernDialog`)
 
-- Our painted tavern picture at the top; two candidate cards (portrait, name, class, level, specialty icon with one line); the price; «Нанять» for the selected card; «Закрыть». A tap selects a card, «Нанять» hires; long-press a card opens the hero's information (its hero screen in a read-only form). When hiring is not possible, «Нанять» is disabled with one line of reason under it (no free visiting place, 8 heroes on the map, not enough gold). No rumour line.
-- `portrait`: the two cards stacked; the button fixed at the bottom.
+- Two candidate cards (portrait, name, level, class with its emblem, faction, primary skills, secondary skills), each with its own «Нанять» button that names the price; «Закрыть». «Нанять» hires; a tap or a long press on a card opens the hero's information card. When hiring is not possible, «Нанять» is disabled with one line of reason under it (no free visiting place, 8 heroes on the map, not enough gold). No rumour line.
+- `portrait`: the two cards stacked; «Закрыть» fixed at the bottom.
 
 ### Mage guild dialog (`MageGuildDialog`)
 

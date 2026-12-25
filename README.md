@@ -2,7 +2,7 @@
 
 > A browser turn-based fantasy strategy with classic HoMM3-style mechanics and an original world.
 
-Realmforge (working title) brings the adventure map, heroes, towns, resources, weekly cycle and hex tactical combat of the genre to the browser. The mechanics follow the classic formula; the world, art, sound, names and texts are our own. The interface and all player-facing text are in Russian.
+Realmforge (working title) brings the adventure map, heroes, towns, resources, weekly cycle and hex tactical combat of the genre to the browser. The mechanics follow the classic formula; the world, names, texts and art are our own, apart from some interface icons; the sounds, music and fonts are third-party, under free licenses. The interface and all player-facing text are in Russian.
 
 **Status:** a complete single-player game against the computer, from the main menu to victory or defeat, on a computer and on a phone. Multiplayer, a map editor and a third faction are still ahead (see the roadmap in [PROJECT.md](PROJECT.md) §10).
 
@@ -13,7 +13,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-Requires Node.js and npm. Asset painting scripts additionally need `cwebp`.
+Requires Node.js and npm. Asset painting scripts, except the one for the app icons, additionally need `cwebp`.
 
 ## Key Features
 
@@ -23,10 +23,10 @@ Requires Node.js and npm. Asset painting scripts additionally need `cwebp`.
 - **Movement** — movement points, terrain costs, roads, 8-direction A* pathing, multi-day route preview, monster zones of control.
 - **Hex tactical battle** — speed-ordered turns, morale and luck, creature abilities, surround, relief of the field, the hero's banner, veteran stacks, war machines, sieges, retreat and surrender, auto and quick battle.
 - **Magic** — 67 spells of four schools, for the battle and for the map.
-- **Computer opponents** — one to three of them on five difficulty levels, playing by the same rules in a Web Worker.
+- **Computer opponents** — one to three of them on five difficulty levels, acting through the same commands as the player; their turns are computed in a Web Worker.
 - **Goals and modes** — five challenges with an optional time limit, a score and medals; a trial mode of regions instead of a walked map.
 - **Saves** — five slots and an autosave, also in the middle of a battle.
-- **Original painted art** — land, towns, creatures, portraits and the interface are made for this game, partly by our own procedural scripts, partly with an open image model (see [CREDITS.md](CREDITS.md)).
+- **Original painted art** — land, towns, creatures, portraits and the interface are made for this game, partly by our own procedural scripts, partly with an open image model; some interface icons come from game-icons.net (see [CREDITS.md](CREDITS.md)).
 - **Deterministic core** — the same seed always produces the same game, ready for replays and multiplayer.
 - **Playable on phones** — landscape and portrait layouts, touch gestures (tap, long-press, drag, pinch), tap-to-aim battles, fullscreen and an installable web app.
 
@@ -62,7 +62,7 @@ Further reading: [PROJECT.md](PROJECT.md) (full design document, in Russian) · 
 
 ## Legal
 
-Mechanics and balance numbers follow Heroes of Might and Magic III (game rules are not protected by copyright); no original game files, art, texts, proper names or code are used, and factions and creatures are our own (see [PROJECT.md](PROJECT.md) §2). Third-party assets are CC0 or CC BY and listed in [CREDITS.md](CREDITS.md).
+Mechanics and balance numbers follow Heroes of Might and Magic III (game rules are not protected by copyright); no original game files, art, texts, proper names or code are used, and factions and creatures are our own (see [PROJECT.md](PROJECT.md) §2). Third-party assets (sounds, music, fonts and some interface icons) are under CC0, CC BY or the SIL Open Font License and listed in [CREDITS.md](CREDITS.md).
 
 ## License
 

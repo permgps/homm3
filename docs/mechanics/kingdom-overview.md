@@ -17,7 +17,7 @@ The wiki has no page of its own for the screen (`Kingdom_Overview`: no such page
 
 ## Our design
 
-Boundary: the functions — lists of every hero, every town and the kingdom's income, each row leading to its screen — are taken as functions; no picture, frame, layout proportion or wording of the reference screen is copied. Our dialog uses the project's own panels, icons and texts (`ru.kingdom.*`).
+Boundary: the functions — lists of every hero, every town and the kingdom's income, each row leading to its screen — are taken as functions; no picture, frame, layout proportion or wording of the reference screen is copied. Our dialog uses the project's own panels, icons (apart from some taken from game-icons.net, see `CREDITS.md`) and texts (`ru.kingdom.*`).
 
 Common rules: every action by tap, no hover and no key needed (the `K` hotkey has the side-panel and phone-drawer buttons); tap targets at least **44 × 44** CSS px; safe-area insets respected; a list taller than its box scrolls inside; no information only in a `title`. Layouts from `src/app/layout.ts`.
 

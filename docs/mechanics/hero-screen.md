@@ -64,7 +64,7 @@ The reference hero screen is described area by area in the original manual, copi
 
 ## Our design
 
-Boundary: we take the functions of the reference hero screen as facts — which information it shows (portrait, class and level, primary skills, specialty, experience, spell points, morale and luck with their sources, 8 secondary skills, the paper doll with every slot, the backpack, a 7-stack army with move, merge, swap and split, dismissal) and the level-up choice between two skills, one dialog per level. Its expression is not copied: no reference image is stored, and the layout proportions, frames, icons, colours and every text are our own, in the project's painted wood, gilt and bronze interface pieces (`public/assets/ui/painted/`), with all labels in `src/i18n/ru.ts`.
+Boundary: we take the functions of the reference hero screen as facts — which information it shows (portrait, class and level, primary skills, specialty, experience, spell points, morale and luck with their sources, 8 secondary skills, the paper doll with every slot, the backpack, a 7-stack army with move, merge, swap and split, dismissal) and the level-up choice between two skills, one dialog per level. Its expression is not copied: no reference image is stored, and the layout proportions, frames, icons (apart from some taken from game-icons.net, see `CREDITS.md`), colours and every text are our own, in the project's painted wood, gilt and bronze interface pieces (`public/assets/ui/painted/`), with all labels in `src/i18n/ru.ts`.
 
 ### Opening and closing
 

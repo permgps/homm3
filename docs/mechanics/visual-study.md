@@ -76,7 +76,7 @@ Also read as project documents: `PROJECT.md` §9 (source list) and `docs/testing
 
 ## Our design
 
-Boundary: adopted as fact are the functions only — which things move (creature actions attack, shoot, cast, defend, move or fly, being hurt, death; heroes walking in eight directions; owner flags; turning mills), the battlefield of 11 × 15 hexes with 1- and 2-hex figures, the eight map directions, and where portraits and icons are used and in which relative sizes (a large and a small creature portrait, skills with their level, artifact and war-machine slots, spells by school); the reference game's frame counts would be adopted as fact too, but no page opened gives them (stopped below). Expression is not copied: every look, shape, pose, colour and frame drawing is ours, painted by our scripts.
+Boundary: adopted as fact are the functions only — which things move (creature actions attack, shoot, cast, defend, move or fly, being hurt, death; heroes walking in eight directions; owner flags; turning mills), the battlefield of 11 × 15 hexes with 1- and 2-hex figures, the eight map directions, and where portraits and icons are used and in which relative sizes (a large and a small creature portrait, skills with their level, artifact and war-machine slots, spells by school); the reference game's frame counts would be adopted as fact too, but no page opened gives them (stopped below). Expression is not copied: every look, shape, pose, colour and frame drawing is ours, painted by our scripts or generated from our own descriptions with an open image model (`CREDITS.md`).
 
 Stopped: frame counts of the reference game — no page opened gives them; our counts below are `our value`.
 
