@@ -187,6 +187,15 @@ describe("the zone of the banner while a spell is aimed", () => {
     expect(status()).toBe(target.battlePick + ZONE);
   });
 
+  it("another spell chosen names the zone of the hex the pointer came to while the first was aimed", async () => {
+    await play();
+    await aim("bless");
+    point(FRIEND);
+    controller.magic.cancel();
+    await aim("fireWall");
+    expect(status()).toBe(target.battlePick + ZONE);
+  });
+
   it("the outline of a new turn names the zone under a resting pointer", async () => {
     await play();
     point(FRIEND);

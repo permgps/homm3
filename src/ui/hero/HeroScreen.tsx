@@ -11,6 +11,7 @@ import { controller } from "../../app/controller";
 import { heroScreenView, type AbsentHero } from "../../app/errands/models";
 import { useHeroUI } from "../../app/hero/heroController";
 import { warMachineCard } from "../../app/describe";
+import { phaseReason } from "../../app/lands/shell";
 import { useUI } from "../../app/store";
 import {
   LEVEL_EXP,
@@ -256,7 +257,8 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
   const stack = hero.army[pickedSlot];
   const full = hero.army.length >= MAX_ARMY_SLOTS;
-  const canSplit = stack !== undefined && stack.count > 1 && !full;
+  const [noSplit, noUpgrade] = [phaseReason(game, "splitArmyStack"), phaseReason(game, "upgradeStack")];
+  const canSplit = stack !== undefined && stack.count > 1 && !full && !noSplit;
   const canDismiss = canDismissHero(game, hero.id);
   const splitHint = full ? s.splitFull : s.splitHint;
   // «Улучшить» is offered to a hero standing in a town of the player (its visiting or garrison hero).
@@ -270,13 +272,13 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
           <button type="button" className="btn hs-split-btn" disabled={!canSplit} onClick={onSplit}>
             {s.split}
           </button>
-          {canSplit ? null : <span className="muted hs-hint-line">{splitHint}</span>}
+          {canSplit || noSplit ? null : <span className="muted hs-hint-line">{splitHint}</span>}
         </div>
         <div className="hs-action">
-          <button type="button" className="btn hs-upgrade-btn" disabled={!inTown || stack === undefined} onClick={onUpgrade}>
+          <button type="button" className="btn hs-upgrade-btn" disabled={!inTown || stack === undefined || noUpgrade !== null} onClick={onUpgrade}>
             {t.town.upgrade.go}
           </button>
-          {inTown ? null : <span className="muted hs-hint-line">{t.town.upgrade.notHere}</span>}
+          {inTown || noUpgrade ? null : <span className="muted hs-hint-line">{t.town.upgrade.notHere}</span>}
         </div>
         <div className="hs-action">
           <button type="button" className="btn hs-dismiss-btn" disabled={!canDismiss} onClick={onDismiss}>
@@ -403,6 +405,8 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
   const splitStack = hero.army[pickedSlot];
   const title = s.title(hero.name);
+  // Stacks and artifacts keep their places outside the gathering of a turn of regions: said before anything is pressed.
+  const refused = away ? null : phaseReason(game, "transferArtifact");
   const portrait = usePictureSize("large");
 
   return (
@@ -432,6 +436,10 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
           <p className="hs-hint hs-away" data-away>
             <Icon name="quest" size={16} color="#e9c46a" /> {t.errands.absent.readOnly(away.status)}
           </p>
+        ) : refused ? (
+          <p className="hs-hint hs-away" data-phase-note>
+            {refused}
+          </p>
         ) : (
           <PickedHint hero={hero} />
         )}
@@ -448,7 +456,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
             {desktop ? null : <BondLine hero={hero} onCard={setCard} />}
           </div>
           <div className="hs-pane hs-pane-artifacts" data-pane="artifacts" ref={setArtifactsPane}>
-            <PaperDoll hero={hero} onCard={setCard} readOnly={away !== null} />
+            <PaperDoll hero={hero} onCard={setCard} readOnly={away !== null} refused={refused} />
             <DollMachines hero={hero} pane={artifactsPane} onCard={setCard} />
           </div>
           <div className="hs-pane hs-pane-army" data-pane="army">

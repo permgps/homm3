@@ -2,12 +2,10 @@
 // must have an entry in HANDLERS (the compiler enforces it), so a new event
 // always gets an explicit presentation decision, even if it is "nothing".
 import {
-  turnDays,
   MINE_INCOME,
   calendar,
   getObject,
   hasTavern,
-  townIncome,
   type AdventureEvent,
   type BattleResult,
   type BattleTarget,
@@ -23,6 +21,7 @@ import { isSilent, noteOf } from "../captivity/news";
 import { sessionController } from "../session/sessionController";
 import type { BattleNote } from "../captivity/models";
 import { haptic } from "../haptics";
+import { shownTownIncome } from "../lands/shell";
 import { ask, toast } from "../feedback";
 
 /** What presenters may ask the controller to do in response to the player's choice. */
@@ -125,11 +124,12 @@ export const HANDLERS: Handlers = {
     const { state } = host.world;
     if (isSilent(e)) return;
     if (state.heroes.find((h) => h.id === e.heroId)?.owner !== viewerId(state)) return;
+    const town = getObject(state, e.objectId);
     audio.play("confirm");
     await ask({
       title: e.name,
-      // A turn of the regions mode pays the day's income of every day of its week.
-      text: (state.lands ? t.lands.captured : t.events.townCaptured)(townIncome(host.world.state, e.objectId).gold * (state.lands ? turnDays(host.world.state) : 1)),
+      // Of a day; in the regions mode of a turn.
+      text: (state.lands ? t.lands.captured : t.events.townCaptured)(town?.kind === "town" ? shownTownIncome(state, town).gold : 0),
       icon: "town",
       buttons: [{ label: t.common.great, primary: true }],
     });

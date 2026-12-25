@@ -9,7 +9,7 @@ import { goalModel } from "../app/challenge/models";
 import { openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { absentHeroes, type AbsentHero } from "../app/errands/models";
 import { townPeople } from "../app/kingdomModel";
-import { turnKingdomIncome } from "../app/lands/shell";
+import { shownTownIncome, turnKingdomIncome } from "../app/lands/shell";
 import { openRegion } from "../app/lands/ui";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
@@ -22,7 +22,6 @@ import {
   hasDwelling,
   maxMana,
   regionOfHero,
-  townIncome,
   type GameState,
   type Hero,
   type Resources,
@@ -239,7 +238,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
             {hire.length > 0 ? hire.map((h) => `${creatureNames(h.creatures)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
           </span>
           <span className="muted">
-            {game.lands ? (town.builtToday ? t.lands.builtThisTurn : t.lands.notBuiltThisTurn) : town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {t.kingdom.incomePerDay(townIncome(game, town.id).gold)}
+            {game.lands ? (town.builtToday ? t.lands.builtThisTurn : t.lands.notBuiltThisTurn) : town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {(game.lands ? t.lands.goldPerTurn : t.kingdom.incomePerDay)(shownTownIncome(game, town).gold)}
           </span>
         </span>
       </button>

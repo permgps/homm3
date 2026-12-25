@@ -5,10 +5,11 @@
 // once; every action is a command through controller.town.
 import { useEffect, useRef, useState } from "react";
 import { controller } from "../../app/controller";
+import { shownTownIncome } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { useUI } from "../../app/store";
 import { TownScene } from "../../render/TownScene";
-import { TOWN_BUILDINGS, activeBuildings, townIncome, RESOURCE_IDS, type GameState, type TownObject } from "../../game";
+import { TOWN_BUILDINGS, activeBuildings, RESOURCE_IDS, type GameState, type TownObject } from "../../game";
 import { t } from "../../i18n";
 import { InfoCard } from "../hero/InfoCard";
 import { BlacksmithDialog } from "./BlacksmithDialog";
@@ -106,8 +107,10 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
 
   const active = activeBuildings(game, town.id);
   const kinds = activeKinds(game, town);
-  const income = townIncome(game, town.id);
-  const incomeParts = RESOURCE_IDS.filter((r) => income[r] > 0).map((r) => s.incomePart(income[r], t.resources[r]));
+  const income = shownTownIncome(game, town);
+  // A region's town says its income in the words of the region's card.
+  const line = game.lands ? t.lands.income : s.incomeLine;
+  const incomeParts = RESOURCE_IDS.filter((r) => income[r] > 0).map((r) => (game.lands ? t.events.incomePart(income[r], r) : s.incomePart(income[r], t.resources[r])));
 
   useEffect(() => {
     const scene = new TownScene();
@@ -143,7 +146,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
           {game.lands?.phase === "campaign" ? <span className="ts-over">{t.lands.gatheringOver}</span> : null}
           <span className="muted ts-faction">{s.faction(t.factions[town.faction] ?? town.faction)}</span>
           <span className="ts-income" data-income>
-            {incomeParts.length > 0 ? s.incomeLine(incomeParts.join(", ")) : s.noIncome}
+            {incomeParts.length > 0 ? line(incomeParts.join(", ")) : game.lands ? t.lands.noIncome : s.noIncome}
           </span>
         </div>
         <button type="button" className="btn ts-exit" onClick={() => controller.town.close()}>

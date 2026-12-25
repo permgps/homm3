@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
+import { phaseReason } from "../../app/lands/shell";
 import { veteranLines } from "../../app/veterans";
 import { garrisonRow, MAX_ARMY_SLOTS, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
@@ -54,8 +55,9 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
   // What the town can make of the stack, the player short of the price included.
   const variants = upgradeCheck(game, armyRef, slot).filter((v) => v.refusal !== "rule");
   const variant = variants.find((v) => v.to === picked) ?? variants[0];
-  const canSplit = withSplit && stack.count > 1 && army.length < MAX_ARMY_SLOTS;
-  const reason = !variant ? u.notHere : variant.refusal ? t.town.rejection[variant.refusal] : null;
+  const refused = phaseReason(game, "upgradeStack");
+  const canSplit = withSplit && phaseReason(game, "splitArmyStack") === null && stack.count > 1 && army.length < MAX_ARMY_SLOTS;
+  const reason = refused ? refused : !variant ? u.notHere : variant.refusal ? t.town.rejection[variant.refusal] : null;
   const reasonLine = reason ? <p className="ts-reason" data-reason>{reason}</p> : null;
   const costLine = variant ? (
     <p className="ts-line" data-up-cost>
@@ -81,7 +83,7 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         }
         footer={
           <>
-            <button type="button" className="btn primary ts-upgrade" disabled={!variant || variant.refusal !== null} onClick={() => setConfirming(true)}>
+            <button type="button" className="btn primary ts-upgrade" disabled={refused !== null || !variant || variant.refusal !== null} onClick={() => setConfirming(true)}>
               {u.go}
             </button>
             {withSplit ? (

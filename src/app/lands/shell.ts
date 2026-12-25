@@ -1,9 +1,12 @@
-// What the shell does differently in the regions mode outside the screen of the regions: the order of an attack and the
-// income of a turn.
+// What the shell does differently in the regions mode outside the screen of the regions: the order of an attack, the
+// income of a turn and the words for what the phase of the turn refuses.
 import {
   RESOURCE_IDS,
   kingdomIncome,
+  landsRefusal,
   regionMines,
+  regionView,
+  townIncome,
   turnDays,
   weeklyIncome,
   type BattleTarget,
@@ -11,7 +14,9 @@ import {
   type GameState,
   type KingdomIncome,
   type Resources,
+  type TownObject,
 } from "../../game";
+import { t } from "../../i18n";
 
 /** The command of an attack: in the regions mode the target is the region's town. */
 export function battleOrder(state: GameState, heroId: number, target: BattleTarget, quick: boolean): Command {
@@ -41,3 +46,17 @@ export function turnKingdomIncome(state: GameState, playerId: number): KingdomIn
 }
 
 export const turnIncome = (state: GameState, playerId: number): Resources => turnKingdomIncome(state, playerId).total;
+
+/** What a town gives as its screen tells it: of a day; in the regions mode of a turn, the very figure of the region's card. */
+export function shownTownIncome(state: GameState, town: TownObject): Resources {
+  const region = state.lands && town.owner !== null ? regionView(state, town.owner, town.id).known : null;
+  return region?.income ?? townIncome(state, town.id);
+}
+
+/**
+ * Why the phase of the turn refuses this kind of command, in words, or null when it does not (in an ordinary game never).
+ * Shown beside a disabled button, before a press. Whether it refuses is the core's answer.
+ */
+export function phaseReason(state: GameState, type: Command["type"]): string | null {
+  return landsRefusal(state, type) === "wrongPhase" ? t.lands.reasons.gatheringOnly : null;
+}

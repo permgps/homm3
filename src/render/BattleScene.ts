@@ -553,6 +553,11 @@ export class BattleScene {
     return { hex: best, byPointer: around };
   }
 
+  /** The height on the screen, in its pixels, of the middle of a hex as the field is panned and zoomed now. */
+  hexScreenY(h: Hex): number {
+    return this.field.position.y + BattleScene.center(h).y * this.field.scale.y;
+  }
+
   /** The side whose hero a hit reports (hexAt's pseudo hex of a hero strip), or null for a field hex. */
   heroSide(h: Hex): Side | null {
     return h.x === HERO_HEX[0].x && h.y === HERO_HEX[0].y ? 0 : h.x === HERO_HEX[1].x && h.y === HERO_HEX[1].y ? 1 : null;

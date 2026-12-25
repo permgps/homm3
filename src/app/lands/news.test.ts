@@ -53,7 +53,7 @@ describe("the computer's attack", () => {
     target.garrison = [];
     stage(1, target, 0);
     const events = play(attack(heroOf(1).id, target.id), true);
-    expect(useLandsNews.getState()).toEqual({ lines: [`${heroOf(1).name} напал на вашу область «${target.name}» и захватил её`], open: false });
+    expect(useLandsNews.getState()).toEqual({ lines: [`${heroOf(1).name} нападает на вашу область «${target.name}» и захватывает её`], open: false });
     for (const e of events) if (e.type === "regionTaken" || e.type === "townCaptured") expect(isSilent(e)).toBe(true);
   });
 
@@ -68,7 +68,7 @@ describe("the computer's attack", () => {
     stage(1, target, 0);
     play(attack(heroOf(1).id, target.id), true);
     const lines = useLandsNews.getState().lines;
-    expect(lines[0]).toBe(`${heroOf(1).name} напал на вашу область «${target.name}», но она устояла`);
+    expect(lines[0]).toBe(`${heroOf(1).name} нападает на вашу область «${target.name}», но она держится`);
     // Its end is named once: by the captivity messages when it was taken prisoner, else by a line here.
     expect([...lines, ...useCaptivityNews.getState().lines].filter((line) => line.includes(hero.name))).toHaveLength(1);
   });
@@ -82,7 +82,7 @@ describe("the computer's attack", () => {
     const name = hero.name;
     play(attack(heroOf(1).id, target.id), true);
     const lines = useLandsNews.getState().lines;
-    expect(lines[0]).toBe(`${heroOf(1).name} напал на вашу область «${target.name}» и захватил её`);
+    expect(lines[0]).toBe(`${heroOf(1).name} нападает на вашу область «${target.name}» и захватывает её`);
     expect([...lines, ...useCaptivityNews.getState().lines].filter((line) => line.includes(name))).toHaveLength(1);
   });
 
@@ -111,7 +111,7 @@ describe("the human's attack that meets no army", () => {
     const events = play(attack(heroOf(0).id, target.id), false);
     const { lines, open } = useLandsNews.getState();
     expect(open).toBe(true);
-    expect(lines[0]).toContain(`${foe.name} без войска повержен без боя`);
+    expect(lines[0]).toContain(`${foe.name} без войска сдаётся без боя и попадает в плен`);
     expect(lines.at(-1)).toBe(held ? `Область «${target.name}» ещё обороняется` : `Область «${target.name}» теперь ваша`);
     for (const e of events) if (e.type === "heroDefeated" || e.type === "townCaptured") expect(isSilent(e)).toBe(true);
   });

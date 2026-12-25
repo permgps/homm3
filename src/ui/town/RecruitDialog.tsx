@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
+import { phaseReason } from "../../app/lands/shell";
 import { useUI } from "../../app/store";
 import { useTown } from "../../app/town/townController";
 import {
@@ -96,8 +97,10 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
   const n = Math.min(count, limit);
   const army = to === "visiting" ? (visitor?.army ?? []) : garrisonRow(game, town);
   const fits = army.some((s) => s.creature === id) || army.length < MAX_ARMY_SLOTS;
-  let reason: string | null = null;
-  if (available === 0) reason = r.noStock;
+  let reason = phaseReason(game, "recruit");
+  if (reason) {
+    // The phase of the turn takes no hire: said before what the hire itself would lack.
+  } else if (available === 0) reason = r.noStock;
   else if (limit === 0) reason = t.town.rejection.resources;
   else if (to === "visiting" && !visitor) reason = r.noVisiting;
   else if (!fits) reason = r.noRoom;

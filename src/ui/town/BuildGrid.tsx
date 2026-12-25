@@ -7,12 +7,13 @@
 // guard below swallows it (see GhostClickGuard).
 import { useState } from "react";
 import { controller } from "../../app/controller";
+import { phaseReason } from "../../app/lands/shell";
 import { canBuild, type GameState, type TownObject } from "../../game";
 import { t } from "../../i18n";
 import { BUILDING_ICONS } from "../../render/sprites";
 import { PaintedImage } from "../PaintedImage";
 import { useLongPress } from "../hero/useLongPress";
-import { cellState, CELL_ICONS, gridBuildings } from "./gridState";
+import { cellState, CELL_ICONS, gridBuildings, type CellState } from "./gridState";
 import { TownModal } from "./shared";
 
 /** How long after the grid opens a click without its own pointerdown counts as the leftover of the opening tap (ms). */
@@ -39,17 +40,24 @@ export class GhostClickGuard {
   }
 }
 
+/** The word of a cell's state; a turn of the regions mode has one building where a day of an ordinary game has. */
+function stateLabel(game: GameState, state: CellState): string {
+  if (state === "phase") return t.lands.overBadge;
+  return state === "today" && game.lands ? t.lands.builtBadge : t.town.grid.states[state];
+}
+
 function Cell({ game, town, id }: { game: GameState; town: TownObject; id: string }) {
-  const state = cellState(canBuild(game, town.id, id));
+  const state = cellState(canBuild(game, town.id, id), phaseReason(game, "build") !== null);
+  const label = stateLabel(game, state);
   const open = () => controller.town.openDialog("building", { building: id, fromGrid: true });
   const press = useLongPress(open, open);
   const name = t.buildings[town.faction]?.[id]?.name ?? id;
   return (
-    <button type="button" className={`slot ts-cell ts-cell-${state}`} data-building={id} data-state={state} aria-label={`${name}: ${t.town.grid.states[state]}`} {...press}>
+    <button type="button" className={`slot ts-cell ts-cell-${state}`} data-building={id} data-state={state} aria-label={`${name}: ${label}`} {...press}>
       {BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage image={BUILDING_ICONS[town.faction][id]} size={40} /> : null}
       <span className="ts-cell-name">{name}</span>
       <span className="ts-badge" data-badge={state}>
-        <span aria-hidden="true">{CELL_ICONS[state]}</span> {t.town.grid.states[state]}
+        <span aria-hidden="true">{CELL_ICONS[state]}</span> {label}
       </span>
     </button>
   );

@@ -20,6 +20,7 @@ import {
   type TerrainId,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
+import { phaseReason } from "./shell";
 
 export type OwnerKind = "own" | "foe" | "neutral" | "unknown";
 
@@ -88,6 +89,8 @@ export interface RegionCard {
   heroes: CardHero[];
   captives: string | null;
   openTown: boolean;
+  /** The two own heroes here who can hand over stacks and artifacts, and why they cannot now; null without two. */
+  exchange: { pair: [number, number]; refusal: string | null } | null;
   movers: Mover[];
   attackers: Attacker[];
   /** Said in place of the facts or the actions that are missing. */
@@ -190,6 +193,7 @@ export function regionCardModel(state: GameState, playerId: number, regionId: nu
     heroes: [],
     captives: null,
     openTown: false,
+    exchange: null,
     movers: [],
     attackers: [],
     note: known ? null : t.lands.unknown,
@@ -211,6 +215,8 @@ export function regionCardModel(state: GameState, playerId: number, regionId: nu
   const who = (hero: Hero) => ({ heroId: hero.id, defId: hero.defId, name: hero.name });
   if (owner === "own") {
     card.openTown = true;
+    const [first, second] = card.heroes;
+    if (second && commanding(state, playerId)) card.exchange = { pair: [first.heroId, second.heroId], refusal: phaseReason(state, "transferArtifact") };
     card.movers = heroes.filter((h) => regionOfHero(state, h.id)?.id !== regionId).map((h) => ({ ...who(h), refusal: moveRefusalText(state, h.id, regionId) }));
     return card;
   }

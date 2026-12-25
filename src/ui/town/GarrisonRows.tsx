@@ -4,6 +4,7 @@
 // merge, another: swap); a second tap on the picked stack opens its card.
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
+import { phaseReason } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { stackLabel } from "../../app/veterans";
 import { MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
@@ -70,6 +71,8 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
   const garrisonArmy = garrisonRow(game, town);
   const garrisonRef: ArmyRef = { kind: "garrison", townId: town.id };
   const visitorRef: ArmyRef | null = visitor ? { kind: "hero", heroId: visitor.id } : null;
+  // In the regions mode the rows give nothing away after the gathering: a tap tells about the stack.
+  const refused = phaseReason(game, "moveStack");
   const pickedStack = selected ? (selected.ref.kind === "garrison" ? garrisonArmy : visitor?.army ?? [])[selected.slot] : undefined;
   return (
     <section className="ts-rows" aria-label={`${r.garrison}, ${r.visiting}`}>
@@ -90,16 +93,21 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
         </div>
       </div>
       <p className="muted ts-rows-hint" data-hint>
-        {hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint)}
+        {refused ? [refused, ...(hint ? [hint] : [])].join(" · ") : (hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint))}
       </p>
       {error && dialog === null ? (
         <p className="ts-reason" role="alert" data-reason>
           {error}
         </p>
       ) : null}
-      <button type="button" className="btn ts-swap" disabled={!inside && !visitor} onClick={() => void controller.town.swapTownHeroes()}>
+      <button type="button" className="btn ts-swap" disabled={(!inside && !visitor) || phaseReason(game, "swapTownHeroes") !== null} onClick={() => void controller.town.swapTownHeroes()}>
         {r.swap}
       </button>
+      {game.lands && inside && visitor ? (
+        <button type="button" className="btn ts-swap" data-act="exchange" disabled={phaseReason(game, "transferArtifact") !== null} onClick={() => controller.showExchange(visitor.id, inside.id)}>
+          {t.lands.exchange}
+        </button>
+      ) : null}
       {!inside && !visitor ? <span className="muted ts-hint-line">{r.swapBlocked}</span> : null}
     </section>
   );

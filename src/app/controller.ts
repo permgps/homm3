@@ -1103,6 +1103,11 @@ export class GameController implements PresenterHost {
     audio.play("close", 0.4);
   }
 
+  /** How far down the screen a hex of the battlefield stands now, 0 to 1 (null: no battle on the screen). */
+  battleHexDepth(hex: Hex): number | null {
+    return this.renderer?.battleHexDepth(hex) ?? null;
+  }
+
   /** The «…» sheet of the compact battle layouts. */
   setBattleSheet(open: boolean): void {
     if (useBattleUI.getState().sheet === open) return;

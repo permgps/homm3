@@ -23,8 +23,8 @@ function isPicked(picked: Picked, heroId: number, location: ArtifactLocation): b
   return ("slot" in from && "slot" in location && from.slot === location.slot) || ("backpack" in from && "backpack" in location && from.backpack === location.backpack);
 }
 
-/** The information card of an artifact; an assembled combination in a slot gets «Разобрать». */
-export function artifactCard(hero: Hero, id: string, location: ArtifactLocation, readOnly = false): CardSpec {
+/** The information card of an artifact; an assembled combination in a slot gets «Разобрать», or the reason it is `refused` now. */
+export function artifactCard(hero: Hero, id: string, location: ArtifactLocation, readOnly = false, refused: string | null = null): CardSpec {
   const text = t.hero.screen.artifactCard;
   const def = artifactDef(id);
   const icon = <Picture image={artifactPic(id)} kind="icon" />;
@@ -39,23 +39,25 @@ export function artifactCard(hero: Hero, id: string, location: ArtifactLocation,
     ...(def.bonuses.length > 0 ? bonusLines(def) : [text.noBonuses]),
   ];
   const slot = "slot" in location ? location.slot : null;
+  const apart = def.parts !== undefined && slot !== null && !readOnly;
+  if (apart && refused) lines.push(refused);
   return {
     title: artifactName(id),
     icon,
     text: t.artifacts[id]?.description,
     rows,
     lines,
-    action: def.parts && slot && !readOnly ? { label: text.disassemble, run: () => void controller.hero.disassemble(hero.id, slot) } : undefined,
+    action: apart && !refused ? { label: text.disassemble, run: () => void controller.hero.disassemble(hero.id, slot) } : undefined,
   };
 }
 
-function DollSlot({ hero, slot, picked, onCard, readOnly }: { hero: Hero; slot: SlotId; picked: Picked; onCard: (c: CardSpec) => void; readOnly: boolean }) {
+function DollSlot({ hero, slot, picked, onCard, readOnly, refused }: { hero: Hero; slot: SlotId; picked: Picked; onCard: (c: CardSpec) => void; readOnly: boolean; refused: string | null }) {
   const id = hero.artifacts.equipped[slot];
   const locked = hero.artifacts.locked.includes(slot);
   const slotName = t.slots[slot];
   const selected = isPicked(picked, hero.id, { slot });
   const size = usePictureSize("icon");
-  const info = () => onCard(id ? artifactCard(hero, id, { slot }, readOnly) : { title: slotName, text: locked ? t.hero.screen.slotLocked : t.hero.screen.slotEmpty });
+  const info = () => onCard(id ? artifactCard(hero, id, { slot }, readOnly, refused) : { title: slotName, text: locked ? t.hero.screen.slotLocked : t.hero.screen.slotEmpty });
   const press = useLongPress(info, () => {
     if (readOnly || (slot === "spellbook" && picked === null && id)) info();
     else void controller.hero.tapArtifact(hero.id, { slot });
@@ -105,7 +107,8 @@ function BackpackCell({ hero, index, picked, onCard, readOnly }: { hero: Hero; i
   );
 }
 
-export function PaperDoll({ hero, onCard, readOnly = false }: { hero: Hero; onCard: (c: CardSpec) => void; readOnly?: boolean }) {
+/** `refused`: why nothing may change its place now, in words; the reason itself stands in the head of the hero screen. */
+export function PaperDoll({ hero, onCard, readOnly = false, refused = null }: { hero: Hero; onCard: (c: CardSpec) => void; readOnly?: boolean; refused?: string | null }) {
   const picked = useHeroUI((s) => s.picked);
   const pickedFromSlot = picked?.kind === "artifact" && picked.heroId === hero.id && "slot" in picked.from;
   return (
@@ -114,7 +117,7 @@ export function PaperDoll({ hero, onCard, readOnly = false }: { hero: Hero; onCa
         <h3 className="hs-h">{t.hero.screen.doll}</h3>
         <div className="hs-doll">
           {SLOT_IDS.map((slot) => (
-            <DollSlot key={slot} hero={hero} slot={slot} picked={picked} onCard={onCard} readOnly={readOnly} />
+            <DollSlot key={slot} hero={hero} slot={slot} picked={picked} onCard={onCard} readOnly={readOnly} refused={refused} />
           ))}
         </div>
       </section>
@@ -130,7 +133,7 @@ export function PaperDoll({ hero, onCard, readOnly = false }: { hero: Hero; onCa
           <button
             type="button"
             className="btn hs-drop"
-            disabled={!pickedFromSlot}
+            disabled={!pickedFromSlot || refused !== null}
             onClick={() => void controller.hero.tapArtifact(hero.id, { backpack: hero.artifacts.backpack.length })}
           >
             {t.hero.screen.backpackDrop}

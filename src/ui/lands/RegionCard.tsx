@@ -50,6 +50,18 @@ export function RegionCard({ game, regionId, busy }: { game: GameState; regionId
             ))}
           </section>
         ) : null}
+        {card.exchange ? (
+          <div className="lands-row">
+            <button type="button" className="btn lands-wide" data-act="exchange" disabled={busy || card.exchange.refusal !== null} onClick={() => controller.showExchange(...card.exchange!.pair)}>
+              {x.exchange}
+            </button>
+            {card.exchange.refusal ? (
+              <p className="lands-reason" data-reason="exchange">
+                {card.exchange.refusal}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {card.note ? <p className="lands-note">{card.note}</p> : null}
         {card.known ? (
           <>

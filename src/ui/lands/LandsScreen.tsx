@@ -1,7 +1,6 @@
 // The screen of the regions mode: the turn and the goal, the twelve regions on one picture that always fits, the two
 // buttons of the turn and the card of a tapped region. A phone held upright shows the same country turned on its side
 // (x and y swapped), so that a region stays large enough for a finger.
-import { useMemo } from "react";
 import { audio } from "../../app/audio";
 import { goalModel } from "../../app/challenge/models";
 import { controller } from "../../app/controller";
@@ -38,7 +37,8 @@ function LandsView({ game }: { game: GameState }) {
   const selected = useLandsUI((s) => s.regionId);
   const fullscreen = useFullscreen();
   const model = regionMapModel(game, game.currentPlayer);
-  const goal = useMemo(() => goalModel(game), [game, model.turn]);
+  // Read anew at every redraw: the state is changed in place, so nothing made of it may be kept by its identity.
+  const goal = goalModel(game);
   const x = t.lands;
   const turned = (p: Point): Point => (upright ? { x: p.y, y: p.x } : p);
   const points = (list: Point[]) => list.map((p) => `${turned(p).x},${turned(p).y}`).join(" ");
@@ -60,6 +60,9 @@ function LandsView({ game }: { game: GameState }) {
             <b>{goal.name}</b> {goal.lines.join(" · ")}
           </span>
         ) : null}
+        <span className="lands-legend">
+          <i aria-hidden="true" /> {x.closedBorder}
+        </span>
       </header>
       <div className="lands-map">
         <div className="lands-board" style={{ "--w": w, "--h": h } as React.CSSProperties}>

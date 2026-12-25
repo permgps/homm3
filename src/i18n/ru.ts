@@ -1671,7 +1671,19 @@ export const ru = {
       attackInCampaign: "Нападать можно в походе",
       moveInGathering: "Переходить можно только во время сбора",
       unarmed: "У героя нет войска",
+      gatheringOnly: "Сбор окончен: это можно сделать в следующем ходу",
     },
+    /** The two heroes of a region hand over stacks and artifacts. */
+    exchange: "Обмен между героями",
+    /** Beside a sample of the thick line of the map. */
+    closedBorder: "Прохода нет",
+    /** The one building of a town in a turn, as the ordinary game says it of a day. */
+    builtHere: "В этом ходу в этом городе уже строили",
+    builtBadge: "Уже строили в этом ходу",
+    overBadge: "Сбор окончен",
+    goldPerTurn: (gold: number) => `${gold.toLocaleString("ru-RU")} золота за ход`,
+    taxPerTurn: (gold: number) => `Налог: ${gold} золота за ход`,
+    resourcePerTurn: (resource: string, amount: number) => `${resource}: +${amount} за ход`,
     closeCard: "Закрыть",
     resourceInfo: (name: string, amount: string, perTurn: number) => `${name}: ${amount} (+${perTurn} за ход)`,
     held: (held: number, total: number) => `Ваших областей: ${held} из ${total}`,
@@ -1689,13 +1701,13 @@ export const ru = {
       newsTitle: "Вести с границ",
       newsClose: "Понятно",
       /** A computer player's attack on a region of the human. */
-      lost: (attacker: string, region: string) => `${attacker} напал на вашу область «${region}» и захватил её`,
-      held: (attacker: string, region: string) => `${attacker} напал на вашу область «${region}», но она устояла`,
-      fell: (hero: string) => `Ваш герой ${hero} выбыл из партии`,
-      fellUnarmed: (hero: string) => `Ваш герой ${hero} остался без войска и побеждён без боя`,
+      lost: (attacker: string, region: string) => `${attacker} нападает на вашу область «${region}» и захватывает её`,
+      held: (attacker: string, region: string) => `${attacker} нападает на вашу область «${region}», но она держится`,
+      fell: (hero: string) => `Вы теряете героя: ${hero}`,
+      fellUnarmed: (hero: string) => `Вы теряете героя: ${hero}. Войска не было, бой не состоялся`,
       /** The human's own attack that met no army. */
-      capturedUnarmed: (hero: string) => `${hero} без войска повержен без боя и взят в плен`,
-      foeFell: (hero: string) => `${hero} без войска повержен без боя`,
+      capturedUnarmed: (hero: string) => `${hero} без войска сдаётся без боя и попадает в плен`,
+      foeFell: (hero: string) => `${hero} без войска уступает вам без боя`,
       nowYours: (region: string) => `Область «${region}» теперь ваша`,
       stillHeld: (region: string) => `Область «${region}» ещё обороняется`,
     },
@@ -1704,7 +1716,7 @@ export const ru = {
     captured: (gold: number) => `Область переходит под ваш контроль. Доход: +${gold} золота за ход.`,
     noHeroes: {
       over: "У вас не осталось героев. Начните новую партию или загрузите сохранение.",
-      regions: "Области ещё ваши: в таверне можно нанять нового героя.",
+      regions: "Области ещё ваши: во время сбора в таверне можно нанять нового героя.",
       awayFar: (heroes: string[]) => `На поручении: ${heroes.join(", ")}. Вернуться можно только в свою область, а её нет.`,
       captiveFar: "Ваши герои в плену: выкупить их можно, когда у вас есть область с таверной.",
       newGame: "Новая партия",

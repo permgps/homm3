@@ -4,7 +4,7 @@
 // Record shape, one per slot id (`slot1` … `slot5`, `auto`) in the object store `saves` of the database
 // `realmforge`, under that slot id as its key:
 //   { text: serializeGame(state),
-//     meta: { version: SAVE_VERSION, day, size, faction, savedAt, mode?, turn? },   // mode and turn: a game of regions
+//     meta: { version: SAVE_VERSION, day, size, faction, savedAt, mode?, turn?, starters? },   // the last three: a game of regions
 //     unread }
 // `unread` (optional) is what the player has not been told yet (unread.ts): carried as it is, neither read nor checked
 // here, and no part of the game; a record without it loads all the same.
@@ -46,10 +46,14 @@ export interface SaveSlotInfo {
   turn?: number;
 }
 
-/** What a slot holds: the game, and the unread messages as they were stored, unchecked. */
+/** The heroes chosen on the new-game screen, by seat (null: none): the state does not keep them, and the next game with the same seats begins with them. */
+export type Starters = readonly (string | null)[];
+
+/** What a slot holds: the game, the unread messages as they were stored, unchecked, and the heroes its seats began with. */
 export interface SavedGame {
   state: GameState;
   unread: unknown;
+  starters?: Starters;
 }
 
 export interface SaveStore {
@@ -57,7 +61,7 @@ export interface SaveStore {
   list(): Promise<SaveSlotInfo[]>;
   /** Rejects with a SaveFormatError for every slot the list does not show as "ok". */
   load(slot: SaveSlotId | LegacySaveId): Promise<SavedGame>;
-  save(slot: SaveSlotId, state: GameState, unread?: unknown): Promise<void>;
+  save(slot: SaveSlotId, state: GameState, unread?: unknown, starters?: Starters): Promise<void>;
   remove(slot: SaveSlotId | LegacySaveId): Promise<void>;
 }
 
@@ -87,6 +91,7 @@ interface SaveMeta {
   mode?: "ordinary" | "lands";
   /** The turn of a game of regions. */
   turn?: number;
+  starters?: Starters;
 }
 
 interface SaveRecord {
@@ -174,14 +179,14 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
       const value = await backend.get(slot);
       if (value === undefined || value === null) throw new SaveFormatError(`Save slot ${slot} is empty`, "format");
       if (!readableMeta(value)) throw new SaveFormatError(`Save slot ${slot} was written by a version that cannot be read`, "version");
-      const { text, unread } = value as SaveRecord;
-      return { state: deserializeGame(text), unread };
+      const { text, unread, meta } = value as SaveRecord;
+      return { state: deserializeGame(text), unread, starters: Array.isArray(meta.starters) ? meta.starters : undefined };
     },
 
-    async save(slot, state, unread) {
+    async save(slot, state, unread, starters) {
       const record: SaveRecord = {
         text: serializeGame(state),
-        meta: { version: SAVE_VERSION, day: state.day, size: state.session.size, faction: humanFaction(state), savedAt: Date.now(), ...(state.lands ? { mode: "lands" as const, turn: state.lands.turn } : {}) },
+        meta: { version: SAVE_VERSION, day: state.day, size: state.session.size, faction: humanFaction(state), savedAt: Date.now(), ...(state.lands ? { mode: "lands" as const, turn: state.lands.turn, ...(starters ? { starters } : {}) } : {}) },
         unread,
       };
       await backend.set(slot, record);

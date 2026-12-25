@@ -5106,17 +5106,19 @@ button.unit-card {
   font-weight: 700;
 }
 
+/* One grid for all rows: a column of numbers is as wide as its heading, and the names share what is left. */
 .summary-table {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) repeat(3, auto);
+  column-gap: 14px;
   flex: none;
 }
 
 .summary-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr));
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 6px;
   min-height: 36px;
   padding: 4px 6px;
   border-bottom: 1px solid #5a4028;
@@ -5127,6 +5129,7 @@ button.unit-card {
   font: 700 13px "Alegreya SC", serif;
 }
 
+.summary-head > :nth-child(n + 3),
 .summary-row .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -5155,7 +5158,7 @@ button.unit-card {
 /* A phone on its side: the outcome beside the table. */
 .app[data-layout="compact-landscape"] .summary-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(296px, 1fr);
   align-content: start;
   gap: 12px;
 }
@@ -5175,8 +5178,22 @@ button.unit-card {
   padding: 4px 8px;
 }
 
+/* A phone: the last heading takes two lines and a long label of the outcome too, so that nothing leaves its place. */
+.app:not([data-layout="desktop"]) .summary-table {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) repeat(3, auto);
+  column-gap: 8px;
+}
+
+.app:not([data-layout="desktop"]) .summary-head > :last-child {
+  width: min-content;
+  justify-self: end;
+}
+
+.app:not([data-layout="desktop"]) .summary-result {
+  grid-template-columns: auto minmax(132px, 1fr);
+}
+
 .app[data-layout="portrait"] .summary-row {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) repeat(3, minmax(0, 0.7fr));
   font-size: 14px;
 }
 
@@ -5989,8 +6006,9 @@ button.sv-main {
   padding-bottom: calc(2px + var(--safe-bottom));
 }
 
+/* Over the hero screen too: in the campaign it answers a move of stacks with a message only. */
 .app:has(.lands-screen) .toasts {
-  z-index: 8;
+  z-index: 10;
 }
 
 .lands-head {
@@ -6036,6 +6054,24 @@ button.sv-main {
 .lands-turn {
   color: var(--gold);
   font: 700 17px "Alegreya SC", serif;
+}
+
+/* What the thick dark line of the map means, beside a sample of it. */
+.lands-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lands-legend i {
+  width: 22px;
+  height: 7px;
+  border: 1px solid #e2c784;
+  border-radius: 4px;
+  background: #0c0704;
 }
 
 .lands-map {
@@ -6296,6 +6332,10 @@ button.sv-main {
 
 .lands-row-buttons .btn {
   flex: 1;
+}
+
+.lands-wide {
+  flex: 1 1 100%;
 }
 
 .lands-reason,

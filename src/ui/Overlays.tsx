@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useBattleUI } from "../app/battle/battleUI";
 import { controller } from "../app/controller";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
@@ -91,23 +92,23 @@ export function Toasts() {
   );
 }
 
-/** Whether the last press or move on the field was in its lower part. */
-function useLowPointer(on: boolean): boolean {
+/** A hex below this part of the screen's height may be covered by the grown status line at the bottom. */
+const LOW_HEX = 0.6;
+
+/** Whether the hex the status line is about stands low on the field; asked again as the field is panned and zoomed under a finger. */
+function useLowAim(on: boolean): boolean {
+  const hex = useBattleUI((s) => s.line?.hex ?? s.pointer);
   const [low, setLow] = useState(false);
   useEffect(() => {
-    if (!on) return;
-    const look = (e: PointerEvent) => {
-      if (!(e.target instanceof HTMLCanvasElement)) return;
-      const box = e.target.getBoundingClientRect();
-      setLow(e.clientY > box.top + box.height * 0.6);
-    };
-    window.addEventListener("pointerdown", look, true);
-    window.addEventListener("pointermove", look, true);
+    if (!on || !hex) return setLow(false);
+    const look = () => setLow((controller.battleHexDepth(hex) ?? 0) > LOW_HEX);
+    look();
+    const events = ["pointermove", "pointerup", "wheel"] as const;
+    for (const type of events) window.addEventListener(type, look);
     return () => {
-      window.removeEventListener("pointerdown", look, true);
-      window.removeEventListener("pointermove", look, true);
+      for (const type of events) window.removeEventListener(type, look);
     };
-  }, [on]);
+  }, [on, hex]);
   return on && low;
 }
 
@@ -117,7 +118,7 @@ export function StatusBar() {
   const aiming = useMagicUI((s) => s.targeting?.kind === "battle");
   const phoneBattle = useUI((s) => s.layout !== "desktop" && s.battle !== null);
   const sideways = useUI((s) => s.layout === "compact-landscape" && s.battle !== null);
-  const low = useLowPointer(sideways);
+  const low = useLowAim(sideways);
   // The zone of the banner is added to what the line says, a spell says much, and a phone is narrow (the shots left stand
   // at the end of an aimed shot): then it may take more than one line, to be read whole.
   const whole = !moving && (aiming || phoneBattle || status.includes(t.battle.banner.zoneName));

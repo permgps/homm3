@@ -88,7 +88,7 @@ describe("the goal, the record and the summary", () => {
 });
 
 describe("the saves row", () => {
-  it("names the mode and the turn; an ordinary save names neither", async () => {
+  it("names the mode and the turn of a game of regions", async () => {
     const backend = new MemoryBackend();
     const store = indexedDbSaves(backend, null);
     week();

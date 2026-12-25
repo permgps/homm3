@@ -265,17 +265,17 @@ export function costText(cost: Partial<Resources>): string {
 }
 
 /** What one building effect does, in words. */
-export function effectLine(effect: BuildingEffect): string {
+export function effectLine(effect: BuildingEffect, turnOf: number | null = null): string {
   const e = t.town.effect;
   switch (effect.kind) {
     case "income":
-      return e.income(effect.gold);
+      return turnOf === null ? e.income(effect.gold) : t.lands.taxPerTurn(effect.gold * turnOf);
     case "growthPercent":
       return e.growthPercent(effect.percent);
     case "growthFlat":
       return e.growthFlat(effect.tier, effect.amount);
     case "resourcePerDay":
-      return e.resourcePerDay(t.resources[effect.resource], effect.amount);
+      return turnOf === null ? e.resourcePerDay(t.resources[effect.resource], effect.amount) : t.lands.resourcePerTurn(t.resources[effect.resource], effect.amount * turnOf);
     case "marketplace":
       return e.marketplace;
     case "tavern":
@@ -299,11 +299,12 @@ export function effectLine(effect: BuildingEffect): string {
 
 /**
  * What a building gives as lines ("Налог: 500 золота в день"): its effects, then the level of a fortification;
- * one line saying there is nothing special otherwise. The only source of these lines for every card.
+ * one line saying there is nothing special otherwise. The only source of these lines for every card. `turnOf`: the days
+ * of a turn of the regions mode, whose income is told for the turn.
  */
-export function effectLines(faction: string, building: string): string[] {
+export function effectLines(faction: string, building: string, turnOf: number | null = null): string[] {
   const def = TOWN_BUILDINGS[faction]?.[building];
-  const lines = (def?.effects ?? []).map(effectLine);
+  const lines = (def?.effects ?? []).map((effect) => effectLine(effect, turnOf));
   if (def?.kind === "fort" && def.level !== undefined) lines.push(t.town.grid.fortLevel(def.level));
   return lines.length === 0 ? [t.town.grid.noEffects] : lines;
 }

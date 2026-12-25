@@ -3,9 +3,11 @@
 // now, and the build button (enabled only when the building is available).
 import { controller } from "../../app/controller";
 import { effectLines } from "../../app/describe";
+import { phaseReason } from "../../app/lands/shell";
 import {
   TOWN_BUILDINGS,
   canBuild,
+  turnDays,
   type GameState,
   type TownObject,
 } from "../../game";
@@ -20,13 +22,15 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
   const text = t.buildings[town.faction]?.[building];
   if (!def) return null;
   const check = canBuild(game, town.id, building);
-  const state = cellState(check);
+  const refused = phaseReason(game, "build");
+  const state = cellState(check, refused !== null);
+  const reason = state === "phase" ? refused : check === "builtToday" && game.lands ? t.lands.builtHere : t.town.buildCheck[check];
   const have = ownerResources(game, town);
   const g = t.town.grid;
   return (
     <TownModal title={text?.name ?? building} className="ts-building-card" onClose={() => controller.town.closeDialog()}
       footer={
-        <button type="button" className="btn primary ts-build" disabled={check !== "ok"} onClick={() => void controller.town.build(building)}>
+        <button type="button" className="btn primary ts-build" disabled={state !== "available"} onClick={() => void controller.town.build(building)}>
           {g.build}
         </button>
       }
@@ -41,11 +45,11 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
         <span className="ts-state-icon" aria-hidden="true">
           {CELL_ICONS[state]}
         </span>
-        <span>{t.town.buildCheck[check]}</span>
+        <span>{reason}</span>
       </div>
       <h3 className="hs-h">{g.effects}</h3>
       <ul className="ts-lines">
-        {effectLines(town.faction, building).map((l, i) => (
+        {effectLines(town.faction, building, game.lands ? turnDays(game) : null).map((l, i) => (
           <li key={i}>{l}</li>
         ))}
       </ul>

@@ -1085,6 +1085,11 @@ export class MapRenderer {
     this.updateHoverFromPointer();
   }
 
+  /** How far down the screen a hex of the battlefield stands now (0 the top, 1 the bottom); null outside a battle. */
+  battleHexDepth(hex: Hex): number | null {
+    return this.battle ? this.battle.scene.hexScreenY(hex) / this.app.screen.height : null;
+  }
+
   /** How the battlefield is fitted for the screen layout. */
   setBattleLayout(layout: "desktop" | "compact-landscape" | "portrait"): void {
     const fit: BattleFit = layout === "desktop" ? "desktop" : layout === "portrait" ? "portrait" : "compact";

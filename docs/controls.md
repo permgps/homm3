@@ -67,6 +67,7 @@ In the row «Режим» choose «Обычная партия» or «Война
 | See a region | Click or tap it on the map: its card opens (beside the map on a computer, over it on a phone); «Закрыть» or `Esc` closes it |
 | Open your town | «Открыть город» in the card of your region |
 | Move a hero (gathering) | In the card of another region of yours, «Перевести сюда» beside the hero |
+| Exchange between two heroes of a region (gathering) | «Обмен между героями» in the card of the region, or under the garrison rows of its town |
 | Open a hero | «Герой» in the card of the region it stands in, or the hero's row in the kingdom overview (which opens its region) |
 | End the gathering | «В поход» |
 | Attack (campaign) | In the card of a neighbouring region, «Напасть» (on the battle screen) or «Быстрый бой» beside a hero that has not attacked; the card says the defenders' strength against it |
@@ -74,7 +75,7 @@ In the row «Режим» choose «Обычная партия» or «Война
 | Kingdom overview, system options | «Обзор королевства» («Обзор» on a phone, `K`) and the gear button (`O`, `Esc`) |
 | News of the regions | A window at the start of your turn, or at once after an attack that needed no battle; «Понятно», `Enter` or `Esc` closes it |
 
-A button the rules refuse stays on the screen with the reason under it. The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats and goal.
+A button the rules refuse stays on the screen with the reason under it; after the gathering that holds for building, hiring, the market, the tavern, the smith, the guild and the stacks and artifacts of a hero as well, and a tap on a stack of a town opens its card. Beside the turn a short piece of the thick line says what it means on the map: «Прохода нет». The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats, factions, chosen heroes and goal.
 
 ## Game summary
 

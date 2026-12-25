@@ -1,6 +1,7 @@
 // The construction grid's pure parts: each canBuild verdict maps to one of the
-// five cell states (docs/mechanics/town-screen.md#our-design, the user's four
-// states plus "already built today"), and which buildings get a cell.
+// cell states (docs/mechanics/town-screen.md#our-design, the user's four states
+// plus "already built today"; a phase of the regions mode that takes no building
+// order adds one more), and which buildings get a cell.
 import { describe, expect, it } from "vitest";
 import { FACTIONS, TOWN_BUILDINGS, type BuildCheck } from "../../game";
 import { cellState, gridBuildings, type CellState } from "./gridState";
@@ -22,7 +23,11 @@ describe("construction grid cell state", () => {
     });
   }
 
-  it("the five states are all reachable", () => {
+  it("a phase that takes no order changes only what could be built", () => {
+    for (const [check, state] of EXPECTED) expect(cellState(check, true)).toBe(state === "available" ? "phase" : state);
+  });
+
+  it("the five states of an ordinary game are all reachable", () => {
     expect(new Set(EXPECTED.map(([check]) => cellState(check)))).toEqual(new Set(["built", "available", "resources", "requirements", "today"]));
   });
 });

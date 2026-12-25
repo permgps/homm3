@@ -2,8 +2,8 @@
 // of a cell from the core's `canBuild` verdict. Pure, so both are unit-tested.
 import { TOWN_BUILDINGS, type BuildCheck } from "../../game";
 
-/** The five states of a grid cell (the fifth, "today", is the one-building-a-day rule). */
-export type CellState = "built" | "available" | "resources" | "requirements" | "today";
+/** The states of a grid cell ("today": the one-building-a-day rule; "phase": it could be built, but not in this phase of a turn of regions). */
+export type CellState = "built" | "available" | "resources" | "requirements" | "today" | "phase";
 
 /** Glyph of each state (shown with its label: a state is never told by colour alone). */
 export const CELL_ICONS: Record<CellState, string> = {
@@ -12,6 +12,7 @@ export const CELL_ICONS: Record<CellState, string> = {
   resources: "$",
   requirements: "✕",
   today: "◷",
+  phase: "◷",
 };
 
 /**
@@ -19,12 +20,12 @@ export const CELL_ICONS: Record<CellState, string> = {
  * "resources" not enough resources, "requirements" and "capitolTaken" missing
  * requirements, "builtToday" already built today. "notInFaction" never reaches
  * the grid (it lists only the faction's own buildings); it reads as missing
- * requirements, the nearest honest answer.
+ * requirements, the nearest honest answer. `refused`: the phase of the turn takes no building order now.
  */
-export function cellState(check: BuildCheck): CellState {
+export function cellState(check: BuildCheck, refused = false): CellState {
   switch (check) {
     case "ok":
-      return "available";
+      return refused ? "phase" : "available";
     case "built":
       return "built";
     case "resources":

@@ -20,6 +20,7 @@ import { viewerId } from "../describe";
 import { sendConfirm } from "../errands/models";
 import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
+import { phaseReason } from "../lands/shell";
 import { useUI } from "../store";
 import { askMerge } from "../veterans";
 
@@ -324,11 +325,16 @@ export class TownController {
    * A tap on a slot of a row. Nothing picked: a stack is picked (an empty slot
    * does nothing). The picked stack tapped again opens its card. Otherwise the
    * picked stack moves to the slot (an empty slot passes the row's length: the
-   * stack is appended; the core merges or swaps on a stack).
+   * stack is appended; the core merges or swaps on a stack). In a phase of the
+   * regions mode that moves no stacks a tap opens the stack's card at once.
    */
   async selectSlot(ref: ArmyRef, slot: number): Promise<void> {
     const { selected, dialog } = useTown.getState();
     const army = this.army(ref);
+    if (!selected && phaseReason(this.host.state, "moveStack") !== null) {
+      if (slot < army.length) this.openDialog("stack", { ref, slot, fromArmy: dialog === "army" });
+      return;
+    }
     if (!selected) {
       useTown.setState({ error: null, selected: slot < army.length ? { ref, slot } : null });
       return;
