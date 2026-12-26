@@ -162,6 +162,8 @@ export const ERRAND_CHANCE_MIN = 10; // brief: docs/mechanics/errands.md#configt
 export const ERRAND_CHANCE_MAX = 95; // brief: docs/mechanics/errands.md#configts-keys
 /** Experience of a successful errand by its difficulty (before the hero's own experience bonus). */
 export const ERRAND_EXPERIENCE: Record<ErrandDifficulty, number> = { easy: 300, medium: 700, hard: 1500 }; // brief: docs/mechanics/errands.md#configts-keys
+/** Chance in percent that a failed errand brings a wound; else the hero comes back with nothing. */
+export const ERRAND_WOUND_CHANCE = 50; // brief: docs/mechanics/errands.md#configts-keys
 /** Days a wound lasts, counted from the day of the return; a wounded hero goes on no errand. */
 export const WOUND_DAYS = 3; // brief: docs/mechanics/errands.md#configts-keys
 /** What a wound does to the hero's movement points, in percent. */

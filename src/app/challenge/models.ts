@@ -124,6 +124,17 @@ export interface SummaryModel {
   medalText: string | null;
   best: string;
   newRecord: boolean;
+  /** How long the game lasted, in days, in the regions mode in turns. */
+  length: string;
+}
+
+/**
+ * The days a finished game lasted. The day in play counts, but a limit of n days ends the game as the next day
+ * begins, so that day was not played.
+ */
+function daysPlayed({ day, session }: GameState): number {
+  const { outcome, challenge } = session;
+  return outcome?.reason === "timeLimit" ? (challenge.dayLimit ?? day) : day + 1;
 }
 
 export function summaryModel(state: GameState): SummaryModel {
@@ -152,5 +163,6 @@ export function summaryModel(state: GameState): SummaryModel {
       ? (lands ? lands.bestLine : s.bestLine)(previous.score, previous.medal ? s.medals[previous.medal] : s.noMedal, lands ? previous.days / DAYS_PER_WEEK : previous.days, t.difficulty[previous.difficulty])
       : s.noBest,
     newRecord,
+    length: state.lands ? t.lands.turnsPlayed(state.lands.turn) : s.daysPlayed(daysPlayed(state)),
   };
 }

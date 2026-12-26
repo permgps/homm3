@@ -23,6 +23,7 @@ import { ReturnNews } from "./errands/ReturnNews";
 import { focusStill } from "./focus";
 import { RankNames } from "./hero/RankNames";
 import { More } from "./More";
+import { UI_ICON_COLORS, cssColor } from "../render/sprites";
 
 /**
  * The overlays above every screen, in stacking order: the exchange screen of two
@@ -92,7 +93,7 @@ export function Toasts() {
     <div className="toasts">
       {toasts.map((toast) => (
         <div key={toast.id} className="toast">
-          {toast.hero ? <PaintedImage image={heroPic(toast.hero)} size={36} /> : toast.icon && <DialogIcon name={toast.icon} size={20} color="#f2d68a" />}
+          {toast.hero ? <PaintedImage image={heroPic(toast.hero)} size={36} /> : toast.icon && <DialogIcon name={toast.icon} size={20} color={cssColor(UI_ICON_COLORS.bright)} />}
           {toast.text}
         </div>
       ))}

@@ -434,6 +434,15 @@ export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affecte
 /** The stacks that help an aimed strike: the outline of their hexes and the arrowhead toward the target, on a dark edge that keeps them readable on every ground. */
 export const STRIKE_HELPER_COLORS = { line: 0x5ff0d0, edge: 0x0d1f1b } as const;
 
+/** The badge of a stack on the battlefield: the plate of each side with its edge, the number, the stars and the gem of a spell with their dark edges. */
+export const BADGE_COLORS = { plates: [0x1d3f7a, 0x6e1f17], edge: 0xe9c46a, number: 0xfff6dc, star: 0xffe15a, starEdge: 0x2a1608, spellEdge: 0x2a1840 } as const;
+
+/** The words that float up over a stack: it has got the banner, or the banner has fallen. */
+export const BANNER_TEXT_COLORS = { passed: 0xffe6a0, fallen: 0xffd0c0 } as const;
+
+/** The tint that leaves a picture as it is painted. */
+export const NO_TINT = 0xffffff;
+
 /** Spell obstacles on the battlefield by obstacle kind. */
 export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, mine: 0x8e44ad, force: 0x6fc3ff, quicksand: 0xa0784a };
 
@@ -678,6 +687,12 @@ export const PLAYER_COLORS: Record<PlayerColor, number> = {
 };
 /** Color of unowned towns and mines. */
 export const NEUTRAL_COLOR = 0xb8b8b8;
+
+/** Icons of the interface: beside the words of a window or a panel, the brighter ones of a toast and of the hero list, and on a light button. */
+export const UI_ICON_COLORS = { title: 0xe9c46a, bright: 0xf2d68a, onLight: 0x2f1d0c } as const;
+
+/** The region map: the ground of a region nobody has seen, and an owner's mark (nobody knows whose, and the edge of every mark). */
+export const REGION_MAP_COLORS = { unseen: 0x5d5a55, unknownOwner: 0xe8e2d0, markEdge: 0x120b06 } as const;
 
 /** Icon tint of each resource. */
 export const RESOURCE_COLORS: Record<ResourceId, number> = {

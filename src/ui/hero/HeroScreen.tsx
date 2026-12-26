@@ -49,6 +49,7 @@ import { SplitDialog } from "./SplitDialog";
 import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
 import { useLongPress } from "./useLongPress";
 import { More } from "../More";
+import { UI_ICON_COLORS, cssColor } from "../../render/sprites";
 
 type Tab = "hero" | "artifacts" | "army";
 const TABS: Tab[] = ["hero", "artifacts", "army"];
@@ -435,7 +436,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
         </nav>
         {away ? (
           <p className="hs-hint hs-away" data-away>
-            <Icon name="quest" size={16} color="#e9c46a" /> {t.errands.absent.readOnly(away.status)}
+            <Icon name="quest" size={16} color={cssColor(UI_ICON_COLORS.title)} /> {t.errands.absent.readOnly(away.status)}
           </p>
         ) : refused ? (
           <p className="hs-hint hs-away" data-phase-note>

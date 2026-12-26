@@ -98,7 +98,7 @@ One board for each player, shown in every own town with a tavern: `ERRAND_OFFERS
 Rolled at the return, never earlier. *Fits* means: the errand names the hero's class, or a skill the hero has at any level.
 
 - **Success**: the experience of the difficulty and the reward of the table; for a step of a chain, the next step.
-- **Failure**, in equal parts: nothing, or a wound.
+- **Failure**, in equal parts: nothing, or a wound (`ERRAND_WOUND_CHANCE`).
 - **A wound**: `WOUND_MOVEMENT_PERCENT` to the hero's movement points on land for `WOUND_DAYS` days, the day of return being the first. The effect is `movementLandPercent` of the source `errand` with the duration `{ kind: "days" }` ([bonus-system](bonus-system.md)).
 
 ### A new hero
@@ -124,6 +124,7 @@ It is drawn for a place of the player's tavern by the present rule of that place
 | `ERRAND_CHANCE_PER_LEVEL`, `ERRAND_CHANCE_FIT` | **5** a level, **15** | the user's starting numbers: three levels are worth as much as the right skill |
 | `ERRAND_CHANCE_MIN`, `ERRAND_CHANCE_MAX` | **10**, **95** % | the user's starting numbers: never certain. The table's lowest is 30, so the lower bound guards later entries |
 | `ERRAND_EXPERIENCE` | **300**, **700**, **1500** | the user's starting numbers |
+| `ERRAND_WOUND_CHANCE` | **50** % of the failures | in equal parts, *The outcome* |
 | `WOUND_DAYS`, `WOUND_MOVEMENT_PERCENT` | **3** days, **−20** % | the user's starting numbers: a price for a failure that is felt and passes |
 | amounts of the rewards | *Content tables* | the user's starting numbers |
 | `AI_GOAL_VALUES.takeErrand` | **25** | the user's starting number: just above «explore» (20) |
@@ -161,7 +162,7 @@ return, at a day start with day ≥ day of sending + days of the errand, heroes 
 
 chance  = min(ERRAND_CHANCE_MAX, max(ERRAND_CHANCE_MIN, base + ERRAND_CHANCE_PER_LEVEL × (level − 1) + (fits ? ERRAND_CHANCE_FIT : 0)))
 success = roll × 100 < chance                       roll in [0, 1), the game's stored RNG
-failure → second roll < 0.5: wound, else nothing
+failure → second roll × 100 < ERRAND_WOUND_CHANCE: wound, else nothing
 success → experience, then the rewards in the order of the table; "or" is one more draw with equal weight
 
 creatures = weeks × growth of the basic creature of the tier, of the player's faction
@@ -178,6 +179,7 @@ A hero of level 1 that does not fit an easy errand has 70 %; one of level 4 that
 - `ERRAND_OFFERS = 3`
 - `ERRAND_CHANCE_BASE = { easy: 70, medium: 50, hard: 30 }`, `ERRAND_CHANCE_PER_LEVEL = 5`, `ERRAND_CHANCE_FIT = 15`, `ERRAND_CHANCE_MIN = 10`, `ERRAND_CHANCE_MAX = 95`
 - `ERRAND_EXPERIENCE = { easy: 300, medium: 700, hard: 1500 }`
+- `ERRAND_WOUND_CHANCE = 50`
 - `WOUND_DAYS = 3`, `WOUND_MOVEMENT_PERCENT = -20`
 - `AI_GOAL_VALUES.takeErrand = 25`
 - `GOLD_VALUES`: gold 1, wood and ore 250, crystal, gems, sulfur and mercury 500; an artifact 2000, 5000, 10 000, 20 000 by class from treasure to relic (`ARTIFACT_CLASS_AI_VALUE`); a point of a primary skill 2000; a hero `HERO_HIRE_COST`. Creatures count at their hiring price.

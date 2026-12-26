@@ -3,7 +3,7 @@
 // keeps a readable size on the screen, and it is drawn above all the figures: neither the figure nor the stars of the
 // row below cover a number.
 import { Container, Graphics, RenderLayer, Text } from "pixi.js";
-import { SPELL_TARGET_COLORS } from "./sprites";
+import { BADGE_COLORS, SPELL_TARGET_COLORS } from "./sprites";
 
 /** The number's font size in field pixels. */
 export const BADGE_FONT_PX = 13;
@@ -11,9 +11,6 @@ export const BADGE_FONT_PX = 13;
 export const MIN_BADGE_PX = 11;
 /** The figures of these fonts are all as high as a capital; those of Alegreya are old-style, its 1 and 2 as low as an x. */
 const DIGITS = ["Helvetica Neue", "Arial", "sans-serif"];
-const PLATES = [0x1d3f7a, 0x6e1f17];
-const GOLD = 0xe9c46a;
-const STAR = 0xffe15a;
 /** Low, so that the stars of a stack stay in sight under the badge of a stack in the next row of hexes. */
 const HEIGHT = 15;
 const STAR_R = 5.3;
@@ -45,7 +42,7 @@ export class BattleBadge extends Container {
   private readonly plate = new Graphics();
   private readonly number = new Text({
     text: "",
-    style: { fontFamily: DIGITS, fontSize: BADGE_FONT_PX, fontWeight: "700", fill: 0xfff6dc },
+    style: { fontFamily: DIGITS, fontSize: BADGE_FONT_PX, fontWeight: "700", fill: BADGE_COLORS.number },
     anchor: 0.5,
     resolution: 3,
   });
@@ -65,16 +62,16 @@ export class BattleBadge extends Container {
     this.plate
       .clear()
       .roundRect(-w / 2, top, w, HEIGHT, 4)
-      .fill(PLATES[side])
-      .stroke({ width: 1.5, color: GOLD });
+      .fill(BADGE_COLORS.plates[side])
+      .stroke({ width: 1.5, color: BADGE_COLORS.edge });
     this.stars.clear();
     for (let i = 0; i < stars; i++) {
       this.stars
         .star((i - (stars - 1) / 2) * STAR_STEP, top - STAR_R + 1, 5, STAR_R, STAR_R * 0.48)
-        .stroke({ width: 2.4, color: 0x2a1608, join: "round" })
-        .fill(STAR);
+        .stroke({ width: 2.4, color: BADGE_COLORS.starEdge, join: "round" })
+        .fill(BADGE_COLORS.star);
     }
     // The gem has the corner away from the stars.
-    if (spell) this.plate.circle(w / 2, HEIGHT / 2, 5).fill(SPELL_TARGET_COLORS.effect).stroke({ width: 1.5, color: 0x2a1840 });
+    if (spell) this.plate.circle(w / 2, HEIGHT / 2, 5).fill(SPELL_TARGET_COLORS.effect).stroke({ width: 1.5, color: BADGE_COLORS.spellEdge });
   }
 }

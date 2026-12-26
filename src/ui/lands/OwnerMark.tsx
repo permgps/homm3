@@ -2,7 +2,7 @@
 // nobody and a question mark for a region out of sight. The shape tells them apart without the colour.
 import type { OwnerKind } from "../../app/lands/models";
 import type { PlayerColor } from "../../game";
-import { NEUTRAL_COLOR, PLAYER_COLORS, cssColor } from "../../render/sprites";
+import { NEUTRAL_COLOR, PLAYER_COLORS, REGION_MAP_COLORS, cssColor } from "../../render/sprites";
 
 const SHAPES: Record<OwnerKind, string> = {
   own: "M5 2h2v1h11l-3 4.5 3 4.5H7v10H5z",
@@ -16,7 +16,7 @@ export const ownerColor = (color: PlayerColor | null): string => cssColor(color 
 export function OwnerMark({ owner, color, size = 20 }: { owner: OwnerKind; color: PlayerColor | null; size?: number }) {
   return (
     <svg className="owner-mark" data-owner={owner} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
-      <path d={SHAPES[owner]} fillRule="evenodd" fill={owner === "unknown" ? "#e8e2d0" : ownerColor(color)} stroke="#120b06" strokeWidth="1.5" paintOrder="stroke" />
+      <path d={SHAPES[owner]} fillRule="evenodd" fill={owner === "unknown" ? cssColor(REGION_MAP_COLORS.unknownOwner) : ownerColor(color)} stroke={cssColor(REGION_MAP_COLORS.markEdge)} strokeWidth="1.5" paintOrder="stroke" />
     </svg>
   );
 }

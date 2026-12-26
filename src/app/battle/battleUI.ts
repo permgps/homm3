@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import type { BattleState, Hex, Side } from "../../game";
 import type { StrikeForecast } from "./forecast";
+import type { HexSpot } from "./forecastPlace";
 
 export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | { kind: "relief"; hex: Hex } | null;
 
@@ -26,9 +27,11 @@ export interface BattleUIState {
   line: { status: string; hex: Hex | null } | null;
   /** The hex the pointer rests on (null: none, or a finger). */
   pointer: Hex | null;
+  /** Where a hex of the field stands on the screen now (null: no battle is shown). */
+  hexSpot: ((hex: Hex) => HexSpot) | null;
 }
 
-const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null, pointer: null };
+const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null, pointer: null, hexSpot: null };
 
 export const useBattleUI = create<BattleUIState>(() => CLEAR);
 
@@ -71,6 +74,9 @@ export const battleUI = {
   },
   setPointer(pointer: Hex | null): void {
     useBattleUI.setState({ pointer });
+  },
+  setHexSpot(hexSpot: BattleUIState["hexSpot"]): void {
+    useBattleUI.setState({ hexSpot });
   },
   reset(): void {
     useBattleUI.setState(CLEAR);

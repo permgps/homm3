@@ -6,6 +6,7 @@ import { Picture } from "../PaintedImage";
 import { heroPic } from "../pictures";
 import { Icon } from "../Icon";
 import { ScrollList, SlotRow } from "./ScrollList";
+import { UI_ICON_COLORS, cssColor } from "../../render/sprites";
 
 /** The current player's heroes, those away last: a column with arrows (panel) or a scrolling row (drawer). */
 export function HeroList({ heroes, absent, selectedId, variant, onPick }: {
@@ -54,7 +55,7 @@ function AbsentSlot({ hero, onPick }: { hero: AbsentHero; onPick?: () => void })
   return (
     <button type="button" className="slot hero-slot absent" data-absent={hero.heroId} onClick={open} title={label} aria-label={label}>
       <Picture image={heroPic(hero.defId)} kind="list" />
-      <Icon name="quest" size={14} color="#f2d68a" />
+      <Icon name="quest" size={14} color={cssColor(UI_ICON_COLORS.bright)} />
       <span className="absent-days">{hero.short}</span>
     </button>
   );

@@ -11,6 +11,7 @@ import {
   ERRAND_CHANCE_PER_LEVEL,
   ERRAND_EXPERIENCE,
   ERRAND_OFFERS,
+  ERRAND_WOUND_CHANCE,
   HERO_HIRE_COST,
   MAX_HEROES_PER_PLAYER,
   WOUND_DAYS,
@@ -257,7 +258,7 @@ function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[]
 
   const task = errandStep(errand, step);
   if (!task || rollState(state) * 100 >= errandChance(hero, errand, step)) {
-    if (task && rollState(state) < 0.5) return [back(town.id, "wound", []), ...addEffect(state, hero.id, WOUND, WOUND_SOURCE)];
+    if (task && rollState(state) * 100 < ERRAND_WOUND_CHANCE) return [back(town.id, "wound", []), ...addEffect(state, hero.id, WOUND, WOUND_SOURCE)];
     return [back(town.id, "nothing", [])];
   }
   const before = hero.exp;

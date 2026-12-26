@@ -10,7 +10,7 @@ import { openRegion, useLandsUI } from "../../app/lands/ui";
 import { useUI } from "../../app/store";
 import type { GameState, Point } from "../../game";
 import { t } from "../../i18n";
-import { GROUND_TEXTURES } from "../../render/sprites";
+import { GROUND_TEXTURES, REGION_MAP_COLORS, cssColor } from "../../render/sprites";
 import { Icon } from "../Icon";
 import { PaintedImage } from "../PaintedImage";
 import { heroPic, townPic } from "../pictures";
@@ -78,7 +78,7 @@ function LandsView({ game }: { game: GameState }) {
             </defs>
             {model.regions.map((r) => (
               <g key={r.id} className="lands-region" role="button" tabIndex={0} aria-label={r.label} aria-pressed={r.id === selected} data-region={r.id} data-owner={r.owner} onClick={() => select(r.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && select(r.id)}>
-                <polygon points={points(r.outline)} fill={r.terrain ? `url(#ground-${r.terrain})` : "#5d5a55"} />
+                <polygon points={points(r.outline)} fill={r.terrain ? `url(#ground-${r.terrain})` : cssColor(REGION_MAP_COLORS.unseen)} />
                 {r.owner === "own" || r.owner === "foe" ? <polygon points={points(r.outline)} fill={ownerColor(r.color)} fillOpacity="0.35" /> : null}
                 <polygon className="lands-edge" points={points(r.outline)} fill="none" />
               </g>

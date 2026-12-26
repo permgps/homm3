@@ -4,6 +4,7 @@
 import { BANNER_FALL_MORALE, SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio, castSfx, deathSfx, hitSfx } from "../audio";
+import { BANNER_TEXT_COLORS } from "../../render/sprites";
 
 /** What a battle handler may use: the battle on screen, its scene and its log. */
 export interface BattlePlaybackHost {
@@ -232,7 +233,7 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     audio.play("confirm", 0.4);
     host.write(t.battle.log.bannerPassed(host.heroName(e.side) ?? "", nameOf(host, e.unitId)));
     await host.animateBannerPass(e.side, e.unitId);
-    host.pulse(e.unitId, 0xffe6a0, t.battle.banner.passedBadge);
+    host.pulse(e.unitId, BANNER_TEXT_COLORS.passed, t.battle.banner.passedBadge);
   },
 
   bannerFallen: async (e, host) => {

@@ -174,6 +174,7 @@ export class BattleSession implements BattlePlaybackHost {
   async run(opening?: GameEvent[]): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
     battleUI.reset();
+    battleUI.setHexSpot((hex) => this.scene.hexSpot(hex));
     const first = opening ?? openingEvents(this.b);
     // The round line comes first (a round-1 volley is part of that round), unless the opening reports the round's start.
     if (this.b.phase === "fight" && !first.some((e) => e.type === "roundStarted")) this.write(t.battle.round(this.b.round), true);

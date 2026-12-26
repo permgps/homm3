@@ -33,6 +33,7 @@ import { StrikeForecast } from "./battle/StrikeForecast";
 import { Icon } from "./Icon";
 import { More } from "./More";
 import { Stars } from "./Stars";
+import { UI_ICON_COLORS, cssColor } from "../render/sprites";
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
 function playerTactics(game: GameState, battle: BattleState): boolean {
@@ -256,7 +257,7 @@ export function BattlePanel() {
             {t.ui.battle.defend}
           </button>
           <button className={`btn ${touch ? "" : "wide"} ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
-            {touch ? null : <Icon name="battle" size={16} color="#2f1d0c" />}
+            {touch ? null : <Icon name="battle" size={16} color={cssColor(UI_ICON_COLORS.onLight)} />}
             {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
           </button>
           {touch ? <SaveButton /> : null}

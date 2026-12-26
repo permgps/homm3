@@ -5,7 +5,7 @@
 import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import type { Hex, Side } from "../game";
 import { badgeScale } from "./battleBadge";
-import { BANNER_FRAMES, BANNER_OUTLINE_COLORS } from "./sprites";
+import { BANNER_FRAMES, BANNER_OUTLINE_COLORS, NO_TINT } from "./sprites";
 
 /** Height of the flag in field pixels at its natural size: a head above most figures. */
 const FLAG_HEIGHT = 58;
@@ -47,7 +47,7 @@ class Flag extends Container {
   bearer: number | null = null;
   /** Moved by an animation, not by its bearer. */
   free = false;
-  color = 0xffffff;
+  color: number = NO_TINT;
   private cloth: Sprite | null = null;
 
   dress(textures: Record<string, Texture>): void {

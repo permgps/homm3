@@ -15,6 +15,7 @@
 import { AnimatedSprite, Assets, Container, Graphics, Sprite, Text, TilingSprite, type Spritesheet, type Texture, type Ticker } from "pixi.js";
 import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hash2, hexesAt, occupiedHexes, veteranRank, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
+  BANNER_TEXT_COLORS,
   BATTLEFIELD_ATLAS,
   BATTLE_BANNER_ATLAS,
   BATTLE_PAINTED_ATLAS,
@@ -558,6 +559,11 @@ export class BattleScene {
     return this.field.position.y + BattleScene.center(h).y * this.field.scale.y;
   }
 
+  /** A hex on the screen as the field is panned and zoomed now: its middle and its radius, in screen pixels. */
+  hexSpot(h: Hex): { x: number; y: number; r: number } {
+    return { x: this.field.position.x + BattleScene.center(h).x * this.field.scale.x, y: this.hexScreenY(h), r: R * this.field.scale.x };
+  }
+
   /** The side whose hero a hit reports (hexAt's pseudo hex of a hero strip), or null for a field hex. */
   heroSide(h: Hex): Side | null {
     return h.x === HERO_HEX[0].x && h.y === HERO_HEX[0].y ? 0 : h.x === HERO_HEX[1].x && h.y === HERO_HEX[1].y ? 1 : null;
@@ -722,7 +728,7 @@ export class BattleScene {
   async animateBannerFall(side: Side, text: string): Promise<void> {
     await this.ready;
     const at = this.banners.placeOf(side);
-    this.floatText(at.x, at.y - 60, text, 0xffd0c0);
+    this.floatText(at.x, at.y - 60, text, BANNER_TEXT_COLORS.fallen);
     await this.banners.fall(side, (ms, step) => this.tween(ms, step));
   }
 

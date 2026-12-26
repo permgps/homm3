@@ -29,7 +29,7 @@ import {
   type TownObject,
 } from "../game";
 import { creatureNames, t } from "../i18n";
-import { BUILDING_ICONS } from "../render/sprites";
+import { BUILDING_ICONS, UI_ICON_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
@@ -118,7 +118,7 @@ function KingdomAbsent({ hero }: { hero: AbsentHero }) {
             {hero.name}
           </b>
           <span className="kg-mark">
-            <Icon name="quest" size={14} color="#e9c46a" /> {t.errands.absent.mark} · {hero.status}
+            <Icon name="quest" size={14} color={cssColor(UI_ICON_COLORS.title)} /> {t.errands.absent.mark} · {hero.status}
           </span>
           <span className="muted">
             {t.kingdom.level(hero.level)} · {hero.errand}

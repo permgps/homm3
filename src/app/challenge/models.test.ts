@@ -1,7 +1,7 @@
 // What the shell says about the human's challenge: the goal panel, the warnings before the limit and the summary of
 // every end of a game, with the best result kept on the device.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { HERO_DEF_NAMES, type GameState, type SessionOutcome } from "../../game";
+import { HERO_DEF_NAMES, deserializeGame, serializeGame, type GameState, type SessionOutcome } from "../../game";
 import { readRecord } from "../records";
 import { FOREST_HEROES, captivityWorld } from "../testWorld";
 import { deadlineWarning, goalModel, settleResult, summaryModel } from "./models";
@@ -132,5 +132,19 @@ describe("the summary", () => {
     settleResult(state);
     expect(summaryModel(state)).toMatchObject({ won: false, title: "Поражение", goal: "Казна · срок 56 дней", score: "нет: партия проиграна", medal: null, medalText: null, best: "ещё не было", newRecord: false });
     expect(held.size).toBe(0);
+  });
+
+  it("tells the days played: the limit for a defeat by time, the day in play for every other end", () => {
+    play("treasury", 56);
+    state.day = 56;
+    end("timeLimit", null);
+    expect(summaryModel(state).length).toBe("Партия длилась 56 дней");
+    // A finished game that is loaded says the same.
+    expect(summaryModel(deserializeGame(serializeGame(state))).length).toBe("Партия длилась 56 дней");
+    state.day = 35;
+    end("challenge", 0);
+    expect(summaryModel(state).length).toBe("Партия длилась 36 дней");
+    end("defeat", 1);
+    expect(summaryModel(state).length).toBe("Партия длилась 36 дней");
   });
 });
