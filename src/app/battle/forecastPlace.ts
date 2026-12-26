@@ -1,6 +1,7 @@
 // Where the forecast window stands over the field of a battle: never on the status line, clear of the other small
-// windows, and off the aimed stack and the stacks beside it as far as the field allows. Everything is measured on the
-// screen, so it holds for a line and a window of any length and for a field that was panned and zoomed.
+// windows as far as there is room for it between them (on a small screen full of toasts only the line is kept clear),
+// and off the aimed stack and the stacks beside it as far as the field allows. Everything is measured on the screen, so
+// it holds for a line and a window of any length and for a field that was panned and zoomed.
 
 export interface Box {
   left: number;

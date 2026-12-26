@@ -578,20 +578,17 @@ label {
 }
 
 .info-window .army-slot {
+  container-type: inline-size;
   height: auto;
   aspect-ratio: 1;
   border-width: 3px;
   border-image-width: 3px;
 }
 
+/* Three stars overlapping by 2 px fill the inside of the slot: from 10 px on the narrow slots under a mouse up to the
+   13 px of the other screens. */
 .info-window .vet-stars {
-  --star: 10px;
-}
-
-/* The drawer of a phone gives the slots their full 44 px and more, upright and held sideways. */
-.app[data-layout="compact-landscape"] .info-window .vet-stars,
-.app[data-layout="portrait"] .info-window .vet-stars {
-  --star: 13px;
+  --star: clamp(10px, calc((100cqw + 4px) / 3), 13px);
 }
 
 .info-window .army-slot b {
@@ -1732,7 +1729,9 @@ label {
 }
 
 /* The forecast of an aimed strike: a line per cause that changes the damage. It is moved over the field from this corner
-   to a free place (src/app/battle/forecastPlace.ts): just above the status bar, or at the top when the aim is low. */
+   (src/app/battle/forecastPlace.ts) to the place that covers least of the aimed stack and the stacks beside it: at the
+   bottom or at the top, in the middle or at a side. Of equal places it takes the middle at the bottom, or at the top
+   when the aim is low; on an upright phone, with free room under the field, the bottom also for a low aim. */
 .strike-forecast {
   grid-area: map;
   place-self: start;
