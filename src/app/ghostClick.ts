@@ -2,6 +2,9 @@
 // finger. Such a click must answer nothing: a window opened from the map takes only a press that began on it, and
 // the keyboard. (Cells with a long press of their own do the same in ui/hero/useLongPress.ts.)
 
+/** The options that take a listener off: Node 24.24.0, where the tests run, ignores the short form `true` there. */
+const CAPTURE = { capture: true };
+
 /** Presses that come this soon (ms) after one another are one impatient click. */
 const BURST_MS = 400;
 
@@ -18,7 +21,7 @@ export function swallowPresses(target: EventTarget, now = performance.now()): vo
     if (e.type === "pointerdown") {
       taken = e.timeStamp - last < BURST_MS;
       if (taken) last = e.timeStamp;
-      else for (const type of TYPES) target.removeEventListener(type, onEvent, true);
+      else for (const type of TYPES) target.removeEventListener(type, onEvent, CAPTURE);
     }
     // What follows a taken press is its own; a click of the keyboard has no count.
     if (!taken || (e.type === "click" && (e as MouseEvent).detail === 0)) return;
@@ -44,7 +47,7 @@ export function guardGhostClicks(target: EventTarget): () => void {
   target.addEventListener("pointerdown", down, true);
   target.addEventListener("click", click, true);
   return () => {
-    target.removeEventListener("pointerdown", down, true);
-    target.removeEventListener("click", click, true);
+    target.removeEventListener("pointerdown", down, CAPTURE);
+    target.removeEventListener("click", click, CAPTURE);
   };
 }
