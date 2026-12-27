@@ -7,5 +7,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     environment: "node",
+    // Whole battles and games take seconds, and the build machine may be several times slower than a desktop.
+    testTimeout: 30_000,
   },
 });
