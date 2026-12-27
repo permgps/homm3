@@ -78,6 +78,14 @@ describe("the presses that follow one that has closed a window", () => {
     expect(press(1950, 2)).toEqual(WHOLE);
   });
 
+  it("the first press after the burst takes the guard off for good", () => {
+    swallowPresses(window_, 1000);
+    expect(press(1080, 2)).toEqual([]);
+    expect(press(1900)).toEqual(WHOLE);
+    // The time of the burst again: a guard still listening would take this press.
+    expect(press(1200)).toEqual(WHOLE);
+  });
+
   it("a press that comes later is an ordinary one, and so is the keyboard", () => {
     swallowPresses(window_, 1000);
     expect(send("click", button, 0)).toBe(true);
