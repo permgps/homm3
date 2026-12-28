@@ -38,7 +38,7 @@ describe("the lines of a title", () => {
   it("say in numbers what it gives, a line for each bonus", () => {
     expect(rankLines("wallCommander")).toEqual(["Урон по армии −5%"]);
     expect(rankLines("quartermaster")).toEqual(["Движение по суше +10%", "Золото в день +250"]);
-    expect(rankLines("houndmaster")).toEqual(["Скорость своих существ +1"]);
+    expect(rankLines("houndmaster")).toEqual(["Скорость своих существ +1 (очередь хода; длина — «Ход»)"]);
     expect(rankLines("diviner")).toEqual(["Удача армии +1", "Обзор +2"]);
     expect(rankLines("noSuchTitle")).toEqual([]);
   });

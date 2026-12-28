@@ -780,6 +780,12 @@ function creatureTargets(b: BattleState, caster: BattleUnit, spell: string, leve
   });
 }
 
+/** Every spell a spellcaster creature may cast with every hex its ability lets it aim at; whether the cast is allowed, castRefusal says. */
+export function creatureCastAims(b: BattleState, caster: BattleUnit): { spell: string; target: Hex }[] {
+  const level = levelParam(caster, "spellcaster");
+  return casterSpells(caster).flatMap((spell) => creatureTargets(b, caster, spell, level).map((target) => ({ spell, target })));
+}
+
 /** Whether `h` is among `hexes`. */
 const hexIn = (hexes: Hex[], h: Hex): boolean => hexes.some((x) => x.x === h.x && x.y === h.y);
 

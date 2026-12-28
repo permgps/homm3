@@ -4,7 +4,7 @@
 import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
 import { stackLabel, veteranLines } from "../../app/veterans";
-import { CREATURES, MAX_ARMY_SLOTS, type ArmySlot, type Hero } from "../../game";
+import { CREATURES, MAX_ARMY_SLOTS, stepsOfSpeed, type ArmySlot, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, usePictureSize } from "../pictures";
@@ -29,8 +29,10 @@ export function stackCard(stack: ArmySlot): CardSpec {
           { label: b.damage, value: `${def.minDamage}–${def.maxDamage}` },
           { label: b.health, value: String(def.hp) },
           { label: b.speed, value: String(def.speed) },
+          { label: b.steps, value: String(stepsOfSpeed(def.speed)) },
         ]
       : undefined,
+    note: def ? b.speedNote : undefined,
     lines: veteranLines(stack.exp, true, stack.creature),
   };
 }

@@ -13,6 +13,8 @@ export interface CardSpec {
   rows?: { label: string; value: string }[];
   /** The rows are the short numbers of a creature: two of them stand side by side on a phone held sideways. */
   numbers?: boolean;
+  /** What the rows do not say by themselves. */
+  note?: string;
   lines?: string[];
   /** Titles (RANK_TITLES keys) with their icons and what each gives. */
   ranks?: readonly string[];
@@ -45,6 +47,7 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
             ))}
           </ul>
         ) : null}
+        {card.note ? <p className="muted hs-card-note">{card.note}</p> : null}
         {card.ranks ? <RankNames ranks={card.ranks} size={48} gives /> : null}
         {card.lines ? (
           <ul className="hs-card-lines">

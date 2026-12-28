@@ -1,6 +1,6 @@
 # Steps and zones of control: how far a stack goes in a battle turn, and what stops it
 
-> T-160, T-161, T-163, T-164 (T-162, the display, and T-199, the final acceptance, come later) · Rules studied: the reference edition · Research date: 2026-12-28
+> T-160, T-161, T-162, T-163, T-164 (T-199, the final acceptance, comes later) · Rules studied: the reference edition · Research date: 2026-12-28
 
 This brief fixes two rules of movement in battle: the length of a move is read from the speed by a table, and the hexes beside an enemy stack end a move. It gives the table and the zone (`src/game/battle/steps.ts`, `zones.ts`), their place in the one search of reachable hexes (`rules.ts`, `reachable`), and the figures of the balance bench. How the computer player uses them is in [battle-ai](battle-ai.md) (*Zones*). A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`.
 
@@ -78,6 +78,25 @@ Whole games (`npm run sim -- games`, 160, seed 1): 10.63 % are without a winner 
 
 At 5 hexes half shooters win 65.50 / 70.00 %, at 6 hexes 79.00 / 78.00 %.
 
+### Showing zones
+
+The reference has no zones to show; the whole of this part is `our value`. Everything drawn is an answer of the core (`reachable`, `enemyZone`, `zoneOwners`, `movePath`), and every mark has a form of its own, so that none is told from another by colour alone.
+
+| What | Mark |
+|---|---|
+| A hex the stack can enter | the darkened (on dark grounds lightened) hex, as before |
+| A hex where the move is cut short | the same hex with two upright bars |
+| The zones of the enemy | thin hatching inside a saw-toothed line whose teeth look inward; it runs around the holders too and lies under all other marks |
+| The way of the move aimed at | dots from hex to hex and a larger one at the end; for a flyer one arc to its landing hex |
+| The stack whose zone stops the move, and the holders of the zone a turn begins in | a double line around the stack |
+| Where an enemy can get | a diamond in every hex and a thin line around them; the zones fade while it is shown |
+
+- **The line of the turn.** A stack that begins its turn in a zone and can move says once in that turn «Рядом враг: можно отойти только на одну клетку», a flyer too. Over a resting pointer the line stays until the pointer goes to another hex. The holders stay outlined for the whole turn.
+- **A hex aimed at** by pointer or by the first tap shows the way and, when a zone ends the move there, the stack by name in the status line. For a flyer only the landing hex is asked: zones on the way are nothing to it.
+- **An enemy's card**, however it was opened, draws where the stack could get if it were its turn now. The drawing outlives the card, because on a phone the card covers the field; the next tap or click puts it away.
+- **What the enemy has hidden** (mines, quicksand) is no part of a way: `movePath` gives the same answer with and without them.
+- **«Скорость» and «Ход»** stand side by side in every card of a stack and in the hire and upgrade windows. The card, and every text of a bonus to speed, says that speed decides who acts earlier and that the length of a move is «Ход».
+
 ## Formula
 
 ```
@@ -93,6 +112,8 @@ reachable(m):
             not held → the cheapest ways of Σ cost ≤ steps on which no head between is inZone;
                        and, if steps ≥ 1, every neighbouring head where it fits
 attackHexes(m, t) = the place of m and the heads of reachable(m) that touch t
+movePath(m, to)  = null when `to` is not in reachable(m); else the heads entered in order (a flyer: `to` alone),
+                   stoppedBy = the holders in whose zone m is with its head on `to`
 ```
 
 A tower rates a stack by the same steps: within steps + 1 of a defender it is there this turn, within 2 × steps + 1 the next ([siege](siege.md)).
@@ -137,6 +158,8 @@ None is changed. The steps of the present creatures without bonuses:
 5. A blinded stack, a machine and a dead one hold nothing; a subjugated one holds for its new side.
 6. The gate and a breach; a swamp; obstacles.
 7. `attackHexes` gives only the open places; the dog after "strike and return"; morale, berserk, teleport, the placement; the neutral side.
+
+`src/game/battle/strikes.test.ts`: `movePath` on foot and in the air, and hidden traps. `src/app/battle/zoneView.test.ts`: the marks of a turn, the way and its line by pointer and by touch, the line of a turn that begins in a zone, the reach of an enemy, both numbers in every card. `src/render/battle/battleZones.test.ts`: the shapes of the marks.
 
 `src/game/battle/ai.zones.test.ts`: the computer player. `src/game/bench/bench.test.ts`: the counts and the armies.
 

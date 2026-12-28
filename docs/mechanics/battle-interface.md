@@ -1,6 +1,6 @@
 # Battle interface: layout study of the battle panel and queue, the stack and hero cards, the exit dialogs, the tactics phase, the siege view and machine targeting
 
-> Roadmap stage 5 · T-55 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
+> Roadmap stage 5 · T-55, T-165 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
 
 This study covers the battle screen of stage 5 (index row T-55, *UI studied*): the battle panel with the turn queue, the stack information card with its active effects, morale and luck, the hero card, the retreat and surrender confirmations, the tactics phase and its placement, the siege view with catapult targeting, the machine targeting of the tent and the ballista, the cast button in its final place, and the battle log's new lines. The study was written before the screens; they are built in `src/ui/BattlePanel.tsx`, `src/ui/battle/**`, `src/app/battle/**` and `src/render/BattleScene.ts`. The rules it shows come from `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, `battle-ai.md` and the spell briefs; the spell book and the spell aiming of stage 4 are studied in `spell-book.md`.
 
@@ -79,10 +79,25 @@ Boundary: we take the functions of the reference battle screen as facts — a fi
 - **`portrait`** (the existing bar under the field): the active-unit line and queue strip above; a **bottom action bar** of four buttons: «Колдовать», «Бежать», «Сдаться», «…» — the four new battle actions of the user's list («Колдовать», «Бежать», «Сдаться», «Тактика: начать бой», `fixed by the user`), with «Тактика: начать бой» replacing the bar in the tactics phase. «…» opens a bottom sheet with «Ждать», «Защита», «Автобой», «Журнал», the hero card. When the bar is narrower than 4 × 44 CSS px plus gaps (`our value`), «Сдаться» moves into «…». Cards, the hero card and the spell book open full screen; the rotate hint stays.
 - Every disabled button shows its reason as visible text beside or under it (not in a `title`): «Нет героя», «Против нейтралов нельзя», «Не хватает золота», «Сейчас нельзя» (exact wording in `src/i18n/ru.ts`), from `exitCheck`'s reasons; «Колдовать» keeps its stage-4 reasons.
 
+### Strike queries
+
+What a stack can strike with, from where, and what comes of it are questions to the core (`src/game/battle/strikes.ts`), and none of them changes the state. The reference tells the player the same by its cursor; the form of queries is `our value`.
+
+- **A type is a record** of `STRIKE_TYPES`: `melee`, `shoot`, `creatureCast`. Its handler says whether the unit has the type at all, why it cannot use it now, what is left of its supply, from which places a target can be struck, and how the strike is made. `isLegal`, `applyAction`, the forecast and the computer player go through the same handler, so an offer and the rule cannot differ. A new type is one more record.
+- **`strikeOptions`** gives the types the unit has, each open or with the first true reason of `controlled`, `noShots`, `noUses`, `enemyNear`, `noTarget`. Nothing is offered during the placement and after the end.
+- **`strikePlaces`** gives the places for a target: the hexes of the head for a blow, the unit's own hex for a shot. Without a place it says the first true reason of `notEnemy`, `typeRefused`, `held` (bound), `zone` (it would be reached if there were no zones), `noRoom` (a hex beside the target lies within the steps, but the stack does not fit there), `tooFar`. A type refused with `noTarget` still answers for each target.
+- **`strikePreview`** tells what comes of a strike, or null when it is not legal: the target, the answer, everyone else hit with the side they fight for now, the named causes, the helpers and the holders of zones at the place. The ranges cover the whole action, both blows or shots together.
+    - It tries the strike on copies of the battle with the rules of the strike itself (`rehearsal.ts`). Every blow is tried at its least and at its greatest, and at the last amount that leaves the target alive and the first that kills it, because a second blow and the answer depend on that.
+    - Luck and what abilities do by chance are left out; what is certain is in.
+    - When the target throws back a part of the damage and the attacker strikes twice, the greatest sum may lie between the ends. Then 24 steps of the first blow are tried, and the bound may be off by less than one step.
+    - A mine or quicksand that the enemy has hidden is left out, so the forecast does not betray it; a trap the side can see counts.
+- A cast has a record for `strikeOptions` alone. Its spell and target go on being checked by `castRefusal`.
+- **Tests**: `src/game/battle/strikes.test.ts` makes 240 fields (field and siege, large and small stacks, zones, relief, a ballista) and compares every hex with `isLegal`, and the forecast with the events of real strikes.
+
 ### Stack card with active effects
 
 - Opens by a long-press on a stack, a tap on the active-unit line or a queue icon, or a right-click on desktop; closes with «Понятно» or ✕ (and `Esc`).
-- Shows: creature picture, name, count; attack and defense as `modified (base)`; damage range; health of the top creature `hp / max`; speed; shots left (∞ with an ammo cart standing); morale and luck values, each with its list of sources (the bonus `breakdown`); its abilities as short lines; **active effects**: one row per effect — the spell's icon, its name, and the rounds left (from the unit's timed bonuses, «ещё N р.»), or «до конца боя» for an effect without rounds; a war machine shows its action («стреляет», «лечит», «подвозит стрелы», «бьёт по стенам») and who controls it (the hero or «сам»).
+- Shows: creature picture, name, count; attack and defense as `modified (base)`; damage range; health of the top creature `hp / max`; speed and the length of a move («Ход», [battle-zones](battle-zones.md)); shots left (∞ with an ammo cart standing); morale and luck values, each with its list of sources (the bonus `breakdown`); its abilities as short lines; **active effects**: one row per effect — the spell's icon, its name, and the rounds left (from the unit's timed bonuses, «ещё N р.»), or «до конца боя» for an effect without rounds; a war machine shows its action («стреляет», «лечит», «подвозит стрелы», «бьёт по стенам») and who controls it (the hero or «сам»).
 - On `portrait` it is a full-screen sheet that scrolls inside; on the others a dialog that fits the viewport and scrolls inside.
 
 ### Morale and luck on the field

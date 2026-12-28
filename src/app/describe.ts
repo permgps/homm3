@@ -22,6 +22,7 @@ import {
   movementModes,
   planTurns,
   threatLevel,
+  stepsOfSpeed,
   tileAt,
   tileIndex,
   total,
@@ -254,6 +255,8 @@ export interface CardText {
   rows?: { label: string; value: string }[];
   /** The rows are the short numbers of a creature. */
   numbers?: boolean;
+  /** What the rows do not say by themselves. */
+  note?: string;
   lines?: string[];
 }
 
@@ -330,9 +333,11 @@ export function creatureCard(id: string, count?: number, exp?: number): CardText
           { label: b.damage, value: `${def.minDamage}–${def.maxDamage}` },
           { label: b.health, value: String(def.hp) },
           { label: b.speed, value: String(def.speed) },
+          { label: b.steps, value: String(stepsOfSpeed(def.speed)) },
           ...(def.shots > 0 ? [{ label: b.shots, value: String(def.shots) }] : []),
         ]
       : undefined,
+    note: def ? b.speedNote : undefined,
     lines: count === undefined ? undefined : veteranLines(exp, true, id),
   };
 }

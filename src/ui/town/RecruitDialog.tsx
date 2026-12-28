@@ -180,6 +180,9 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
           <p className="ts-line">
             {r.total}: <CostChips cost={total} have={have} />
           </p>
+          <p className="ts-line muted" data-speed>
+            {t.ui.battle.speedNote}
+          </p>
         </div>
       </div>
     </TownModal>
@@ -241,6 +244,9 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
       <p className="muted ts-line">{r.toHero}</p>
       <p className="ts-line">
         {r.total}: <CostChips cost={costTimes(unitCost, n)} have={have} />
+      </p>
+      <p className="muted ts-line" data-speed>
+        {t.ui.battle.speedNote}
       </p>
     </TownModal>
   );

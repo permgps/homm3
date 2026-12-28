@@ -4,6 +4,9 @@
 // file with the same shape (see Strings in ./index.ts).
 import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
+/** What speed is, for its own number and for everything that raises or lowers it: nobody should wait for one more hex. */
+const SPEED_NOTE = "Скорость решает, кто ходит раньше; сколько клеток отряд пройдёт, говорит «Ход».";
+
 /** The rows without the fifth guild level (a tree whose guild stops at level 4). */
 function withoutGuild5<T>(rows: Record<string, T>): Record<string, T> {
   const { mageGuild5: _guild5, ...rest } = rows;
@@ -658,7 +661,7 @@ export const ru = {
     minerRing: { name: "Кольцо рудокопа", description: "Перстень с камнем из глубокой шахты. Приносит 1 руду в день." },
     dawnAmulet: { name: "Амулет рассвета", description: "Медальон, светлеющий с первыми лучами солнца. Атака, защита, сила магии и знания +1." },
     mossCloak: { name: "Моховой плащ", description: "Плащ, сотканный из мха и болотных трав. Сила магии +2 и знания +2." },
-    windRing: { name: "Кольцо ветра", description: "Кольцо, внутри которого никогда не стихает сквозняк. Скорость существ армии +1." },
+    windRing: { name: "Кольцо ветра", description: "Кольцо, внутри которого никогда не стихает сквозняк. Скорость существ армии +1. " + SPEED_NOTE },
     heartstone: { name: "Камень-сердце", description: "Тёплый камень, который бьётся, как живое сердце. Здоровье каждого существа армии +1." },
     owlFeather: { name: "Совиное перо", description: "Перо ночной птицы, от которой ничто не укроется. С навыком «Зоркость» шанс выучить увиденное в бою заклинание +15%." },
     scaleCoat: { name: "Чешуйчатая куртка", description: "Куртка из нашитых внахлёст стальных пластин. Атака +2 и защита +2." },
@@ -670,7 +673,7 @@ export const ru = {
     wardingTorc: { name: "Охранная гривна", description: "Шейная гривна с охранными письменами. Существа армии с шансом 10% выдерживают вражеское заклинание без вреда." },
     truceCape: { name: "Плащ перемирия", description: "Белый плащ, при виде которого враги охотнее соглашаются на мир. Сдача обходится на 10% дешевле." },
     tollCasket: { name: "Сундучок пошлин", description: "Сундучок, который сам собой наполняется монетой. Приносит 500 золота в день." },
-    stagGreaves: { name: "Оленьи поножи", description: "Поножи, выкованные по мерке оленьих ног. Скорость существ армии +2." },
+    stagGreaves: { name: "Оленьи поножи", description: "Поножи, выкованные по мерке оленьих ног. Скорость существ армии +2. " + SPEED_NOTE },
     ravagerAxe: { name: "Секира опустошителя", description: "Огромная секира, ради которой воин забывает о защите. Атака +12, защита −3." },
     dawnPlate: { name: "Латы рассвета", description: "Сияющие латы первых рыцарей ордена. Атака, защита, сила магии и знания +4." },
     kingsCoffer: { name: "Царский ларец", description: "Ларец, дна которого никто никогда не видел. Приносит 1000 золота в день." },
@@ -719,11 +722,11 @@ export const ru = {
   /** What a hero's specialty does: one template per kind. */
   specialties: {
     creature: (creature: string) =>
-      `Мастер отряда «${creature}»: скорость +1, а атака и защита этих существ и всех их улучшенных форм растут по мере роста уровня героя.`,
+      `Мастер отряда «${creature}»: скорость +1, а атака и защита этих существ и всех их улучшенных форм растут по мере роста уровня героя. ${SPEED_NOTE}`,
     resource: (resource: string, perDay: number) => `Приносит ${perDay} ед. ресурса «${resource}» в день.`,
     skill: (skill: string) => `Мастер навыка «${skill}»: его действие усиливается на 5% за каждый уровень героя.`,
     spell: (spell: string) => `Знаток заклинания «${spell}»: оно действует сильнее с ростом уровня героя.`,
-    speed: (value: number) => `Все существа в армии героя быстрее на ${value}.`,
+    speed: (value: number) => `Скорость всех существ в армии героя +${value}. ${SPEED_NOTE}`,
     warMachine: (machine: string) => `Мастер машины «${machine}»: её атака и защита растут с каждыми пятью уровнями героя.`,
     kinds: {
       creature: "Существо",
@@ -944,7 +947,7 @@ export const ru = {
       attack: (n) => `Атака героя +${n}`,
       morale: (n) => `Боевой дух армии +${n}`,
       luck: (n) => `Удача армии +${n}`,
-      speed: (n) => `Скорость своих существ +${n}`,
+      speed: (n) => `Скорость своих существ +${n} (очередь хода; длина — «Ход»)`,
       damageReductionPercent: (n) => `Урон по армии −${n}%`,
       meleeDamagePercent: (n) => `Урон армии в ближнем бою +${n}%`,
       rangedDamagePercent: (n) => `Урон выстрелов армии +${n}%`,
@@ -1204,7 +1207,7 @@ export const ru = {
   /** Spell names (from the spell briefs) and our own descriptions. */
   spells: {
     magicArrow: { name: "Магическая стрела", description: "Сгусток чистой силы бьёт по одному вражескому отряду. Подходит любая из четырёх школ — берётся лучшая." },
-    haste: { name: "Ускорение", description: "Отряд движется быстрее. Мастер воздуха ускоряет сразу всю свою армию." },
+    haste: { name: "Ускорение", description: "Скорость отряда растёт. Мастер воздуха ускоряет сразу всю свою армию. " + SPEED_NOTE },
     disruptingRay: { name: "Луч уязвимости", description: "Луч разъедает броню врага до конца боя; повторные лучи складываются." },
     fortune: { name: "Удача", description: "Отряду чаще везёт в бою: растёт удача. Мастер воздуха одаряет всю армию." },
     lightningBolt: { name: "Молния", description: "Разряд с неба поражает один вражеский отряд." },
@@ -1233,7 +1236,7 @@ export const ru = {
     slayer: { name: "Истребитель чудовищ", description: "Отряд бьёт крупных и сильных противников заметно больнее." },
     sacrifice: { name: "Жертвоприношение", description: "Жертвует своим живым отрядом, чтобы поднять павших в другом своём отряде." },
     summonFireSpirit: { name: "Призыв духа огня", description: "Вызывает на поле отряд духов огня, который сражается до конца боя." },
-    slow: { name: "Замедление", description: "Вражеский отряд движется медленнее. Мастер земли замедляет всех врагов." },
+    slow: { name: "Замедление", description: "Скорость вражеского отряда падает. Мастер земли замедляет всех врагов. " + SPEED_NOTE },
     stoneSkin: { name: "Каменный покров", description: "Кожа отряда твердеет, и защита растёт." },
     shield: { name: "Щит", description: "Отряд получает меньше урона от ударов в ближнем бою." },
     quicksand: { name: "Топь", description: "Прячет на поле вязкие ямы; угодивший туда отряд застревает до конца хода." },
@@ -1260,7 +1263,7 @@ export const ru = {
     mirth: { name: "Воодушевление", description: "Отряд воспрял духом: его боевой дух растёт." },
     teleport: { name: "Перенос", description: "Мгновенно переносит свой отряд на свободную клетку поля." },
     clone: { name: "Двойник", description: "Создаёт призрачную копию своего отряда; копия исчезает от первого удара." },
-    prayer: { name: "Молитва", description: "Отряд становится сильнее, крепче и быстрее разом." },
+    prayer: { name: "Молитва", description: "У отряда разом растут атака, защита и скорость. " + SPEED_NOTE },
     summonWaterSpirit: { name: "Призыв духа воды", description: "Вызывает на поле отряд духов воды, который сражается до конца боя." },
     visions: { name: "Видения", description: "На день открывает точную численность бродячих отрядов вокруг героя; круг растёт с силой магии и уровнем школы." },
     disguise: { name: "Маскировка", description: "До конца дня враги видят армию героя в чужом облике, а на высоких уровнях школы — и без численности." },
@@ -2499,6 +2502,11 @@ export const ru = {
     shoot: (preview: string, shots: number | string) => `Выстрел: ${preview} · стрел: ${shots}`,
     attack: (preview: string) => `Атаковать: ${preview}`,
     moveHere: "Переместиться сюда",
+    /** Zones of the enemy: what a move ends in, and the one line of a turn that begins inside one. */
+    zone: {
+      stops: (who: string) => `Переместиться сюда · остановит враг: ${who}`,
+      startsInside: "Рядом враг: можно отойти только на одну клетку",
+    },
     /** The lines of the forecast window, one per named cause of a changed damage. */
     strikeTerm: {
       surround: (percent: number) => `Окружение +${percent}%`,
@@ -2535,7 +2543,8 @@ export const ru = {
       count: (n: number) => `Численность: ${n}`,
       attackDefense: (attack: number, defense: string) => `Атака: ${attack}   Защита: ${defense}`,
       defending: (defense: number, bonus: number) => `${defense} (+${bonus} в обороне)`,
-      damageSpeed: (min: number, max: number, speed: number) => `Урон: ${min}–${max}   Скорость: ${speed}`,
+      damage: (min: number, max: number) => `Урон: ${min}–${max}`,
+      speedSteps: (speed: number, steps: number) => `Скорость: ${speed}   Ход: ${steps}`,
       health: (hp: number, max: number) => `Здоровье: ${hp} / ${max}`,
       shots: (left: number, max: number) => `Стрелы: ${left} / ${max}`,
       canRetaliate: "Может ответить на удар в этом раунде",
@@ -2632,6 +2641,9 @@ export const ru = {
       damage: "Урон",
       health: "Здоровье",
       speed: "Скорость",
+      /** The hexes a stack may walk in one turn of a battle. */
+      steps: "Ход",
+      speedNote: SPEED_NOTE,
       shots: "Стрелы",
     },
     settings: {

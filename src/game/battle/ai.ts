@@ -27,11 +27,12 @@ import type { BattleAction, BattleEvent } from "./events";
 import { exitCheck } from "./exit";
 import { hexDistance, hexGeometry, hexIndex, hexNeighbors, inField } from "./hex";
 import { PLAIN, compareStanding, standing } from "./relief";
-import { activeUnit, alive, applyAction, attackHexes, canShoot, isLegal, reachable, tacticsSide } from "./rules";
+import { activeUnit, alive, applyAction, getUnit, isLegal, tacticsSide } from "./rules";
 import { canHeal, isAutoMachine, missingHp, tentHealMax } from "./machines";
 import { autoCatapultTarget } from "./siege";
 import { castRefusal, ownerSide } from "./spells";
 import { strikeStance } from "./stance";
+import { strikeAction, strikeChoices, strikeHead, striker } from "./strikes";
 import { stepToward } from "./walk";
 
 export { meleeScore } from "./aiScore";
@@ -206,10 +207,12 @@ function bestSpell(state: GameState, b: BattleState, side: Side): BattleAction |
  */
 function machineAction(state: GameState, b: BattleState, unit: BattleUnit): BattleAction {
   const side = ownerSide(unit);
-  if (unit.machine === "ballista" && canShoot(b, unit)) {
+  if (unit.machine === "ballista") {
     let best: Scored | null = null;
-    for (const e of alive(b).filter((u) => ownerSide(u) !== side && isLegal(state, b, { type: "shoot", targetId: u.id }))) {
-      const c: Scored = { action: { type: "shoot", targetId: e.id }, score: shootScore(state, b, unit, e), targetId: e.id, hex: 0 };
+    for (const choice of strikeChoices(striker(state, b, unit), "shoot")) {
+      const e = getUnit(b, choice.targetId);
+      if (ownerSide(e) === side) continue;
+      const c: Scored = { action: strikeAction(choice), score: shootScore(state, b, unit, e), targetId: e.id, hex: 0 };
       if (better(c, best)) best = c;
     }
     if (best) return best.action;
@@ -241,20 +244,18 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
   let shot: Scored | null = null;
   let blow: Scored | null = null;
 
-  if (canShoot(b, unit)) {
-    for (const e of enemies) {
-      const c: Scored = { action: { type: "shoot", targetId: e.id }, score: shootScore(state, b, unit, e), targetId: e.id, hex: 0 };
-      if (better(c, shot)) shot = c;
-    }
+  const me = striker(state, b, unit);
+  for (const choice of strikeChoices(me, "shoot")) {
+    const c: Scored = { action: strikeAction(choice), score: shootScore(state, b, unit, getUnit(b, choice.targetId)), targetId: choice.targetId, hex: 0 };
+    if (better(c, shot)) shot = c;
   }
-  const reach = reachable(state, b, unit);
-  for (const e of enemies) {
-    for (const h of attackHexes(state, b, unit, e, reach)) {
-      // Such a defender strikes only from inside its walls or from the gate; it does not walk out.
-      if (walled && !insideWalls(b, h) && !onGate(b, h)) continue;
-      const c: Scored = { action: { type: "attack", targetId: e.id, from: h }, score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, strikeStance(unit, e, h).attacker, isShooter(unit)) };
-      if (better(c, blow)) blow = c;
-    }
+  const reach = me.reach();
+  for (const choice of strikeChoices(me, "melee")) {
+    const [e, h] = [getUnit(b, choice.targetId), strikeHead(unit, choice)];
+    // Such a defender strikes only from inside its walls or from the gate; it does not walk out.
+    if (walled && !insideWalls(b, h) && !onGate(b, h)) continue;
+    const c: Scored = { action: strikeAction(choice), score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, strikeStance(unit, e, h).attacker, isShooter(unit)) };
+    if (better(c, blow)) blow = c;
   }
   const open = walled ? [...reach.keys()].filter((i) => insideWalls(b, hexAt(b, i)) || onGate(b, hexAt(b, i))) : [...reach.keys()];
   const back = shot ? null : stepBack(state, b, unit, open, blow);

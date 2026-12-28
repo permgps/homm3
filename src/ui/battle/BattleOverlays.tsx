@@ -92,6 +92,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
           </div>
         ) : null}
       </dl>
+      {m.speedNote ? <div className="muted battle-card-speed">{m.speedNote}</div> : null}
       <div className="battle-card-section">{c.effects}</div>
       {m.effects.length ? (
         <ul className="battle-card-effects">

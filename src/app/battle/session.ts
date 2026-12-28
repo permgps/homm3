@@ -36,6 +36,7 @@ import {
   type GameEvent,
   type GameState,
   type Hex,
+  type MovePath,
   type Side,
   type WallSegmentId,
 } from "../../game";
@@ -53,6 +54,7 @@ import { strikeForecast, type StrikeForecast } from "./forecast";
 import { sayBattle } from "./statusLine";
 import { TapConfirm, type TapKind } from "./touch";
 import { unitLabel } from "./unitInfo";
+import { TurnMarks, moveAim } from "./zoneView";
 
 export interface BattleHooks {
   /** Sends the action as a battle command; null if the core refused it. */
@@ -72,6 +74,8 @@ interface Plan {
   from?: Hex | null;
   /** The forecast of the strike or shot aimed. */
   strike?: StrikeForecast;
+  /** The way of the move aimed. */
+  way?: MovePath;
   /** What the two-tap rule compares beyond the hex (the healed stack, the wall part, the placed stack). */
   tap?: { kind: TapKind; key?: string };
   /** Tactics phase: a tap picks this own stack to place. */
@@ -149,12 +153,15 @@ export class BattleSession implements BattlePlaybackHost {
   private lastHit: BattleHit | null = null;
   /** Touch: the previewed tap waiting for its confirming second tap. */
   private taps = new TapConfirm();
+  /** The zones, the way and the reach of an enemy on the field. */
+  private marks: TurnMarks;
 
   constructor(
     readonly b: BattleState,
     private scene: BattleScene,
     private hooks: BattleHooks,
   ) {
+    this.marks = new TurnMarks(b, scene, game, playerSide(game(), b));
     scene.setHeroes(([0, 1] as const).map((side) => {
       const hero = game().heroes.find((h) => h.id === b.sides[side].heroId);
       const owner = game().players.find((p) => p.id === hero?.owner);
@@ -192,6 +199,7 @@ export class BattleSession implements BattlePlaybackHost {
         const reach = [...reachable(game(), this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
         this.scene.showTurn(unit.id, reach, playerTurn);
         if (playerTurn) this.scene.markTargets(this.machineTargets(unit));
+        this.marks.turn(playerTurn ? unit : null, reach);
       }
       this.taps.clear();
       this.notify();
@@ -202,6 +210,7 @@ export class BattleSession implements BattlePlaybackHost {
         this.showOutline(null);
         // The outline is new: what the pointer rests on is said again, with its zone, without a move.
         if (this.lastHit && useBattleUI.getState().pointer) this.onHover(this.lastHit);
+        this.marks.warn();
         action = await chosen;
         this.pending = null;
         battleUI.setPassing(false);
@@ -210,6 +219,7 @@ export class BattleSession implements BattlePlaybackHost {
         action = chooseAction(game(), this.b);
       }
       this.aim(null, null);
+      this.marks.end();
       this.scene.markTargets([]);
       this.taps.clear();
       sayBattle("", null);
@@ -228,6 +238,7 @@ export class BattleSession implements BattlePlaybackHost {
       // The battle command that ends the fight also applies its result to the map.
       if (this.b.winner !== null) after.push(...events.filter((e) => !isBattleEvent(e)));
     }
+    this.marks.close();
     this.scene.clearTurn();
     battleUI.reset();
     this.notify();
@@ -266,11 +277,12 @@ export class BattleSession implements BattlePlaybackHost {
     }
     const plan = this.plan(hit);
     this.aim(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan);
-    sayBattle(plan.status, hit.hex);
+    sayBattle(this.marks.warning(hit.hex) ?? plan.status, hit.hex);
     this.hooks.setCursor(plan.cursor);
   }
 
   onClick(hit: BattleHit, button: number): void {
+    this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
       if (this.b.sides[heroSide].heroId !== null) battleUI.openHero(heroSide);
@@ -295,6 +307,7 @@ export class BattleSession implements BattlePlaybackHost {
    * A tap on a hero opens its card; in the tactics phase a tap on an own stack picks it.
    */
   onTap(hit: BattleHit): void {
+    this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
       if (this.b.sides[heroSide].heroId !== null) battleUI.openHero(heroSide);
@@ -325,6 +338,7 @@ export class BattleSession implements BattlePlaybackHost {
     const strike = plan?.strike ?? null;
     this.scene.setHover(hex, plan?.kind ?? "none", plan?.from);
     this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
+    this.marks.way(plan?.way ?? null);
     this.showOutline(hex);
     battleUI.setForecast(strike);
   }
@@ -448,23 +462,23 @@ export class BattleSession implements BattlePlaybackHost {
     if (!playerTurn) return none;
 
     if (target) {
-      if (canShoot(this.b, me)) {
-        const strike = strikeForecast(game(), this.b, me, target, true, me);
+      const shot = canShoot(this.b, me) ? strikeForecast(game(), this.b, me, target, true, me) : null;
+      if (shot) {
         return {
           action: { type: "shoot", targetId: target.id },
           // A war machine's endless bolts read as «∞».
-          status: t.battle.shoot(this.preview(target, strike), me.shots >= Number.MAX_SAFE_INTEGER ? "∞" : me.shots),
+          status: t.battle.shoot(this.preview(target, shot), me.shots >= Number.MAX_SAFE_INTEGER ? "∞" : me.shots),
           cursor: CURSORS.shoot,
           kind: "shoot",
-          strike,
+          strike: shot,
           tap: { kind: "shoot" },
         };
       }
       if (me.machine !== null) return { ...none, kind: "info", status: hint(unitLabel(target), target.count) };
       const options = attackHexes(game(), this.b, me, target);
       const from = hit.byPointer.find((h) => options.some((o) => same(o, h))) ?? options[0];
-      if (!from) return { ...none, kind: "info", status: t.battle.outOfReach(unitLabel(target)) };
-      const strike = strikeForecast(game(), this.b, me, target, false, from);
+      const strike = from ? strikeForecast(game(), this.b, me, target, false, from) : null;
+      if (!strike) return { ...none, kind: "info", status: t.battle.outOfReach(unitLabel(target)) };
       return {
         action: { type: "attack", targetId: target.id, from },
         status: t.battle.attack(this.preview(target, strike)),
@@ -476,10 +490,8 @@ export class BattleSession implements BattlePlaybackHost {
       };
     }
 
-    const reach = reachable(game(), this.b, me);
-    if (reach.has(hit.hex.y * this.b.width + hit.hex.x)) {
-      return { action: { type: "move", to: hit.hex }, status: t.battle.moveHere, cursor: CURSORS.move, kind: "move", tap: { kind: "move" } };
-    }
+    const move = moveAim(game(), this.b, me, hit.hex);
+    if (move) return { action: { type: "move", to: hit.hex }, status: move.status, cursor: CURSORS.move, kind: "move", way: move.way, tap: { kind: "move" } };
     return none;
   }
 
@@ -558,6 +570,7 @@ export class BattleSession implements BattlePlaybackHost {
       await BATTLE_HANDLERS[e.type](e as never, this);
     }
     this.scene.sync(this.b);
+    if (events.some((e) => e.type === "turnStarted")) this.marks.newTurn();
     if (this.lastHit && this.pending) this.onHover(this.lastHit);
   }
 

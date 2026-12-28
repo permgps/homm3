@@ -202,7 +202,7 @@ describe("strikeForecast", () => {
       const { world, b } = battle(c.own(), c.foe());
       const [attacker] = b.units;
       const target = b.units.at(-1)!;
-      const f = strikeForecast(world.state, b, attacker, target, false, FROM);
+      const f = strikeForecast(world.state, b, attacker, target, false, FROM)!;
       expect(f.damage).toEqual(c.want);
       expect(f.damage).toEqual(damageRange(world.state, b, attacker, target, false, false, { from: FROM }));
       expect(f.terms).toEqual(c.percent === null ? [] : [{ kind: "surround", percent: c.percent }]);

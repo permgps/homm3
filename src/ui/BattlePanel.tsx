@@ -15,6 +15,7 @@ import {
   manaCost,
   sideController,
   spellDef,
+  stepsOfSpeed,
   surrenderCost,
   tacticsSide,
   turnOrder,
@@ -312,6 +313,8 @@ function UnitCard({ unit }: { unit: BattleUnit }) {
           <>
             <dt>{t.ui.battle.speed}</dt>
             <dd>{d.speed}</dd>
+            <dt>{t.ui.battle.steps}</dt>
+            <dd>{stepsOfSpeed(d.speed)}</dd>
           </>
         ) : null}
         {d.shots > 0 && unit.machine === null ? (

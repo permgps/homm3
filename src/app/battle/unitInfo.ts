@@ -10,6 +10,7 @@ import {
   WAR_MACHINES,
   bannerBearer,
   bannerHexes,
+  battleSteps,
   heroBonuses,
   isArmyStack,
   isWarMachineId,
@@ -19,6 +20,7 @@ import {
   moraleOf,
   ownerSide,
   sideSkillLevel,
+  stepsOfSpeed,
   suppliedByCart,
   total,
   unitBonuses,
@@ -41,11 +43,12 @@ export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
   const lines = [
     s.count(count),
     s.attackDefense(d.attack, `${d.defense}`),
-    s.damageSpeed(d.minDamage, d.maxDamage, d.speed),
+    s.damage(d.minDamage, d.maxDamage),
+    s.speedSteps(d.speed, stepsOfSpeed(d.speed)),
     s.health(d.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
-  lines.push("", ...veteranLines(exp, true, creature));
+  lines.push(t.ui.battle.speedNote, "", ...veteranLines(exp, true, creature));
   return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
 }
 
@@ -87,6 +90,8 @@ export interface UnitCardModel {
   /** A war machine: what it does and who controls it. */
   machine: { acts: string; control: string } | null;
   stats: { label: string; value: string }[];
+  /** What «Скорость» and «Ход» say; null for a war machine, which has neither. */
+  speedNote: string | null;
   morale: number | null;
   luck: number | null;
   effects: EffectRow[];
@@ -134,7 +139,11 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     { label: ui.damage, value: `${base.minDamage}–${base.maxDamage}` },
     { label: ui.health, value: c.health(unit.hp, hp) },
   ];
-  if (unit.machine === null) stats.push({ label: ui.speed, value: c.stat(now("speed", base.speed), base.speed) });
+  if (unit.machine === null) {
+    stats.push({ label: ui.speed, value: c.stat(now("speed", base.speed), base.speed) });
+    const steps = stepsOfSpeed(base.speed);
+    stats.push({ label: ui.steps, value: c.stat(unit.count > 0 ? battleSteps(game, battle, unit) : steps, steps) });
+  }
   if (base.shots > 0 && unit.machine === null) {
     stats.push({ label: ui.shots, value: suppliedByCart(battle, ownerSide(unit)) ? c.shotsSupplied : c.shotsLeft(unit.shots, base.shots) });
   }
@@ -160,6 +169,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     count: unit.count,
     machine,
     stats,
+    speedNote: unit.machine === null ? ui.speedNote : null,
     morale: unit.machine === null ? moraleOf(game, battle, unit) : null,
     luck: unit.machine === null ? luckOf(game, battle, unit) : null,
     effects,

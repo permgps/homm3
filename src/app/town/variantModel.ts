@@ -1,10 +1,10 @@
 // What the hire window and the upgrade card compare when a tier has several upgrades: the characteristics and the
 // abilities of each creature side by side. docs/mechanics/upgrade-variants.md.
-import { CREATURES } from "../../game";
+import { CREATURES, stepsOfSpeed } from "../../game";
 import { t } from "../../i18n";
 
 export interface VariantRow {
-  key: "attack" | "defense" | "damage" | "health" | "speed" | "shots";
+  key: "attack" | "defense" | "damage" | "health" | "speed" | "steps" | "shots";
   label: string;
   /** One value per creature, in the order asked. */
   values: string[];
@@ -26,6 +26,7 @@ export function variantRows(ids: string[]): VariantRow[] {
     row("damage", b.damage, (d) => `${d.minDamage}–${d.maxDamage}`),
     row("health", b.health, (d) => String(d.hp)),
     row("speed", b.speed, (d) => String(d.speed)),
+    row("steps", b.steps, (d) => String(stepsOfSpeed(d.speed))),
     ...(defs.some((d) => d.shots > 0) ? [row("shots", b.shots, (d) => (d.shots > 0 ? String(d.shots) : "—"))] : []),
   ];
 }

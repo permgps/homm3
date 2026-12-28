@@ -1,7 +1,7 @@
 // What the player is told about an aimed strike before it is made: the damage and the kills it would do, the
-// named causes that change the damage, and the stacks that help. The numbers are the core's own (damageRange and
-// strikeTerms, one computation), for the hex the strike is made from; the first strike only, without luck.
-import { damageRange, killsFor, strikeTerms, surroundingUnits, type BattleState, type BattleUnit, type GameState, type Hex, type StrikeTerm } from "../../game";
+// named causes that change the damage, and the stacks that help. The numbers are the core's own (strikePreview), for the
+// hex the strike is made from and the whole action: both blows of a double strike or shot together, without luck.
+import { strikePreview, type BattleState, type BattleUnit, type GameState, type Hex, type StrikeTerm } from "../../game";
 import { t } from "../../i18n";
 
 export interface StrikeForecast {
@@ -15,16 +15,10 @@ export interface StrikeForecast {
   helpers: number[];
 }
 
-/** The forecast of a strike (or a shot) of `attacker` made from the hex `from`, where it would stand after its walk. */
-export function strikeForecast(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex): StrikeForecast {
-  const damage = damageRange(state, b, attacker, target, ranged, false, { from });
-  return {
-    targetId: target.id,
-    damage,
-    kills: [killsFor(state, b, target, damage[0]), killsFor(state, b, target, damage[1])],
-    terms: strikeTerms(state, b, attacker, target, ranged, from),
-    helpers: surroundingUnits(b, attacker, target, ranged).map((u) => u.id),
-  };
+/** The forecast of a strike (or a shot) of `attacker` made from the hex `from`, where it would stand after its walk; null when it is not open to it. */
+export function strikeForecast(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex): StrikeForecast | null {
+  const p = strikePreview(state, b, attacker, { type: ranged ? "shoot" : "melee", targetId: target.id, place: { from: { x: from.x, y: from.y } } });
+  return p && { targetId: target.id, damage: [p.target.min, p.target.max], kills: [p.target.killsMin, p.target.killsMax], terms: p.terms, helpers: p.helpers };
 }
 
 /** The lines of the forecast window: one per named cause. */

@@ -4,8 +4,12 @@ import type { BattleState, BattleUnit, GameState } from "../core";
 import { total, unitBonuses } from "../bonus";
 import { BATTLE_STEPS_BY_SPEED } from "../config";
 
-/** The hexes the unit may walk in one turn (points of movement: a swamp hex costs two). The only reader of BATTLE_STEPS_BY_SPEED. */
+/** The hexes a creature of this speed may walk in one battle turn («Ход»). The only reader of BATTLE_STEPS_BY_SPEED. */
+export function stepsOfSpeed(speed: number): number {
+  return BATTLE_STEPS_BY_SPEED[Math.min(Math.max(0, Math.floor(speed)), BATTLE_STEPS_BY_SPEED.length - 1)];
+}
+
+/** The hexes the unit may walk in one turn (points of movement: a swamp hex costs two), its speed with every bonus. */
 export function battleSteps(state: GameState, b: BattleState, unit: BattleUnit): number {
-  const speed = Math.max(0, Math.floor(total(unitBonuses(state, b, unit.id), "speed")));
-  return BATTLE_STEPS_BY_SPEED[Math.min(speed, BATTLE_STEPS_BY_SPEED.length - 1)];
+  return stepsOfSpeed(total(unitBonuses(state, b, unit.id), "speed"));
 }

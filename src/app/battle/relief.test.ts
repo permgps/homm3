@@ -16,7 +16,7 @@ import { unitCardModel } from "./unitInfo";
 
 const table = CREATURES as Record<string, CreatureDef>;
 beforeEach(() => {
-  table.tShooter = { ...CREATURES.archer, attack: 10, defense: 10, minDamage: 20, maxDamage: 40, speed: 6, size: 1, abilities: [] };
+  table.tShooter = { ...CREATURES.archer, attack: 10, defense: 10, minDamage: 20, maxDamage: 40, speed: 6, size: 1, abilities: [{ id: "shooter" }] };
   battleUI.reset();
 });
 afterEach(() => {
@@ -41,7 +41,7 @@ function field(relief: BattleState["relief"], foeX = 7): { state: GameState; b: 
 
 const lines = (relief: BattleState["relief"], ranged: boolean, foeX = 7) => {
   const { state, b } = field(relief, foeX);
-  const forecast = strikeForecast(state, b, b.units[0], b.units[1], ranged, { x: 2, y: 5 });
+  const forecast = strikeForecast(state, b, b.units[0], b.units[1], ranged, { x: 2, y: 5 })!;
   return { lines: forecastLines(forecast), damage: forecast.damage };
 };
 

@@ -2535,6 +2535,13 @@ label {
   column-gap: 20px;
 }
 
+.hs-card-note,
+.battle-card-speed {
+  margin: 0 0 6px;
+  font-size: 14px;
+  text-align: center;
+}
+
 .hs-card-lines li {
   padding: 2px 4px;
   text-align: center;

@@ -10,7 +10,7 @@ import { bannerTargets } from "./banner";
 import { useBattleUI } from "./battleUI";
 import { forecastLines } from "./forecast";
 import { BattleSession } from "./session";
-import { unitCardModel } from "./unitInfo";
+import { unitCardModel, unitLabel } from "./unitInfo";
 
 const table = CREATURES as Record<string, CreatureDef>;
 const added: string[] = [];
@@ -332,17 +332,19 @@ describe("the status line in the outlined zone", () => {
     ["fallen", (b: BattleState) => void (b.sides[0].banner!.fallen = true)],
     ["subjugated", (b: BattleState) => void (b.units[0].side = 1)],
     ["gone", (b: BattleState) => void (b.sides[0].banner = null)],
-  ])("says nothing of it with the bearer %s", async (_, spoil) => {
+  ])("says nothing of it with the bearer %s", async (kind, spoil) => {
     const w = field();
     w.b.activeId = w.b.units.filter((u) => u.side === 0)[1].id;
     spoil(w.b);
     const { s } = await play(w);
     // One step for the stack held by the enemy beside it.
     const step = { x: 4, y: 6 };
+    // The subjugated bearer holds a zone there itself.
+    const line = kind === "subjugated" ? t.battle.zone.stops(unitLabel(w.b.units[0])) : t.battle.moveHere;
     s.onHover(hit(step));
-    expect(status()).toBe(t.battle.moveHere);
+    expect(status()).toBe(line);
     s.onTap(hit(step));
-    expect(status()).toBe(t.battle.moveHere);
+    expect(status()).toBe(line);
   });
 
   it("in the tactics phase names it for a stack aimed at or picked", async () => {

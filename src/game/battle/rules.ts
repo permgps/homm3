@@ -51,9 +51,10 @@ import type { BattleAction, BattleEvent } from "./events";
 import { hexDistance, hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes, unitCentreX2, unitDistance } from "./hex";
 import { luckOf, moraleOf } from "./morale";
 import { enterCosts, reliefPercents } from "./relief";
-import { random, roll } from "./rng";
+import { roll, rollDamage } from "./rng";
 import { standingAt, strikeStance } from "./stance";
 import { battleSteps } from "./steps";
+import { performStrike, strikeLegal, type StrikeRefusal } from "./strikes";
 import { surroundCount, surroundPercent } from "./surround";
 import {
   attacksNearest,
@@ -137,14 +138,25 @@ function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
  * docs/mechanics/battle-zones.md#formula, docs/mechanics/two-hex-creatures.md#formula, docs/mechanics/battle-relief.md#formula
  */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
+  return reachWith(state, b, unit, enemyZone(b, unit));
+}
+
+/**
+ * The search behind `reachable` with the given hexes as the enemy's zone (none: how far the steps alone lead). `taken`,
+ * when given, gets the positions inside the field that lie within the steps, where the unit does not fit.
+ */
+export function reachWith(state: GameState, b: BattleState, unit: BattleUnit, zone: ReadonlySet<number>, taken?: Map<number, number>): Map<number, number> {
   // War machines never move (docs/mechanics/war-machines.md#what-we-adopt).
   if (unit.machine !== null) return new Map();
   const steps = battleSteps(state, b, unit);
-  const zone = enemyZone(b, unit);
   const held = inZone(b, unit, unit, zone);
   const limit = held ? Math.min(1, steps) : steps;
+  const isTaken = (head: Hex) => !fits(b, unit, head) && footprintAt(unit, head).every((h) => inField(b, h.x, h.y));
   const byAbility = abilityReach(b, unit, limit, (head) => fits(b, unit, head));
-  if (byAbility) return byAbility;
+  if (byAbility) {
+    if (taken) for (const [i, from] of abilityReach(b, unit, limit, isTaken) ?? []) taken.set(i, from);
+    return byAbility;
+  }
   const start = hexIndex(b, unit.x, unit.y);
   const cost = enterCosts(b, unit);
   const prev = new Map<number, number>([[start, -1]]);
@@ -158,7 +170,11 @@ export function reachable(state: GameState, b: BattleState, unit: BattleUnit): M
       for (const n of hexNeighbors(b, h)) {
         const i = hexIndex(b, n.x, n.y);
         const total = points + (points === 0 ? Math.min(cost(n), steps) : cost(n));
-        if (total > steps || total >= (spent.get(i) ?? Infinity) || !fits(b, unit, n)) continue;
+        if (total > steps || total >= (spent.get(i) ?? Infinity)) continue;
+        if (!fits(b, unit, n)) {
+          if (taken && isTaken(n)) taken.set(i, from);
+          continue;
+        }
         spent.set(i, total);
         prev.set(i, from);
         (byPoints[total] ??= []).push(n);
@@ -169,7 +185,8 @@ export function reachable(state: GameState, b: BattleState, unit: BattleUnit): M
   return prev;
 }
 
-function pathTo(b: BattleState, unit: BattleUnit, reach: Map<number, number>, to: Hex): Hex[] {
+/** The hexes of the way to `to` in the order they are entered, the start left out; `reach` is what `reachable` gave. */
+export function pathTo(b: BattleState, unit: BattleUnit, reach: Map<number, number>, to: Hex): Hex[] {
   const start = hexIndex(b, unit.x, unit.y);
   const path: Hex[] = [];
   for (let i = hexIndex(b, to.x, to.y); i !== start && i !== -1; i = reach.get(i) ?? -1) {
@@ -187,10 +204,17 @@ export function hasAdjacentEnemy(b: BattleState, unit: BattleUnit): boolean {
   return alive(b).some((e) => e.side !== unit.side && unitsAdjacent(e, unit));
 }
 
+/** Why a unit that shoots cannot do it now, the first of the true reasons in the order of StrikeRefusal; null when it can. */
+export function shotRefusal(b: BattleState, unit: BattleUnit): StrikeRefusal | null {
+  if (!mayShoot(unit)) return "controlled";
+  // The ballista shoots also with enemies next to it, and its bolts never run out (docs/mechanics/war-machines.md#what-we-adopt).
+  if (unit.machine !== null) return null;
+  if (unit.shots <= 0) return "noShots";
+  return hasAdjacentEnemy(b, unit) ? "enemyNear" : null;
+}
+
 export function canShoot(b: BattleState, unit: BattleUnit): boolean {
-  // The ballista shoots also with enemies next to it (docs/mechanics/war-machines.md#what-we-adopt).
-  if (unit.machine !== null) return unit.machine === "ballista" && unit.count > 0 && mayShoot(unit);
-  return isShooter(unit) && unit.shots > 0 && mayShoot(unit) && !hasAdjacentEnemy(b, unit);
+  return unit.count > 0 && isShooter(unit) && shotRefusal(b, unit) === null;
 }
 
 /**
@@ -262,7 +286,7 @@ export interface StrikeTerm {
 /** The terms the damage takes its percents from: the surround and the relief factors, those of 0 % left out. */
 function damageTerms(b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): StrikeTerm[] {
   const surround = surroundPercent(surroundCount(b, attacker, target, ranged, mods.retaliation));
-  const stance = strikePlaces(attacker, target, ranged, from, mods);
+  const stance = standFor(attacker, target, ranged, from, mods);
   const relief = reliefPercents(b, stance.attacker, stance.target, ranged).map(({ id, percent }): StrikeTerm => ({ kind: "relief", percent, id }));
   return surround > 0 ? [{ kind: "surround", percent: surround }, ...relief] : relief;
 }
@@ -284,7 +308,7 @@ function bannerPercent(state: GameState, b: BattleState, attacker: BattleUnit, t
 }
 
 /** Attacker and target where the strike finds them: turned to each other in melee (./stance), as they stand for a shot and an extra target. */
-function strikePlaces(attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): { attacker: BattleUnit; target: BattleUnit } {
+function standFor(attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): { attacker: BattleUnit; target: BattleUnit } {
   return ranged || mods.secondary ? { attacker: standingAt(attacker, from), target } : strikeStance(attacker, target, from);
 }
 
@@ -341,7 +365,7 @@ export function damageRange(
   mods: StrikeMods = {},
 ): [number, number] {
   const from = mods.from ?? striker;
-  const { attacker, target } = strikePlaces(striker, aim, ranged, from, mods);
+  const { attacker, target } = standFor(striker, aim, ranged, from, mods);
   const b = withPlaces(battle, attacker, target);
   // A war machine's base damage comes from its rule (the ballista's scales with its hero's attack).
   const [minDamage, maxDamage] = attacker.machine !== null ? machineBaseDamage(state, b, attacker) : [CREATURES[attacker.creature].minDamage, CREATURES[attacker.creature].maxDamage];
@@ -594,7 +618,7 @@ function strike(
   const double = attacker.machine === "ballista" && rollArtilleryDouble(state, b, attacker);
   const surround = surroundCount(b, attacker, target, ranged, retaliation);
   const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double, secondary });
-  const damage = lo + Math.floor(random(b) * (hi - lo + 1));
+  const damage = rollDamage(b, lo, hi, attacker, target);
   // A copy vanishes at the first damage (./spells).
   if (target.cloneOf !== undefined) {
     events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: target.count, ranged, retaliation, surround });
@@ -662,7 +686,7 @@ function meleeAttack(state: GameState, b: BattleState, attacker: BattleUnit, tar
  * Artillery level), each hitting the area around the target and spending
  * ammunition — never the ballista's, and none while the side's ammo cart stands.
  */
-function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
+export function rangedAttack(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit): BattleEvent[] {
   const events: BattleEvent[] = [];
   freeOnAttack(b, target, events);
   const ballista = attacker.machine === "ballista";
@@ -719,15 +743,9 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
       return true;
     case "move":
       return !!action.to && reachable(state, b, unit).has(hexIndex(b, action.to.x, action.to.y));
-    case "shoot": {
-      const t = b.units.find((u) => u.id === action.targetId);
-      return !!t && t.count > 0 && t.side !== unit.side && canShoot(b, unit);
-    }
-    case "attack": {
-      const t = b.units.find((u) => u.id === action.targetId);
-      if (unit.machine !== null || !t || t.count <= 0 || t.side === unit.side) return false;
-      return attackHexes(state, b, unit, t).some((h) => h.x === action.from.x && h.y === action.from.y);
-    }
+    case "shoot":
+    case "attack":
+      return strikeLegal(state, b, unit, action);
     case "cast":
     case "creatureCast":
       return castRefusal(state, b, action) === null;
@@ -777,7 +795,7 @@ function moveAlong(state: GameState, b: BattleState, unit: BattleUnit, path: Hex
  * target, the blows, and the return of a strike-and-return unit. True when
  * the walk was cut short (no attack follows).
  */
-function attackFrom(state: GameState, b: BattleState, unit: BattleUnit, target: BattleUnit, from: Hex, events: BattleEvent[]): boolean {
+export function attackFrom(state: GameState, b: BattleState, unit: BattleUnit, target: BattleUnit, from: Hex, events: BattleEvent[]): boolean {
   const start = { x: unit.x, y: unit.y };
   const approachX2 = unitCentreX2(unit);
   if (from.x !== unit.x || from.y !== unit.y) {
@@ -854,14 +872,10 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       halted = moveAlong(state, b, unit, pathTo(b, unit, reachable(state, b, unit), action.to), events);
       break;
     }
-    case "shoot": {
-      events.push(...rangedAttack(state, b, unit, getUnit(b, action.targetId)));
+    case "shoot":
+    case "attack":
+      halted = performStrike(state, b, unit, action, events);
       break;
-    }
-    case "attack": {
-      halted = attackFrom(state, b, unit, getUnit(b, action.targetId), action.from, events);
-      break;
-    }
     case "retreat":
     case "surrender": {
       // The side leaves in this one action; the other side wins (./exit).

@@ -33,7 +33,7 @@ function CreatureSide({ id, count, label }: { id: string; count: number; label: 
       <b>{creatureName(id)}</b>
       <span className="muted">{t.town.upgrade.count(count)}</span>
       <span className="ts-up-stats">
-        {(card.rows ?? []).slice(0, 5).map((r) => (
+        {(card.rows ?? []).slice(0, 6).map((r) => (
           <span key={r.label}>
             {r.label}: <b>{r.value}</b>
           </span>
@@ -120,6 +120,9 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
             {t.creatureNotes[variant.to]}
           </p>
         ) : null}
+        <p className="ts-line muted" data-speed>
+          {t.ui.battle.speedNote}
+        </p>
         <p className="ts-line" data-veteran>
           {veteranLines(stack.exp, true, stack.creature).join(". ")}
         </p>

@@ -104,10 +104,10 @@ The table lists every item of the roadmap, one row each:
 | T-145 | regions: game and saves | `war-of-lands.md` | implemented | the mode on the new-game screen, saves of both phases and of a battle, news and summary | — | |
 | T-160 | steps by speed | `battle-zones.md` | implemented | a departure from hexes equal to the speed; a table; the order of turns and the hero's day keep the speed | `Speed`, `Combat` | |
 | T-161 | zones of control | `battle-zones.md` | implemented | our own rule, a departure from a field where a stack walks past its enemies | `Combat`, `Flying`, `Quicksand`, `Teleport` | |
-| T-162 | steps and zones: display | `battle-zones.md` | planned | | — | |
+| T-162 | showing zones, the way of a move and «Ход» | `battle-zones.md` | implemented | | — | |
 | T-163 | steps and zones: computer player | `battle-zones.md`, `battle-ai.md` | implemented | the walk with its stops, cover, the step back, no stalemate, the placement | — | |
 | T-164 | steps and zones: balance | `battle-zones.md` | implemented | checked by the balance bench; two limits are not met and wait for a decision, with options in the brief | — | |
-| T-165 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-165 | queries of a strike: types, places, forecast | `battle-interface.md` | implemented | | — | |
 | T-166 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
 | T-167 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
 | T-168 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |

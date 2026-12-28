@@ -9,13 +9,30 @@ export * from "./exit";
 export * from "./hex";
 export * from "./machines";
 export * from "./morale";
+export { movePath, type MovePath } from "./movePath";
 export { reliefAt } from "./relief";
 export * from "./result";
 export * from "./rng";
 export * from "./siege";
 export * from "./spells";
 export { strikeStance } from "./stance";
-export { battleSteps } from "./steps";
+export { battleSteps, stepsOfSpeed } from "./steps";
+export {
+  STRIKE_TYPES,
+  strikeAction,
+  strikeOptions,
+  strikePlaces,
+  strikePreview,
+  type AimedStrike,
+  type PlaceRefusal,
+  type StrikeChoice,
+  type StrikeHit,
+  type StrikeOption,
+  type StrikePlace,
+  type StrikePreview,
+  type StrikeRefusal,
+  type StrikeType,
+} from "./strikes";
 export * from "./surround";
 export {
   actionRefusal,

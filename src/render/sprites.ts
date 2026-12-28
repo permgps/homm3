@@ -434,6 +434,13 @@ export const SPELL_TARGET_COLORS = { valid: 0x9b7bff, preview: 0xe6dcff, affecte
 /** The stacks that help an aimed strike: the outline of their hexes and the arrowhead toward the target, on a dark edge that keeps them readable on every ground. */
 export const STRIKE_HELPER_COLORS = { line: 0x5ff0d0, edge: 0x0d1f1b } as const;
 
+/**
+ * Zones of the enemy and the way of a move. Every mark differs in form too (render/battle/battleZones.ts): the zone is
+ * hatched inside a saw-toothed line, a hex where a move is cut short has two bars, the way is dots, a stack that holds
+ * a zone has a double line, and the hexes an enemy can get to have diamonds.
+ */
+export const BATTLE_ZONE_COLORS = { zone: 0xe59a7a, edge: 0x2a0f0a, cut: 0xffe0c8, path: 0xfff3c4, holder: 0xff8f5e, threat: 0xf0b8d8 } as const;
+
 /** The badge of a stack on the battlefield: the plate of each side with its edge, the number, the stars and the gem of a spell with their dark edges. */
 export const BADGE_COLORS = { plates: [0x1d3f7a, 0x6e1f17], edge: 0xe9c46a, number: 0xfff6dc, star: 0xffe15a, starEdge: 0x2a1608, spellEdge: 0x2a1840 } as const;
 

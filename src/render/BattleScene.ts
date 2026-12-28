@@ -43,6 +43,7 @@ import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
 import { BattleBanners, type StackPlace } from "./battleBanner";
 import { missingTexture } from "./missingTexture";
 import { drawBattleRelief } from "./battleRelief";
+import { BattleZones, type ZoneMarks } from "./battle/battleZones";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -159,6 +160,7 @@ export class BattleScene {
   private unitLayer = new Container({ sortableChildren: true });
   private badges = new BadgeLayers();
   private banners = new BattleBanners(BattleScene.center, R);
+  private zones = new BattleZones(BattleScene.center, R);
   private fxLayer = new Container();
   /** Painted spell obstacles over their hex tint. */
   private obstacleLayer = new Container();
@@ -189,11 +191,13 @@ export class BattleScene {
       this.reliefLayer,
       this.gridG,
       this.obstacleG,
+      this.zones.ground,
       this.zoneG,
       this.spellG,
       this.banners.outline,
       this.helperG,
       this.hoverG,
+      this.zones.marks,
       this.obstacleLayer,
       this.siegeLayer,
       this.targetLayer,
@@ -675,6 +679,7 @@ export class BattleScene {
   private scaleBadges(): void {
     for (const v of this.views.values()) v.badge.scale.set(badgeScale(this.field.scale.x));
     this.banners.rescale(this.field.scale.x);
+    this.zones.rescale(this.field.scale.x);
   }
 
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
@@ -1026,6 +1031,24 @@ export class BattleScene {
     this.hoverG.clear();
     this.spellG.clear();
     this.markHelpers([], null);
+    this.zones.clear();
+  }
+
+  /** The enemy zones of the player's turn and where a move is cut short (null: none). */
+  showZones(marks: ZoneMarks | null): void {
+    this.zones.showZones(marks);
+  }
+
+  /** The way of a move of the unit with the head hexes `hexes` (null: none), and the stacks outlined as holders of a zone. */
+  showWay(unitId: number, hexes: Hex[] | null, flies: boolean, holders: number[]): void {
+    const u = this.battle.units.find((x) => x.id === unitId);
+    this.zones.showWay(u && hexes ? { points: [{ x: u.x, y: u.y }, ...hexes].map((h) => BattleScene.centerOf(hexesAt(u.size, u.facing, h))), flies } : null);
+    this.zones.showHolders(this.battle.units.filter((x) => x.count > 0 && holders.includes(x.id)).map((x) => occupiedHexes(x)));
+  }
+
+  /** The hexes an enemy can get to (none: clears). */
+  showThreat(hexes: Hex[]): void {
+    this.zones.showThreat(hexes);
   }
 
   /**
