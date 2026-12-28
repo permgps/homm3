@@ -164,10 +164,10 @@ export function releaseBonds(b: BattleState, binder: BattleUnit): void {
 /**
  * Head positions reachable by ability, as reachable() returns them (index →
  * previous index): a bound unit reaches none; a flier reaches every head
- * position within its speed by hex distance where it fits, whatever stands in
+ * position within its steps by hex distance where it fits, whatever stands in
  * between (the path is the destination alone). Null: the unit walks.
  */
-export function abilityReach(b: BattleState, unit: BattleUnit, speed: number, fits: (head: Hex) => boolean): Map<number, number> | null {
+export function abilityReach(b: BattleState, unit: BattleUnit, steps: number, fits: (head: Hex) => boolean): Map<number, number> | null {
   if (isBound(b, unit)) return new Map();
   if (!has(unit, "flying")) return null;
   const start = hexIndex(b, unit.x, unit.y);
@@ -175,7 +175,7 @@ export function abilityReach(b: BattleState, unit: BattleUnit, speed: number, fi
   for (let y = 0; y < b.height; y++) {
     for (let x = 0; x < b.width; x++) {
       if (x === unit.x && y === unit.y) continue;
-      if (hexDistance(unit, { x, y }) <= speed && fits({ x, y })) out.set(hexIndex(b, x, y), start);
+      if (hexDistance(unit, { x, y }) <= steps && fits({ x, y })) out.set(hexIndex(b, x, y), start);
     }
   }
   return out;

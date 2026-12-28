@@ -175,7 +175,7 @@ Two retaliations: with `count = 2` ([retaliation](https://heroes.thelazy.net/ind
 ### Movement
 
 ```
-flying: a move to any free hex within speed (hex distance) is legal whatever stands between   // the path is not checked
+flying: a move to any free hex within the steps of the turn (hex distance; one hex from inside an enemy zone, battle-zones.md) is legal whatever stands between   // the path is not checked
 chargeBonus: hexesBetween(startHex, endHex) counted for the attack after the move; 0 when it attacked without moving
 binding(B, T): when B's strike (attack or retaliation) hits T and T survives: T.boundBy = B.id
     a bound unit cannot move; it may still attack an adjacent enemy, shoot or cast (our value)
@@ -541,7 +541,7 @@ One expected-value case per id. Inputs are `example`. Reference numbers use the 
 
 | Id | Situation (`example`) | Expected |
 |---|---|---|
-| `flying` | Speed 5; the straight path to a hex 4 away is blocked by two enemy stacks | the flier reaches it; a walker with the same speed cannot |
+| `flying` | Speed 7 (five steps); the straight path to a hex 4 away is blocked by two enemy stacks | the flier reaches it; a walker with the same speed cannot |
 | `shooter` | 12 shots, target 5 hexes away; then an enemy moves next to it | first: a ranged attack, 11 shots left; second: only melee is legal; with 0 shots, only melee |
 | `noMeleePenalty` | A shooter with damage 20 attacks in melee | 20 (without the ability: 10) |
 | `noRangePenalty` | Damage 20, target beyond the range limit of `core-numbers.md` | 20 (without: 10) |

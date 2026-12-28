@@ -53,6 +53,7 @@ import { luckOf, moraleOf } from "./morale";
 import { enterCosts, reliefPercents } from "./relief";
 import { random, roll } from "./rng";
 import { standingAt, strikeStance } from "./stance";
+import { battleSteps } from "./steps";
 import { surroundCount, surroundPercent } from "./surround";
 import {
   attacksNearest,
@@ -72,6 +73,7 @@ import {
   strikeControl,
   walk,
 } from "./spells";
+import { enemyZone, inZone } from "./zones";
 
 /**
  * A unit's effective attack, defense, speed or hit points: the total of the
@@ -130,14 +132,18 @@ function fits(b: BattleState, unit: BattleUnit, head: Hex): boolean {
  * paths). A step moves the head to a neighbouring hex; every position on the
  * way must fit the whole unit, and every step costs the points of the hex the
  * head enters (relief, enterCosts); the way kept is the cheapest. A step that
- * costs more than the unit's speed is still possible as its whole move.
- * docs/mechanics/two-hex-creatures.md#formula, docs/mechanics/battle-relief.md#formula
+ * costs more than the unit's steps is still possible as its whole move. The way
+ * ends where it enters an enemy's zone, and from inside a zone it is one step.
+ * docs/mechanics/battle-zones.md#formula, docs/mechanics/two-hex-creatures.md#formula, docs/mechanics/battle-relief.md#formula
  */
 export function reachable(state: GameState, b: BattleState, unit: BattleUnit): Map<number, number> {
   // War machines never move (docs/mechanics/war-machines.md#what-we-adopt).
   if (unit.machine !== null) return new Map();
-  const speed = stat(state, b, unit, "speed");
-  const byAbility = abilityReach(b, unit, speed, (head) => fits(b, unit, head));
+  const steps = battleSteps(state, b, unit);
+  const zone = enemyZone(b, unit);
+  const held = inZone(b, unit, unit, zone);
+  const limit = held ? Math.min(1, steps) : steps;
+  const byAbility = abilityReach(b, unit, limit, (head) => fits(b, unit, head));
   if (byAbility) return byAbility;
   const start = hexIndex(b, unit.x, unit.y);
   const cost = enterCosts(b, unit);
@@ -145,14 +151,14 @@ export function reachable(state: GameState, b: BattleState, unit: BattleUnit): M
   const spent = new Map<number, number>([[start, 0]]);
   // The hexes by the points spent to reach them; a hex is left in an earlier list when a cheaper way to it is found.
   const byPoints: Hex[][] = [[{ x: unit.x, y: unit.y }]];
-  for (let points = 0; points < speed; points++) {
+  for (let points = 0; points < limit; points++) {
     for (const h of byPoints[points] ?? []) {
       const from = hexIndex(b, h.x, h.y);
-      if (spent.get(from) !== points) continue;
+      if (spent.get(from) !== points || (points > 0 && inZone(b, unit, h, zone))) continue;
       for (const n of hexNeighbors(b, h)) {
         const i = hexIndex(b, n.x, n.y);
-        const total = points + (points === 0 ? Math.min(cost(n), speed) : cost(n));
-        if (total > speed || total >= (spent.get(i) ?? Infinity) || !fits(b, unit, n)) continue;
+        const total = points + (points === 0 ? Math.min(cost(n), steps) : cost(n));
+        if (total > steps || total >= (spent.get(i) ?? Infinity) || !fits(b, unit, n)) continue;
         spent.set(i, total);
         prev.set(i, from);
         (byPoints[total] ??= []).push(n);

@@ -1,8 +1,10 @@
 // Recorded saves of version 10 (testing/saves/v10-*.json) are loaded, upgraded and played on: every new field has
 // its default, a battle in progress is fought to its end, a week passes, and the game saves as the present version.
+// Those of version 11 (v11-*.json, recorded by testing/recordV11.mjs) are loaded and played on for a day.
 import { describe, expect, it } from "vitest";
 // The public entry, as code outside the core imports it: this file belongs to no module of the core.
 import {
+  CREATURES,
   HEROES,
   SAVE_VERSION,
   canReadSave,
@@ -17,6 +19,7 @@ import {
   tavernCandidates,
   veteranRank,
   visitObject,
+  type ArmySlot,
   type GameState,
   type Hero,
   type VisitableObject,
@@ -122,11 +125,11 @@ describe("version 10 samples", () => {
     });
 
     if (name === "field-battle" || name === "siege") {
-      it(`${name}: the battle goes on without relief and banners, exactly as before these rules`, () => {
-        // The ends the code of version 10's branch gave before there was relief: rounds, winner, stacks left.
+      it(`${name}: the battle goes on without relief and banners`, () => {
+        // Rounds, winner and stacks left by the present rules of movement (steps and zones), read off a run.
         const ends = {
-          "field-battle": { winner: 0, round: 4, left: ["slinger 44", "shieldbearer 1", "falconer 1", "cultist 2"] },
-          siege: { winner: 1, round: 4, left: ["slinger 2", "shieldbearer 6", "archer 8", "catapult 1"] },
+          "field-battle": { winner: 0, round: 5, left: ["slinger 44", "cultist 2"] },
+          siege: { winner: 1, round: 4, left: ["slinger 4", "shieldbearer 6", "archer 8", "catapult 1"] },
         };
         const world = createWorld(deserializeGame(text));
         const battle = world.state.battle!;
@@ -185,6 +188,58 @@ describe("version 10 samples", () => {
       }
       expect((JSON.parse(serializeGame(world.state)) as { version: number }).version).toBe(SAVE_VERSION);
       expect(SAVE_VERSION).toBe(11);
+    });
+  }
+});
+
+describe("version 11 samples", () => {
+  const recorded = import.meta.glob("./testing/saves/v11-*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  /** A slot's record (`unread-news`) holds the game's text beside the messages not read yet. */
+  const games = Object.entries(recorded).map(([path, file]) => {
+    const parsed = JSON.parse(file) as { text?: string; unread?: { captivity: { lines: string[] } } };
+    return { name: path.replace(/^.*\/v11-(.*)\.json$/, "$1"), text: parsed.text ?? file, unread: parsed.unread };
+  });
+  const load = (name: string): GameState => deserializeGame(games.find((g) => g.name === name)!.text);
+  const upgraded = (stacks: ArmySlot[]) => stacks.filter((s) => CREATURES[s.creature].upgraded);
+
+  it("there are eight, each of version 11", () => {
+    expect(games.map((g) => g.name).sort()).toEqual(["field-battle", "heroes-away", "lands", "lands-battle", "late-game", "new-game", "siege", "unread-news"]);
+    for (const g of games) expect((JSON.parse(g.text) as { version: number }).version, g.name).toBe(11);
+  });
+
+  it("each holds what it was recorded for", () => {
+    const late = load("late-game");
+    const exps = upgraded(late.heroes.flatMap((h) => h.army)).map((s) => s.exp ?? 0);
+    expect([exps.some((e) => e > 0 && e < 30), exps.some((e) => e > 80)]).toEqual([true, true]);
+    const towns = late.objects.flatMap((o) => (o.kind === "town" ? [o] : []));
+    expect(towns.some((t) => t.garrison.length > 0) && towns.some((t) => t.built.some((id) => id.startsWith("upgradedDwelling")))).toBe(true);
+
+    const away = load("heroes-away");
+    const saved = away.heroPool.flatMap((e) => (e.saved ? [e.saved.army] : []));
+    for (const armies of [away.captives.map((c) => c.hero.army), away.absences.map((a) => a.hero.army), saved]) expect(armies.some((army) => upgraded(army).length > 0)).toBe(true);
+
+    expect(games.find((g) => g.name === "unread-news")!.unread?.captivity.lines.some((line) => line.includes("★"))).toBe(true);
+
+    const field = load("field-battle").battle!;
+    expect(field.siege).toBeNull();
+    expect(field.units.filter((u) => u.creature === "ancientSerpent")).toHaveLength(1);
+    expect(field.units.some((u) => veteranRank(u.exp) > 0)).toBe(true);
+    expect(load("siege").battle?.siege).toBeTruthy();
+    expect([load("lands"), load("lands-battle")].map((s) => [s.lands !== null, s.battle !== null])).toEqual([[true, false], [true, true]]);
+  });
+
+  for (const { name, text } of games) {
+    it(`${name}: loads, plays its battle and a day, saves and loads again`, { timeout: 120_000 }, () => {
+      const world = createWorld(deserializeGame(text));
+      const { day } = world.state;
+      finishPending(world);
+      expect(deserializeGame(serializeGame(world.state))).toEqual(world.state);
+      for (let turn = 0; world.state.day === day && world.state.session.phase === "playing" && turn < 10; turn++) {
+        runAiTurn(world, world.state.currentPlayer, { stopAtHumanBattle: false });
+      }
+      if (world.state.session.phase === "playing") expect(world.state.day).toBeGreaterThan(day);
+      expect(misplacedHeroes(world.state)).toEqual([]);
+      expect(deserializeGame(serializeGame(world.state))).toEqual(world.state);
     });
   }
 });

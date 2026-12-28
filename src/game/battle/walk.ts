@@ -1,13 +1,14 @@
 // The battle AI's walk toward an enemy it cannot strike this turn: how far a hex is from the goals by the price of the
-// hexes between, and how many turns are left from it. docs/mechanics/battle-ai.md#relief
+// hexes between, and how many turns are left from it with the stops in enemy zones. docs/mechanics/battle-ai.md#zones
 import type { BattleState, BattleUnit, GameState, Hex } from "../core";
 import { hasAbility, CREATURES } from "../content";
-import { total, unitBonuses } from "../bonus";
 import { isShooter } from "./abilities";
 import { hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes } from "./hex";
 import { compareStanding, enterCosts, isHardGround, standing } from "./relief";
 import { footprintAt } from "./rules";
 import { siegeBlocks } from "./siege";
+import { battleSteps } from "./steps";
+import { enemyZone, inZone } from "./zones";
 
 /** A goal of a walk: a hex, or a stack with every hex it occupies. */
 type Goal = Hex | BattleUnit;
@@ -47,32 +48,60 @@ function wayToGoals(b: BattleState, cost: (h: Hex) => number, goals: Goal[]): nu
 
 /**
  * The turns a unit still needs from every hex until it can strike a goal, around obstacles and walls but through stacks
- * (they move): 0 beside a goal, Infinity without a way. What a turn has left is lost when the next hex costs more, and a
- * whole turn always enters one hex. One search backward from the goals answers for all hexes: counted from the end, the
- * points a turn cannot use are lost just the same, so the way back costs what the way there does.
+ * (they move): 0 beside a goal, Infinity without a way. The zones of the enemies where they stand now count: a turn ends
+ * where it enters one, and from inside one it is a single step. Searched backward from the goals, one turn after the
+ * other: every hex from which one turn leads to a hex of the turn before.
  */
-function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, speed: number, goals: Goal[]): number[] {
+function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, steps: number, goals: Goal[]): number[] {
   const targets = goals.flatMap(hexesOf);
   const flying = !!CREATURES[unit.creature] && hasAbility(CREATURES[unit.creature], "flying");
-  const free = (h: Hex) => inField(b, h.x, h.y) && !b.obstacles.includes(hexIndex(b, h.x, h.y)) && !siegeBlocks(b, hexIndex(b, h.x, h.y), unit);
+  const zone = enemyZone(b, unit);
   const heads: Hex[] = Array.from({ length: b.width * b.height }, (_, i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
-  const stands = heads.map((head) => flying || footprintAt(unit, head).every(free));
-  const beside = heads.filter((head) => hexesAdjacent(footprintAt(unit, head), targets));
-  const points = spread(b, beside, (togo, entered, _from) => {
-    // Whoever comes from `_from` enters `entered`: it has to stand there.
-    if (!stands[hexIndex(b, entered.x, entered.y)]) return Infinity;
-    const left = speed - (togo % speed);
-    const price = Math.min(cost(entered), speed);
-    return togo + (price <= left ? price : left + price);
-  });
-  return points.map((togo) => Math.ceil(togo / speed));
+  const closed = heads.map((_, i) => b.obstacles.includes(i) || siegeBlocks(b, i, unit));
+  const stands = heads.map((head) => footprintAt(unit, head).every((h) => inField(b, h.x, h.y) && !closed[hexIndex(b, h.x, h.y)]));
+  const held = heads.map((head) => inZone(b, unit, head, zone));
+  const turns = heads.map((head) => (hexesAdjacent(footprintAt(unit, head), targets) ? 0 : Infinity));
+  const start = hexIndex(b, unit.x, unit.y);
+  let ends = turns.flatMap((t, i) => (t === 0 && (stands[i] || i === start) ? [i] : []));
+  for (let turn = 1; steps > 0 && ends.length > 0; turn++) {
+    const next: number[] = [];
+    const seen = new Set<number>(ends);
+    const reached = (i: number) => {
+      if (turns[i] === Infinity) {
+        turns[i] = turn;
+        if (stands[i]) next.push(i);
+      }
+    };
+    // The points of a turn's way from a hex to its end, the price of that hex itself not among them.
+    const togo = new Map<number, number>(ends.map((i) => [i, 0]));
+    const byPoints: number[][] = [ends];
+    for (let points = 0; points <= steps; points++) {
+      for (const i of byPoints[points] ?? []) {
+        if (togo.get(i) !== points) continue;
+        // On foot a hex between start and end is one the unit can stand on outside every zone; in the air it is any hex.
+        const last = seen.has(i);
+        if (!last && !flying && (held[i] || !stands[i])) continue;
+        const price = flying ? 1 : cost(heads[i]);
+        for (const n of hexNeighbors(b, heads[i])) {
+          const from = hexIndex(b, n.x, n.y);
+          const all = points + price;
+          if (last || (!held[from] && all <= steps)) reached(from);
+          if (all > steps || all >= (togo.get(from) ?? Infinity)) continue;
+          togo.set(from, all);
+          (byPoints[all] ??= []).push(from);
+        }
+      }
+    }
+    ends = next;
+  }
+  return turns;
 }
 
 /**
- * The hex a unit walks to when it cannot strike: the reachable one nearest to a goal, or null when none is nearer than
- * where it stands. Of hexes equally near a shooter takes the better one to stand on. A melee stack on a field with hard
- * ground first counts the turns it would still need and ends on hard ground only when every other hex leaves more of
- * them. The last tie goes to the lower index.
+ * The hex a unit walks to when it cannot strike: the reachable one from which it needs the fewest turns more, of those
+ * the nearest to a goal, or null when none is better than where it stands. A melee stack ends on hard ground only when
+ * every other hex leaves more turns; of hexes equally near a shooter takes the better one to stand on. The last tie goes
+ * to the lower index.
  */
 export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, reach: Map<number, number>, goals: Goal[]): Hex | null {
   if (reach.size === 0) return null;
@@ -80,8 +109,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
   const way = wayToGoals(b, cost, goals);
   const shooter = isShooter(unit);
   const hard = !shooter && b.relief.some((r) => isHardGround(b, r));
-  const speed = hard ? total(unitBonuses(state, b, unit.id), "speed") : 0;
-  const turns = hard ? turnsToGoals(b, unit, cost, speed, goals) : null;
+  const turns = turnsToGoals(b, unit, cost, battleSteps(state, b, unit), goals);
   const here = hexIndex(b, unit.x, unit.y);
   const places = [here, ...reach.keys()].map((index) => {
     const hex = { x: index % b.width, y: Math.floor(index / b.width) };
@@ -89,7 +117,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
       hex,
       index,
       way: way[index],
-      turns: turns ? turns[index] : 0,
+      turns: turns[index],
       hard: hard && isHardGround(b, hex) ? 1 : 0,
       standing: shooter ? standing(b, hex, true) : [],
     };

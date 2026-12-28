@@ -616,7 +616,7 @@ ability("deathBlow", () => {
 ability("chargeBonus", () => {
   it("adds 5 % per hex run before the attack, not on a retaliation", () => {
     const state = world();
-    const lancer = creature("testLancer", [{ id: "chargeBonus" }], { speed: 7 });
+    const lancer = creature("testLancer", [{ id: "chargeBonus" }], { speed: 10 });
     const foe = creature("testFoe");
     const pike = creature("testPike", [{ id: "chargeImmunity" }]);
     // brief: docs/mechanics/creature-abilities.md#coverage — damage 20, moves 6 hexes then attacks: 26; against a chargeImmunity unit 20
@@ -638,7 +638,7 @@ ability("chargeBonus", () => {
 ability("chargeImmunity", () => {
   it("a charging attacker gets no bonus against it", () => {
     const state = world();
-    const lancer = creature("testLancer", [{ id: "chargeBonus" }], { speed: 7 });
+    const lancer = creature("testLancer", [{ id: "chargeBonus" }], { speed: 10 });
     const pike = creature("testPike", [{ id: "chargeImmunity" }]);
     const b = battleOf([unit(0, lancer, 1, 0, 5), unit(1, pike, 10, 7, 5)]);
     b.units[1].retaliationsLeft = 0;
@@ -741,8 +741,8 @@ ability("binding", () => {
     expect(isLegal(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } })).toBe(true);
     applyAction(state, b, { type: "defend" });
     // brief: docs/mechanics/creature-abilities.md#coverage — after the binder moves, it can
-    applyAction(state, b, { type: "move", to: { x: 10, y: 5 } });
-    expect(binder.x).toBe(10);
+    applyAction(state, b, { type: "move", to: { x: 8, y: 5 } });
+    expect(binder.x).toBe(8);
     expect(b.activeId).toBe(attacker.id);
     expect(reachable(state, b, attacker).size).toBeGreaterThan(0);
   });

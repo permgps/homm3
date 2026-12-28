@@ -70,7 +70,7 @@ Relief itself moves the share of all battles by **0.08** points; a siege has non
 ```
 cost(unit, hex)  = 1 for a flyer, or when the creature's faction is at home on the kind's native ground
                  = enterCost of the kind of relief on the hex, 1 without relief
-reachable        = the cheapest ways of the head whose sum of cost ≤ speed; and, with speed ≥ 1, every neighbouring hex
+reachable        = the cheapest ways of the head whose sum of cost ≤ steps, stopped by enemy zones; and, with steps ≥ 1, every neighbouring hex   // battle-zones.md
 relief factors   = shot:  (1 + shotFromPercent[attacker's hex] / 100) × (1 + shotAtPercent[target's hex] / 100)
                    melee: (1 + meleeAtPercent[target's hex] / 100)
 damage           = floor(count × (min…max) × (1 + increase) × (1 − reduce) × Π reducers × range × wall × relief factors)
@@ -118,7 +118,7 @@ Relief is passable, and at most six obstacles cannot close eleven rows, so a way
 1. Forest: a shot at a stack in it 150; a shot from it 200; a melee strike at it 200.
 2. Hill: a shot from it 230; a melee strike at a stack on it 180, the retaliation at a stack on it 180; a shot at it 200.
 3. Hill and forest together 200 × 1.15 × 0.75 = 172.5 → 172; with a wall between × 0.5 → 86; over more than ten hexes × 0.5 → 86.
-4. Swamp: speed 5 reaches two swamp hexes and one plain hex in a row; a flyer and a native five hexes; speed 1 enters one swamp hex and no second.
+4. Swamp: speed 5 (four steps) reaches two swamp hexes in a row, or one and two plain ones; a flyer and a native four hexes; speed 1 enters one swamp hex and no second.
 5. The way found is the cheapest, not the one with the fewest steps.
 6. A large creature: the head hex counts, the tail hex does not.
 7. A spell's damage is the same; the spell that removes obstacles leaves relief; a spell obstacle stands on it.

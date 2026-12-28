@@ -177,17 +177,17 @@ describe("relief and movement", () => {
   const row = (w: { at: (x: number, y: number) => boolean }) => Array.from({ length: 14 }, (_, x) => x).filter((x) => x !== 1 && w.at(x, 5));
 
   it("a swamp hex costs two points, every other kind one", () => {
-    expect(row(walker("tWalk", {}, []))).toEqual([0, 2, 3, 4, 5, 6]);
+    expect(row(walker("tWalk", {}, []))).toEqual([0, 2, 3, 4, 5]);
     expect(row(walker("tWalk", {}, bog))).toEqual([0, 2, 3]);
-    // Two swamp hexes and a plain one: 2 + 2 + 1 = 5.
-    expect(row(walker("tWalk", {}, bog.filter((r) => r.x < 4)))).toEqual([0, 2, 3, 4]);
-    for (const kind of ["forest", "hill"]) expect(row(walker("tWalk", {}, bog.map((r) => ({ ...r, kind }))))).toEqual([0, 2, 3, 4, 5, 6]);
+    // Of four points a swamp hex takes two, two plain ones the rest.
+    expect(row(walker("tWalk", {}, bog.filter((r) => r.x < 3)))).toEqual([0, 2, 3, 4]);
+    for (const kind of ["forest", "hill"]) expect(row(walker("tWalk", {}, bog.map((r) => ({ ...r, kind }))))).toEqual([0, 2, 3, 4, 5]);
   });
 
   it("flyers and creatures at home on a swamp pay one, on any field", () => {
     const native = Object.keys(FACTIONS).find((f) => FACTIONS[f].nativeTerrain === "swamp")!;
-    expect(row(walker("tFly", {}, bog, [{ id: "flying" }]))).toEqual([0, 2, 3, 4, 5, 6]);
-    expect(row(walker("tNative", { faction: native }, bog))).toEqual([0, 2, 3, 4, 5, 6]);
+    expect(row(walker("tFly", {}, bog, [{ id: "flying" }]))).toEqual([0, 2, 3, 4, 5]);
+    expect(row(walker("tNative", { faction: native }, bog))).toEqual([0, 2, 3, 4, 5]);
     const stranger = Object.keys(FACTIONS).find((f) => FACTIONS[f].nativeTerrain !== "swamp")!;
     expect(row(walker("tStranger", { faction: stranger }, bog))).toEqual([0, 2, 3]);
   });

@@ -24,6 +24,7 @@ import { hexDistance } from "./hex";
 import { random } from "./rng";
 import { onUnitDied } from "./abilities";
 import { onUnitKilled, ownerSide } from "./spells";
+import { battleSteps } from "./steps";
 import { sideSkillLevel } from "./machines";
 
 type Level = 0 | 1 | 2 | 3;
@@ -281,10 +282,10 @@ function towerTarget(state: GameState, b: BattleState, meanDamage: number): Batt
     const def = CREATURES[u.creature];
     const hp = total(unitBonuses(state, b, u.id), "hp");
     const health = (u.count - 1) * hp + u.hp;
-    const speed = total(unitBonuses(state, b, u.id), "speed");
+    const steps = battleSteps(state, b, u);
     const gap = Math.min(...defenders.map((d) => hexDistance(u, d)), Infinity);
     const shooter = (def?.shots ?? 0) > 0 && u.shots > 0;
-    const cls = shooter || gap <= speed + 1 ? 0 : gap <= 2 * speed + 1 ? 1 : 2;
+    const cls = shooter || gap <= steps + 1 ? 0 : gap <= 2 * steps + 1 ? 1 : 2;
     const score = (TOWER_TARGET_CLASS_PERCENT[cls] / 100) * (((def?.aiValue ?? 0) * u.count) / Math.max(1, health)) * Math.min(meanDamage, health);
     if (score > bestScore || (score === bestScore && best !== null && (u.slot > best.slot || (u.slot === best.slot && u.id < best.id)))) {
       best = u;

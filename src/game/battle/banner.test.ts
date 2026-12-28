@@ -496,7 +496,7 @@ describe("a strike and its forecast", () => {
 
   it("a bearer that walks to strike has its banner with it, and the stacks it left are without", () => {
     const c = creature("tPlain");
-    const { state, b, units } = field([[0, c, 2, 5], [0, c, 1, 5], [1, c, 8, 5]], [1, null]);
+    const { state, b, units } = field([[0, c, 3, 5], [0, c, 1, 5], [1, c, 8, 5]], [1, null]);
     expect(damageRange(state, b, units[0], units[2], false, false, { from: { x: 7, y: 5 } })).toEqual([210, 210]);
     expect(blows(applyAction(state, b, { type: "attack", targetId: 3, from: { x: 7, y: 5 } }))).toEqual([
       [1, 3, 210],

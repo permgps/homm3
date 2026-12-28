@@ -410,7 +410,7 @@ describe("a loaded battle goes on like the one never left", () => {
 
   it("a siege after its opening volley, with war machines, damaged walls and towers: the volley is not fired again", async () => {
     Object.assign(towns[1], { built: ["villageHall", "tavern", "fort", "citadel"], garrison: army([FASTEST, 6], ["militia", 40]) });
-    const hero = mineAt({ x: towns[1].x, y: towns[1].y + 1 }, army(["swordsman", 60], ["crossbowman", 60]));
+    const hero = mineAt({ x: towns[1].x, y: towns[1].y + 1 }, army(["swordsman", 90], ["crossbowman", 60]));
     Object.assign(hero.artifacts.equipped, { ballista: "ballista", firstAidTent: "firstAidTent" });
     hero.skills = [{ id: "ballistics", level: 3 }];
     open();

@@ -316,7 +316,7 @@ describe("a kind of relief added as data alone", () => {
     const own = kinds.grass;
     const creatures = content.CREATURES as Record<string, CreatureDef>;
     const shooter = Object.keys(creatures).find((id) => creatures[id].shots > 0 && creatures[id].size === 1)!;
-    creatures.fixtureShooter = { ...creatures[shooter], faction: "neutral", minDamage: 10, maxDamage: 10, attack: 5, defense: 5, speed: 6, shots: 9 };
+    creatures.fixtureShooter = { ...creatures[shooter], faction: "neutral", minDamage: 10, maxDamage: 10, attack: 5, defense: 5, speed: 10, shots: 9 };
     table.fixtureCrag = { shotFromPercent: 50, shotAtPercent: 0, meleeAtPercent: 0, enterCost: 3 };
     kinds.grass = ["fixtureCrag"];
     try {
@@ -329,7 +329,7 @@ describe("a kind of relief added as data alone", () => {
       const world = flatWorld(4, 4);
       const field = battleOf([
         { side: 0, creature: "fixtureShooter", count: 10, x: 0, y: 5 },
-        { side: 1, creature: "fixtureShooter", count: 10, x: 9, y: 5 },
+        { side: 1, creature: "fixtureShooter", count: 10, x: 8, y: 5 },
       ]);
       const [me, foe] = field.units;
       const plain = damageRange(world, field, me, foe, true)[0];

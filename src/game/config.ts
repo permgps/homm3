@@ -291,6 +291,8 @@ export const STACK_SIZE_TIERS = [1, 5, 10, 20, 50, 100];
 /** Battlefield size in hexes. */
 export const BATTLE_WIDTH = 15;
 export const BATTLE_HEIGHT = 11;
+/** The hexes a stack may walk in one battle turn (index = its speed with every bonus; a faster one reads the last entry). */
+export const BATTLE_STEPS_BY_SPEED: readonly number[] = [0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7]; // brief: docs/mechanics/battle-zones.md#configts-keys
 /** Damage bonus per point of attack above the target's defense. docs/mechanics/core-numbers.md#damage-formula */
 export const ATTACK_BONUS_PER_POINT = 0.05;
 /** The attack bonus never exceeds this share (+300 %). docs/mechanics/core-numbers.md#damage-formula */
@@ -308,7 +310,7 @@ export const SURROUND_MAX_ALLIES = 3;
  * deals half damage. Unchanged: docs/mechanics/core-numbers.md#damage-formula
  */
 export const SHOOTER_MELEE_FACTOR = 0.5;
-export const LONG_SHOT_DISTANCE = 10;
+export const LONG_SHOT_DISTANCE = 8;
 export const LONG_SHOT_FACTOR = 0.5;
 /**
  * Defend: defense grows by this share (rounded down) until the stack's next
@@ -838,6 +840,8 @@ export const AI_CONTROL_VALUE_PERCENT = 50; // docs/mechanics/battle-ai.md#what-
 export const AI_SUMMON_VALUE_PERCENT = 100; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** Damage that kills no whole creature counts this percent of the creature fraction it takes. */
 export const AI_WOUND_VALUE_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** A hex from which a stack's zone closes the enemies' way to its shooters is worth this percent of those shooters' AI value. */
+export const AI_COVER_VALUE_PERCENT = 30; // docs/mechanics/battle-ai.md#zones
 /** A blow at the enemy bearer of the banner is worth this much more × the share of the bearer's remaining health it takes. */
 export const AI_BANNER_VALUE = 250; // docs/mechanics/battle-banner.md#what-we-change-and-why
 

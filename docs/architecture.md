@@ -139,11 +139,12 @@ A computer player plays with the same commands as the human; no AI code writes t
 
 ## Balance bench
 
-`src/game/sim.ts` plays the computer against itself and counts what happened: `simBattles` (single battles between equal heroes with armies of equal strength, in the field and as sieges), `simGames` (whole games of two computer players on size S), `simLands` (whole games of the regions mode), `mergeReports` (one report from the parts of a run) and `formatReport` (the printed text). It is a root file of the core, pure like the rest: the seed comes from the options, and one seed gives one report however the run was split. `index.ts` does not export it, so the shell cannot import it (`src/architecture.test.ts`).
+`src/game/sim.ts` plays the computer against itself and counts what happened: `simBattles` (single battles between equal heroes with armies of equal strength, in the field and as sieges), `simGames` (whole games of two computer players on size S), `simLands` (whole games of the regions mode), `simArmies` (equal armies of one faction, melee stacks only against half shooters), `mergeReports` (one report from the parts of a run) and `formatReport` (the printed text). It is a root file of the core, pure like the rest: the seed comes from the options, and one seed gives one report however the run was split. `index.ts` does not export it, so the shell cannot import it (`src/architecture.test.ts`). What it counts and draws for one subject has a file of its own in the folder `src/game/bench/` (`damage.ts`, `armies.ts`), which only `sim.ts` and `scripts/sim.mjs` import; the same test checks it.
 
 `scripts/sim.mjs` is its command line; it loads the core through Vite's `ssrLoadModule` and spreads the work over parallel processes. It is not part of `npm test`:
 
 - `npm run sim -- battles [--n 1200] [--seed 1] [--ranks] [--heroes might]`: `--ranks` gives both heroes level 10 with two titles and the stacks veteran ranks 0 to 3 in turn, `--heroes might` lets a marshal and a hunter lead the armies (no baseline was measured for that pair)
+- `npm run sim -- armies [--n 200] [--seed 1]`: an army of melee stacks against one with half of its strength in shooters ([battle-zones](mechanics/battle-zones.md#bench)); no `--baseline` either
 - `npm run sim -- games [--n 160] [--seed 1] [--days 112]`
 - `npm run sim -- lands [--n 50] [--seed 1]`: whole games of the regions mode up to turn 40 (`simLands`); it takes no `--baseline`, which has no figures for it
 - every mode: `--jobs k` processes and `--json <file>`

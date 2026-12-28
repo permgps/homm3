@@ -66,7 +66,7 @@ fits(u, head) = every hex of occupiedHexes(u moved to head) is inside the field,
                 and not occupied by a living unit other than u
 reachable(u)  = breadth-first search over head positions: one step moves the head to a
                 neighbouring hex; a position is entered only if fits(u, position);
-                at most speed(u) steps
+                at most battleSteps(u) steps, ended by an enemy zone     // battle-zones.md
 attackHexes(u, t) = head positions h (u's own or reachable) with
                     some hex of occupiedHexes(u at h) adjacent to some hex of occupiedHexes(t)
 adjacent(a, b)    = some hex of occupiedHexes(a) adjacent to some hex of occupiedHexes(b)

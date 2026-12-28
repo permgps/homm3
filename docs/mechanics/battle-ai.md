@@ -51,11 +51,11 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 ### Order of decisions for the active unit's side
 
-1. **Tactics phase**: the banner (*The banner*), a `tacticsMove` for each shooter that a hex of relief serves (*Relief*), then `endTactics`.
+1. **Tactics phase**: the banner (*The banner*), a `tacticsMove` for each shooter that a hex of relief serves (*Relief*), then for the sturdiest other stacks a place in front of the shooters (*Zones*), then `endTactics`.
 2. **Leave?** Only for a computer player's side with a hero, not defending a town, whose player owns a town with a tavern, and only when `exitCheck` allows: if r = `armyStrength`(own living creature units, own hero) / `armyStrength`(enemy living creature units, enemy hero) is below `AI_RETREAT_STRENGTH_PERCENT` %, or the failed-siege rule holds, the AI surrenders when `exitCheck(…, "surrender")` is ok and the price is at most `AI_SURRENDER_MAX_GOLD_PERCENT` % of its player's gold; otherwise it retreats. Units are counted as armies of `{ creature, count }`; war machines are not counted; summoned stacks are. The one estimate is `armyStrength` (`hero/strength.ts`, the formula of `neutral-creatures.md`); no second sum.
 3. **Hero spell**: if the side has a hero with a spell book, has not cast this round (`castThisRound`) and can pay, the AI evaluates every castable battle spell at every valid target (`validTargets`, `affectedUnits`, `spellEffectValue`, `resistChance`, `isImmune` of the magic API) and casts the best one when its value is at least max(`AI_CAST_MIN_VALUE`, mana cost × `AI_CAST_VALUE_PER_MANA`). A cast does not end the unit's turn (stage 4 rule); the next call chooses the unit's action.
-4. **War machine turn**: ballista — the shot with the highest shot score; tent — the own creature stack with the highest restorable value (*Formula*), else `defend`; catapult — the automatic aim of `siege.md` for the hero's ballistics level (level 0 rule without the skill, the "with ballistics" rule otherwise).
-5. **Creature turn**: the highest-scoring of its candidate actions (*Formula*): shoot each target; melee each target from each reachable attack hex; wait; move; defend.
+4. **War machine turn**: ballista — the shot with the highest shot score of those the rules allow (a subjugated enemy stack fights on its side and is no target); tent — the own creature stack with the highest restorable value (*Formula*), else `defend`; catapult — the automatic aim of `siege.md` for the hero's ballistics level (level 0 rule without the skill, the "with ballistics" rule otherwise).
+5. **Creature turn**: the highest-scoring of its candidate actions (*Formula*): shoot each target; melee each target from each reachable attack hex; step back; cover; wait; move; defend (*Zones*).
 
 ### Abilities in the score
 
@@ -70,9 +70,19 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 The hexes of [battle-relief](battle-relief.md). Everything here is `our value` and is read from the numbers of the table, never from the name of a kind. The damage estimates already hold the relief of both hexes, so a hill under a shooter or a forest around a target changes the score of a shot by itself. Relief decides beyond that in three places:
 
-- **Placement.** With the right to the tactics phase the shooters with shots are placed one after another, the greatest AI value × count first (a tie: the lower id), each on the best free hex of relief in the strip. A shooter that no hex serves better than plain ground stays where it is. Other creatures are not moved.
+- **Placement.** With the right to the tactics phase the shooters with shots are placed one after another, the greatest AI value × count first (a tie: the lower id), each on the best free hex of relief in the strip. A shooter that no hex serves better than plain ground stays where it is. Other creatures are placed after them (*Zones*).
 - **Which hex is better.** For a shooter: the higher bonus to its own shot, then the lower damage of a shot at it. For a creature that fights hand to hand: the lower damage of a strike at it. A swamp hex gives nothing and is worse than plain ground. A large creature about to strike is judged by the hex its head comes to when it turns to the target. This only breaks ties between hexes of an equal score.
 - **The walk to an enemy out of reach.** A creature counts the turns its way still takes with the price of every hex, and ends its move in a swamp only when that saves a turn; of equal ends it takes the one off the swamp, then the nearer one.
+
+### Zones
+
+The steps and zones of control of [battle-zones](battle-zones.md). Everything here is `our value`.
+
+- **The walk to an enemy out of reach.** The turns a way takes are counted with the stops: a turn ends where it enters an enemy's zone, and from inside one it is a single step; a flyer passes over zones and starts from one with a single hex. Stacks that stand in the way are taken as movable, the zones of the enemies where they stand now count. The hex from which the fewest turns are left is taken, then the one off hard ground, then the nearer one.
+- **Cover.** A stack without a strike of a score above 0 may stand so that its zone closes the enemies' way to its shooters. A hex is worth `AI_COVER_VALUE_PERCENT` % of the AI value of those shooters with shots that some enemy could strike next turn with the stack away and that none can with the stack there; a shooter out of every enemy's reach, or one that a flyer or an enemy already beside it strikes anyway, adds nothing. The best hex is taken, its own first among equals; in place already the stack waits, and having waited it defends. Going forward has no score, so any cover above 0 goes before it: the percent orders nothing by itself today and is kept for a choice that has a score.
+- **A shooter with an enemy beside it** compares its best strike with a step back. The strike counts its score less what the blows of the enemies' next turn take there; the step counts the best shot of the turn after it, when by then no enemy can stand beside the shooter, less what those blows take at the new hex. The greater one is taken, the strike when they are equal.
+- **No stalemate.** Cover, waiting and standing are for a side that has a shooter with shots; a side without one goes forward at once. So of two sides that only wait one always comes.
+- **Placement.** After the shooters have taken their relief, the sturdiest stack that does not shoot (total health × defense, the banners left out) stands in front of the most valuable shooter, the next one before the next: on the hex toward the enemy in its row, else on one of the two aslant. A hex of hard ground is not taken, and a stack without a free place stays.
 
 ### The banner
 
@@ -85,7 +95,7 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 ### Siege play
 
 - **Attacker**: the catapult by `siege.md`'s automatic aim; shooters shoot (the wall penalty is in their damage estimate); flyers act as on an open field; a walker with no path to any defender moves to the reachable hex nearest the gate hex or a destroyed segment's hex, whichever is closer, and defends there when it cannot get closer.
-- **Defender**: shooters shoot; a melee unit attacks only from an attack hex inside the walls or on the gate hex, otherwise it defends — it does not walk out; the tower shoots by `siege.md`'s target rule (the defending hero's artillery does not change the computer's choice).
+- **Defender**: shooters shoot; a melee unit attacks only from an attack hex inside the walls or on the gate hex, otherwise it defends — it does not walk out, except when neither side can do anything but wait: the gate and every segment stand, the attacker has no flyer, no shooter with shots and no catapult, and the defenders have no shooter with shots either. Then the defenders go out through their gate; the tower shoots by `siege.md`'s target rule (the defending hero's artillery does not change the computer's choice).
 - **Failed siege**: the attacking computer side leaves (step 2) when the town has a fort, the gate stands, no segment is down, it has no flyer, no shooter with shots and no catapult, and every defender stands inside ([combat: AI retreat](https://heroes.thelazy.net/index.php/Combat)).
 
 ## What we change and why
@@ -98,8 +108,8 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 - **Spell value by expected gain** (`our value`): damage spells by the AI value they kill; a timed bonus by `AI_BUFF_VALUE_PERCENT` = **10** % of each affected stack's AI value per round, for at most `AI_SPELL_HORIZON_ROUNDS` = **3** rounds; a control effect by `AI_CONTROL_VALUE_PERCENT` = **50** % of the target stack's AI value; a summon by `AI_SUMMON_VALUE_PERCENT` = **100** % of the summoned stack's AI value; a heal or raise by the AI value of the creatures and hit points restored. Reason: the reference AI's spell choice is not documented; these weights make a spell that kills now worth more than a bonus whose gain is spread over rounds the battle may not last, which is what the user's acceptance tests.
 - **Casting threshold** `AI_CAST_MIN_VALUE` = **100** and `AI_CAST_VALUE_PER_MANA` = **10** (`our value`). Reason: a cast must be worth at least a low-tier creature, and mana spent today is missing tomorrow; 10 value per point keeps cheap spells usable and expensive ones for big gains.
 - **Wound weight** `AI_WOUND_VALUE_PERCENT` = **25** (`our value`, the factor 0.25 already in `battle/ai.ts`). Reason: damage that kills nothing is undone by healing and counts less than a kill.
-- **The tactics phase places shooters only** (`our value`, *Relief*). Reason: no rule in the sources; the formation is a fair start, and relief is the one thing in the strip that is worth a move. Without relief there the phase ends at once.
-- **Waiting**: a creature waits only when it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
+- **The tactics phase places shooters on relief and the sturdiest stacks before them** (`our value`, *Relief*, *Zones*). Reason: no rule in the sources; relief and a zone in front of the shooters are what a move in the strip is worth. An army without shooters ends the phase at once.
+- **Waiting**: a creature waits only when its side has a shooter with shots, it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
 - **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, which the AI does not read.
 - **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
 - **Ties go to a fixed order** — the better hex by relief, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
@@ -159,6 +169,7 @@ All `our value`, listed with their reasons under *What we change and why*; `conf
 - `AI_CONTROL_VALUE_PERCENT = 50`
 - `AI_SUMMON_VALUE_PERCENT = 100`
 - `AI_WOUND_VALUE_PERCENT = 25`
+- `AI_COVER_VALUE_PERCENT = 30` (*Zones*; 15 and 45 give the same battles)
 - `AI_BANNER_VALUE = 250` (its reason and its trials are in [battle-banner](battle-banner.md))
 
 ## Content tables
@@ -171,7 +182,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 
 1. **Damage spell over a weaker buff.** The AI hero (spell book, mana for both) knows a damage spell dealing **100** (resistance 0) and a buff lasting **3** rounds. Enemy stack W: **10** creatures of health **10**, AI value **50** (whole stack killed: value **500**); enemy stack V: **4** creatures of health **25**, AI value **300** (all killed: **1200**). The buff on the own stack of total AI value **2000** is worth 2000 × 10 % × 3 = **600**. Decision: `cast` of the damage spell at V's hex.
 2. **No-retaliation attacker picks the strongest target.** Own stack: **10** creatures, damage 10–10, health **30**, AI value **200**, attack = the targets' defense, both targets reachable. Target W: **10** creatures of health **10**, AI value **50** (a blow of 100 kills all: **500**). Target S: **5** creatures of health **50**, AI value **400**, damage 30–30 (the blow kills **2**: **800**; the **3** survivors retaliate for 90, killing **3** own creatures: −**600**; score **200**). Decision without the ability: attack W. With `noRetaliation`: attack S.
-3. **Blocked shooter.** An own shooter with shots left has an enemy stack adjacent: the decision is a melee `attack` on that adjacent stack, not `shoot` and not `move`.
+3. **Blocked shooter.** An own shooter with shots left has an enemy stack adjacent: the decision is a melee `attack` on that adjacent stack, not `shoot`; a step back only when it is worth more (12).
 4. **Hopeless and balanced.** A computer hero side of strength **100** against **1000** (r = 10 % < 25 %): with gold **10 000** and a surrender price of **300**, it surrenders; with gold **400** (300 > 50 % of 400), it retreats; its player without a tavern town fights on. Strength **900** against **1000**: it fights (an attack or a move). A neutral stack in the hopeless position fights. A human side under auto-battle in the hopeless position fights.
 5. **Catapult in a siege.** Attacking computer hero with ballistics: gate standing → `catapultShot` at `"gate"`; gate down, all segments whole → a segment; gate down and `upper` down → `"keep"`. Without ballistics, segments 2, 1, 2, 2 → `upperMiddle`.
 6. **Failed siege.** Attacker with only walkers and its catapult destroyed, gate standing, no segment down, every defender inside → it retreats.
@@ -180,6 +191,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 9. **Tactics.** The AI side holding the tactics strip without relief in it → `endTactics`; with relief → its shooters take a hill before a forest, then `endTactics`. The other decisions of *Relief* have a case each: equal hexes of a strike, a hill under a shooter, a way around a swamp, a swamp that saves a turn.
 10. **The banner** (`src/game/battle/bannerAi.test.ts`): handed to the sturdiest stack that does not shoot, once; the enemy bearer chosen before an equal stack; no value in a fallen banner.
 11. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
+12. **Zones** (`src/game/battle/ai.zones.test.ts`): the walk around a zone and out of one; a stack that covers its shooter, stays in its place, and does not where nothing can be closed; the shooter that steps back and the one that strikes; a side without shots goes forward, the defenders of a siege nobody can win go out; the ballista and a subjugated stack; the placement before the shooters.
 
 ## Sources
 

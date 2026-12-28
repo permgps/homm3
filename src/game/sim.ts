@@ -21,13 +21,14 @@ import {
   type TownObject,
 } from "./core";
 import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
-import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
+import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, MAX_BATTLE_ROUNDS, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle, type BattleEvent } from "./battle";
 import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
 import { bestRank } from "./ai";
 import { newGame } from "./session";
 import { newLandsGame } from "./lands";
+import { ARMY_KINDS, armiesBattle, benchArmy, damageCounts, noDamage, type ArmyKind, type DamageCounts } from "./bench";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
 import type { GameEvent } from "./events";
@@ -49,6 +50,8 @@ export interface BattleTally {
   rounds: Histogram;
   /** Sides that began with a banner, those among them whose banner fell, and those whose bearer was the first to die (bannerCounts). */
   banners: BannerCounts;
+  /** The damage of the shots and of all strikes (damageCounts). */
+  damage: DamageCounts;
 }
 
 export interface BannerCounts {
@@ -66,6 +69,10 @@ export interface BattleFigures {
   p90Rounds: number | null;
   /** Battles longer than LONG_BATTLE_ROUNDS rounds. */
   longPercent: number | null;
+  /** Battles the round cap ended (MAX_BATTLE_ROUNDS). */
+  capped: number;
+  /** The shots' part of the damage of all strikes. */
+  shotDamagePercent: number | null;
   /** Of the sides that began with a banner: whose bearer died before any other of the creature stacks the side began with. */
   bearerFirstPercent: number | null;
   /** Of the same sides: whose banner fell at all. */
@@ -81,6 +88,20 @@ export interface BattlesReport {
   heroes?: BenchHeroes;
   tally: Record<BattleKind, BattleTally>;
   figures: Record<BattleKind | "total", BattleFigures>;
+}
+
+export interface ArmiesTally {
+  /** Battles won by each kind of army. */
+  wins: Record<ArmyKind, number>;
+  rounds: Histogram;
+}
+
+export interface ArmiesReport {
+  mode: "armies";
+  n: number;
+  seed: number;
+  tally: ArmiesTally;
+  figures: { winPercent: Record<ArmyKind, number | null>; medianRounds: number | null; capped: number };
 }
 
 export interface GamesTally {
@@ -168,6 +189,9 @@ const REPORT_DAYS = [1, 2, 3].map((month) => month * WEEKS_PER_MONTH * DAYS_PER_
 /** Kinds of draws, so that an army and the dice of its battle never share a seed. */
 const DRAW_ARMIES = 1;
 const DRAW_DICE = 2;
+const DRAW_ARMIES_DICE = 3;
+/** Where the armies of one faction meet: ground that is home to neither faction. */
+const ARMIES_TERRAIN: TerrainId = "sand";
 
 /** The two factions that meet, in table order. */
 const benchFactions = (): FactionId[] => Object.keys(FACTIONS).slice(0, 2);
@@ -406,8 +430,8 @@ export function bannerCounts(begun: BattleState, events: readonly BattleEvent[])
   return counts;
 }
 
-/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' veteran ranks on demand; the winner's faction, the rounds it took and what became of the banners. */
-function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kind: BattleKind; winner: FactionId; rounds: number; banners: BannerCounts } {
+/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' veteran ranks on demand; the winner's faction, the rounds it took, what became of the banners and who did the damage. */
+function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kind: BattleKind; winner: FactionId; rounds: number; banners: BannerCounts; damage: DamageCounts } {
   // The numbers of creatures are drawn and evened out before the ranks: they are the same with ranks and without.
   const draw = drawBattle(seed, index, bench);
   if (ranks) season(draw.sides.map((s) => s.army), index);
@@ -443,15 +467,18 @@ function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kin
   const begun = copyOf(battle);
   const events = autoResolve(state, battle);
   if (battle.winner === null) throw new Error(`bench: battle ${index} of seed ${seed} did not end`);
-  return { kind: draw.kind, winner: draw.sides[battleResult(battle).winner].faction, rounds: battle.round, banners: bannerCounts(begun, events) };
+  return { kind: draw.kind, winner: draw.sides[battleResult(battle).winner].faction, rounds: battle.round, banners: bannerCounts(begun, events), damage: damageCounts(begun, events) };
 }
 
 const noBanners = (): BannerCounts => ({ sides: 0, fallen: 0, bearerFirst: 0 });
 
-const emptyBattleTally = (): BattleTally => ({ wins: Object.fromEntries(benchFactions().map((f) => [f, 0])), rounds: {}, banners: noBanners() });
+const emptyBattleTally = (): BattleTally => ({ wins: Object.fromEntries(benchFactions().map((f) => [f, 0])), rounds: {}, banners: noBanners(), damage: noDamage() });
 
-/** The figures of a tally; one counted before there were banners has none. */
-function battleFigures({ wins, rounds, banners = noBanners() }: Omit<BattleTally, "banners"> & Partial<BattleTally>): BattleFigures {
+/** The battles that lasted to the round cap. */
+const cappedOf = (rounds: Histogram): number => rounds[MAX_BATTLE_ROUNDS] ?? 0;
+
+/** The figures of a tally; one counted before there were banners, or before the damage was counted, has none of them. */
+function battleFigures({ wins, rounds, banners = noBanners(), damage = noDamage() }: Omit<BattleTally, "banners" | "damage"> & Partial<BattleTally>): BattleFigures {
   const battles = sizeOf(rounds);
   const long = rising(rounds).reduce((sum, [round, times]) => sum + (round > LONG_BATTLE_ROUNDS ? times : 0), 0);
   return {
@@ -460,6 +487,8 @@ function battleFigures({ wins, rounds, banners = noBanners() }: Omit<BattleTally
     medianRounds: median(rounds),
     p90Rounds: percentile(rounds, 90),
     longPercent: percentOf(long, battles),
+    capped: cappedOf(rounds),
+    shotDamagePercent: percentOf(damage.shots, damage.all),
     bearerFirstPercent: percentOf(banners.bearerFirst, banners.sides),
     bannerFallenPercent: percentOf(banners.fallen, banners.sides),
   };
@@ -483,12 +512,57 @@ export function simBattles(options: { n: number; seed: number; ranks: boolean; h
   const bench = createBench(options.heroes);
   const tally = { field: emptyBattleTally(), siege: emptyBattleTally() };
   for (let index = from; index < to; index++) {
-    const { kind, winner, rounds, banners } = fight(bench, options.seed, index, options.ranks);
+    const { kind, winner, rounds, banners, damage } = fight(bench, options.seed, index, options.ranks);
     add(tally[kind].wins, winner);
     add(tally[kind].rounds, rounds);
     addCounts(tally[kind].banners, banners);
+    addCounts(tally[kind].damage, damage);
   }
   return battlesReport(options, tally);
+}
+
+// ---------------------------------------------------------------------------
+// Armies
+
+/** Fights battle `index` of the armies run on an empty field: no obstacle and no relief, the bench's equal heroes on both sides. */
+function fightArmies(bench: Bench, seed: number, index: number): { winner: ArmyKind; rounds: number } {
+  const { kinds, faction, stage } = armiesBattle(index, benchFactions());
+  const hero = bench.state.heroes[benchFactions().indexOf(faction)];
+  const [attacker, defender] = kinds.map((kind, x): Hero => ({ ...copyOf(hero), id: x + 1, owner: bench.state.players[x].id, x, y: 0, army: benchArmy(kind, faction, stage) }));
+  const state: GameState = {
+    ...bench.state,
+    seed: hashSeed(seed, DRAW_ARMIES_DICE, index),
+    map: { width: 2, height: 1, tiles: [0, 1].map(() => ({ terrain: ARMIES_TERRAIN, road: null, variant: 0 })) },
+    heroes: [attacker, defender],
+  };
+  const battle = createBattle(state, battleSetup(state, attacker.id, { kind: "hero", id: defender.id }));
+  battle.obstacles = [];
+  battle.relief = [];
+  autoResolve(state, battle);
+  if (battle.winner === null) throw new Error(`bench: battle ${index} of seed ${seed} did not end`);
+  return { winner: kinds[battleResult(battle).winner], rounds: battle.round };
+}
+
+function armiesReport({ n, seed }: Pick<ArmiesReport, "n" | "seed">, tally: ArmiesTally): ArmiesReport {
+  const { wins, rounds } = tally;
+  const winPercent = Object.fromEntries(ARMY_KINDS.map((kind) => [kind, percentOf(wins[kind], sizeOf(rounds))])) as Record<ArmyKind, number | null>;
+  return { mode: "armies", n, seed, tally, figures: { winPercent, medianRounds: median(rounds), capped: cappedOf(rounds) } };
+}
+
+/**
+ * Fights battles `from`…`to` − 1 (all by default) of a run of `n` battles between an army of melee stacks and one with
+ * half of its strength in shooters (src/game/bench/armies.ts), the computer on both sides.
+ */
+export function simArmies(options: { n: number; seed: number; from?: number; to?: number }): ArmiesReport {
+  const { from, to } = range(options);
+  const bench = createBench();
+  const tally: ArmiesTally = { wins: { meleeOnly: 0, halfShooters: 0 }, rounds: {} };
+  for (let index = from; index < to; index++) {
+    const { winner, rounds } = fightArmies(bench, options.seed, index);
+    add(tally.wins, winner);
+    add(tally.rounds, rounds);
+  }
+  return armiesReport(options, tally);
 }
 
 // ---------------------------------------------------------------------------
@@ -820,13 +894,14 @@ export function simLands(options: { n: number; seed: number; from?: number; to?:
 // ---------------------------------------------------------------------------
 // Merging and printing
 
-type Report = BattlesReport | GamesReport | LandsReport;
+type Report = BattlesReport | ArmiesReport | GamesReport | LandsReport;
 
 /** What identifies a run; the first line of its printed report. */
 function headLine(report: Report): string {
   const { mode, n, seed } = report;
   if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
   if (mode === "lands") return `${mode}: n ${n}, seed ${seed}, turns ${LANDS_LIMIT_TURNS}`;
+  if (mode === "armies") return `${mode}: n ${n}, seed ${seed}`;
   return `${mode}: n ${n}, seed ${seed}, ranks ${report.ranks ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
 }
 
@@ -840,6 +915,7 @@ export function mergeReports<R extends Report>(parts: readonly R[]): R {
     if (merged.mode === "games" && part.mode === "games") addCounts(merged.counters, part.counters);
   }
   if (merged.mode === "lands") return landsReport(merged, merged.tally) as R;
+  if (merged.mode === "armies") return armiesReport(merged, merged.tally) as R;
   return (merged.mode === "battles" ? battlesReport(merged, merged.tally) : gamesReport(merged, merged.tally, merged.counters)) as R;
 }
 
@@ -865,10 +941,22 @@ function rowsOf(report: Report): Row[] {
         plain(`${kind}: median of rounds`, f.medianRounds),
         plain(`${kind}: 90th percentile of rounds`, f.p90Rounds),
         share(`${kind}: longer than ${LONG_BATTLE_ROUNDS} rounds`, f.longPercent),
+        plain(`${kind}: ended by the round cap`, f.capped),
+        share(`${kind}: damage done by shots`, f.shotDamagePercent),
         share(`${kind}: bearer of the banner dies first`, f.bearerFirstPercent),
         share(`${kind}: banner falls`, f.bannerFallenPercent),
       ];
     });
+  }
+  if (report.mode === "armies") {
+    const { tally, figures } = report;
+    return [
+      plain("battles", sizeOf(tally.rounds)),
+      share("melee only wins", figures.winPercent.meleeOnly),
+      share("half shooters wins", figures.winPercent.halfShooters),
+      plain("median of rounds", figures.medianRounds),
+      plain("ended by the round cap", figures.capped),
+    ];
   }
   if (report.mode === "lands") {
     const { tally, figures } = report;

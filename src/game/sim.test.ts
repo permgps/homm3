@@ -10,7 +10,7 @@ import { aiStep } from "./commands";
 import { createWorld } from "./world";
 import { newLandsGame } from "./lands";
 import { captivityWorld, placeHero } from "./testing";
-import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simBattles, simGames, simLands, veteranCounters, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
+import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simArmies, simBattles, simGames, simLands, veteranCounters, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
 
 /** Set by one test: the next command of the computer player is one the rules of the mode refuse. */
 const refuse = vi.hoisted(() => ({ on: false }));
@@ -329,6 +329,28 @@ describe("the banners of a bench battle", () => {
     const { banners } = report.tally.field;
     expect(banners.bearerFirst).toBeLessThanOrEqual(banners.fallen);
     expect(cells(formatReport(report), "field: bearer of the banner dies first")).toEqual([`${((banners.bearerFirst * 100) / 8).toFixed(2)}%`]);
+  });
+});
+
+describe("the damage of shots, the round cap and the armies", () => {
+  it("the report of the battles prints both, and a report from before they were counted has none", () => {
+    const report = simBattles({ n: 4, seed: 3, ranks: false });
+    const { damage } = report.tally.field;
+    expect(damage.shots).toBeGreaterThan(0);
+    expect(damage.shots).toBeLessThan(damage.all);
+    const text = formatReport(report);
+    expect(cells(text, "field: damage done by shots")).toEqual([`${((damage.shots * 100) / damage.all).toFixed(2)}%`]);
+    expect(cells(text, "total: ended by the round cap")).toEqual(["0"]);
+    expect(cells(formatReport(mergeReports(BATTLE_PARTS)), "field: damage done by shots")).toEqual(["-"]);
+  });
+
+  it("the armies of one faction: the same report from any split, every battle won by one of the two", () => {
+    const whole = simArmies({ n: 8, seed: 5 });
+    expect(whole.tally.wins.meleeOnly + whole.tally.wins.halfShooters).toBe(8);
+    expect(JSON.stringify(mergeReports([simArmies({ n: 8, seed: 5, from: 3 }), simArmies({ n: 8, seed: 5, to: 3 })]))).toBe(JSON.stringify(whole));
+    const text = formatReport(whole);
+    expect(text.split("\n")[0]).toBe("armies: n 8, seed 5");
+    expect(cells(text, "melee only wins")).toEqual([`${((whole.tally.wins.meleeOnly * 100) / 8).toFixed(2)}%`]);
   });
 });
 

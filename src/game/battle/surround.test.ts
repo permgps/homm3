@@ -385,9 +385,9 @@ describe("a strike planned from another hex", () => {
     expect(strikesOf(events, attacker)).toEqual([[target.id, 280, 2]]);
   });
 
-  it("a shot from another hex loses half from more than 10 hexes away, counted from that hex", () => {
+  it("a shot from another hex loses half from more than 8 hexes away, counted from that hex", () => {
     const state = world();
-    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 0, 5), unit(1, creature("tFoe"), 10, 11, 5)]);
+    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 0, 5), unit(1, creature("tFoe"), 10, 9, 5)]);
     expect(damage(state, b, b.units[0], b.units[1], true)).toBe(100);
     expect(damage(state, b, b.units[0], b.units[1], true, false, { from: { x: 1, y: 5 } })).toBe(200);
   });

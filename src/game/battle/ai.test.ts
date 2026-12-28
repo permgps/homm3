@@ -148,15 +148,15 @@ describe("battle AI decisions", () => {
     // brief: docs/mechanics/surround.md#formula — a strike after a walk is rated at the hex it is made from, with the
     // run-up that leads there (5 % per hex for a charging creature). Equal scores go to the lower id, then hex.
     const state = world();
-    const rider = creature("tRider", { hp: 100, speed: 8, abilities: [{ id: "chargeBonus" }] });
+    const rider = creature("tRider", { hp: 100, speed: 13, abilities: [{ id: "chargeBonus" }] });
     const foe = creature("tFoe", { minDamage: 1, maxDamage: 1 });
     const decide = (...targets: [number, number][]) => {
       const b = battleOf([{ side: 0, creature: rider, count: 10, x: 2, y: 5 }, ...targets.map(([x, y]) => ({ side: 1 as const, creature: foe, count: 30, x, y }))]);
       state.battle = b;
       return chooseAction(state, b);
     };
-    // The target beside it allows a run-up of 2 hexes at most, the far one of 7 and more.
-    expect(decide([3, 5], [9, 5])).toMatchObject({ type: "attack", targetId: 3 });
+    // The near target allows a run-up of 4 hexes at most, the far one of 7: as many as it has steps.
+    expect(decide([4, 8], [9, 5])).toMatchObject({ type: "attack", targetId: 3 });
     // One target at (6, 5): (7, 4), (7, 5) and (7, 6) are 5 hexes away, the hexes on the near side 3 and 4.
     expect(decide([6, 5])).toEqual({ type: "attack", targetId: 2, from: { x: 7, y: 4 } });
   });
@@ -439,17 +439,17 @@ describe("battle AI and relief", () => {
     };
 
     it("tactics-hill-then-forest: the strongest shooter takes the first hill hex, the next one the next, else a forest", () => {
-      expect(placed(on("hill", [4, 7], [3, 6]), army())).toEqual([[4, 7], [3, 6], [0, 9]]);
+      expect(placed(on("hill", [4, 7], [3, 6]), army())).toEqual([[4, 7], [3, 6], [4, 6]]);
       expect(placed([...on("hill", [4, 7]), ...on("forest", [3, 2], [4, 2])], army())).toEqual([[3, 2], [4, 7], [0, 9]]);
-      expect(placed(on("forest", [3, 2]), army())).toEqual([[0, 1], [3, 2], [0, 9]]);
+      expect(placed(on("forest", [3, 2]), army())).toEqual([[0, 1], [3, 2], [4, 2]]);
     });
 
     it("tactics-stay: no hill or forest free in the strip, a swamp, an obstacle, a stack in the way", () => {
-      expect(placed([...on("hill", [5, 5]), ...on("swamp", [3, 3], [4, 3])], army())).toEqual([[0, 1], [0, 5], [0, 9]]);
-      expect(placed([], army())).toEqual([[0, 1], [0, 5], [0, 9]]);
+      expect(placed([...on("hill", [5, 5]), ...on("swamp", [3, 3], [4, 3])], army())).toEqual([[0, 1], [0, 5], [1, 5]]);
+      expect(placed([], army())).toEqual([[0, 1], [0, 5], [1, 5]]);
       const taken = army();
-      taken[2] = { ...taken[2], x: 3, y: 6 };
-      expect(placed(on("hill", [3, 6]), taken)).toEqual([[0, 1], [0, 5], [3, 6]]);
+      taken[2] = { ...taken[2], creature: creature("tSpent", shots), x: 3, y: 6 };
+      expect(placed(on("hill", [3, 6]), taken, (b) => (b.units[2].shots = 0))).toEqual([[0, 1], [0, 5], [3, 6]]);
     });
 
     it("tactics-tie: equal value × count goes to the smaller unit id", () => {
@@ -516,10 +516,10 @@ describe("battle AI and relief", () => {
     expect(at(w, v)).toMatchObject({ type: "attack", targetId: 3 });
   });
 
-  /** A walk of `own` (speed 5) from (0, 5) toward an enemy at (x, 5), the swamp over the whole columns 4, 5 and 6. */
+  /** A walk of `own` (speed 7, five steps) from (0, 5) toward an enemy at (x, 5), the swamp over the whole columns 4, 5 and 6. */
   const bog = on("swamp", ...Array.from({ length: 33 }, (_, i): [number, number] => [4 + (i % 3), Math.floor(i / 3)]));
   const walk = (x: number, own: Partial<CreatureDef> = {}, relief = bog) => {
-    const action = decide([{ side: 0, creature: creature("tOwn", own), count: 10, x: 0, y: 5 }, { side: 1, creature: creature("tFoe"), count: 10, x, y: 5 }], relief);
+    const action = decide([{ side: 0, creature: creature("tOwn", { speed: 7, ...own }), count: 10, x: 0, y: 5 }, { side: 1, creature: creature("tFoe"), count: 10, x, y: 5 }], relief);
     return action.type === "move" ? [action.to.x, action.to.y] : action;
   };
 

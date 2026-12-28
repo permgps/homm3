@@ -1338,7 +1338,8 @@ describe("challenges through dispatch", () => {
   function hunt(): { world: World; mine: Hero; ruler: Hero; second: Hero; third: Hero } {
     const { state } = captivityWorld();
     const army = (count: number) => [{ creature: "militia", count }];
-    // Fast and many: the ruler is beaten before its first turn, in which it might retreat.
+    // Nobody of player 1 has a tavern to retreat to: the ruler fights to the end.
+    for (const o of state.objects) if (o.kind === "town" && o.owner === 1) o.built = o.built.filter((id) => id !== "tavern");
     const fastest = Object.keys(CREATURES).reduce((a, b) => (CREATURES[b].speed > CREATURES[a].speed ? b : a));
     const swift = () => [{ creature: fastest, count: 500 }];
     const mine = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 10, y: 10, army: swift() });
@@ -1842,6 +1843,8 @@ describe("content extensibility", () => {
       const unit = activeUnit(b);
       expect(unit?.creature).toBe("testCreature");
       const target = b.units.find((u) => u.side === 1 && u.count > 0)!;
+      // Within the seven steps of the fastest.
+      Object.assign(target, { x: unit!.x + 5, y: unit!.y });
       const from = attackHexes(world.state, b, unit!, target)[0];
       expect(from).toBeDefined();
       const r = dispatch(world, { type: "battleAction", action: { type: "attack", targetId: target.id, from } });

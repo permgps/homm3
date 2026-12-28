@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = join(ROOT, "docs", "mechanics");
 const INDEX = join(DIR, "README.md");
 
-/** Every T-item, in index order: stages 0–9, then the layer of heroes, veterans, battlefield and regions (T-110 on). */
+/** Every T-item, in index order: stages 0–9, then the layer of heroes, veterans, battlefield and regions (T-110 on), then battle and growth (T-160 on; there is no T-178, T-179 and T-198). */
 const T_IDS = [
   "T-00", "T-01", "T-02",
   "T-10", "T-11", "T-12", "T-13", "T-14", "T-15", "T-16",
@@ -32,6 +32,14 @@ const T_IDS = [
   "T-120", "T-121", "T-122", "T-123", "T-124", "T-125", "T-126",
   "T-130", "T-131", "T-132", "T-133", "T-134", "T-135",
   "T-140", "T-141", "T-142", "T-143", "T-144", "T-145",
+  "T-160", "T-161", "T-162", "T-163", "T-164",
+  "T-165", "T-166", "T-167", "T-168", "T-169",
+  "T-170", "T-171", "T-172", "T-173", "T-174",
+  "T-175", "T-176", "T-177",
+  "T-180", "T-181", "T-182", "T-183", "T-184", "T-185", "T-186", "T-187",
+  "T-188", "T-189", "T-190",
+  "T-191", "T-192", "T-193", "T-194", "T-195", "T-196", "T-197",
+  "T-199",
 ];
 
 const STATES = ["planned", "researched", "implemented", "not needed"];

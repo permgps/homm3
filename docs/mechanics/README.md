@@ -102,3 +102,40 @@ The table lists every item of the roadmap, one row each:
 | T-143 | regions: computer player | `war-of-lands.md` | implemented | our own judgement by value and strength; it reads only what the borders show; checked by the balance bench | — | |
 | T-144 | regions: screen | `war-of-lands.md` | implemented | our own screen: one picture of the regions that fits a phone, a card with the actions | — | |
 | T-145 | regions: game and saves | `war-of-lands.md` | implemented | the mode on the new-game screen, saves of both phases and of a battle, news and summary | — | |
+| T-160 | steps by speed | `battle-zones.md` | implemented | a departure from hexes equal to the speed; a table; the order of turns and the hero's day keep the speed | `Speed`, `Combat` | |
+| T-161 | zones of control | `battle-zones.md` | implemented | our own rule, a departure from a field where a stack walks past its enemies | `Combat`, `Flying`, `Quicksand`, `Teleport` | |
+| T-162 | steps and zones: display | `battle-zones.md` | planned | | — | |
+| T-163 | steps and zones: computer player | `battle-zones.md`, `battle-ai.md` | implemented | the walk with its stops, cover, the step back, no stalemate, the placement | — | |
+| T-164 | steps and zones: balance | `battle-zones.md` | implemented | checked by the balance bench; two limits are not met and wait for a decision, with options in the brief | — | |
+| T-165 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-166 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-167 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-168 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-169 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-170 | breath along a line | `line-breath.md` | planned | | — | |
+| T-171 | breath along a line | `line-breath.md` | planned | | — | |
+| T-172 | breath along a line | `line-breath.md` | planned | | — | |
+| T-173 | breath along a line | `line-breath.md` | planned | | — | |
+| T-174 | breath along a line | `line-breath.md` | planned | | — | |
+| T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
+| T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
+| T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
+| T-180 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-181 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-182 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-183 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-184 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-185 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | planned | | — | |
+| T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | planned | | — | |
+| T-188 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
+| T-189 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
+| T-190 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
+| T-191 | creature models | `visual-study.md` | planned | | — | |
+| T-192 | creature models | `visual-study.md` | planned | | — | |
+| T-193 | creature models | `visual-study.md` | planned | | — | |
+| T-194 | creature models | `visual-study.md` | planned | | — | |
+| T-195 | creature models | `visual-study.md` | planned | | — | |
+| T-196 | creature models | `visual-study.md` | planned | | — | |
+| T-197 | creature models | `visual-study.md` | planned | | — | |
+| T-199 | battle and growth: final acceptance | `battle-zones.md` | planned | | — | |

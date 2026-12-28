@@ -19,6 +19,8 @@ const CORE_DEPS: Record<string, string[]> = {
   session: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "mapgen"],
   lands: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "mapgen", "session"],
   ai: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "session", "lands"],
+  // Counts and armies of the balance bench: read by the root file sim.ts only ("the balance bench stays outside the game").
+  bench: ["core", "content", "config", "world", "battle", "bonus", "hero", "magic", "town", "adventure", "session", "lands"],
   testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic", "session", "lands", "ai"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
@@ -143,10 +145,14 @@ describe("architecture", () => {
   });
 
   it("the balance bench stays outside the game", () => {
-    // src/game/sim.ts is run by scripts/sim.mjs only: neither index.ts nor any other source file imports it, tests apart.
+    // src/game/sim.ts is run by scripts/sim.mjs only: neither index.ts nor any other source file imports it, tests apart;
+    // the files of src/game/bench/ belong to it and are imported by it and by each other alone.
     expect(sources.some((s) => s.rel === "game/sim.ts")).toBe(true);
     const importers = sources.filter((s) => !isTest(s) && s.imports.some((spec) => resolveImport(s, spec) === "game/sim"));
     expect(importers.map((s) => s.rel)).toEqual([]);
+    const ofBench = (target: string | null) => target === "game/bench" || !!target?.startsWith("game/bench/");
+    const users = sources.filter((s) => !isTest(s) && !s.rel.startsWith("game/bench/") && s.imports.some((spec) => ofBench(resolveImport(s, spec))));
+    expect(users.map((s) => s.rel)).toEqual(["game/sim.ts"]);
   });
 
   it("layers outside the core follow the dependency direction and use the core's public API", () => {

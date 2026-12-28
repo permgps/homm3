@@ -337,9 +337,11 @@ describe("the status line in the outlined zone", () => {
     w.b.activeId = w.b.units.filter((u) => u.side === 0)[1].id;
     spoil(w.b);
     const { s } = await play(w);
-    s.onHover(hit(empty));
+    // One step for the stack held by the enemy beside it.
+    const step = { x: 4, y: 6 };
+    s.onHover(hit(step));
     expect(status()).toBe(t.battle.moveHere);
-    s.onTap(hit(empty));
+    s.onTap(hit(step));
     expect(status()).toBe(t.battle.moveHere);
   });
 

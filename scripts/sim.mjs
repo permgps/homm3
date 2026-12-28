@@ -2,6 +2,7 @@
 // The balance bench (`npm run sim`): the computer player against itself, outside `npm test`.
 //
 //   npm run sim -- battles [--n 1200] [--seed 1] [--ranks] [--heroes might]  battles without graphics, half in the field, half sieges
+//   npm run sim -- armies  [--n 200]  [--seed 1]                             equal armies of one faction: melee stacks only against half shooters
 //   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]                whole games of two computer players on size S
 //   npm run sim -- lands   [--n 50]   [--seed 1]                             whole games of the regions mode, up to turn 40
 //
@@ -9,7 +10,7 @@
 //                  veteran ranks 0 to 3 in turn, the same on both sides (battles only)
 //   --heroes might a marshal and a hunter lead the armies instead of the usual pair; compared with no baseline (battles only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
-//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of lands)
+//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of armies and lands)
 //   --json <file>  also writes the report as JSON
 //
 // Prints the report on stdout and the time it took (for lands also per game) on stderr, so one seed prints one stdout. The core
@@ -24,11 +25,12 @@ import { createServer } from "vite";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 const BASELINE = join(ROOT, "scripts", "sim", "baseline.json");
-const USAGE = "usage: npm run sim -- battles|games|lands [--n N] [--seed S] [--ranks] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
+const USAGE = "usage: npm run sim -- battles|armies|games|lands [--n N] [--seed S] [--ranks] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
 
 /** The defaults of each mode, and how many battles or games one process takes at a time. */
 const MODES = {
   battles: { n: 1200, chunk: 20 },
+  armies: { n: 200, chunk: 10 },
   games: { n: 160, chunk: 1 },
   lands: { n: 50, chunk: 1 },
 };
@@ -63,7 +65,7 @@ function parseArgs(argv) {
       const pair = value();
       if (!HEROES.includes(pair)) fail(`--heroes must be ${HEROES.join(" or ")}, not ${pair}\n${USAGE}`);
       opts.heroes = pair;
-    } else if (name === "--baseline" && mode !== "lands") opts.baseline = true;
+    } else if (name === "--baseline" && (mode === "battles" || mode === "games")) opts.baseline = true;
     else if (name === "--json") opts.json = value();
     else fail(`unknown option for ${mode}: ${rest[i]}\n${USAGE}`);
   }
@@ -86,6 +88,7 @@ async function loadCore() {
 /** The report of the battles or games `from`…`to` − 1 of the run. */
 function runPart(core, { mode, n, seed, ranks, heroes, days }, from, to) {
   if (mode === "lands") return core.simLands({ n, seed, from, to });
+  if (mode === "armies") return core.simArmies({ n, seed, from, to });
   return mode === "battles" ? core.simBattles({ n, seed, ranks, heroes, from, to }) : core.simGames({ n, seed, days, from, to });
 }
 

@@ -194,7 +194,7 @@ export const ru = {
 
   /** Creature abilities: our own names and one-line descriptions. */
   abilities: {
-    flying: { name: "Полёт", description: "Перелетает на любую свободную клетку в пределах скорости, не обходя преград." },
+    flying: { name: "Полёт", description: "Перелетает на любую свободную клетку в пределах хода, не обходя преград." },
     shooter: { name: "Стрельба", description: "Бьёт издали, пока есть заряды и рядом нет врага." },
     noMeleePenalty: { name: "Твёрдая рука", description: "Стрелок не теряет в уроне, когда дерётся вплотную." },
     noRangePenalty: { name: "Зоркий глаз", description: "Даже по дальней цели выстрел бьёт в полную силу." },
@@ -2524,8 +2524,8 @@ export const ru = {
       },
       swamp: {
         name: "Болото",
-        effect: (n, home) => `Шаг в болото стоит ${n.cost} очка скорости. Летающие и те, кому болото родное (${home}), тратят 1.`,
-        under: (n, home) => `Стоит в болоте: шаг в болото стоит ${n.cost} очка скорости, летающим и своим (${home}) — 1`,
+        effect: (n, home) => `Шаг в болото стоит ${n.cost} очка хода. Летающие и те, кому болото родное (${home}), тратят 1.`,
+        under: (n, home) => `Стоит в болоте: шаг в болото стоит ${n.cost} очка хода, летающим и своим (${home}) — 1`,
         term: (percent) => `болото ${percent}`,
       },
     } as Record<string, ReliefText>,

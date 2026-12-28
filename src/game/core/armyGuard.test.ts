@@ -154,7 +154,8 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
     "target.count -= kills;": "in battle: creatures killed by a stare",
     "unit.count = reborn;": "in battle: a stack rises again from its own fallen",
   },
-  "battle/ai.ts": { "return { ...unit, count, hp:": "the battle AI's copy of a unit after damage: the spread keeps its experience" },
+  "bench/armies.ts": { "return [...stacks(": "the bench draws an army of recruits, one stack a line" },
+  "battle/aiScore.ts": { "return { ...unit, count, hp:": "the battle AI's copy of a unit after damage: the spread keeps its experience" },
   "battle/rules.ts": {
     "target.count = Math.ceil(total / hp);": "in battle: creatures killed by a strike",
     "out.push(...next);": "the forecast of the turn order: a list of the units already on the field",

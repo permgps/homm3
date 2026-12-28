@@ -77,7 +77,7 @@ At the start of each day an owned mine produces **+1000** gold, **+2** wood, **+
 
 Boundary: we take the rules and numbers as facts: the damage formula with its per-point rates, caps and rounding, the Defend bonus, the experience table and its rule beyond level 12, battle experience, the movement table, step and road costs, neutral growth and its cap, and mine income. We copy no text: every rule here is described in our own words and cited by link, and no name from the reference game appears in code.
 
-- Damage: `base × (1 + bonus) × (1 − reduction) × penalties`, rounded down, with bonus = 0.05 × (A − D) up to 3 and reduction = 0.025 × (D − A) up to 0.7. Shooters deal half in melee and beyond 10 hexes.
+- Damage: `base × (1 + bonus) × (1 − reduction) × penalties`, rounded down, with bonus = 0.05 × (A − D) up to 3 and reduction = 0.025 × (D − A) up to 0.7. Shooters deal half in melee and beyond 8 hexes.
 - Defend: +20 % of defense, rounded down, with no minimum.
 - Experience thresholds of the reference table up to level 74. Battle experience of 1 per hit point killed, plus 500 for a defeated hero once hero battles exist.
 - Movement points at the start of each day from the slowest creature's speed, using the reference table.
@@ -114,7 +114,7 @@ Every number of `PROJECT.md` §7 as it stood at commit `9a6814a`, and every repl
 | neutral growth | +10 % per week (rounded up) | +10 % per week from week 2, rounded down, at most 9999 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature), [growth](https://heroes.thelazy.net/index.php/Growth)) | `NEUTRAL_WEEKLY_GROWTH` (0.1, unchanged), `NEUTRAL_MAX_COUNT`, this brief (stage 0); full rule in `neutral-creatures.md`, stage 2 |
 | level thresholds | 1000, 2200, 3600, 5300, 7300, … | 1000, 2000, 3200, 4600, 6200, … up to level 74 ([experience](https://heroes.thelazy.net/index.php/Experience)) | `LEVEL_EXP`, this brief (stage 0) |
 | damage | count × (min…max) × 1.05^(attack − defense), multiplier 0.3…3 | × (1 + 0.05 × (A − D)) up to ×4 when A > D, × (1 − 0.025 × (D − A)) down to ×0.3 when D > A, rounded down ([damage](https://heroes.thelazy.net/index.php/Damage)) | `ATTACK_BONUS_PER_POINT`, `ATTACK_BONUS_CAP`, `DEFENSE_REDUCTION_PER_POINT`, `DEFENSE_REDUCTION_CAP`, this brief (stage 0) |
-| shooter penalties | ×0.5 in melee and beyond 10 hexes | unchanged: half damage in melee and beyond 10 hexes ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty), [range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | `SHOOTER_MELEE_FACTOR`, `LONG_SHOT_DISTANCE`, `LONG_SHOT_FACTOR`, this brief (unchanged) |
+| shooter penalties | ×0.5 in melee and beyond 10 hexes | half damage in melee as there, and beyond 8 hexes instead of 10, because a stack walks fewer hexes a turn ([battle-zones](battle-zones.md#bench); [melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty), [range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | `SHOOTER_MELEE_FACTOR`, `LONG_SHOT_DISTANCE`, `LONG_SHOT_FACTOR`, this brief (unchanged) |
 | Defend | +30 % defense, rounded up | +20 % defense, rounded down, no minimum ([combat order](https://heroes.thelazy.net/index.php/Combat#Order_in_Combat), [damage, example](https://heroes.thelazy.net/index.php/Damage)) | `DEFEND_BONUS`, this brief (stage 0) |
 | battle experience | Σ power × 5 | 1 per hit point of the enemy creatures killed; +500 for a defeated hero ([experience](https://heroes.thelazy.net/index.php/Experience)) | `EXP_PER_KILLED_HP`, `EXP_FOR_DEFEATED_HERO`, `battleResult`, this brief (stage 0); the hero bonus once hero battles exist (stage 5) |
 | starting armies | 30 / 12 / 6 and 16 / 6 | an army holds at least one stack ([heroes](https://heroes.thelazy.net/index.php/Hero)); the starting stacks are set by the tavern and generator briefs | `tavern.md`, `map-generator.md` |
@@ -128,7 +128,7 @@ Every number of `PROJECT.md` §7 as it stood at commit `9a6814a`, and every repl
 | `NEUTRAL_WEEKLY_GROWTH` | 0.1 | unchanged: 0.1 ([wandering creatures](https://heroes.thelazy.net/index.php/Wandering_creature)); the rounding changed from up to down | `NEUTRAL_WEEKLY_GROWTH`, this brief |
 | `ROAD_COST` | 50 | dirt 75, gravel 65, cobblestone 50 ([road](https://heroes.thelazy.net/index.php/Road)) | `ROAD_COST`, this brief |
 | `SHOOTER_MELEE_FACTOR` | 0.5 | unchanged: 0.5 ([melee penalty](https://heroes.thelazy.net/index.php/Melee_penalty)) | this brief (unchanged) |
-| `LONG_SHOT_DISTANCE` | 10 | unchanged: beyond 10 hexes ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this brief (unchanged) |
+| `LONG_SHOT_DISTANCE` | 8 | the reference has 10 ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | `our value`: [battle-zones](battle-zones.md#bench) |
 | `LONG_SHOT_FACTOR` | 0.5 | unchanged: 0.5 ([range penalty](https://heroes.thelazy.net/index.php/Range_penalty)) | this brief (unchanged) |
 | `DIAGONAL_FACTOR` | √2 | unchanged: √2, rounded down ([movement](https://heroes.thelazy.net/index.php/Movement)) | this brief (unchanged) |
 
@@ -233,7 +233,7 @@ These are not reference numbers:
 | `DEFENSE_REDUCTION_PER_POINT` | `0.025` | *Formula → Damage formula* |
 | `DEFENSE_REDUCTION_CAP` | `0.7` | *Formula → Damage formula* |
 | `SHOOTER_MELEE_FACTOR` | `0.5` (unchanged) | *Formula → Damage formula* |
-| `LONG_SHOT_DISTANCE` | `10` (unchanged) | *Formula → Damage formula* |
+| `LONG_SHOT_DISTANCE` | `8` (the reference: 10) | *Formula → Damage formula* |
 | `LONG_SHOT_FACTOR` | `0.5` (unchanged) | *Formula → Damage formula* |
 | `DEFEND_BONUS` | `0.2` (no minimum key: the sources have none) | *Formula → Defend formula* |
 | `LEVEL_EXP` | *Content tables → Experience table*, `[0, 0, 1000, 2000, …, 1508362195]` | *Formula → Experience formula* |

@@ -15,6 +15,7 @@ export * from "./rng";
 export * from "./siege";
 export * from "./spells";
 export { strikeStance } from "./stance";
+export { battleSteps } from "./steps";
 export * from "./surround";
 export {
   actionRefusal,
@@ -40,3 +41,4 @@ export {
   unitsAdjacent,
 } from "./rules";
 export { createBattle, openingEvents, sideController, splitStack, type BattleSetup } from "./setup";
+export { enemyZone, holdsZone, zoneOwners } from "./zones";

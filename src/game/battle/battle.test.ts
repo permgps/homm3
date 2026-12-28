@@ -83,15 +83,15 @@ describe("battle", () => {
     expect(turnOrder(s, b, 5).map((u) => u.creature).slice(0, 2)).toEqual(["bandit", "bandit"]);
   });
 
-  it("movement is limited by speed and blocked by obstacles and units", () => {
+  it("movement is limited by the steps and blocked by obstacles and units", () => {
     const s = setup("sentinel", 1);
     const b = createBattle(s, versusMonster(1, 99000));
     arrange(b, [[1, 0, 5], [2, 14, 5]]);
     b.activeId = 1;
-    const reach = reachable(s, b, getUnit(b, 1)); // militia speed 4
-    for (const i of reach.keys()) expect(hexDistance(getUnit(b, 1), { x: i % 15, y: Math.floor(i / 15) })).toBeLessThanOrEqual(4);
-    expect(reach.has(5 * 15 + 4)).toBe(true);
-    expect(reach.has(5 * 15 + 5)).toBe(false);
+    const reach = reachable(s, b, getUnit(b, 1)); // speed 4: three steps
+    for (const i of reach.keys()) expect(hexDistance(getUnit(b, 1), { x: i % 15, y: Math.floor(i / 15) })).toBeLessThanOrEqual(3);
+    expect(reach.has(5 * 15 + 3)).toBe(true);
+    expect(reach.has(5 * 15 + 4)).toBe(false);
     b.obstacles = [5 * 15 + 1];
     expect(reachable(s, b, getUnit(b, 1)).has(5 * 15 + 1)).toBe(false);
   });
@@ -221,10 +221,10 @@ describe("damage", () => {
     expect(range("swordsman", "swordsman")).toEqual([29, 48]);
   });
 
-  it("damage: a shooter deals half in melee and beyond 10 hexes", () => {
+  it("damage: a shooter deals half in melee and beyond 8 hexes", () => {
     // brief: docs/mechanics/core-numbers.md#tests — attack 6 vs defense 3: +3 → ×1.15 of 20…30
-    expect(range("archer", "bandit", { ranged: true, distance: 10 })).toEqual([23, 34]);
-    expect(range("archer", "bandit", { ranged: true, distance: 11 })).toEqual([11, 17]);
+    expect(range("archer", "bandit", { ranged: true, distance: 8 })).toEqual([23, 34]);
+    expect(range("archer", "bandit", { ranged: true, distance: 9 })).toEqual([11, 17]);
     expect(range("archer", "bandit")).toEqual([11, 17]);
   });
 

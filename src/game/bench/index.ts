@@ -1,0 +1,4 @@
+// Counts and drawn armies of the balance bench (src/game/sim.ts), one subject a file. Only sim.ts and scripts/sim.mjs
+// import this folder: nothing of the game reads it.
+export * from "./armies";
+export * from "./damage";
