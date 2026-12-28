@@ -11,7 +11,7 @@ import { TOWN_HANDLERS } from "./town";
 
 export type { PresenterHost } from "./adventure";
 
-type AnyHandler = (e: never, host: PresenterHost) => void | Promise<void>;
+type AnyHandler = (e: never, host: PresenterHost, events: readonly GameEvent[]) => void | Promise<void>;
 
 /** One entry per event-owning module: its registry and its handler map. */
 const PRESENTERS: readonly { types: Record<string, true>; handlers: Record<string, AnyHandler> }[] = [
@@ -34,6 +34,6 @@ export async function presentEvents(host: PresenterHost, events: GameEvent[]): P
     if (host.world?.state.players !== game) return;
     if (isBattleEvent(e)) continue;
     const entry = PRESENTERS.find((p) => e.type in p.types);
-    if (entry) await entry.handlers[e.type](e as never, host);
+    if (entry) await entry.handlers[e.type](e as never, host, events);
   }
 }

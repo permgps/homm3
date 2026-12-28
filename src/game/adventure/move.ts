@@ -1,6 +1,6 @@
 // Hero movement commands: planning a route and walking it one step at a time.
 import { inBounds, tileIndex, type BattleTarget, type Point } from "../core";
-import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, reveal, type World } from "../world";
+import { CELL_BLOCKED, CELL_MONSTER, CELL_VISIT, mineGuard, reveal, type World } from "../world";
 import { heroBonuses, total } from "../bonus";
 import { scoutingRadius } from "../hero";
 import type { AdventureEvent } from "./events";
@@ -120,11 +120,14 @@ export function stepHero(
     return { ok: true, events: [{ type: "routeBlocked", heroId }] };
   }
 
-  if (occ.cell[i] === CELL_MONSTER) {
+  // A mine that is not the player's own is held by the stack beside its entrance, from whatever side the hero comes
+  // (docs/mechanics/map-generator.md#guards-of-mines).
+  const mineHeldBy = town?.kind === "mine" && town.owner !== hero.owner ? mineGuard(state, town) : undefined;
+  if (occ.cell[i] === CELL_MONSTER || mineHeldBy) {
     // Attacking a stack: the hero spends the step but stays on its tile.
     hero.mp -= cost;
     hero.path = [];
-    const monsterId = occ.objectAt[i];
+    const monsterId = mineHeldBy?.id ?? occ.objectAt[i];
     const reaction = encounter.rollNeutralReaction(state, heroId, monsterId);
     return { ok: true, events: [{ type: "encounter", heroId, target: { kind: "monster", id: monsterId }, reaction }] };
   }

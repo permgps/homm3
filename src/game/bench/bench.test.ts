@@ -1,6 +1,7 @@
 // The counts and the drawn armies of the balance bench. Oracle: docs/mechanics/battle-zones.md#bench.
 import { describe, expect, it } from "vitest";
-import { armiesBattle, benchArmy, damageCounts, linesOf } from ".";
+import { armiesBattle, benchArmy, countNeutralBattles, countPlayerDay, damageCounts, linesOf, neutralBattlesPerWeek, noNeutralCounts } from ".";
+
 import type { BattleEvent } from "../battle";
 import { armyStrength } from "../hero";
 import { battleOf, flatWorld } from "../testing";
@@ -11,6 +12,21 @@ describe("who does the damage", () => {
     begun.units[1].machine = "ballista";
     const strike = (attackerId: number, damage: number, ranged: boolean, retaliation = false) => ({ type: "strike", attackerId, targetId: 9, damage, ranged, retaliation }) as unknown as BattleEvent;
     expect(damageCounts(begun, [strike(1, 30, true), strike(2, 20, true), strike(3, 40, false), strike(1, 10, false, true), { type: "roundStarted", round: 2 }])).toEqual({ shots: 30, all: 100 });
+  });
+});
+
+describe("battles with neutrals", () => {
+  // Oracle: docs/mechanics/neutral-creatures.md#bench.
+  const finished = (kind: string) => ({ type: "battleFinished", result: {}, target: { kind, id: 1 } }) as unknown as Parameters<typeof countNeutralBattles>[1][number];
+
+  it("counts battles with stacks of the map from day 14 to 56, divided by the weeks of the players alive", () => {
+    const counts = noNeutralCounts();
+    for (const day of [13, 14, 55, 56]) countNeutralBattles(counts, [finished("monster"), finished("hero"), finished("town"), finished("guard")], day);
+    const state = flatWorld(4, 4);
+    state.players.push({ ...state.players[0], id: 1 }, { ...state.players[0], id: 2, eliminated: true });
+    for (const day of [13, ...Array.from({ length: 7 }, (_, i) => 14 + i), 56]) countPlayerDay(counts, Object.assign(state, { day }));
+    // Two battles (days 14 and 55) in one week of two living players.
+    expect(neutralBattlesPerWeek(counts)).toBe(1);
   });
 });
 

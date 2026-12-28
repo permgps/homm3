@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ArmySlot, BattleState, BattleTarget, BattleUnit, GameState, Hero, MonsterObject, TownObject } from "../core";
 import { applyAction, createBattle } from "../battle";
 import { FOREST_HEROES, ORDER_HEROES, addMonster, captivityWorld, decideBattle, placeHero } from "../testing";
-import { acceptJoin, battleSetup, finishBattle, recruitAtDwelling, visibleArmy, type FinishEvent } from ".";
+import { acceptJoin, battleSetup, finishBattle, packExperience, recruitAtDwelling, visibleArmy, type FinishEvent } from ".";
 
 const militia = (count: number, exp?: number): ArmySlot => ({ creature: "militia", count, ...(exp === undefined ? {} : { exp }) });
 const archers = (count: number, exp?: number): ArmySlot => ({ ...militia(count, exp), creature: "archer" });
@@ -33,6 +33,33 @@ const gainFrom = (army: ArmySlot[], count: number): (number | undefined)[] => {
   decideBattle(state, hero, at("monster", wandering(count)), 0);
   return hero.army.map((s) => s.exp);
 };
+
+describe("the answer before the battle", () => {
+  it("a stack of a quarter of the own strength brings experience, a weaker one does not; nothing changes", () => {
+    // 12 militia are 1020: 3 are 255, exactly a quarter, 2 are 170.
+    const hero = mine([militia(12)]);
+    const [enough, few] = [wandering(3), addMonster(state, { x: 15, y: 10, creature: "militia", count: 2 })];
+    const before = JSON.stringify(state);
+    expect(packExperience(state, hero.id, enough.id)).toBe(true);
+    expect(packExperience(state, hero.id, few.id)).toBe(false);
+    expect(JSON.stringify(state)).toBe(before);
+  });
+
+  it("the own strength counts with the ranks and the hero, as after the battle", () => {
+    // 10 militia of two stars are 935: 3 are 255 of the 233.75 it takes; an army of 13 with them is 1215 and more.
+    const hero = mine([militia(10, 80)]);
+    const pack = wandering(3);
+    expect(packExperience(state, hero.id, pack.id)).toBe(true);
+    hero.army = [militia(13, 80)];
+    expect(packExperience(state, hero.id, pack.id)).toBe(false);
+  });
+
+  it("no for what is no wandering stack and for a hero that is not there", () => {
+    const hero = mine([militia(1)]);
+    expect(packExperience(state, hero.id, towns[0].id)).toBe(false);
+    expect(packExperience(state, 9999, wandering(3).id)).toBe(false);
+  });
+});
 
 describe("the gain of a won battle", () => {
   it("10 points for every living stack; an army of 950 against 765", () => {

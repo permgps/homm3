@@ -1873,6 +1873,8 @@ export const ru = {
     newDay: (month: number, week: number, day: number) => `Месяц ${month}, неделя ${week}, день ${day}`,
     newWeekTitle: (week: number) => `Неделя ${week}`,
     newWeekText: "Начинается новая неделя. Отряды нейтральных существ пополнились.",
+    /** Added to the week's window when new wandering stacks came (docs/mechanics/neutral-creatures.md#new-packs). */
+    packsAppeared: "На карте появились новые монстры.",
     income: (parts: string[]) => `Доход: ${parts.join(", ")}`,
     incomePart: (amount: number, resource: ResourceId) => `+${amount} ${resources[resource].toLowerCase()}`,
   },
@@ -2289,6 +2291,11 @@ export const ru = {
       "Угроза: высокая — противник намного сильнее.",
       "Угроза: смертельная — лучше обойти стороной.",
     ],
+    /** Whether beating a wandering stack brings the selected hero's stacks experience. */
+    packTeaches: "Победа принесёт опыт отрядам.",
+    packTeachesNothing: "Победа не принесёт опыта отрядам: враг слишком слаб.",
+    /** A mine another player or nobody owns, with a stack beside its entrance. */
+    mineGuarded: "Под охраной: шахту не занять без боя.",
   },
 
   battle: {

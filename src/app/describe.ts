@@ -19,7 +19,9 @@ import {
   guardStrength,
   heroBonuses,
   isExplored,
+  mineGuard,
   movementModes,
+  packExperience,
   planTurns,
   threatLevel,
   stepsOfSpeed,
@@ -211,7 +213,15 @@ export function describeTile(world: World, x: number, y: number, routeFrom?: num
   }
   const text = parts.join(" · ");
   const leader = threatFor == null ? undefined : state.heroes.find((h) => h.id === threatFor && h.owner === viewer);
-  if (leader && heroId === -1 && obj?.kind === "monster") return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}`;
+  if (leader && heroId === -1 && obj?.kind === "monster") {
+    const teaches = packExperience(state, leader.id, obj.id) ? t.info.packTeaches : t.info.packTeachesNothing;
+    return `${text}\n${t.info.threat[threatLevel(state, leader.id, obj.id)]}\n${teaches}`;
+  }
+  // The info card of a mine that is not the viewer's: whether it takes a battle.
+  if (threatFor !== undefined && heroId === -1 && obj?.kind === "mine" && obj.owner !== viewer) {
+    const guard = mineGuard(state, obj);
+    if (guard && isExplored(state.map, state.players[viewer], guard.x, guard.y)) return `${text}\n${t.info.mineGuarded}`;
+  }
   // The info card of a visitable object: what it gives and whether the selected hero used it.
   if (threatFor !== undefined && heroId === -1 && obj?.kind === "visitable") return [text, ...visitableLines(world, obj, threatFor)].join("\n");
   // The info card of a town: the captives held there with their levels, for every player alike (docs/mechanics/captivity.md).

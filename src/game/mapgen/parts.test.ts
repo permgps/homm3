@@ -1,7 +1,7 @@
 // The three parts of the combination on a map of its challenge, and every other map as it was.
 // docs/mechanics/challenges.md
 import { describe, expect, it } from "vitest";
-import { DIRS8, createRng, inBounds, tileIndex, type ArtifactObject, type GameState, type MapSize } from "../core";
+import { DIRS8, createRng, inBounds, tileIndex, type ArtifactObject, type GameState, type MapSize, type Point } from "../core";
 import { ARTIFACTS, CHALLENGES, TERRAIN, goalParts, randomArtifacts } from "../content";
 import { gameOptions } from "../testing";
 import { footprint } from "../world";
@@ -152,18 +152,28 @@ function fingerprint(text: string): number {
 }
 
 describe("the map of every other game", () => {
-  // Recorded from the generator as it was before the upgrades had variants: the whole state of gameOptions(seed) but
-  // for what stands guard, whose kind and number a new creature changes.
+  // Recorded from the generator as it was before the mines had guards of their own: the whole state of gameOptions(seed)
+  // but for what stands guard, whose kind and number a new creature changes, and for the places beside the mines.
   const SEED = [1, 2, 3, 7, 1234567];
   const BEFORE: Record<MapSize, number[]> = {
-    S: [2105555523, 3365986696, 2868106304, 694693579, 4253629846],
-    M: [1207261414, 378683179, 3210813211, 234389693, 309294109],
-    L: [3556747378, 1750157537, 3376089283, 1847434869, 1179919135],
+    S: [989683659, 657298098, 354015932, 3644234383, 1220467363],
+    M: [2500799712, 2684690114, 3392076107, 2385071241, 1113772764],
+    L: [1968022035, 1933688881, 1896486199, 2432311049, 887985411],
   };
 
-  /** The state with every guard's creature and count blanked out: the wandering stacks and the guards of objects. */
-  const withoutGuards = (state: unknown): string =>
-    JSON.stringify(state, (key, v) => (key === "guard" && Array.isArray(v) ? v.length : v?.kind === "monster" ? { ...v, creature: "", count: 0 } : v));
+  /**
+   * The state with every guard's creature and count blanked out (the wandering stacks and the guards of objects), and
+   * without what the guards of the mines changed: the stacks beside mines, the trees and bushes that made room for
+   * them, the guard totals and the next free id.
+   */
+  const withoutGuards = ({ nextId: _next, objects, ...state }: Pick<GameState, "nextId" | "objects"> & Record<string, unknown>): string => {
+    const mines = objects.filter((o) => o.kind === "mine");
+    const byMine = (o: Point) => mines.some((m) => Math.max(Math.abs(m.x - o.x), Math.abs(m.y - o.y)) === 1);
+    const kept = objects
+      .filter((o) => !(o.kind === "monster" || o.kind === "decor" || o.kind === "obstacle") || !byMine(o))
+      .map((o) => (o.kind === "mine" ? { ...o, guardTotal: undefined } : o));
+    return JSON.stringify({ ...state, objects: kept }, (key, v) => (key === "guard" && Array.isArray(v) ? v.length : v?.kind === "monster" ? { ...v, creature: "", count: 0 } : v));
+  };
 
   it("is as before but for the guards, whatever its goal", { timeout: 60_000 }, () => {
     for (const size of SIZES) {

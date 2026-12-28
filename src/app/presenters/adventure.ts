@@ -10,6 +10,7 @@ import {
   type BattleResult,
   type BattleTarget,
   type Command,
+  type GameEvent,
   type GameState,
   type World,
 } from "../../game";
@@ -43,7 +44,8 @@ export interface PresenterHost {
   showExchange(heroAId: number, heroBId: number): void;
 }
 
-type Handler<K extends AdventureEvent["type"]> = (e: Extract<AdventureEvent, { type: K }>, host: PresenterHost) => void | Promise<void>;
+/** `events`: all the events presented together with this one, when it is one of several. */
+type Handler<K extends AdventureEvent["type"]> = (e: Extract<AdventureEvent, { type: K }>, host: PresenterHost, events?: readonly GameEvent[]) => void | Promise<void>;
 type Handlers = { [K in AdventureEvent["type"]]: Handler<K> };
 
 const ignore = () => {};
@@ -56,6 +58,8 @@ export const HANDLERS: Handlers = {
   battleStarted: ignore,
   battleWon: ignore,
   mineVisited: ignore,
+  // Told in the window of the new week (newWeek below); the stacks in sight show themselves.
+  packsAppeared: ignore,
   // Named in the window with the battle's result (the battle's note, app/captivity/news.ts).
   stacksRanked: ignore,
 
@@ -308,12 +312,12 @@ export const HANDLERS: Handlers = {
     toast(t.events.newDay(c.month, c.week, c.dayOfWeek), "end-turn");
   },
 
-  newWeek: async (e, host) => {
+  newWeek: async (e, host, events) => {
     // A turn of the regions mode is a week: a window of its own would open at every turn.
     if (host.world.state.lands) return;
     await ask({
       title: t.events.newWeekTitle(e.week),
-      text: t.events.newWeekText,
+      text: events?.some((other) => other.type === "packsAppeared") ? `${t.events.newWeekText}\n\n${t.events.packsAppeared}` : t.events.newWeekText,
       icon: "end-turn",
       buttons: [{ label: t.common.continue, primary: true }],
     });

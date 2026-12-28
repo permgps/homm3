@@ -194,6 +194,24 @@ export const WEEKS_PER_MONTH = 4;
 export const NEUTRAL_WEEKLY_GROWTH = 0.1;
 /** Weekly growth never takes a neutral stack above this size. docs/mechanics/neutral-creatures.md#weekly-growth */
 export const NEUTRAL_MAX_COUNT = 9999;
+/** New wandering stacks at the start of every week but the first, by map size. docs/mechanics/neutral-creatures.md#new-packs */
+export const WEEKLY_PACKS: Record<MapSize, number> = { S: 4, M: 10, L: 18 };
+/** No new stack appears while the map holds this many, guards of mines among them. docs/mechanics/neutral-creatures.md#new-packs */
+export const MAX_MAP_PACKS: Record<MapSize, number> = { S: 30, M: 75, L: 140 };
+/** A new stack keeps this many tiles (the greater coordinate difference) from every town and from the other new ones. docs/mechanics/neutral-creatures.md#new-packs */
+export const WEEKLY_PACK_DISTANCE = 4;
+/** Strength (AI value) of a new stack at that distance in the first week it may come. docs/mechanics/neutral-creatures.md#new-packs */
+export const WEEKLY_PACK_STRENGTH = 800;
+/** What each tile further from the nearest town adds, by map size: the bigger the map, the longer its distances. docs/mechanics/neutral-creatures.md#new-packs */
+export const WEEKLY_PACK_SLOPE: Record<MapSize, number> = { S: 250, M: 125, L: 83 };
+/** The strength of new stacks is multiplied by this for every week after the second. docs/mechanics/neutral-creatures.md#new-packs */
+export const WEEKLY_PACK_WEEK_FACTOR = 1.35;
+/** From this many tiles to the nearest town on a place is far. docs/mechanics/neutral-creatures.md#new-packs */
+export const FAR_FROM_TOWN: Record<MapSize, number> = { S: 10, M: 20, L: 30 };
+/** Far stacks may be creatures of the later stages from this week on (1 is the first week of a game). docs/mechanics/neutral-creatures.md#new-packs */
+export const LATE_STAGE_WEEK = 5;
+/** The highest stage of a creature there is. */
+export const LATE_STAGE_MAX = 3;
 /**
  * Mood range of each disposition, both ends included: the reaction to a hero
  * is drawn from it, one mood value as likely as another.
@@ -980,6 +998,13 @@ export const MINE_VALUE: Record<ResourceId, number> = {
   sulfur: 3500,
   mercury: 3500,
 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/**
+ * The least guard total (AI value) of a mine by its zone kind: a mine always has a guard, also below GUARD_MIN_TOTAL;
+ * the value rule decides where it gives more. Our value.
+ */
+export const MINE_GUARD_TOTAL: Record<"start" | "intermediate" | "centre", number> = { start: 900, intermediate: 2000, centre: 4000 }; // brief: docs/mechanics/map-generator.md#configts-keys
+/** The creature tiers of a home mine's guard: a mine whose guard total is not above MINE_GUARD_TOTAL.start. Our value. */
+export const HOME_MINE_GUARD_TIERS: readonly Tier[] = [1, 2]; // brief: docs/mechanics/map-generator.md#configts-keys
 /** A resource pile's generator value. */
 export const RESOURCE_PILE_VALUE: Record<ResourceId, number> = {
   gold: 750,
@@ -1222,6 +1247,7 @@ export type AiGoalKind =
   | "collectChest"
   | "collectPile"
   | "fightStack"
+  | "fightForExperience"
   | "explore"
   | "recruitInTown"
   | "learnSpells"
@@ -1231,7 +1257,9 @@ export type AiGoalKind =
  * The value of each goal; a hero takes the goal with the highest value ÷ (days to reach + 1). Lasting gains
  * come before one-time gains. `learnSpells` (an own guild town with spells the hero may learn) is our addition:
  * the brief's "learn spells by visiting an own guild town" needs a goal that brings the hero there. `takeErrand`
- * (an own town whose board has an errand for the hero) is worth little more than exploring.
+ * (an own town whose board has an errand for the hero) is worth little more than exploring. `fightForExperience` (a
+ * wandering stack whose defeat teaches the hero's stacks) stays below every capture and the defence of a town even when
+ * these are AI_MAX_GOAL_DAYS away and the stack is next to the hero.
  */
 export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
   defendTown: 1000,
@@ -1244,6 +1272,7 @@ export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
   collectChest: 150,
   collectPile: 100,
   fightStack: 50,
+  fightForExperience: 80,
   explore: 20,
   recruitInTown: 250,
   learnSpells: 250,

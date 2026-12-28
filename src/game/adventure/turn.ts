@@ -3,12 +3,14 @@ import { regionOf, type Difficulty, type GameState, type Resources, type Terrain
 import { RESOURCE_IDS, emptyResources } from "../content";
 import { AI_DIFFICULTY, DAYS_PER_WEEK, LANDS_MINE_SHARE, MINE_INCOME, NEUTRAL_MAX_COUNT, NEUTRAL_WEEKLY_GROWTH, WEEKS_PER_MONTH } from "../config";
 import { expire, heroBonuses, tickDays, total } from "../bonus";
+import { buildOccupancy, type World } from "../world";
 import { heroMovementPoints, regenerateMana, restoreMana, type HeroEvent } from "../hero";
 import { activeBuildings, applyWeeklyGrowth, buildingDef, captivesDayStart, errandsDayStart, garrisonHero, hasMageGuild, refreshErrands, refreshTavern, townIncome, visitingHero, type TownEvent } from "../town";
 import { bondMeetings } from "./bonds";
 import { refreshDwellings } from "./dwellings";
 import type { AdventureEvent } from "./events";
 import { dropGoalParts } from "./regalia";
+import { renewMineGuards, spawnWeeklyPacks } from "./weeklyPacks";
 
 export function calendar(day: number): { month: number; week: number; dayOfWeek: number } {
   return {
@@ -134,7 +136,7 @@ export function turnDays(state: GameState): number {
 /**
  * Starts a new day for every player at once (docs/mechanics/victory-loss.md#what-we-adopt): the day number,
  * the weekly processing on a new week, the captives' escapes, the returns from errands and the new errand boards,
- * the meetings of bonded heroes in towns,
+ * the meetings of bonded heroes in towns, the week's guards of mines and new wandering stacks,
  * spell points, income, movement points. Called by the session's end of
  * turn when the turn order wraps (and by module tests).
  *
@@ -207,6 +209,12 @@ export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownE
   if (newWeek) for (const player of state.players) events.push(...refreshErrands(state, player.id));
   // Bonded heroes together in a town meet, those just back included (docs/mechanics/hero-bonds.md#formula).
   events.push(...bondMeetings(state));
+  // Last of all that is drawn on the day: the guards of ownerless mines come back, then new stacks appear, on the map as
+  // the heroes stand on it now (docs/mechanics/neutral-creatures.md#new-packs).
+  if (newWeek && !state.lands) {
+    const world: World = { state, occ: buildOccupancy(state) };
+    events.push(...renewMineGuards(state, world), ...spawnWeeklyPacks(state, world));
+  }
 
   // Heroes that were away until the last day: the days before it gave them no spell points and their player none of their income.
   const absentOn = (day: number): ReadonlySet<number> => (day === state.day ? NOBODY : away);

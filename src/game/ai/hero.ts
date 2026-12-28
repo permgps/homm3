@@ -5,7 +5,7 @@
 import { DIRS8, inBounds, tileIndex, type Command, type Hero, type MapObject, type MonsterObject, type Point } from "../core";
 import { CREATURES, mapObjectDef } from "../content";
 import { AI_GOLD_RESERVE, AI_SKILL_PRIORITY, DWELLING_FREE_TIER } from "../config";
-import { CELL_VISIT } from "../world";
+import { CELL_VISIT, metStack } from "../world";
 import { pendingRank } from "../hero";
 import { isGarrisonHero } from "../town";
 import { crossable, guardBlocks, isDefended, stepCost, threatLevel, visitRefused } from "../adventure";
@@ -20,6 +20,7 @@ import {
   aiMayFightGuard,
   aiMayFightStack,
   aiPick,
+  aiStackTeaches,
   aiStepSafe,
   aiWalker,
   type AiContext,
@@ -74,13 +75,10 @@ function visitCommand(ctx: AiContext, hero: Hero): Command | null {
   return { type: "resolveVisit", heroId: hero.id, objectId: obj.id, choice };
 }
 
-/** Whether the object stands within one step of the hero. */
-const nextTo = (hero: Hero, p: Point): boolean => Math.max(Math.abs(hero.x - p.x), Math.abs(hero.y - p.y)) <= 1;
-
 /**
  * The answer to a wandering stack's reaction stored for this hero today: a joiner is taken when the
  * difficulty accepts joiners, the army has room and the price keeps the reserve; a fleeing stack is fought for
- * its experience only when harmless (threatLevel 0), else let go; otherwise the stack is fought when the hero may
+ * its experience when harmless (threatLevel 0) or when the hero may fight it and its stacks learn from it, else let go; otherwise the stack is fought when the hero may
  * fight it. Null: the hero leaves it.
  */
 function reactionCommand(ctx: AiContext, hero: Hero, monster: MonsterObject): Command | null {
@@ -95,7 +93,7 @@ function reactionCommand(ctx: AiContext, hero: Hero, monster: MonsterObject): Co
       if (joins && aiCanPay(ctx, { gold: reaction.cost })) return { type: "acceptJoin", heroId: hero.id, monsterId: monster.id, pay: true };
       break;
     case "flee":
-      return threatLevel(ctx.state, hero.id, monster.id) === 0 ? fight : { type: "letFlee", heroId: hero.id, monsterId: monster.id };
+      return threatLevel(ctx.state, hero.id, monster.id) === 0 || (aiMayFightStack(ctx, hero, monster.id) && aiStackTeaches(ctx, hero, monster.id)) ? fight : { type: "letFlee", heroId: hero.id, monsterId: monster.id };
     case "fight":
       break;
   }
@@ -120,9 +118,9 @@ export function aiPendingCommand(ctx: AiContext): Command | null {
   for (const hero of ownHeroes(ctx)) {
     if (isGarrisonHero(state, hero.id)) continue;
     for (const obj of state.objects) {
-      if (obj.kind !== "monster" || !nextTo(hero, obj)) continue;
+      if (obj.kind !== "monster") continue;
       const p = obj.pendingReaction;
-      if (!p || p.heroId !== hero.id || p.day !== state.day) continue;
+      if (!p || p.heroId !== hero.id || p.day !== state.day || !metStack(state, hero, obj)) continue;
       const cmd = reactionCommand(ctx, hero, obj);
       if (cmd) return cmd;
     }

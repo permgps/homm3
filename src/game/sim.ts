@@ -28,7 +28,20 @@ import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
 import { bestRank } from "./ai";
 import { newGame } from "./session";
 import { newLandsGame } from "./lands";
-import { ARMY_KINDS, armiesBattle, benchArmy, damageCounts, noDamage, type ArmyKind, type DamageCounts } from "./bench";
+import {
+  ARMY_KINDS,
+  armiesBattle,
+  benchArmy,
+  countNeutralBattles,
+  countPlayerDay,
+  damageCounts,
+  neutralBattlesPerWeek,
+  noDamage,
+  noNeutralCounts,
+  type ArmyKind,
+  type DamageCounts,
+  type NeutralCounts,
+} from "./bench";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
 import type { GameEvent } from "./events";
@@ -117,6 +130,8 @@ export interface GamesTally {
   /** Games with a battle between two heroes and with a winner, and those among them won by the winner of the first such battle. */
   firstBattleGames: number;
   firstBattleWinnerWon: number;
+  /** Battles with what stands on the map (bench/neutrals.ts); a report recorded before the figure has none. */
+  neutrals?: NeutralCounts;
 }
 
 /** Percents are 0…100; null where there was nothing to count. */
@@ -129,6 +144,8 @@ export interface GamesFigures {
   firstBattleWinnerWonPercent: number | null;
   /** The errands' part of all income in gold value (INCOME_COUNTERS). */
   errandIncomePercent: number | null;
+  /** Battles with wandering stacks and guards of mines per player and week, days NEUTRAL_BATTLE_DAYS. */
+  neutralBattlesPerWeek?: number | null;
 }
 
 export interface GamesReport {
@@ -585,6 +602,7 @@ const emptyGamesTally = (days: number): GamesTally => ({
   surrenders: 0,
   firstBattleGames: 0,
   firstBattleWinnerWon: 0,
+  neutrals: noNeutralCounts(),
 });
 
 /** The counters of captivity, in every report even when nothing of the kind happened. */
@@ -773,6 +791,8 @@ function play(total: Omit<GameCount, "firstBattleWinner">, seed: number, index: 
     const step = aiStep(world, currentPlayer);
     if (!step?.result.ok) throw new Error(`bench: game ${index} of seed ${seed} stopped on day ${day}: ${JSON.stringify(step)}`);
     countEvents(count, step.result.events, state, gold);
+    countNeutralBattles(tally.neutrals!, step.result.events, day);
+    if (state.day !== day) countPlayerDay(tally.neutrals!, state);
     commands = step.stop === "endTurn" ? 0 : commands + 1;
     if (commands > AI_MAX_COMMANDS_PER_TURN) throw new Error(`bench: game ${index} of seed ${seed}: the turn of player ${currentPlayer} on day ${day} does not end`);
     if (step.stop === "gameOver") {
@@ -806,6 +826,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
       surrendersPerGame: perOne(tally.surrenders, games),
       firstBattleWinnerWonPercent: percentOf(tally.firstBattleWinnerWon, tally.firstBattleGames),
       errandIncomePercent: errandIncomePercent(counters),
+      neutralBattlesPerWeek: neutralBattlesPerWeek(tally.neutrals ?? noNeutralCounts()),
     },
   };
 }
@@ -988,6 +1009,7 @@ function rowsOf(report: Report): Row[] {
     plain("first battle of two heroes: games with a winner", tally.firstBattleGames),
     share("first battle of two heroes: its winner won the game", figures.firstBattleWinnerWonPercent),
     share("errand income: share of all income", figures.errandIncomePercent),
+    mean("battles with neutrals per player and week", figures.neutralBattlesPerWeek ?? null),
     ...Object.entries(report.counters).map(([name, sum]) => plain(`counter: ${name}`, sum)),
   ];
 }

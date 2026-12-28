@@ -287,7 +287,9 @@ it("a save of version 11 without the regions field opens as an ordinary game", (
   expect(lands).toBeNull();
   const old = { ...now, version: 11 };
   const loaded = deserializeGame(JSON.stringify(old));
-  expect(loaded).toEqual(game);
+  // The guard totals of the mines are filled in by the nearest town (save.test.ts).
+  const unguarded = (s: GameState) => s.objects.map((o) => (o.kind === "mine" ? { ...o, guardTotal: 0 } : o));
+  expect({ ...loaded, objects: unguarded(loaded) }).toEqual({ ...game, objects: unguarded(game) });
   expect(loaded.lands).toBeNull();
   expect(heroesOnMap(loaded, ME)).toBe(0);
   const after = createWorld(loaded);

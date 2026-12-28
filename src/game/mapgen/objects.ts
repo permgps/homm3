@@ -46,6 +46,7 @@ import {
   ZONE_TREASURE_BANDS,
 } from "../config";
 import { guildShelves, initialStock } from "../town";
+import { mineGuardTotal } from "../world";
 import { guardArmy, guardTotal, placeMonster, weightedPick, zoneProtectionIndex, type PoolEntry } from "./guards";
 import type { Builder } from "./scenery";
 import { ZONE_KINDS, type ZoneKind, type ZonePlan } from "./zones";
@@ -197,8 +198,9 @@ function spotIn(p: Placement, zone: number): { zone: number; at: Point } | null 
   return null;
 }
 
+/** A mine with the guard its value calls for; one whose value is too low gets it from placeMineGuards. */
 function addMine(p: Placement, zone: number, at: Point, resource: ResourceId): void {
-  p.gen.add({ kind: "mine", x: at.x, y: at.y, resource, owner: null });
+  p.gen.add({ kind: "mine", x: at.x, y: at.y, resource, owner: null, guardTotal: mineGuardTotal(resource, kindOf(p, zone)) });
   p.placed[zone]++;
   guardBeside(p, zone, at, MINE_VALUE[resource]);
 }

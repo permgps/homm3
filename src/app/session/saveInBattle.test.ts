@@ -386,7 +386,7 @@ describe("a loaded battle goes on like the one never left", () => {
   }, TIMEOUT);
 
   it("a battle whose banner has fallen", async () => {
-    void field(army(["swordsman", 40], ["militia", 1]), army(["militia", 200]));
+    void field(army(["swordsman", 50], ["militia", 1]), army(["militia", 200]));
     await myTurn();
     const weak = battle().units.find((u) => u.side === 0 && u.count === 1)!;
     await send({ type: "passBanner", unitId: weak.id });

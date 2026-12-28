@@ -212,6 +212,24 @@ describe("save format", () => {
   it("migrations", () => {
     expect(Object.keys(MIGRATIONS)).toEqual(["1", "10", "11"]);
   });
+
+  it("a mine of version 11 gets its guard total by its kind and its nearest town", () => {
+    // docs/mechanics/map-generator.md#guards-of-mines: near is up to 10 tiles on S, 20 on M, 30 on L; a rare mine 2500, a gold mine 11750 wherever it is.
+    for (const [size, near] of [["S", 10], ["M", 20], ["L", 30]] as const) {
+      const state = flatWorld(60, 60);
+      state.session.size = size;
+      const town = addTown(state, "order", [], { x: 5, y: 5, owner: null });
+      const put = (resource: "wood" | "ore" | "gems" | "gold", x: number) => state.objects.push({ id: state.nextId++, kind: "mine", x, y: 5, resource, owner: null });
+      put("wood", town.x + near);
+      put("ore", town.x + near + 1);
+      put("gems", town.x + 3);
+      put("gold", town.x + 5);
+      const old = { ...(JSON.parse(serializeGame(state)) as object), version: 11 };
+      const loaded = deserializeGame(JSON.stringify(old));
+      expect(loaded.objects.flatMap((o) => (o.kind === "mine" ? [o.guardTotal] : [])), size).toEqual([900, 2000, 2500, 11750]);
+      expect(loaded.objects.filter((o) => o.kind === "monster")).toEqual([]);
+    }
+  });
 });
 
 describe("full state", () => {

@@ -92,7 +92,7 @@ const STEP_MS = 150;
  * its pick-ups, visits, captures, encounters, the result of its battles against neutrals — is its own business
  * and is only seen as its effect on the map.
  */
-const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned", "bondScene", "bondMet", "huntTargetChanged", "regaliaPartFell"]);
+const SHOWN_FROM_AI = new Set<string>(["playerTurnStarted", "playerDefeated", "townlessWarning", "gameOver", "newDay", "newWeek", "packsAppeared", "income", "townGrowth", "tavernRefreshed", "heroCaptured", "heroRansomed", "captiveJoined", "captiveReleased", "captiveEscaped", "captiveReady", "errandsRefreshed", "heroReturned", "bondScene", "bondMet", "huntTargetChanged", "regaliaPartFell"]);
 
 /** The exchange screen: the pair of heroes it shows, or null when closed (view state only). */
 export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ pair: null }));

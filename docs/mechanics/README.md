@@ -117,9 +117,9 @@ The table lists every item of the roadmap, one row each:
 | T-172 | breath along a line | `line-breath.md` | implemented | | — | |
 | T-173 | breath along a line | `line-breath.md` | implemented | | — | |
 | T-174 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
-| T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
-| T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
+| T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
+| T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
+| T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
 | T-180 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-181 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-182 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |

@@ -30,12 +30,13 @@
 //                   BattleSideState.banner, null on both sides of a battle in progress;
 //                   GameState.lands, null in an ordinary game and so in every save of version 10. A save
 //                   written under version 11 before that field existed opens as an ordinary game too (deserializeGame).
-//   v11 → v12 fills: nothing. New in a battle: BattleUnit.breathsLeft (absent = the full supply) and BattleUnit.burnt; the
+//   v11 → v12 fills: MineObject.guardTotal, by the mine's resource and its nearest town. New in a battle: BattleUnit.breathsLeft (absent = the full supply) and BattleUnit.burnt; the
 //                   duration untilOwnTurnEnd and the source kind breath of an effect; the obstacle breathFire, a
 //                   SpellObstacle with element and unitId and without spell.
 // A migration is never edited: a new shape means a new version.
-import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
+import { SAVE_VERSION, type GameState, type MapSize, type MineObject, type PlayerColor, type Point } from "./core";
 import { DEFAULT_CHALLENGE, HEROES } from "./content";
+import { oldMineGuardTotal } from "./world";
 
 /**
  * Raised when a save cannot be read; the shell shows a message instead of
@@ -142,9 +143,19 @@ export const MIGRATIONS: Record<number, Migration> = {
       version: 11,
     };
   },
-  // v11 → v12: a breath along a line. Nothing has to be filled in: in a battle in progress a unit without the field
-  // breathsLeft has its full supply, and no effect of a breath lies on the field yet.
-  11: (raw) => ({ ...raw, version: 12 }),
+  // v11 → v12: a breath along a line, for which nothing has to be filled in: in a battle in progress a unit without the
+  // field breathsLeft has its full supply, and no effect of a breath lies on the field yet. Every mine gets the total its
+  // guard comes back by (docs/mechanics/map-generator.md#guards-of-mines); the stacks on the map stay what they are.
+  11: (raw) => {
+    const objects = raw.objects as ({ kind: string } & Record<string, unknown>)[];
+    const towns = objects.filter((o) => o.kind === "town") as unknown as Point[];
+    const { size } = raw.session as { size: MapSize };
+    return {
+      ...raw,
+      objects: objects.map((o) => (o.kind === "mine" ? { ...o, guardTotal: oldMineGuardTotal(o as unknown as MineObject, towns, size) } : o)),
+      version: 12,
+    };
+  },
 };
 
 /** Whether a save of this version loads: the current version, or one whose chain of migrations reaches it. */

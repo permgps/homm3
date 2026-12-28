@@ -77,6 +77,8 @@ export type AdventureEvent =
   | { type: "regaliaPartFell"; artifact: string; x: number; y: number }
   | { type: "newDay"; day: number }
   | { type: "newWeek"; week: number }
+  /** The new week brought `count` new wandering stacks to the map; guards that came back to mines are not among them. */
+  | { type: "packsAppeared"; count: number }
   | { type: "income"; resources: Resources };
 
 /** Every AdventureEvent type; the Record type makes the compiler demand new ones here. */
@@ -114,5 +116,6 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   regaliaPartFell: true,
   newDay: true,
   newWeek: true,
+  packsAppeared: true,
   income: true,
 };

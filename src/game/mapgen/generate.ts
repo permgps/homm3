@@ -9,7 +9,7 @@ import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, ZONE_CONNECT
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { refreshErrands, refreshTavern, rollHeroArmy } from "../town";
-import { guardArmy, guardTotal, placeMonster } from "./guards";
+import { guardArmy, guardTotal, placeMineGuards, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { ensureGoalParts, placeGoalParts } from "./parts";
 import { Builder } from "./scenery";
@@ -122,5 +122,7 @@ export function generateGame(options: MapGenOptions): GameState {
   rollStartingGuilds(state);
   // Every player's errand board, last of all draws: nothing else of a new game depends on it (docs/mechanics/errands.md#what-we-adopt).
   for (const p of state.players) refreshErrands(state, p.id);
+  // The guards of mines, drawn from what is left of the generator's own stream: the rest of the map is what it was without them.
+  placeMineGuards(state, rng);
   return state;
 }

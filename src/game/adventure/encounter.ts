@@ -21,6 +21,7 @@ import {
 } from "../config";
 import { heroBonuses, total } from "../bonus";
 import { armyStrength } from "../hero";
+import { metStack } from "../world";
 import type { AdventureEvent } from "./events";
 import { findHero } from "./heroes";
 import { getObject, removeObject } from "./objects";
@@ -154,13 +155,13 @@ type Resolution = { hero: Hero; monster: MonsterObject; reaction: NeutralReactio
 
 /**
  * The hero, the stack and today's stored reaction for that hero when the stack
- * stands next to or under the hero and the reaction is one of `kinds`.
+ * stands next to or under the hero, or holds a mine beside it, and the reaction is one of `kinds`.
  */
 function resolvable(state: GameState, heroId: number, monsterId: number, kinds: NeutralReaction["kind"][]): Resolution | null {
   const hero = findHero(state, heroId);
   const monster = findMonster(state, monsterId);
   if (!hero || !monster) return null;
-  if (Math.max(Math.abs(hero.x - monster.x), Math.abs(hero.y - monster.y)) > 1) return null;
+  if (!metStack(state, hero, monster)) return null;
   const reaction = storedToday(state, monster, heroId);
   if (!reaction || !kinds.includes(reaction.kind)) return null;
   return { hero, monster, reaction };

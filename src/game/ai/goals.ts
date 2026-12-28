@@ -43,7 +43,7 @@ import {
   type AiDifficulty,
   type AiGoalKind,
 } from "../config";
-import { CELL_BLOCKED, CELL_FREE, CELL_MONSTER, CELL_VISIT, isExplored, type Occupancy, type World } from "../world";
+import { CELL_BLOCKED, CELL_FREE, CELL_MONSTER, CELL_VISIT, isExplored, mineGuard, type Occupancy, type World } from "../world";
 import { heroBonuses, total } from "../bonus";
 import { armyStrength, maxMana } from "../hero";
 import { hasSpellBook, learnableSpellLevel } from "../magic";
@@ -60,6 +60,7 @@ import {
   visibleArmy,
   visibleObjects,
   visitRefused,
+  winTeaches,
   type MovementModes,
 } from "../adventure";
 import { aiKnownRegions, aiRegionThreatened } from "./regions";
@@ -168,6 +169,11 @@ export function aiGarrisonStrength(ctx: AiContext, town: TownObject): number {
 /** Whether the hero may fight the wandering stack: own strength ≥ AI_NEUTRAL_RATIO × the stack's. */
 export function aiMayFightStack(ctx: AiContext, hero: Hero, monsterId: number): boolean {
   return aiHeroStrength(ctx, hero) >= AI_NEUTRAL_RATIO * aiStackStrength(ctx, monsterId);
+}
+
+/** Whether beating the wandering stack would bring the hero's stacks experience (the rule of the battle's gain, on the strengths as seen). */
+export function aiStackTeaches(ctx: AiContext, hero: Hero, monsterId: number): boolean {
+  return winTeaches(aiHeroStrength(ctx, hero), aiStackStrength(ctx, monsterId));
 }
 
 /** Whether the hero may fight the guard of a dwelling or map artifact. */
@@ -497,8 +503,12 @@ function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | nu
     case "town":
       if (obj.owner === me) return null;
       return !isDefended(ctx.state, obj.id) || aiMayAttackTown(ctx, hero, obj) ? "captureTown" : null;
-    case "mine":
-      return obj.owner === me ? null : "captureMine";
+    case "mine": {
+      if (obj.owner === me) return null;
+      // Its guard is met whatever way the hero comes (docs/mechanics/map-generator.md#guards-of-mines).
+      const guard = mineGuard(ctx.state, obj);
+      return !guard || aiMayFightStack(ctx, hero, guard.id) ? "captureMine" : null;
+    }
     case "dwelling":
       if (obj.owner === me) return null;
       return !guardBlocks(obj, me) || aiMayFightGuard(ctx, hero, obj) ? "captureDwelling" : null;
@@ -512,7 +522,9 @@ function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | nu
     case "campfire":
       return "collectPile";
     case "monster":
-      return aiMayFightStack(ctx, hero, obj.id) || joinsSurely(ctx, hero, obj) ? "fightStack" : null;
+      if (joinsSurely(ctx, hero, obj)) return "fightStack";
+      if (!aiMayFightStack(ctx, hero, obj.id)) return null;
+      return aiStackTeaches(ctx, hero, obj.id) ? "fightForExperience" : "fightStack";
     default:
       return null;
   }

@@ -261,10 +261,15 @@ describe("home mines: a sawmill and an ore pit near every town (S/M/L × 2–4 s
     towns: HomeTown[];
   }
 
-  /** The walk the game itself would plan between two tiles with every wandering stack in place. */
+  /** The stack beside a sawmill or an ore pit: its own guard. */
+  const guardsHomeMine = (state: GameState, s: Point) =>
+    state.objects.some((o) => o.kind === "mine" && (o.resource === "wood" || o.resource === "ore") && Math.max(Math.abs(s.x - o.x), Math.abs(s.y - o.y)) <= 1);
+
+  /** The walk the game itself would plan between two tiles with every wandering stack in place but the beaten guards of the home mines. */
   function walker(state: GameState): (from: Point, to: Point) => { cost: number; guarded: boolean } {
     const free = structuredClone(state);
     free.heroes = []; // a hero at its gate would block the tile for others
+    free.objects = free.objects.filter((o) => o.kind !== "monster" || !guardsHomeMine(state, o));
     const { occ } = createWorld(free);
     return (from, to) => {
       const path = findPath(state.map, occ, { ...state.heroes[0], x: from.x, y: from.y }, to);
@@ -340,13 +345,13 @@ describe("home mines: a sawmill and an ore pit near every town (S/M/L × 2–4 s
     }
   });
 
-  it("no wandering stack stands next to a home mine", () => {
+  it("its own guard and no other wandering stack stands next to a home mine", () => {
     for (const { state, towns: own } of maps) {
       const stacks = state.objects.filter((o) => o.kind === "monster");
       for (const { label, mines } of own)
         for (const { resource, mine } of mines) {
           const beside = stacks.filter((s) => Math.max(Math.abs(s.x - mine!.x), Math.abs(s.y - mine!.y)) <= 1);
-          expect(beside, `${label}: ${resource}`).toEqual([]);
+          expect(beside.map((s) => s.kind === "monster" && [s.disposition, s.neverFlees]), `${label}: ${resource}`).toEqual([["savage", true]]);
         }
     }
   });

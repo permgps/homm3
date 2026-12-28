@@ -192,7 +192,9 @@ Two own heroes standing next to each other: select one, click or tap the other (
 
 ## Neutral encounter
 
-Entering a monster's zone of control or attacking it opens a choice: «В бой» (Fight), «Быстрый бой» (Quick battle: AI plays both sides, no battle screen), or «Отступить» (Retreat). A stack that wants to join offers «Принять» (Accept) or «Отказаться» (Decline), or for gold «Заплатить N» (Pay N) or «Отказаться»; one that leaves offers «Отпустить» (Let go) or «В бой». The dialog's primary button answers on `Enter`, and its last button on `Esc`; by touch every answer is a button.
+Entering a monster's zone of control or attacking it opens a choice: «В бой» (Fight), «Быстрый бой» (Quick battle: AI plays both sides, no battle screen), or «Отступить» (Retreat). A stack that wants to join offers «Принять» (Accept) or «Отказаться» (Decline), or for gold «Заплатить N» (Pay N) or «Отказаться»; one that leaves offers «Отпустить» (Let go) or «В бой». The dialog's primary button answers on `Enter`, and its last button on `Esc`; by touch every answer is a button. Stepping onto a guarded mine opens the same choice with its guard.
+
+The card of a wandering stack (right-click, or hold the button or a finger ~0.5 s) shows its size, the threat to the selected hero and whether a victory brings the hero's stacks experience. The card of a mine that is not yours says when it is guarded.
 
 ## Visit choice
 

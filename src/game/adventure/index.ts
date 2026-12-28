@@ -17,6 +17,7 @@ export * from "./rankLoss";
 export * from "./regalia";
 export * from "./spells";
 export * from "./turn";
-export { isArmyStack } from "./veterans";
+export { isArmyStack, packExperience, winTeaches } from "./veterans";
 export * from "./visibility";
 export * from "./visitables";
+export * from "./weeklyPacks";

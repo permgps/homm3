@@ -71,6 +71,43 @@ describe("adventure AI", () => {
     expect(decide(state)).toEqual(route(hero.id, 8, 5));
   });
 
+  describe("battles for experience", () => {
+    // brief: docs/mechanics/adventure-ai.md#goals-of-a-hero (a stack that teaches 80, another 50, a pile 100, the last capture 350 ÷ 4)
+    /** A hero of twenty militia, plain, and a stack of `count` militia four tiles to its west: 2 are below a quarter of 1700, 6 are above. */
+    function arena(count: number) {
+      const state = aiState();
+      const hero = addHero(state, { x: 9, y: 9, army: [{ creature: "militia", count: 20 }] });
+      hero.primary = { attack: 0, defense: 0, power: 1, knowledge: 1 };
+      hero.skills = [];
+      hero.maxMp = 1000;
+      hero.mp = 1000;
+      const pack = addMonster(state, { x: 5, y: 9, creature: "militia", count });
+      pack.disposition = "savage";
+      pack.neverFlees = true;
+      return { state, hero, pack };
+    }
+
+    it("goes for the stack that teaches, not for an equally near one that does not", () => {
+      const { state, hero, pack } = arena(2);
+      addMonster(state, { x: 13, y: 9, creature: "militia", count: 6 });
+      expect(decide(state)).toEqual(route(hero.id, 13, 9));
+      state.objects.find((o) => o.id === pack.id)!.x = 6;
+      expect(decide(state)).toEqual(route(hero.id, 13, 9));
+    });
+
+    it("leaves the stack for a capture three days away and for a threatened town", () => {
+      const { state, hero, pack } = arena(6);
+      state.objects.find((o) => o.id === pack.id)!.x = 8;
+      expect(decide(state)).toEqual(route(hero.id, 8, 9));
+      // 1000 points a day, 100 a step, 141 diagonally: 25 tiles to the mine are the fourth day.
+      const wide = flatWorld(40, 20);
+      const far = { ...state, map: wide.map, players: state.players.map((p) => ({ ...p, explored: wide.players[0].explored.map(() => 1) })) };
+      far.objects.push({ id: far.nextId++, kind: "mine", x: 9 + 25, y: 9, resource: "ore", owner: null });
+      hero.mp = 200;
+      expect(decide(far)).toEqual(route(hero.id, 34, 9));
+    });
+  });
+
   it("builds the first building of the order its town may build, and not on the next day at normal difficulty", () => {
     // brief: docs/mechanics/adventure-ai.md#building (village hall first; buildEveryDays 2 on normal)
     const state = aiState();

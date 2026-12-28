@@ -70,6 +70,8 @@ export interface MineObject extends ObjectBase {
   kind: "mine";
   resource: ResourceId;
   owner: number | null;
+  /** The AI value of its first guard (docs/mechanics/map-generator.md#guards-of-mines): the guard of an ownerless mine comes back by it. No field: the mine never gets one again. */
+  guardTotal?: number;
 }
 
 /** A pile of resources lying on the map; disappears when picked up. */

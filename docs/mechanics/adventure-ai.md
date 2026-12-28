@@ -56,10 +56,13 @@ A goal is a target tile with a value; the hero takes the goal with the highest *
 | visit a visitable object not yet visited | 200 | the object gives something to this hero today |
 | collect a chest | 150 | — |
 | collect a resource pile or campfire | 100 | — |
-| fight a wandering stack | 50 | the stack's strength × `AI_NEUTRAL_RATIO` ≤ the hero's |
+| fight a wandering stack for experience | 80 | the stack's strength × `AI_NEUTRAL_RATIO` ≤ the hero's, and a victory teaches the hero's stacks: the stack is at least a quarter of the hero's strength ([stack-experience](stack-experience.md)) |
+| fight a wandering stack | 50 | the same, but the victory teaches nothing; or the stack will surely join |
 | explore | 20 | the nearest tile next to unexplored land |
 | take an errand | 25 | an own town with a tavern and free gates while the board has an offer, only for a hero none of whose other goals scores above its best «explore», and only when it may be sent ([errands](errands.md)) |
 | go to an own town to recruit | 250 | the town has creatures for hire and the kingdom can pay at least half of them |
+
+`fightForExperience` 80 is below every capture and the defence of a town even when these are `AI_MAX_GOAL_DAYS` = 3 days away and the stack is next to the hero: the least of them, a dwelling, is then 350 ÷ 4 = 87.5 (`our value`). A mine that a stack guards is a goal only when the hero may fight that stack, whatever side it comes from ([map-generator](map-generator.md#guards-of-mines)). A stack that would flee is fought when it is harmless or when the hero may fight it and learns from it, else let go.
 
 Strength is always `armyStrength(state, army, heroId)` (`hero/strength.ts`) — the hero's army with its hero, a wandering stack or a garrison without; the AI computes no second estimate. "Weaker by R" means own strength ≥ R × the other's.
 
@@ -119,7 +122,7 @@ All `our value`:
 - `AI_MAX_GOAL_DAYS = 3` — goals further away are not considered.
 - `AI_GOLD_RESERVE = 1000` — gold the AI keeps when it builds, recruits, hires or pays.
 - `AI_MAX_COMMANDS_PER_TURN = 500` — the driver ends a computer turn after this many commands.
-- `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `explore`, `takeErrand`, `recruitInTown`).
+- `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `fightForExperience`, `explore`, `takeErrand`, `recruitInTown`).
 - `AI_BUILD_ORDER` — the list of *Building*.
 - `AI_SKILL_PRIORITY` — the list of *Skills and spells*.
 - `AI_RANSOM_MIN_LEVEL`, `AI_CAPTIVE_TOWN_VALUE` — [captivity](captivity.md); `GOLD_VALUES`, by which errands are compared, — [errands](errands.md).

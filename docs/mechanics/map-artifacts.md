@@ -26,7 +26,7 @@ This brief fixes how artifacts appear on the map and reach a hero: artifacts lyi
 - **A lost or fled guard fight**: the guard keeps only its survivors; the next try faces fewer ([artifact](https://heroes.thelazy.net/index.php/Artifact)).
 - **A chest with an artifact and a full backpack** falls back to the gold-or-experience choice ([treasure chest](https://heroes.thelazy.net/index.php/Treasure_Chest)); with our unlimited backpack (`artifacts.md`) this never happens.
 - **Experience from a chest** is earned experience and gets the learning skill's bonus (`mana-and-experience.md`).
-- **A guard total under 2000** means no guard: a treasure-class artifact on a normal map is free (*How*, derived row).
+- **A guard total under 2000** means no guard: a treasure-class artifact on a normal map is free (*How*, derived row). Mines are the exception: each has a guard ([map-generator](map-generator.md#guards-of-mines)).
 - **The average count rounds half up**: a tie between two whole numbers goes to the larger ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)).
 - **The challenge of the combination** (`our value`, [challenges](challenges.md)): the pools of map artifacts and chests leave out its three parts, which the generator places by itself with the guard of their class; a part that fell lies on the map without a guard.
 

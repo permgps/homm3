@@ -31,6 +31,9 @@ export function gameOptions(seed: number, extra: Partial<MapGenOptions> = {}): M
   };
 }
 
+/** The first id of a flat world. */
+const FIRST_ID = 320;
+
 /** A fresh copy of the seed-1 generated game: every GameState field is present. */
 function seedOne(): GameState {
   template ??= generateGame(gameOptions(1));
@@ -50,6 +53,8 @@ export function flatWorld(w: number, h: number): GameState {
   };
   state.objects = [];
   state.heroes = [];
+  // Battles are drawn from ids too: the ids of a fixture do not depend on how many objects the generator placed.
+  state.nextId = FIRST_ID;
   state.players = [{ ...state.players[0], explored: new Array(w * h).fill(0), errands: [] }];
   state.session.turnOrder = [state.players[0].id];
   state.battle = null;

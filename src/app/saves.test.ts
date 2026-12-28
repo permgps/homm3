@@ -118,7 +118,9 @@ describe("saves", () => {
     expect(rows[5]).toEqual({ slot: "auto", status: "ok", day: 12, size: "S", faction: "forest", savedAt: 77 });
     for (const slot of ["slot1", "auto"] as const) {
       const { state } = await store.load(slot);
-      expect(state).toEqual(game(6));
+      // The guard totals of the mines are filled in by the nearest town (game/save.test.ts).
+      const unguarded = (s: GameState) => ({ ...s, objects: s.objects.map((o) => (o.kind === "mine" ? { ...o, guardTotal: 0 } : o)) });
+      expect(unguarded(state)).toEqual(unguarded(game(6)));
       expect(await backend.get(slot)).toEqual(old(10));
     }
     expect((await rejection(store.load("slot2"))).reason).toBe("version");

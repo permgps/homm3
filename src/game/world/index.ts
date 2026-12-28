@@ -3,3 +3,5 @@
 export * from "./fog";
 export * from "./occupancy";
 export * from "./world";
+export * from "./packs";
+export * from "./mineGuards";
