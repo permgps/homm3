@@ -1,12 +1,12 @@
 import { controller } from "../../app/controller";
 import { planTurns, type GameState, type Hero } from "../../game";
 import { viewerId } from "../../app/describe";
-import { stackLabel } from "../../app/veterans";
+import { stackLabel, stackMark } from "../../app/stackLevels";
 import { t } from "../../i18n";
 import { PaintedCover, PaintedImage } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
 import { Icon } from "../Icon";
-import { Stars } from "../Stars";
+import { StackMark } from "../StackMark";
 
 /** The status window: the selected hero, or the map when no hero is selected. */
 export function InfoWindow({ hero, game }: { hero: Hero | null; game: GameState }) {
@@ -40,7 +40,7 @@ export function HeroInfo({ hero, game }: { hero: Hero; game: GameState }) {
               onClick={() => controller.showArmyStack(hero.id, i)}
             >
               <PaintedCover image={creaturePic(s.creature)} />
-              <Stars exp={s.exp} />
+              <StackMark mark={stackMark(s)} />
               <b>{s.count}</b>
             </button>
           ) : (

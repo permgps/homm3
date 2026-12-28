@@ -4,7 +4,7 @@ import { playerSide } from "../app/battle/session";
 import { unitBase, unitLabel } from "../app/battle/unitInfo";
 import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
-import { withStars } from "../app/veterans";
+import { unitMark, withMark } from "../app/stackLevels";
 import {
   DEFEND_BONUS,
   activeUnit,
@@ -32,7 +32,7 @@ import { StrikeForecast } from "./battle/StrikeForecast";
 import { AimButtons, StrikeTypes, useTouchAim } from "./battle/StrikeTypes";
 import { Icon } from "./Icon";
 import { More } from "./More";
-import { Stars } from "./Stars";
+import { StackMark } from "./StackMark";
 import { UI_ICON_COLORS, cssColor } from "../render/sprites";
 
 /** The tactics phase is the player's: its side places its stacks and starts the fight with the button. */
@@ -227,10 +227,10 @@ export function BattlePanel() {
           <ol className="turn-queue" key={battle.activeId}>
             {order.map((u, i) => (
               <li key={i} className={`side-${u.side} ${i === 0 ? "current" : ""}`}>
-                <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={withStars(t.ui.battle.unitCard(unitLabel(u), u.count), u.exp)}>
+                <button className="queue-row" onClick={() => controller.showBattleUnit(u.id)} aria-label={withMark(t.ui.battle.unitCard(unitLabel(u), u.count), unitMark(u))}>
                   <span className="dot" />
                   <span className="name">{unitLabel(u)}</span>
-                  <Stars exp={u.exp} />
+                  <StackMark mark={unitMark(u)} />
                   <span className="count">{u.count}</span>
                 </button>
               </li>
@@ -415,10 +415,10 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
               <button
                 className={`queue-icon side-${u.side} ${i === 0 ? "current" : ""}`}
                 onClick={() => controller.showBattleUnit(u.id)}
-                aria-label={withStars(t.ui.battle.unitCard(unitLabel(u), u.count), u.exp)}
+                aria-label={withMark(t.ui.battle.unitCard(unitLabel(u), u.count), unitMark(u))}
               >
                 <PaintedImage image={unitPic(u)} size={32} />
-                <Stars exp={u.exp} />
+                <StackMark mark={unitMark(u)} />
                 <b>{u.count}</b>
               </button>
             </li>

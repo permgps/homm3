@@ -2,8 +2,8 @@
 // protection index, the one stack that holds a total, and how it takes a hero. Used by the map generator for its
 // guards and by the week start for what appears later.
 // docs/mechanics/map-generator.md#formula, docs/mechanics/map-artifacts.md#formula, docs/mechanics/neutral-creatures.md#new-packs
-import { NEUTRAL_DISPOSITIONS, newStack, randInt, type ArmySlot, type NeutralDisposition, type Rng, type Tier } from "../core";
-import { CREATURES } from "../content";
+import { NEUTRAL_DISPOSITIONS, newStack, pick, randInt, type ArmySlot, type NeutralDisposition, type Rng, type Tier } from "../core";
+import { CREATURES, FACTIONS, stageForms } from "../content";
 import {
   GENERATED_DISPOSITION_WEIGHTS,
   GUARD_MAX_AVERAGE_COUNT,
@@ -24,9 +24,9 @@ export interface PoolEntry {
 
 export const ALL_TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** The stage of a creature: 0 for a basic one, 1 for an upgraded one. The one place that reads it for the stacks of the map. */
+/** The stage of a creature, 0 for an unknown one. */
 export function creatureStage(id: string): number {
-  return CREATURES[id]?.upgraded ? 1 : 0;
+  return CREATURES[id]?.stage ?? 0;
 }
 
 /** The highest stage of a guard nothing else allows more: all the generator draws. */
@@ -95,6 +95,17 @@ export function guardArmy(rng: Rng, total: number, tiers: readonly Tier[], maxSt
   if (avg < GUARD_SPREAD_FROM) return [newStack(creature, avg)];
   const quarter = Math.floor(avg / GUARD_SPREAD_DIVISOR);
   return [newStack(creature, avg + randInt(rng, 0, quarter) - randInt(rng, 0, quarter))];
+}
+
+/**
+ * The way a stack that appears came to its creature: for every stage between the base and its own one direction, drawn
+ * among those the line has. Nothing is drawn, and the path is empty, for a creature of stage 0 or I.
+ */
+export function drawPath(rng: Rng, creature: string): string[] {
+  const def = CREATURES[creature];
+  const line = def && FACTIONS[def.faction]?.creatures[def.tier];
+  if (!line) return [];
+  return Array.from({ length: Math.max(0, def.stage - 1) }, (_, i) => pick(rng, stageForms(line, i + 1)));
 }
 
 /** One disposition drawn by the generator's weights (docs/mechanics/neutral-creatures.md#what-we-adopt). */

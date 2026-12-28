@@ -22,7 +22,7 @@ import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
 import { phaseReason } from "../lands/shell";
 import { useUI } from "../store";
-import { askMerge } from "../veterans";
+import { askMerge } from "../stackLevels";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
 
@@ -193,7 +193,7 @@ export class TownController {
   // ---------------------------------------------------------------------------
   // Commands (each: send, then show the reason when refused)
 
-  /** False also when the player declines the merge that would cost a stack its veteran rank: that is no refusal, no reason is shown. */
+  /** False also when the player declines the merge that would cost a stack an increase or its readiness: that is no refusal, no reason is shown. */
   private async send(cmd: Command): Promise<boolean> {
     const asked = askMerge(this.host.state, cmd);
     if (asked && !(await asked)) return false;

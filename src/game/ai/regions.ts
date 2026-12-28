@@ -27,7 +27,7 @@ function sight(ctx: AiContext, regionId: number): RegionView {
 export const aiNeighbours = (ctx: AiContext, regionId: number): number[] => sight(ctx, regionId).neighbours;
 
 /** An army as the view shows it, rated without a hero. */
-const shownStrength = (ctx: AiContext, army: Known["heroes"][number]["army"]): number => armyStrength(ctx.state, army.map((s) => newStack(s.creature, s.count, s.exp)), null);
+const shownStrength = (ctx: AiContext, army: Known["heroes"][number]["army"]): number => armyStrength(ctx.state, army.map((s) => newStack(s.creature, s.count, s.exp, s.path)), null);
 
 /** The strength of the region's garrison and of the armies of its heroes, `leaving` left out; without the walls and the heroes' own skills. */
 function defence(ctx: AiContext, known: Known, leaving?: number): number {

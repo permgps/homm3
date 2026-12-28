@@ -32,7 +32,7 @@ import { findHero } from "./heroes";
 import { pickUpArtifact } from "./mapArtifacts";
 import { getObject, removeObject } from "./objects";
 import { dropGoalParts } from "./regalia";
-import { battleGain, isArmyStack, ranksWon, returnStack, type ReturnedStack } from "./veterans";
+import { battleGain, isArmyStack, levelsWon, returnStack, type ReturnedStack } from "./veterans";
 
 /** Every event the end of a battle may bring: its result on the map, and what becomes of heroes and towns. */
 export type FinishEvent = AdventureEvent | HeroEvent | MagicEvent | TownEvent;
@@ -311,7 +311,7 @@ function eagleEye(state: GameState, winner: Hero, spells: readonly string[]): Ma
  * (`sides`, each unit's ownerHeroId and slot), in the command that ended it:
  * survivors go back to the army they came from — a hero's army[slot], the
  * town's garrison[slot], a wandering stack's count — with the experience the
- * battle gives a winning player's stacks (./veterans; stacksRanked names those
+ * battle gives a winning player's stacks (./veterans; stacksLeveled names those
  * that got a rank, after the raised dead joined), and armies without
  * survivors in a stack lose it (dense lists in their old order); the losing
  * side's hero leaves the map (defeatHero; its loot may complete a combination
@@ -421,15 +421,15 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
       guarded.guard = b.units
         .filter((u) => u.side === 1 && isArmyStack(u) && u.count > 0)
         .sort((a, c) => a.slot - c.slot)
-        .map((u) => newStack(u.creature, u.count));
+        .map((u) => newStack(u.creature, u.count, 0, u.path));
     }
   }
 
   if (victor) {
-    const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => newStack(u.creature, u.initialCount - u.count));
+    const killed = b.units.filter((u) => u.side === loser && u.machine === null).map((u) => newStack(u.creature, u.initialCount - u.count, 0, u.path));
     events.push(...applyNecromancy(state, victor.id, killed));
   }
-  events.push(...ranksWon(b.sides[winner].owner, returned));
+  events.push(...levelsWon(b.sides[winner].owner, returned));
   if (victor) {
     events.push(...addExperience(state, victor.id, result.exp + (winner === 0 ? captureExp : 0)));
     events.push(...eagleEye(state, victor, b.sides[loser].spellsCast));

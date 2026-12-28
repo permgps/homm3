@@ -5,7 +5,6 @@ import { DIRS8, inBounds, pick, rollState, type GameState, type MapSize, type Mo
 import {
   DAYS_PER_WEEK,
   FAR_FROM_TOWN,
-  LATE_STAGE_MAX,
   LATE_STAGE_WEEK,
   MAX_MAP_PACKS,
   NEUTRAL_WEEKLY_GROWTH,
@@ -15,7 +14,8 @@ import {
   WEEKLY_PACK_STRENGTH,
   WEEKLY_PACK_WEEK_FACTOR,
 } from "../config";
-import { ALL_TIERS, CELL_FREE, drawDisposition, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
+import { STAGES } from "../content";
+import { ALL_TIERS, CELL_FREE, drawDisposition, drawPath, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
 import type { AdventureEvent } from "./events";
 
 const weeksPassed = (state: GameState): number => Math.floor(state.day / DAYS_PER_WEEK);
@@ -26,9 +26,11 @@ export function weeklyPackStrength(size: MapSize, week: number, distance: number
 }
 
 /** Puts the stack on the map and into the derived caches. */
-function place(state: GameState, world: World, at: Point, stack: Omit<MonsterObject, "id" | "x" | "y">): void {
-  state.objects.push({ ...stack, id: state.nextId++, x: at.x, y: at.y });
+function place(state: GameState, world: World, at: Point, stack: Omit<MonsterObject, "id" | "x" | "y">): MonsterObject {
+  const monster = { ...stack, id: state.nextId++, x: at.x, y: at.y };
+  state.objects.push(monster);
   refreshWorld(world);
+  return monster;
 }
 
 /**
@@ -91,14 +93,19 @@ export function spawnWeeklyPacks(state: GameState, world: World): AdventureEvent
   const rng = () => rollState(state);
   const towns = state.objects.filter((o) => o.kind === "town");
   let free = places(state, world);
-  let appeared = 0;
-  for (; appeared < count && free.length > 0; appeared++) {
+  const appeared: MonsterObject[] = [];
+  while (appeared.length < count && free.length > 0) {
     const at = pick(rng, free);
     const distance = tilesToTown(towns, at);
-    const stage = distance >= FAR_FROM_TOWN[size] && week >= LATE_STAGE_WEEK ? LATE_STAGE_MAX : undefined;
+    const stage = distance >= FAR_FROM_TOWN[size] && week >= LATE_STAGE_WEEK ? STAGES.length - 1 : undefined;
     const [stack] = guardArmy(rng, weeklyPackStrength(size, week, distance), ALL_TIERS, stage);
-    place(state, world, at, { kind: "monster", creature: stack.creature, count: stack.count, disposition: drawDisposition(rng), pendingReaction: null });
+    appeared.push(place(state, world, at, { kind: "monster", creature: stack.creature, count: stack.count, disposition: drawDisposition(rng), pendingReaction: null }));
     free = free.filter((p) => tilesApart(p, at) >= WEEKLY_PACK_DISTANCE);
   }
-  return appeared > 0 ? [{ type: "packsAppeared", count: appeared }, { type: "objectsChanged" }] : [];
+  // After every other draw, so that these move none of them.
+  for (const monster of appeared) {
+    const path = drawPath(rng, monster.creature);
+    if (path.length > 0) monster.path = path;
+  }
+  return appeared.length > 0 ? [{ type: "packsAppeared", count: appeared.length }, { type: "objectsChanged" }] : [];
 }

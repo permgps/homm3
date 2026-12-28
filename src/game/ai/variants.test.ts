@@ -27,7 +27,7 @@ function scene({ faction = "forest", tier, garrison = [], visitor, upgraded = tr
   state.currentPlayer = ME;
   const town = towns[ME];
   town.faction = faction;
-  town.built.push(`dwelling${tier}`, ...(upgraded ? [`upgradedDwelling${tier}`] : []));
+  town.built.push(`dwelling${tier}`, ...(upgraded ? [`dwelling${tier}Upgrade1`] : []));
   town.builtToday = true;
   town.available = [0, 0, 0, 0, 0, 0, 0];
   town.available[tier - 1] = 5;

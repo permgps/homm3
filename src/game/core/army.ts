@@ -1,38 +1,62 @@
-// Stacks of an army. Experience belongs to the stack, so a stack is made, merged and split here and nowhere else in the
-// core: a merge written elsewhere would lose the experience silently (armyGuard.test.ts looks for one). An army is a
-// dense list of at most MAX_ARMY_SLOTS stacks. docs/mechanics/stack-experience.md#formula
+// Stacks of an army and their levels. Experience and the path through the stages belong to the stack, so a stack is made,
+// merged and split here and nowhere else in the core: a merge written elsewhere would lose them silently
+// (armyGuard.test.ts looks for one). An army is a dense list of at most MAX_ARMY_SLOTS stacks.
+// docs/mechanics/creature-growth-paths.md#formula
 import type { ArmySlot } from "./types";
 
 /** Stacks an army can hold: a hero's army or a town's garrison row. */
 export const MAX_ARMY_SLOTS = 7; // brief: docs/mechanics/hero-screen.md#parts
-/** The experience from which a stack has one, two and three stars. */
-export const VETERAN_RANKS = [30, 80, 150] as const; // brief: docs/mechanics/stack-experience.md#what-we-change-and-why
+/**
+ * The way through the stack levels: up to level `to` a stack goes in equal steps, rounded up, until it has the
+ * experience `exp`. The first level is 1 with no experience; the last row holds the highest level.
+ */
+const LEVEL_STEPS = [
+  { to: 10, exp: 30 },
+  { to: 20, exp: 80 },
+  { to: 30, exp: 150 },
+] as const; // brief: docs/mechanics/creature-growth-paths.md#formula
 
-/** A stack's veteran rank: the stars it shows. */
-export type VeteranRank = 0 | 1 | 2 | 3;
+/** The experience every level needs; index = level − 1. */
+const EXP_OF_LEVEL: readonly number[] = LEVEL_STEPS.reduce<number[]>(
+  (all, { to, exp }) => {
+    const [from, start] = [all.length, all[all.length - 1]];
+    return [...all, ...Array.from({ length: to - from }, (_, i) => start + Math.ceil(((exp - start) * (i + 1)) / (to - from)))];
+  },
+  [0],
+);
 
-/** A merge after which the stack has a lower rank (`to`) than the best of those that went into it had (`from`). */
-export interface RankLoss {
-  creature: string;
-  from: VeteranRank;
-  to: VeteranRank;
+/** The highest stack level. */
+export const MAX_STACK_LEVEL = EXP_OF_LEVEL.length;
+
+/** The experience a stack level begins with; that of the highest level for one above it. */
+export function expOfLevel(level: number): number {
+  return EXP_OF_LEVEL[Math.min(MAX_STACK_LEVEL, Math.max(1, level)) - 1];
 }
 
-/** The veteran rank of a stack's experience; no experience is rank 0. */
-export function veteranRank(exp: number | undefined): VeteranRank {
-  return VETERAN_RANKS.filter((from) => (exp ?? 0) >= from).length as VeteranRank;
+/** The level of a stack by its experience, 1…MAX_STACK_LEVEL; no experience is level 1. */
+export function stackLevel(exp: number | undefined): number {
+  return EXP_OF_LEVEL.filter((from) => (exp ?? 0) >= from).length;
 }
 
-/** A stack; recruits have no `exp` field, so a 0 is never written. */
-export function newStack(creature: string, count: number, exp: number = 0): ArmySlot {
-  return exp > 0 ? { creature, count, exp } : { creature, count };
+/** A stack; no experience and an empty path are not written. */
+export function newStack(creature: string, count: number, exp: number = 0, path: readonly string[] = []): ArmySlot {
+  return { creature, count, ...(exp > 0 && { exp }), ...(path.length > 0 && { path: [...path] }) };
+}
+
+/** What tells two stacks apart that may not become one: the creature, and the way it went through the stages. */
+type StackKind = Pick<ArmySlot, "creature" | "path">;
+
+/** Whether the two stacks may become one: the same creature reached by the same path. */
+export function sameKind(a: StackKind, b: StackKind): boolean {
+  const [p, q] = [a.path ?? [], b.path ?? []];
+  return a.creature === b.creature && p.length === q.length && p.every((id, i) => id === q[i]);
 }
 
 /** The two stacks as one: their experience is the average weighted by the numbers of creatures, rounded down. Pure. */
 export function mergeStacks(into: ArmySlot, from: ArmySlot): ArmySlot {
   const count = into.count + from.count;
   const points = into.count * (into.exp ?? 0) + from.count * (from.exp ?? 0);
-  return newStack(into.creature, count, count > 0 ? Math.floor(points / count) : 0);
+  return newStack(into.creature, count, count > 0 ? Math.floor(points / count) : 0, into.path);
 }
 
 /** Merges `from` into the stack `into`, which stays the same object. Mutates `into`. */
@@ -43,48 +67,38 @@ export function joinStack(into: ArmySlot, from: ArmySlot): void {
   else into.exp = exp;
 }
 
-/** Whether creatures of the kind find a place: a stack of theirs or a free slot. */
-export function stackFits(army: readonly ArmySlot[], creature: string): boolean {
-  return army.length < MAX_ARMY_SLOTS || army.some((s) => s.creature === creature);
+/** Whether creatures of the kind find a place: a stack of theirs with the same path or a free slot. */
+export function stackFits(army: readonly ArmySlot[], stack: StackKind): boolean {
+  return army.length < MAX_ARMY_SLOTS || army.some((s) => sameKind(s, stack));
 }
 
-/** Merges the stack into the army's first one of its creature, else gives it a free slot; false and no change when there is neither. Mutates the army. */
+/** Merges the stack into the army's first one of its kind, else gives it a free slot; false and no change when there is neither. Mutates the army. */
 export function addStack(army: ArmySlot[], stack: ArmySlot): boolean {
-  const same = army.find((s) => s.creature === stack.creature);
+  const same = army.find((s) => sameKind(s, stack));
   if (same) joinStack(same, stack);
   else return appendStack(army, stack);
   return true;
 }
 
-/** Puts a copy of the stack into a free slot, also beside another of its creature; false when the army is full. Mutates the army. */
+/** A copy that shares nothing with the stack. */
+function copyStack(stack: ArmySlot): ArmySlot {
+  return stack.path ? { ...stack, path: [...stack.path] } : { ...stack };
+}
+
+/** Puts a copy of the stack into a free slot, also beside another of its kind; false when the army is full. Mutates the army. */
 export function appendStack(army: ArmySlot[], stack: ArmySlot): boolean {
   if (army.length >= MAX_ARMY_SLOTS) return false;
-  army.push({ ...stack });
+  army.push(copyStack(stack));
   return true;
 }
 
 /** Puts a copy of the stack in the place of the one in `slot`. Mutates the army. */
 export function replaceStack(army: ArmySlot[], slot: number, stack: ArmySlot): void {
-  army[slot] = { ...stack };
+  army[slot] = copyStack(stack);
 }
 
-/** Takes `count` creatures off the stack as a stack of their own; both parts keep the experience. Mutates `stack`. */
+/** Takes `count` creatures off the stack as a stack of their own; both parts keep the experience and the path. Mutates `stack`. */
 export function splitOff(stack: ArmySlot, count: number): ArmySlot {
   stack.count -= count;
-  return newStack(stack.creature, count, stack.exp);
-}
-
-/**
- * What the ranks lose when `incoming` joins the army (addStack for each): one entry for every stack that ends below the
- * best rank among those merged into it. Empty when there is no room: nothing would be merged. Pure.
- */
-export function mergeLosses(army: readonly ArmySlot[], incoming: readonly ArmySlot[]): RankLoss[] {
-  const merged = army.map((s) => ({ ...s }));
-  const best = new Map(merged.map((s) => [s, veteranRank(s.exp)]));
-  for (const stack of incoming) {
-    if (!addStack(merged, stack)) return [];
-    const into = merged.find((s) => s.creature === stack.creature)!;
-    best.set(into, Math.max(best.get(into) ?? 0, veteranRank(stack.exp)) as VeteranRank);
-  }
-  return [...best].map(([s, from]) => ({ creature: s.creature, from, to: veteranRank(s.exp) })).filter((loss) => loss.to < loss.from);
+  return newStack(stack.creature, count, stack.exp, stack.path);
 }

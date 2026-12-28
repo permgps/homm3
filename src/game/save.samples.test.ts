@@ -1,6 +1,7 @@
 // Recorded saves of version 10 (testing/saves/v10-*.json) are loaded, upgraded and played on: every new field has
 // its default, a battle in progress is fought to its end, a week passes, and the game saves as the present version.
 // Those of version 11 (v11-*.json, recorded by testing/recordV11.mjs) are loaded and played on for a day.
+// No stack of any of them is lost, and each has the experience of its stage: docs/mechanics/creature-growth-paths.md#edge-cases.
 import { describe, expect, it } from "vitest";
 // The public entry, as code outside the core imports it: this file belongs to no module of the core.
 import {
@@ -18,10 +19,9 @@ import {
   pendingRank,
   runAiTurn,
   serializeGame,
+  stackLevel,
   tavernCandidates,
-  veteranRank,
   visitObject,
-  type ArmySlot,
   type GameState,
   type Hero,
   type VisitableObject,
@@ -34,6 +34,43 @@ const SAMPLES = Object.entries(texts).map(([path, text]) => ({ name: path.replac
 const sample = (name: string): string => SAMPLES.find((s) => s.name === name)!.text;
 
 type Raw = Record<string, unknown> & { heroPool: { defId: string; saved?: unknown }[]; players: { tavern: (string | null)[] }[]; objects: { id: number; prisonHero?: string }[]; heroes: { defId: string }[] };
+
+/** A stack as an old save holds it: of an army, a garrison or a battle. */
+type OldStack = Record<string, unknown> & { creature: string; exp?: number; machine?: string | null; summoned?: boolean; cloneOf?: number };
+
+/**
+ * The stack as the present version must hold it: everything as it was but the experience. A creature that was upgraded
+ * is of stage I and has 30 to 80, any other at most 30; none is not written.
+ */
+function settled(stack: OldStack): OldStack {
+  const { exp: old = 0, ...rest } = stack;
+  if (stack.machine || (stack.summoned && stack.cloneOf === undefined)) return stack;
+  const exp = CREATURES[stack.creature].stage === 1 ? Math.min(80, Math.max(30, old)) : Math.min(30, old);
+  return exp > 0 ? { ...rest, creature: stack.creature, exp } : (rest as OldStack);
+}
+
+interface OldGame {
+  heroes: { id: number; army: OldStack[] }[];
+  captives?: { hero: { id: number; army: OldStack[] } }[];
+  absences?: { hero: { id: number; army: OldStack[] } }[];
+  heroPool: { defId: string; saved?: { army: OldStack[] } | null }[];
+  objects: { id: number; kind: string; built?: string[]; garrison?: OldStack[]; guards?: OldStack[]; creature?: string; count?: number }[];
+  battle: { units: OldStack[] } | null;
+}
+
+/** Every stack of the game by its place, in its order there: "hero 5", "captive 5", "town 3", "battle". */
+function places(game: OldGame): Record<string, OldStack[]> {
+  return Object.fromEntries([
+    ...game.heroes.map((h) => [`hero ${h.id}`, h.army]),
+    ...(game.captives ?? []).map((c) => [`captive ${c.hero.id}`, c.hero.army]),
+    ...(game.absences ?? []).map((a) => [`absent ${a.hero.id}`, a.hero.army]),
+    ...game.heroPool.flatMap((e) => (e.saved ? [[`pool ${e.defId}`, e.saved.army]] : [])),
+    ...game.objects.flatMap((o) => (o.garrison ? [[`town ${o.id}`, o.garrison]] : [])),
+    ["battle", game.battle?.units ?? []],
+  ]) as Record<string, OldStack[]>;
+}
+/** The stacks on the map and the guards, which keep their shape. */
+const onMap = (game: OldGame) => game.objects.flatMap((o) => (o.kind === "monster" || o.guards ? [o] : []));
 
 /** Finishes the battle in progress by the battle AI, then makes every waiting choice of a skill or a title. */
 function finishPending(world: World): void {
@@ -57,11 +94,11 @@ function untitled({ ranks, ...hero }: Hero): Omit<Hero, "ranks"> {
 
 describe("the upgrades of old armies", () => {
   it("a save from before the variants keeps every stack, its upgraded ones are what they were, and its basic ones take any variant", () => {
-    const raw = JSON.parse(sample("late-game")) as { heroes: { army: unknown }[]; objects: { garrison?: unknown }[] };
+    const raw = JSON.parse(sample("late-game")) as OldGame;
     const world = createWorld(deserializeGame(sample("late-game")));
     const { state } = world;
-    expect(state.heroes.map((h) => h.army)).toEqual(raw.heroes.map((h) => h.army));
-    expect(state.objects.map((o) => (o.kind === "town" ? o.garrison : null))).toEqual(raw.objects.map((o) => o.garrison ?? null));
+    expect(state.heroes.map((h) => h.army)).toEqual(raw.heroes.map((h) => h.army.map(settled)));
+    expect(state.objects.map((o) => (o.kind === "town" ? o.garrison : null))).toEqual(raw.objects.map((o) => o.garrison?.map(settled) ?? null));
 
     const town = state.objects.find((o) => o.kind === "town" && o.owner === state.currentPlayer)!;
     if (town.kind !== "town") throw new Error("no town");
@@ -70,13 +107,13 @@ describe("the upgrades of old armies", () => {
       { faction: "forest", base: "brownBear", first: "rogueBear", second: "stoneBear" },
     ]) {
       state.players[state.currentPlayer].resources.gold = 100_000;
-      Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "upgradedDwelling4"], garrison: [{ creature: base, count: 6 }, { creature: first, count: 6 }, { creature: base, count: 6 }] });
+      Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "dwelling4Upgrade1"], garrison: [{ creature: base, count: 6 }, { creature: first, count: 6, exp: 30 }, { creature: base, count: 6 }] });
       const ref = { kind: "garrison" as const, townId: town.id };
       const upgrade = (slot: number, to: string) => dispatch(world, { type: "upgradeStack", townId: town.id, ref, slot, count: 6, to });
       // What an old save calls upgraded is one of the variants for good.
       expect(upgrade(1, second)).toEqual({ ok: false, reason: "rule" });
       expect([upgrade(0, first).ok, upgrade(2, second).ok]).toEqual([true, true]);
-      expect(town.garrison).toEqual([first, first, second].map((creature) => ({ creature, count: 6 })));
+      expect(town.garrison).toEqual([first, first, second].map((creature) => ({ creature, count: 6, exp: 30 })));
       expect(deserializeGame(serializeGame(state))).toEqual(state);
     }
   });
@@ -116,10 +153,12 @@ describe("version 10 samples", () => {
         expect(banner).toBeNull();
         return side;
       });
-      expect({ ...world, session, battle: battle && { ...battle, relief: undefined, sides } }).toEqual(rawRest);
-      expect(heroes.map(untitled)).toEqual(rawHeroes);
+      const old = JSON.parse(text) as OldGame;
+      expect({ ...world, session, battle: battle && { ...battle, relief: undefined, sides } }).toEqual({ ...rawRest, battle: old.battle && { ...old.battle, units: old.battle.units.map(settled) } });
+      const settledArmy = <T,>(hero: T): T => ({ ...hero, army: (hero as { army: OldStack[] }).army.map(settled) });
+      expect(heroes.map(untitled)).toEqual(rawHeroes.map(settledArmy));
       const saved = heroPool.flatMap((e) => (e.saved ? [untitled(e.saved)] : []));
-      expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [e.saved] : [])));
+      expect(saved).toEqual(rawPool.flatMap((e) => (e.saved ? [settledArmy(e.saved)] : [])));
       expect(
         players.map(({ tavernMarks: _marks, mercyWeek: _week, errands: _errands, errandChain: _chain, errandChainsDone: _done, ...player }) => player),
       ).toEqual(rawPlayers);
@@ -152,13 +191,16 @@ describe("version 10 samples", () => {
       expect(world.state.session).toMatchObject({ phase: "playing", outcome: null });
     });
 
-    it(`${name}: every stack is one of recruits, without a field for it, and a won battle writes the first experience`, () => {
+    it(`${name}: every stack is one of recruits or, once upgraded, at the first level of its stage, and a won battle writes the first experience`, () => {
       const world = createWorld(deserializeGame(text));
       const { state } = world;
       const stacks = () => [...state.heroes.map((h) => h.army), ...state.heroPool.map((e) => e.saved?.army ?? []), ...state.objects.map((o) => (o.kind === "town" ? o.garrison : []))].flat();
       expect(stacks().length).toBeGreaterThan(0);
-      expect([...stacks(), ...(state.battle?.units ?? [])].filter((s) => "exp" in s)).toEqual([]);
-      expect(stacks().map((s) => veteranRank(s.exp))).toEqual(stacks().map(() => 0));
+      for (const s of [...stacks(), ...(state.battle?.units.filter((u) => !u.machine) ?? [])]) {
+        const { stage } = CREATURES[s.creature];
+        expect([s.exp, stackLevel(s.exp)], s.creature).toEqual(stage === 1 ? [30, 10] : [undefined, 1]);
+        expect("exp" in s || "path" in s).toBe(stage === 1);
+      }
       finishPending(world);
       const [hero] = state.heroes;
       hero.army = [{ creature: "militia", count: 500 }];
@@ -202,7 +244,7 @@ describe("version 11 samples", () => {
     return { name: path.replace(/^.*\/v11-(.*)\.json$/, "$1"), text: parsed.text ?? file, unread: parsed.unread };
   });
   const load = (name: string): GameState => deserializeGame(games.find((g) => g.name === name)!.text);
-  const upgraded = (stacks: ArmySlot[]) => stacks.filter((s) => CREATURES[s.creature].upgraded);
+  const upgraded = <T extends { creature: string }>(stacks: T[]) => stacks.filter((s) => CREATURES[s.creature].stage === 1);
 
   it("there are eight, each of version 11", () => {
     expect(games.map((g) => g.name).sort()).toEqual(["field-battle", "heroes-away", "lands", "lands-battle", "late-game", "new-game", "siege", "unread-news"]);
@@ -210,11 +252,12 @@ describe("version 11 samples", () => {
   });
 
   it("each holds what it was recorded for", () => {
-    const late = load("late-game");
+    const raw = (name: string) => JSON.parse(games.find((g) => g.name === name)!.text) as OldGame;
+    const late = raw("late-game");
     const exps = upgraded(late.heroes.flatMap((h) => h.army)).map((s) => s.exp ?? 0);
     expect([exps.some((e) => e > 0 && e < 30), exps.some((e) => e > 80)]).toEqual([true, true]);
-    const towns = late.objects.flatMap((o) => (o.kind === "town" ? [o] : []));
-    expect(towns.some((t) => t.garrison.length > 0) && towns.some((t) => t.built.some((id) => id.startsWith("upgradedDwelling")))).toBe(true);
+    const towns = late.objects.filter((o) => o.kind === "town");
+    expect(towns.some((t) => t.garrison!.length > 0) && towns.some((t) => t.built!.some((id) => id.startsWith("upgradedDwelling")))).toBe(true);
 
     const away = load("heroes-away");
     const saved = away.heroPool.flatMap((e) => (e.saved ? [e.saved.army] : []));
@@ -225,9 +268,20 @@ describe("version 11 samples", () => {
     const field = load("field-battle").battle!;
     expect(field.siege).toBeNull();
     expect(field.units.filter((u) => u.creature === "ancientSerpent")).toHaveLength(1);
-    expect(field.units.some((u) => veteranRank(u.exp) > 0)).toBe(true);
+    expect(raw("field-battle").battle!.units.some((u) => (u.exp ?? 0) >= 30)).toBe(true);
     expect(load("siege").battle?.siege).toBeTruthy();
     expect([load("lands"), load("lands-battle")].map((s) => [s.lands !== null, s.battle !== null])).toEqual([[true, false], [true, true]]);
+  });
+
+  it("the upgrades of dwellings are there under their new ids, in every town and in their order", () => {
+    let renamed = 0;
+    for (const { name, text } of games) {
+      const built = (game: unknown) => (game as { objects: { built?: string[] }[] }).objects.map((o) => o.built ?? null);
+      const old = built(JSON.parse(text));
+      renamed += old.flatMap((ids) => ids ?? []).filter((id) => /^upgradedDwelling\d$/.test(id)).length;
+      expect(built(deserializeGame(text)), name).toEqual(old.map((ids) => ids && ids.map((id) => id.replace(/^upgradedDwelling(\d)$/, "dwelling$1Upgrade1"))));
+    }
+    expect(renamed).toBeGreaterThan(0);
   });
 
   it("field-battle: every breather has its full supply, and the battle is played to its end", () => {
@@ -268,6 +322,39 @@ describe("version 11 samples", () => {
       expect(deserializeGame(serializeGame(world.state))).toEqual(world.state);
     });
   }
+});
+
+describe("the stacks of every sample", () => {
+  const all = import.meta.glob("./testing/saves/v1[01]-*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const games = Object.entries(all).map(([path, file]) => ({ name: path.replace(/^.*\/(.*)\.json$/, "$1"), text: (JSON.parse(file) as { text?: string }).text ?? file }));
+  const now = (text: string) => JSON.parse(JSON.stringify(deserializeGame(text))) as OldGame;
+
+  it("there are thirteen samples, with stacks in every kind of place", () => {
+    expect(games).toHaveLength(13);
+    const kinds = new Set(games.flatMap(({ text }) => Object.entries(places(JSON.parse(text) as OldGame)).flatMap(([place, stacks]) => (stacks.length > 0 ? [place.split(" ")[0]] : []))));
+    expect([...kinds].sort()).toEqual(["absent", "battle", "captive", "hero", "pool", "town"]);
+  });
+
+  it.each(games)("$name: every stack is where it was, of the same creature and number, with the experience of its stage", ({ text }) => {
+    const old = JSON.parse(text) as OldGame;
+    const present = now(text);
+    const expected = Object.fromEntries(Object.entries(places(old)).map(([place, stacks]) => [place, stacks.map(settled)]));
+    expect(places(present)).toEqual(expected);
+    expect(onMap(present).map(({ id, creature, count, guards }) => ({ id, creature, count, guards }))).toEqual(onMap(old).map(({ id, creature, count, guards }) => ({ id, creature, count, guards })));
+    // By the limits of the table, whatever the rule of the carrying over is written like.
+    for (const stack of Object.values(places(present)).flat()) {
+      if (stack.machine || stack.summoned) continue;
+      const [least, most] = CREATURES[stack.creature].stage === 1 ? [30, 80] : [0, 30];
+      expect(stack.exp ?? 0, stack.creature).toBeGreaterThanOrEqual(least);
+      expect(stack.exp ?? 0, stack.creature).toBeLessThanOrEqual(most);
+    }
+  });
+
+  it("the samples hold experience above the limit of either stage and below the first level of stage I", () => {
+    const stacks = games.flatMap(({ text }) => Object.values(places(JSON.parse(text) as OldGame)).flat()).filter((s) => !s.machine);
+    const of = (stage: number) => stacks.filter((s) => CREATURES[s.creature].stage === stage).map((s) => s.exp ?? 0);
+    expect([of(0).some((exp) => exp > 30), of(1).some((exp) => exp > 80), of(1).some((exp) => exp < 30)]).toEqual([true, true, true]);
+  });
 });
 
 describe("a map prison whose hero is also elsewhere", () => {

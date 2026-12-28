@@ -20,7 +20,7 @@ const NONE: Resources = { gold: 0, wood: 0, ore: 0, mercury: 0, sulfur: 0, cryst
 function scene(opts: { gold?: number; gems?: number; built?: string[] } = {}): { state: GameState; town: TownObject; hero: Hero } {
   const state = flatWorld(12, 12);
   state.players[0].resources = { ...NONE, gold: opts.gold ?? 100_000, gems: opts.gems ?? 100 };
-  const town = addTown(state, TEST_FACTION, opts.built ?? ["villageHall", "fort", "dwelling2", "upgradedDwelling2", "dwelling7", "upgradedDwelling7"], {
+  const town = addTown(state, TEST_FACTION, opts.built ?? ["villageHall", "fort", "dwelling2", "dwelling2Upgrade1", "dwelling7", "dwelling7Upgrade1"], {
     x: 5,
     y: 5,
     owner: 0,
@@ -63,7 +63,7 @@ describe("upgrade", () => {
     const { state, town, hero } = scene();
     hero.army = [{ creature: "militia", count: 3 }, { creature: testCreature(2), count: 10 }];
     expect(upgradeStack(state, cmd(town.id, { kind: "hero", heroId: hero.id }, 1, 10)).ok).toBe(true);
-    expect(hero.army).toEqual([{ creature: "militia", count: 3 }, { creature: testCreature(2, true), count: 10 }]);
+    expect(hero.army).toEqual([{ creature: "militia", count: 3 }, { creature: testCreature(2, true), count: 10, exp: 30 }]);
   });
 
   it("a visiting hero's stack and a garrison stack both upgrade in the same town", () => {
@@ -73,7 +73,7 @@ describe("upgrade", () => {
     expect(upgradeStack(state, cmd(town.id, { kind: "hero", heroId: hero.id }, 0, 10)).ok).toBe(true);
     expect(upgradeStack(state, cmd(town.id, { kind: "garrison", townId: town.id }, 0, 5)).ok).toBe(true);
     expect(hero.army[0].creature).toBe(testCreature(2, true));
-    expect(town.garrison[0]).toEqual({ creature: testCreature(2, true), count: 5 });
+    expect(town.garrison[0]).toEqual({ creature: testCreature(2, true), count: 5, exp: 30 });
   });
 
   it("refuses without the upgraded dwelling, for another faction's creature, for an upgraded creature, without resources, away from the town", () => {
@@ -84,7 +84,7 @@ describe("upgrade", () => {
     expectRefused(noDwelling.state, cmd(noDwelling.town.id, ref(noDwelling), 0, 10), "rule");
 
     const foreign = scene();
-    const otherFaction = Object.keys(CREATURES).find((id) => CREATURES[id].faction !== TEST_FACTION && CREATURES[id].faction !== "neutral" && !CREATURES[id].upgraded)!;
+    const otherFaction = Object.keys(CREATURES).find((id) => CREATURES[id].faction !== TEST_FACTION && CREATURES[id].faction !== "neutral" && CREATURES[id].stage === 0)!;
     foreign.hero.army = [{ creature: otherFaction, count: 10 }];
     expectRefused(foreign.state, cmd(foreign.town.id, ref(foreign), 0, 10), "rule");
 

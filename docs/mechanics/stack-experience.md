@@ -2,6 +2,8 @@
 
 > T-122, T-123 · Rules studied: the reference edition · Research date: 2026-12-23
 
+> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The stars, their thresholds and bonuses, the keys `VETERAN_RANKS`, `VETERAN_BONUSES` and `VETERAN_STRENGTH_PERCENT`, the event `stacksRanked`, the bench option `--ranks` and "no upper limit" are gone: a stack has levels 1 to 30, and its stage limits its experience. An upgrade gives the least experience of stage I and does not keep the old one. In force are the gain for a won battle (`VETERAN_EXP_WIN`, `VETERAN_EXP_HARD_WIN`, `VETERAN_MIN_ENEMY_PERCENT`), who gains, the weighted average of a merge and the one place that makes stacks. The figures of the benches below were measured with the stars.
+
 This brief fixes the experience of a stack: what it is gained for, the three veteran ranks and what they give, what becomes of the experience when stacks are merged, split, upgraded or lost, and what a player sees of it. It gives the one place where stacks are created and merged (`src/game/core/army.ts`), the gain (`src/game/adventure/veterans.ts`, called by `finishBattle`) and the display. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`.
 
 Words: *stack experience* is the whole number `ArmySlot.exp` (in a battle `BattleUnit.exp`); a *veteran rank* is one of the three entries of `VETERAN_RANKS`, shown as ★, ★★ or ★★★; a stack *loses its rank by a merge* when the merged stack has a lower rank than the best of the stacks that went into it.

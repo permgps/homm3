@@ -4,7 +4,14 @@ import type { TerrainId, Tier } from "../core";
 import { TOWN_BUILDINGS, type BuildingId } from "./buildings";
 import type { HeroClassId } from "./heroClasses";
 import type { SpellId } from "./spells";
+import type { DirectionId } from "./stages";
 import type { WarMachineId } from "./warMachines";
+
+/** One line of creatures: the base one, and for every further stage the creature of each direction; stages[i] is stage i + 1, and a direction without its creature is absent. */
+export interface FactionLine {
+  base: string;
+  stages: Partial<Record<DirectionId, string>>[];
+}
 
 /** A key of FACTIONS. */
 export type FactionId = string;
@@ -14,11 +21,8 @@ export interface FactionDef {
   heroClasses: { might: HeroClassId; magic: HeroClassId };
   /** Its creatures fight better here (config NATIVE_TERRAIN_BONUS). */
   nativeTerrain: TerrainId;
-  /**
-   * The creatures of each tier (keys of CREATURES): the basic one and the variants of its upgrade, one or more. One
-   * upgraded dwelling opens them all; another variant is one more id here. docs/mechanics/upgrade-variants.md
-   */
-  creatures: Record<Tier, { base: string; upgraded: string[] }>;
+  /** The line of each creature level (keys of CREATURES). docs/mechanics/creature-growth-paths.md#content-tables */
+  creatures: Record<Tier, FactionLine>;
   /** The highest mage guild level the faction's town can build. */
   mageGuildMax: 4 | 5;
   /** War machines the faction's blacksmith sells. docs/mechanics/blacksmith.md#content-tables */
@@ -38,13 +42,13 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
     nativeTerrain: "grass",
     // The order's line-up.
     creatures: {
-      1: { base: "slinger", upgraded: ["hurler"] },
-      2: { base: "shieldbearer", upgraded: ["ironclad"] },
-      3: { base: "wolfhound", upgraded: ["warhound"] },
-      4: { base: "crossbowman", upgraded: ["heavyCrossbowman", "siegeCrossbowman"] },
-      5: { base: "standardBearer", upgraded: ["guardCaptain"] },
-      6: { base: "templar", upgraded: ["paladin", "oathkeeper"] },
-      7: { base: "sunLion", upgraded: ["giantLion"] },
+      1: { base: "slinger", stages: [{ onslaught: "hurler" }] },
+      2: { base: "shieldbearer", stages: [{ fortitude: "ironclad" }] },
+      3: { base: "wolfhound", stages: [{ onslaught: "warhound" }] },
+      4: { base: "crossbowman", stages: [{ onslaught: "siegeCrossbowman", fortitude: "heavyCrossbowman" }] },
+      5: { base: "standardBearer", stages: [{ fortitude: "guardCaptain" }] },
+      6: { base: "templar", stages: [{ onslaught: "paladin", fortitude: "oathkeeper" }] },
+      7: { base: "sunLion", stages: [{ onslaught: "giantLion" }] },
     },
     mageGuildMax: 4,
     blacksmithMachines: ["ballista", "ammoCart"],
@@ -56,13 +60,13 @@ export const FACTIONS: Record<FactionId, FactionDef> = {
     nativeTerrain: "swamp",
     // The forest's line-up.
     creatures: {
-      1: { base: "hornetSwarm", upgraded: ["royalSwarm"] },
-      2: { base: "falconer", upgraded: ["masterFalconer"] },
-      3: { base: "boar", upgraded: ["tusker"] },
-      4: { base: "brownBear", upgraded: ["rogueBear", "stoneBear"] },
-      5: { base: "druid", upgraded: ["archdruid", "thornDruid"] },
-      6: { base: "werewolf", upgraded: ["packLeader"] },
-      7: { base: "emeraldSerpent", upgraded: ["ancientSerpent"] },
+      1: { base: "hornetSwarm", stages: [{ fortitude: "royalSwarm" }] },
+      2: { base: "falconer", stages: [{ onslaught: "masterFalconer" }] },
+      3: { base: "boar", stages: [{ onslaught: "tusker" }] },
+      4: { base: "brownBear", stages: [{ onslaught: "rogueBear", fortitude: "stoneBear" }] },
+      5: { base: "druid", stages: [{ onslaught: "thornDruid", fortitude: "archdruid" }] },
+      6: { base: "werewolf", stages: [{ onslaught: "packLeader" }] },
+      7: { base: "emeraldSerpent", stages: [{ fortitude: "ancientSerpent" }] },
     },
     mageGuildMax: 5,
     blacksmithMachines: ["firstAidTent", "ammoCart"],

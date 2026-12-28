@@ -13,7 +13,7 @@ export * from "./meeting";
 export * from "./move";
 export * from "./movement";
 export * from "./objects";
-export * from "./rankLoss";
+export * from "./levelLoss";
 export * from "./regalia";
 export * from "./spells";
 export * from "./turn";

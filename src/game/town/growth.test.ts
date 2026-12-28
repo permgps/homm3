@@ -65,7 +65,7 @@ describe("weekly growth", () => {
 
   it("an upgraded dwelling alone also grows its tier's stock", () => {
     // brief: docs/mechanics/creature-growth.md#formula (a dwelling of the tier, basic or upgraded)
-    const { state, town } = testTown([...FORT, "dwelling2", "upgradedDwelling2"]);
+    const { state, town } = testTown([...FORT, "dwelling2", "dwelling2Upgrade1"]);
     town.built = town.built.filter((b) => b !== "dwelling2");
     expect(weeklyGrowth(state, town.id, 2)).toBe(8);
   });
@@ -164,13 +164,13 @@ describe("stock", () => {
   it("an upgraded dwelling adds nothing to the shared stock", () => {
     // brief: docs/mechanics/creature-growth.md#tests (one stock for both forms)
     const { state, town } = testTown([...FORT, "dwelling1"]);
-    expect(build(state, town.id, "upgradedDwelling1").ok).toBe(true);
+    expect(build(state, town.id, "dwelling1Upgrade1").ok).toBe(true);
     expect(town.available[0]).toBe(14);
   });
 
   it("the initial stock gives each built basic dwelling its basic growth", () => {
     // brief: docs/mechanics/creature-growth.md#edge-cases
-    expect(initialStock(TEST_FACTION, [...FORT, "dwelling1", "dwelling2", "upgradedDwelling2"])).toEqual([14, 8, 0, 0, 0, 0, 0]);
+    expect(initialStock(TEST_FACTION, [...FORT, "dwelling1", "dwelling2", "dwelling2Upgrade1"])).toEqual([14, 8, 0, 0, 0, 0, 0]);
     expect(initialStock("noSuchFaction", ["dwelling1"])).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 

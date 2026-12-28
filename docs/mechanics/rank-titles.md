@@ -75,7 +75,7 @@ It picks as soon as a title waits, before anything else its heroes do. Every tit
 | the bonuses | *Content tables* | the user's starting numbers |
 | the weights | *Content tables* | our numbers; the user asked for weights that grow when the title suits the hero. That of «Ловчий» was lowered by the bench |
 
-**The bench.** `npm run sim -- battles --ranks --baseline` (1200 battles, seed 1), beside the baseline measured before the new mechanics. The limit for the titles alone is a shift of at most 5 points in the share of wins of a faction. The bench measures them together with the rules built before them, so the middle column shows the same code without titles.
+**The bench.** `npm run sim -- battles --levels --baseline` (named `--ranks` when these figures were measured; 1200 battles, seed 1), beside the baseline measured before the new mechanics. The limit for the titles alone is a shift of at most 5 points in the share of wins of a faction. The bench measures them together with the rules built before them, so the middle column shows the same code without titles.
 
 | Figure | Baseline | Without titles | With titles | Difference to the baseline |
 |---|---|---|---|---|
@@ -89,7 +89,7 @@ It picks as soon as a title waits, before anything else its heroes do. Every tit
 - The limit is read on all battles together, as for the surround ([surround](surround.md)), and no number was lowered. The titles themselves move it by 1.91 points; in the field alone the shift of all rules together is +6.50, of which the titles are 2.67. It is written down here so that the next rules acting in the field are read against it.
 - **What this pair does not see.** Its two heroes are the resource specialists, a chaplain and a seer without spells. They get «Заступник» and «Настоятель», «Травник» and «Хранитель круга», and of these only the morale of «Настоятель» acts in a battle without spells. The classes of might have a pair of their own, below.
 
-**The classes of might.** `npm run sim -- battles --ranks --heroes might`: the same 1200 battles led by a marshal and a hunter with a skill specialty. The committed baseline was measured with the usual pair, so the report has none; the yardstick is the same pair without titles, and the limit is again 5 points.
+**The classes of might.** `npm run sim -- battles --levels --heroes might`: the same 1200 battles led by a marshal and a hunter with a skill specialty. The committed baseline was measured with the usual pair, so the report has none; the yardstick is the same pair without titles, and the limit is again 5 points.
 
 | Figure | Without titles | With the first weights | With the weights below | Difference to no titles |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ weight(title, hero) = base + Σ addition × (condition holds ? 1 : 0)      armyS
 
 Example: a hunter whose army is 3000 of AI value in shooters and 1000 in others: «Стрелковый старшина» 8 + 12 × 0.75 = 17, «Проводник» 10, or 16 for a hero that is not the strongest.
 
-**The bench.** `battles --ranks` sets both heroes to level 10 and gives them the two titles the computer player would pick; their primary skills stay as in every battle of this mode, and the level brings nothing else. Since veterans exist the mode gives the stacks experience too ([stack-experience](stack-experience.md)); the figures above were measured before that. `--heroes might` leads the armies with a marshal and a hunter instead of a chaplain and a seer. `games` counts the titles picked.
+**The bench.** `battles --levels` sets both heroes to level 10 and gives them the two titles the computer player would pick; their primary skills stay as in every battle of this mode, and the level brings nothing else. The mode gives the stacks levels too ([creature-growth-paths](creature-growth-paths.md)); the figures above were measured before that. `--heroes might` leads the armies with a marshal and a hunter instead of a chaplain and a seer. `games` counts the titles picked.
 
 ## config.ts keys
 

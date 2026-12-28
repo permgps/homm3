@@ -2,7 +2,7 @@
 // variant never becomes another. brief: docs/mechanics/upgrade-variants.md#tests
 import { describe, expect, it } from "vitest";
 import { specialtyBonuses, total, unitBonuses } from "../bonus";
-import { CREATURES, FACTIONS, HEROES } from "../content";
+import { CREATURES, FACTIONS, HEROES, stageForms } from "../content";
 import type { ArmySlot, GameState, Hero, Resources, Tier, TownObject } from "../core";
 import { battleOf, captivityWorld, placeHero } from "../testing";
 import { hireableForms, recruit, upgradeCheck, upgradeStack } from ".";
@@ -10,7 +10,8 @@ import { hireableForms, recruit, upgradeCheck, upgradeStack } from ".";
 /** Every tier whose upgrade has several variants: faction, tier, basic creature, variants. */
 const BRANCHES = Object.entries(FACTIONS).flatMap(([faction, def]) =>
   ([1, 2, 3, 4, 5, 6, 7] as Tier[]).flatMap((tier) => {
-    const { base, upgraded } = def.creatures[tier];
+    const { base } = def.creatures[tier];
+    const upgraded = stageForms(def.creatures[tier], 1);
     return upgraded.length > 1 ? [{ faction, tier, base, upgraded }] : [];
   }),
 );
@@ -21,7 +22,7 @@ function atGates({ faction, tier }: Branch, army: ArmySlot[], upgradedDwelling =
   const { state, towns } = captivityWorld();
   const [town] = towns;
   town.faction = faction;
-  town.built.push(`dwelling${tier}`, ...(upgradedDwelling ? [`upgradedDwelling${tier}`] : []));
+  town.built.push(`dwelling${tier}`, ...(upgradedDwelling ? [`dwelling${tier}Upgrade1`] : []));
   town.available = [0, 0, 0, 0, 0, 0, 0];
   town.available[tier - 1] = 20;
   const hero = placeHero(state, { defId: Object.keys(HEROES)[0], owner: 0, x: town.x, y: town.y, army });
@@ -42,10 +43,10 @@ function refused(state: GameState, act: () => unknown): void {
 describe("upgrades with several variants", () => {
   it("four tiers have two variants", () => {
     expect(BRANCHES.map((b) => [b.faction, b.tier, b.base, ...b.upgraded])).toEqual([
-      ["order", 4, "crossbowman", "heavyCrossbowman", "siegeCrossbowman"],
+      ["order", 4, "crossbowman", "siegeCrossbowman", "heavyCrossbowman"],
       ["order", 6, "templar", "paladin", "oathkeeper"],
       ["forest", 4, "brownBear", "rogueBear", "stoneBear"],
-      ["forest", 5, "druid", "archdruid", "thornDruid"],
+      ["forest", 5, "druid", "thornDruid", "archdruid"],
     ]);
   });
 
@@ -58,7 +59,7 @@ describe("upgrades with several variants", () => {
         const gold = state.players[0].resources.gold;
         expect(hireableForms(town, branch.tier)).toEqual([base, ...upgraded]);
         expect(hire(state, town, id, 3)).toMatchObject({ ok: true, events: [{ type: "creaturesRecruited", creature: id, count: 3 }] });
-        expect(town.garrison).toEqual([{ creature: id, count: 3 }]);
+        expect(town.garrison).toEqual([{ creature: id, count: 3, exp: 30 }]);
         expect(gold - state.players[0].resources.gold).toBe(3 * CREATURES[id].cost.gold!);
       }
     });
@@ -68,7 +69,7 @@ describe("upgrades with several variants", () => {
         const { state, town, hero } = atGates(branch, [{ creature: base, count: 4, exp: 80 }]);
         const gold = state.players[0].resources.gold;
         expect(upgrade(state, town, hero, 4, id)).toMatchObject({ ok: true, events: [{ type: "stackUpgraded", from: base, to: id, count: 4 }] });
-        expect(hero.army).toEqual([{ creature: id, count: 4, exp: 80 }]);
+        expect(hero.army).toEqual([{ creature: id, count: 4, exp: 30 }]);
         expect(gold - state.players[0].resources.gold).toBe(4 * (CREATURES[id].cost.gold! - CREATURES[base].cost.gold!));
       }
     });
@@ -101,7 +102,7 @@ describe("upgrades with several variants", () => {
         expect(town.available[branch.tier - 1]).toBe(20 - 6 * (i + 1));
       }
       for (const id of all) refused(state, () => hire(state, town, id, 3));
-      expect(town.garrison).toEqual(all.map((creature) => ({ creature, count: 6 })));
+      expect(town.garrison).toEqual(all.map((creature) => ({ creature, count: 6, ...(creature !== base && { exp: 30 }) })));
     });
 
     it("without the upgraded dwelling no variant is hired or upgraded into", () => {

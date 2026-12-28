@@ -12,6 +12,7 @@ import {
   STAT_TOLERANCE,
   TIER_GROWTH,
 } from "../config";
+import { stageForms } from "../content";
 import {
   REFERENCE_CREATURES,
   REFERENCE_FACTION_TOWNS,
@@ -24,7 +25,7 @@ import {
 
 const creatures = Object.entries(CREATURES);
 const STATS = ["attack", "defense", "hp", "minDamage", "maxDamage", "speed"] as const;
-const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.upgraded ? "upgraded" : "base"];
+const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.stage > 0 ? "upgraded" : "base"];
 /** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
 const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
@@ -137,7 +138,7 @@ describe("faction strength", () => {
   const TOLERANCE = 0.1;
   /** Every way to take one variant of the upgrade per tier: lists of seven creature ids. */
   const combinations = (faction: string): string[][] =>
-    Object.values(FACTIONS[faction].creatures).reduce<string[][]>((all, line) => all.flatMap((c) => line.upgraded.map((id) => [...c, id])), [[]]);
+    Object.values(FACTIONS[faction].creatures).reduce<string[][]>((all, line) => all.flatMap((c) => stageForms(line, 1).map((id) => [...c, id])), [[]]);
 
   it.each(Object.keys(FACTIONS))("faction strength within tolerance for every combination of variants: %s", (faction) => {
     const base = Object.values(FACTIONS[faction].creatures).map((line) => line.base);
@@ -147,7 +148,7 @@ describe("faction strength", () => {
     expect(new Set(combinations(faction).flat()).size, `${faction}: upgraded creatures`).toBe(9);
     for (const upgraded of combinations(faction)) {
       expect(upgraded).toHaveLength(7);
-      const s = factionStrength([...base, ...upgraded].map((id) => CREATURES[id]));
+      const s = factionStrength([...base, ...upgraded].map((id) => ({ ...CREATURES[id], upgraded: CREATURES[id].stage > 0 })));
       for (const group of ["base", "upgraded"] as const) {
         const avg = AVERAGE[group];
         expect(Math.abs(s[group] - avg) <= avg * TOLERANCE, `${faction} with ${upgraded.join(", ")}: ${group} strength ${s[group]}, average ${avg}`).toBe(true);
@@ -156,8 +157,11 @@ describe("faction strength", () => {
   });
 
   it("the price of every further variant is within 10 % of the first one's", () => {
-    const further = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap(({ upgraded: [first, ...rest] }) => rest.map((id) => ({ id, first }))));
-    expect(further.map((x) => x.id).sort()).toEqual(["oathkeeper", "siegeCrossbowman", "stoneBear", "thornDruid"]);
+    const further = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => {
+      const [first, ...rest] = stageForms(line, 1);
+      return rest.map((id) => ({ id, first }));
+    }));
+    expect(further.map((x) => x.id).sort()).toEqual(["archdruid", "heavyCrossbowman", "oathkeeper", "stoneBear"]);
     for (const { id, first } of further) {
       const [price, was] = [CREATURES[id].cost.gold, CREATURES[first].cost.gold];
       expect(Math.abs(price - was) <= was * 0.1, `${id}: ${price} gold against ${was} of ${first}`).toBe(true);

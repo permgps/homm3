@@ -24,7 +24,7 @@ describe("summoned", () => {
 
   it("no faction line-up, neutral list or hero starting army names a summon-only creature", () => {
     const summonOnly = (id: string) => CREATURES[id]?.summonOnly === true;
-    const lineUps = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((t) => [t.base, ...t.upgraded]));
+    const lineUps = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((t) => [t.base, ...t.stages.flatMap((forms) => Object.values(forms))]));
     expect(lineUps.filter(summonOnly)).toEqual([]);
     expect(NEUTRAL_CREATURES.filter(summonOnly)).toEqual([]);
     const armies = Object.values(HEROES).flatMap((h) => h.startingArmy.map((s) => s.creature));

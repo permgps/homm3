@@ -139,7 +139,7 @@ describe("no content ids", () => {
 
   it("CreatureDef fields", () => {
     // A field missing from CreatureDef fails `npm run typecheck` here.
-    const fields = ["faction", "tier", "upgraded", "abilities", "size", "cost", "growth", "aiValue", "fightValue"] as const satisfies readonly (keyof CreatureDef)[];
+    const fields = ["faction", "tier", "line", "stage", "direction", "abilities", "trait", "size", "cost", "growth", "aiValue", "fightValue"] as const satisfies readonly (keyof CreatureDef)[];
     const missing: string[] = [];
     for (const [id, def] of Object.entries(content.CREATURES)) {
       for (const field of fields) if (def[field] === undefined) missing.push(`CREATURES.${id}: "${field}" is undefined`);
@@ -221,22 +221,26 @@ describe("a variant of an upgrade added as data alone", () => {
     const { state, towns } = captivityWorld();
     const [town] = towns;
     const line = content.FACTIONS[town.faction].creatures[1];
-    const own = line.upgraded;
+    const own = line.stages[0];
+    const [first] = Object.values(own);
+    const free = content.DIRECTIONS.find((direction) => !own[direction])!;
+    const forms = () => content.stageForms(line, 1);
     const specialist = Object.keys(content.HEROES)[0];
     const specialty = content.HEROES[specialist].specialty;
-    creatures.fixtureVariant = { ...creatures[own[0]], cost: { gold: 77 }, aiValue: creatures[own[0]].aiValue * 2, abilities: [{ id: "retaliations", params: { count: 2 } }] };
-    line.upgraded = [...own, "fixtureVariant"];
+    creatures.fixtureVariant = { ...creatures[first], direction: free, cost: { gold: 77 }, aiValue: creatures[first].aiValue * 2, abilities: [{ id: "retaliations", params: { count: 2 } }] };
+    line.stages[0] = { ...own, [free]: "fixtureVariant" };
     content.HEROES[specialist].specialty = { kind: "creature", creature: line.base };
     try {
-      town.built.push("dwelling1", "upgradedDwelling1");
+      town.built.push("dwelling1", "dwelling1Upgrade1");
       town.available = [20, 0, 0, 0, 0, 0, 0];
       const hero = placeHero(state, { defId: specialist, owner: 0, x: town.x, y: town.y, army: [{ creature: line.base, count: 5 }] });
       town.visitingHeroId = hero.id;
       const ref = { kind: "hero" as const, heroId: hero.id };
-      expect(upgradeCheck(state, ref, 0).map((o) => o.to)).toEqual([...own, "fixtureVariant"]);
+      expect(upgradeCheck(state, ref, 0).map((o) => o.to)).toEqual(forms());
+      expect(forms().slice().sort()).toEqual([first, "fixtureVariant"].sort());
       expect(upgradeStack(state, { type: "upgradeStack", townId: town.id, ref, slot: 0, count: 5, to: "fixtureVariant" }).ok).toBe(true);
       expect(recruit(state, { type: "recruit", townId: town.id, creature: "fixtureVariant", count: 3, to: "visiting" }).ok).toBe(true);
-      expect(hero.army).toEqual([{ creature: "fixtureVariant", count: 8 }]);
+      expect(hero.army).toEqual([{ creature: "fixtureVariant", count: 8, exp: 30 }]);
       expect(town.available[0]).toBe(17);
       const b = battleOf([{ side: 0, creature: "fixtureVariant", count: 8, x: 1, y: 5 }]);
       const speed = () => total(unitBonuses(state, b, 1), "speed");
@@ -248,7 +252,7 @@ describe("a variant of an upgrade added as data alone", () => {
       town.builtToday = true;
       expect(nextAiCommand(createWorld(state), 0)).toMatchObject({ type: "recruit", creature: "fixtureVariant", count: 17 });
     } finally {
-      line.upgraded = own;
+      line.stages[0] = own;
       content.HEROES[specialist].specialty = specialty;
       delete creatures.fixtureVariant;
     }

@@ -3,8 +3,8 @@
 // The command line is scripts/sim.mjs (`npm run sim`); index.ts does not export this file, so the shell cannot use it.
 import {
   PLAYER_COLOR_IDS,
-  VETERAN_RANKS,
   createRng,
+  expOfLevel,
   hashSeed,
   newStack,
   pick,
@@ -20,8 +20,8 @@ import {
   type Tier,
   type TownObject,
 } from "./core";
-import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
-import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, MAX_BATTLE_ROUNDS, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
+import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, STAGES, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
+import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, LEVEL_INCREASES, MAX_BATTLE_ROUNDS, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle, type BattleEvent } from "./battle";
 import { aiIncome, battleSetup, calendar, kingdomIncome } from "./adventure";
@@ -96,7 +96,7 @@ export interface BattlesReport {
   mode: "battles";
   n: number;
   seed: number;
-  ranks: boolean;
+  levels: boolean;
   /** Who leads the armies when it is not the usual pair (benchHeroes). */
   heroes?: BenchHeroes;
   tally: Record<BattleKind, BattleTally>;
@@ -413,16 +413,22 @@ export function entitle(state: GameState, hero: Hero): void {
   for (let rank = pendingRank(hero); rank; rank = pendingRank(hero)) hero.ranks.push(bestRank(state, hero, rank.titles));
 }
 
+/** What a stack of a stage may be found at: the level the stage is entered with, those of the increases on its way, and its limit. */
+export function seasonLevels(stage: number): number[] {
+  const { level: from, levelLimit: to } = STAGES[stage];
+  return [...new Set([from, ...LEVEL_INCREASES.map((x) => x.level).filter((level) => level > from && level < to), to])];
+}
+
 /**
- * Gives the stacks of the armies the veteran ranks 0 to 3 in turn, the same for the same place on every side: the least
- * experience of the rank. The next pair of battles takes the turn up where this one left it. Mutates the armies.
+ * Gives the stacks of the armies the levels of seasonLevels in turn, the same for the same place on every side: the
+ * least experience of the level. The next pair of battles takes the turn up where this one left it. Mutates the armies.
  */
 export function season(armies: readonly ArmySlot[][], index: number): void {
   const pair = Math.floor(index / 2);
   for (const army of armies) {
-    army.forEach(({ creature, count }, i) => {
-      const rank = (pair * army.length + i) % (VETERAN_RANKS.length + 1);
-      replaceStack(army, i, newStack(creature, count, rank === 0 ? 0 : VETERAN_RANKS[rank - 1]));
+    army.forEach(({ creature, count, path }, i) => {
+      const levels = seasonLevels(CREATURES[creature].stage);
+      replaceStack(army, i, newStack(creature, count, expOfLevel(levels[(pair * army.length + i) % levels.length]), path));
     });
   }
 }
@@ -447,11 +453,11 @@ export function bannerCounts(begun: BattleState, events: readonly BattleEvent[])
   return counts;
 }
 
-/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' veteran ranks on demand; the winner's faction, the rounds it took, what became of the banners and who did the damage. */
-function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kind: BattleKind; winner: FactionId; rounds: number; banners: BannerCounts; damage: DamageCounts } {
-  // The numbers of creatures are drawn and evened out before the ranks: they are the same with ranks and without.
+/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' levels on demand; the winner's faction, the rounds it took, what became of the banners and who did the damage. */
+function fight(bench: Bench, seed: number, index: number, levels: boolean): { kind: BattleKind; winner: FactionId; rounds: number; banners: BannerCounts; damage: DamageCounts } {
+  // The numbers of creatures are drawn and evened out before the levels: they are the same with levels and without.
   const draw = drawBattle(seed, index, bench);
-  if (ranks) season(draw.sides.map((s) => s.army), index);
+  if (levels) season(draw.sides.map((s) => s.army), index);
   const [attacker, defender] = draw.sides.map(({ faction, army }, x) => {
     const hero = bench.state.heroes[benchFactions().indexOf(faction)];
     return { ...copyOf(hero), x, y: 0, army };
@@ -462,7 +468,7 @@ function fight(bench: Bench, seed: number, index: number, ranks: boolean): { kin
     map: { width: 2, height: 1, tiles: [0, 1].map(() => ({ terrain: draw.terrain, road: null, variant: 0 })) },
     heroes: [attacker, defender],
   };
-  if (ranks) for (const hero of state.heroes) entitle(state, hero);
+  if (levels) for (const hero of state.heroes) entitle(state, hero);
   let target: Parameters<typeof battleSetup>[2] = { kind: "hero", id: defender.id };
   if (draw.kind === "siege") {
     // The defending hero stands in its town alone: the town adds its walls and towers, no garrison and no bonus.
@@ -511,25 +517,25 @@ function battleFigures({ wins, rounds, banners = noBanners(), damage = noDamage(
   };
 }
 
-function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "ranks" | "heroes">, tally: BattlesReport["tally"]): BattlesReport {
+function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "levels" | "heroes">, tally: BattlesReport["tally"]): BattlesReport {
   const total = addCounts(copyOf(tally.field), tally.siege);
-  const { n, seed, ranks, heroes } = head;
-  return { mode: "battles", n, seed, ranks, ...(heroes && { heroes }), tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
+  const { n, seed, levels, heroes } = head;
+  return { mode: "battles", n, seed, levels, ...(heroes && { heroes }), tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
 }
 
 /**
  * Fights battles `from`…`to` − 1 (all by default) of a run of `n` battles without graphics, the computer on
- * both sides (drawBattle says how they are drawn), and counts them. `ranks` gives both heroes their titles
- * (entitle, docs/mechanics/rank-titles.md#formula) and the stacks veteran ranks (season,
- * docs/mechanics/stack-experience.md#what-we-change-and-why), which such a battle has no time to earn. `heroes` puts
+ * both sides (drawBattle says how they are drawn), and counts them. `levels` gives both heroes their titles
+ * (entitle, docs/mechanics/rank-titles.md#formula) and the stacks levels (season,
+ * docs/mechanics/creature-growth-paths.md#what-we-change-and-why), which such a battle has no time to earn. `heroes` puts
  * another pair of heroes at the head of the same armies (benchHeroes).
  */
-export function simBattles(options: { n: number; seed: number; ranks: boolean; heroes?: BenchHeroes; from?: number; to?: number }): BattlesReport {
+export function simBattles(options: { n: number; seed: number; levels: boolean; heroes?: BenchHeroes; from?: number; to?: number }): BattlesReport {
   const { from, to } = range(options);
   const bench = createBench(options.heroes);
   const tally = { field: emptyBattleTally(), siege: emptyBattleTally() };
   for (let index = from; index < to; index++) {
-    const { kind, winner, rounds, banners, damage } = fight(bench, options.seed, index, options.ranks);
+    const { kind, winner, rounds, banners, damage } = fight(bench, options.seed, index, options.levels);
     add(tally[kind].wins, winner);
     add(tally[kind].rounds, rounds);
     addCounts(tally[kind].banners, banners);
@@ -633,12 +639,14 @@ export function captivityCounter(e: GameEvent): (typeof CAPTIVITY_COUNTERS)[numb
 /** The titles that heroes chose, in every report as well. */
 const RANKS_COUNTER = "titles chosen";
 
-/** The stacks that a battle's gain took to a veteran rank, by the rank reached, a regained one included; in every report as well. */
-const VETERAN_COUNTERS = ["veteranRank1", "veteranRank2", "veteranRank3"] as const;
+/** The stacks that a battle's gain took to an increase of their level, by the level of the increase, a regained one included; in every report as well. */
+const increaseCounter = (level: number): string => `level${level}`;
+const INCREASE_COUNTERS = LEVEL_INCREASES.map((x) => increaseCounter(x.level));
 
-/** The counters of VETERAN_COUNTERS an event adds one to each: a jump over a rank counts the rank reached only. */
-export function veteranCounters(e: GameEvent): string[] {
-  return e.type === "stacksRanked" ? e.stacks.map((s) => VETERAN_COUNTERS[s.gained - 1]) : [];
+/** The counters of INCREASE_COUNTERS an event adds one to each: a jump over an increase counts the last one reached only. */
+export function increaseCounters(e: GameEvent): string[] {
+  if (e.type !== "stacksLeveled") return [];
+  return e.stacks.flatMap(({ before, gained }) => LEVEL_INCREASES.filter((x) => before < x.level && x.level <= gained).slice(-1).map((x) => increaseCounter(x.level)));
 }
 
 /** The counters of errands, and the income of the players by where it came from, in gold value; in every report as well. */
@@ -742,7 +750,7 @@ function countEvents(count: GameCount, events: readonly GameEvent[], state: Game
     const captivity = captivityCounter(e);
     if (captivity) add(count.counters, captivity);
     if (e.type === "rankChosen") add(count.counters, RANKS_COUNTER);
-    for (const name of veteranCounters(e)) add(count.counters, name);
+    for (const name of increaseCounters(e)) add(count.counters, name);
     if (e.type !== "battleFinished") continue;
     const { winner, owners } = e.result;
     // The attacker is always a hero; a defending one has a name.
@@ -837,7 +845,7 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
  */
 export function simGames(options: { n: number; seed: number; days: number; from?: number; to?: number }): GamesReport {
   const { from, to } = range(options);
-  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, RANKS_COUNTER, ...VETERAN_COUNTERS, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
+  const counters: Record<string, number> = Object.fromEntries([...CAPTIVITY_COUNTERS, RANKS_COUNTER, ...INCREASE_COUNTERS, ...Object.values(ERRAND_COUNTERS), ...Object.values(INCOME_COUNTERS)].map((name) => [name, 0]));
   const total = { tally: emptyGamesTally(options.days), counters };
   for (let index = from; index < to; index++) play(total, options.seed, index, options.days);
   return gamesReport(options, total.tally, total.counters);
@@ -923,7 +931,7 @@ function headLine(report: Report): string {
   if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
   if (mode === "lands") return `${mode}: n ${n}, seed ${seed}, turns ${LANDS_LIMIT_TURNS}`;
   if (mode === "armies") return `${mode}: n ${n}, seed ${seed}`;
-  return `${mode}: n ${n}, seed ${seed}, ranks ${report.ranks ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
+  return `${mode}: n ${n}, seed ${seed}, levels ${report.levels ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
 }
 
 /** One report of the parts of a run: the same whatever the split and the order of the parts. Throws for parts of different runs. */

@@ -422,6 +422,23 @@ describe("a save without the field, of version 10 or with a damaged field loads 
     expect(windows()).toEqual([]);
   }, TIMEOUT);
 
+  it("a line about new stars of version 11 is dropped, every other message stays", async () => {
+    const texts = import.meta.glob("../../game/testing/saves/v11-unread-news.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const { text, unread } = JSON.parse(Object.values(texts)[0]) as { text: string; unread: { captivity: { lines: string[]; open: boolean } } };
+    const { lines } = unread.captivity;
+    const kept = lines.filter((line) => !line.includes("\u2605"));
+    expect(kept.length).toBe(lines.length - 1);
+    const load = async (told: string[]) => {
+      await backend.set("slot1", { text, meta: { version: 11, day: 1, size: "S", faction: "order", savedAt: 0 }, unread: { ...unread, captivity: { ...unread.captivity, lines: told, open: true } } });
+      const { bringBackUnread } = await import("../unread");
+      bringBackUnread(((await backend.get("slot1")) as { unread: unknown }).unread);
+      return useCaptivityNews.getState();
+    };
+    expect(await load(lines)).toMatchObject({ lines: kept, open: true });
+    // A window that told of nothing else does not open empty.
+    expect(await load(lines.filter((line) => !kept.includes(line)))).toMatchObject({ lines: [], open: false });
+  }, TIMEOUT);
+
   it("a version 10 record", async () => {
     const old = { ...structuredClone(state), version: 10, day: 3 };
     await backend.set("slot1", { text: JSON.stringify(old), meta: { version: 10, day: 3, size: "S", faction: "order", savedAt: 0 } });

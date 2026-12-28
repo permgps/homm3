@@ -12,6 +12,7 @@ import {
   FACTIONS,
   abilityParam,
   hasAbility,
+  stackDef,
   isSpellId,
   spellDef,
   type AbilityId,
@@ -130,12 +131,12 @@ const REFLECT_SCHOOL: School = "fire";
 // Small queries
 
 function has(unit: BattleUnit, id: AbilityId): boolean {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   return !!def && hasAbility(def, id);
 }
 
 function param(unit: BattleUnit, id: AbilityId, key: string): unknown {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   return def ? abilityParam(def, id, key) : undefined;
 }
 
@@ -416,8 +417,8 @@ function nearestFreeHead(b: BattleState, unit: BattleUnit): Hex | null {
   return best;
 }
 
-/** A new stack on the field (a summon, or a copy with the experience `exp` of its original): full health, acting from the next round. */
-function addUnit(state: GameState, b: BattleState, side: Side, creature: string, count: number, head: Hex, exp?: number): BattleUnit {
+/** A new stack on the field (a summon, or a copy with the experience and the path of its `original`): full health, acting from the next round. */
+function addUnit(state: GameState, b: BattleState, side: Side, creature: string, count: number, head: Hex, original?: BattleUnit): BattleUnit {
   const def = CREATURES[creature];
   const unit: BattleUnit = {
     id: Math.max(0, ...b.units.map((u) => u.id)) + 1,
@@ -431,7 +432,7 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     size: def.size,
     facing: side === 0 ? 1 : 0,
     shots: def.shots,
-    retaliationsLeft: retaliationsOf(creature),
+    retaliationsLeft: retaliationsOf(creature, original?.path),
     castsLeft: 0,
     machine: null,
     summoned: true,
@@ -440,10 +441,11 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     waited: false,
     slot: -1,
     ownerHeroId: null,
-    ...(exp !== undefined && { exp }),
+    ...(original?.exp !== undefined && { exp: original.exp }),
+    ...(original?.path && { path: [...original.path] }),
     effects: [],
   };
-  Object.assign(unit, supplyOf(creature));
+  Object.assign(unit, supplyOf(creature, original?.path));
   b.units.push(unit);
   unit.hp = maxHp(state, b, unit);
   return unit;
@@ -684,7 +686,7 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
     unit: (c, u, e, _v, _index, events) => {
       const head = nearestFreeHead(c.b, u);
       if (!head) return;
-      const copy = addUnit(c.state, c.b, u.side, u.creature, u.count, head, u.exp);
+      const copy = addUnit(c.state, c.b, u.side, u.creature, u.count, head, u);
       copy.cloneOf = u.id;
       const rounds = spellRounds(c.state, c.caster, e.durationBase, e.durationPerPower, c.b) ?? 1;
       copy.effects.push({ type: "control", subtype: LIFETIME, value: 0, mode: "add", source: { kind: "spell", id: c.spell }, duration: { kind: "rounds", rounds } });

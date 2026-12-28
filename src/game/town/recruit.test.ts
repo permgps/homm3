@@ -81,13 +81,13 @@ describe("recruit", () => {
 
   it("one stock for both forms of a tier", () => {
     // brief: docs/mechanics/creature-growth.md#tests (one stock for both forms)
-    const { state, town } = testTown(["dwelling1", "upgradedDwelling1"]);
+    const { state, town } = testTown(["dwelling1", "dwelling1Upgrade1"]);
     expect(town.available[0]).toBe(14);
     expect(recruit(state, cmd(town.id, 1, 4, { upgraded: true })).ok).toBe(true);
     expect(recruit(state, cmd(town.id, 1, 10)).ok).toBe(true);
     expect(town.available[0]).toBe(0);
     expect(town.garrison).toEqual([
-      { creature: testCreature(1, true), count: 4 },
+      { creature: testCreature(1, true), count: 4, exp: 30 },
       { creature: testCreature(1), count: 10 },
     ]);
     expectRefused(state, cmd(town.id, 1, 1), "rule");

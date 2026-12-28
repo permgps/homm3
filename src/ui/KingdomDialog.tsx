@@ -14,7 +14,7 @@ import { openRegion } from "../app/lands/ui";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
-import { stackLabel } from "../app/veterans";
+import { stackLabel, stackMark } from "../app/stackLevels";
 import {
   FACTIONS,
   RESOURCE_IDS,
@@ -22,6 +22,7 @@ import {
   hasDwelling,
   maxMana,
   regionOfHero,
+  stageForms,
   type GameState,
   type Hero,
   type Resources,
@@ -33,7 +34,7 @@ import { BUILDING_ICONS, UI_ICON_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
-import { Stars } from "./Stars";
+import { StackMark } from "./StackMark";
 import { useLongPress } from "./hero/useLongPress";
 import { HeldCard, LostCard } from "./captivity/CaptiveCards";
 import { GoalSummary } from "./challenge/GoalPanel";
@@ -50,7 +51,7 @@ function forHire(town: TownObject): { creatures: string[]; count: number }[] {
     const line = FACTIONS[town.faction]?.creatures[tier];
     const count = town.available[tier - 1] ?? 0;
     if (!line || count <= 0) continue;
-    if (hasDwelling(town, tier, true)) out.push({ creatures: line.upgraded, count });
+    if (hasDwelling(town, tier, true)) out.push({ creatures: stageForms(line, 1), count });
     else if (hasDwelling(town, tier, false)) out.push({ creatures: [line.base], count });
   }
   return out;
@@ -94,7 +95,7 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
             onClick={() => controller.showArmyStack(hero.id, i)}
           >
             <PaintedImage image={creaturePic(s.creature)} size={30} />
-            <Stars exp={s.exp} />
+            <StackMark mark={stackMark(s)} />
             <b>{s.count}</b>
           </button>
         ))}
@@ -252,7 +253,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
         {people.garrison.map((s, i) => (
           <span key={i} className="slot army-slot kg-stack" role="img" aria-label={stackLabel(s)}>
             <PaintedImage image={creaturePic(s.creature)} size={30} />
-            <Stars exp={s.exp} />
+            <StackMark mark={stackMark(s)} />
             <b>{s.count}</b>
           </span>
         ))}

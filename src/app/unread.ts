@@ -40,11 +40,22 @@ export function forgetUnread(): void {
   resetLandsNews();
 }
 
+/** The star of the ranks that stacks had before their levels: lines of older slots tell of it. */
+const RANK_STAR = "\u2605";
+
+/** A part of a slot without the lines about ranks; a window left with no line is closed. Another shape stays as it is, for the check. */
+function withoutRanks(part: unknown): unknown {
+  const { lines } = (part ?? {}) as { lines?: unknown };
+  if (!Array.isArray(lines) || !lines.some((line) => typeof line === "string" && line.includes(RANK_STAR))) return part;
+  const kept = lines.filter((line) => !(typeof line === "string" && line.includes(RANK_STAR)));
+  return { ...(part as object), lines: kept, ...(kept.length === 0 && { open: false }) };
+}
+
 /** Forgets what the earlier game left, then takes the snapshot of a slot. One that is missing, damaged in any part or of another shape means that nothing is unread. */
 export function bringBackUnread(data?: unknown): void {
   forgetUnread();
   if (typeof data !== "object" || data === null) return;
-  const parts = data as Record<string, unknown>;
+  const parts = Object.fromEntries(Object.entries(data).map(([name, part]) => [name, withoutRanks(part)]));
   if (parts.shape !== SHAPE || !ENTRIES.every(([name, part]) => part.check(parts[name]))) return;
   for (const [name, part] of ENTRIES) part.put(parts[name]);
 }

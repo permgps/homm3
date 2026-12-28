@@ -19,8 +19,8 @@ const { armyStackDialog } = await import("../../app/battle/unitInfo");
 const { RecruitDialog } = await import("./RecruitDialog");
 const { StackUpgradeCard } = await import("./StackUpgradeCard");
 
-const FIRST = "heavyCrossbowman";
-const SECOND = "siegeCrossbowman";
+const FIRST = "siegeCrossbowman";
+const SECOND = "heavyCrossbowman";
 let state: GameState;
 let town: TownObject;
 let hero: Hero;
@@ -32,7 +32,7 @@ function start(army: ArmySlot[]): void {
   const world = captivityWorld();
   state = world.state;
   [town] = world.towns;
-  town.built.push("dwelling4", "upgradedDwelling4");
+  town.built.push("dwelling4", "dwelling4Upgrade1");
   town.available = [0, 0, 0, 30, 0, 0, 0];
   hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: town.x, y: town.y, army });
   town.visitingHeroId = hero.id;
@@ -49,7 +49,7 @@ describe("the choice of a variant through the controller", () => {
     await controller.town.recruit(SECOND, 5, "visiting");
     await controller.town.recruit(FIRST, 5, "garrison");
     expect(await controller.town.upgradeStack(mine(), 0, 4, SECOND)).toBe(true);
-    expect([hero.army, town.garrison, town.available[3]]).toEqual([[{ creature: SECOND, count: 4 }, { creature: SECOND, count: 5 }], [{ creature: FIRST, count: 5 }], 20]);
+    expect([hero.army, town.garrison, town.available[3]]).toEqual([[{ creature: SECOND, count: 4, exp: 30 }, { creature: SECOND, count: 5, exp: 30 }], [{ creature: FIRST, count: 5, exp: 30 }], 20]);
   });
 
   it("a variant made into another is refused in words, and nothing changes", async () => {
@@ -59,16 +59,16 @@ describe("the choice of a variant through the controller", () => {
     expect(hero.army).toEqual([{ creature: FIRST, count: 4 }]);
   });
 
-  it("asks before recruits of a variant cost veterans of that variant a star, and not for its sibling", async () => {
-    start([{ creature: SECOND, count: 10, exp: 80 }]);
+  it("asks before recruits of a variant cost a stack of that variant its increase, and not for its sibling", async () => {
+    start([{ creature: SECOND, count: 10, exp: 60 }]);
     await controller.town.recruit(FIRST, 10, "visiting");
     expect(useUI.getState().dialog).toBeNull();
     void controller.town.recruit(SECOND, 10, "visiting");
     await settle();
-    expect(useUI.getState().dialog!.text).toContain(`${creatureName(SECOND)}: ★★ → ★`);
+    expect(useUI.getState().dialog!.text).toContain(`${creatureName(SECOND)}: уровень 16 → 13`);
     closeDialog(useUI.getState().dialog!.buttons[0]);
     await settle();
-    expect(hero.army).toEqual([{ creature: SECOND, count: 20, exp: 40 }, { creature: FIRST, count: 10 }]);
+    expect(hero.army).toEqual([{ creature: SECOND, count: 20, exp: 45 }, { creature: FIRST, count: 10, exp: 30 }]);
   });
 });
 
@@ -82,7 +82,7 @@ describe("the windows", () => {
     expect(offered(recruitWindow(), "data-form")).toEqual(["crossbowman", FIRST, SECOND]);
     expect(recruitWindow()).toContain(t.creatureNotes[FIRST]);
     expect(listWindow()).toContain(creatureNames([FIRST, SECOND]));
-    town.built = town.built.filter((id) => id !== "upgradedDwelling4");
+    town.built = town.built.filter((id) => id !== "dwelling4Upgrade1");
     expect(offered(recruitWindow(), "data-form")).toEqual([]);
     expect(recruitWindow()).toContain(creatureName("crossbowman"));
   });
@@ -93,7 +93,7 @@ describe("the windows", () => {
     expect(offered(upgradeWindow(), "data-variant")).toEqual([FIRST, SECOND]);
     expect(upgradeWindow()).toContain(t.town.rejection.resources);
     start([{ creature: "slinger", count: 4 }]);
-    town.built.push("dwelling1", "upgradedDwelling1");
+    town.built.push("dwelling1", "dwelling1Upgrade1");
     expect(offered(upgradeWindow(), "data-variant")).toEqual([]);
     expect(offered(upgradeWindow(), "data-creature")).toEqual(["slinger", "hurler"]);
     // A variant is the end of its line.
@@ -116,7 +116,7 @@ describe("the windows", () => {
     for (const id of [FIRST, SECOND]) {
       expect(armyStackDialog({ creature: id, count: 3 }).title).toContain(creatureName(id));
       expect(creatureCard(id)).toMatchObject({ title: creatureName(id), text: t.creatureNotes[id] });
-      expect(creatureCard(id, 3).text).toContain("3");
+      expect(creatureCard(id, { creature: id, count: 3 }).text).toContain("3");
     }
   });
 });
@@ -126,13 +126,13 @@ describe("a computer player's turn", () => {
     const world = captivityWorld();
     const me = world.towns[1];
     world.state.currentPlayer = 1;
-    me.built.push("dwelling4", "upgradedDwelling4");
+    me.built.push("dwelling4", "dwelling4Upgrade1");
     me.builtToday = true;
     me.available = [0, 0, 0, 6, 0, 0, 0];
     me.garrison = [{ creature: "falconer", count: 90 }];
     runAiTurn(createWorld(world.state), 1, { stopAtHumanBattle: false });
     const army = [...me.garrison, ...world.state.heroes.flatMap((h) => h.army)];
-    expect(army).toContainEqual({ creature: "stoneBear", count: 6 });
+    expect(army).toContainEqual({ creature: "stoneBear", count: 6, exp: 30 });
     expect(me.available[3]).toBe(0);
   });
 });

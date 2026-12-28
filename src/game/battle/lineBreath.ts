@@ -2,7 +2,7 @@
 // on the line once and draws no answer. It reads the parameters of the ability lineBreath, never a creature.
 // docs/mechanics/line-breath.md#formula
 import type { BattleState, BattleUnit, GameState } from "../core";
-import { CREATURES, abilityParam, hasAbility } from "../content";
+import { abilityParam, hasAbility, stackDef, CREATURES } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { attackAgainst, damageBounds } from "./damage";
 import { elementFactor, immuneToElement, kindle, leaveEffect, wound } from "./breathEffects";
@@ -20,11 +20,11 @@ export interface LineBreath {
 }
 
 /** The six directions of hexStep. */
-export const DIRECTIONS: readonly number[] = [0, 1, 2, 3, 4, 5];
+export const BREATH_DIRECTIONS: readonly number[] = [0, 1, 2, 3, 4, 5];
 
-/** The breath of a creature by its ability, or null. */
-export function breathOf(creature: string): LineBreath | null {
-  const def = CREATURES[creature];
+/** The breath of a stack by its ability, or null. */
+export function breathOf(creature: string, path?: readonly string[]): LineBreath | null {
+  const def = stackDef(creature, path);
   if (!def || !hasAbility(def, "lineBreath")) return null;
   const num = (key: string): number => {
     const v = abilityParam(def, "lineBreath", key);
@@ -33,15 +33,15 @@ export function breathOf(creature: string): LineBreath | null {
   return { element: String(abilityParam(def, "lineBreath", "element")), length: num("length"), percent: num("percent"), uses: num("uses") };
 }
 
-/** What a new unit of the creature is given: all its breaths, nothing when it has none. */
-export function supplyOf(creature: string): Pick<BattleUnit, "breathsLeft"> {
-  const breath = breathOf(creature);
+/** What a new unit is given: all its breaths, nothing when it has none. */
+export function supplyOf(creature: string, path?: readonly string[]): Pick<BattleUnit, "breathsLeft"> {
+  const breath = breathOf(creature, path);
   return breath ? { breathsLeft: breath.uses } : {};
 }
 
 /** The breaths the unit has left in this battle; a unit that says nothing has them all. */
 export function breathsLeft(unit: BattleUnit): number {
-  return unit.breathsLeft ?? breathOf(unit.creature)?.uses ?? 0;
+  return unit.breathsLeft ?? breathOf(unit.creature, unit.path)?.uses ?? 0;
 }
 
 /**
@@ -50,7 +50,7 @@ export function breathsLeft(unit: BattleUnit): number {
  * an intact gate. Stacks do not end it.
  */
 export function breathLine(_state: GameState, b: BattleState, unit: BattleUnit, direction: number): number[] {
-  const length = breathOf(unit.creature)?.length ?? 0;
+  const length = breathOf(unit.creature, unit.path)?.length ?? 0;
   const body = occupiedHexes(unit);
   const line: number[] = [];
   let hex = hexStep(unit, direction);
@@ -75,7 +75,7 @@ export function stacksOnLine(b: BattleState, unit: BattleUnit, line: readonly nu
  * Zeros for a stack immune to the element.
  */
 export function breathDamage(state: GameState, b: BattleState, unit: BattleUnit, target: BattleUnit): [number, number] {
-  const breath = breathOf(unit.creature);
+  const breath = breathOf(unit.creature, unit.path);
   if (!breath || immuneToElement(target, breath.element)) return [0, 0];
   const { increase, reduce } = attackAgainst(state, b, unit, target);
   const taken = 1 - total(unitBonuses(state, b, target.id), "damageReductionPercent") / 100;
@@ -85,7 +85,7 @@ export function breathDamage(state: GameState, b: BattleState, unit: BattleUnit,
 
 /** The unit breathes in the direction (the caller checked that it may): one use is spent, every stack on the line is hit. Mutates. */
 export function breathe(state: GameState, b: BattleState, unit: BattleUnit, direction: number, events: BattleEvent[]): void {
-  const breath = breathOf(unit.creature);
+  const breath = breathOf(unit.creature, unit.path);
   if (!breath) return;
   const { element } = breath;
   const line = breathLine(state, b, unit, direction);

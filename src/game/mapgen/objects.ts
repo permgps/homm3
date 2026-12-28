@@ -69,7 +69,7 @@ export function artifactPlacementPool(cls: string, except: readonly string[] = [
  */
 export function dwellingPool(): PoolEntry[] {
   return Object.entries(CREATURES)
-    .filter(([, def]) => !def.upgraded && !def.summonOnly && TIERS.includes(def.tier as Tier))
+    .filter(([, def]) => def.stage === 0 && !def.summonOnly && TIERS.includes(def.tier as Tier))
     .map(([id]) => ({ id, weight: 1 }));
 }
 

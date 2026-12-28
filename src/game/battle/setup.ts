@@ -1,8 +1,8 @@
 // Battle setup: the two sides and their stacks on the field. adventure/battles.ts
 // builds the whole BattleSetup (who attacks whom, a town's defenders); this
 // file deploys it and never reads the town module.
-import { newStack, tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side, type TerrainId } from "../core";
-import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, type WarMachineId } from "../content";
+import { tileAt, type ArmySlot, type BattleSideState, type BattleState, type Bonus, type BonusSpec, type GameState, type Hero, type Side, type TerrainId } from "../core";
+import { CREATURES, MACHINE_IMMUNE_SPELLS, SIEGE_LAYOUTS, WAR_MACHINES, WAR_MACHINE_IDS, freshStack, type WarMachineId } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { bondBetween } from "../hero";
 import {
@@ -97,7 +97,7 @@ function tacticsLevel(state: GameState, side: BattleSideState): number {
   return hero?.skills.find((s) => s.id === "tactics")?.level ?? 0;
 }
 
-/** One stack to deploy: what it is, how many, with what experience, where it came from. */
+/** One stack to deploy: what it is, how many, with what experience and path, where it came from. A stack of no player has the experience its stage is entered with. */
 type Deploy = ArmySlot & { slot: number; ownerHeroId: number | null };
 
 /** A hero's army as stacks to deploy (slot = army index, owner = the hero); empty stacks and unknown creatures are skipped. */
@@ -147,13 +147,13 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
     const monster = state.objects.find((o) => o.id === d.monsterId);
     if (monster?.kind !== "monster") throw new Error("Invalid battle: no wandering stack");
     defender.monsterId = monster.id;
-    right = splitStack(monster.count).map((count) => ({ ...newStack(monster.creature, count), slot: -1, ownerHeroId: null }));
+    right = splitStack(monster.count).map((count) => ({ ...freshStack(monster.creature, count, monster.path), slot: -1, ownerHeroId: null }));
     salt = monster.id;
   } else if (d.kind === "guard") {
     // The stack standing guard fights for no player; its survivors are written back to the object (adventure/battles.ts).
     defender.guardObjectId = d.objectId;
     right = d.army
-      .map((s, slot) => ({ ...s, slot, ownerHeroId: null }))
+      .map((s, slot) => ({ ...freshStack(s.creature, s.count, s.path), slot, ownerHeroId: null }))
       .filter((s) => s.count > 0 && CREATURES[s.creature] !== undefined);
     salt = d.objectId;
   } else if (d.kind === "hero") {
@@ -234,9 +234,9 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
           size: def.size,
           facing: side === 0 ? 1 : 0,
           shots: def.shots,
-          retaliationsLeft: retaliationsOf(s.creature),
-          castsLeft: castsOf(s.creature),
-          ...supplyOf(s.creature),
+          retaliationsLeft: retaliationsOf(s.creature, s.path),
+          castsLeft: castsOf(s.creature, s.path),
+          ...supplyOf(s.creature, s.path),
           machine: null,
           summoned: false,
           goodMoraleUsed: false,
@@ -245,6 +245,7 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
           slot: s.slot,
           ownerHeroId: s.ownerHeroId,
           ...(s.exp !== undefined && { exp: s.exp }),
+          ...(s.path && { path: [...s.path] }),
           effects: [],
         });
       });

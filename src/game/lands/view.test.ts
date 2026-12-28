@@ -79,7 +79,7 @@ describe("regionView", () => {
     // A disguise of the second degree: every stack as the strongest creature of the army, without its number.
     outside.effects.push({ type: "disguised", value: 2, mode: "add", source: { kind: "spell", id: "disguise" }, duration: { kind: "permanent" } });
     expect(known(beside)!.heroes).toEqual([
-      { heroId: outside.id, defId: outside.defId, level: 7, ranks: ["warden"], place: "visiting", army: [{ creature: "rogueBear", count: 0, exact: true }, { creature: "rogueBear", count: 0, exact: true }] },
+      { heroId: outside.id, defId: outside.defId, level: 7, ranks: ["warden"], place: "visiting", army: [{ creature: "rogueBear", count: 0, exp: 30, exact: true }, { creature: "rogueBear", count: 0, exp: 30, exact: true }] },
       { heroId: inside.id, defId: inside.defId, level: 1, ranks: [], place: "garrison", army: [{ creature: "boar", count: 4, exact: true }] },
     ]);
     expect(known(beside)!.heroes[0].army).toEqual(visibleArmy(state, ME, { kind: "hero", heroId: outside.id }));

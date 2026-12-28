@@ -120,13 +120,13 @@ The table lists every item of the roadmap, one row each:
 | T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
 | T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
 | T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
-| T-180 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
+| T-180 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | our own rule, a departure from two forms of a creature that never grow: levels 1 to 30, limits of the stages, lines, paths, traits, the carrying over of older saves | — | |
 | T-181 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-182 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-183 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-184 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-185 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
-| T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | planned | | — | |
+| T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | implemented | the lines, stages, directions and traits of the present creatures as data | — | |
 | T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | planned | | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
 | T-189 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |

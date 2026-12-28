@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { autoResolve } from "../battle";
 import type { ArtifactObject, DwellingObject, GameState, Hero } from "../core";
-import { ARTIFACTS, CREATURES, FACTIONS, NEUTRAL_CREATURES } from "../content";
+import { ARTIFACTS, CREATURES, FACTIONS, NEUTRAL_CREATURES, stageForms } from "../content";
 import { generateGame } from "../mapgen";
 import { weeklyGrowth } from "../town";
 import { TEST_FACTION, addHero, addTown, flatWorld, gameOptions, installTestFaction, testCreature } from "../testing";
@@ -258,7 +258,7 @@ describe("every creature", () => {
     cleanup();
     cleanup = () => {};
     const ids = [
-      ...Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => [line.base, ...line.upgraded])),
+      ...Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => [line.base, ...stageForms(line, 1)])),
       ...NEUTRAL_CREATURES,
     ];
     expect(ids.length).toBeGreaterThan(30);
@@ -271,7 +271,7 @@ describe("every creature", () => {
       expect(d.owner, `owner ${id}`).toBe(0);
       const hired = recruitAtDwelling(state, hero.id, d.id, 1);
       expect(hired.ok, `hire ${id}`).toBe(true);
-      expect(hero.army, `army ${id}`).toEqual([{ creature: id, count: 1 }]);
+      expect(hero.army, `army ${id}`).toEqual([{ creature: id, count: 1, ...(CREATURES[id].stage === 1 && { exp: 30 }) }]);
     }
   });
 });

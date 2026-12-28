@@ -1,7 +1,7 @@
 // A test faction for town tests: example creatures and a tree injected into the
 // content tables, removed again by the returned cleanup. Test-only.
 import type { Tier } from "../core";
-import { CREATURES, FACTIONS, TOWN_BUILDINGS, type BuildingDef, type CreatureDef } from "../content";
+import { CREATURES, DIRECTIONS, FACTIONS, TOWN_BUILDINGS, type BuildingDef, type CreatureDef, type FactionLine } from "../content";
 
 /** Key of the injected test faction in FACTIONS and TOWN_BUILDINGS. */
 export const TEST_FACTION = "testFaction";
@@ -59,11 +59,13 @@ export function installTestFaction(): () => void {
         ...proto,
         faction: TEST_FACTION,
         tier,
-        upgraded,
-        upgradeOf: upgraded ? testCreature(tier) : undefined,
+        line: testCreature(tier),
+        stage: upgraded ? 1 : 0,
+        direction: upgraded ? DIRECTIONS[0] : null,
         growth: GROWTH[tier],
         cost: upgraded ? COST[tier].upgraded : COST[tier].base,
         abilities: [],
+        trait: [],
       };
       CREATURES[id] = def;
       creatureIds.push(id);
@@ -85,7 +87,7 @@ export function installTestFaction(): () => void {
 
   FACTIONS[TEST_FACTION] = {
     ...FACTIONS[firstFaction],
-    creatures: Object.fromEntries(TIERS.map((t) => [t, { base: testCreature(t), upgraded: [testCreature(t, true)] }])) as Record<Tier, { base: string; upgraded: string[] }>,
+    creatures: Object.fromEntries(TIERS.map((t) => [t, { base: testCreature(t), stages: [{ [DIRECTIONS[0]]: testCreature(t, true) }] }])) as Record<Tier, FactionLine>,
     buildings: Object.keys(tree),
     startingBuildings: ["villageHall", "fort", "tavern", "dwelling1"],
   };

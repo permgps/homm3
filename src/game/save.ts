@@ -32,10 +32,13 @@
 //                   written under version 11 before that field existed opens as an ordinary game too (deserializeGame).
 //   v11 → v12 fills: MineObject.guardTotal, by the mine's resource and its nearest town. New in a battle: BattleUnit.breathsLeft (absent = the full supply) and BattleUnit.burnt; the
 //                   duration untilOwnTurnEnd and the source kind breath of an effect; the obstacle breathFire, a
-//                   SpellObstacle with element and unitId and without spell.
+//                   SpellObstacle with element and unitId and without spell. The experience of every stack in an army or a battle,
+//                   kept within its stage: 0 to 30 for a base creature, 30 to 80 for one of stage I; dwelling<N>Upgrade1 for
+//                   upgradedDwelling<N> in TownObject.built. New: ArmySlot.path, BattleUnit.path and MonsterObject.path, where no
+//                   field means a creature of stage 0 or I, as every one of version 11 is. A pack and a guard keep their shape.
 // A migration is never edited: a new shape means a new version.
 import { SAVE_VERSION, type GameState, type MapSize, type MineObject, type PlayerColor, type Point } from "./core";
-import { DEFAULT_CHALLENGE, HEROES } from "./content";
+import { CREATURES, DEFAULT_CHALLENGE, HEROES } from "./content";
 import { oldMineGuardTotal } from "./world";
 
 /**
@@ -110,6 +113,41 @@ function settleBattle(battle: Record<string, unknown>): Record<string, unknown> 
   return { relief: [], ...battle, sides };
 }
 
+/** A stack of version 11: in an army or on the battlefield, where a war machine has no creature behind its id. */
+type StackV11 = { creature: string; exp?: number } & Record<string, unknown>;
+
+/** Experience knew no limit in version 11: it is brought within that of the stage, of which that version had two. */
+function settleStack({ exp = 0, ...stack }: StackV11): StackV11 {
+  const { creature } = stack as { creature: string };
+  const settled = CREATURES[creature]?.stage === 1 ? Math.min(80, Math.max(30, exp)) : Math.min(30, exp);
+  return { ...stack, creature, ...(CREATURES[creature] && settled > 0 && { exp: settled }) };
+}
+
+const settleArmy = <T extends { army: StackV11[] }>(hero: T): T => ({ ...hero, army: hero.army.map(settleStack) });
+
+/** Every army and battle of a save of version 11 with its stacks settled, and the dwellings of its towns under their new ids. */
+function settleStacks(raw: Record<string, unknown>): Record<string, unknown> {
+  const { heroes, captives, absences, heroPool, objects, battle } = raw as unknown as {
+    heroes: { army: StackV11[] }[];
+    captives: { hero: { army: StackV11[] } }[];
+    absences: { hero: { army: StackV11[] } }[];
+    heroPool: { saved?: { army: StackV11[] } | null }[];
+    objects: ({ kind: string; garrison?: StackV11[]; built?: string[] } & Record<string, unknown>)[];
+    battle: { units: StackV11[] } | null;
+  };
+  return {
+    ...raw,
+    heroes: heroes.map(settleArmy),
+    captives: captives.map((c) => ({ ...c, hero: settleArmy(c.hero) })),
+    absences: absences.map((a) => ({ ...a, hero: settleArmy(a.hero) })),
+    heroPool: heroPool.map((e) => (e.saved ? { ...e, saved: settleArmy(e.saved) } : e)),
+    objects: objects.map((o) =>
+      o.kind === "town" ? { ...o, garrison: o.garrison!.map(settleStack), built: o.built!.map((id) => id.replace(/^upgradedDwelling(\d+)$/, "dwelling$1Upgrade1")) } : o,
+    ),
+    battle: battle && { ...battle, units: battle.units.map(settleStack) },
+  };
+}
+
 export const MIGRATIONS: Record<number, Migration> = {
   // v1 → v2: battle in progress became part of the state; players lost their
   // display name and hex color in favour of a color id.
@@ -146,7 +184,10 @@ export const MIGRATIONS: Record<number, Migration> = {
   // v11 → v12: a breath along a line, for which nothing has to be filled in: in a battle in progress a unit without the
   // field breathsLeft has its full supply, and no effect of a breath lies on the field yet. Every mine gets the total its
   // guard comes back by (docs/mechanics/map-generator.md#guards-of-mines); the stacks on the map stay what they are.
-  11: (raw) => {
+  // The experience of every stack in an army or in the battle in progress comes within the limits of its stage, and the
+  // upgraded dwellings get the ids of the first upgrade (docs/mechanics/creature-growth-paths.md#edge-cases).
+  11: (old) => {
+    const raw = settleStacks(old);
     const objects = raw.objects as ({ kind: string } & Record<string, unknown>)[];
     const towns = objects.filter((o) => o.kind === "town") as unknown as Point[];
     const { size } = raw.session as { size: MapSize };

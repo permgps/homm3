@@ -45,7 +45,7 @@ export function createHero(spec: { id: number; defId: string; owner: number; at:
     level: 1,
     exp: 0,
     sprite: def.portrait,
-    army: spec.army.map((s) => newStack(s.creature, s.count, s.exp)),
+    army: spec.army.map((s) => newStack(s.creature, s.count, s.exp, s.path)),
     path: [],
   };
 }

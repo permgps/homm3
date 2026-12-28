@@ -2,6 +2,8 @@
 
 > T-134, T-135 · Rules studied: the reference edition · Research date: 2026-12-24
 
+> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The variants of an upgrade are the two directions of stage I, onslaught and fortitude, offered in this order; `FACTIONS[faction].creatures[tier]` is `{ base, stages }`. The numbers of the creatures, the hire from one dwelling with one stock and the choice of the computer player below are in force.
+
 This brief fixes the second variant of an upgrade: how it is hired and upgraded into, the four creatures that have one, and how the computer player chooses. The rule of the upgrade itself stays in [upgrade](upgrade.md), the method of the numbers in [creature-balance](creature-balance.md). A number of our own is marked `our value`.
 
 ## How the reference game does it

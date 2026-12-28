@@ -13,7 +13,7 @@
 // figure of its class from the battlefield atlas, its banner tinted with the
 // side's colour.
 import { AnimatedSprite, Container, Graphics, Sprite, Text, TilingSprite, type Texture, type Ticker } from "pixi.js";
-import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hash2, hexesAt, occupiedHexes, veteranRank, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
+import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BANNER_TEXT_COLORS,
   BATTLEFIELD_ATLAS,
@@ -38,7 +38,7 @@ import {
   creatureFigures,
   frame,
 } from "./sprites";
-import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
+import { BadgeLayers, BattleBadge, badgeScale, type BadgeMark } from "./battleBadge";
 import { BattleBanners, type StackPlace } from "./battleBanner";
 import { FigureLease, loadFigure, readyFigure, type AtlasArt } from "./figureLoader";
 import { drawBattleRelief } from "./battleRelief";
@@ -180,6 +180,8 @@ export class BattleScene {
     battle: BattleState,
     /** Holds the atlases of this battle. */
     private lease = new FigureLease(),
+    /** What the badge of a stack says of its level; its words come from outside, the scene knows none. */
+    private markOf: (unit: BattleUnit) => BadgeMark | null = () => null,
   ) {
     this.battle = battle;
     this.view = new FieldView({ width: this.fieldW, height: this.fieldH, hex: HEX_W, trim: MARGIN - COMPACT_MARGIN });
@@ -202,7 +204,7 @@ export class BattleScene {
       this.heroLayer,
       this.unitLayer,
       this.banners,
-      this.badges.stars,
+      this.badges.marks,
       this.badges.numbers,
       this.aimed.marks,
       this.helperMarksG,
@@ -558,7 +560,7 @@ export class BattleScene {
   }
 
   private refreshBadge(u: BattleUnit): void {
-    this.views.get(u.id)?.badge.show({ count: u.count, side: u.side, stars: veteranRank(u.exp), spell: u.effects.some((e) => e.source.kind === "spell") });
+    this.views.get(u.id)?.badge.show({ count: u.count, side: u.side, mark: this.markOf(u), spell: u.effects.some((e) => e.source.kind === "spell") });
   }
 
   /** The badges keep a readable size on the screen whatever the scale of the field (battleBadge.ts). */

@@ -2,7 +2,7 @@
 // The kinds and their effects are the table BATTLE_RELIEF; this file reads an entry's fields only.
 // docs/mechanics/battle-relief.md
 import type { BattleState, BattleUnit, Hex } from "../core";
-import { BATTLE_RELIEF, BATTLE_RELIEF_KINDS, CREATURES, FACTIONS, hasAbility, type BattleReliefDef } from "../content";
+import { BATTLE_RELIEF, BATTLE_RELIEF_KINDS, FACTIONS, hasAbility, stackDef, type BattleReliefDef } from "../content";
 import {
   BATTLE_OBSTACLE_MARGIN,
   BATTLE_RELIEF_PATCHES_MAX,
@@ -36,7 +36,7 @@ export function reliefPercents(b: BattleState, from: Hex, to: Hex, ranged: boole
 
 /** What the unit pays to enter each kind of relief, as a function of the hex its head enters (plain ground: 1). */
 export function enterCosts(b: BattleState, unit: BattleUnit): (head: Hex) => number {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   if (b.relief.length === 0 || !def || hasAbility(def, "flying")) return () => 1;
   const home = FACTIONS[def.faction]?.nativeTerrain;
   const costs = new Map<number, number>();

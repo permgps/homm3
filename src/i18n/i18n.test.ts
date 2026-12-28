@@ -1,7 +1,7 @@
 // Every content id has its Russian text. The tests iterate the tables, so an
 // id added later to a covered table is checked without editing this file.
 import { describe, expect, it } from "vitest";
-import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, RANK_TITLES, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, type AbilityId, type ErrandDef, type RankTitleDef, type SkillId, type WarMachineId } from "../game";
+import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, RANK_TITLES, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, stageForms, type AbilityId, type ErrandDef, type RankTitleDef, type SkillId, type WarMachineId } from "../game";
 import { ru, type ErrandText } from "./ru";
 import { errandText } from ".";
 
@@ -109,7 +109,7 @@ function factionTexts(faction: string): void {
   });
 
   it("every variant of an upgrade that has several is told in one line of up to 120 characters", () => {
-    const variants = Object.values(FACTIONS[faction].creatures).flatMap((line) => (line.upgraded.length > 1 ? line.upgraded : []));
+    const variants = Object.values(FACTIONS[faction].creatures).flatMap((line) => (stageForms(line, 1).length > 1 ? stageForms(line, 1) : []));
     expect(variants).toHaveLength(4);
     for (const id of variants) {
       expect(ru.creatureNotes[id], `note ${id}`).toBeTruthy();

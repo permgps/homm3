@@ -8,6 +8,7 @@ export * from "./create";
 export * from "./effects";
 export * from "./events";
 export * from "./experience";
+export * from "./levelLosses";
 export * from "./levelUp";
 export * from "./mana";
 export * from "./movement";

@@ -2,8 +2,8 @@
 // join for gold, flee), drawn once per hero and day and kept until resolved,
 // the threat a stack poses to a hero, and the commands that resolve a reaction.
 // docs/mechanics/neutral-creatures.md
-import { addStack, newStack, rollState, stackFits, type CommandOutcome, type GameState, type Hero, type MonsterObject, type NeutralReaction } from "../core";
-import { CREATURES } from "../content";
+import { addStack, rollState, stackFits, type ArmySlot, type CommandOutcome, type GameState, type Hero, type MonsterObject, type NeutralReaction } from "../core";
+import { CREATURES, freshStack } from "../content";
 import {
   NEUTRAL_DIPLOMACY_BASE,
   NEUTRAL_JOIN_FOR_GOLD_MARGIN,
@@ -34,8 +34,11 @@ const findMonster = (state: GameState, monsterId: number): MonsterObject | undef
   return obj?.kind === "monster" ? obj : undefined;
 };
 
-/** The base creature of a creature (itself when it is not an upgrade). */
-const baseOf = (creature: string): string => CREATURES[creature]?.upgradeOf ?? creature;
+/** The line of a creature; one that is unknown is a line of its own. */
+const lineOf = (creature: string): string => CREATURES[creature]?.line ?? creature;
+
+/** The wandering stack as an army stack: with the experience its stage is entered with, and its path. */
+export const packStack = (monster: MonsterObject): ArmySlot => freshStack(monster.creature, monster.count, monster.path);
 
 /** The reaction stored for this hero today, if any. */
 function storedToday(state: GameState, monster: MonsterObject, heroId: number): NeutralReaction | null {
@@ -51,10 +54,10 @@ function strengthFactor(k: number): number {
   return NEUTRAL_STRENGTH_FLOOR;
 }
 
-/** Sympathy factor: creatures of the stack's kind (base or upgrade) in the hero's army. */
+/** Sympathy factor: creatures of the stack's line, of whatever stage, in the hero's army. */
 function sympathy(hero: Hero, creature: string): number {
   const all = hero.army.reduce((s, slot) => s + Math.max(0, slot.count), 0);
-  const same = hero.army.filter((slot) => slot.count > 0 && baseOf(slot.creature) === baseOf(creature)).reduce((s, slot) => s + slot.count, 0);
+  const same = hero.army.filter((slot) => slot.count > 0 && lineOf(slot.creature) === lineOf(creature)).reduce((s, slot) => s + slot.count, 0);
   if (same === 0) return 0;
   return same > all * NEUTRAL_SYMPATHY_MOST_SHARE ? NEUTRAL_SYMPATHY_MOST : NEUTRAL_SYMPATHY_SOME;
 }
@@ -77,7 +80,7 @@ export function predictNeutralReaction(state: GameState, heroId: number, monster
   const stored = storedToday(state, monster, heroId);
   if (stored) return [{ reaction: stored, chance: 1 }];
 
-  const stack = armyStrength(state, [newStack(monster.creature, monster.count)], null);
+  const stack = armyStrength(state, [packStack(monster)], null);
   const own = armyStrength(state, hero.army, heroId);
   const k = stack > 0 ? own / stack : Number.POSITIVE_INFINITY;
   const diplomacy = NEUTRAL_DIPLOMACY_BASE + total(heroBonuses(state, heroId), "neutralJoin");
@@ -142,7 +145,7 @@ export function threatLevel(state: GameState, heroId: number, monsterId: number)
   const monster = findMonster(state, monsterId);
   const hero = findHero(state, heroId);
   if (!monster || !hero) return 0;
-  const stack = armyStrength(state, [newStack(monster.creature, monster.count)], null);
+  const stack = armyStrength(state, [packStack(monster)], null);
   const own = armyStrength(state, hero.army, heroId);
   const ratio = own > 0 ? stack / own : stack > 0 ? Number.POSITIVE_INFINITY : 0;
   return THREAT_BANDS.filter((threshold) => threshold <= ratio).length;
@@ -179,10 +182,10 @@ export function acceptJoin(state: GameState, heroId: number, monsterId: number, 
   const cost = reaction.kind === "joinForGold" ? reaction.cost : 0;
   const resources = state.players[hero.owner].resources;
   if (resources.gold < cost) return { ok: false, reason: "resources" };
-  if (!stackFits(hero.army, monster.creature)) return { ok: false, reason: "rule" };
+  if (!stackFits(hero.army, monster)) return { ok: false, reason: "rule" };
 
   resources.gold -= cost;
-  addStack(hero.army, newStack(monster.creature, monster.count));
+  addStack(hero.army, packStack(monster));
   monster.pendingReaction = null;
   removeObject(state, monster.id);
   return {

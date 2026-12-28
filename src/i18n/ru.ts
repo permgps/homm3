@@ -274,19 +274,19 @@ export const ru = {
       ...withoutGuild5(commonBuildings),
       resourceSilo: { name: "Склад руды и дерева", description: "Каждый день пополняет казну рудой и древесиной." },
       dwelling1: { name: "Двор пращников", description: "Здесь набирают пращников из деревенских парней." },
-      upgradedDwelling1: { name: "Двор метателей", description: "Пращников учат метать дальше и быстрее, и они становятся метателями." },
+      dwelling1Upgrade1: { name: "Двор метателей", description: "Пращников учат метать дальше и быстрее, и они становятся метателями." },
       dwelling2: { name: "Казарма щитоносцев", description: "Дом пехоты, что держит строй за большими щитами." },
-      upgradedDwelling2: { name: "Казарма латников", description: "Щитоносцы надевают латы и выходят отсюда латниками." },
+      dwelling2Upgrade1: { name: "Казарма латников", description: "Щитоносцы надевают латы и выходят отсюда латниками." },
       dwelling3: { name: "Псарня", description: "Здесь растят и обучают волкодавов для набегов." },
-      upgradedDwelling3: { name: "Большая псарня", description: "Лучшие псы учатся бегать в доспехах и становятся боевыми." },
+      dwelling3Upgrade1: { name: "Большая псарня", description: "Лучшие псы учатся бегать в доспехах и становятся боевыми." },
       dwelling4: { name: "Арбалетная башня", description: "Стрелки упражняются здесь с тяжёлыми самострелами." },
-      upgradedDwelling4: { name: "Тяжёлая арбалетная башня", description: "Арбалетчики берут оружие мощнее: тяжёлое для открытого боя или осадное против стен и брони." },
+      dwelling4Upgrade1: { name: "Тяжёлая арбалетная башня", description: "Арбалетчики берут оружие мощнее: тяжёлое для открытого боя или осадное против стен и брони." },
       dwelling5: { name: "Знаменный зал", description: "Здесь хранят знамёна ордена и готовят их носителей." },
-      upgradedDwelling5: { name: "Зал капитанов", description: "Лучшие знаменосцы получают звание капитанов стражи." },
+      dwelling5Upgrade1: { name: "Зал капитанов", description: "Лучшие знаменосцы получают звание капитанов стражи." },
       dwelling6: { name: "Храм ордена", description: "Храмовники молятся здесь и точат мечи." },
-      upgradedDwelling6: { name: "Собор ордена", description: "Под его сводами храмовники принимают обет паладина или обет хранителя." },
+      dwelling6Upgrade1: { name: "Собор ордена", description: "Под его сводами храмовники принимают обет паладина или обет хранителя." },
       dwelling7: { name: "Солнечный прайд", description: "Каменный двор, где живут священные львы ордена." },
-      upgradedDwelling7: { name: "Прайд исполинов", description: "Самые могучие львы вырастают здесь в исполинов." },
+      dwelling7Upgrade1: { name: "Прайд исполинов", description: "Самые могучие львы вырастают здесь в исполинов." },
       drillYard: { name: "Учебный плац", description: "Новобранцы маршируют здесь, и щитоносцев каждую неделю приходит больше." },
       knightsCourt: {
         name: "Рыцарский двор",
@@ -297,19 +297,19 @@ export const ru = {
       ...commonBuildings,
       resourceSilo: { name: "Склад самоцветов", description: "Каждый день добавляет в казну самоцветы." },
       dwelling1: { name: "Улей", description: "Огромное гнездо, откуда вылетают рои шершней." },
-      upgradedDwelling1: { name: "Королевский улей", description: "Здесь рои растят свою царицу и становятся королевскими." },
+      dwelling1Upgrade1: { name: "Королевский улей", description: "Здесь рои растят свою царицу и становятся королевскими." },
       dwelling2: { name: "Соколиная вышка", description: "Сокольники живут здесь вместе со своими птицами." },
-      upgradedDwelling2: { name: "Соколиный двор", description: "Здесь сокольники становятся мастерами своего дела." },
+      dwelling2Upgrade1: { name: "Соколиный двор", description: "Здесь сокольники становятся мастерами своего дела." },
       dwelling3: { name: "Кабанья лёжка", description: "Сырая низина, где хозяйничают вепри." },
-      upgradedDwelling3: { name: "Лёжка секачей", description: "Старые вепри отращивают здесь клыки и становятся секачами." },
+      dwelling3Upgrade1: { name: "Лёжка секачей", description: "Старые вепри отращивают здесь клыки и становятся секачами." },
       dwelling4: { name: "Медвежья берлога", description: "Глубокая нора под корнями, где зимуют бурые медведи." },
-      upgradedDwelling4: { name: "Берлога шатунов", description: "Отсюда выходят шатуны, что рвутся вперёд, и каменные медведи, что стоят насмерть." },
+      dwelling4Upgrade1: { name: "Берлога шатунов", description: "Отсюда выходят шатуны, что рвутся вперёд, и каменные медведи, что стоят насмерть." },
       dwelling5: { name: "Круг друидов", description: "Каменный круг, где друиды слушают голос леса." },
-      upgradedDwelling5: { name: "Круг верховных друидов", description: "Друиды учатся здесь благословлять соратников или ранить врагов тёрном." },
+      dwelling5Upgrade1: { name: "Круг верховных друидов", description: "Друиды учатся здесь благословлять соратников или ранить врагов тёрном." },
       dwelling6: { name: "Волчье урочище", description: "Глухое место, куда в полнолуние сходятся оборотни." },
-      upgradedDwelling6: { name: "Логово вожака", description: "Здесь самые сильные оборотни ведут за собой стаю." },
+      dwelling6Upgrade1: { name: "Логово вожака", description: "Здесь самые сильные оборотни ведут за собой стаю." },
       dwelling7: { name: "Изумрудная заводь", description: "Тихая вода, в которой дремлют изумрудные змеи." },
-      upgradedDwelling7: { name: "Древняя заводь", description: "Змеи, прожившие века, стерегут здесь свои глубины." },
+      dwelling7Upgrade1: { name: "Древняя заводь", description: "Змеи, прожившие века, стерегут здесь свои глубины." },
       sanctuaryOfGrowth: { name: "Святилище роста", description: "Тёплый свет святилища выманивает из улья новые рои каждую неделю." },
       springOfLuck: {
         name: "Родник удачи",
@@ -435,6 +435,7 @@ export const ru = {
       guildLevel: (level: number) => `Заклинания ${level}-го уровня`,
       blacksmith: "Продажа боевых машин",
       dwelling: (tier: number, upgraded: boolean) => `Найм существ ${tier}-го яруса${upgraded ? " (улучшенных)" : ""}`,
+      advancement: (tier: number, sign: string) => `Развитие существ ${tier}-го уровня до ступени ${sign}`,
       defenderBonus: "Бонус защитникам при осаде",
       visitBonus: "Бонус герою, зашедшему в город",
       walls: (level: number) => `Стены: уровень ${level}`,
@@ -799,7 +800,7 @@ export const ru = {
         captivity: "Милость к пленнику",
         errand: "Рана",
         rank: "Звание",
-        veteran: "Ветераны",
+        level: "Уровень отряда",
         bond: "Связи",
         banner: "Знамя",
         breath: "Дыхание врага",
@@ -2255,22 +2256,32 @@ export const ru = {
     } as Record<string, { battle: [string, string]; town: [string, string] }>,
   },
 
-  /** Stack experience: the stars stand on a stack's picture, these words on its card (docs/mechanics/stack-experience.md). */
-  veterans: {
-    /** The stars read aloud after a stack's name and number, by rank. */
-    aloud: ["", "одна звезда", "две звезды", "три звезды"],
-    none: "Звёзд пока нет",
-    rank: (stars: string, gives: string) => `Ветераны ${stars}: ${gives}`,
-    bonuses: { attack: "атака", defense: "защита", morale: "боевой дух", speed: "скорость" },
-    next: (exp: number, stars: string, left: number) => `Опыт ${exp}, до ${stars} ещё ${left}`,
-    top: (exp: number) => `Опыт ${exp}, это высший ранг`,
-    // Before a merge that leaves a stack with fewer stars.
-    askTitle: "Ветераны потеряют звёзды",
-    loss: (creature: string, from: string, to: string) => `${creature}: ${from} → ${to || "без звёзд"}`,
+  /** The stages of the creature lines by their number: the sign on a stack's picture, none for a base creature (docs/mechanics/creature-growth-paths.md). */
+  stages: { signs: ["", "I", "II", "III"] } as { signs: string[] },
+  /** The directions in which a stack advances, by id. */
+  directions: { onslaught: "Натиск", fortitude: "Стойкость" } as Record<string, string>,
+
+  /** The levels of stacks: the number stands on a stack's picture, these words on its card. */
+  levels: {
+    /** The level and the sign of the stage read aloud after a stack's name and number. */
+    aloud: (level: number, sign: string) => `уровень ${level}${sign && `, ступень ${sign}`}`,
+    stage: (sign: string, direction: string) => `, ступень ${sign}${direction && ` «${direction}»`}`,
+    level: (level: number, stage: string, gives: string) => `Уровень ${level}${stage}: ${gives}`,
+    none: (first: number) => `прибавок нет, первая на уровне ${first}`,
+    bonuses: { attack: "атака", defense: "защита", morale: "боевой дух" },
+    next: (exp: number, level: number, left: number) => `Опыт ${exp}, до уровня ${level} ещё ${left}`,
+    atLimit: (exp: number) => `Опыт ${exp}, больше ступень не вмещает: отряд готов к развитию`,
+    full: (exp: number) => `Опыт ${exp}, больше отряд не наберёт`,
+    reserve: (exp: number, limit: number) => `Опыт ${exp} из ${limit}, уровень высший`,
+    // Before a merge that costs a stack an increase or the readiness for its next stage.
+    askTitle: "Отряд потеряет уровни",
+    loss: (creature: string, from: number, to: number, readiness: boolean) => `${creature}: уровень ${from} → ${to}${readiness ? ", к развитию больше не готов" : ""}`,
     askText: "Опыт разделится на всех бойцов отряда. Объединить?",
     merge: "Объединить",
-    /** The line of the result window: the stacks with a new rank. */
-    ranked: (stacks: string) => `Новые звёзды: ${stacks}.`,
+    /** The lines of the result window: the stacks with a new level, and those that wait for their next stage. */
+    risen: (stacks: string) => `Новые уровни: ${stacks}.`,
+    risenStack: (creature: string, level: number) => `${creature} — ${level}`,
+    ready: (stacks: string) => `Отряд готов к развитию: ${stacks}.`,
   },
 
   info: {

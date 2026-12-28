@@ -303,9 +303,9 @@ const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
   ancientSerpent: ["creatures/forest"],
 };
 
-/** The creature a line begins with: the one place that knows how lines are written down. */
+/** The creature a line begins with. */
 export function lineBase(id: string): string {
-  return CREATURES[id]?.upgradeOf ?? id;
+  return CREATURES[id]?.line ?? id;
 }
 
 const presentFigure = (id: string): CreatureAnimations[] => (CREATURE_ART[id] ? [animationsOf(id, ...CREATURE_ART[id])] : []);
@@ -495,8 +495,8 @@ export const STRIKE_GLYPHS: Readonly<Record<AimedStrike | "creatureCast", string
   creatureCast: "M12 2 L14.3 9.7 L22 12 L14.3 14.3 L12 22 L9.7 14.3 L2 12 L9.7 9.7 Z",
 };
 
-/** The badge of a stack on the battlefield: the plate of each side with its edge, the number, the stars and the gem of a spell with their dark edges. */
-export const BADGE_COLORS = { plates: [0x1d3f7a, 0x6e1f17], edge: 0xe9c46a, number: 0xfff6dc, star: 0xffe15a, starEdge: 0x2a1608, spellEdge: 0x2a1840 } as const;
+/** The badge of a stack on the battlefield: the plate of each side with its edge, the number, the level with the sign of the stage on their dark plate and the gem of a spell with its edge. */
+export const BADGE_COLORS = { plates: [0x1d3f7a, 0x6e1f17], edge: 0xe9c46a, number: 0xfff6dc, mark: 0x160d06, level: 0xffffff, sign: 0xffd84a, spellEdge: 0x2a1840 } as const;
 
 /** The words that float up over a stack: it has got the banner, or the banner has fallen. */
 export const BANNER_TEXT_COLORS = { passed: 0xffe6a0, fallen: 0xffd0c0 } as const;
@@ -579,19 +579,19 @@ export const BUILDING_SPRITES: Record<FactionId, Record<string, BuildingSprite>>
     mageGuild3: { frame: "order_mageGuild3", x: 870, y: 207, z: 2070 },
     mageGuild4: { frame: "order_mageGuild4", x: 870, y: 208, z: 2080 },
     dwelling1: { frame: "order_dwelling1", x: 420, y: 350, z: 3500 },
-    upgradedDwelling1: { frame: "order_upgradedDwelling1", x: 420, y: 351, z: 3510 },
+    dwelling1Upgrade1: { frame: "order_upgradedDwelling1", x: 420, y: 351, z: 3510 },
     dwelling2: { frame: "order_dwelling2", x: 150, y: 270, z: 2700 },
-    upgradedDwelling2: { frame: "order_upgradedDwelling2", x: 150, y: 271, z: 2710 },
+    dwelling2Upgrade1: { frame: "order_upgradedDwelling2", x: 150, y: 271, z: 2710 },
     dwelling3: { frame: "order_dwelling3", x: 735, y: 345, z: 3450 },
-    upgradedDwelling3: { frame: "order_upgradedDwelling3", x: 735, y: 346, z: 3460 },
+    dwelling3Upgrade1: { frame: "order_upgradedDwelling3", x: 735, y: 346, z: 3460 },
     dwelling4: { frame: "order_dwelling4", x: 248, y: 318, z: 3180 },
-    upgradedDwelling4: { frame: "order_upgradedDwelling4", x: 248, y: 319, z: 3190 },
+    dwelling4Upgrade1: { frame: "order_upgradedDwelling4", x: 248, y: 319, z: 3190 },
     dwelling5: { frame: "order_dwelling5", x: 800, y: 280, z: 2800 },
-    upgradedDwelling5: { frame: "order_upgradedDwelling5", x: 800, y: 281, z: 2810 },
+    dwelling5Upgrade1: { frame: "order_upgradedDwelling5", x: 800, y: 281, z: 2810 },
     dwelling6: { frame: "order_dwelling6", x: 565, y: 238, z: 2380 },
-    upgradedDwelling6: { frame: "order_upgradedDwelling6", x: 565, y: 239, z: 2390 },
+    dwelling6Upgrade1: { frame: "order_upgradedDwelling6", x: 565, y: 239, z: 2390 },
     dwelling7: { frame: "order_dwelling7", x: 715, y: 215, z: 2150 },
-    upgradedDwelling7: { frame: "order_upgradedDwelling7", x: 715, y: 216, z: 2160 },
+    dwelling7Upgrade1: { frame: "order_upgradedDwelling7", x: 715, y: 216, z: 2160 },
     drillYard: { frame: "order_drillYard", x: 700, y: 414, z: 4140 },
     knightsCourt: { frame: "order_knightsCourt", x: 420, y: 232, z: 2320 },
   },
@@ -613,19 +613,19 @@ export const BUILDING_SPRITES: Record<FactionId, Record<string, BuildingSprite>>
     mageGuild4: { frame: "forest_mageGuild4", x: 800, y: 218, z: 2180 },
     mageGuild5: { frame: "forest_mageGuild5", x: 800, y: 219, z: 2190 },
     dwelling1: { frame: "forest_dwelling1", x: 205, y: 320, z: 3200 },
-    upgradedDwelling1: { frame: "forest_upgradedDwelling1", x: 205, y: 321, z: 3210 },
+    dwelling1Upgrade1: { frame: "forest_upgradedDwelling1", x: 205, y: 321, z: 3210 },
     dwelling2: { frame: "forest_dwelling2", x: 115, y: 235, z: 2350 },
-    upgradedDwelling2: { frame: "forest_upgradedDwelling2", x: 115, y: 236, z: 2360 },
+    dwelling2Upgrade1: { frame: "forest_upgradedDwelling2", x: 115, y: 236, z: 2360 },
     dwelling3: { frame: "forest_dwelling3", x: 110, y: 400, z: 4000 },
-    upgradedDwelling3: { frame: "forest_upgradedDwelling3", x: 110, y: 401, z: 4010 },
+    dwelling3Upgrade1: { frame: "forest_upgradedDwelling3", x: 110, y: 401, z: 4010 },
     dwelling4: { frame: "forest_dwelling4", x: 900, y: 300, z: 3000 },
-    upgradedDwelling4: { frame: "forest_upgradedDwelling4", x: 900, y: 301, z: 3010 },
+    dwelling4Upgrade1: { frame: "forest_upgradedDwelling4", x: 900, y: 301, z: 3010 },
     dwelling5: { frame: "forest_dwelling5", x: 330, y: 395, z: 3950 },
-    upgradedDwelling5: { frame: "forest_upgradedDwelling5", x: 330, y: 396, z: 3960 },
+    dwelling5Upgrade1: { frame: "forest_upgradedDwelling5", x: 330, y: 396, z: 3960 },
     dwelling6: { frame: "forest_dwelling6", x: 640, y: 240, z: 2400 },
-    upgradedDwelling6: { frame: "forest_upgradedDwelling6", x: 640, y: 241, z: 2410 },
+    dwelling6Upgrade1: { frame: "forest_upgradedDwelling6", x: 640, y: 241, z: 2410 },
     dwelling7: { frame: "forest_dwelling7", x: 770, y: 420, z: 4200 },
-    upgradedDwelling7: { frame: "forest_upgradedDwelling7", x: 770, y: 421, z: 4210 },
+    dwelling7Upgrade1: { frame: "forest_upgradedDwelling7", x: 770, y: 421, z: 4210 },
     sanctuaryOfGrowth: { frame: "forest_sanctuaryOfGrowth", x: 500, y: 245, z: 2450 },
     springOfLuck: { frame: "forest_springOfLuck", x: 450, y: 422, z: 4220 },
   },
@@ -633,7 +633,10 @@ export const BUILDING_SPRITES: Record<FactionId, Record<string, BuildingSprite>>
 
 /** The construction-grid icon of every building, per faction (frames of the faction's town atlas). */
 export const BUILDING_ICONS: Record<FactionId, Record<string, AtlasRef>> = Object.fromEntries(
-  Object.entries(BUILDING_SPRITES).map(([faction, buildings]) => [faction, painted(`town/${faction}`, `icon_building_${faction}_`, Object.keys(buildings))]),
+  Object.entries(BUILDING_SPRITES).map(([faction, buildings]) => [
+    faction,
+    Object.fromEntries(Object.entries(buildings).map(([id, { frame }]) => [id, { atlas: `town/${faction}`, frame: `icon_building_${frame}` }])),
+  ]),
 );
 
 /**

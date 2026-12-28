@@ -163,7 +163,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Move a stack or artifact | Click it, then click the destination (empty cell: move; same creature: merge; other: swap; slot: equip; «Убрать в рюкзак»: unequip) | Tap it, then tap the destination; tap the picked one again to cancel |
 | What the hero's titles give | Click the class line or the titles under it | Tap them |
 | Information card (value sources, artifact, stack) | Right-click, or hold the button down ~0.5 s | Long-press (~0.5 s) or tap a value cell; «Понятно» closes the card |
-| A stack's stars | One to three stars on its picture: a veteran stack; its card tells what they give and how much experience the next one needs | The same: the card opens by a long press |
+| A stack's level | The number on its picture is its level, I, II or III beside it its stage; its card tells what the level gives and how much experience the next one needs | The same: the card opens by a long press |
 | Split a stack (split dialog) | «Разделить» for the picked stack, set the count, confirm | Tap the stack, «Разделить», set the count with the slider or − / +, confirm |
 | Dismiss a hero (confirmation) | «Уволить» in the army view, then confirm | «Уволить» in the «Армия» tab, then confirm |
 | Take a combination artifact apart | Pick the assembled artifact, «Разобрать»; its parts go to the backpack | Tap the artifact, «Разобрать» |
@@ -174,9 +174,9 @@ After «Конец хода» the computer players move one after another. A ban
 
 A dialog opens for every pending level; it cannot be closed without a choice and no hotkey acts while it is open. During a battle, a loaded one too, it waits for the return to the map. Click or tap a skill card to take that skill; where only one choice is left, «Продолжить путь» (Continue) confirms. At levels 5 and 10 a second step follows: two titles side by side, each with what it gives; click or tap one to take it for good. A hero of a loaded game that is still owed a title is asked right after the load. Touch and mouse work the same.
 
-## Merging veterans
+## Merging stacks of different levels
 
-A hire, a move, an exchange, a stack that joins or a hero's entry into the garrison may merge stacks so that veterans lose a star: experience is shared by all creatures of the new stack. Such an action first opens the window «Ветераны потеряют звёзды» with «★★ → ★» for every stack that loses. «Объединить» (`Enter`) goes on; «Отмена» (`Esc`) leaves everything as it was. The window works by click and by tap.
+A hire, a move, an exchange, a stack that joins or a hero's entry into the garrison may merge stacks so that one loses an increase of its level or is no longer ready for its next stage: experience is shared by all creatures of the new stack. Such an action first opens the window «Отряд потеряет уровни» with «уровень 10 → 5» for every stack that loses. «Объединить» (`Enter`) goes on; «Отмена» (`Esc`) leaves everything as it was. A level that costs neither is not asked about. The window works by click and by tap.
 
 ## Hero exchange
 
@@ -367,7 +367,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
-| A veteran stack | Stars on its badge; its card (right-click, long press by touch) names the rank, what it gives and the experience |
+| The level of a stack | The number above its count, with the sign of its stage; its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |
 | Hand the banner over | «Передать знамя» (before the first action of your side and while you place your stacks), then click an own stack |
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |

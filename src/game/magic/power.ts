@@ -1,7 +1,7 @@
 // Spell power: the numbers of a spell's effects for a caster at a school
 // level, before anything about the target. docs/mechanics/battle-spells.md#formula
 import type { BattleState, Bonus, GameState } from "../core";
-import { CREATURES, HEROES, abilityParam, hasAbility, spellDef, type SpellEffectSpec } from "../content";
+import { HEROES, abilityParam, hasAbility, spellDef, stackDef, type SpellEffectSpec } from "../content";
 import { SPECIALTY_SPELL_PERCENT_PER_LEVEL, SPELL_DURATION_MIN_ROUNDS, SPELL_POWER_MIN } from "../config";
 import { heroBonuses, total } from "../bonus";
 import type { CasterRef } from "./types";
@@ -50,7 +50,7 @@ function casterPower(state: GameState, caster: CasterRef, battle: BattleState | 
     return { power: heroPower(hb), hb };
   }
   const unit = battle?.units.find((u) => u.id === caster.unitId);
-  const def = unit ? CREATURES[unit.creature] : undefined;
+  const def = unit && stackDef(unit.creature, unit.path);
   if (!unit || !def) throw new Error(`No caster unit ${caster.unitId}`);
   let power = 0;
   if (hasAbility(def, "spellcaster")) {

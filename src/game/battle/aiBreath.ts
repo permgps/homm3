@@ -4,7 +4,7 @@ import type { BattleState, BattleUnit, GameState, Hex } from "../core";
 import { afterDamage, bannerStake, damageValue, mean, signFor, type Scored } from "./aiScore";
 import { withoutBannerOf } from "./banner";
 import { hexIndex, hexesAt } from "./hex";
-import { DIRECTIONS, breathDamage, breathLine, breathsLeft, stacksOnLine } from "./lineBreath";
+import { BREATH_DIRECTIONS, breathDamage, breathLine, breathsLeft, stacksOnLine } from "./lineBreath";
 import { ownerSide } from "./spells";
 import { strikeAction, strikeChoices, type Striker } from "./strikes";
 
@@ -42,7 +42,7 @@ export function sharedLines(state: GameState, b: BattleState, unit: BattleUnit):
   const field = { ...b, units: b.units.filter((u) => u.id !== unit.id) };
   for (const e of field.units) {
     if (e.side === unit.side || e.count <= 0 || breathsLeft(e) <= 0) continue;
-    for (const direction of DIRECTIONS) {
+    for (const direction of BREATH_DIRECTIONS) {
       const line = breathLine(state, field, e, direction);
       if (stacksOnLine(field, e, line).some((u) => u.side === unit.side)) for (const i of line) hexes.add(i);
     }

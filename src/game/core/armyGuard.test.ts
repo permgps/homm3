@@ -1,6 +1,6 @@
-// The guard of stack experience: stacks are made, merged and split in core/army.ts and nowhere else, or a stack would
-// lose its experience silently. Every other place of the core that changes a number of creatures is listed here with its
-// reason. docs/mechanics/stack-experience.md#tests
+// The guard of stacks: they are made, merged and split in core/army.ts and nowhere else, or a stack would lose its
+// experience or its path through the stages silently. Every other place of the core that changes a number of creatures is listed here with its
+// reason. docs/mechanics/creature-growth-paths.md#tests
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -46,19 +46,30 @@ const INDEXED = /\[\s*["'`]count["'`]\s*\]\s*(?:[-+*/%]?=(?![=>])|\+\+|--)/g;
 const ASSIGNED = /\bObject\.assign\s*\([^{}]*\{[^{}]*\bcount\b/g;
 const PUT = /\b(?:army|garrison|merged)(?:!|\?)?(?:\.(?:push|unshift|splice)\((?![^,()]*,\s*1\s*\))|\[[^\]]+\]\s*=(?!=))/g;
 
-/** The lines that make a stack or change its number: a written `.count`, a stack put into an army, a stack written as a literal without its experience, a copy with another count. */
+/** A call of newStack; with three arguments it hands on an experience and no path. */
+const PATHLESS = /\bnewStack\s*\(/g;
+
+/**
+ * The lines that make a stack or change its number: a written `.count`, a stack put into an army, a stack written as a
+ * literal without its experience or its path, a copy with another count, a new stack given an experience alone.
+ */
 function findings(source: string): string[] {
   const text = blank(source);
   const at = new Set<number>();
   for (const pattern of [WRITE, INDEXED, ASSIGNED, PUT]) for (const m of text.matchAll(pattern)) at.add(m.index);
+  for (const m of text.matchAll(PATHLESS)) {
+    const open = m.index + m[0].length - 1;
+    const given = entries(text.slice(open + 1, closing(text, open)));
+    if (given.length === 3) at.add(m.index);
+  }
   for (let i = text.indexOf("{"); i >= 0; i = text.indexOf("{", i + 1)) {
     const end = closing(text, i);
     const parts = entries(text.slice(i + 1, end));
-    // `...(s.exp && { exp: s.exp })` carries the experience as well as a key does.
-    const keys = parts.map((p) => (p.startsWith("...") && /\bexp\b/.test(p) ? "exp" : (/^(\.\.\.|\w+)/.exec(p)?.[1] ?? "")));
-    // A copy of a stack with another number is a change of the stack, whether or not the literal names its experience.
+    // `...(s.exp && { exp: s.exp })` carries the experience as well as a key does, and so with the path.
+    const keys = parts.map((p) => (/^\.\.\.[\s\S]*\b(exp|path)\s*[:}]/.exec(p)?.[1] ?? /^(\.\.\.|\w+)/.exec(p)?.[1] ?? ""));
+    // A copy of a stack with another number is a change of the stack, whatever else the literal names.
     const copy = keys.includes("...");
-    if (!keys.includes("count") || (keys.includes("exp") && !copy) || isPattern(text, end)) continue;
+    if (!keys.includes("count") || (keys.includes("exp") && keys.includes("path") && !copy) || isPattern(text, end)) continue;
     // An event, a map object or a reward names its kind; it is no stack.
     if (keys.includes("type") || keys.includes("kind")) continue;
     if (keys.includes("creature") || keys.includes("...")) at.add(i);
@@ -168,7 +179,7 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
   "battle/spells.ts": {
     "unit.count = 0;": "in battle: a copy vanishes or a stack is sacrificed",
     "unit.count += raised;": "in battle: a stack's own fallen rise",
-    "same.count += count;": "in battle: a second summon joins the first, neither has experience nor outlives the battle",
+    "same.count += count;": "in battle: a second summon joins the first, neither has experience, nor a path, nor outlives the battle",
     "u.count = u.lowestCount;": "in battle: creatures raised for its time only fall again",
     "b.units.push(unit);": "a summoned creature or a copy joins the field; neither outlives the battle",
   },
@@ -179,7 +190,7 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
   },
 };
 
-describe("stack experience guard", () => {
+describe("the guard of stacks", () => {
   it("no place outside core/army.ts makes, merges or splits a stack", () => {
     const bypasses = [...allFindings()].flatMap(([path, lines]) =>
       lines
@@ -226,8 +237,18 @@ describe("stack experience guard", () => {
     for (const line of planted) expect(findings(`/* a comment */ const a = 1;\n${line}\n`), line).toHaveLength(1);
   });
 
+  it("a stack that keeps its experience and loses its path is found", () => {
+    const planted = [
+      "const unit = { creature: s.creature, count: s.count, ...(s.exp && { exp: s.exp }) };",
+      "const seen = { creature: s.creature, count: s.count, exp: s.exp };",
+      "const own = newStack(u.creature, u.count, u.exp);",
+      "const back = newStack(\n  came.creature,\n  Math.max(1, count),\n  exp,\n);",
+    ];
+    for (const line of planted) expect(findings(`/* a comment */ const a = 1;\n${line}\n`), line).toHaveLength(1);
+  });
+
   const DECLARED = [
-    "type Stack = { creature: string; count: number; exp?: number };",
+    "type Stack = { creature: string; count: number; exp?: number; path?: string[] };",
     "declare const source: Stack[];",
     "declare const target: Stack[];",
     "declare const stack: Stack;",
@@ -276,8 +297,10 @@ describe("stack experience guard", () => {
       "army.forEach(({ creature, count }, i) => seen(i, creature, count));",
       "// hero.army.push({ creature, count });",
       "hero.army.splice(slot, 1);",
-      "const unit = { creature: s.creature, count: s.count, ...(s.exp && { exp: s.exp }) };",
-      "const seen = { creature: s.creature, count: s.count, exp: s.exp };",
+      "const unit = { creature: s.creature, count: s.count, ...(s.exp && { exp: s.exp }), ...(s.path && { path: [...s.path] }) };",
+      "const seen = { creature: s.creature, count: s.count, exp: s.exp, path: s.path };",
+      "const recruits = newStack(creature, count);",
+      "const own = newStack(u.creature, u.count, u.exp, u.path);",
     ];
     for (const line of innocent) expect(findings(line), line).toEqual([]);
   });

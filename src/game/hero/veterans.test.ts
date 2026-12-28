@@ -1,4 +1,4 @@
-// Stack experience in the army commands, the raised dead and the strength of an army. brief: docs/mechanics/stack-experience.md
+// The experience of stacks in the army commands, the raised dead and the strength of an army. brief: docs/mechanics/creature-growth-paths.md
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState } from "../core";
 import { addHero, flatWorld } from "../testing";
@@ -55,18 +55,19 @@ describe("the raised dead", () => {
 describe("armyStrength", () => {
   const strength = (army: ArmySlot[], state: GameState = flatWorld(4, 4)) => armyStrength(state, army, null);
 
-  it("a stack counts five percent more per rank", () => {
-    expect([0, 30, 80, 150].map((exp) => strength([militia(10, exp)]))).toEqual([850, 892, 935, 977]);
+  it("a stack counts five percent more per increase of its level", () => {
+    // Levels 1, 4, 5, 14, 15, 24, 25, 29 and 30.
+    expect([0, 13, 14, 54, 55, 114, 115, 149, 150].map((exp) => strength([militia(10, exp)]))).toEqual([850, 850, 892, 892, 935, 935, 977, 977, 1020]);
   });
 
-  it("each stack is rounded down by itself; without a rank nothing changes", () => {
+  it("each stack is rounded down by itself; without an increase nothing changes", () => {
     expect(strength([militia(1, 30), militia(1, 30), militia(1, 30)])).toBe(3 * 89);
-    expect(strength([militia(3, 29), archers(2)])).toBe(3 * 85 + 2 * 135);
+    expect(strength([militia(3, 13), archers(2)])).toBe(3 * 85 + 2 * 135);
   });
 });
 
 describe("the speed on the map", () => {
-  it("is read from the creatures alone: the speed of three stars gives no movement points", () => {
+  it("is read from the creatures alone: no level gives movement points", () => {
     const { state, a, b } = pair([militia(5)]);
     a.skills = b.skills = [];
     // brief: docs/mechanics/core-numbers.md — militia have speed 4: 1560 points a day; speed 5 would be 1630.
@@ -75,7 +76,7 @@ describe("the speed on the map", () => {
       a.army = [militia(5, exp)];
       expect(heroMovementPoints(state, a), `${exp}`).toBe(1560);
     }
-    // The slowest stack counts, whatever its stars.
+    // The slowest stack counts, whatever its level.
     a.army = [militia(5, 150), archers(5)];
     expect(heroMovementPoints(state, a)).toBe(1560);
   });

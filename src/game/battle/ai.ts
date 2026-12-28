@@ -43,7 +43,7 @@ export { meleeScore } from "./aiScore";
 
 /** The side's living creature stacks (summoned ones included, war machines not) as an army, with their experience. */
 function sideArmy(b: BattleState, side: Side): ArmySlot[] {
-  return b.units.filter((u) => u.count > 0 && u.machine === null && ownerSide(u) === side).map((u) => newStack(u.creature, u.count, u.exp));
+  return b.units.filter((u) => u.count > 0 && u.machine === null && ownerSide(u) === side).map((u) => newStack(u.creature, u.count, u.exp, u.path));
 }
 
 /**

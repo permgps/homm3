@@ -61,7 +61,7 @@ export const HANDLERS: Handlers = {
   // Told in the window of the new week (newWeek below); the stacks in sight show themselves.
   packsAppeared: ignore,
   // Named in the window with the battle's result (the battle's note, app/captivity/news.ts).
-  stacksRanked: ignore,
+  stacksLeveled: ignore,
 
   // A scene before a battle is waited for; those of a day start open with the human's turn (app/bonds/news.ts).
   bondScene: (e) => (e.occasion === "battle" ? showBattleScene(e) : undefined),
@@ -418,7 +418,7 @@ async function showBattleResult(
     text = won ? words.won(townName, ours, theirs) : words.lost(townName, theirs);
   }
   // A quick battle's scene does not interrupt: its lines are told here, a quick battle having no log to open.
-  for (const line of [said.join("\n"), note?.line, note?.ranked]) if (line) text = `${text}\n\n${line}`;
+  for (const line of [said.join("\n"), note?.line, note?.leveled]) if (line) text = `${text}\n\n${line}`;
   audio.play(won ? "confirm" : "error");
   haptic(won ? "success" : "error");
   await ask({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIRS8, type ArmySlot, type GameState, type MapObject, type MapSize, type MineObject, type Point, type Tier, type TownObject } from "../core";
 import { findPath, stepCost } from "../adventure";
-import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN } from "../content";
+import { ARTIFACTS, CREATURES, FACTIONS, HEROES, RESOURCE_IDS, TERRAIN, stageForms } from "../content";
 import { armyStrength } from "../hero";
 import { createWorld, footprint, isExplored } from "../world";
 import { artifactPlacementPool, dwellingPool, generateGame, guardPool, zoneLayout, type MapGenOptions, type PlayerSetup } from "./index";
@@ -440,7 +440,7 @@ describe("placement pools", () => {
     expect(guardIds.every((e) => e.weight > 0)).toBe(true);
     expect([...guardIds, ...dwellings].filter((e) => CREATURES[e.id].summonOnly)).toEqual([]);
     // Every variant of an upgrade stands guard as often as its sibling; a map dwelling gives basic creatures alone.
-    const variants = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => line.upgraded));
+    const variants = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((line) => stageForms(line, 1)));
     expect(variants.map((id) => guardIds.find((e) => e.id === id)?.weight)).toEqual(variants.map(() => 1));
     expect(dwellings.filter((e) => variants.includes(e.id))).toEqual([]);
   });

@@ -1,7 +1,7 @@
 // The battle AI's walk toward an enemy it cannot strike this turn: how far a hex is from the goals by the price of the
 // hexes between, and how many turns are left from it with the stops in enemy zones. docs/mechanics/battle-ai.md#zones
 import type { BattleState, BattleUnit, GameState, Hex } from "../core";
-import { hasAbility, CREATURES } from "../content";
+import { hasAbility, stackDef } from "../content";
 import { isShooter } from "./abilities";
 import { linedUp } from "./aiBreath";
 import { hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes } from "./hex";
@@ -55,7 +55,8 @@ function wayToGoals(b: BattleState, cost: (h: Hex) => number, goals: Goal[]): nu
  */
 function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, steps: number, goals: Goal[]): number[] {
   const targets = goals.flatMap(hexesOf);
-  const flying = !!CREATURES[unit.creature] && hasAbility(CREATURES[unit.creature], "flying");
+  const def = stackDef(unit.creature, unit.path);
+  const flying = !!def && hasAbility(def, "flying");
   const zone = enemyZone(b, unit);
   const heads: Hex[] = Array.from({ length: b.width * b.height }, (_, i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
   const closed = heads.map((_, i) => b.obstacles.includes(i) || siegeBlocks(b, i, unit));

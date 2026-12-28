@@ -3,12 +3,12 @@
 // click) for the stack's card.
 import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
-import { stackLabel, veteranLines } from "../../app/veterans";
+import { levelLines, stackLabel, stackMark } from "../../app/stackLevels";
 import { CREATURES, MAX_ARMY_SLOTS, stepsOfSpeed, type ArmySlot, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, usePictureSize } from "../pictures";
-import { Stars } from "../Stars";
+import { StackMark } from "../StackMark";
 import type { CardSpec } from "./InfoCard";
 import { useLongPress } from "./useLongPress";
 
@@ -33,7 +33,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
         ]
       : undefined,
     note: def ? b.speedNote : undefined,
-    lines: veteranLines(stack.exp, true, stack.creature),
+    lines: levelLines(stack),
   };
 }
 
@@ -56,7 +56,7 @@ function Cell({ hero, index, picked, onCard, readOnly }: { hero: Hero; index: nu
       {stack ? (
         <>
           <PaintedImage image={creaturePic(stack.creature)} size={size} />
-          <Stars exp={stack.exp} />
+          <StackMark mark={stackMark(stack)} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>

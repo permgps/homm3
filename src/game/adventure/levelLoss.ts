@@ -1,29 +1,31 @@
-// What a player is told before a command that thins a veteran stack out: the ranks its merge would cost.
-// docs/mechanics/stack-experience.md#formula
-import { mergeLosses, newStack, type Command, type GameState, type RankLoss } from "../core";
-import { moveLosses } from "../hero";
+// What a player is told before a command that thins a stack out: the increases and the readiness its merge would cost.
+// docs/mechanics/creature-growth-paths.md#formula
+import type { Command, GameState } from "../core";
+import { freshStack } from "../content";
+import { mergeLosses, moveLosses, type LevelLoss } from "../hero";
 import { garrisonHero, garrisonRow, getTown, visitingHero } from "../town";
 import { getDwelling } from "./dwellings";
+import { packStack } from "./encounter";
 import { findHero } from "./heroes";
 import { getObject } from "./objects";
 
 /**
- * The stacks that the command would leave with a lower rank than the best of those merged into them had: a hire in a
+ * The stacks that the command would leave without an increase of their level, or without the readiness for the next stage, that the best of those merged into them had: a hire in a
  * town or at a map dwelling, a move or an exchange, a hero's entry into the garrison, also from another region, a stack that joins. Empty for
- * every other command. It does not check whether the command may be given; rankLoss.test.ts holds it against what each
+ * every other command. It does not check whether the command may be given; levelLoss.test.ts holds it against what each
  * command really does. Pure.
  */
-export function rankLosses(state: GameState, cmd: Command): RankLoss[] {
+export function levelLosses(state: GameState, cmd: Command): LevelLoss[] {
   switch (cmd.type) {
     case "recruit": {
       const town = getTown(state, cmd.townId);
       const army = town && (cmd.to === "visiting" ? visitingHero(state, town)?.army : garrisonRow(state, town));
-      return army ? mergeLosses(army, [newStack(cmd.creature, cmd.count)]) : [];
+      return army ? mergeLosses(army, [freshStack(cmd.creature, cmd.count)]) : [];
     }
     case "recruitAtDwelling": {
       const hero = findHero(state, cmd.heroId);
       const dwelling = getDwelling(state, cmd.objectId);
-      return hero && dwelling ? mergeLosses(hero.army, [newStack(dwelling.creature, cmd.count)]) : [];
+      return hero && dwelling ? mergeLosses(hero.army, [freshStack(dwelling.creature, cmd.count)]) : [];
     }
     case "moveStack":
       return moveLosses(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot);
@@ -42,7 +44,7 @@ export function rankLosses(state: GameState, cmd: Command): RankLoss[] {
     case "acceptJoin": {
       const hero = findHero(state, cmd.heroId);
       const monster = getObject(state, cmd.monsterId);
-      return hero && monster?.kind === "monster" ? mergeLosses(hero.army, [newStack(monster.creature, monster.count)]) : [];
+      return hero && monster?.kind === "monster" ? mergeLosses(hero.army, [packStack(monster)]) : [];
     }
     default:
       return [];

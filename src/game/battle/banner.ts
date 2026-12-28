@@ -18,7 +18,7 @@ export function firstBanner(state: GameState, b: BattleState, side: Side): Banne
   if (heroId === null) return null;
   const [first] = b.units
     .filter((u) => canCarryBanner(side, u))
-    .map((u) => ({ id: u.id, strength: armyStrength(state, [newStack(u.creature, u.count, u.exp)], heroId) }))
+    .map((u) => ({ id: u.id, strength: armyStrength(state, [newStack(u.creature, u.count, u.exp, u.path)], heroId) }))
     .sort((p, q) => q.strength - p.strength || p.id - q.id);
   return first ? { unitId: first.id, fallen: false, passable: true } : null;
 }

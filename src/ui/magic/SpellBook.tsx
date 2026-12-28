@@ -54,7 +54,7 @@ function casterOf(book: BookState, game: GameState): CasterRef {
 function cardsOf(game: GameState, book: BookState, playerTurn: boolean): CardModel[] {
   const hero = game.heroes.find((h) => h.id === book.heroId);
   const unit = book.unitId !== null ? game.battle?.units.find((u) => u.id === book.unitId) : undefined;
-  const known = unit ? creatureSpells(unit.creature) : (hero?.spells ?? []);
+  const known = unit ? creatureSpells(unit.creature, unit.path) : (hero?.spells ?? []);
   const caster = casterOf(book, game);
   return known
     .filter((spell) => {

@@ -177,7 +177,7 @@ BonusSpec  = { type: BonusType; subtype?: string; value: number; mode: "add" | "
                                                                       // the collector adds the source
 BonusSource   = { kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain"
                        | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand"
-                       | "rank" | "veteran" | "bond" | "banner"; id: string }
+                       | "rank" | "level" | "bond" | "banner"; id: string }
 BonusDuration = { kind: "permanent" } | { kind: "rounds"; rounds: number } | { kind: "untilNextBattle" }
               | { kind: "untilEndOfBattle" } | { kind: "untilEndOfDay" } | { kind: "untilEndOfWeek" }
               | { kind: "days"; days: number }

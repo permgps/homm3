@@ -51,9 +51,9 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
         <span>{m.name}</span>
       </div>
       <div className="battle-card-count">{c.count(m.count)}</div>
-      {m.veteran.length ? (
-        <div className="battle-card-veteran">
-          {m.veteran.map((l) => (
+      {m.level.length ? (
+        <div className="battle-card-level">
+          {m.level.map((l) => (
             <div key={l}>{l}</div>
           ))}
         </div>

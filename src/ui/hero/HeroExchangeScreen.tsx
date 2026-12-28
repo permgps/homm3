@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { controller, useExchangeUI } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
 import { useUI } from "../../app/store";
-import { stackLabel } from "../../app/veterans";
+import { stackLabel, stackMark } from "../../app/stackLevels";
 import {
   MAX_ARMY_SLOTS,
   SLOT_IDS,
@@ -29,7 +29,7 @@ import {
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { artifactPic, classPic, creaturePic, heroPic, machinePic, markPic } from "../pictures";
-import { Stars } from "../Stars";
+import { StackMark } from "../StackMark";
 import { stackCard } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { artifactCard, slotSprite } from "./PaperDoll";
@@ -92,7 +92,7 @@ function StackCell({ hero, index, pick, onTap, onCard }: { hero: Hero; index: nu
       {stack ? (
         <>
           <Picture image={creaturePic(stack.creature)} kind="small" />
-          <Stars exp={stack.exp} />
+          <StackMark mark={stackMark(stack)} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>

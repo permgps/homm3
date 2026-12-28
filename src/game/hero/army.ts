@@ -2,9 +2,10 @@
 // a hero. An army is a hero's army or a town's garrison row: a dense list of
 // at most MAX_ARMY_SLOTS stacks; a target slot at or beyond the list's length
 // names an empty slot (the stack is appended). docs/mechanics/hero-screen.md#army-actions
-import { appendStack, joinStack, mergeLosses, replaceStack, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type RankLoss, type TownObject } from "../core";
+import { appendStack, joinStack, replaceStack, sameKind, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type TownObject } from "../core";
 import { HERO_MEETING_DISTANCE, MAX_ARMY_SLOTS } from "../config";
 import type { HeroEvent } from "./events";
+import { mergeLosses, type LevelLoss } from "./levelLosses";
 
 type Outcome = CommandOutcome<HeroEvent>;
 
@@ -91,14 +92,14 @@ function resolveMove(
   const moving = source.army[fromSlot];
   const occupant: ArmySlot | undefined = target.army[toSlot];
   // A hero's last stack leaving for an empty or merging cell of another army would empty it; a swap does not.
-  if (!same && source.hero && source.army.length === 1 && (!occupant || occupant.creature === moving.creature)) return { ok: false, reason: "rule" };
+  if (!same && source.hero && source.army.length === 1 && (!occupant || sameKind(occupant, moving))) return { ok: false, reason: "rule" };
   return { ok: true, source: source.army, target: target.army, moving, occupant };
 }
 
 /**
  * Moves the stack in `fromSlot` to `toSlot` of the target army: an empty slot
- * (at or beyond the army's length) appends it, the same creature merges (the experience becomes the average, core/army.ts), another
- * creature swaps. Either army may be a hero's or a town's garrison row: two
+ * (at or beyond the army's length) appends it, the same creature of the same path merges (the experience becomes the average, core/army.ts), another
+ * stack swaps. Either army may be a hero's or a town's garrison row: two
  * heroes must belong to one owner and be the same hero, stand on adjacent
  * tiles or be the garrison and visiting heroes of one town; a garrison row exchanges with itself and with its town's visiting or
  * garrison hero. Refused "invalid" for a bad reference, pairing or cell, and
@@ -113,7 +114,7 @@ export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to:
   if (!occupant) {
     source.splice(fromSlot, 1);
     appendStack(target, moving);
-  } else if (occupant.creature === moving.creature) {
+  } else if (sameKind(occupant, moving)) {
     joinStack(occupant, moving);
     source.splice(fromSlot, 1);
   } else {
@@ -123,10 +124,10 @@ export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to:
   return { ok: true, events: [{ type: "stackMoved", from, fromSlot, to, toSlot }] };
 }
 
-/** The ranks that moving the stack would cost by a merge; empty for a move without one and for a refused move. Pure. */
-export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): RankLoss[] {
+/** What moving the stack would cost by a merge (mergeLosses); empty for a move without one and for a refused move. Pure. */
+export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): LevelLoss[] {
   const move = resolveMove(state, from, fromSlot, to, toSlot);
-  return move.ok && move.occupant?.creature === move.moving.creature ? mergeLosses([move.occupant], [move.moving]) : [];
+  return move.ok && move.occupant && sameKind(move.occupant, move.moving) ? mergeLosses([move.occupant], [move.moving]) : [];
 }
 
 /**

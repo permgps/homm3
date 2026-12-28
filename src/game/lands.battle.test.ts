@@ -239,9 +239,9 @@ describe("a region taken by battle", () => {
       }
       expect([hero.artifacts.equipped.head, hero.artifacts.equipped.feet, hero.artifacts.equipped.ballista]).toEqual(["scholarCap", "courierBoots", undefined]);
       expect(state.captives[0].hero.artifacts).toEqual({ equipped: {}, locked: [], backpack: [] });
-      // Fifteen against forty is above a quarter and below the own strength: 10 points, and 80 are two stars.
-      expect(hero.army[0].exp).toBe(85);
-      expect(byType(events, "stacksRanked")).toEqual([{ type: "stacksRanked", owner: ME, stacks: [{ creature: "paladin", before: 1, gained: 2, now: 2 }] }]);
+      // Fifteen against forty is above a quarter and below the own strength: 10 points, of which stage I keeps those up to 80.
+      expect(hero.army[0].exp).toBe(80);
+      expect(byType(events, "stacksLeveled")).toEqual([{ type: "stacksLeveled", owner: ME, stacks: [{ creature: "paladin", before: 19, gained: 20, now: 20, ready: true }] }]);
     }
   });
 
@@ -357,7 +357,7 @@ describe("a region whose defending heroes have no stack", () => {
         const before = { exp: hero.exp, army: structuredClone(hero.army) };
         const events = play(attack(hero, target, quick));
         expect(state.battle).toBeNull();
-        expect(told(events).filter((type) => type.startsWith("battle") || type === "expGained" || type === "stacksRanked")).toEqual([]);
+        expect(told(events).filter((type) => type.startsWith("battle") || type === "expGained" || type === "stacksLeveled")).toEqual([]);
         // The order of a finished battle: beaten, the region changes hands, held.
         expect(told(events).slice(0, 5)).toEqual(["heroDefeated", "townCaptured", "heroCaptured", "objectsChanged", "regionTaken"]);
         expect(byType(events, "heroDefeated")).toEqual([{ type: "heroDefeated", heroId: outside.id, name: outside.name, owner: FOE, target: { kind: "town", id: target.id }, winnerPlayerId: ME }]);

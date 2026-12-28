@@ -80,7 +80,7 @@ import { skipDays } from "./skipDays";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
 import { bringBackUnread } from "./unread";
-import { askMerge } from "./veterans";
+import { askMerge, unitMark } from "./stackLevels";
 import { WalkStop } from "./walkStop";
 
 const STEP_MS = 150;
@@ -292,8 +292,8 @@ export class GameController implements PresenterHost {
   }
 
   /**
-   * Runs a command, updates the scene and presents its events (PresenterHost). One that would cost a stack its
-   * veteran rank is asked about first (askMerge) and not sent when the player declines.
+   * Runs a command, updates the scene and presents its events (PresenterHost). One that would cost a stack an
+   * increase of its level or its readiness is asked about first (askMerge) and not sent when the player declines.
    */
   async run(cmd: Command): Promise<void> {
     const asked = askMerge(this.state, cmd);
@@ -977,6 +977,7 @@ export class GameController implements PresenterHost {
       onClick: (hit, button) => (spellTargeting(hit) && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
       onTap: (hit) => (spellTargeting(hit) ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
       onLongPress: (hit) => session?.onLongPress(hit),
+      markOf: unitMark,
     });
     session = new BattleSession(battle, scene, {
       act: (action) => {

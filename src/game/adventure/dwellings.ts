@@ -3,7 +3,7 @@
 // object kind for every creature: the rules read the object's data and the
 // creature's tier, never a content id. docs/mechanics/creature-dwellings.md#formula
 import { addStack, newStack, stackFits, type ArmySlot, type CommandOutcome, type DwellingObject, type GameState, type Hero, type MapObject } from "../core";
-import { CREATURES } from "../content";
+import { CREATURES, freshStack } from "../content";
 import { DWELLING_FREE_TIER, DWELLING_GUARD_GROWTH_FACTOR, DWELLING_GUARD_TIERS } from "../config";
 import { canAfford, costTimes, payCost } from "../town";
 import type { AdventureEvent } from "./events";
@@ -81,13 +81,13 @@ export function recruitAtDwelling(state: GameState, heroId: number, objectId: nu
   const def = CREATURES[dwelling.creature];
   if (!def || dwelling.owner !== hero.owner) return { ok: false, reason: "rule" };
   if (!Number.isInteger(count) || count < 1 || count > dwelling.available) return { ok: false, reason: "rule" };
-  if (!stackFits(hero.army, dwelling.creature)) return { ok: false, reason: "rule" };
+  if (!stackFits(hero.army, { creature: dwelling.creature })) return { ok: false, reason: "rule" };
   const cost = def.tier === DWELLING_FREE_TIER ? {} : costTimes(def.cost, count);
   const have = state.players[hero.owner].resources;
   if (!canAfford(have, cost)) return { ok: false, reason: "resources" };
 
   payCost(have, cost);
   dwelling.available -= count;
-  addStack(hero.army, newStack(dwelling.creature, count));
+  addStack(hero.army, freshStack(dwelling.creature, count));
   return { ok: true, events: [{ type: "dwellingRecruited", heroId, objectId, creature: dwelling.creature, count, cost }] };
 }

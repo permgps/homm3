@@ -1,15 +1,18 @@
-import type { ArtifactLocation, BattleTarget, BeatenHero, NeutralReaction, Point, ResourceId, Resources, VeteranRank } from "../core";
+import type { ArtifactLocation, BattleTarget, BeatenHero, NeutralReaction, Point, ResourceId, Resources } from "../core";
 import type { BattleResult } from "../battle";
 
 /** Where the scene of a bond plays: before a battle of the two, or at a day start in one town. */
 export type BondOccasion = "battle" | "town";
 
-/** What a battle's gain made of one stack's veteran rank. */
-export interface RankedStack {
+/** What a battle's gain made of the level of one stack. */
+export interface LeveledStack {
   creature: string;
-  before: VeteranRank;
-  gained: VeteranRank;
-  now: VeteranRank;
+  /** Its levels: before the battle, the one the gain reached, and now, after raised creatures joined it. */
+  before: number;
+  gained: number;
+  now: number;
+  /** It has all the experience of its stage, and another stage follows. */
+  ready: boolean;
 }
 
 /**
@@ -45,10 +48,10 @@ export type AdventureEvent =
   /** The hero (of player `owner`) lost a battle against or for `target` (no retreat, no surrender) and left the map; `winnerPlayerId`: the player that won it (null: neutrals). */
   | { type: "heroDefeated"; heroId: number; name: string; owner: number; target: BattleTarget; winnerPlayerId: number | null }
   /**
-   * The battle just finished took stacks of its winner, the player `owner`, to a higher veteran rank: for each the rank
-   * before the battle, the one the gain reached and the one it has now, after raised creatures joined its stack.
+   * The battle just finished took stacks of its winner, the player `owner`, to a higher level or found them ready for
+   * their next stage.
    */
-  | { type: "stacksRanked"; owner: number; stacks: RankedStack[] }
+  | { type: "stacksLeveled"; owner: number; stacks: LeveledStack[] }
   | { type: "goldGained"; heroId: number; amount: number }
   /** Two heroes of one player met (`heroId` came to `otherId`): the exchange may begin. */
   | { type: "heroesMet"; heroId: number; otherId: number }
@@ -101,7 +104,7 @@ export const ADVENTURE_EVENT_TYPES: Record<AdventureEvent["type"], true> = {
   battleFinished: true,
   battleWon: true,
   heroDefeated: true,
-  stacksRanked: true,
+  stacksLeveled: true,
   goldGained: true,
   heroesMet: true,
   objectVisited: true,

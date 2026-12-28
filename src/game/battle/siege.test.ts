@@ -178,7 +178,7 @@ describe("siege", () => {
   });
 
   it("tower-damage", () => {
-    const built = ["villageHall", "fort", "citadel", "tavern", "blacksmith", "dwelling1", "upgradedDwelling1", "dwelling2", "mageGuild1", "mageGuild2"];
+    const built = ["villageHall", "fort", "citadel", "tavern", "blacksmith", "dwelling1", "dwelling1Upgrade1", "dwelling2", "mageGuild1", "mageGuild2"];
     const s = besiege({ fortLevel: 2, built, army: creature("tTarget", { defense: 20, hp: 1000, speed: 9 }) });
     // brief: docs/mechanics/siege.md#tests — structures 6 (hall, tavern, blacksmith, tier 1, tier 2, guild)
     expect(townStructures(s.state, s.town.id)).toBe(6);

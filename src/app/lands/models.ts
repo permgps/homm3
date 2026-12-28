@@ -156,7 +156,7 @@ export function regionMapModel(state: GameState, playerId: number): RegionMapMod
 
 /** The defenders' armies as they are shown, without walls and without their heroes' skills, against the hero's own strength. */
 function strengthAgainst(state: GameState, known: NonNullable<RegionView["known"]>, hero: Hero): Strength {
-  const bare = (army: ArmySlot[]) => armyStrength(state, army.map(({ creature, count, exp }) => ({ creature, count, exp })), null);
+  const bare = (army: ArmySlot[]) => armyStrength(state, army.map(({ creature, count, exp, path }) => ({ creature, count, exp, path })), null);
   const defence = bare(known.garrison) + known.heroes.reduce((sum, h) => sum + bare(h.army), 0);
   const own = armyStrength(state, hero.army, hero.id);
   if (own >= AI_ATTACK_RATIO * defence) return "weaker";

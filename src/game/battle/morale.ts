@@ -41,7 +41,7 @@ export function armyMorale(state: GameState, army: ArmySlot[], heroId: number | 
 
 /** The army of a battle side: its creature stacks with their starting counts. */
 function sideArmy(b: BattleState, side: Side): ArmySlot[] {
-  return b.units.filter((u) => u.side === side && u.machine === null).map((u) => newStack(u.creature, u.initialCount));
+  return b.units.filter((u) => u.side === side && u.machine === null).map((u) => newStack(u.creature, u.initialCount, u.exp, u.path));
 }
 
 /**

@@ -414,7 +414,7 @@ export function startRound(state: GameState, b: BattleState, events: BattleEvent
   const ended: BattleEvent[] = [];
   spellsAtRoundStart(b, ended);
   for (const u of b.units) {
-    u.retaliationsLeft = retaliationsOf(u.creature) + (u.count > 0 ? stat(state, b, u, "retaliationsPerRound") : 0);
+    u.retaliationsLeft = retaliationsOf(u.creature, u.path) + (u.count > 0 ? stat(state, b, u, "retaliationsPerRound") : 0);
     u.waited = false;
     u.goodMoraleUsed = false;
   }

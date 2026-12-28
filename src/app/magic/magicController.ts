@@ -5,7 +5,6 @@
 // a battle action through the battle session, the rest through dispatch.
 import { create } from "zustand";
 import {
-  CREATURES,
   abilityParam,
   adventureSpellCheck,
   affectedUnits,
@@ -20,6 +19,7 @@ import {
   schoolLevel,
   sideController,
   spellDef,
+  stackDef,
   spellEffectValue,
   townPortalChoice,
   validTargets,
@@ -129,9 +129,9 @@ function needsDestination(def: SpellDef, level: Level): boolean {
   return def.effects[level].some((e) => e.kind === "teleport" || e.kind === "sacrifice");
 }
 
-/** The spells a spellcaster creature may cast (its ability's `spells` list). */
-export function creatureSpells(creature: string): string[] {
-  const def = CREATURES[creature];
+/** The spells a stack of spellcasters may cast (its ability's `spells` list). */
+export function creatureSpells(creature: string, path?: readonly string[]): string[] {
+  const def = stackDef(creature, path);
   const v = def ? abilityParam(def, "spellcaster", "spells") : undefined;
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && spellDef(x)?.kind === "battle") : [];
 }

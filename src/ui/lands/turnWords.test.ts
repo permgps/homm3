@@ -101,7 +101,7 @@ beforeEach(() => {
   });
   hero = state.heroes.find((h) => h.owner === 0)!;
   town = state.objects.find((o): o is TownObject => o.kind === "town" && o.visitingHeroId === hero.id)!;
-  town.built = [...new Set([...town.built, "tavern", "fort", "marketplace", "blacksmith", "dwelling1", "upgradedDwelling1"])];
+  town.built = [...new Set([...town.built, "tavern", "fort", "marketplace", "blacksmith", "dwelling1", "dwelling1Upgrade1"])];
   town.available = [20, 0, 0, 0, 0, 0, 0];
   hero.army = [{ creature: "slinger", count: 9 }];
   second = createHero({ id: state.nextId++, defId: "orderChaplainCrane", owner: 0, at: { x: town.x, y: town.y }, army: [{ creature: "militia", count: 5 }] });

@@ -28,6 +28,8 @@ export type BuildingEffect =
   | { kind: "blacksmith" }
   /** A dwelling of a tier: the basic creature, or the upgraded one. */
   | { kind: "dwelling"; tier: Tier; upgraded: boolean }
+  /** Lets the stacks of a tier advance into the stage (a key of STAGES). */
+  | { kind: "advancement"; tier: Tier; stage: number }
   /** A bonus for the town's defenders in a siege. */
   | { kind: "defenderBonus"; bonus: BonusSpec }
   /** A bonus a hero gets by visiting the town: once per hero, or on every visit. */
@@ -134,7 +136,7 @@ function dwellings(requires: Record<Tier, BuildingId[]>, upgradeRequires: Partia
   const rows: Record<BuildingId, BuildingDef> = {};
   for (const tier of TIERS) {
     rows[`dwelling${tier}`] = { kind: "dwelling", tier, upgraded: false, cost: DWELLING_COST[tier].base, requires: requires[tier], effects: [{ kind: "dwelling", tier, upgraded: false }] };
-    rows[`upgradedDwelling${tier}`] = {
+    rows[`dwelling${tier}Upgrade1`] = {
       kind: "dwelling",
       tier,
       upgraded: true,

@@ -26,7 +26,7 @@ import {
   suppliedByCart,
   total,
   unitBonuses,
-  veteranRank,
+  stackAbilities,
   type ArmySlot,
   type BattleState,
   type BattleUnit,
@@ -35,12 +35,13 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
-import { veteranLines } from "../veterans";
+import { levelLines, unitMark } from "../stackLevels";
 import { fireUnder } from "./fire";
 import { reliefInfo } from "./relief";
 
 /** Info card of a stack in a hero's army (outside battle): full health and ammunition. */
-export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
+export function armyStackDialog(stack: ArmySlot): Dialog {
+  const { creature, count } = stack;
   const d = CREATURES[creature];
   const s = t.battle.unitInfo;
   const lines = [
@@ -51,7 +52,7 @@ export function armyStackDialog({ creature, count, exp }: ArmySlot): Dialog {
     s.health(d.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
-  lines.push(t.ui.battle.speedNote, "", ...veteranLines(exp, true, creature));
+  lines.push(t.ui.battle.speedNote, "", ...levelLines(stack));
   return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
 }
 
@@ -104,8 +105,8 @@ export interface UnitCardModel {
   effects: EffectRow[];
   abilities: string[];
   retaliation: string | null;
-  /** Stack experience: the rank with its bonuses and the way to the next one; empty for those who have and gain none. */
-  veteran: string[];
+  /** The level and the way to the next one, a line each; empty for a stack without levels. */
+  level: string[];
   /** What the relief under the stack's head does to it, one line (that of a tail does nothing); empty on plain ground. */
   relief: string[];
   /** What the burning ground under the stack does to it, or null. */
@@ -128,10 +129,10 @@ function bannerLine(battle: BattleState, unit: BattleUnit): string | null {
   return bannerHexes(battle, side).length > 0 ? t.battle.banner.carries(BANNER_RADIUS, BANNER_ATTACK, BANNER_DEFENSE) : t.battle.banner.idle;
 }
 
-/** A player's stack tells its rank and the way to the next one; a copy only the rank it fights with; others nothing. */
-function unitVeteranLines(battle: BattleState, unit: BattleUnit): string[] {
+/** A player's stack tells its level and the way to the next one; a copy and a stack of no player only the level it fights with; others nothing. */
+function unitLevelLines(battle: BattleState, unit: BattleUnit): string[] {
   const gains = isArmyStack(unit) && battle.sides[unit.side].owner !== null;
-  return gains || veteranRank(unit.exp) > 0 ? veteranLines(unit.exp, gains, unit.creature) : [];
+  return unitMark(unit) ? levelLines(unit, gains) : [];
 }
 
 /** The stack card of a battle unit: stats with bonuses (base in brackets), effects, morale, luck, abilities. */
@@ -156,7 +157,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
   if (base.shots > 0 && unit.machine === null) {
     stats.push({ label: ui.shots, value: suppliedByCart(battle, ownerSide(unit)) ? c.shotsSupplied : c.shotsLeft(unit.shots, base.shots) });
   }
-  const breath = breathOf(unit.creature);
+  const breath = breathOf(unit.creature, unit.path);
   if (breath) {
     const words = t.battle.breath;
     stats.push({ label: words.leftLabel, value: `${words.kind(words.element[breath.element] ?? breath.element, breath.length)} · ${words.left(breathsLeft(unit), breath.uses)}`, wide: true });
@@ -180,8 +181,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     machine = { acts: c.machineActs[unit.machine] ?? "", control: machineControlled(game, battle, unit) && hero ? c.controlledBy(hero.name) : c.selfControlled };
   }
   const ground = reliefInfo(battle, unit);
-  const def = CREATURES[unit.creature];
-  const abilities = unit.machine === null && def ? def.abilities.map((a) => (t.abilities as Record<string, { name: string } | undefined>)[a.id]?.name ?? a.id) : [];
+  const abilities = unit.machine === null ? stackAbilities(unit.creature, unit.path).map((a) => (t.abilities as Record<string, { name: string } | undefined>)[a.id]?.name ?? a.id) : [];
   return {
     unitId: unit.id,
     side: ownerSide(unit),
@@ -195,7 +195,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     effects,
     abilities,
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
-    veteran: unitVeteranLines(battle, unit),
+    level: unitLevelLines(battle, unit),
     relief: ground ? [ground.under] : [],
     fire: fireUnder(battle, unit),
     banner: bannerLine(battle, unit),

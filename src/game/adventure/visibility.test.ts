@@ -62,7 +62,7 @@ describe("visibleArmy", () => {
       // brief: docs/mechanics/adventure-spells.md#what-we-adopt — value 1: the army's strongest, true sizes; 2: sizes 0; 3: the faction's strongest, sizes 0
       const shown = level === 3 ? "ancientSerpent" : "rogueBear";
       const sizes = level >= 2 ? [0, 0] : [20, 4];
-      expect(army(state, 1, hero.id)).toEqual(sizes.map((count) => ({ creature: shown, count, exact: true })));
+      expect(army(state, 1, hero.id)).toEqual(sizes.map((count) => ({ creature: shown, count, exp: 30, exact: true })));
       expect(army(state, 0, hero.id)).toEqual([
         { creature: "hornetSwarm", count: 20, exact: true },
         { creature: "rogueBear", count: 4, exact: true },

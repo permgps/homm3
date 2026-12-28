@@ -164,19 +164,19 @@ Requirements from the manual's pages on that town ([dwellings 1–3](https://her
 | id | kind | level | tier | upgraded | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
 | `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `upgradedDwelling1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
 | `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `upgradedDwelling2` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
 | `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
-| `upgradedDwelling3` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
 | `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1`, `blacksmith` | — | `dwelling` |
-| `upgradedDwelling4` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
 | `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `mageGuild1`, `dwelling4` | — | `dwelling` |
-| `upgradedDwelling5` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
 | `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` (the reference stable's own requirement) | — | `dwelling` |
-| `upgradedDwelling6` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
 | `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
-| `upgradedDwelling7` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `dwelling` |
 | `drillYard` | growth | | 2 | | 1000 gold (derived, growth-building pattern) | `dwelling2` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-2 base growth, rounded up; 4 at a base growth of 8, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 wood and 1 ore (`fixed by the user`) |
 | `knightsCourt` (stage 6) | special | | | | [500 gold, 5 wood](https://heroes.thelazy.net/index.php/Brotherhood_of_the_Sword) | `tavern` | — | `defenderBonus` +1 morale in a siege, `visitBonus` +1 attack once per hero (`fixed by the user`) |
@@ -190,19 +190,19 @@ Requirements from the manual's pages on that town ([dwellings 1–3](https://her
 | id | kind | level | tier | upgraded | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
 | `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `upgradedDwelling1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
 | `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `upgradedDwelling2` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
 | `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `upgradedDwelling3` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
 | `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `upgradedDwelling4` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
 | `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `upgradedDwelling5` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
 | `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4`, `dwelling5` | — | `dwelling` |
-| `upgradedDwelling6` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
 | `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `mageGuild2`, `dwelling6` | — | `dwelling` |
-| `upgradedDwelling7` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `dwelling` |
 | `sanctuaryOfGrowth` | growth | | 1 | | 1000 gold (derived, growth-building pattern) | `dwelling1` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-1 base growth, rounded up; 7 at a base growth of 14, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 gem (`fixed by the user`) |
 | `springOfLuck` (stage 6) | special | | | | [1500 gold, 10 crystal](https://heroes.thelazy.net/index.php/Fountain_of_Fortune) | `villageHall` | — | `defenderBonus` +1 luck in a siege, `visitBonus` +1 luck until the next battle (`fixed by the user`) |
@@ -215,7 +215,7 @@ For `src/game/town/buildings.test.ts` and the faction skeleton test (stage 3; th
 
 - **Dependency chain of every generic building, both factions** (expected `requires` lists, from *Generic rows*): `townHall` ← `villageHall`, `tavern`; `cityHall` ← `townHall`, `blacksmith`, `mageGuild1`, `marketplace`; `capitol` ← `cityHall`, `castle`; `fort` ← `villageHall`; `citadel` ← `fort`; `castle` ← `citadel`; `tavern`, `marketplace`, `blacksmith`, `mageGuild1` ← `villageHall`; `resourceSilo` ← `marketplace`; `mageGuild2` ← `mageGuild1`; `mageGuild3` ← `mageGuild2`; `mageGuild4` ← `mageGuild3`; `forest` only: `mageGuild5` ← `mageGuild4`. `order` has no `mageGuild5` row.
 - **Cost of every generic building, both factions** (reference numbers from the [halls table](https://heroes.thelazy.net/index.php/Template:Halls), [fortifications table](https://heroes.thelazy.net/index.php/Template:Fortifications), [common buildings table](https://heroes.thelazy.net/index.php/Template:BuildingsCommon) and [mage guild table](https://heroes.thelazy.net/index.php/Template:Mage_Guilds), as in *Generic rows*): `townHall` 2500 gold; `cityHall` 5000 gold; `capitol` 10000 gold; `fort` 5000 gold, 20 wood, 20 ore; `citadel` 2500 gold, 5 ore; `castle` 5000 gold, 10 wood, 10 ore; `tavern` 500 gold, 5 wood; `marketplace` 500 gold, 5 wood; `resourceSilo` 5000 gold, 5 ore; `blacksmith` 1000 gold, 5 wood; `mageGuild1` 2000 gold, 5 wood, 5 ore; `mageGuild2`…`mageGuild5` 1000 gold, 5 wood, 5 ore, 4 / 6 / 8 / 10 of each rare resource. Sum of the generic buildings except the guild: 37000 gold, 45 wood, 40 ore.
-- **Dwelling dependencies**, both trees, as the two tree tables; in particular `order` `dwelling3` needs `dwelling4` and `dwelling6` needs `dwelling4`; `forest` `dwelling7` needs `mageGuild2` and `upgradedDwelling7` needs `mageGuild3`; every `dwellingN` of tier ≥ 2 has at least one dwelling of a lower tier in its requirement closure; `dwelling1` needs `fort`.
+- **Dwelling dependencies**, both trees, as the two tree tables; in particular `order` `dwelling3` needs `dwelling4` and `dwelling6` needs `dwelling4`; `forest` `dwelling7` needs `mageGuild2` and `dwelling7Upgrade1` needs `mageGuild3`; every `dwellingN` of tier ≥ 2 has at least one dwelling of a lower tier in its requirement closure; `dwelling1` needs `fort`.
 - **Dwelling costs inside the band**: for every dwelling row of both factions and every resource, the cost lies in the band of *Dwelling cost medians* (the 14 medians and bands are the test's table); a resource with median 0 costs 0. With the stage-3 rows every cost equals its median.
 - **Growth buildings** (cost derived from [horde buildings](https://heroes.thelazy.net/index.php/Horde_building), see *What we adopt*): `drillYard` costs 1000 gold and needs `dwelling2`; `sanctuaryOfGrowth` costs 1000 gold and needs `dwelling1`.
 - **Starting buildings**: a new town of either faction has exactly `villageHall`, `fort`, `tavern`, `dwelling1` built.

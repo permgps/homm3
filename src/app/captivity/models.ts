@@ -146,8 +146,8 @@ export interface BattleNote {
   line: string;
   /** The human's own hero lives on: the window does not speak of its death. */
   ourHeroLives: boolean;
-  /** The human's stacks with a new veteran rank, a line of its own under the result; none when absent. */
-  ranked?: string;
+  /** The human's stacks with a new level and those ready for their next stage, under the result; none when absent. */
+  leveled?: string;
   /** The human's hero left the battle itself: how, and the price of a surrender. */
   left?: { how: "retreat" } | { how: "surrender"; cost: number };
 }

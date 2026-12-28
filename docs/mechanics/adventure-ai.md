@@ -69,7 +69,7 @@ Strength is always `armyStrength(state, army, heroId)` (`hero/strength.ts`) — 
 ### Building
 
 Once a day (or once every `buildEveryDays` days of `AI_DIFFICULTY`) per town, the first building of `AI_BUILD_ORDER` that the town may build now (`canBuild`) and the kingdom can pay while keeping `AI_GOLD_RESERVE` gold (`our value`, the order puts income and growth first, as the open engine's building behaviour does):
-`villageHall`, `townHall`, `fort`, `dwelling1`, `dwelling2`, `tavern`, `dwelling3`, `mageGuild1`, `marketplace`, `dwelling4`, `citadel`, `cityHall`, `upgradedDwelling1`, `upgradedDwelling2`, `dwelling5`, `upgradedDwelling3`, `mageGuild2`, `resourceSilo`, `dwelling6`, `upgradedDwelling4`, `castle`, `blacksmith`, `upgradedDwelling5`, `dwelling7`, `mageGuild3`, `upgradedDwelling6`, `capitol`, `upgradedDwelling7`, `mageGuild4`, `mageGuild5`, then the faction's special buildings in table order. Dwellings above `topDwellingTier` are skipped, and with `dwellingsCappedByHuman` no dwelling tier above the best basic dwelling tier any human player has built.
+`villageHall`, `townHall`, `fort`, `dwelling1`, `dwelling2`, `tavern`, `dwelling3`, `mageGuild1`, `marketplace`, `dwelling4`, `citadel`, `cityHall`, `dwelling1Upgrade1`, `dwelling2Upgrade1`, `dwelling5`, `dwelling3Upgrade1`, `mageGuild2`, `resourceSilo`, `dwelling6`, `dwelling4Upgrade1`, `castle`, `blacksmith`, `dwelling5Upgrade1`, `dwelling7`, `mageGuild3`, `dwelling6Upgrade1`, `capitol`, `dwelling7Upgrade1`, `mageGuild4`, `mageGuild5`, then the faction's special buildings in table order. Dwellings above `topDwellingTier` are skipped, and with `dwellingsCappedByHuman` no dwelling tier above the best basic dwelling tier any human player has built.
 
 ### Recruiting
 

@@ -51,7 +51,7 @@ Boundary: the weekly growth terms with their order and rounding, the week-start 
   - `drillYard` (Order, tier 2): **+4** at a basic growth of 8 — the same as both reference tier-2 growth buildings, one of which serves a creature of basic growth 8 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building));
   - `sanctuaryOfGrowth` (Forest, tier 1): **+7** at a basic growth of 14 — the same as the reference tier-1 growth building whose creature has basic growth 14 ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building), [growth](https://heroes.thelazy.net/index.php/Growth)).
   The content row stores the amount computed by this rule from the faction creature's `growth` in `content/creatures.ts`; a test keeps the two in step.
-- **Recruitment** (`fixed by the user`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or any variant of the upgraded one from the built `upgradedDwellingN` ([upgrade-variants](upgrade-variants.md)), paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
+- **Recruitment** (`fixed by the user`: «Найм в гарнизон города или в армию гостящего героя»): the owner of a town recruits `count` creatures of one tier from its stock, the basic creature from the built `dwellingN` or any variant of the upgraded one from the built `dwellingNUpgrade1` ([upgrade-variants](upgrade-variants.md)), paying `CreatureDef.cost × count` in every resource; the recruits go to the garrison or to the army of the hero visiting the town (standing at its entrance), as the player chooses, merging into a stack of the same creature or taking the first empty slot of at most `MAX_ARMY_SLOTS` (**7**, [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)).
 - **Week effect only as an extension point** (`fixed by the user`: «Эффект недели … оставляем в движке без случайных событий: только как будущая точка расширения»): the reference's special weeks, months and plague are recorded above and **not adopted**. The growth step asks one function for the week's effect; it always answers "no effect", draws no random number and changes nothing.
 
 ## What we change and why
@@ -87,12 +87,12 @@ applyWeeklyGrowth(state):                                                     //
     for each town, for each tier: town stock[tier] += weeklyGrowth(state, town.id, tier)
 
 onBuilt(town, "dwellingN"):   town stock[N] += base growth of tier N           // first-week stock, no other term
-onBuilt(town, "upgradedDwellingN"): nothing                                    // shared stock
+onBuilt(town, "dwellingNUpgrade1"): nothing                                    // shared stock
 
 recruit(state, townId, creature, count, to: "garrison" | "visiting"):
     town owned by the current player                                          // else refused
     tier     = the tier of the town's faction with this basic creature or this variant of its upgrade   // else refused
-    built: a variant ? "upgradedDwelling<tier>" : "dwelling<tier>"            // else refused
+    built: a variant ? "dwelling<tier>Upgrade1" : "dwelling<tier>"            // else refused
     1 <= count <= town stock[tier]                                            // else refused
     cost[r]  = CREATURES[creature].cost[r] * count, every resource r
     player's resources >= cost                                                // else refused "resources"
@@ -141,10 +141,10 @@ For `src/game/town/growth.test.ts` and `recruit.test.ts`, with `example` creatur
 - **No dwelling** (`example` town): tier 3 without `dwelling3` → growth 0, stock 0 after a week start.
 - **First-week stock** (`example` inputs; rule from [creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)): on day 3 a town with `castle` and `drillYard` builds `dwelling2` (growth 8) → stock 8 at once (not 20); on day 8 stock 28.
 - **Two weeks of accumulation** (`example` inputs): a starting town (`dwelling1`, growth 14, `fort` only) → stock 14 on day 1, 28 on day 8, 42 on day 15 with no recruiting; recruiting 10 on day 9 → 32 on day 15. Days 2–7 and 9–14 add nothing.
-- **One stock for both forms** (`example` inputs): with `dwelling1` and `upgradedDwelling1`, stock 14 → recruit 4 upgraded and 10 basic → stock 0; one more of either refused. Building `upgradedDwelling1` leaves the stock unchanged.
+- **One stock for both forms** (`example` inputs): with `dwelling1` and `dwelling1Upgrade1`, stock 14 → recruit 4 upgraded and 10 basic → stock 0; one more of either refused. Building `dwelling1Upgrade1` leaves the stock unchanged.
 - **Recruitment cost** (`example` prices above): 5 tier-1 creatures → 500 gold paid; 2 basic tier-7 creatures → 6000 gold and 2 gems paid.
 - **Destination**: to the garrison → a new garrison stack; to the visiting hero → the hero's army; a stack of the same creature in the destination is increased instead of a new slot.
-- **Refusals, state unchanged** (`JSON.stringify` equal; `example` inputs; 7 slots from [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)): count above the stock (stock 8, recruit 9); missing resources (499 gold for 5 × 100); no free slot (destination holds 7 stacks of other creatures); the upgraded creature without `upgradedDwellingN`; the visiting-hero destination with no hero at the entrance (hero one tile away); count 0; a town of another player.
+- **Refusals, state unchanged** (`JSON.stringify` equal; `example` inputs; 7 slots from [troop stack](https://heroes.thelazy.net/index.php/Troop_stack)): count above the stock (stock 8, recruit 9); missing resources (499 gold for 5 × 100); no free slot (destination holds 7 stacks of other creatures); the upgraded creature without `dwellingNUpgrade1`; the visiting-hero destination with no hero at the entrance (hero one tile away); count 0; a town of another player.
 - **Merge into a full army** ([troop stack](https://heroes.thelazy.net/index.php/Troop_stack); `example` army): 7 stacks, one of them the recruited creature → allowed, that stack grows.
 - **Week effect** (`example` weeks): `weekEffect` returns `{ kind: "none" }` for weeks 1–8 with any seed; growth over three weeks is identical to a run with the extension point bypassed; no RNG state changes during the growth step.
 

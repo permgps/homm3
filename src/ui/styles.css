@@ -545,36 +545,34 @@ label {
   text-shadow: 0 0 2px #000, 0 0 2px #000;
 }
 
-/* The stars of a veteran stack (src/ui/Stars.tsx): the upper left corner of its picture, the number has the lower right one. */
-.vet-stars {
-  --star: 13px;
+/* The level of a stack and the sign of its stage (src/ui/StackMark.tsx): the upper left corner of its picture, the number has the lower right one. */
+.stack-mark {
   position: absolute;
   z-index: 1;
   top: 0;
   left: 0;
   display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  padding: 0 2px;
+  border-radius: 0 0 4px 0;
+  background: rgb(20 12 6 / 82%);
+  color: #fff6dc;
+  font: 700 12px/1 "Helvetica Neue", Arial, sans-serif;
   pointer-events: none;
 }
 
-.vet-stars svg {
-  width: var(--star);
-  height: var(--star);
-  margin-right: -2px;
-  filter: drop-shadow(0 0 1px #000);
+.stack-mark i {
+  color: #ffd84a;
+  font: 700 12px/1 Georgia, "Times New Roman", serif;
 }
 
-.vet-stars path {
-  fill: #ffe15a;
-  stroke: #2a1608;
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-
-/* The status window's army: seven equal square slots sharing the panel width (the panel is narrower than
-   seven fixed 40 px slots); the creature picture covers the slot (PaintedCover). */
+/* The status window's army: square slots of 44 px, four and three, for a level with the sign of its stage needs the
+   width of one (the panel under a mouse is narrower than seven); the creature picture covers the slot (PaintedCover). */
 .info-window .army {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, 44px);
+  justify-content: center;
 }
 
 .info-window .army-slot {
@@ -583,12 +581,6 @@ label {
   aspect-ratio: 1;
   border-width: 3px;
   border-image-width: 3px;
-}
-
-/* Three stars overlapping by 2 px fill the inside of the slot: from 10 px on the narrow slots under a mouse up to the
-   13 px of the other screens. */
-.info-window .vet-stars {
-  --star: clamp(10px, calc((100cqw + 4px) / 3), 13px);
 }
 
 .info-window .army-slot b {
@@ -600,6 +592,24 @@ label {
 .hero-route {
   margin-top: 8px;
   text-align: center;
+}
+
+/* In a low window two rows would push the buttons under the edge: seven slots of 30 px, their level without a margin. */
+@media (max-height: 860px) {
+  .app[data-layout="desktop"]:not([data-input="touch"]) .info-window .army {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .app[data-layout="desktop"]:not([data-input="touch"]) .info-window .stack-mark {
+    gap: 0;
+    height: 12px;
+    padding: 0;
+    font-size: 11px;
+  }
+
+  .app[data-layout="desktop"]:not([data-input="touch"]) .info-window .stack-mark i {
+    font-size: 11px;
+  }
 }
 
 .week-info {
@@ -674,6 +684,10 @@ label {
 
 .app[data-input="touch"] .side-panel.adventure .info-window {
   align-self: stretch;
+}
+
+.app[data-input="touch"] .side-panel.adventure .info-window .army {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .app[data-input="touch"] .side-panel.adventure .btn:is(.big, .hero-open) {
@@ -922,8 +936,8 @@ label {
   flex: 1;
 }
 
-/* In a row of names the stars stand in the line. */
-.turn-queue .vet-stars {
+/* In a row of names the level stands in the line. */
+.turn-queue .stack-mark {
   position: static;
 }
 
@@ -4657,13 +4671,13 @@ button.unit-card {
 
 .battle-card-count,
 .battle-card-machine,
-.battle-card-veteran,
+.battle-card-level,
 .battle-card-mana {
   text-align: center;
   margin-bottom: 6px;
 }
 
-.battle-card-veteran {
+.battle-card-level {
   font-size: 14px;
   color: var(--gold);
 }

@@ -208,7 +208,7 @@ generated stack at a spot of guard strength s (1…3):
 | `WEEKLY_PACK_STRENGTH`, `WEEKLY_PACK_SLOPE` | 800; S 250, M 125, L 83 | `our value`; 250 × 36 ÷ 72 and ÷ 108 |
 | `WEEKLY_PACK_WEEK_FACTOR` | 1.35 | `our value` |
 | `FAR_FROM_TOWN` | S 10, M 20, L 30 | `our value` |
-| `LATE_STAGE_WEEK`, `LATE_STAGE_MAX` | 5, 3 | `our value` |
+| `LATE_STAGE_WEEK` | 5; the highest stage is the last of `STAGES` ([creature-growth-paths](creature-growth-paths.md)) | `our value` |
 | `NEUTRAL_BUDGET_SCALE` | removed | replaced by the stack size rule |
 
 ## Content tables

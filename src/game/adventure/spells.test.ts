@@ -97,20 +97,20 @@ describe("disguise", () => {
       // brief: docs/mechanics/adventure-spells.md#tests — none/basic: the army's strongest, true sizes; advanced: sizes 0; expert: the faction's strongest, sizes 0
       const expected = [
         [
-          { creature: "archdruid", count: 10, exact: true },
-          { creature: "archdruid", count: 3, exact: true },
+          { creature: "archdruid", count: 10, exp: 30, exact: true },
+          { creature: "archdruid", count: 3, exp: 30, exact: true },
         ],
         [
-          { creature: "archdruid", count: 10, exact: true },
-          { creature: "archdruid", count: 3, exact: true },
+          { creature: "archdruid", count: 10, exp: 30, exact: true },
+          { creature: "archdruid", count: 3, exp: 30, exact: true },
         ],
         [
-          { creature: "archdruid", count: 0, exact: true },
-          { creature: "archdruid", count: 0, exact: true },
+          { creature: "archdruid", count: 0, exp: 30, exact: true },
+          { creature: "archdruid", count: 0, exp: 30, exact: true },
         ],
         [
-          { creature: "ancientSerpent", count: 0, exact: true },
-          { creature: "ancientSerpent", count: 0, exact: true },
+          { creature: "ancientSerpent", count: 0, exp: 30, exact: true },
+          { creature: "ancientSerpent", count: 0, exp: 30, exact: true },
         ],
       ][level];
       expect(view).toEqual(expected);

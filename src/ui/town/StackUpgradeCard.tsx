@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
-import { veteranLines } from "../../app/veterans";
+import { levelLines } from "../../app/stackLevels";
 import { garrisonRow, MAX_ARMY_SLOTS, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
@@ -123,8 +123,8 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         <p className="ts-line muted" data-speed>
           {t.ui.battle.speedNote}
         </p>
-        <p className="ts-line" data-veteran>
-          {veteranLines(stack.exp, true, stack.creature).join(". ")}
+        <p className="ts-line" data-level>
+          {levelLines(stack).join(". ")}
         </p>
         {choice ? null : (
           <div className="ts-up-sum">

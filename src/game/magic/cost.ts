@@ -1,7 +1,7 @@
 // The spell book, a hero's school level for a spell and a spell's mana cost.
 // docs/mechanics/spell-book.md#formula
 import type { GameState, Hero } from "../core";
-import { CREATURES, abilityParam, hasAbility, spellDef } from "../content";
+import { abilityParam, hasAbility, spellDef, stackDef } from "../content";
 import { SCHOOL_LEVEL_MAX, SPELL_COST_MIN } from "../config";
 import { heroBonuses, total } from "../bonus";
 
@@ -50,13 +50,13 @@ function battleCostChange(state: GameState, heroId: number): number {
   const b = state.battle;
   const side = b ? b.sides.findIndex((s) => s.heroId === heroId) : -1;
   if (!b || side < 0) return 0;
-  const kinds = new Set(b.units.filter((u) => u.side !== side && !u.summoned).map((u) => u.creature));
-  let change = 0;
-  for (const creature of kinds) {
-    const def = CREATURES[creature];
+  // By creature: its stacks may have come by different paths, and the greatest change among them counts.
+  const kinds = new Map<string, number>();
+  for (const { creature, path } of b.units.filter((u) => u.side !== side && !u.summoned)) {
+    const def = stackDef(creature, path);
     if (!def || !hasAbility(def, "spellCostModifier") || abilityParam(def, "spellCostModifier", "side") !== "enemy") continue;
     const amount = abilityParam(def, "spellCostModifier", "amount");
-    if (typeof amount === "number") change += amount;
+    if (typeof amount === "number" && Math.abs(amount) > Math.abs(kinds.get(creature) ?? 0)) kinds.set(creature, amount);
   }
-  return change;
+  return [...kinds.values()].reduce((sum, n) => sum + n, 0);
 }

@@ -3,12 +3,13 @@
 // hooks at fixed points — movement and reachability, legality, the damage of a
 // strike, after a blow, the retaliation decision, turn start, round start and
 // a unit's death — and holds no ability-specific logic itself. Abilities are
-// read only through hasAbility and abilityParam, never by creature id; their
+// read only through hasAbility and abilityParam of the definition of the
+// whole stack (stackDef: with the traits of its path), never by creature id; their
 // numbers come from the creature's parameters or from config.ts. Stats are bonus
 // totals (unitBonuses), as everywhere in the battle rules.
-import type { BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
-import { CREATURES, abilityParam, hasAbility, isWarMachineId, type AbilityId, type CreatureDef } from "../content";
-import { total, unitBonuses, veteranBonuses } from "../bonus";
+import type { ArmySlot, BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
+import { abilityParam, hasAbility, isWarMachineId, stackDef, type AbilityId, type CreatureDef } from "../content";
+import { levelBonuses, total, unitBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
 import { unitFell } from "./banner";
 import type { BattleEvent } from "./events";
@@ -21,12 +22,12 @@ import { castOnHit } from "./spells";
 // Reading abilities
 
 function has(unit: BattleUnit, id: AbilityId): boolean {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   return !!def && hasAbility(def, id);
 }
 
 function param(unit: BattleUnit, id: AbilityId, key: string): unknown {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   return def ? abilityParam(def, id, key) : undefined;
 }
 
@@ -88,10 +89,10 @@ export function ignoresMorale(def: CreatureDef): boolean {
   return hasAbility(def, "undead") || hasAbility(def, "fearless");
 }
 
-/** What a rank of veterans gives a stack of this creature: a creature that knows no morale takes none of it. */
-export function actingVeteranBonuses(creature: string, exp: number | undefined): Bonus[] {
-  const def = CREATURES[creature];
-  return veteranBonuses(exp).filter((bonus) => bonus.type !== "morale" || !def || !ignoresMorale(def));
+/** What its level gives a stack: one that knows no morale takes none of it. */
+export function actingLevelBonuses({ creature, exp, path }: Pick<ArmySlot, "creature" | "exp" | "path">): Bonus[] {
+  const def = stackDef(creature, path);
+  return levelBonuses(exp).filter((bonus) => bonus.type !== "morale" || !def || !ignoresMorale(def));
 }
 
 /** An undead creature: living units of an army holding it lose morale (docs/mechanics/morale-luck.md#formula). */
@@ -104,9 +105,9 @@ export function isNonLivingKind(def: CreatureDef): boolean {
   return hasAbility(def, "nonLiving");
 }
 
-/** Casts per battle of a spellcaster creature (its `casts` parameter; "unlimited" as the largest safe integer), 0 for others. */
-export function castsOf(creature: string): number {
-  const def = CREATURES[creature];
+/** Casts per battle of a stack of spellcasters (its `casts` parameter; "unlimited" as the largest safe integer), 0 for others. */
+export function castsOf(creature: string, path?: readonly string[]): number {
+  const def = stackDef(creature, path);
   const casts = def ? abilityParam(def, "spellcaster", "casts") : undefined;
   if (typeof casts === "number") return casts;
   return casts === "unlimited" ? Number.MAX_SAFE_INTEGER : 0;
@@ -252,10 +253,10 @@ export function rollDeathBlow(b: BattleState, attacker: BattleUnit, target: Batt
 // ---------------------------------------------------------------------------
 // Retaliation (docs/mechanics/creature-abilities.md#attack-sequence-and-retaliation)
 
-/** Retaliations per round of a creature: its `retaliations` count when a number, else RETALIATIONS_PER_ROUND (also for "unlimited", which the rule never spends). */
-export function retaliationsOf(creature: string): number {
+/** Retaliations per round of a stack: its `retaliations` count when a number, else RETALIATIONS_PER_ROUND (also for "unlimited", which the rule never spends). */
+export function retaliationsOf(creature: string, path?: readonly string[]): number {
   if (isWarMachineId(creature)) return 0;
-  const def = CREATURES[creature];
+  const def = stackDef(creature, path);
   const count = def ? abilityParam(def, "retaliations", "count") : undefined;
   return typeof count === "number" ? count : RETALIATIONS_PER_ROUND;
 }

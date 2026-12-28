@@ -117,7 +117,7 @@ describe("dependencies", () => {
       6: ["dwelling4"],
       7: ["dwelling5"],
     });
-    for (const t of [1, 2, 3, 4, 5, 6, 7]) expect(tree[`upgradedDwelling${t}`].requires).toEqual([`dwelling${t}`]);
+    for (const t of [1, 2, 3, 4, 5, 6, 7]) expect(tree[`dwelling${t}Upgrade1`].requires).toEqual([`dwelling${t}`]);
   });
 
   it("dwelling dependencies of the forest tree", () => {
@@ -132,8 +132,8 @@ describe("dependencies", () => {
       6: ["dwelling4", "dwelling5"],
       7: ["mageGuild2", "dwelling6"],
     });
-    for (const t of [1, 2, 3, 4, 5, 6]) expect(tree[`upgradedDwelling${t}`].requires).toEqual([`dwelling${t}`]);
-    expect(tree.upgradedDwelling7.requires).toEqual(["mageGuild3", "dwelling7"]);
+    for (const t of [1, 2, 3, 4, 5, 6]) expect(tree[`dwelling${t}Upgrade1`].requires).toEqual([`dwelling${t}`]);
+    expect(tree.dwelling7Upgrade1.requires).toEqual(["mageGuild3", "dwelling7"]);
   });
 
   it("every dwelling of tier 2 or more has a lower-tier dwelling in its requirement closure", () => {
@@ -241,7 +241,7 @@ describe("skeleton", () => {
         "blacksmith",
         ...guild,
         ...[1, 2, 3, 4, 5, 6, 7].map((t) => `dwelling${t}`),
-        ...[1, 2, 3, 4, 5, 6, 7].map((t) => `upgradedDwelling${t}`),
+        ...[1, 2, 3, 4, 5, 6, 7].map((t) => `dwelling${t}Upgrade1`),
       ];
       for (const id of expected) expect(tree[id], id).toBeDefined();
       expect(tree[`mageGuild${guild.length + 1}`]).toBeUndefined();

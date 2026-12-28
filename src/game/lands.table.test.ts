@@ -129,7 +129,7 @@ function ready(): void {
   open({ cheats: true });
   state.players[ME].resources = { gold: 90_000, wood: 90, ore: 90, crystal: 90, gems: 90, sulfur: 90, mercury: 90 };
   upper.built = ["villageHall", "tavern", "fort", "dwelling1", "blacksmith", "mageGuild1"];
-  lower.built = ["villageHall", "tavern", "fort", "dwelling1", "upgradedDwelling1", "marketplace"];
+  lower.built = ["villageHall", "tavern", "fort", "dwelling1", "dwelling1Upgrade1", "marketplace"];
   upper.available[0] = 10;
   lower.garrison = [{ creature: "slinger", count: 4 }];
   hero.artifacts = { equipped: { neck: "dawnAmulet", torso: "stargazerRegalia" }, locked: ["head", "shoulders"], backpack: ["courierBoots"] };

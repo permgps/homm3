@@ -60,8 +60,8 @@ describe("creature specialty", () => {
 
   it("gives the creature speed and a share of attack and defense per step of tier-many levels, rounded up, to its own side only", () => {
     // Our creature of tier 3 with attack 7 and defense 7, upgraded 9 and 9 (the shape of the brief's level-60 example).
-    injectCreature("tf3", { tier: 3, upgraded: false, attack: 7, defense: 7, speed: 6 });
-    injectCreature("tf3u", { tier: 3, upgraded: true, attack: 9, defense: 9, speed: 7 });
+    injectCreature("tf3", { tier: 3, line: "tf3", stage: 0, attack: 7, defense: 7, speed: 6 });
+    injectCreature("tf3u", { tier: 3, line: "tf3", stage: 1, attack: 9, defense: 9, speed: 7 });
     injectHero("specTf3", { kind: "creature", creature: "tf3" });
     const state = flatWorld(16, 16);
     const hero = heroAt(state, "specTf3", 60);
@@ -78,7 +78,7 @@ describe("creature specialty", () => {
 
   it("rounds the stat bonus up and counts whole steps only", () => {
     // Tier 2 with attack 6 and defense 3 (the brief's upgraded shooter): level 60 is 30 steps.
-    injectCreature("ts2", { tier: 2, upgraded: false, attack: 6, defense: 3, speed: 4 });
+    injectCreature("ts2", { tier: 2, line: "ts2", stage: 0, attack: 6, defense: 3, speed: 4 });
     injectHero("specTs2", { kind: "creature", creature: "ts2" });
     const state = flatWorld(16, 16);
     const hero = heroAt(state, "specTs2", 60);

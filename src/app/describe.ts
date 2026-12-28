@@ -28,8 +28,8 @@ import {
   tileAt,
   tileIndex,
   total,
-  veteranRank,
   visibleArmy,
+  type ArmySlot,
   type ArmyView,
   type BuildingEffect,
   type GameState,
@@ -42,7 +42,7 @@ import {
   type World,
 } from "../game";
 import { creatureName, stackSizeWord, t } from "../i18n";
-import { starsText, veteranLines } from "./veterans";
+import { levelLines, stackMark, withMark } from "./stackLevels";
 import { isTree } from "../render/sprites";
 
 /**
@@ -250,7 +250,7 @@ export function armyCountText(view: ArmyView[number]): string {
 export function heroInfoText(world: World, viewerPlayerId: number, heroId: number): string {
   const hero = getHero(world.state, heroId);
   const army = visibleArmy(world.state, viewerPlayerId, { kind: "hero", heroId })
-    .map((v) => `${t.info.armySlotText(creatureName(v.creature), armyCountText(v))} ${starsText(veteranRank(v.exp))}`.trimEnd())
+    .map((v) => withMark(t.info.armySlotText(creatureName(v.creature), armyCountText(v)), stackMark(v)))
     .join("\n");
   return t.info.hero(hero.level, hero.exp, hero.mp, hero.maxMp, army);
 }
@@ -299,6 +299,8 @@ export function effectLine(effect: BuildingEffect, turnOf: number | null = null)
       return e.blacksmith;
     case "dwelling":
       return e.dwelling(effect.tier, effect.upgraded);
+    case "advancement":
+      return e.advancement(effect.tier, t.stages.signs[effect.stage] ?? "");
     case "defenderBonus":
       return e.defenderBonus;
     case "visitBonus":
@@ -328,13 +330,13 @@ export function buildingCard(faction: string, building: string): CardText {
   return { title: text?.name ?? building, text: text?.description, lines: effectLines(faction, building) };
 }
 
-/** Card of a creature: name, its line where it is one of several variants of an upgrade, and its numbers; with a `count` the card of a stack, which tells its experience too. */
-export function creatureCard(id: string, count?: number, exp?: number): CardText {
+/** Card of a creature: name, its line where it is one of several variants of an upgrade, and its numbers; with a `stack` the card of that stack, which tells its level too. */
+export function creatureCard(id: string, stack?: ArmySlot): CardText {
   const def = CREATURES[id];
   const b = t.ui.battle;
   return {
     title: creatureName(id),
-    text: count === undefined ? t.creatureNotes[id] : t.town.rows.stackLabel(creatureName(id), count),
+    text: stack ? t.town.rows.stackLabel(creatureName(id), stack.count) : t.creatureNotes[id],
     numbers: true,
     rows: def
       ? [
@@ -348,7 +350,7 @@ export function creatureCard(id: string, count?: number, exp?: number): CardText
         ]
       : undefined,
     note: def ? b.speedNote : undefined,
-    lines: count === undefined ? undefined : veteranLines(exp, true, id),
+    lines: stack && levelLines(stack),
   };
 }
 

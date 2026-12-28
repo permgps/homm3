@@ -459,7 +459,7 @@ describe("a loaded battle goes on like the one never left", () => {
 });
 
 describe("what follows a loaded battle", () => {
-  it("a win: the result, experience with a level and a title, veterans, the spoils and the counter of the challenge", async () => {
+  it("a win: the result, experience with a level and a title, levels of stacks, the spoils and the counter of the challenge", async () => {
     const mine = army(["swordsman", 40], ["crossbowman", 40]);
     mine[0].exp = 28;
     const hero = mineAt({ x: 10, y: 10 }, mine);
@@ -478,7 +478,7 @@ describe("what follows a loaded battle", () => {
     expect([me.level >= 5, me.ranks.length > 0, JSON.stringify(me.artifacts).includes("starRobe")]).toEqual([true, true, true]);
     expect(me.army.some((s) => (s.exp ?? 0) >= 30)).toBe(true);
     expect(end.captives.map((c) => c.hero.defId)).toEqual([foe.defId]);
-    expect(after.find((l) => l.startsWith(`window: ${t.battle.victoryTitle}`))).toContain("★");
+    expect(after.find((l) => l.startsWith(`window: ${t.battle.victoryTitle}`))).toContain("Новые уровни: ");
     expect(after).toContain(`level of ${hero.id}`);
   }, TIMEOUT);
 

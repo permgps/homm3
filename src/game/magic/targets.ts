@@ -2,7 +2,7 @@
 // the chance to resist. docs/mechanics/battle-spells.md#formula (Targets and
 // mass casts, Chain, Immunity, Resistance)
 import type { BattleState, BattleUnit, GameState, Hex, School, Side } from "../core";
-import { CREATURES, abilityParam, hasAbility, spellDef, spellSide, type SpellDef, type SpellTargetFilter } from "../content";
+import { abilityParam, hasAbility, spellDef, spellSide, stackDef, type SpellDef, type SpellTargetFilter } from "../content";
 import { MAGIC_RESISTANCE_MAX_PERCENT } from "../config";
 import { total, unitBonuses } from "../bonus";
 import type { CasterRef, HexGeometry } from "./types";
@@ -20,7 +20,7 @@ function casterSide(battle: BattleState, caster: CasterRef): Side {
 /** Whether the unit passes the spell's unit filter. */
 function passesFilter(unit: BattleUnit, filter: SpellTargetFilter | undefined): boolean {
   if (!filter) return true;
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   if (!def) return false;
   const undead = hasAbility(def, "undead");
   switch (filter) {
@@ -178,7 +178,7 @@ export function isImmune(unit: BattleUnit, spell: string): boolean {
   if (def.piercesImmunity) return false;
   const levelImmunity = Math.max(0, ...unit.effects.filter((b) => b.type === "spellLevelImmunity").map((b) => b.value));
   if (def.level <= levelImmunity) return true;
-  const creature = CREATURES[unit.creature];
+  const creature = stackDef(unit.creature, unit.path);
   if (!creature) return false;
   if (hasAbility(creature, "spellImmunity")) {
     const maxLevel = abilityParam(creature, "spellImmunity", "maxLevel") as number | undefined;

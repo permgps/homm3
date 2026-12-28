@@ -2,7 +2,7 @@
 // strikePreview, movePath), each computed once, since nothing changes while the player chooses.
 import {
   breathLine,
-  DIRECTIONS,
+  BREATH_DIRECTIONS,
   hexDistance,
   hexIndex,
   hexStep,
@@ -111,7 +111,7 @@ export function aimContext(state: GameState, b: BattleState, unit: BattleUnit): 
     places: (type, targetId) => ask(type, targetId).places,
     refusal: (type, targetId) => ask(type, targetId).refusal,
     centre: (targetId) => centreOf(occupiedHexes(b.units.find((u) => u.id === targetId)!)),
-    lines: () => DIRECTIONS.map(lineOf).filter((line) => line.hexes.length > 0),
+    lines: () => BREATH_DIRECTIONS.map(lineOf).filter((line) => line.hexes.length > 0),
     mouth: hexPoint(unit),
   };
 }

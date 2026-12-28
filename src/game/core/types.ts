@@ -117,6 +117,8 @@ export interface MonsterObject extends ObjectBase {
   kind: "monster";
   creature: string;
   count: number;
+  /** The way to a creature of stage II or later, as in ArmySlot; the stack fights and joins with it. */
+  path?: string[];
   disposition: NeutralDisposition;
   /** The stack fights instead of fleeing. */
   neverFlees?: boolean;
@@ -207,8 +209,10 @@ export type MapObjectKind = MapObject["kind"];
 export interface ArmySlot {
   creature: string;
   count: number;
-  /** Stack experience, a whole number (docs/mechanics/stack-experience.md); no field means 0, and 0 is never written. Stacks are made and merged by core/army.ts alone. */
+  /** Stack experience, a whole number (docs/mechanics/creature-growth-paths.md); no field means 0, and 0 is never written. Stacks are made and merged by core/army.ts alone. */
   exp?: number;
+  /** The creatures of the stages before the present one, from stage I on, in order; no field for a base creature and for stage I. */
+  path?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -371,7 +375,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond" | "banner" | "breath";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "level" | "bond" | "banner" | "breath";
   id: string;
 }
 
@@ -717,6 +721,8 @@ export interface BattleUnit {
   cloneOf?: number;
   /** The stack experience it came with from its army slot; no field means 0. A battle does not change it: the gain comes with the result. */
   exp?: number;
+  /** The path it came with from its army slot; its traits act beside the abilities of the creature (content/stages.ts stackDef). */
+  path?: string[];
   /** The stack was sacrificed: it left no body, so nothing raises it. */
   noCorpse?: boolean;
 }

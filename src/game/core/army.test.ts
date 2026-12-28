@@ -1,15 +1,26 @@
-// Stacks: experience and its ranks, merging, splitting, and what a merge does to a rank.
-// docs/mechanics/stack-experience.md#formula
+// Stacks: the levels by experience, the path through the stages, making, merging and splitting.
+// docs/mechanics/creature-growth-paths.md#formula
 import { describe, expect, it } from "vitest";
-import { MAX_ARMY_SLOTS, addStack, appendStack, joinStack, mergeLosses, mergeStacks, newStack, splitOff, stackFits, veteranRank, type ArmySlot } from ".";
+import { MAX_ARMY_SLOTS, MAX_STACK_LEVEL, addStack, appendStack, expOfLevel, joinStack, mergeStacks, newStack, replaceStack, sameKind, splitOff, stackFits, stackLevel, type ArmySlot } from ".";
 
 const militia = (count: number, exp?: number): ArmySlot => (exp === undefined ? { creature: "militia", count } : { creature: "militia", count, exp });
 /** An army with a stack in every slot, none of militia. */
 const full = (): ArmySlot[] => ["archer", "bandit", "cultist", "sentinel", "marauder", "warden", "swordsman"].map((creature) => ({ creature, count: 2 }));
 
-describe("veteranRank", () => {
-  it("30, 80 and 150 points are one, two and three stars, a point less is not", () => {
-    expect([undefined, 0, 29, 30, 79, 80, 149, 150, 5000].map(veteranRank)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3]);
+describe("stackLevel", () => {
+  // The user's table: 1 to 30, with 30 points at level 10, 80 at 20 and 150 at 30.
+  const TABLE = [0, 4, 7, 10, 14, 17, 20, 24, 27, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 87, 94, 101, 108, 115, 122, 129, 136, 143, 150];
+
+  it("every level begins with its experience, and a point less is the level before", () => {
+    expect(MAX_STACK_LEVEL).toBe(30);
+    expect(TABLE.map((_, i) => expOfLevel(i + 1))).toEqual(TABLE);
+    expect(TABLE.map(stackLevel)).toEqual(TABLE.map((_, i) => i + 1));
+    expect(TABLE.slice(1).map((exp) => stackLevel(exp - 1))).toEqual(TABLE.slice(1).map((_, i) => i + 1));
+  });
+
+  it("no experience is level 1, beyond the last step it stays 30", () => {
+    expect([undefined, 0, 151, 230, 5000].map(stackLevel)).toEqual([1, 1, 30, 30, 30]);
+    expect([0, 31].map(expOfLevel)).toEqual([0, 150]);
   });
 });
 
@@ -67,7 +78,7 @@ describe("addStack", () => {
   it("a full army takes a stack only when it has the creature; a refusal changes nothing", () => {
     const army = full();
     expect(army).toHaveLength(MAX_ARMY_SLOTS);
-    expect([stackFits(army, "militia"), stackFits(army, "archer"), stackFits(army.slice(1), "militia")]).toEqual([false, true, true]);
+    expect([stackFits(army, militia(1)), stackFits(army, { creature: "archer" }), stackFits(army.slice(1), militia(1))]).toEqual([false, true, true]);
     expect(addStack(army, militia(4, 90))).toBe(false);
     expect(army).toStrictEqual(full());
     expect(addStack(army, { creature: "archer", count: 1, exp: 90 })).toBe(true);
@@ -95,30 +106,45 @@ describe("appendStack and splitOff", () => {
   });
 });
 
-describe("mergeLosses", () => {
-  it("names a merge that leaves a lower rank than the best of the merged stacks", () => {
-    expect(mergeLosses([militia(10, 80)], [militia(10)])).toEqual([{ creature: "militia", from: 2, to: 1 }]);
-    // The better one comes in: the merged stack is below its rank.
-    expect(mergeLosses([militia(10)], [militia(10, 150)])).toEqual([{ creature: "militia", from: 3, to: 1 }]);
-    expect(mergeLosses([militia(1, 30)], [militia(1)])).toEqual([{ creature: "militia", from: 1, to: 0 }]);
+describe("the path of a stack", () => {
+  const walked = (count: number, path?: string[], exp = 80): ArmySlot => ({ creature: "warden", count, exp, ...(path && { path }) });
+
+  it("is written only when there is one, as a list of its own", () => {
+    const path = ["archer"];
+    const stack = newStack("warden", 3, 80, path);
+    expect(stack).toStrictEqual(walked(3, ["archer"]));
+    path.push("bandit");
+    expect(stack.path).toEqual(["archer"]);
+    expect(newStack("warden", 3, 80, [])).toStrictEqual(walked(3));
   });
 
-  it("is empty when the rank stays, when nothing is merged and when there is no room", () => {
-    expect(mergeLosses([militia(100, 85)], [militia(1)])).toEqual([]);
-    expect(mergeLosses([militia(10, 29)], [militia(500)])).toEqual([]);
-    expect(mergeLosses([militia(10, 80)], [{ creature: "archer", count: 5 }])).toEqual([]);
-    expect(mergeLosses(full(), [militia(5)])).toEqual([]);
+  it("tells two stacks of one creature apart", () => {
+    expect(sameKind(walked(1, ["archer"]), walked(9, ["archer"], 0))).toBe(true);
+    expect(sameKind(walked(1), { creature: "warden", path: [] })).toBe(true);
+    for (const other of [undefined, ["bandit"], ["archer", "bandit"]]) expect(sameKind(walked(1, ["archer"]), walked(1, other)), `${other}`).toBe(false);
+    expect(sameKind(walked(1, ["archer", "bandit"]), walked(1, ["bandit", "archer"]))).toBe(false);
   });
 
-  it("several stacks: one entry for each stack that falls, judged by the end of all merges; the armies stay as they were", () => {
-    const army = [militia(10, 80), { creature: "archer", count: 10, exp: 150 }, { creature: "bandit", count: 10, exp: 80 }];
-    const incoming = [militia(5), { creature: "archer", count: 1, exp: 0 }, militia(5, 80), { creature: "bandit", count: 10, exp: 80 }];
-    const before = JSON.stringify([army, incoming]);
-    // Militia (800 + 0 + 400) / 20 = 60; archers floor(1500 / 11) = 136.
-    expect(mergeLosses(army, incoming)).toEqual([
-      { creature: "militia", from: 2, to: 1 },
-      { creature: "archer", from: 3, to: 2 },
-    ]);
-    expect(JSON.stringify([army, incoming])).toBe(before);
+  it("stacks of different paths take two slots, of the same path one", () => {
+    const army = [walked(2, ["archer"])];
+    addStack(army, walked(4, ["bandit"], 90));
+    addStack(army, walked(2, ["archer"], 100));
+    expect(army).toStrictEqual([walked(4, ["archer"], 90), walked(4, ["bandit"], 90)]);
+    const crowded = [walked(1, ["archer"]), ...full().filter((s) => s.creature !== "warden")];
+    expect([stackFits(crowded, walked(1, ["archer"])), stackFits(crowded, walked(1, ["bandit"])), stackFits(crowded, walked(1))]).toEqual([true, false, false]);
+    expect(addStack(crowded, walked(1, ["bandit"]))).toBe(false);
+  });
+
+  it("goes along with a split, a merge, a copy into a slot, and is shared by no two stacks", () => {
+    const stack = walked(10, ["archer"], 83);
+    const part = splitOff(stack, 4);
+    expect([stack, part]).toStrictEqual([walked(6, ["archer"], 83), walked(4, ["archer"], 83)]);
+    expect(mergeStacks(stack, part)).toStrictEqual(walked(10, ["archer"], 83));
+    const army = [stack];
+    appendStack(army, part);
+    replaceStack(army, 0, part);
+    expect(army).toStrictEqual([part, part]);
+    army[0].path!.push("bandit");
+    expect([army[1].path, part.path, stack.path]).toEqual([["archer"], ["archer"], ["archer"]]);
   });
 });

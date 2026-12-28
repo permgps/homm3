@@ -3,10 +3,9 @@
 // and the interface ask here, so they cannot disagree. No query changes the state.
 // docs/mechanics/battle-interface.md#strike-queries
 import type { BattleAction, BattleState, BattleUnit, GameState, Hex, Side } from "../core";
-import { CREATURES, hasAbility } from "../content";
-import { isBound, isShooter } from "./abilities";
+import { isBound, isShooter, castsOf } from "./abilities";
 import type { BattleEvent } from "./events";
-import { DIRECTIONS, breathDamage, breathLine, breathOf, breathe, breathsLeft, stacksOnLine } from "./lineBreath";
+import { BREATH_DIRECTIONS, breathDamage, breathLine, breathOf, breathe, breathsLeft, stacksOnLine } from "./lineBreath";
 import { rehearse } from "./rehearsal";
 import { attackFrom, attackHexes, bannerPercent, getUnit, rangedAttack, reachWith, reachable, shotRefusal, strikeTerms, type StrikeTerm } from "./rules";
 import { castRefusal, creatureCastAims } from "./spells";
@@ -143,12 +142,12 @@ const enemies = (s: Striker): BattleUnit[] => s.b.units.filter((t) => isEnemy(s.
 const onLine = ({ state, b, unit }: Striker, direction: number): BattleUnit[] => stacksOnLine(b, unit, breathLine(state, b, unit, direction));
 
 const BREATH: Aim = {
-  places: (s, target) => DIRECTIONS.filter((direction) => onLine(s, direction).includes(target)).map((direction) => ({ direction })),
+  places: (s, target) => BREATH_DIRECTIONS.filter((direction) => onLine(s, direction).includes(target)).map((direction) => ({ direction })),
   refusal: () => "tooFar",
   standsAt: own,
   action: ({ place }) => ({ type: "breathe", direction: "direction" in place ? place.direction : -1 }),
   choice: (action, s) => {
-    if (action.type !== "breathe" || !DIRECTIONS.includes(action.direction)) return null;
+    if (action.type !== "breathe" || !BREATH_DIRECTIONS.includes(action.direction)) return null;
     const target = onLine(s, action.direction).find((t) => isEnemy(s.unit, t));
     return target ? { type: "lineBreath", targetId: target.id, place: { direction: action.direction } } : null;
   },
@@ -181,14 +180,14 @@ export const STRIKE_TYPES: Partial<Record<StrikeType, StrikeTypeDef>> = {
     aim: SHOT,
   },
   lineBreath: {
-    has: (unit) => breathOf(unit.creature) !== null,
+    has: (unit) => breathOf(unit.creature, unit.path) !== null,
     refusal: (_b, unit) => (breathsLeft(unit) <= 0 ? "noUses" : null),
     left: breathsLeft,
-    hasTarget: (s) => DIRECTIONS.some((direction) => onLine(s, direction).some((t) => isEnemy(s.unit, t))),
+    hasTarget: (s) => BREATH_DIRECTIONS.some((direction) => onLine(s, direction).some((t) => isEnemy(s.unit, t))),
     aim: BREATH,
   },
   creatureCast: {
-    has: (unit) => !!CREATURES[unit.creature] && hasAbility(CREATURES[unit.creature], "spellcaster"),
+    has: (unit) => castsOf(unit.creature, unit.path) > 0,
     refusal: (_b, unit) => (unit.castsLeft <= 0 ? "noUses" : null),
     left: (unit) => unlimited(unit.castsLeft),
     hasTarget: ({ state, b, unit }) => {

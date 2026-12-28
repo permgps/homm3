@@ -24,7 +24,7 @@ import {
   type TownObject,
   type VisitableObject,
 } from "../core";
-import { CREATURES, FACTIONS, RESOURCE_IDS, mapObjectDef, spellDef } from "../content";
+import { CREATURES, FACTIONS, RESOURCE_IDS, mapObjectDef, spellDef, stageForms } from "../content";
 import {
   AI_ATTACK_RATIO,
   AI_CAPTIVE_TOWN_VALUE,
@@ -133,7 +133,7 @@ export function aiHeroStrength(ctx: AiContext, hero: Hero): number {
 
 /** An army as the player sees it (visibleArmy), as stacks: the count the view gives, also when not exact. */
 function viewStacks(ctx: AiContext, ref: { kind: "hero"; heroId: number } | { kind: "monster"; monsterId: number }): ArmySlot[] {
-  return visibleArmy(ctx.state, ctx.playerId, ref).map((s) => newStack(s.creature, s.count, s.exp));
+  return visibleArmy(ctx.state, ctx.playerId, ref).map((s) => newStack(s.creature, s.count, s.exp, s.path));
 }
 
 /** A rival hero's army as the player sees it, rated without its hero, times the difficulty's enemyStrengthPercent. */
@@ -220,7 +220,7 @@ export function aiAffordableCount(ctx: AiContext, cost: Partial<Resources>, cap:
 
 /** Whether `army` can take a stack of `creature`: a stack of it to merge into, or a free slot. */
 export function aiArmyFits(army: readonly ArmySlot[], creature: string): boolean {
-  return stackFits(army, creature);
+  return stackFits(army, { creature });
 }
 
 // ---------------------------------------------------------------------------
@@ -386,8 +386,8 @@ export function aiGuardedTown(ctx: AiContext, hero: Hero): TownObject | undefine
 }
 
 /**
- * What the town can hire now, from the highest tier down: per tier with a built dwelling and stock, every variant of
- * the upgrade when the upgraded dwelling stands, else the basic creature alone. aiRankVariants orders the variants.
+ * What the town can hire now, from the highest tier down: per tier with a built dwelling and stock, every creature of
+ * stage I when the upgraded dwelling stands, else the basic creature alone. aiRankVariants orders the variants.
  */
 export function aiHireable(town: TownObject): { creatures: string[]; stock: number }[] {
   const out: { creatures: string[]; stock: number }[] = [];
@@ -398,7 +398,7 @@ export function aiHireable(town: TownObject): { creatures: string[]; stock: numb
     if (stock <= 0 || !line) continue;
     const upgraded = hasDwelling(town, t, true);
     if (!upgraded && !hasDwelling(town, t, false)) continue;
-    const creatures = (upgraded ? line.upgraded : [line.base]).filter((id) => CREATURES[id]);
+    const creatures = (stageForms(line, upgraded ? 1 : 0)).filter((id) => CREATURES[id]);
     if (creatures.length > 0) out.push({ creatures, stock });
   }
   return out;

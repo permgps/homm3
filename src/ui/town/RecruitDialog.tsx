@@ -36,7 +36,7 @@ const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 /** The creatures a tier's dwelling row names: every variant of the upgrade when its dwelling stands, else the basic one; none without a dwelling. */
 function tierCreatures(town: TownObject, tier: Tier): string[] {
   const forms = hireableForms(town, tier);
-  const variants = forms.filter((id) => CREATURES[id].upgraded);
+  const variants = forms.filter((id) => CREATURES[id].stage > 0);
   return variants.length > 0 ? variants : forms;
 }
 
@@ -130,7 +130,7 @@ function RecruitTier({ game, town, tier }: { game: GameState; town: TownObject; 
               costLabel={t.town.compare.costOne}
               columns={forms.map((form) => ({
                 id: form,
-                note: CREATURES[form].upgraded ? t.town.compare.variant : t.town.compare.basic,
+                note: CREATURES[form].stage > 0 ? t.town.compare.variant : t.town.compare.basic,
                 cost: CREATURES[form].cost,
                 picked: form === id,
                 onPick: () => setId(form),

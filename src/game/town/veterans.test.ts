@@ -1,4 +1,4 @@
-// Stack experience in the town: hires, upgrades, heroes entering the garrison, errands. brief: docs/mechanics/stack-experience.md
+// The experience of stacks in the town: hires, upgrades, heroes entering the garrison, errands. brief: docs/mechanics/creature-growth-paths.md
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState, Hero, TownObject } from "../core";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, comeBack, placeHero, sendAway } from "../testing";
@@ -12,7 +12,7 @@ const bearers = (count: number, exp?: number): ArmySlot => ({ ...slingers(count,
 function atGates(army: ArmySlot[]): { state: GameState; town: TownObject; hero: Hero } {
   const { state, towns } = captivityWorld();
   const [town] = towns;
-  town.built.push("dwelling1", "upgradedDwelling1");
+  town.built.push("dwelling1", "dwelling1Upgrade1");
   town.available[0] = 100;
   const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: town.x, y: town.y, army });
   town.visitingHeroId = hero.id;
@@ -30,6 +30,17 @@ describe("hiring", () => {
     town.garrison = [bearers(1, 9)];
     hire("garrison", 2);
     expect(town.garrison).toStrictEqual([bearers(1, 9), slingers(2)]);
+  });
+});
+
+describe("hiring creatures of stage I", () => {
+  it("they come with the least experience of their stage, and thin that of a stack above it", () => {
+    const { state, town, hero } = atGates([]);
+    hero.army = [{ creature: "hurler", count: 10, exp: 80 }];
+    const hire = (to: "garrison" | "visiting") => expect(recruit(state, { type: "recruit", townId: town.id, creature: "hurler", count: 10, to })).toMatchObject({ ok: true });
+    hire("visiting");
+    hire("garrison");
+    expect([hero.army, town.garrison]).toStrictEqual([[{ creature: "hurler", count: 20, exp: 55 }], [{ creature: "hurler", count: 10, exp: 30 }]]);
   });
 });
 
@@ -61,12 +72,11 @@ describe("the garrison", () => {
 });
 
 describe("an upgrade", () => {
-  it("keeps the experience", () => {
+  it("brings the least experience of stage I and no path", () => {
     const { state, town, hero } = atGates([slingers(10, 80)]);
     const r = upgradeStack(state, { type: "upgradeStack", townId: town.id, ref: { kind: "hero", heroId: hero.id }, slot: 0, count: 10, to: "hurler" });
     expect(r).toMatchObject({ ok: true });
-    expect(hero.army).toMatchObject([{ count: 10, exp: 80 }]);
-    expect(hero.army[0].creature).toBe("hurler");
+    expect(hero.army).toStrictEqual([{ creature: "hurler", count: 10, exp: 30 }]);
   });
 });
 

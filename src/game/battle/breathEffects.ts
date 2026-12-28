@@ -1,7 +1,7 @@
 // What a breath along a line leaves behind: acid and cold on the stacks it hurt, fire on the ground; and what a turn
 // that begins or ends does with them. docs/mechanics/line-breath.md#what-we-change-and-why
 import type { BattleState, BattleUnit, Bonus, BonusSource, GameState } from "../core";
-import { BREATH_ELEMENTS, CREATURES, abilityParam, type AbilityId } from "../content";
+import { BREATH_ELEMENTS, abilityParam, stackDef, CREATURES, type AbilityId } from "../content";
 import { expire } from "../bonus";
 import {
   BREATH_ACID_DEFENSE,
@@ -28,7 +28,7 @@ const LEAVES: Record<string, { bonus?: Omit<Bonus, "source">; burns?: true }> = 
 };
 
 function listed(unit: BattleUnit, id: AbilityId, key: string): string[] {
-  const def = CREATURES[unit.creature];
+  const def = stackDef(unit.creature, unit.path);
   const v = def ? abilityParam(def, id, key) : undefined;
   return Array.isArray(v) ? (v as string[]) : [];
 }
@@ -44,7 +44,7 @@ export function immuneToElement(unit: BattleUnit, element: string): boolean {
 export function elementFactor(unit: BattleUnit, element: string): number {
   const def = BREATH_ELEMENTS[element];
   if (!def || !listed(unit, "elementVulnerability", "spells").some((s) => def.spells.includes(s))) return 1;
-  const percent = abilityParam(CREATURES[unit.creature], "elementVulnerability", "percent");
+  const percent = abilityParam(stackDef(unit.creature, unit.path)!, "elementVulnerability", "percent");
   return 1 + (typeof percent === "number" ? percent : SPELL_VULNERABILITY_PERCENT) / 100;
 }
 

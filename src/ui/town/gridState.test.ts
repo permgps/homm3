@@ -56,13 +56,13 @@ describe("construction grid cells", () => {
 
   it("a tier shows its dwelling then its upgrade", () => {
     expect(gridBuildings(faction, [])).toContain("dwelling1");
-    expect(gridBuildings(faction, [])).not.toContain("upgradedDwelling1");
+    expect(gridBuildings(faction, [])).not.toContain("dwelling1Upgrade1");
     const built = gridBuildings(faction, ["dwelling1"]);
     expect(built).toContain("dwelling1");
-    expect(built).toContain("upgradedDwelling1");
-    const upgraded = gridBuildings(faction, ["dwelling1", "upgradedDwelling1"]);
+    expect(built).toContain("dwelling1Upgrade1");
+    const upgraded = gridBuildings(faction, ["dwelling1", "dwelling1Upgrade1"]);
     expect(upgraded).not.toContain("dwelling1");
-    expect(upgraded).toContain("upgradedDwelling1");
+    expect(upgraded).toContain("dwelling1Upgrade1");
   });
 
   it("every building of the tree is reachable through some built set, none twice", () => {

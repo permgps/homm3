@@ -21,5 +21,6 @@ export * from "./resources";
 export * from "./siege";
 export * from "./skills";
 export * from "./spells";
+export * from "./stages";
 export * from "./terrain";
 export * from "./warMachines";

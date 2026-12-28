@@ -2,7 +2,7 @@
 // Expected numbers are transcribed from the brief, not recomputed.
 import { describe, expect, it } from "vitest";
 import type { GameState, Hero, MonsterObject, NeutralDisposition, NeutralReaction } from "../core";
-import { addHero, addMonster, flatWorld } from "../testing";
+import { addHero, addMonster, flatWorld, installStageFaction, stageCreature } from "../testing";
 import { createWorld, refreshWorld } from "../world";
 import {
   acceptJoin,
@@ -115,6 +115,21 @@ describe("neutral reactions", () => {
       hero.army = [{ creature: kind, count: 60 }];
       expect(predictNeutralReaction(state, hero.id, monster.id), `${kind} before ${creature}`).not.toEqual(strangers);
       expect(chances(predictNeutralReaction(state, hero.id, monster.id)), `${kind} before ${creature}`).toHaveProperty("join");
+    }
+  });
+
+  it("a stack of a later stage joins with the least experience of its stage and its path, beside one of another path", () => {
+    const remove = installStageFaction();
+    try {
+      const { state, hero, monster } = scene(1);
+      const creature = stageCreature(1, 2, "onslaught");
+      const [walked, other] = [[stageCreature(1, 1, "fortitude")], [stageCreature(1, 1, "onslaught")]];
+      Object.assign(monster, { creature, count: 10, path: walked, pendingReaction: { heroId: hero.id, day: state.day, reaction: { kind: "join" } } });
+      hero.army = [{ creature, count: 10, exp: 150, path: other }, { creature, count: 10, exp: 100, path: walked }];
+      expect(acceptJoin(state, hero.id, monster.id, false)).toMatchObject({ ok: true });
+      expect(hero.army).toEqual([{ creature, count: 10, exp: 150, path: other }, { creature, count: 20, exp: 90, path: walked }]);
+    } finally {
+      remove();
     }
   });
 

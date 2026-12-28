@@ -1,13 +1,14 @@
 // New wandering stacks at a week's start: how many, where, how strong, of what, and the same for the same game.
 // Oracle: docs/mechanics/neutral-creatures.md#new-packs.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DIRS8, inBounds, tileIndex, type GameState, type MapSize, type MonsterObject, type Point } from "../core";
 import { CREATURES, FACTIONS, TERRAIN } from "../content";
 import { newLandsGame } from "../lands";
 import { generateGame } from "../mapgen";
-import { addHero, addMonster, addTown, flatWorld, gameOptions } from "../testing";
-import { creatureStage, footprint } from "../world";
-import { startNewDay, weeklyPackStrength } from ".";
+import { addHero, addMonster, addTown, flatWorld, gameOptions, installStageFaction } from "../testing";
+import { createWorld, creatureStage, footprint } from "../world";
+import { battleSetup, startNewDay, weeklyPackStrength } from ".";
+import { createBattle } from "../battle";
 
 const SIZES: MapSize[] = ["S", "M", "L"];
 const PER_WEEK = { S: 4, M: 10, L: 18 };
@@ -184,6 +185,55 @@ describe("the strength and the creatures", () => {
     const { fresh } = weekStart(state, 2);
     expect(old.count).toBe(22);
     expect(fresh).toHaveLength(4);
+  });
+});
+
+describe("stacks of the later stages", () => {
+  let remove = () => {};
+  beforeEach(() => void (remove = installStageFaction()));
+  afterEach(() => remove());
+
+  /** The new stacks of many weeks `week` on an open map of size M: about half of its tiles are 20 from the town. */
+  const many = (week: number) =>
+    Array.from({ length: 12 }, (_, i) => {
+      const state = open("M");
+      state.rngState = (state.rngState + i * 7919) >>> 0;
+      return weekStart(state, week).fresh.map((p) => ({ ...p, distance: toTown(state, p) }));
+    }).flat();
+
+  it("come from the fifth week on and only 20 tiles and more from a town, on a map of size M", () => {
+    expect(many(4).filter((p) => creatureStage(p.creature) > 1)).toEqual([]);
+    const fifth = many(5);
+    const late = fifth.filter((p) => creatureStage(p.creature) > 1);
+    expect(new Set(late.map((p) => creatureStage(p.creature)))).toEqual(new Set([2, 3]));
+    for (const p of late) expect(p.distance, p.creature).toBeGreaterThanOrEqual(20);
+    expect(fifth.some((p) => p.distance < 20)).toBe(true);
+  });
+
+  it("have a creature of their line for every stage from I to the one before their own; the others have no path", () => {
+    for (const p of many(5)) {
+      const { line, stage } = CREATURES[p.creature];
+      expect((p.path ?? []).map((id) => [CREATURES[id].line, CREATURES[id].stage]), p.creature).toEqual(Array.from({ length: Math.max(0, stage - 1) }, (_, i) => [line, i + 1]));
+      expect("path" in p).toBe(stage > 1);
+    }
+    // Both directions are drawn.
+    const taken = new Set(many(5).flatMap((p) => (p.path ?? []).map((id) => CREATURES[id].direction)));
+    expect(taken.size).toBe(2);
+  });
+
+  it("fight with the least experience of their stage and with their path", () => {
+    const state = open("M");
+    const late = many(5).filter((p) => p.path);
+    const hero = addHero(state, { x: 20, y: 20, army: [{ creature: "militia", count: 5 }] });
+    for (const stage of [2, 3]) {
+      const { distance: _distance, ...pack } = late.find((p) => creatureStage(p.creature) === stage)!;
+      state.objects.push({ ...pack, id: 9000 + stage, x: 21, y: 20 });
+      createWorld(state);
+      const units = createBattle(state, battleSetup(state, hero.id, { kind: "monster", id: 9000 + stage })).units.filter((u) => u.side === 1);
+      expect(units.length).toBeGreaterThan(0);
+      for (const u of units) expect([u.creature, u.exp, u.path]).toEqual([pack.creature, stage === 2 ? 80 : 150, pack.path]);
+      state.objects.pop();
+    }
   });
 });
 

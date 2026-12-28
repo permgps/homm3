@@ -1,5 +1,5 @@
-// The computer player and stack experience: it hires into its stacks as before, and rates armies with their ranks.
-// brief: docs/mechanics/stack-experience.md
+// The computer player and the levels of stacks: it hires into its stacks as before, and rates armies with their levels.
+// brief: docs/mechanics/creature-growth-paths.md
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState, Hero } from "../core";
 import { chooseAction, createBattle } from "../battle";
@@ -19,7 +19,7 @@ function plain(state: GameState, defId: string, owner: number, x: number, army: 
 }
 
 describe("the computer player", () => {
-  it("hires into its stack of three stars, whatever the recruits do to its rank", () => {
+  it("hires into its stack of the highest level, whatever the recruits do to it", () => {
     const { state, towns } = captivityWorld();
     state.currentPlayer = ME;
     const town = towns[ME];
@@ -27,25 +27,25 @@ describe("the computer player", () => {
     town.built.push("dwelling1");
     town.builtToday = true;
     town.available[0] = 10;
-    const hero = placeHero(state, { defId: FOREST_HEROES[0], owner: ME, x: town.x, y: town.y, army: [{ creature: "slinger", count: 5, exp: 150 }] });
+    const hero = placeHero(state, { defId: FOREST_HEROES[0], owner: ME, x: town.x, y: town.y, army: [{ creature: "slinger", count: 5, exp: 30 }] });
     town.visitingHeroId = hero.id;
     expect(nextAiCommand(createWorld(state), ME)).toEqual({ type: "recruit", townId: town.id, creature: "slinger", count: 10, to: "visiting" });
   });
 
-  it("rates a rival's army with the ranks it sees", () => {
+  it("rates a rival's army with the levels it sees", () => {
     const { state } = captivityWorld();
     state.currentPlayer = ME;
     state.session.difficulty = 1;
     state.players[ME].explored.fill(1);
     const rival = plain(state, ORDER_HEROES[0], 0, 10, [militia(10)]);
     const seen = () => aiSeenStrength(aiContext(createWorld(state), ME), rival.id);
-    // The normal difficulty counts three quarters of 850, and of 935 with two stars.
+    // The normal difficulty counts three quarters of 850, and of 935 at level 20.
     expect(seen()).toBe(637);
     rival.army = [militia(10, 80)];
     expect(seen()).toBe(701);
   });
 
-  it("leaves a battle by the strength with the ranks: a quarter of the recruits is worth a fight, of veterans not", () => {
+  it("leaves a battle by the strength with the levels: a quarter of the recruits is worth a fight, of veterans not", () => {
     for (const [exp, type] of [[undefined, "stays"], [30, "leaves"]] as const) {
       const { state } = captivityWorld();
       const own = plain(state, FOREST_HEROES[0], ME, 10, [militia(10)]);

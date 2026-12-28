@@ -12,6 +12,7 @@ import {
   visibleArmy,
   visibleObjects,
   type BattleState,
+  type BattleUnit,
   type GameState,
   type Hero,
   type Hex,
@@ -20,6 +21,7 @@ import {
   type Point,
 } from "../game";
 import { BattleScene, type BattleFit } from "./BattleScene";
+import type { BadgeMark } from "./battleBadge";
 import { Camera } from "./Camera";
 import { GestureTracker, type GestureEvent, type PointerKind } from "./gestures";
 import { missingTexture } from "./missingTexture";
@@ -106,6 +108,8 @@ export interface BattleInput {
   onTap?(hit: BattleHit): void;
   /** Finger long-press: unit info. Falls back to a right click. */
   onLongPress?(hit: BattleHit): void;
+  /** The level and the sign of the stage on the badge of a stack; null for one without levels. */
+  markOf(unit: BattleUnit): BadgeMark | null;
 }
 
 export interface RendererCallbacks {
@@ -1066,7 +1070,7 @@ export class MapRenderer {
   enterBattle(b: BattleState, input: BattleInput): BattleScene {
     this.exitBattle();
     this.gestures.reset();
-    const scene = new BattleScene((name, pick) => this.texture(name, pick), this.ground, b);
+    const scene = new BattleScene((name, pick) => this.texture(name, pick), this.ground, b, undefined, input.markOf);
     scene.layout(this.app.screen.width, this.app.screen.height, this.battleFit);
     this.app.stage.addChild(scene.root);
     this.world.visible = false;

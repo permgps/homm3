@@ -2,7 +2,7 @@
 // its army has too little of. Roles are read from the abilities of the library, never from a creature.
 // docs/mechanics/upgrade-variants.md#formula
 import type { ArmySlot, GameState, Hero, TownObject } from "../core";
-import { CREATURES, abilityParam, hasAbility, type CreatureDef } from "../content";
+import { CREATURES, abilityParam, hasAbility, stackDef, type CreatureDef } from "../content";
 import { AI_LACKING_ROLE_FACTOR, AI_ROLE_MIN_SHARE } from "../config";
 import { garrisonRow } from "../town";
 
@@ -37,7 +37,7 @@ function lacks(army: TownArmy, role: (def: CreatureDef) => boolean): boolean {
   let all = 0;
   let own = 0;
   for (const s of army.flat()) {
-    const def = CREATURES[s.creature];
+    const def = stackDef(s.creature, s.path);
     if (!def) continue;
     all += s.count * def.aiValue;
     if (role(def)) own += s.count * def.aiValue;

@@ -1,7 +1,7 @@
 // The battle AI at the walls of a besieged town: who is inside, who can get in, who has to come out.
 // docs/mechanics/battle-ai.md#siege-play
 import type { BattleState, BattleUnit, Hex, Side } from "../core";
-import { CREATURES, hasAbility } from "../content";
+import { hasAbility, stackDef } from "../content";
 import { isShooter } from "./abilities";
 import { hexIndex, hexNeighbors } from "./hex";
 import { siegeBlocks } from "./siege";
@@ -28,7 +28,10 @@ export function onGate(b: BattleState, h: Hex): boolean {
   return !!b.siege && b.siege.gate.hexes.includes(hexIndex(b, h.x, h.y));
 }
 
-export const flies = (u: BattleUnit): boolean => !!CREATURES[u.creature] && hasAbility(CREATURES[u.creature], "flying");
+export function flies(u: BattleUnit): boolean {
+  const def = stackDef(u.creature, u.path);
+  return !!def && hasAbility(def, "flying");
+}
 
 /**
  * The attacker can do nothing to the town: its gate stands and no wall segment is down, and the attacker has no flyer,

@@ -1,8 +1,8 @@
 // Upgrading a stack in a town to one of the variants its upgraded dwelling
 // opens, for the price difference. docs/mechanics/upgrade.md#formula,
 // docs/mechanics/upgrade-variants.md#formula
-import type { ArmyRef, ArmySlot, Command, CommandOutcome, GameState, Rejection, Resources, TownObject } from "../core";
-import { CREATURES, FACTIONS, RESOURCE_IDS } from "../content";
+import { replaceStack, type ArmyRef, type ArmySlot, type Command, type CommandOutcome, type GameState, type Rejection, type Resources, type TownObject } from "../core";
+import { CREATURES, FACTIONS, RESOURCE_IDS, freshStack, stageForms } from "../content";
 import { canAfford, getTown, payCost } from "./buildings";
 import { garrisonHero, garrisonRow, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
@@ -49,10 +49,10 @@ export function upgradeCheck(state: GameState, ref: ArmyRef, slot: number): { to
   if (!at || !stack) return [];
   const { town } = at;
   const line = lineOf(town.faction, stack.creature);
-  if (!line || line.upgraded) return [];
+  if (!line || line.stage > 0) return [];
   const built = hasDwelling(town, line.tier, true);
   const owner = town.owner === null ? undefined : state.players[town.owner];
-  return FACTIONS[town.faction].creatures[line.tier].upgraded.map((to) => {
+  return stageForms(FACTIONS[town.faction].creatures[line.tier], 1).map((to) => {
     const cost = upgradeCost(stack.creature, to, stack.count);
     return { to, cost, refusal: !built ? "rule" : !owner || !canAfford(owner.resources, cost) ? "resources" : null };
   });
@@ -61,7 +61,8 @@ export function upgradeCheck(state: GameState, ref: ArmyRef, slot: number): { to
 /**
  * Upgrades the whole stack in `slot` to the variant `to` (`count` must be its
  * size: a part is split off first, docs/mechanics/upgrade.md#what-we-adopt).
- * The stack keeps its slot, count and experience. Refused: "invalid" for an
+ * The stack keeps its slot and count and begins with the least experience of
+ * its stage. Refused: "invalid" for an
  * unknown town or creature, an empty slot or a count outside 1…size; "rule"
  * when the army is not in this town, for a part of a stack, when `to` is no
  * variant of the stack's creature, and without the upgraded dwelling;
@@ -81,8 +82,9 @@ export function upgradeStack(state: GameState, cmd: Extract<Command, { type: "up
 
   payCost(state.players[town.owner!].resources, variant.cost);
   const from = stack.creature;
-  stack.creature = variant.to;
+  const { count } = stack;
+  replaceStack(at.army, cmd.slot, freshStack(variant.to, count));
   // The event names only the resources that were paid.
   const cost = Object.fromEntries(Object.entries(variant.cost).filter(([, n]) => n !== 0)) as Partial<Resources>;
-  return { ok: true, events: [{ type: "stackUpgraded", townId: town.id, ref: cmd.ref, slot: cmd.slot, from, to: variant.to, count: stack.count, cost }] };
+  return { ok: true, events: [{ type: "stackUpgraded", townId: town.id, ref: cmd.ref, slot: cmd.slot, from, to: variant.to, count, cost }] };
 }

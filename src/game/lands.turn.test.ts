@@ -10,7 +10,7 @@ import {
   dispatch,
   gameScore,
   heroesOnMap,
-  rankLosses,
+  levelLosses,
   returnToTavern,
   serializeGame,
   type Command,
@@ -133,13 +133,13 @@ describe("a hero's way between own regions", () => {
     expect([upper.garrisonHeroId, upper.visitingHeroId, state.absences.length]).toEqual([null, hero.id, 1]);
   });
 
-  it("asks before a merge that costs a stack its rank", () => {
+  it("asks before a merge that costs a stack its increase or readiness", () => {
     addRegionHero(state, lower, "visiting");
     lower.garrison = [{ creature: "slinger", count: 40 }];
     hero.army = [{ creature: "slinger", count: 4, exp: 30 }];
-    expect(rankLosses(state, move(hero, lower))).toHaveLength(1);
+    expect(levelLosses(state, move(hero, lower))).toHaveLength(1);
     lower.visitingHeroId = null;
-    expect(rankLosses(state, move(hero, lower))).toEqual([]);
+    expect(levelLosses(state, move(hero, lower))).toEqual([]);
   });
 
   it("a guild on the way's end restores spell points and teaches, as a visit does", () => {

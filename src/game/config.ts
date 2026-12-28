@@ -210,8 +210,6 @@ export const WEEKLY_PACK_WEEK_FACTOR = 1.35;
 export const FAR_FROM_TOWN: Record<MapSize, number> = { S: 10, M: 20, L: 30 };
 /** Far stacks may be creatures of the later stages from this week on (1 is the first week of a game). docs/mechanics/neutral-creatures.md#new-packs */
 export const LATE_STAGE_WEEK = 5;
-/** The highest stage of a creature there is. */
-export const LATE_STAGE_MAX = 3;
 /**
  * Mood range of each disposition, both ends included: the reaction to a hero
  * is drawn from it, one mood value as likely as another.
@@ -679,19 +677,17 @@ export const PATHFINDING_MIN_STEP_COST = 100; // brief: docs/mechanics/secondary
 export const NO_PENALTY_STEP_COST = 100;
 /** Movement points at sea before the sea-movement skill (no boats yet). */
 export const MOVEMENT_POINTS_SEA = 1500; // brief: docs/mechanics/secondary-skills.md#configts-keys
-/**
- * Two numbers of the stacks themselves, which core/army.ts needs and core may not read from here: the stacks an army
- * can hold (docs/mechanics/hero-screen.md#parts) and the experience of the three veteran ranks (docs/mechanics/stack-experience.md#configts-keys).
- */
-export { MAX_ARMY_SLOTS, VETERAN_RANKS } from "./core";
+/** The stacks an army can hold: core/army.ts needs it, and core may not read it from here (docs/mechanics/hero-screen.md#parts). */
+export { MAX_ARMY_SLOTS } from "./core";
 
-// --- Veterans (docs/mechanics/stack-experience.md#what-we-change-and-why) ----------
+// --- Levels of stacks (docs/mechanics/creature-growth-paths.md#configts-keys) ------
 
-/** What a stack of the rank has: totals, not sums over the ranks; index rank − 1. Speed acts in battle only. */
-export const VETERAN_BONUSES: readonly Partial<Record<"attack" | "defense" | "morale" | "speed", number>>[] = [
-  { attack: 1, defense: 1 },
-  { attack: 2, defense: 2, morale: 1 },
-  { attack: 3, defense: 3, morale: 1, speed: 1 },
+/** What a stack gains when it reaches a level, for as long as it has it; the increases add up. */
+export const LEVEL_INCREASES: readonly ({ level: number } & Partial<Record<"attack" | "defense" | "morale", number>>)[] = [
+  { level: 5, attack: 1, defense: 1 },
+  { level: 15, attack: 1, defense: 1 },
+  { level: 25, attack: 1, defense: 1 },
+  { level: 30, morale: 1 },
 ];
 /** Stack experience of a won battle: 10 points are one battle. */
 export const VETERAN_EXP_WIN = 10;
@@ -699,8 +695,8 @@ export const VETERAN_EXP_WIN = 10;
 export const VETERAN_EXP_HARD_WIN = 20;
 /** A win over an army below this percentage of the own strength brings nothing. */
 export const VETERAN_MIN_ENEMY_PERCENT = 25;
-/** armyStrength counts a stack stronger by this percentage per veteran rank. */
-export const VETERAN_STRENGTH_PERCENT = 5;
+/** armyStrength counts a stack stronger by this percentage per increase of its level reached. */
+export const INCREASE_STRENGTH_PERCENT = 5;
 
 // --- Bonds of heroes (docs/mechanics/hero-bonds.md#configts-keys) -----------------
 /** Luck each of two rivals' sides gets in a battle of the two. */
