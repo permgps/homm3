@@ -46,6 +46,7 @@ import { drawBattleRelief } from "./battleRelief";
 import { BattleAim, type AimView } from "./battle/battleAim";
 import { BattleZones, type ZoneMarks } from "./battle/battleZones";
 import { FieldView, type BattleFit, type FieldPlace } from "./battle/fieldView";
+import { playBreath } from "./effects/breathJets";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -1187,6 +1188,25 @@ export class BattleScene {
     const school = (SPELLS as Record<string, SpellDef | undefined>)[spellId]?.schools[0];
     const color = school ? SCHOOL_COLORS[school] : 0xffffff;
     await playSpellEffect(this.fxLayer, effect, targets.map((h) => BattleScene.center(h)), { color, speed: this.speed });
+  }
+
+  /** The breather turns to the line, strikes its attack pose and breathes along the hexes; resolves when the jet is over. */
+  async animateBreath(unitId: number, element: string, hexes: Hex[]): Promise<void> {
+    await this.ready;
+    const v = this.views.get(unitId);
+    if (!v || hexes.length === 0 || this.destroyed) return;
+    const line = hexes.map((h) => BattleScene.center(h));
+    const end = line[line.length - 1];
+    if (end.x !== v.root.x) this.turn(v, end.x < v.root.x ? -1 : 1);
+    const pose = v.anim ? this.play(v, "attack") : Promise.resolve();
+    // The jet leaves from before the first hex, whose own middle it passes, and ends a little past the last one.
+    const [first, next] = [line[0], line[1] ?? { x: line[0].x * 2 - v.root.x, y: line[0].y * 2 - (v.root.y - R * 0.35) }];
+    const d = Math.hypot(next.x - first.x, next.y - first.y) || 1;
+    const [ux, uy] = [(next.x - first.x) / d, (next.y - first.y) / d];
+    const from = { x: first.x - ux * R * 1.3, y: first.y - uy * R * 1.3 };
+    await playBreath(this.fxLayer, element, from, { x: end.x + ux * R * 0.5, y: end.y + uy * R * 0.5 }, { width: HEX_W, speed: this.speed });
+    await pose;
+    if (v.anim && this.views.get(unitId) === v) this.idle(v);
   }
 
   pulse(unitId: number, color: number, text: string): void {

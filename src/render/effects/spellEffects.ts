@@ -14,7 +14,7 @@ export interface FxPoint {
 }
 
 /** What an effect hands to the player loop: its length in seconds and the frame function. */
-interface Running {
+export interface Running {
   duration: number;
   /** `e` seconds into the effect (already scaled by speed), `k` = e / duration in 0–1. */
   frame: (e: number, k: number) => void;
@@ -29,9 +29,9 @@ const MAX_FRAME_MS = 100;
 /** Field perspective: circles on the ground are squashed to this height ratio. */
 const TILT = 0.6;
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const easeOut = (k: number) => 1 - (1 - k) * (1 - k);
-const bell = (k: number) => Math.sin(clamp01(k) * Math.PI);
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const easeOut = (k: number) => 1 - (1 - k) * (1 - k);
+export const bell = (k: number) => Math.sin(clamp01(k) * Math.PI);
 
 /** Linear blend of two 0xRRGGBB colours. */
 function mix(a: number, b: number, f: number): number {
@@ -40,7 +40,7 @@ function mix(a: number, b: number, f: number): number {
 }
 
 /** A small deterministic generator, so an effect at one place always looks the same. */
-function seeded(points: FxPoint[], salt: number): () => number {
+export function seeded(points: FxPoint[], salt: number): () => number {
   let s = (Math.floor(points[0].x * 7 + points[0].y * 13) + salt * 9973) >>> 0 || 1;
   return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -51,7 +51,7 @@ function seeded(points: FxPoint[], salt: number): () => number {
 /** Particles per point so that all points together stay under the cap. */
 const perPoint = (points: FxPoint[], want: number) => Math.max(3, Math.min(want, Math.floor(MAX_PARTICLES / points.length)));
 
-function dot(root: Container, r: number, color: number, add = true): Graphics {
+export function dot(root: Container, r: number, color: number, add = true): Graphics {
   const g = new Graphics().circle(0, 0, r).fill(0xffffff);
   g.tint = color;
   if (add) g.blendMode = "add";
@@ -59,7 +59,7 @@ function dot(root: Container, r: number, color: number, add = true): Graphics {
   return g;
 }
 
-function shard(root: Container, size: number, color: number, add = false): Graphics {
+export function shard(root: Container, size: number, color: number, add = false): Graphics {
   const g = new Graphics().poly([0, -size, size * 0.45, 0, 0, size * 0.7, -size * 0.45, 0]).fill(0xffffff);
   g.tint = color;
   if (add) g.blendMode = "add";
@@ -396,10 +396,15 @@ const BUILDERS: Record<EffectId, Builder> = { air, earth, fire, water, area, cha
  */
 export function playSpellEffect(layer: Container, effect: EffectId, points: FxPoint[], opts: { color: number; speed?: number }): Promise<void> {
   if (points.length === 0 || layer.destroyed) return Promise.resolve();
-  const speed = Math.max(0.1, opts.speed ?? 1);
+  return playRunning(layer, (root) => BUILDERS[effect](root, points, opts.color), opts.speed);
+}
+
+/** Builds an effect in a container of its own on `layer`, runs it by the shared ticker and destroys everything it created; resolves when it is over. */
+export function playRunning(layer: Container, build: (root: Container) => Running, pace = 1): Promise<void> {
+  const speed = Math.max(0.1, pace);
   const root = new Container();
   layer.addChild(root);
-  const run = BUILDERS[effect](root, points, opts.color);
+  const run = build(root);
   return new Promise<void>((resolve) => {
     let e = 0;
     const finish = () => {

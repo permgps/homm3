@@ -195,6 +195,8 @@ These abilities are strong enough to let **one** of the six stats `attack`, `def
 | `strikeAndReturn` | Returning to its start hex after attacking is paid for with damage. This creature has the lowest minimum damage of tier-2 base (`6/2/false/1`, 1). | [Harpy](https://heroes.thelazy.net/index.php/Harpy) |
 | `deathBlow` | A chance of double damage goes with the top stats of the tier. This creature has the highest attack (18), defense (18) and health (120) of tier-6 upgraded (`5/6/true/1`). | [Dread Knight](https://heroes.thelazy.net/index.php/Dread_Knight) |
 
+`breathAttack` is the ability `breath` of the library. The breath along a line (`lineBreath`, [line-breath](line-breath.md)) is not on this list either: it came to creatures whose stats and `aiValue` were set before it, and both stay as they are. Whether it makes a stack clearly stronger than its value is measured by duels together with the growth of stacks; the balance of whole armies is in *Bench* of that brief.
+
 `flying` and `shooter` are deliberately not on this list. The pure-fighter rule makes them pay in health or attack below the pure-fighter median, not with a stat outside the corridor. These ids are mechanic words. The stage-2 ability library (`creature-abilities.md`) uses the same words or renames them in one place.
 
 ### Design method for our creatures

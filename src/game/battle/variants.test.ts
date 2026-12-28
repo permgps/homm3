@@ -1,6 +1,7 @@
 // The four second variants of an upgrade fight by the abilities of their rows in CREATURES: each one seen at work.
 // brief: docs/mechanics/upgrade-variants.md#tests
 import { describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { applyAction, chooseAction, createBattle, damageRange, moraleOf, type BattleEvent } from ".";
 import { battleSetup } from "../adventure";
 import { total, unitBonuses } from "../bonus";
@@ -22,7 +23,7 @@ function answers(guard: string): number {
 
 describe("the second variants in a battle", () => {
   it("siegeCrossbowman: a town wall does not halve its bolt, which ignores a fifth of the defence; up close it is weak", () => {
-    const b = battleOf([unit(0, "siegeCrossbowman", 10, 5, 3), unit(0, "heavyCrossbowman", 10, 5, 5), unit(1, "templar", 10, 12, 3)]);
+    const b = battleOf([unit(0, "siegeCrossbowman", 10, 11 - LONG_SHOT_DISTANCE, 3), unit(0, "heavyCrossbowman", 10, 12 - LONG_SHOT_DISTANCE, 4), unit(1, "templar", 10, 11, 3)]);
     const [siege, heavy, target] = b.units;
     const open = [siege, heavy].map((u) => damageRange(world, b, u, target, true));
     // On its native ground (+1 to both) attack 13 + 1 against defence 14 + 1, a fifth of it ignored: 14 against 12,

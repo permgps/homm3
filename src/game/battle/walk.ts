@@ -3,6 +3,7 @@
 import type { BattleState, BattleUnit, GameState, Hex } from "../core";
 import { hasAbility, CREATURES } from "../content";
 import { isShooter } from "./abilities";
+import { linedUp } from "./aiBreath";
 import { hexIndex, hexNeighbors, hexesAdjacent, inField, occupiedHexes } from "./hex";
 import { compareStanding, enterCosts, isHardGround, standing } from "./relief";
 import { footprintAt } from "./rules";
@@ -100,10 +101,10 @@ function turnsToGoals(b: BattleState, unit: BattleUnit, cost: (h: Hex) => number
 /**
  * The hex a unit walks to when it cannot strike: the reachable one from which it needs the fewest turns more, of those
  * the nearest to a goal, or null when none is better than where it stands. A melee stack ends on hard ground only when
- * every other hex leaves more turns; of hexes equally near a shooter takes the better one to stand on. The last tie goes
- * to the lower index.
+ * every other hex leaves more turns; of hexes equally near a shooter takes the better one to stand on, then the one off
+ * the `shared` lines of enemy breathers is taken. The last tie goes to the lower index.
  */
-export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, reach: Map<number, number>, goals: Goal[]): Hex | null {
+export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, reach: Map<number, number>, goals: Goal[], shared: ReadonlySet<number> = new Set()): Hex | null {
   if (reach.size === 0) return null;
   const cost = enterCosts(b, unit);
   const way = wayToGoals(b, cost, goals);
@@ -120,6 +121,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
       turns: turns[index],
       hard: hard && isHardGround(b, hex) ? 1 : 0,
       standing: shooter ? standing(b, hex, true) : [],
+      lined: linedUp(b, unit, hex, shared),
     };
   });
   const order = (p: (typeof places)[number], q: (typeof places)[number]): number => {
@@ -129,7 +131,7 @@ export function stepToward(state: GameState, b: BattleState, unit: BattleUnit, r
     if (p.way !== q.way) return p.way - q.way;
     // A hex as near as the present one is no step nearer.
     if (p.index === here || q.index === here) return p.index === here ? -1 : 1;
-    return compareStanding(q.standing, p.standing) || p.index - q.index;
+    return compareStanding(q.standing, p.standing) || p.lined - q.lined || p.index - q.index;
   };
   const best = places.reduce((m, p) => (order(p, m) < 0 ? p : m));
   return best.index === here ? null : best.hex;

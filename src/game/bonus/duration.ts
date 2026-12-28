@@ -2,11 +2,12 @@
 // only writers of an effects list. docs/mechanics/bonus-system.md#durations
 import type { Bonus, BonusDuration } from "../core";
 
-type ExpiryEvent = "battleEnd" | "nextBattle" | "dayEnd" | "weekEnd";
+type ExpiryEvent = "ownTurnEnd" | "battleEnd" | "nextBattle" | "dayEnd" | "weekEnd";
 
 /** Which durations end at each event. A new week is also a new day; a battle's end ends its rounds. */
 const ENDS_AT: Record<ExpiryEvent, BonusDuration["kind"][]> = {
-  battleEnd: ["untilEndOfBattle", "rounds"],
+  ownTurnEnd: ["untilOwnTurnEnd"],
+  battleEnd: ["untilEndOfBattle", "rounds", "untilOwnTurnEnd"],
   nextBattle: ["untilNextBattle"],
   dayEnd: ["untilEndOfDay"],
   weekEnd: ["untilEndOfWeek", "untilEndOfDay"],

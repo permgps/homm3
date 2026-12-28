@@ -57,7 +57,7 @@ export const healthLeft = (state: GameState, b: BattleState, unit: BattleUnit): 
  * What the blows of one action at the enemy bearer are worth on top of their damage: AI_BANNER_VALUE × the share of its
  * remaining health each takes, the whole value once at the most; 0 for every other unit.
  */
-function bannerStake(state: GameState, b: BattleState, attacker: BattleUnit): (unit: BattleUnit, damage: number) => number {
+export function bannerStake(state: GameState, b: BattleState, attacker: BattleUnit): (unit: BattleUnit, damage: number) => number {
   const bearer = bannerBearer(b, attacker.side === 0 ? 1 : 0);
   if (!bearer || bearer.count <= 0 || bearer.side === attacker.side) return () => 0;
   const health = healthLeft(state, b, bearer);
@@ -138,7 +138,8 @@ export function shootScore(state: GameState, b: BattleState, a: BattleUnit, t: B
 }
 
 /**
- * One scored candidate; ties go to the better hex to stand on (melee strikes only), then to the lower target id, then
+ * One scored candidate; ties go to the better hex to stand on (melee strikes only), then to the one off a shared line of
+ * an enemy breather, then to the lower target id, then
  * to the lower hex index (docs/mechanics/battle-ai.md#edge-cases).
  */
 export interface Scored {
@@ -148,6 +149,8 @@ export interface Scored {
   hex: number;
   /** How good the attack hex is to stand on (relief.ts standing). */
   standing?: number[];
+  /** 1 when the attack hex puts the stack on one line with another of its side before an enemy breather (aiBreath.ts). */
+  lined?: number;
 }
 
 export function better(x: Scored, best: Scored | null): boolean {
@@ -155,6 +158,7 @@ export function better(x: Scored, best: Scored | null): boolean {
   if (x.score !== best.score) return x.score > best.score;
   const stand = x.standing && best.standing ? compareStanding(x.standing, best.standing) : 0;
   if (stand !== 0) return stand > 0;
+  if ((x.lined ?? 0) !== (best.lined ?? 0)) return (x.lined ?? 0) < (best.lined ?? 0);
   if (x.targetId !== best.targetId) return x.targetId < best.targetId;
   return x.hex < best.hex;
 }

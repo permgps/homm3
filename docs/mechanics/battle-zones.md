@@ -45,36 +45,36 @@ The pages read name no difference in the length of a move or in what stops it. A
 - **Zones of control** (`our value`, a departure from the reference, which has none). Reason: a line of stacks protects what is behind it, and a place on the field is worth something.
 - **One step from inside a zone, wherever it leads** (`our value`). Reason: a stack in contact can turn to a neighbour or step out, but cannot walk away; nobody is locked in, so no stack is lost without a move.
 - **Nothing is stored** (`our value`): a zone is read off the field at the moment of the move, so a save needs no field for it.
-- **A shot loses half beyond 8 hexes, not 10** (`our value`). Reason: stacks are longer under fire now; see *Bench*.
+- **A shot loses half beyond 4 hexes, not 10** (`our value`, chosen by the owner on 2026-12-28). Reason: stacks are longer under fire now, and with a longer full shot an army of melee stacks alone loses to a mixed one of the same strength; see *Bench*.
 
 ### Bench
 
-`npm run sim -- battles --baseline`, 1200 battles, and `npm run sim -- armies`, 200 battles, for seeds 1 and 2. The old rules are the state before this brief.
+`npm run sim -- battles --baseline`, 1200 battles, and `npm run sim -- armies`, 200 battles, for seeds 1 and 2. The old rules are the state before this brief. The figures of this section are without the [breath along a line](line-breath.md), which came later and has a bench of its own.
 
 - **Damage done by shots** is the damage of the ranged strikes of creature stacks, in percent of the damage of all strikes (blows, retaliations and shots, a ballista's too). Blows struck by a shooter by hand are not shots. By this meaning the old rules give 24.51 % for seed 1.
 - **Equal armies.** Both armies are of one faction and worth 30 000 of `armyStrength`. "Melee only" is one stack of each melee line, the lines sharing equally. "Half shooters" has half of its strength in the shooter lines and half in the melee lines. Whole creatures, the nearest number. The field is empty and home to neither side. In battle n bit 0 says who begins, bit 1 the faction, bit 2 the stage: basic or upgraded creatures, of two upgraded forms the one with the greater attack less defense.
 
-| Figure | Limit | Old rules, seeds 1 / 2 | Full shots to 10 hexes, 1 / 2 | **To 8 hexes (now), 1 / 2** |
-|---|---|---|---|---|
-| Order wins, all battles | 55–66 % | 70.50 / 69.00 | 63.42 / 60.83 | **64.42 / 62.92** |
-| Order wins, field | 60–73 % | 79.50 / 79.33 | 69.67 / 69.50 | **73.50 / 73.17, not met** |
-| Median of rounds, field | up to 9 | 7 / 7 | 8 / 9 | **9 / 9** |
-| Median of rounds, siege | up to 14 | 12 / 12 | 13 / 13 | **13 / 12** |
-| Damage done by shots, field | up to 38 % | 24.51 / 26.07 | 37.74 / 38.82, not met | **32.09 / 33.74** |
-| Half shooters win against melee only | up to 65 % | 45.00 / 49.00 | 98.50 / 98.00, not met | **84.50 / 90.50, not met** |
-| Battles ended by the round cap | 0 | 0 / 0 | 0 / 0 | **0 / 0** |
+| Figure | Limit | Old rules, seeds 1 / 2 | Full shots to 10 hexes, 1 / 2 | To 8 hexes, 1 / 2 | **To 4 hexes (now), 1 / 2** |
+|---|---|---|---|---|---|
+| Order wins, all battles | 55–66 % | 70.50 / 69.00 | 63.42 / 60.83 | 64.42 / 62.92 | **65.58 / 65.33** |
+| Order wins, field | 60–73 % | 79.50 / 79.33 | 69.67 / 69.50 | 73.50 / 73.17, not met | **69.67 / 69.83** |
+| Median of rounds, field | up to 9 | 7 / 7 | 8 / 9 | 9 / 9 | **9 / 9** |
+| Median of rounds, siege | up to 14 | 12 / 12 | 13 / 13 | 13 / 12 | **12 / 12** |
+| Damage done by shots, field | up to 38 % | 24.51 / 26.07 | 37.74 / 38.82, not met | 32.09 / 33.74 | **25.01 / 25.99** |
+| Half shooters win against melee only | up to 65 % | 45.00 / 49.00 | 98.50 / 98.00, not met | 84.50 / 90.50, not met | **56.00 / 59.00** |
+| Battles ended by the round cap | 0 | 0 / 0 | 0 / 0 | 0 / 0 | **0 / 0** |
 
-The distance went from 10 to 8 because the share of shots was above its limit for seed 2 and half shooters above theirs. `AI_COVER_VALUE_PERCENT` was tried at 15 and 45 with seed 1: every battle is the same as with 30, because going forward has no score to compare it with ([battle-ai](battle-ai.md), *Zones*).
+The distance went from 10 to 8 at first, because the share of shots was above its limit for seed 2 and half shooters above theirs. `AI_COVER_VALUE_PERCENT` was tried at 15 and 45 with seed 1: every battle is the same as with 30, because going forward has no score to compare it with ([battle-ai](battle-ai.md), *Zones*).
 
-Whole games (`npm run sim -- games`, 160, seed 1): 10.63 % are without a winner by day 112, against 15.00 % by the old rules (the limit is five points more). The computer thinks no longer over a move: 279 µs on average over the 1200 battles of seed 1, against 290 µs by the old rules on the same machine (the limit is one and a half times as long).
+Whole games (`npm run sim -- games`, 160, seed 1): 12.50 % are without a winner by day 112 with full shots to 4 hexes and 10.63 % to 8, against 15.00 % by the old rules (the limit is five points more). The computer thinks no longer over a move (measured at 8 hexes): 279 µs on average over the 1200 battles of seed 1, against 290 µs by the old rules on the same machine (the limit is one and a half times as long).
 
-**Two limits are not met; the choice is open.** Each option was run on both seeds, everything else as now:
+**The decision: full shots to 4 hexes, chosen by the owner on 2026-12-28.** At 8 hexes two limits were not met. Each option was run on both seeds, everything else the same:
 
 | Option | Half shooters win | Order, field | Order, all | Shots, field | Its price |
 |---|---|---|---|---|---|
-| 1. Full shots to 4 hexes | 56.00 / 59.00 | 69.67 / 69.83 | 65.58 / 65.33 | 25.01 / 25.99 | The limits of the battles and of the equal armies are met; whole games were not run with it. A shooter is at full strength only near the enemy, and creatures without the distance penalty gain much more than now. |
+| **1. Full shots to 4 hexes (chosen)** | 56.00 / 59.00 | 69.67 / 69.83 | 65.58 / 65.33 | 25.01 / 25.99 | The limits of the battles, of the equal armies and of whole games are met. A shooter is at full strength only near the enemy, and creatures without the distance penalty gain much more than now. |
 | 2. Full shots to 6 hexes, beyond them 35 % instead of half | 60.00 / 61.00 | 74.33 / 74.83 | 66.08 / 64.17 | 24.59 / 25.68 | The armies are even; the Order is above its limit in the field and, for seed 1, in all battles, and has to be weakened in its creatures. |
-| 3. Leave 8 hexes | 84.50 / 90.50 | 73.50 / 73.17 | 64.42 / 62.92 | 32.09 / 33.74 | The Order is above its limit in the field by half a point. An army of melee stacks alone loses to a mixed one of the same strength, so shooters are a must until their cost or the abilities of melee stacks change. |
+| 3. Full shots to 8 hexes, as before the decision | 84.50 / 90.50 | 73.50 / 73.17 | 64.42 / 62.92 | 32.09 / 33.74 | The Order is above its limit in the field by half a point. An army of melee stacks alone loses to a mixed one of the same strength, so shooters are a must until their cost or the abilities of melee stacks change. |
 
 At 5 hexes half shooters win 65.50 / 70.00 %, at 6 hexes 79.00 / 78.00 %.
 
@@ -126,7 +126,7 @@ A tower rates a stack by the same steps: within steps + 1 of a defender it is th
 |---|---|---|---|---|---|---|---|---|
 | Steps | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 
-- `LONG_SHOT_DISTANCE = 8` (`our value`; the reference has 10)
+- `LONG_SHOT_DISTANCE = 4` (`our value`, the decision in *Bench*; the reference has 10)
 - `AI_COVER_VALUE_PERCENT = 30` (`our value`, [battle-ai](battle-ai.md))
 
 ## Content tables

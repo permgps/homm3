@@ -3,8 +3,8 @@
 // session plays them in order through BattlePlaybackHost.
 import { BANNER_FALL_MORALE, SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { audio, castSfx, deathSfx, hitSfx } from "../audio";
-import { BANNER_TEXT_COLORS } from "../../render/sprites";
+import { audio, breathSfx, castSfx, deathSfx, hitSfx } from "../audio";
+import { BANNER_TEXT_COLORS, BREATH_BADGE } from "../../render/sprites";
 
 /** What a battle handler may use: the battle on screen, its scene and its log. */
 export interface BattlePlaybackHost {
@@ -13,6 +13,8 @@ export interface BattlePlaybackHost {
   animateMove(unitId: number, path: Hex[]): Promise<void>;
   animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void>;
   animateDeath(unitId: number): Promise<void>;
+  /** The unit breathes the element along the hexes (field indices, from it outward). */
+  animateBreath(unitId: number, element: string, hexes: number[]): Promise<void>;
   /** The particle-and-flash effect of a spell over the given hexes; resolves when it is over. */
   animateSpell(spellId: string, targets: Hex[]): Promise<void>;
   pulse(unitId: number, color: number, text: string): void;
@@ -50,6 +52,9 @@ function nameOf(host: BattlePlaybackHost, unitId: number): string {
   const unit = host.battle.units.find((u) => u.id === unitId);
   return unit ? unitName(unit) : `#${unitId}`;
 }
+
+/** The damage over a stack, with the dead after it. */
+const lossBadge = (damage: number, killed: number): string => (killed > 0 ? `−${damage} (${killed})` : `−${damage}`);
 
 /** A siege target's Russian name (a wall segment, the gate or a tower; its id when the text is missing). */
 function siegePartName(id: string): string {
@@ -95,6 +100,28 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
     const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
     host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed, surroundPercent(e.surround)));
+  },
+
+  breathed: async (e, host) => {
+    audio.play(breathSfx(e.element), 0.7);
+    host.write(t.battle.log.breathed(nameOf(host, e.unitId), t.battle.breath.exhaled[e.element] ?? e.element));
+    await host.animateBreath(e.unitId, e.element, e.hexes);
+  },
+
+  breathHit: (e, host) => {
+    const [whom, element] = [nameOf(host, e.targetId), t.battle.breath.element[e.element] ?? e.element];
+    host.pulse(e.targetId, e.immune ? BREATH_BADGE.immune : BREATH_BADGE.hurt, e.immune ? t.battle.breath.immuneBadge : lossBadge(e.damage, e.killed));
+    host.write(e.immune ? t.battle.log.breathImmune(element, whom) : t.battle.log.breathHit(element, whom, e.damage, e.killed));
+  },
+
+  breathEffect: (e, host) => host.write(t.battle.log.breathEffect[e.element]?.(nameOf(host, e.unitId)) ?? ""),
+
+  breathEffectEnded: (e, host) => host.write(t.battle.log.breathEffectEnded[e.element]?.(nameOf(host, e.unitId)) ?? ""),
+
+  burned: (e, host) => {
+    audio.play("burn", 0.5);
+    host.pulse(e.unitId, BREATH_BADGE.hurt, lossBadge(e.damage, e.killed));
+    host.write(t.battle.log.burned(nameOf(host, e.unitId), e.damage, e.killed));
   },
 
   unitDied: async (e, host) => {
@@ -175,9 +202,10 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     host.write(t.battle.log.unitResurrected(nameOf(host, e.unitId), e.count));
   },
 
-  hexObstacleCreated: (e, host) => host.write(t.battle.log.obstacleCreated(obstacleName(e.obstacle))),
+  // The breath that sets a whole line on fire, and the turn that puts it out, need no line for each hex.
+  hexObstacleCreated: (e, host) => e.obstacle === "breathFire" ? undefined : host.write(t.battle.log.obstacleCreated(obstacleName(e.obstacle))),
 
-  hexObstacleRemoved: (e, host) => host.write(t.battle.log.obstacleRemoved(obstacleName(e.obstacle))),
+  hexObstacleRemoved: (e, host) => e.obstacle === "breathFire" ? undefined : host.write(t.battle.log.obstacleRemoved(obstacleName(e.obstacle))),
 
   tacticsStarted: (e, host) => host.write(t.battle.log.tacticsStarted(e.columns)),
 

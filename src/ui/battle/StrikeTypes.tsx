@@ -2,6 +2,7 @@
 // used now; and the two buttons of a strike aimed by a finger. The state is the aim's (src/app/battle/strikeAim.ts).
 import { controller } from "../../app/controller";
 import { useBattleUI } from "../../app/battle/battleUI";
+import { ownNames } from "../../app/battle/forecast";
 import type { StrikeOption, StrikeType } from "../../game";
 import { t } from "../../i18n";
 import { STRIKE_GLYPHS } from "../../render/sprites";
@@ -55,18 +56,22 @@ export function StrikeTypes({ keys = false }: { keys?: boolean }) {
 }
 
 /** A strike is aimed by a finger and waits for its confirmation. */
-export const useTouchAim = () => useBattleUI((s) => s.aim !== null && s.aim.touch && s.aim.targetId !== null);
+export const useTouchAim = () => useBattleUI((s) => s.aim !== null && s.aim.touch && s.aim.aimed);
 
 /** «Ударить» («Выстрелить») and «Отмена». */
 export function AimButtons() {
   const aimed = useTouchAim();
   const type = useBattleUI((s) => s.aim?.type ?? "melee");
+  const own = useBattleUI((s) => (s.aim?.type === "lineBreath" && s.forecast ? ownNames(s.forecast) : ""));
   if (!aimed) return null;
   return (
     <div className="aim-buttons">
       <button className="btn primary aim-confirm" onClick={() => controller.battleAim("confirm")}>
         <Glyph type={type} />
-        {t.battle.aim.act[type]}
+        <span className="strike-type-text">
+          <span>{t.battle.aim.act[type]}</span>
+          {own ? <span className="strike-warns">{t.battle.breath.warnsOwn(own)}</span> : null}
+        </span>
       </button>
       <button className="btn aim-cancel" onClick={() => controller.battleAim("cancel")}>
         {t.battle.aim.cancel}

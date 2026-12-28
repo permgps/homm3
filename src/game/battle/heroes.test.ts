@@ -5,6 +5,7 @@
 // copied from its Tests section. Test creatures, artifacts and a test hero
 // definition are added to the content tables and removed after each case.
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { actionRefusal, applyAction, catapultHitChance, createBattle, damageRange, machineControlled, type BattleEvent } from ".";
 import { ARTIFACTS, CREATURES, FACTIONS, HERO_DEF_NAMES, HEROES, type ArtifactDef, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
@@ -321,7 +322,7 @@ describe("skills", () => {
         expect(machineControlled(state, b, ballista!)).toBe(level > 0);
         // Hero attack 0: base 2–3; the ballista's attack 10 against defense 10. The target in range (no long-shot halving).
         const target = b.units.find((u) => u.side === 1 && u.machine === null)!;
-        target.x = 6;
+        Object.assign(target, { x: ballista!.x + LONG_SHOT_DISTANCE, y: ballista!.y });
         // The banner of a hero (battle-banner.md) is not measured here.
         b.sides[1].banner = null;
         b.activeId = ballista!.id;

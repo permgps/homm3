@@ -22,6 +22,7 @@ export interface ForecastHit extends Blow {
 export interface StrikeForecast extends Blow {
   type: AimedStrike;
   targetId: number;
+  name: string;
   /** What the target's answer does to the attacker; null: there is none. */
   retaliation: Blow | null;
   /** The named causes, a line each in the forecast window. */
@@ -43,6 +44,7 @@ export function strikeForecast(state: GameState, b: BattleState, attacker: Battl
   return {
     type: choice.type,
     targetId: choice.targetId,
+    name: unitLabel(b.units.find((u) => u.id === choice.targetId)!),
     ...blow(p.target),
     retaliation: p.retaliation && blow(p.retaliation),
     terms: p.terms,
@@ -66,27 +68,38 @@ export interface ForecastRow {
 }
 
 const range = ([lo, hi]: [number, number]): string => (lo === hi ? `${lo}` : `${lo}–${hi}`);
-const told = ({ damage, kills }: Blow): string => t.battle.forecast.blow(range(damage), range(kills));
+/** A breath that does nothing to a stack: it is immune. */
+const untouched = (type: AimedStrike, { damage }: Blow): boolean => type === "lineBreath" && damage[1] === 0;
+const told = ({ damage, kills }: Blow, type: AimedStrike = "melee"): string => untouched(type, { damage, kills }) ? t.battle.breath.immune : t.battle.forecast.blow(range(damage), range(kills));
+
+/** The own stacks a strike hits, by their names; empty: none. */
+export const ownNames = (forecast: StrikeForecast): string => [...new Set(forecast.hits.filter((h) => h.own).map((h) => h.name))].join(", ");
+
+/** The damage written over every stack on the line of a breath. */
+export const damageLabels = (forecast: StrikeForecast): { unitId: number; own: boolean; text: string }[] =>
+  [{ ...forecast, unitId: forecast.targetId, own: false }, ...forecast.hits].map(({ unitId, own, damage, kills }) => ({ unitId, own, text: untouched(forecast.type, { damage, kills }) ? t.battle.breath.immuneBadge : range(damage) }));
 
 /** What the strike does to the others: a line each, or where room is short one for the enemies and one for the own stacks. */
-export function hitRows(hits: readonly ForecastHit[], short: boolean): ForecastRow[] {
+export function hitRows(hits: readonly ForecastHit[], short: boolean, type: AimedStrike = "melee"): ForecastRow[] {
   const groups = [hits.filter((h) => !h.own), hits.filter((h) => h.own)];
   return groups.flatMap((group): ForecastRow[] => {
     const own = group[0]?.own ?? false;
-    const say = own ? t.battle.forecast.own : t.battle.forecast.hit;
-    if (!short || group.length < 2) return group.map((h) => ({ kind: own ? "own" : "hit", text: say(h.name, told(h)) }));
+    const say = own ? (type === "lineBreath" ? t.battle.breath.hitsOwn : t.battle.forecast.own) : t.battle.forecast.hit;
+    if (!short || group.length < 2) return group.map((h) => ({ kind: own ? "own" : "hit", text: say(h.name, told(h, type)) }));
     const sum = (of: "damage" | "kills"): [number, number] => [0, 1].map((i) => group.reduce((n, h) => n + h[of][i], 0)) as [number, number];
-    return [{ kind: own ? "own" : "hit", text: say(t.battle.forecast.stacks(group.length), told({ damage: sum("damage"), kills: sum("kills") })) }];
+    // A breath names the own stacks also where room is short.
+    const who = own && type === "lineBreath" ? [...new Set(group.map((h) => h.name))].join(", ") : t.battle.forecast.stacks(group.length);
+    return [{ kind: own ? "own" : "hit", text: say(who, told({ damage: sum("damage"), kills: sum("kills") })) }];
   });
 }
 
 /** The lines of the forecast window from the top. */
 export function forecastRows(forecast: StrikeForecast, short = false): ForecastRow[] {
   return [
-    { kind: "blow", text: t.battle.forecast.strike[forecast.type](told(forecast)) },
+    { kind: "blow", text: t.battle.forecast.strike[forecast.type](forecast.type === "lineBreath" ? t.battle.breath.on(forecast.name, told(forecast, forecast.type)) : told(forecast)) },
     ...(forecast.retaliation ? [{ kind: "answer" as const, text: t.battle.forecast.answer(told(forecast.retaliation)) }] : []),
     ...forecastLines(forecast).map((text) => ({ kind: "term" as const, text })),
-    ...hitRows(forecast.hits, short),
+    ...hitRows(forecast.hits, short, forecast.type),
     ...(forecast.holders.length > 0 ? [{ kind: "zone" as const, text: t.battle.forecast.holders(forecast.holders.length) }] : []),
   ];
 }

@@ -2,6 +2,7 @@
 // on plain ground; every expected number is a literal of the brief. Neighbours of (7, 5): (8, 5), (8, 4), (7, 4),
 // (6, 5), (7, 6), (8, 6).
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { applyAction, createBattle, damageRange, hexDistance, hexNeighbors, occupiedHexes, reachable, strikeTerms, type BattleEvent, type BattleSetup } from ".";
 import { BATTLE_RELIEF, BATTLE_RELIEF_KINDS, CREATURES, FACTIONS, TERRAIN_IDS, type AbilitySpec, type CreatureDef } from "../content";
 import type { BattleState, BattleUnit, GameState, Side, TerrainId } from "../core";
@@ -44,7 +45,8 @@ function strike(d: ReturnType<typeof duel>, ranged: boolean, retaliation = false
 }
 
 describe("relief and damage", () => {
-  const far: [[number, number], [number, number]] = [[3, 5], [9, 5]];
+  /** The greatest distance of a full shot. */
+  const far: [[number, number], [number, number]] = [[9 - LONG_SHOT_DISTANCE, 5], [9, 5]];
   const near: [[number, number], [number, number]] = [[6, 5], [7, 5]];
 
   it("forest: a shot at a stack in it deals 25 % less, a shot from it and a melee strike are as on plain ground", () => {
@@ -74,7 +76,7 @@ describe("relief and damage", () => {
     const [s, t] = [shooter("tShot"), creature("tFoe")];
     const both = duel(s, t, ...far, [...on("hill", far[0]), ...on("forest", far[1])]);
     expect(strike(both, true)).toEqual({ damage: 172, terms: [{ kind: "relief", percent: 15, id: "hill" }, { kind: "relief", percent: -25, id: "forest" }] });
-    // More than ten hexes: 200 × 0.5 × 1.15 × 0.75 = 86.25.
+    // A long shot: 200 × 0.5 × 1.15 × 0.75 = 86.25.
     expect(strike(duel(s, t, [2, 5], [13, 5], [...on("hill", [2, 5]), ...on("forest", [13, 5])]), true).damage).toBe(86);
 
     // A standing wall between them, on a siege laid out by hand: the same factor of a half.
@@ -85,7 +87,7 @@ describe("relief and damage", () => {
     const wall = siege.siege!.walls[0].hexes[0];
     const row = Math.floor(wall / siege.width);
     const [a, d] = [siege.units.find((u) => u.side === 0 && u.machine === null)!, siege.units.find((u) => u.side === 1)!];
-    Object.assign(a, { x: (wall % siege.width) - 3, y: row });
+    Object.assign(a, { x: (wall % siege.width) + 2 - LONG_SHOT_DISTANCE, y: row });
     Object.assign(d, { x: (wall % siege.width) + 2, y: row });
     // The hero's own skills and banner are out of it: the shot over the wall without relief is the measure.
     hero.primary = { attack: 0, defense: 0, power: 0, knowledge: 0 };
@@ -98,9 +100,9 @@ describe("relief and damage", () => {
 
   it("reads the hex the strike is made from, and the head of a large creature", () => {
     const [s, t, big] = [shooter("tShot"), creature("tFoe"), creature("tBig", { size: 2 })];
-    const d = duel(s, t, ...far, on("hill", [5, 5]));
-    expect(damageRange(d.state, d.b, d.attacker, d.target, true, false, { from: { x: 5, y: 5 } })).toEqual([230, 230]);
-    expect(strikeTerms(d.state, d.b, d.attacker, d.target, true, { x: 5, y: 5 })).toEqual([{ kind: "relief", percent: 15, id: "hill" }]);
+    const d = duel(s, t, ...far, on("hill", [8, 4]));
+    expect(damageRange(d.state, d.b, d.attacker, d.target, true, false, { from: { x: 8, y: 4 } })).toEqual([230, 230]);
+    expect(strikeTerms(d.state, d.b, d.attacker, d.target, true, { x: 8, y: 4 })).toEqual([{ kind: "relief", percent: 15, id: "hill" }]);
     // Side 1 looks left: the head at (9, 5), the tail at (10, 5).
     expect(strike(duel(s, big, ...far, on("forest", [9, 5])), true).damage).toBe(150);
     expect(strike(duel(s, big, ...far, on("forest", [10, 5])), true).damage).toBe(200);
@@ -115,7 +117,8 @@ describe("relief and damage", () => {
 
   it("each target of an area shot counts its own hex", () => {
     const [s, t] = [shooter("tArea", {}, [{ id: "areaShot", params: { radius: 1 } }]), creature("tFoe")];
-    const d = duel(s, t, ...far, on("forest", [10, 5]));
+    // The farther target too is within the distance of a full shot.
+    const d = duel(s, t, [10 - LONG_SHOT_DISTANCE, 5], [9, 5], on("forest", [10, 5]));
     d.b.units.push({ ...d.target, id: 3, x: 10, y: 5, effects: [] });
     const events = applyAction(d.state, d.b, { type: "shoot", targetId: d.target.id });
     expect(events.filter((e): e is Extract<BattleEvent, { type: "strike" }> => e.type === "strike").map((e) => [e.targetId, e.damage])).toEqual([[2, 200], [3, 150]]);

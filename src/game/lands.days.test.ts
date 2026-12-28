@@ -283,8 +283,9 @@ it("a save of version 11 without the regions field opens as an ordinary game", (
   // A garrison hero, whom only the regions mode counts in the limit of heroes.
   const town = game.objects.find((o): o is TownObject => o.kind === "town" && o.owner === ME)!;
   town.garrisonHeroId = game.heroes.find((h) => h.owner === ME)!.id;
-  const { lands, ...old } = JSON.parse(serializeGame(game)) as GameState;
-  expect([lands, old.version]).toEqual([null, 11]);
+  const { lands, ...now } = JSON.parse(serializeGame(game)) as GameState;
+  expect(lands).toBeNull();
+  const old = { ...now, version: 11 };
   const loaded = deserializeGame(JSON.stringify(old));
   expect(loaded).toEqual(game);
   expect(loaded.lands).toBeNull();

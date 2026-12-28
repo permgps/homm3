@@ -6,6 +6,7 @@
 // monster: a test hero (no skills but the school, no artifacts but the book)
 // on side 0, test creatures added to CREATURES and removed after each case.
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import {
   actionRefusal,
   applyAction,
@@ -397,7 +398,7 @@ describe("spell table", () => {
   spellCases("shield", [85, 85, 70, 70], (level, melee) => {
     const s = field("shield", level, creature("tOwn"), creature("tFive", [{ id: "shooter" }, { id: "noMeleePenalty" }], { shots: 10 }), { count: 5 });
     // Within the distance of a full shot.
-    s.E.x = 10;
+    s.E.x = s.A.x + LONG_SHOT_DISTANCE;
     cast(s, "shield", level === 3 ? null : at(s.A));
     expect(damageRange(s.state, s.b, s.E, s.A, false)[0]).toBe(melee);
     expect(damageRange(s.state, s.b, s.E, s.A, true)[0]).toBe(100);
@@ -491,7 +492,7 @@ describe("spell table", () => {
   spellCases("forgetfulness", [50, 50, 0, 0], (level, shot) => {
     const archer = creature("tArcher", [{ id: "shooter" }, { id: "noMeleePenalty" }], { shots: 10 });
     const s = field("forgetfulness", level, creature("tOwn"), archer, { count: 5 });
-    s.E.x = 10;
+    s.E.x = s.A.x + LONG_SHOT_DISTANCE;
     cast(s, "forgetfulness", level >= 2 ? null : at(s.E));
     if (shot > 0) expect(damageRange(s.state, s.b, s.E, s.A, true)[0]).toBe(shot);
     else expect(s.b.units.filter((u) => u.side === 1).every((u) => u.effects.some((e) => e.type === "control" && e.value === 0))).toBe(true);

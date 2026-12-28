@@ -355,6 +355,8 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Move / shoot | Left-click |
 | Strike from a chosen side | Point at the enemy: a half-transparent figure shows where the stack will stand, an arrow whom it strikes. Move the pointer round inside the enemy to change the side, then click once |
 | Choose what to strike with | «Чем бить» in the panel (a stack with more than one type), or `1`, `2`, `3` in the order of the buttons. A type that cannot be used says why |
+| Breathe along a line | «Дыхание» in the row «Чем бить»: the line follows the pointer round the stack, with the damage over everyone on it, own stacks too. Click once to breathe; on a grey line there is no enemy and a click does nothing |
+| What burning ground does | Point at the hex: the status line tells the damage; right-click it for when it goes out |
 | Go back to the usual type | `Esc` (a second press opens the system options) |
 | The way of a move | Point at a hex the stack can reach: dots show the way, and the enemy stack whose zone ends the move there is outlined and named in the status line |
 | Unit info, and where an enemy can get | Right-click; an enemy's card also marks with diamonds the hexes it could reach, until the next click; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
@@ -426,6 +428,8 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | First the place, then the enemy | Tap a hex beside an enemy, then the enemy: the aim starts from that hex, for a shooter as a melee strike |
 | Leave the aim | «Отмена», or a tap elsewhere on the field. A tap on another enemy aims at it |
 | Choose what to strike with | The row «Чем бить»: above the bottom panel on a phone held upright, in the panel otherwise |
+| Breathe along a line | «Дыхание» in that row: round markers appear around the stack, grey ones where no enemy is on the line. Tap a marker or an enemy to choose the direction, then the enemy again or «Выдохнуть». A marker never breathes; «Отмена» or a tap elsewhere takes the direction back |
+| What burning ground does | Tap the hex: the status line tells the damage; hold it for when it goes out |
 | The way of a move | The first tap on a hex shows the way and the enemy whose zone ends the move there; the second tap goes |
 | Forecast | The first tap on the target opens the same window as the mouse and outlines the helping stacks. The window lets touches through. On a phone held sideways several stacks hit are given as totals; the card of the target (long press) names each |
 | Relief forecast | The same window on the first tap: «цель в лесу −25%», «с холма +15%», «цель на холме −10%» |

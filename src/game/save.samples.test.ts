@@ -7,6 +7,8 @@ import {
   CREATURES,
   HEROES,
   SAVE_VERSION,
+  breathOf,
+  breathsLeft,
   canReadSave,
   challengeProgress,
   chooseAction,
@@ -89,7 +91,7 @@ describe("version 10 samples", () => {
   for (const { name, text } of SAMPLES) {
     it(`${name}: loads with the default of every new field, everything else as it was`, () => {
       const state = deserializeGame(text);
-      expect(state.version).toBe(11);
+      expect(state.version).toBe(12);
       expect(state.captives).toEqual([]);
       expect(state.absences).toEqual([]);
       expect(state.bondsMet).toEqual([]);
@@ -126,10 +128,10 @@ describe("version 10 samples", () => {
 
     if (name === "field-battle" || name === "siege") {
       it(`${name}: the battle goes on without relief and banners`, () => {
-        // Rounds, winner and stacks left by the present rules of movement (steps and zones), read off a run.
+        // Rounds, winner and stacks left by the present rules (steps, zones, the distance of a full shot), read off a run.
         const ends = {
           "field-battle": { winner: 0, round: 5, left: ["slinger 44", "cultist 2"] },
-          siege: { winner: 1, round: 4, left: ["slinger 4", "shieldbearer 6", "archer 8", "catapult 1"] },
+          siege: { winner: 1, round: 4, left: ["slinger 1", "shieldbearer 6", "archer 8", "catapult 1"] },
         };
         const world = createWorld(deserializeGame(text));
         const battle = world.state.battle!;
@@ -167,7 +169,7 @@ describe("version 10 samples", () => {
       expect(deserializeGame(serializeGame(state))).toEqual(state);
     });
 
-    it(`${name}: plays a week and saves as version 11`, { timeout: 120_000 }, () => {
+    it(`${name}: plays a week and saves as version 12`, { timeout: 120_000 }, () => {
       let world = createWorld(deserializeGame(text));
       const start = world.state.day;
       finishPending(world);
@@ -187,7 +189,7 @@ describe("version 10 samples", () => {
         for (const player of world.state.players) expect(player.errands).toHaveLength(player.eliminated ? 0 : 3);
       }
       expect((JSON.parse(serializeGame(world.state)) as { version: number }).version).toBe(SAVE_VERSION);
-      expect(SAVE_VERSION).toBe(11);
+      expect(SAVE_VERSION).toBe(12);
     });
   }
 });
@@ -226,6 +228,30 @@ describe("version 11 samples", () => {
     expect(field.units.some((u) => veteranRank(u.exp) > 0)).toBe(true);
     expect(load("siege").battle?.siege).toBeTruthy();
     expect([load("lands"), load("lands-battle")].map((s) => [s.lands !== null, s.battle !== null])).toEqual([[true, false], [true, true]]);
+  });
+
+  it("field-battle: every breather has its full supply, and the battle is played to its end", () => {
+    const world = createWorld(load("field-battle"));
+    const battle = world.state.battle!;
+    const breathers = battle.units.filter((u) => breathOf(u.creature));
+    expect(breathers.map((u) => [u.creature, "breathsLeft" in u, breathsLeft(u)])).toEqual([["ancientSerpent", false, 2]]);
+    let breaths = 0;
+    while (world.state.battle) {
+      const action = chooseAction(world.state, battle);
+      if (action.type === "breathe") breaths++;
+      expect(dispatch(world, { type: "battleAction", action }).ok).toBe(true);
+    }
+    expect(battle.winner).not.toBeNull();
+    expect(breathsLeft(breathers[0])).toBe(2 - breaths);
+  });
+
+  it("a battle of version 11 with acid, cold and fire in it is saved and loaded as it is", () => {
+    const state = load("field-battle");
+    const serpent = state.battle!.units.find((u) => u.creature === "ancientSerpent")!;
+    Object.assign(serpent, { breathsLeft: 1, burnt: true });
+    serpent.effects.push({ type: "speed", value: -25, mode: "percent", source: { kind: "breath", id: "ice" }, duration: { kind: "untilOwnTurnEnd" } });
+    state.battle!.spellObstacles.push({ hex: 20, obstacle: "breathFire", side: 0, roundsLeft: 2, element: "fire", unitId: serpent.id, damage: 40, revealed: true });
+    expect(deserializeGame(serializeGame(state))).toEqual(state);
   });
 
   for (const { name, text } of games) {
@@ -371,7 +397,7 @@ describe("a player already out of the game", () => {
 
 describe("canReadSave", () => {
   it("is true for the present version and for the versions whose migrations reach it", () => {
-    expect([11, 10].map(canReadSave)).toEqual([true, true]);
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 10.5, Number.NaN].map(canReadSave)).toEqual(new Array(13).fill(false));
+    expect([12, 11, 10].map(canReadSave)).toEqual([true, true, true]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 10.5, Number.NaN].map(canReadSave)).toEqual(new Array(13).fill(false));
   });
 });

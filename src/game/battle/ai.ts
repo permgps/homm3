@@ -21,6 +21,7 @@ import { affectedUnits, hasSpellBook, isImmune, manaCost, resistChance, schoolLe
 import { isShooter } from "./abilities";
 import { aiValueOf, better, damageValue, healthLeft, hpOf, meleeScore, shootScore, signFor, type Scored } from "./aiScore";
 import { failedSiege, flies, hasShots, insideWalls, onGate, pathToDefender, salliesOut } from "./aiSiege";
+import { bestBreath, linedUp, sharedLines } from "./aiBreath";
 import { coverHex, hexAt, screenMove, stepBack } from "./aiZones";
 import { bannerBearer, canCarryBanner, canPassBanner } from "./banner";
 import type { BattleAction, BattleEvent } from "./events";
@@ -250,24 +251,28 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
     if (better(c, shot)) shot = c;
   }
   const reach = me.reach();
+  const shared = sharedLines(state, b, unit);
   for (const choice of strikeChoices(me, "melee")) {
     const [e, h] = [getUnit(b, choice.targetId), strikeHead(unit, choice)];
     // Such a defender strikes only from inside its walls or from the gate; it does not walk out.
     if (walled && !insideWalls(b, h) && !onGate(b, h)) continue;
-    const c: Scored = { action: strikeAction(choice), score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, strikeStance(unit, e, h).attacker, isShooter(unit)) };
+    const c: Scored = { action: strikeAction(choice), score: meleeScore(state, b, unit, e, h), targetId: e.id, hex: hexIndex(b, h.x, h.y), standing: standing(b, strikeStance(unit, e, h).attacker, isShooter(unit)), lined: linedUp(b, unit, h, shared) };
     if (better(c, blow)) blow = c;
   }
   const open = walled ? [...reach.keys()].filter((i) => insideWalls(b, hexAt(b, i)) || onGate(b, hexAt(b, i))) : [...reach.keys()];
-  const back = shot ? null : stepBack(state, b, unit, open, blow);
+  const back = shot ? null : stepBack(state, b, unit, open, blow, shared);
   if (back) return back;
   const best = shot && (!blow || better(shot, blow)) ? shot : blow;
+  // A breath has few uses: it has to be worth more than the best strike.
+  const breath = bestBreath(me);
+  if (breath && breath.score > (best?.score ?? 0)) return breath.action;
   if (best && best.score > 0) return best.action;
 
   // Holding back — cover, waiting, standing — is for a side with a shooter to wait for; the other side goes forward.
   const enemyToAct = [...b.queue, ...b.waitQueue].some((id) => enemies.some((e) => e.id === id));
   const canWait = !unit.waited && enemyToAct;
   if (hasShots(b, unit.side)) {
-    const place = coverHex(state, b, unit, open);
+    const place = coverHex(state, b, unit, open, shared);
     if (place && (place.x !== unit.x || place.y !== unit.y)) return { type: "move", to: place };
     if (place) return canWait ? { type: "wait" } : { type: "defend" };
     if (!walled && canWait) return { type: "wait" };
@@ -279,11 +284,11 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
   if (b.siege && ownerSide(unit) === 0 && !flies(unit) && !pathToDefender(b, unit)) {
     const goals = [...b.siege.gate.hexes, ...b.siege.walls.filter((w) => w.hp <= 0).flatMap((w) => w.hexes)].map((i) => hexAt(b, i));
     const goal = goals.reduce<Hex | null>((m, g) => (m === null || hexDistance(unit, g) < hexDistance(unit, m) ? g : m), null);
-    const to = goal ? stepToward(state, b, unit, reach, [goal]) : null;
+    const to = goal ? stepToward(state, b, unit, reach, [goal], shared) : null;
     return to ? { type: "move", to } : { type: "defend" };
   }
   // Everyone else closes the distance to the nearest enemy.
-  const to = stepToward(state, b, unit, reach, enemies);
+  const to = stepToward(state, b, unit, reach, enemies, shared);
   return to ? { type: "move", to } : { type: "defend" };
 }
 

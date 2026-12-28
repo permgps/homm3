@@ -346,7 +346,7 @@ describe("strikeOptions", () => {
   });
 
   it("a record of the table is all a type needs", () => {
-    expect(Object.keys(STRIKE_TYPES)).toEqual(["melee", "shoot", "creatureCast"]);
+    expect(Object.keys(STRIKE_TYPES)).toEqual(["melee", "shoot", "lineBreath", "creatureCast"]);
   });
 });
 

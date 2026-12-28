@@ -369,7 +369,7 @@ export type School = "air" | "earth" | "fire" | "water";
 
 /** Where a bonus comes from; bonuses with the same source, type and subtype do not stack. */
 export interface BonusSource {
-  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond" | "banner";
+  kind: "skill" | "artifact" | "specialty" | "spell" | "building" | "terrain" | "object" | "creature" | "hero" | "faction" | "ability" | "captivity" | "errand" | "rank" | "veteran" | "bond" | "banner" | "breath";
   id: string;
 }
 
@@ -377,6 +377,8 @@ export type BonusDuration =
   | { kind: "permanent" }
   | { kind: "rounds"; rounds: number }
   | { kind: "untilNextBattle" }
+  /** Until the turn of the stack that carries it ends (a lost turn ends too, waiting does not). */
+  | { kind: "untilOwnTurnEnd" }
   | { kind: "untilEndOfBattle" }
   | { kind: "untilEndOfDay" }
   | { kind: "untilEndOfWeek" }
@@ -677,6 +679,10 @@ export interface BattleUnit {
   retaliationsLeft: number;
   /** Casts left in this battle (a spellcaster creature); 0 for others. */
   castsLeft: number;
+  /** Breaths along a line left in this battle; absent = the full supply (the `uses` of lineBreath). */
+  breathsLeft?: number;
+  /** Burning ground has hurt the stack in its present turn, so it does not hurt it again before the turn ends. */
+  burnt?: boolean;
   /** War-machine id, or null for a creature stack. */
   machine: string | null;
   /** Raised or summoned during the battle (not from an army slot). */
@@ -718,13 +724,17 @@ export interface BattleUnit {
  * effect's obstacle kind, `side` the caster's side, `roundsLeft` null = no round limit; `spell` the spell
  * that made it, `damage` the caster's raw damage per touch (0 when it deals none; the target's own factors
  * apply when it is touched), `revealed` whether a hidden kind was touched and shown to both sides.
+ * The fire of a breath along a line names its `element` and the breather `unitId` instead of a spell
+ * (docs/mechanics/line-breath.md#the-burning-ground).
  */
 export interface SpellObstacle {
   hex: number;
   obstacle: string;
   side: Side;
   roundsLeft: number | null;
-  spell: string;
+  spell?: string;
+  element?: string;
+  unitId?: number;
   damage: number;
   revealed: boolean;
 }
@@ -887,7 +897,7 @@ export interface LandsState {
 }
 
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface GameState {
   version: typeof SAVE_VERSION;

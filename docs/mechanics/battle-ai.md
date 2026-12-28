@@ -84,6 +84,14 @@ The steps and zones of control of [battle-zones](battle-zones.md). Everything he
 - **No stalemate.** Cover, waiting and standing are for a side that has a shooter with shots; a side without one goes forward at once. So of two sides that only wait one always comes.
 - **Placement.** After the shooters have taken their relief, the sturdiest stack that does not shoot (total health × defense, the banners left out) stands in front of the most valuable shooter, the next one before the next: on the hex toward the enemy in its row, else on one of the two aslant. A hex of hard ground is not taken, and a stack without a free place stays.
 
+### Breath along a line
+
+The breath of [line-breath](line-breath.md). Everything here is `our value`.
+
+- **Its worth** is counted by the measure of a blow: for every stack on the line the AI value its mean damage takes, plus for an enemy and minus for one of its own, and for an enemy bearer the share of the banner. Nobody strikes back, so nothing is taken off for an answer. An immune stack is worth nothing. The acid, the cold and the fire that stay have no worth of their own.
+- **When it breathes**: the best direction (of equal ones the lower number) is worth more than 0 and more than the best blow or shot. When they are equal it strikes: the breaths are few. A defender behind the walls and a shooter with an enemy beside it compare in the same way.
+- **Not in one line.** While an enemy has a breath left, the hexes of every line of its present place on which another stack of the computer already stands are *shared*. Of places equal in worth and by relief the computer takes one that is not shared: the hex of a strike, the hex to cover shooters from, the step back of a shooter, the hex on the way to an enemy. It is a tie-break only: a greater worth goes first, and the breather may move before it breathes.
+
 ### The banner
 
 The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
@@ -112,7 +120,7 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 - **Waiting**: a creature waits only when its side has a shooter with shots, it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
 - **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, which the AI does not read.
 - **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
-- **Ties go to a fixed order** — the better hex by relief, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
+- **Ties go to a fixed order** — the better hex by relief, then one off a shared line of an enemy breather, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
 - **A human side under the AI never leaves** (`our value`, *Edge cases*). Reason: leaving gives up the army, and only the player decides that.
 - **Spells with no value rule score 0** and are not cast (`our value`, *Edge cases*): dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall, earthquake. Reason: their gain depends on positions this scoring does not model; casting them at random would waste mana.
 - **Auras get no move of their own** (`our value`). Reason: their effect is already in the bonus totals the estimates read, and placing units for an aura is a planner's work.
@@ -192,6 +200,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 10. **The banner** (`src/game/battle/bannerAi.test.ts`): handed to the sturdiest stack that does not shoot, once; the enemy bearer chosen before an equal stack; no value in a fallen banner.
 11. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
 12. **Zones** (`src/game/battle/ai.zones.test.ts`): the walk around a zone and out of one; a stack that covers its shooter, stays in its place, and does not where nothing can be closed; the shooter that steps back and the one that strikes; a side without shots goes forward, the defenders of a siege nobody can win go out; the ballista and a subjugated stack; the placement before the shooters.
+13. **Breath along a line** (`src/game/battle/ai.breath.test.ts`): the worth with enemies, own stacks, the immune and the bearer; a breath on two enemies in a line, a blow when it is worth more, none for nothing and none without a breath left; a place off the shared line for a strike, a cover, a step back and a walk.
 
 ## Sources
 

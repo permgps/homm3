@@ -374,7 +374,7 @@ describe("aiming a strike", () => {
 });
 
 describe("the lines of the forecast window", () => {
-  const forecast = (more: Partial<StrikeForecast>): StrikeForecast => ({ type: "melee", targetId: 1, damage: [10, 20], kills: [1, 2], retaliation: null, terms: [], hits: [], helpers: [], holders: [], ...more });
+  const forecast = (more: Partial<StrikeForecast>): StrikeForecast => ({ type: "melee", targetId: 1, name: "Волк", damage: [10, 20], kills: [1, 2], retaliation: null, terms: [], hits: [], helpers: [], holders: [], ...more });
   const hit = (name: string, own: boolean) => ({ unitId: 7, name, own, damage: [3, 5] as [number, number], kills: [0, 1] as [number, number] });
   const texts = (f: StrikeForecast, short = false) => forecastRows(f, short).map((r) => `${r.kind}: ${r.text}`);
 

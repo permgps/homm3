@@ -51,6 +51,7 @@ const ABILITY_TABLE = {
   attackAllAdjacent: { params: {}, effect: "battle" },
   frontArcAttack: { params: {}, effect: "battle" },
   breath: { params: {}, effect: "battle" },
+  lineBreath: { params: { element: "string", length: "number", percent: "number", uses: "number" }, effect: "battle" },
   areaShot: { params: { radius: "number", livingOnly: "boolean" }, effect: "battle" },
   fearless: { params: {}, effect: "battle" },
   undead: { params: {}, effect: "battle" },

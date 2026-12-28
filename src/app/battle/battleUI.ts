@@ -17,9 +17,11 @@ export interface AimUI {
   /** What the stack strikes with now. */
   type: AimedStrike;
   targetId: number | null;
-  /** The target was aimed at by a finger: the buttons «Ударить» and «Отмена» are shown, and a small field comes closer. */
+  /** A strike is aimed: at a target, or a breath in a direction chosen by itself. */
+  aimed: boolean;
+  /** The strike was aimed by a finger: the buttons «Ударить» and «Отмена» are shown, and a small field comes closer. */
   touch: boolean;
-  /** The hexes of the target and of every place to strike it from: kept in sight. */
+  /** The hexes of the target and of every place to strike it from, or the breather with its markers and the line: kept in sight. */
   clash: readonly Hex[];
   /** Where a shot is made from: kept in sight when there is room for it too. */
   shooter: readonly Hex[];

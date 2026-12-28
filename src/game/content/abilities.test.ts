@@ -21,6 +21,7 @@ const BRIEF: Record<string, Row> = {
   attackAllAdjacent: { params: {}, effect: "battle" },
   frontArcAttack: { params: {}, effect: "battle" },
   breath: { params: {}, effect: "battle" },
+  lineBreath: { params: { element: "string", length: "number", percent: "number", uses: "number" }, effect: "battle" },
   areaShot: { params: { radius: "number", livingOnly: "boolean" }, effect: "battle" },
   fearless: { params: {}, effect: "battle" },
   undead: { params: {}, effect: "battle" },
@@ -99,7 +100,7 @@ describe("ability library", () => {
   it("brief id list equals ABILITIES", () => {
     expect(Object.keys(ABILITIES).sort()).toEqual(Object.keys(BRIEF).sort());
     // brief: docs/mechanics/creature-abilities.md#coverage — 50 rows
-    expect(Object.keys(ABILITIES)).toHaveLength(50);
+    expect(Object.keys(ABILITIES)).toHaveLength(51);
     for (const [id, row] of Object.entries(BRIEF)) {
       const def = ABILITIES[id as AbilityId];
       expect({ params: def.params, optional: [...(def.optional ?? [])].sort(), effect: def.effect }, id).toEqual({

@@ -6,12 +6,13 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { controller } from "../../app/controller";
 import { useBattleUI } from "../../app/battle/battleUI";
 import { hitRows } from "../../app/battle/forecast";
+import { fireInfo } from "../../app/battle/fire";
 import { reliefInfo } from "../../app/battle/relief";
 import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
 import { useUI } from "../../app/store";
 import { exitCheck, surrenderCost, type BattleState, type GameState, type Hex, type Side } from "../../game";
 import { t } from "../../i18n";
-import { battleReliefImage } from "../../render/sprites";
+import { STRIKE_GLYPHS, battleReliefImage } from "../../render/sprites";
 import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { RankNames } from "../hero/RankNames";
@@ -62,6 +63,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
           {l}
         </div>
       ))}
+      {m.fire ? <div className="battle-card-fire">{m.fire}</div> : null}
       {m.banner ? (
         <div className="battle-card-banner">
           <PaintedImage image={bannerPic} size={28} />
@@ -75,7 +77,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
       ) : null}
       <dl className="stats battle-card-stats">
         {m.stats.map((s) => (
-          <div key={s.label} className="stat-row">
+          <div key={s.label} className={s.wide ? "stat-row wide" : "stat-row"}>
             <dt>{s.label}</dt>
             <dd>{s.value}</dd>
           </div>
@@ -98,10 +100,10 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
       {m.effects.length ? (
         <ul className="battle-card-effects">
           {m.effects.map((e, i) => (
-            <li key={i} data-spell={e.spell}>
-              <PaintedImage image={spellPic(e.spell)} size={28} />
+            <li key={i} data-spell={e.spell ?? undefined}>
+              {e.spell ? <PaintedImage image={spellPic(e.spell)} size={28} /> : <BreathGlyph />}
               <span className="effect-name">{e.name}</span>
-              <span className="effect-rounds">{e.rounds === null ? c.untilEnd : c.roundsLeft(e.rounds)}</span>
+              <span className="effect-rounds">{e.until ? e.until : e.rounds === null ? c.untilEnd : c.roundsLeft(e.rounds)}</span>
             </li>
           ))}
         </ul>
@@ -125,6 +127,13 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
   );
 }
 
+/** The sign of a breath beside the effect it has left. */
+const BreathGlyph = () => (
+  <svg className="strike-glyph effect-breath" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={STRIKE_GLYPHS.lineBreath} />
+  </svg>
+);
+
 /** In the card of the stack aimed at: everyone else the strike hits, one by one (a phone's forecast gives totals). */
 function StrikeHits({ unitId }: { unitId: number }) {
   const forecast = useBattleUI((s) => s.forecast);
@@ -132,7 +141,7 @@ function StrikeHits({ unitId }: { unitId: number }) {
   return (
     <>
       <div className="battle-card-section">{t.battle.forecast.cardTitle}</div>
-      {hitRows(forecast.hits, false).map((row, i) => (
+      {hitRows(forecast.hits, false, forecast.type).map((row, i) => (
         <div key={i} className={`battle-card-hit forecast-${row.kind}`}>
           {row.kind === "own" ? <b className="own-mark">!</b> : null}
           {row.text}
@@ -142,17 +151,24 @@ function StrikeHits({ unitId }: { unitId: number }) {
   );
 }
 
-/** What the relief of an empty hex is and does. */
+/** What the relief of an empty hex and the fire on it do. */
 function ReliefWindow({ battle, hex }: { battle: BattleState; hex: Hex }) {
   const info = reliefInfo(battle, hex);
-  if (!info) return null;
+  const fire = fireInfo(battle, hex);
+  const name = fire ? t.battle.breath.fireName : info?.name;
+  if (!name) return null;
   return (
-    <BattleWindow label={info.name} onClose={() => controller.closeBattleCard()} className="battle-card relief-card">
+    <BattleWindow label={name} onClose={() => controller.closeBattleCard()} className="battle-card relief-card">
       <div className="dialog-title">
-        <Picture image={battleReliefImage(info.kind, battle.terrain)} kind="large" />
-        <span>{info.name}</span>
+        {info ? <Picture image={battleReliefImage(info.kind, battle.terrain)} kind="large" /> : null}
+        <span>{name}</span>
       </div>
-      <div className="dialog-text">{info.effect}</div>
+      {fire ? (
+        <div className="dialog-text">
+          {fire.effect} {fire.until}
+        </div>
+      ) : null}
+      {info ? <div className="dialog-text">{fire ? `${info.name}. ${info.effect}` : info.effect}</div> : null}
       <div className="dialog-buttons">
         <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
           {t.battle.card.close}

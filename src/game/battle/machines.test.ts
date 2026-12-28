@@ -5,6 +5,7 @@
 // built by createBattle from a test hero, so the machine units are the ones the
 // setup deploys; a roll is forced with rngStateFor.
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { applyAction, canShoot, createBattle, damageRange, healPreview, isLegal, machineBaseDamage, machineControlled, type BattleEvent } from ".";
 import { CREATURES, FACTIONS, HERO_DEF_NAMES, HEROES, WAR_MACHINES, type CreatureDef } from "../content";
 import { finishBattle } from "../adventure";
@@ -105,7 +106,8 @@ describe("war machines", () => {
     const b = versusStack(state, hero, creature("tFoe", { attack: 14, defense: 14 }));
     const ballista = machineOn(b, "ballista")!;
     const target = b.units.find((u) => u.side === 1)!;
-    target.x = 6;
+    // Within the distance of a full shot.
+    Object.assign(target, { x: ballista.x + LONG_SHOT_DISTANCE, y: ballista.y });
     // brief: docs/mechanics/war-machines.md#tests — hero attack 4 → base 10–15 ([2, 3] × 5); attack 0 → 2–3
     expect(machineBaseDamage(state, b, ballista)).toEqual([10, 15]);
     hero.primary.attack = 0;

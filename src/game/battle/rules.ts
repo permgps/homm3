@@ -1,15 +1,10 @@
 // Battle rules: queries over a BattleState and the actions that mutate it.
 // Pure and deterministic: the RNG state lives inside BattleState. Creature
 // abilities act through the hooks of ./abilities, called at fixed points.
-import type { BattleState, BattleUnit, BonusType, GameState, Hex, Side } from "../core";
+import type { BattleState, BattleUnit, GameState, Hex, Side } from "../core";
 import { CREATURES } from "../content";
 import { total, unitBonuses } from "../bonus";
 import {
-  ATTACK_BONUS_CAP,
-  ATTACK_BONUS_PER_POINT,
-  DEFEND_BONUS,
-  DEFENSE_REDUCTION_CAP,
-  DEFENSE_REDUCTION_PER_POINT,
   LONG_SHOT_DISTANCE,
   LONG_SHOT_FACTOR,
   LUCK_CHANCE,
@@ -43,7 +38,9 @@ import {
   wallBreakerAttacks,
 } from "./abilities";
 import { chooseAction } from "./ai";
+import { turnBegins, turnEnds } from "./breathEffects";
 import { canPassBanner, passBanner, settleBanner, unitFell, withoutBanners } from "./banner";
+import { attackAgainst, damageBounds, loseHealth, stat } from "./damage";
 import { exitCheck, leaveBattle } from "./exit";
 import { ballistaShots, canHeal, isAutoMachine, machineBaseDamage, rollArtilleryDouble, suppliedByCart, tentHeal } from "./machines";
 import { catapultShot, siegeBlocks, siegeTargetKind, siegeTargetStanding, towerVolley, volleyDue, wallBreakerThrow, wallShotFactor } from "./siege";
@@ -75,14 +72,6 @@ import {
   walk,
 } from "./spells";
 import { enemyZone, inZone } from "./zones";
-
-/**
- * A unit's effective attack, defense, speed or hit points: the total of the
- * bonuses acting on it (its creature, its hero, effects, terrain).
- */
-function stat(state: GameState, b: BattleState, unit: BattleUnit, type: BonusType): number {
-  return total(unitBonuses(state, b, unit.id), type);
-}
 
 // ---------------------------------------------------------------------------
 // Queries
@@ -250,15 +239,6 @@ export function attackHexes(
   return out;
 }
 
-/** Absorbs floating-point noise before rounding down (damage is a product of small decimals). */
-const EPSILON = 1e-9;
-
-/** Defense of a stack, with the Defend bonus (rounded down) while it is defending. */
-function effectiveDefense(state: GameState, b: BattleState, unit: BattleUnit): number {
-  const d = stat(state, b, unit, "defense");
-  return unit.defending ? d + Math.floor(d * DEFEND_BONUS + EPSILON) : d;
-}
-
 /** The situation of one strike beyond its range and luck: a retaliation, a fired death blow, the hexes charged. */
 export interface StrikeMods {
   retaliation?: boolean;
@@ -292,17 +272,15 @@ function damageTerms(b: BattleState, attacker: BattleUnit, target: BattleUnit, r
 }
 
 /**
- * What the banners of both sides together make of the strike: the change of its mean damage against the same strike
- * without any banner, in whole percents (a half goes away from zero). docs/mechanics/battle-banner.md#formula
+ * What the banners of both sides together make of a strike whose bounds `bounds` gives: the change of its mean damage
+ * against the same strike without any banner, in whole percents (a half goes away from zero). docs/mechanics/battle-banner.md#formula
  */
-function bannerPercent(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods): number {
+export function bannerPercent(b: BattleState, bounds: (battle: BattleState) => [number, number]): number {
   const plain = withoutBanners(b);
   if (plain === b) return 0;
-  const sum = (battle: BattleState): number => {
-    const [lo, hi] = damageRange(state, battle, attacker, target, ranged, false, { ...mods, from });
-    return lo + hi;
-  };
+  const sum = (battle: BattleState): number => bounds(battle).reduce((n, d) => n + d, 0);
   const without = sum(plain);
+  if (without === 0) return 0;
   const change = ((sum(b) - without) * 100) / without;
   return Math.sign(change) * Math.round(Math.abs(change));
 }
@@ -324,7 +302,7 @@ function standFor(attacker: BattleUnit, target: BattleUnit, ranged: boolean, fro
  */
 export function strikeTerms(state: GameState, b: BattleState, attacker: BattleUnit, target: BattleUnit, ranged: boolean, from: Hex, mods: StrikeMods = {}): StrikeTerm[] {
   const terms = damageTerms(b, attacker, target, ranged, from, mods);
-  const percent = bannerPercent(state, b, attacker, target, ranged, from, mods);
+  const percent = bannerPercent(b, (battle) => damageRange(state, battle, attacker, target, ranged, false, { ...mods, from }));
   return percent === 0 ? terms : [...terms, { kind: "banner", percent }];
 }
 
@@ -377,27 +355,21 @@ export function damageRange(
     deathBlow: mods.deathBlow ?? false,
     charge: mods.charge ?? hexDistance(striker, from),
   });
-  // Spell terms (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs): attack only in
-  // melee or only at range; a frenzied unit turns its defense into attack and defends with 0; defense below
-  // zero counts as 0.
-  let attack = total(ab, "attack") + total(ab, ranged ? "rangedAttack" : "meleeAttack");
-  const frenzy = total(ab, "defenseToAttackPercent");
-  if (frenzy > 0) attack += Math.floor((Math.max(0, effectiveDefense(state, b, attacker)) * frenzy) / 100 + EPSILON);
-  const defense = total(tb, "defenseToAttackPercent") > 0 ? 0 : Math.max(0, effectiveDefense(state, b, target));
-  const diff = attack - defenseUsed(defense, terms.defenseIgnoredPercent);
+  // Spell terms (docs/mechanics/battle-spells.md#bonus-types-proposed-by-the-spell-briefs): an attack bonus only in
+  // melee or only at range.
+  const strength = attackAgainst(state, b, attacker, target, ranged ? "rangedAttack" : "meleeAttack", (defense) => defenseUsed(defense, terms.defenseIgnoredPercent));
   // The hero's Archery (ranged) or Offense (melee) percent is one more increaser; its Armorer percent on the
   // target is a reducer (docs/mechanics/battle-heroes.md#battle-skills).
   const skill = total(ab, ranged ? "rangedDamagePercent" : "meleeDamagePercent") / 100;
   const named = damageTerms(b, attacker, target, ranged, attacker, mods);
   const increase =
-    (diff >= 0 ? Math.min(ATTACK_BONUS_CAP, diff * ATTACK_BONUS_PER_POINT) : 0) +
+    strength.increase +
     (lucky ? LUCK_DAMAGE_INCREASER : 0) +
     (mods.double ? LUCK_DAMAGE_INCREASER : 0) +
     terms.increase +
     skill +
     named.reduce((sum, t) => sum + (t.kind === "surround" ? t.percent : 0), 0) / 100;
-  const reduce = diff < 0 ? Math.min(DEFENSE_REDUCTION_CAP, -diff * DEFENSE_REDUCTION_PER_POINT) : 0;
-  let mult = (1 + increase) * (1 - reduce);
+  let mult = (1 + increase) * (1 - strength.reduce);
   for (const r of terms.reducers) mult *= 1 - r;
   mult *= 1 - total(tb, "damageReductionPercent") / 100;
   // A spell shield against this kind of strike is a reducer of its own.
@@ -411,17 +383,7 @@ export function damageRange(
   // The relief under the attacker and under the target (docs/mechanics/battle-relief.md#formula).
   for (const t of named) if (t.kind === "relief") mult *= 1 + t.percent / 100;
   mult *= control.factor * (mods.factor ?? 1);
-  // A fixed damage roll (curse-like at the low end, bless-like at the high end), never below 1 per creature.
-  const fixed = ab.find((x) => x.type === "damageRoll" && (x.subtype === "min" || x.subtype === "max"));
-  if (fixed) {
-    const end = fixed.subtype === "min" ? minDamage : maxDamage;
-    const perCreature = Math.max(1, end + total(ab, "damageRoll", fixed.subtype));
-    const d = Math.max(1, Math.floor(attacker.count * perCreature * mult + EPSILON));
-    return [d, d];
-  }
-  const lo = Math.max(1, Math.floor(attacker.count * minDamage * mult + EPSILON));
-  const hi = Math.max(lo, Math.floor(attacker.count * maxDamage * mult + EPSILON));
-  return [lo, hi];
+  return damageBounds(ab, attacker.count, [minDamage, maxDamage], mult);
 }
 
 /** How many creatures `damage` would kill in `target`. */
@@ -479,10 +441,19 @@ export function volleyBeforeTurn(state: GameState, b: BattleState, unit: BattleU
  * Activates the next unit. At the start of its turn in the round (not again
  * after waiting) its turn-start abilities act, then a unit with negative morale
  * rolls and, frozen, loses the turn; then fear may take the turn.
+ * `ended` is the unit whose turn is over now; without it nobody's is (the battle begins, a unit waits).
  * docs/mechanics/morale-luck.md#formula, docs/mechanics/creature-abilities.md#turn-and-round-effects
  */
-export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]): void {
+export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[], ended: BattleUnit | null = null): void {
+  let over = ended;
   for (;;) {
+    // The one place where a turn ends, also one that was skipped or lost (docs/mechanics/line-breath.md#the-turn).
+    if (over) {
+      const standing = over.count > 0;
+      turnEnds(state, b, over, events);
+      if (standing && over.count <= 0 && checkEnd(b, events)) return;
+      over = null;
+    }
     const fromQueue = b.queue.length > 0;
     const id = b.queue.shift() ?? b.waitQueue.shift();
     if (id === undefined) {
@@ -498,21 +469,30 @@ export function nextTurn(state: GameState, b: BattleState, events: BattleEvent[]
     u.defending = false;
     if (fromQueue && volleyBeforeTurn(state, b, u, events)) return;
     if (fromQueue) {
+      turnBegins(b, u, events);
       events.push(...onTurnStart(state, b, u));
       const morale = moraleOf(state, b, u);
       if (morale < 0 && roll(b, MORALE_CHANCE[morale] ?? 0)) {
         events.push({ type: "moraleTriggered", unitId: id, good: false });
+        over = u;
         continue;
       }
-      if (losesTurnToFear(b, u, events)) continue;
+      if (losesTurnToFear(b, u, events)) {
+        over = u;
+        continue;
+      }
     }
     // Spell control: a blind-like unit loses its turn; a berserk-like one attacks on its own (./spells).
-    if (skipsTurn(u)) continue;
+    if (skipsTurn(u)) {
+      over = u;
+      continue;
+    }
     if (attacksNearest(u)) {
       b.activeId = id;
       events.push({ type: "turnStarted", unitId: id });
       berserkTurn(state, b, u, events);
       if (checkEnd(b, events)) return;
+      over = u;
       continue;
     }
     b.activeId = id;
@@ -625,12 +605,8 @@ function strike(
     onUnitDamaged(b, target, events);
     return { events, damage };
   }
-  const hp = stat(state, b, target, "hp");
-  const before = target.count;
-  const total = Math.max(0, (target.count - 1) * hp + target.hp - damage);
-  target.count = Math.ceil(total / hp);
-  target.hp = target.count > 0 ? total - (target.count - 1) * hp : 0;
-  events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: before - target.count, ranged, retaliation, surround });
+  const killed = loseHealth(state, b, target, damage);
+  events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed, ranged, retaliation, surround });
   if (target.count === 0) events.push(...unitFell(b, target));
   return { events, damage };
 }
@@ -745,6 +721,7 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
       return !!action.to && reachable(state, b, unit).has(hexIndex(b, action.to.x, action.to.y));
     case "shoot":
     case "attack":
+    case "breathe":
       return strikeLegal(state, b, unit, action);
     case "cast":
     case "creatureCast":
@@ -852,20 +829,20 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
     case "defend":
       unit.defending = true; // until the unit's next turn
       events.push({ type: "unitDefended", unitId: unit.id });
-      nextTurn(state, b, events);
+      nextTurn(state, b, events, unit);
       return events;
     case "cast": {
       // The hero's spell: the active unit keeps its turn unless the cast took it out of play (./spells).
       events.push(...castSpell(state, b, action));
       if (checkEnd(b, events)) return events;
-      if (unit.count <= 0 || !b.units.includes(unit) || skipsTurn(unit) || attacksNearest(unit)) nextTurn(state, b, events);
+      if (unit.count <= 0 || !b.units.includes(unit) || skipsTurn(unit) || attacksNearest(unit)) nextTurn(state, b, events, unit);
       return events;
     }
     case "creatureCast": {
       // A creature's spell is its action: one cast spent, the turn ends (docs/mechanics/creature-abilities.md#formula).
       events.push(...castSpell(state, b, action));
       if (checkEnd(b, events)) return events;
-      nextTurn(state, b, events);
+      nextTurn(state, b, events, unit);
       return events;
     }
     case "move": {
@@ -874,6 +851,7 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
     }
     case "shoot":
     case "attack":
+    case "breathe":
       halted = performStrike(state, b, unit, action, events);
       break;
     case "retreat":
@@ -895,7 +873,7 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
   if (checkEnd(b, events)) return events;
   // A walk stopped by a spell obstacle ends the turn with no extra action (docs/mechanics/battle-spells.md#obstacles).
   if (halted) {
-    nextTurn(state, b, events);
+    nextTurn(state, b, events, unit);
     return events;
   }
   // Good morale: one more action right after this one, once per round (docs/mechanics/morale-luck.md#formula).
@@ -907,6 +885,6 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       return events;
     }
   }
-  nextTurn(state, b, events);
+  nextTurn(state, b, events, unit);
   return events;
 }

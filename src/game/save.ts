@@ -30,6 +30,9 @@
 //                   BattleSideState.banner, null on both sides of a battle in progress;
 //                   GameState.lands, null in an ordinary game and so in every save of version 10. A save
 //                   written under version 11 before that field existed opens as an ordinary game too (deserializeGame).
+//   v11 → v12 fills: nothing. New in a battle: BattleUnit.breathsLeft (absent = the full supply) and BattleUnit.burnt; the
+//                   duration untilOwnTurnEnd and the source kind breath of an effect; the obstacle breathFire, a
+//                   SpellObstacle with element and unitId and without spell.
 // A migration is never edited: a new shape means a new version.
 import { SAVE_VERSION, type GameState, type PlayerColor } from "./core";
 import { DEFAULT_CHALLENGE, HEROES } from "./content";
@@ -139,6 +142,9 @@ export const MIGRATIONS: Record<number, Migration> = {
       version: 11,
     };
   },
+  // v11 → v12: a breath along a line. Nothing has to be filled in: in a battle in progress a unit without the field
+  // breathsLeft has its full supply, and no effect of a breath lies on the field yet.
+  11: (raw) => ({ ...raw, version: 12 }),
 };
 
 /** Whether a save of this version loads: the current version, or one whose chain of migrations reaches it. */

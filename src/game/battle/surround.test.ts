@@ -3,6 +3,7 @@
 // expected number is the brief's literal. Rows of the field (odd rows sit half a hex to the right): the neighbours
 // of (7, 5) are (8, 5), (8, 4), (7, 4), (6, 5), (7, 6) and (8, 6).
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { applyAction, createBattle, damageRange, ownerSide, strikeTerms, surroundingUnits, type BattleEvent, type StrikeMods } from ".";
 import { CREATURES, FACTIONS, HEROES, HERO_DEF_NAMES, type AbilitySpec, type CreatureDef } from "../content";
 import type { BattleState, BattleUnit, Bonus, GameState, Hero, Side } from "../core";
@@ -228,7 +229,7 @@ describe("surround: strikes without it", () => {
 
   it("a shot gets nothing", () => {
     const state = world();
-    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 1, 5), unit(1, creature("tFoe"), 10, 7, 5), unit(0, "tArcher", 1, 7, 4)]);
+    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 7 - LONG_SHOT_DISTANCE, 5), unit(1, creature("tFoe"), 10, 7, 5), unit(0, "tArcher", 1, 7, 4)]);
     expect(damage(state, b, b.units[0], b.units[1], true)).toBe(200);
     expect(strikeTerms(state, b, b.units[0], b.units[1], true, b.units[0])).toEqual([]);
     const events = applyAction(state, b, { type: "shoot", targetId: 2 });
@@ -385,9 +386,9 @@ describe("a strike planned from another hex", () => {
     expect(strikesOf(events, attacker)).toEqual([[target.id, 280, 2]]);
   });
 
-  it("a shot from another hex loses half from more than 8 hexes away, counted from that hex", () => {
+  it("a shot from another hex loses half from more than LONG_SHOT_DISTANCE hexes away, counted from that hex", () => {
     const state = world();
-    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 0, 5), unit(1, creature("tFoe"), 10, 9, 5)]);
+    const b = battleOf([unit(0, creature("tArcher", { shots: 5 }, [{ id: "shooter" }]), 10, 0, 5), unit(1, creature("tFoe"), 10, LONG_SHOT_DISTANCE + 1, 5)]);
     expect(damage(state, b, b.units[0], b.units[1], true)).toBe(100);
     expect(damage(state, b, b.units[0], b.units[1], true, false, { from: { x: 1, y: 5 } })).toBe(200);
   });

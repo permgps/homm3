@@ -56,6 +56,10 @@
 | `sfx/levelUp.mp3` | WobbleBoxx Workshop | Level up, power up, Coin get (13 Sounds) — https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | CC0 1.0 |
 | `sfx/castEarth.mp3` | qubodup | Earth Element Magic Spell — https://opengameart.org/content/earth-element-magic-spell | CC0 1.0 |
 | `sfx/castWater.mp3` | artisticdude | Freeze Spell — https://opengameart.org/content/freeze-spell-0 | CC0 1.0 |
+| `sounds/breath_fire.mp3`, `sounds/burn.mp3` (треск пламени) | AntumDeluge | Fire Crackling — https://opengameart.org/content/fire-crackling | CC0 1.0 |
+| `sounds/breath_fire.mp3`, `sounds/breath_ice.mp3` (поток воздуха) | rubberduck | 100 CC0 SFX #2 — https://opengameart.org/content/100-cc0-sfx-2 | CC0 1.0 |
+| `sounds/breath_ice.mp3` (треск льда) | IgnasD | Ice breaking/shattering — https://opengameart.org/content/ice-breakingshattering | CC0 1.0 |
+| `sounds/breath_acid.mp3` | rubberduck | 40 CC0 water / splash / slime SFX — https://opengameart.org/content/40-cc0-water-splash-slime-sfx | CC0 1.0 |
 
 Все звуки переконвертированы в MP3 (ffmpeg, не длиннее двух секунд), чтобы работать во всех браузерах.
 

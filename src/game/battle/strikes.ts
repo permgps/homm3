@@ -6,8 +6,9 @@ import type { BattleAction, BattleState, BattleUnit, GameState, Hex, Side } from
 import { CREATURES, hasAbility } from "../content";
 import { isBound, isShooter } from "./abilities";
 import type { BattleEvent } from "./events";
+import { DIRECTIONS, breathDamage, breathLine, breathOf, breathe, breathsLeft, stacksOnLine } from "./lineBreath";
 import { rehearse } from "./rehearsal";
-import { attackFrom, attackHexes, getUnit, rangedAttack, reachWith, reachable, shotRefusal, strikeTerms, type StrikeTerm } from "./rules";
+import { attackFrom, attackHexes, bannerPercent, getUnit, rangedAttack, reachWith, reachable, shotRefusal, strikeTerms, type StrikeTerm } from "./rules";
 import { castRefusal, creatureCastAims } from "./spells";
 import { surroundingUnits } from "./surround";
 import { zoneOwners } from "./zones";
@@ -71,7 +72,6 @@ export interface Striker {
 
 /** The part of a type that is aimed at a target from a place. */
 interface Aim {
-  ranged: boolean;
   /** The places from which the enemy can be struck now; the type itself is not refused. */
   places: (s: Striker, target: BattleUnit) => StrikePlace[];
   /** Why there is no such place. */
@@ -79,8 +79,12 @@ interface Aim {
   /** Where the attacker's head is when it strikes. */
   standsAt: (unit: BattleUnit, place: StrikePlace) => Hex;
   action: (choice: StrikeChoice) => BattleAction;
-  /** The choice behind an action of this type; null for every other action. */
-  choice: (action: BattleAction, unit: BattleUnit) => StrikeChoice | null;
+  /** The choice behind an action of this type; null for every other action. A strike along a line names no target: any enemy on it stands for all. */
+  choice: (action: BattleAction, s: Striker) => StrikeChoice | null;
+  /** The named causes of the damage on the target. */
+  terms: (s: Striker, target: BattleUnit, from: Hex) => StrikeTerm[];
+  /** The stacks beside the target that help the attacker. */
+  helpers: (s: Striker, target: BattleUnit) => BattleUnit[];
   /** Makes the strike (mutates); true when the walk to it was cut short and the action ends there. */
   strike: (state: GameState, b: BattleState, unit: BattleUnit, choice: StrikeChoice, events: BattleEvent[]) => boolean;
 }
@@ -103,7 +107,6 @@ const own = (unit: BattleUnit): Hex => ({ x: unit.x, y: unit.y });
 const headOf = (unit: BattleUnit, place: StrikePlace): Hex => ("from" in place ? place.from : own(unit));
 
 const MELEE: Aim = {
-  ranged: false,
   places: (s, target) => attackHexes(s.state, s.b, s.unit, target, s.reach()).map(({ x, y }) => ({ from: { x, y } })),
   refusal: ({ state, b, unit }, target) => {
     if (isBound(b, unit)) return "held";
@@ -115,17 +118,20 @@ const MELEE: Aim = {
   standsAt: headOf,
   action: ({ targetId, place }) => ({ type: "attack", targetId, from: "from" in place ? { x: place.from.x, y: place.from.y } : { x: -1, y: -1 } }),
   choice: (action) => (action.type === "attack" && action.from ? { type: "melee", targetId: action.targetId, place: { from: action.from } } : null),
+  terms: ({ state, b, unit }, target, from) => strikeTerms(state, b, unit, target, false, from),
+  helpers: ({ b, unit }, target) => surroundingUnits(b, unit, target, false),
   strike: (state, b, unit, { targetId, place }, events) => attackFrom(state, b, unit, getUnit(b, targetId), headOf(unit, place), events),
 };
 
 const SHOT: Aim = {
-  ranged: true,
   places: (s) => [{ from: own(s.unit) }],
   // A shooter that may shoot reaches everybody from where it stands.
   refusal: () => "tooFar",
   standsAt: own,
   action: ({ targetId }) => ({ type: "shoot", targetId }),
-  choice: (action, unit) => (action.type === "shoot" ? { type: "shoot", targetId: action.targetId, place: { from: own(unit) } } : null),
+  choice: (action, { unit }) => (action.type === "shoot" ? { type: "shoot", targetId: action.targetId, place: { from: own(unit) } } : null),
+  terms: ({ state, b, unit }, target, from) => strikeTerms(state, b, unit, target, true, from),
+  helpers: ({ b, unit }, target) => surroundingUnits(b, unit, target, true),
   strike: (state, b, unit, { targetId }, events) => {
     events.push(...rangedAttack(state, b, unit, getUnit(b, targetId)));
     return false;
@@ -133,6 +139,30 @@ const SHOT: Aim = {
 };
 
 const enemies = (s: Striker): BattleUnit[] => s.b.units.filter((t) => isEnemy(s.unit, t));
+
+const onLine = ({ state, b, unit }: Striker, direction: number): BattleUnit[] => stacksOnLine(b, unit, breathLine(state, b, unit, direction));
+
+const BREATH: Aim = {
+  places: (s, target) => DIRECTIONS.filter((direction) => onLine(s, direction).includes(target)).map((direction) => ({ direction })),
+  refusal: () => "tooFar",
+  standsAt: own,
+  action: ({ place }) => ({ type: "breathe", direction: "direction" in place ? place.direction : -1 }),
+  choice: (action, s) => {
+    if (action.type !== "breathe" || !DIRECTIONS.includes(action.direction)) return null;
+    const target = onLine(s, action.direction).find((t) => isEnemy(s.unit, t));
+    return target ? { type: "lineBreath", targetId: target.id, place: { direction: action.direction } } : null;
+  },
+  // No surround and no relief act on a breath; the banners do through attack and defense.
+  terms: ({ state, b, unit }, target) => {
+    const percent = bannerPercent(b, (battle) => breathDamage(state, battle, unit, target));
+    return percent === 0 ? [] : [{ kind: "banner", percent }];
+  },
+  helpers: () => [],
+  strike: (state, b, unit, { place }, events) => {
+    if ("direction" in place) breathe(state, b, unit, place.direction, events);
+    return false;
+  },
+};
 
 /** Every type a stack can strike with, in the order they are offered. */
 export const STRIKE_TYPES: Partial<Record<StrikeType, StrikeTypeDef>> = {
@@ -149,6 +179,13 @@ export const STRIKE_TYPES: Partial<Record<StrikeType, StrikeTypeDef>> = {
     left: (unit) => unlimited(unit.shots),
     hasTarget: (s) => enemies(s).length > 0,
     aim: SHOT,
+  },
+  lineBreath: {
+    has: (unit) => breathOf(unit.creature) !== null,
+    refusal: (_b, unit) => (breathsLeft(unit) <= 0 ? "noUses" : null),
+    left: breathsLeft,
+    hasTarget: (s) => DIRECTIONS.some((direction) => onLine(s, direction).some((t) => isEnemy(s.unit, t))),
+    aim: BREATH,
   },
   creatureCast: {
     has: (unit) => !!CREATURES[unit.creature] && hasAbility(CREATURES[unit.creature], "spellcaster"),
@@ -218,9 +255,9 @@ export function strikeAction(choice: StrikeChoice): BattleAction {
 }
 
 /** The strike an action asks for, or null when it asks for something else. */
-function choiceOf(action: BattleAction, unit: BattleUnit): StrikeChoice | null {
+function choiceOf(action: BattleAction, s: Striker): StrikeChoice | null {
   for (const def of Object.values(TYPES)) {
-    const choice = def?.aim?.choice(action, unit);
+    const choice = def?.aim?.choice(action, s);
     if (choice) return choice;
   }
   return null;
@@ -228,9 +265,9 @@ function choiceOf(action: BattleAction, unit: BattleUnit): StrikeChoice | null {
 
 /** Is the action a strike that is open to the unit now: one of the offered places? */
 export function strikeLegal(state: GameState, b: BattleState, unit: BattleUnit, action: BattleAction): boolean {
-  const choice = choiceOf(action, unit);
-  if (!choice) return false;
   const s = striker(state, b, unit);
+  const choice = choiceOf(action, s);
+  if (!choice) return false;
   const [aim, target] = [usable(s, choice.type), b.units.find((u) => u.id === choice.targetId)];
   if (!aim || !isEnemy(unit, target)) return false;
   // Two choices are the same strike when they make the same action: a shot has one, whatever its place.
@@ -240,7 +277,7 @@ export function strikeLegal(state: GameState, b: BattleState, unit: BattleUnit, 
 
 /** Makes the strike of a legal action (mutates); true when the walk to it was cut short and the action ends there. */
 export function performStrike(state: GameState, b: BattleState, unit: BattleUnit, action: BattleAction, events: BattleEvent[]): boolean {
-  const choice = choiceOf(action, unit);
+  const choice = choiceOf(action, striker(state, b, unit));
   return choice ? (TYPES[choice.type]?.aim?.strike(state, b, unit, choice, events) ?? false) : false;
 }
 
@@ -250,7 +287,10 @@ function seenBy(side: Side, b: BattleState): BattleState {
   return seen.length === b.spellObstacles.length ? b : { ...b, spellObstacles: seen };
 }
 
-type Blow = Extract<BattleEvent, { type: "strike" }>;
+/** One loss a strike caused: a blow, a shot, or a breath on one of the stacks of its line. */
+type Blow = Pick<Extract<BattleEvent, { type: "strike" }>, "targetId" | "damage" | "killed" | "retaliation">;
+
+const blowsOf = (events: BattleEvent[]): Blow[] => events.flatMap((e) => (e.type === "strike" || e.type === "breathHit" ? [{ targetId: e.targetId, damage: e.damage, killed: e.killed, retaliation: e.type === "strike" && e.retaliation }] : []));
 
 /** What the blows on one stack come to over the outcomes. */
 function hitOf(unit: BattleUnit, outcomes: Blow[][]): StrikeHit {
@@ -269,20 +309,21 @@ export function strikePreview(state: GameState, b: BattleState, unit: BattleUnit
   if (!aim || !strikeLegal(state, b, unit, aim.action(choice))) return null;
   const target = getUnit(b, choice.targetId);
   const from = aim.standsAt(unit, choice.place);
+  const s = striker(state, b, unit);
   const outcomes = rehearse(state, seenBy(unit.side, b), unit.id, target.id, (copy) => {
     const events: BattleEvent[] = [];
     aim.strike(state, copy, getUnit(copy, unit.id), choice, events);
     return events;
-  }).map((events) => events.filter((e): e is Blow => e.type === "strike"));
+  }).map(blowsOf);
   const on = (u: BattleUnit): StrikeHit => hitOf(u, outcomes.map((blows) => blows.filter((e) => !e.retaliation && e.targetId === u.id)));
   const answer = hitOf(unit, outcomes.map((blows) => blows.filter((e) => e.retaliation)));
   const others = new Set(outcomes.flat().flatMap((e) => (e.retaliation || e.targetId === target.id ? [] : [e.targetId])));
   return {
     target: on(target),
     retaliation: answer.max > 0 ? answer : null,
-    terms: strikeTerms(state, b, unit, target, aim.ranged, from),
+    terms: aim.terms(s, target, from),
     hits: b.units.filter((u) => others.has(u.id)).map(on),
-    helpers: surroundingUnits(b, unit, target, aim.ranged).map((u) => u.id),
+    helpers: aim.helpers(s, target).map((u) => u.id),
     zoneOwners: zoneOwners(b, unit, from).map((u) => u.id),
   };
 }

@@ -45,8 +45,8 @@ export interface SpellTarget {
 /** How a controlled unit behaves (docs/mechanics/battle-spells.md#control, battle-spells-water.md#forgetfulness). */
 export type ControlMode = "berserk" | "hypnotize" | "blind" | "forgetful";
 
-/** Kinds of battlefield obstacle a spell makes or removes ("natural": the field's own rocks and trees). */
-export type SpellObstacleKind = "fire" | "mine" | "force" | "quicksand";
+/** Kinds of battlefield obstacle a spell makes or removes ("natural": the field's own rocks and trees); `breathFire` is left by a breath along a line. */
+export type SpellObstacleKind = "fire" | "mine" | "force" | "quicksand" | "breathFire";
 
 /** One effect of a spell at one school level. */
 export type SpellEffectSpec =
@@ -738,7 +738,7 @@ export const SPELLS = {
       [{ kind: "dispel", which: "all", keep: DISPEL_KEEP }],
       [
         { kind: "dispel", which: "all", keep: DISPEL_KEEP },
-        { kind: "removeObstacle", kinds: ["fire", "force", "quicksand", "mine"], all: true },
+        { kind: "removeObstacle", kinds: ["fire", "breathFire", "force", "quicksand", "mine"], all: true },
       ],
     ],
     mind: false,
@@ -774,8 +774,8 @@ export const SPELLS = {
     effects: [
       [{ kind: "removeObstacle", kinds: ["natural"] }],
       [{ kind: "removeObstacle", kinds: ["natural"] }],
-      [{ kind: "removeObstacle", kinds: ["natural", "fire"] }],
-      [{ kind: "removeObstacle", kinds: ["natural", "fire", "force", "quicksand", "mine"] }],
+      [{ kind: "removeObstacle", kinds: ["natural", "fire", "breathFire"] }],
+      [{ kind: "removeObstacle", kinds: ["natural", "fire", "breathFire", "force", "quicksand", "mine"] }],
     ],
     mind: false,
     tags: ["obstacle"],

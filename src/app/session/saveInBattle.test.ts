@@ -285,6 +285,8 @@ describe("when a battle can be saved", () => {
     controller.save();
     expect(useSaves.getState().open).toBe(false);
     expect(lastMessage()).toBe(t.saves.held.autoBattle);
+    // Stopped, so that this battle waits for the player and does not play on into the tests after it, whose stores it shares.
+    controller.battleCommand("auto");
     openGate();
   }, TIMEOUT);
 

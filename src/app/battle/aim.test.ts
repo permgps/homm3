@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CREATURES, activeUnit, applyAction, battleSetup, createBattle, createRng, hexesAt, occupiedHexes, strikeAction, unitAt, type AimedStrike, type BattleEvent, type BattleState, type CreatureDef, type GameState, type Hex, type StrikePlace } from "../../game";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, placeHero } from "../testWorld";
-import { AIM_SWITCH_MARGIN, NO_AIM, aimReduce, strikeType, touchInput, type AimContext, type AimInput, type AimPlace, type AimState, type Point, type Touch } from "./aim";
+import { AIM_SWITCH_MARGIN, NO_AIM, aimReduce, aimedStrike, strikeType, touchInput, type AimContext, type AimInput, type AimLine, type AimPlace, type AimState, type Point, type Touch } from "./aim";
 import { aimContext, hexPoint } from "./aimContext";
 import { strikeForecast } from "./forecast";
 
@@ -32,6 +32,8 @@ const context = (more: Partial<AimContext> & { ring?: AimPlace[]; closed?: Aimed
     open,
     places: (type, id) => (!open(type) ? [] : type === "shoot" ? [place(5, 180, { place: at(5) })] : id === 1 ? ring : id === 2 ? SECOND : []),
     centre: () => ({ x: 0, y: 0 }),
+    lines: () => [],
+    mouth: { x: 0, y: 0 },
     ...rest,
   };
 };
@@ -343,5 +345,79 @@ describe("on a set of fields the strike is the one shown", () => {
     }
     const c = hexPoint({ x: 4, y: 5 });
     for (const [x, y] of [[3, 5], [5, 5], [4, 4], [5, 4], [4, 6], [5, 6]]) expect(Math.hypot(hexPoint({ x, y }).x - c.x, hexPoint({ x, y }).y - c.y)).toBeCloseTo(1, 6);
+  });
+});
+
+// Oracle: docs/mechanics/line-breath.md#coverage. The breather is in (0, 0); the lines 0, 1 and 3 have enemies on them, 2 has
+// none, 4 and 5 have no hex at all (an edge). The enemy 1 is on the lines 0 and 1, the enemy 2 on 1, 3 on 3.
+describe("a breath along a line", () => {
+  const line = (direction: number, enemies: number[]): AimLine => ({
+    place: { direction },
+    centre: { x: Math.cos((direction * Math.PI) / 3), y: Math.sin((direction * Math.PI) / 3) },
+    covers: [{ x: 10 + direction, y: 5 }],
+    hexes: [{ x: 10 + direction, y: 5 }],
+    enemies,
+    worth: 0,
+    steps: 0,
+    index: direction,
+  });
+  const LINES = [line(0, [1]), line(1, [2, 1]), line(2, []), line(3, [3])];
+  const breath = (worth: number[] = [10, 10, 0, 10]) =>
+    context({ closed: ["shoot"], lines: () => LINES, places: (kind, id) => (kind === "lineBreath" ? LINES.filter((l) => l.enemies.includes(id)).map((l) => ({ ...l, worth: worth[l.index] })) : id === 1 ? RING : []) });
+  const BREATHE = type("lineBreath");
+  const mark = (direction: number): AimInput => ({ kind: "tapMarker", place: { direction } });
+  const along = (direction: number, targetId: number) => ({ type: "lineBreath", targetId, place: { direction } });
+
+  it("the mouse turns the line whatever it is over, by the margin; a click breathes, on a closed line nothing", () => {
+    const ctx = breath();
+    expect(run(ctx, [BREATHE, point(5, null, 7)]).aim).toMatchObject({ targetId: null, place: { direction: 0 } });
+    expect(run(ctx, [BREATHE, point(5), point(32)]).aim.place).toEqual({ direction: 0 });
+    expect(run(ctx, [BREATHE, point(5), point(33)]).aim.place).toEqual({ direction: 1 });
+    expect(run(ctx, [BREATHE, point(61, null), CONFIRM]).acts).toEqual([along(1, 2)]);
+    const closed = run(ctx, [BREATHE, point(120, 1), CONFIRM]);
+    expect([closed.aim.place, closed.acts]).toEqual([{ direction: 2 }, []]);
+    // Beyond the edge the nearest line there is.
+    expect(run(ctx, [BREATHE, point(230)]).aim.place).toEqual({ direction: 3 });
+  });
+
+  it("a marker chooses the direction and never confirms; a closed one changes nothing", () => {
+    const ctx = breath();
+    const chosen = run(ctx, [BREATHE, mark(1), mark(1), mark(1)]);
+    expect(chosen).toMatchObject({ aim: { targetId: null, place: { direction: 1 } }, acts: [] });
+    expect(run(ctx, [BREATHE, mark(1), mark(2)]).aim.place).toEqual({ direction: 1 });
+    expect(run(ctx, [BREATHE, mark(2)]).aim.place).toBeNull();
+    expect(run(ctx, [BREATHE, mark(1), CONFIRM]).acts).toEqual([along(1, 2)]);
+  });
+
+  it("the first touch of an enemy, after a marker too, chooses the direction that hits it; the next one breathes", () => {
+    const ctx = breath();
+    expect(run(ctx, [BREATHE, tap(1)])).toMatchObject({ aim: { targetId: 1, place: { direction: 0 } }, acts: [] });
+    expect(run(ctx, [BREATHE, tap(1), tap(1)]).acts).toEqual([along(0, 1)]);
+    // The present direction hits it: it stays, and one more touch is needed.
+    expect(run(ctx, [BREATHE, mark(1), tap(1)])).toMatchObject({ aim: { targetId: 1, place: { direction: 1 } }, acts: [] });
+    expect(run(ctx, [BREATHE, mark(1), tap(1), tap(1)]).acts).toEqual([along(1, 1)]);
+    // The present one does not: the line that does.
+    expect(run(ctx, [BREATHE, mark(0), tap(3)])).toMatchObject({ aim: { targetId: 3, place: { direction: 3 } }, acts: [] });
+    // Of several the higher worth, then the lower number.
+    expect(run(breath([10, 11, 0, 10]), [BREATHE, tap(1)]).aim.place).toEqual({ direction: 1 });
+    // On no line: nothing is aimed.
+    expect(run(ctx, [BREATHE, mark(1), tap(9)]).aim).toEqual({ ...NO_AIM, type: "lineBreath" });
+  });
+
+  it("a touch elsewhere and «Отмена» take the direction back, the type stays; another type begins anew", () => {
+    const ctx = breath();
+    for (const input of [hex(3), hex(null), { kind: "cancel" } as AimInput]) expect(run(ctx, [BREATHE, mark(1), input]).aim).toEqual({ ...NO_AIM, type: "lineBreath" });
+    const melee = run(ctx, [BREATHE, mark(1), type("melee")]).aim;
+    expect([melee, aimedStrike(melee, ctx)]).toEqual([{ ...NO_AIM, type: "melee" }, null]);
+    expect(run(ctx, [tap(1), BREATHE]).aim).toMatchObject({ targetId: 1, place: { direction: 0 } });
+  });
+
+  it("a finger near a marker means it, on the figure of an enemy the enemy", () => {
+    const ctx = breath();
+    const aim = { ...NO_AIM, type: "lineBreath" as const };
+    const near = { at: { x: 0.7, y: 0.9 }, reach: 0.6, walkable: true };
+    expect(touchInput(aim, { ...near, hex: { x: 99, y: 9 }, enemyId: null }, ctx)).toEqual({ kind: "tapMarker", place: { direction: 1 } });
+    expect(touchInput(aim, { ...near, hex: { x: 99, y: 9 }, enemyId: 2 }, ctx)).toEqual({ kind: "tapTarget", targetId: 2 });
+    expect(touchInput(aim, { at: { x: 5, y: 5 }, reach: 0.6, walkable: true, hex: { x: 99, y: 9 }, enemyId: null }, ctx)).toEqual({ kind: "tapHex", hex: { x: 99, y: 9 } });
   });
 });

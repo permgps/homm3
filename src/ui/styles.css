@@ -1842,6 +1842,15 @@ label {
   font-weight: 400;
 }
 
+/* Under «Выдохнуть»: the own stacks the breath would hit. */
+.strike-warns {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
 .strike-key {
   position: absolute;
   top: -3px;
@@ -4659,6 +4668,7 @@ button.unit-card {
   color: var(--gold);
 }
 
+.battle-card-fire,
 .battle-card-relief {
   margin-bottom: 6px;
   font-size: 14px;
@@ -4686,6 +4696,10 @@ button.unit-card {
   gap: 6px;
 }
 
+.battle-card-stats .stat-row.wide {
+  grid-column: 1 / -1;
+}
+
 .battle-card-section {
   margin: 10px 0 4px;
   font: 700 15px "Alegreya SC", serif;
@@ -4708,6 +4722,11 @@ button.unit-card {
   padding: 2px 6px;
   background: rgba(0, 0, 0, 0.25);
   border-radius: 4px;
+}
+
+.battle-card-effects .effect-breath {
+  width: 28px;
+  height: 28px;
 }
 
 .battle-card-effects .effect-name {

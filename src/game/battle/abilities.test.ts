@@ -6,6 +6,7 @@
 // unit has no luck and no morale roll, so the draws of a strike are: the death
 // blow (only for its carrier), then the damage roll.
 import { afterEach, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import { applyAction, attackHexes, canRevive, castRefusal, castSpell, channelMana, isLegal, moraleOf, reachable, reviveAlly, type BattleEvent } from ".";
 import { ABILITIES, ABILITY_IDS, CREATURES, hasAbility, type AbilityId, type AbilitySpec, type CreatureDef } from "../content";
 import { total, unitBonuses } from "../bonus";
@@ -18,7 +19,8 @@ import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
  */
 const DEFERRED_ABILITIES: AbilityId[] = [];
 
-const covered = new Set<string>();
+/** The ids with a test file of their own: lineBreath.test.ts. */
+const covered = new Set<string>(["lineBreath"]);
 /** A describe block named by the ability id it covers (recorded for the meta-test). */
 function ability(id: AbilityId, body: () => void): void {
   covered.add(id);
@@ -1259,9 +1261,9 @@ ability("noObstaclePenalty", () => {
     const foe = creature("testFoe");
     const keen = creature("testKeen", [{ id: "shooter" }, { id: "noObstaclePenalty" }], { shots: 12 });
     const plain = creature("testArcher", [{ id: "shooter" }], { shots: 12 });
-    // The shooter outside the wall at (5, 3), the target behind the whole segment `upperMiddle` (9, 3).
+    // The shooter outside the wall, at the distance of a full shot; the target behind the whole segment `upperMiddle` (9, 3).
     const shot = (c: string, wall = true) => {
-      const b = besiege(battleOf([unit(0, c, 1, 5, 3), unit(1, foe, 10, 12, 3)]));
+      const b = besiege(battleOf([unit(0, c, 1, 12 - LONG_SHOT_DISTANCE, 3), unit(1, foe, 10, 12, 3)]));
       if (!wall) b.siege!.walls.find((w) => w.id === "upperMiddle")!.hp = 0;
       return strikesBy(applyAction(state, b, { type: "shoot", targetId: 2 }), b.units[0])[0].damage;
     };

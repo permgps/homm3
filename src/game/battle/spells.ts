@@ -47,8 +47,11 @@ import {
 } from "../magic";
 import { channelMana, onUnitDied, releaseBonds, retaliationsOf } from "./abilities";
 import { unitFell } from "./banner";
+import { burn } from "./breathEffects";
+import { loseHealth } from "./damage";
 import type { BattleEvent } from "./events";
 import { hexDistance, hexGeometry, hexIndex, hexesAt, inField, occupiedHexes } from "./hex";
+import { supplyOf } from "./lineBreath";
 import { random } from "./rng";
 import { quake, quakeAllowed } from "./siege";
 
@@ -108,6 +111,8 @@ const OBSTACLE_RULES: Record<SpellObstacleKind, ObstacleRule> = {
   mine: { blocks: false, stopsWalker: false, damages: true, enemyOnly: true, spentOnTouch: true, hidden: true },
   force: { blocks: true, stopsWalker: false, damages: false, enemyOnly: false, spentOnTouch: false, hidden: false },
   quicksand: { blocks: false, stopsWalker: true, damages: false, enemyOnly: false, spentOnTouch: false, hidden: true },
+  // It hurts once in a turn and at the end of one, by a rule of its own (./breathEffects burn).
+  breathFire: { blocks: false, stopsWalker: false, damages: false, enemyOnly: false, spentOnTouch: false, hidden: false },
 };
 
 function obstacleRule(kind: string): ObstacleRule | undefined {
@@ -257,7 +262,7 @@ function vanish(b: BattleState, unit: BattleUnit, events: BattleEvent[]): void {
 /**
  * Effects that left the unit: a side switch ending gives the unit back to its
  * side, a copy's lifetime ending makes it vanish; one `effectExpired` per
- * spell unless `silent` (a replacement by the same spell).
+ * spell and one `breathEffectEnded` per effect of a breath unless `silent` (a replacement by the same spell).
  */
 function effectsEnded(b: BattleState, unit: BattleUnit, removed: Bonus[], events: BattleEvent[], silent = false): void {
   const sw = removed.find(isSideSwitch);
@@ -266,6 +271,7 @@ function effectsEnded(b: BattleState, unit: BattleUnit, removed: Bonus[], events
   if (silent) return;
   const spells = new Set<string>();
   for (const e of removed) {
+    if (e.source.kind === "breath") events.push({ type: "breathEffectEnded", unitId: unit.id, element: e.source.id });
     const s = spellOf(e);
     if (s !== null) spells.add(s);
   }
@@ -345,10 +351,7 @@ function dealDamage(state: GameState, b: BattleState, unit: BattleUnit, damage: 
     vanish(b, unit, events);
     return;
   }
-  const hp = maxHp(state, b, unit);
-  const left = Math.max(0, (unit.count - 1) * hp + unit.hp - damage);
-  unit.count = Math.ceil(left / hp);
-  unit.hp = unit.count > 0 ? left - (unit.count - 1) * hp : 0;
+  loseHealth(state, b, unit, damage);
   if (unit.count === 0) {
     events.push(...unitFell(b, unit));
     events.push(...onUnitDied(state, b, unit));
@@ -440,6 +443,7 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     ...(exp !== undefined && { exp }),
     effects: [],
   };
+  Object.assign(unit, supplyOf(creature));
   b.units.push(unit);
   unit.hp = maxHp(state, b, unit);
   return unit;
@@ -577,6 +581,8 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
         c.b,
         u,
         (x) => {
+          // What a breath left is harmful (docs/mechanics/line-breath.md#what-we-change-and-why).
+          if (x.source.kind === "breath") return e.which !== "positive";
           const s = spellOf(x);
           if (s === null || keep.includes(s)) return false;
           return e.which === "all" || !!spellDef(s)?.tags.includes(e.which);
@@ -1062,11 +1068,12 @@ export function walk(state: GameState, b: BattleState, unit: BattleUnit, path: H
       }
       if (rule.damages && (!rule.enemyOnly || o.side !== unit.side) && unit.count > 0) {
         if (rule.hidden) o.revealed = true;
-        const def = spellDef(o.spell);
-        if (!isImmune(unit, o.spell)) dealDamage(state, b, unit, damageOn(state, b, unit, o.spell, def?.schools ?? [], o.damage), events);
+        const spell = o.spell ?? "";
+        if (!isImmune(unit, spell)) dealDamage(state, b, unit, damageOn(state, b, unit, spell, spellDef(spell)?.schools ?? [], o.damage), events);
         if (rule.spentOnTouch) removeObstacle(b, o, events);
       }
     }
+    burn(state, b, unit, entered, events);
     if (unit.count <= 0 || stop) return { events, end: i, halted: i < path.length - 1 || unit.count <= 0 || stop };
   }
   return { events, end: path.length - 1, halted: false };

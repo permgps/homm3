@@ -3,6 +3,8 @@
 export type { BattleState, BattleUnit, Hex, Side } from "../core";
 export * from "./abilities";
 export * from "./ai";
+export { burnAt } from "./breathEffects";
+export { DIRECTIONS, breathDamage, breathLine, breathOf, breathsLeft, stacksOnLine, type LineBreath } from "./lineBreath";
 export { bannerBearer, bannerHexes, canPassBanner } from "./banner";
 export * from "./events";
 export * from "./exit";

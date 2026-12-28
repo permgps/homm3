@@ -245,6 +245,9 @@ describe("order", () => {
   });
 });
 
+// brief: docs/mechanics/line-breath.md#content-tables
+const ACID = id("lineBreath", { element: "acid", length: 3, percent: 75, uses: 2 });
+
 describe("forest", () => {
   lineUp("forest", [
     {
@@ -275,8 +278,8 @@ describe("forest", () => {
       base: "emeraldSerpent",
       upgraded: "ancientSerpent",
       size: 2,
-      baseAbilities: [id("breath")],
-      upgradedAbilities: [id("breath"), id("magicResistance", { percent: 20 })],
+      baseAbilities: [id("breath"), ACID],
+      upgradedAbilities: [id("breath"), ACID, id("magicResistance", { percent: 20 })],
     },
   ]);
 

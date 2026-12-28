@@ -307,10 +307,10 @@ export const SURROUND_DAMAGE_STEP = 0.1;
 export const SURROUND_MAX_ALLIES = 3;
 /**
  * A shooter fighting hand to hand, or shooting further than this many hexes,
- * deals half damage. Unchanged: docs/mechanics/core-numbers.md#damage-formula
+ * deals half damage. docs/mechanics/core-numbers.md#damage-formula, docs/mechanics/battle-zones.md#bench
  */
 export const SHOOTER_MELEE_FACTOR = 0.5;
-export const LONG_SHOT_DISTANCE = 8;
+export const LONG_SHOT_DISTANCE = 4;
 export const LONG_SHOT_FACTOR = 0.5;
 /**
  * Defend: defense grows by this share (rounded down) until the stack's next
@@ -352,6 +352,17 @@ export const BANNER_RADIUS = 3;
 export const BANNER_ATTACK = 1;
 export const BANNER_DEFENSE = 1;
 export const BANNER_FALL_MORALE = { own: -1, enemy: 1 } as const;
+/**
+ * What the elements of a breath along a line leave behind (docs/mechanics/line-breath.md#configts-keys): acid takes points
+ * of defense for some rounds, ice a percent of the speed until the end of the target's next turn, fire burns on the
+ * hexes for a percent of the breather's mean base damage.
+ */
+export const BREATH_ACID_DEFENSE = 3;
+export const BREATH_ACID_ROUNDS = 2;
+export const BREATH_ICE_SPEED_PERCENT = 25;
+export const BREATH_FIRE_PERCENT = 25;
+/** The starts of rounds after which the fire of a breather that is gone goes out; a living one's goes out with its next turn. */
+export const BREATH_FIRE_ROUNDS = 2;
 
 // --- Morale and luck (docs/mechanics/morale-luck.md) ---------------------------------
 

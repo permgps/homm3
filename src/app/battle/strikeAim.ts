@@ -1,8 +1,10 @@
 // The aim on the battle screen: gives the inputs of the mouse and of a finger to the pure state (aim.ts) and turns the
 // state into what the field, the status line and the forecast window show. The session asks it first and sends the action.
 import {
+  hexIndex,
   movePath,
   occupiedHexes,
+  stacksOnLine,
   strikeAction,
   strikeStance,
   unitAt,
@@ -21,10 +23,10 @@ import type { BattleHit } from "../../render/MapRenderer";
 import { CURSORS } from "../cursors";
 import { useMagicUI } from "../magic/magicController";
 import { useUI } from "../store";
-import { NO_AIM, aimReduce, aimedStrike, choosesPlace, strikeType, touchInput, type AimInput, type AimState, type Point } from "./aim";
+import { NO_AIM, aimReduce, aimedStrike, choosesPlace, chosenLine, goesByLine, strikeType, touchInput, type AimInput, type AimState, type Point } from "./aim";
 import { aimContext, bodyAt, hexPoint, type BattleAim } from "./aimContext";
 import { battleUI, useBattleUI } from "./battleUI";
-import { strikeForecast, type StrikeForecast } from "./forecast";
+import { damageLabels, ownNames, strikeForecast, type StrikeForecast } from "./forecast";
 import { unitLabel } from "./unitInfo";
 
 /** What the pointer or the finger is on; `at`: the exact point, `reach`: how near to a centre a finger means it (both in widths of a hex). */
@@ -119,11 +121,17 @@ export class StrikeAim {
     return unit && unit.side !== this.battle!.unit.side ? unit : null;
   }
 
+  /** The acting stack strikes along a line now: the pointer turns it, whatever it is over. */
+  get byLine(): boolean {
+    return this.battle !== null && goesByLine(strikeType(this.aim, this.battle));
+  }
+
   /** The mouse is over a hex: what it aims at, or null when no enemy is there. */
   point(hit: AimHit): AimShown | null {
     this.leaving = false;
     const foe = this.foeOn(hit.hex);
     this.put({ kind: "pointer", targetId: foe?.id ?? null, at: hit.at ?? hexPoint(hit.hex) }, false);
+    if (this.byLine) return this.lineShown();
     return foe && this.shown(foe);
   }
 
@@ -131,7 +139,7 @@ export class StrikeAim {
   leave(): boolean {
     this.leaving = useBattleUI.getState().card !== null;
     if (this.leaving) return false;
-    this.put({ kind: "pointer", targetId: null, at: { x: 0, y: 0 } }, false);
+    this.put({ kind: "drop" }, false);
     return true;
   }
 
@@ -139,9 +147,16 @@ export class StrikeAim {
   touch(hit: AimHit, walkable: boolean): AimTouch {
     if (!this.battle) return { kind: "none" };
     const foe = this.foeOn(hit.hex);
-    const wasAimed = this.aim.targetId !== null;
-    const act = this.put(touchInput(this.aim, { hex: hit.hex, at: hit.at ?? hexPoint(hit.hex), reach: hit.reach ?? 0, enemyId: foe?.id ?? null, walkable }, this.battle), true);
+    const wasAimed = this.aim.place !== null;
+    const input = touchInput(this.aim, { hex: hit.hex, at: hit.at ?? hexPoint(hit.hex), reach: hit.reach ?? 0, enemyId: foe?.id ?? null, walkable }, this.battle);
+    const act = this.put(input, true);
     if (act) return { kind: "act", action: act };
+    if (this.byLine) {
+      if (foe && this.aim.targetId === null) return { kind: "refused", shown: { ...this.lineShown(), status: t.battle.aim.refused(unitLabel(foe), t.battle.breath.notOnLine) } };
+      const closed = input.kind === "tapMarker" && !this.battle.lines().some((l) => l.enemies.length > 0 && l.place.direction === ("direction" in input.place ? input.place.direction : -1));
+      if (closed) return { kind: "refused", shown: { ...this.lineShown(), status: t.battle.breath.closed } };
+      return this.aim.place ? { kind: "aimed", shown: this.lineShown() } : { kind: wasAimed ? "cancelled" : "none" };
+    }
     if (this.aim.targetId !== null) return { kind: "aimed", shown: this.shown(this.target()!) };
     if (foe) return { kind: "refused", shown: this.shown(foe) };
     return { kind: wasAimed ? "cancelled" : "none" };
@@ -155,8 +170,14 @@ export class StrikeAim {
   /** A button of «Чем бить»; what the target aimed at shows now, or null when there is none. */
   chooseType(type: AimedStrike | null): AimShown | null {
     this.put({ kind: "chooseType", type });
+    if (this.byLine) return this.lineShown();
     const target = this.target();
     return target && this.shown(target);
+  }
+
+  /** What stays on the field while nothing is aimed: under a finger the markers of the lines to choose from. */
+  idle(): AimView | null {
+    return this.byLine && useUI.getState().inputMode === "touch" ? (this.lineShown().view ?? null) : null;
   }
 
   drop(): void {
@@ -166,7 +187,7 @@ export class StrikeAim {
   /** `Esc`: what one press takes back; null when there is nothing. */
   stepBack(): "aim" | "type" | null {
     if (!this.battle) return null;
-    if (this.byTouch && this.aim.targetId !== null) return "aim";
+    if (this.byTouch && this.aim.place !== null) return "aim";
     return strikeType(this.aim, this.battle) !== this.battle.defaultType ? "type" : null;
   }
 
@@ -177,7 +198,7 @@ export class StrikeAim {
   private put(input: AimInput, touch = this.byTouch): BattleAction | null {
     if (!this.battle) return null;
     const { aim, act } = aimReduce(this.aim, input, this.battle);
-    this.byTouch = touch && aim.targetId !== null;
+    this.byTouch = touch && aim.place !== null;
     this.aim = aim;
     this.publish();
     return act && strikeAction(act);
@@ -188,15 +209,60 @@ export class StrikeAim {
     if (!ctx) return battleUI.setAim(null);
     const type = strikeType(this.aim, ctx);
     const target = this.target();
+    if (goesByLine(type)) return this.publishLine(ctx, type);
     const places = target && choosesPlace(type) ? ctx.places(type, target.id).flatMap((p) => [...p.covers]) : [];
     battleUI.setAim({
       options: ctx.options,
       type,
       targetId: this.aim.targetId,
+      aimed: this.aim.place !== null,
       touch: this.byTouch,
       clash: target ? [...occupiedHexes(target), ...places] : [],
       shooter: target && !choosesPlace(type) ? occupiedHexes(ctx.unit) : [],
     });
+  }
+
+  /** A small field comes closer to the breather with its markers and the line chosen, and to the stacks on it. */
+  private publishLine(ctx: BattleAim, type: AimedStrike): void {
+    const line = chosenLine(this.aim, ctx);
+    const hit = line ? stacksOnLine(this.b, ctx.unit, line.hexes.map((h) => hexIndex(this.b, h.x, h.y))) : [];
+    battleUI.setAim({
+      options: ctx.options,
+      type,
+      targetId: this.aim.targetId,
+      aimed: line !== null,
+      touch: this.byTouch,
+      clash: line ? [...occupiedHexes(ctx.unit), ...ctx.lines().flatMap((l) => [...l.covers]), ...line.hexes] : [],
+      shooter: hit.flatMap((u) => occupiedHexes(u)),
+    });
+  }
+
+  /** What a strike along a line shows: the line with the damage over every stack on it, and under a finger the markers of all lines. */
+  private lineShown(): AimShown {
+    const ctx = this.battle!;
+    const line = chosenLine(this.aim, ctx);
+    const choice = line && aimedStrike(this.aim, ctx);
+    const touch = useUI.getState().inputMode === "touch";
+    const key = JSON.stringify([line?.place.direction ?? null, choice, touch]);
+    if (this.last?.key === key) return this.last.shown;
+    const strike = choice && strikeForecast(this.game(), this.b, ctx.unit, choice);
+    const marks = touch ? ctx.lines().map((l) => ({ hex: l.hexes[0], open: l.enemies.length > 0, chosen: l === line, direction: l.place.direction, edge: this.foeOn(l.hexes[0]) !== null })) : [];
+    const view: AimView = {
+      unitId: ctx.unit.id,
+      targetId: strike?.targetId ?? null,
+      type: "lineBreath",
+      ghost: null,
+      markers: [],
+      hits: strike ? strike.hits.map(({ unitId, own }) => ({ unitId, own })) : [],
+      line: { hexes: line?.hexes ?? [], open: strike !== null, marks, labels: strike ? damageLabels(strike) : [] },
+    };
+    const words = t.battle.breath;
+    const own = strike ? ownNames(strike) : "";
+    const shown: AimShown = strike
+      ? { status: words.aimed(this.options.find((o) => o.type === "lineBreath")?.left ?? 0, own), cursor: CURSORS.shoot, strike, view }
+      : { status: line ? words.closed : touch ? words.chooseTouch : words.choose, cursor: CURSORS.default, view };
+    this.last = { key, shown };
+    return shown;
   }
 
   /** What the strike aimed at the enemy shows, or why it cannot be struck. */

@@ -2,16 +2,18 @@
 // the target (a dashed line for a shot), the markers of the other places, the sign of the type over the target and the
 // outlines of everyone who will be hit. It draws what it is told and knows no rule; every mark has a form of its own.
 // docs/mechanics/battle-interface.md#aiming-a-strike
-import { Container, Graphics, GraphicsPath, Sprite, type Texture } from "pixi.js";
-import { occupiedHexes, type AimedStrike, type BattleUnit, type Hex } from "../../game";
+import { Container, Graphics, GraphicsPath, Sprite, Text, type Texture } from "pixi.js";
+import { hexStep, occupiedHexes, type AimedStrike, type BattleUnit, type Hex } from "../../game";
 import { badgeScale } from "../battleBadge";
+import { placeLabels } from "./aimLabels";
 import { outlineEdges } from "../battleBanner";
 import { BATTLE_AIM_COLORS as COLORS, STRIKE_GLYPHS } from "../sprites";
 import type { Point } from "./battleZones";
 
 export interface AimView {
   unitId: number;
-  targetId: number;
+  /** Null: a line on which there is nobody to strike. */
+  targetId: number | null;
   type: AimedStrike;
   /** The stack as it will stand (its head first); null: a shot, made from where it stands. */
   ghost: { hexes: readonly Hex[]; facing: 0 | 1 } | null;
@@ -19,6 +21,16 @@ export interface AimView {
   markers: readonly (readonly Hex[])[];
   /** Everyone else the strike hits. */
   hits: readonly { unitId: number; own: boolean }[];
+  /** A strike along a line of hexes. */
+  line?: {
+    hexes: readonly Hex[];
+    /** There is an enemy on it. */
+    open: boolean;
+    /** The markers of the directions, each on the first hex of its line; `edge`: an enemy stands there, so the marker is at the far edge of the hex. */
+    marks: readonly { hex: Hex; direction: number; open: boolean; chosen: boolean; edge: boolean }[];
+    /** What is written over every stack on the line. */
+    labels: readonly { unitId: number; own: boolean; text: string }[];
+  };
 }
 
 /** The first frame of a stack's figure looking to a side, and the figure on the field. */
@@ -27,6 +39,7 @@ type FigureOf = (unitId: number, look: 1 | -1) => { texture: Texture | null; bod
 const GHOST_ALPHA = 0.7;
 /** The most the marks grow on a small field. */
 const MAX_SCALE = 1.8;
+const LABEL_FONT = ["Helvetica Neue", "Arial", "sans-serif"];
 /** The box the glyphs of the types are drawn in (STRIKE_GLYPHS). */
 const GLYPH_BOX = 24;
 
@@ -65,6 +78,8 @@ export class BattleAim {
   readonly marks = new Container();
   private readonly lines = new Graphics();
   private readonly glyph = new Graphics();
+  /** The damage over the stacks on a line. */
+  private readonly labels = new Container();
   private view: AimView | null = null;
   private units: readonly BattleUnit[] = [];
   private scale = 1;
@@ -76,7 +91,7 @@ export class BattleAim {
     private readonly radius: number,
     private readonly figureOf: FigureOf,
   ) {
-    this.marks.addChild(this.lines, this.glyph);
+    this.marks.addChild(this.lines, this.glyph, this.labels);
   }
 
   show(view: AimView | null, units: readonly BattleUnit[]): void {
@@ -98,16 +113,22 @@ export class BattleAim {
   /** The hex of the place whose marker (or ghost) has its middle nearest to a field point, within `reach`. */
   markerAt(p: Point, reach: number): Hex | null {
     const bodies = this.view?.ghost ? [this.view.ghost.hexes, ...this.view.markers] : [];
+    const spots = [...bodies.map((hexes) => ({ hexes, c: mean(hexes.map(this.center)) })), ...(this.view?.line?.marks ?? []).map((m) => ({ hexes: [m.hex], c: this.markSpot(m) }))];
     let best: { hex: Hex; d: number } | null = null;
-    for (const hexes of bodies) {
-      const c = mean(hexes.map(this.center));
+    for (const { hexes, c } of spots) {
       const d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d <= reach && (!best || d < best.d)) best = { hex: hexes[0], d };
     }
     return best?.hex ?? null;
   }
 
-  private hexesOf(unitId: number): Hex[] {
+  /** Where the marker of a direction stands: in the middle of its hex, or on the far edge of one an enemy stands on. */
+  private markSpot({ hex, direction, edge }: { hex: Hex; direction: number; edge: boolean }): Point {
+    const c = this.center(hex);
+    return edge ? mean([c, this.center(hexStep(hex, direction))]) : c;
+  }
+
+  private hexesOf(unitId: number | null): Hex[] {
     const unit = this.units.find((u) => u.id === unitId);
     return unit ? occupiedHexes(unit) : [];
   }
@@ -153,7 +174,9 @@ export class BattleAim {
     this.ground.clear();
     lines.clear();
     glyph.clear();
+    for (const c of this.labels.removeChildren()) c.destroy();
     if (!view) return;
+    if (view.line) return this.drawLine(view, view.line);
     const target = this.hexesOf(view.targetId);
     if (target.length === 0) return;
 
@@ -193,6 +216,49 @@ export class BattleAim {
     const k = (16 * s) / GLYPH_BOX;
     glyph.scale.set(k);
     glyph.position.set(x - (GLYPH_BOX * k) / 2, y - (GLYPH_BOX * k) / 2);
+  }
+
+  /** A strike along a line: its hexes lit with an arrowhead in each, everyone on it outlined with the damage above, and the markers of the directions. */
+  private drawLine(view: AimView, { hexes, open, marks, labels }: NonNullable<AimView["line"]>): void {
+    const { ground, lines, scale: s, radius: R } = this;
+    const color = open ? COLORS.target : COLORS.closed;
+    if (hexes.length > 0) {
+      for (const h of hexes) {
+        const c = this.center(h);
+        ground.poly(Array.from({ length: 6 }, (_, i) => ({ x: c.x + (R - 2) * Math.sin((i * Math.PI) / 3), y: c.y + (R - 2) * Math.cos((i * Math.PI) / 3) })));
+      }
+      ground.fill({ color, alpha: open ? 0.42 : 0.3 });
+      this.outline(hexes, color, 3, !open);
+    }
+    for (const { unitId, own } of view.hits) this.outline(this.hexesOf(unitId), own ? COLORS.own : COLORS.hit, 3, !own);
+    if (open) this.outline(this.hexesOf(view.targetId), COLORS.hit, 3, true);
+
+    const middle = mean(this.hexesOf(view.unitId).map(this.center));
+    for (const mark of marks) {
+      const c = this.markSpot(mark);
+      const [dx, dy] = [c.x - middle.x, c.y - middle.y];
+      const d = Math.hypot(dx, dy) || 1;
+      const at = (along: number, across: number): Point => ({ x: c.x + ((dx * along - dy * across) / d) * s, y: c.y + ((dy * along + dx * across) / d) * s });
+      const alpha = mark.open ? 0.95 : 0.85;
+      lines.circle(c.x, c.y, (mark.chosen ? 13 : 11) * s).fill({ color: mark.chosen ? COLORS.target : mark.open ? COLORS.place : COLORS.closed, alpha }).stroke({ width: 3 * s, color: mark.chosen ? COLORS.place : COLORS.edge, alpha });
+      // An arrow points along an open direction; a closed one has a bar across it.
+      if (mark.open) lines.poly([at(7, 0), at(-4, -5.5), at(-4, 5.5)]).fill({ color: COLORS.edge });
+      else lines.poly([at(-1.5, -5.5), at(1.5, -5.5), at(1.5, 5.5), at(-1.5, 5.5)]).fill({ color: COLORS.edge, alpha: 0.8 });
+    }
+
+    const boxes = labels.map(({ unitId, own, text }) => {
+      const c = mean(this.hexesOf(unitId).map(this.center));
+      const label = new Text({
+        text: own ? `! ${text}` : text,
+        style: { fontFamily: LABEL_FONT, fontSize: 14, fontWeight: "700", fill: own ? COLORS.own : COLORS.place, stroke: { color: COLORS.edge, width: 4 }, padding: 4 },
+        anchor: 0.5,
+        resolution: 3,
+      });
+      label.scale.set(s);
+      this.labels.addChild(label);
+      return { label, x: c.x, y: c.y - R * 1.05, width: label.width, height: label.height * 0.8 };
+    });
+    placeLabels(boxes).forEach((y, i) => boxes[i].label.position.set(boxes[i].x, y));
   }
 
   /** The dashed line of a shot with its head at the target. */

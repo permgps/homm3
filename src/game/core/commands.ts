@@ -25,6 +25,8 @@ export type BattleAction =
   /** Melee: walk to `from` (may be the current hex), then strike. */
   | { type: "attack"; targetId: number; from: Hex }
   | { type: "shoot"; targetId: number }
+  /** The active unit breathes along the line of hexes in one of the six directions (0…5, hexStep), from where it stands. */
+  | { type: "breathe"; direction: number }
   | { type: "wait" }
   | { type: "defend" }
   /**
@@ -235,6 +237,7 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   move: true,
   attack: true,
   shoot: true,
+  breathe: true,
   wait: true,
   defend: true,
   cast: true,

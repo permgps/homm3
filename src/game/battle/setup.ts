@@ -21,6 +21,7 @@ import type { BattleEvent } from "./events";
 import { firstBanner } from "./banner";
 import { hexIndex, occupiedHexes } from "./hex";
 import { castsOf, retaliationsOf } from "./abilities";
+import { supplyOf } from "./lineBreath";
 import { placeRelief } from "./relief";
 import { random } from "./rng";
 import { nextTurn, startRound, tacticsSide } from "./rules";
@@ -235,6 +236,7 @@ export function createBattle(state: GameState, setup: BattleSetup, opening: Batt
           shots: def.shots,
           retaliationsLeft: retaliationsOf(s.creature),
           castsLeft: castsOf(s.creature),
+          ...supplyOf(s.creature),
           machine: null,
           summoned: false,
           goodMoraleUsed: false,

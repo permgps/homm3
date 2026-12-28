@@ -156,8 +156,8 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
   },
   "bench/armies.ts": { "return [...stacks(": "the bench draws an army of recruits, one stack a line" },
   "battle/aiScore.ts": { "return { ...unit, count, hp:": "the battle AI's copy of a unit after damage: the spread keeps its experience" },
+  "battle/damage.ts": { "unit.count = Math.ceil(left / hp);": "in battle: creatures killed by a strike, a spell or a breath" },
   "battle/rules.ts": {
-    "target.count = Math.ceil(total / hp);": "in battle: creatures killed by a strike",
     "out.push(...next);": "the forecast of the turn order: a list of the units already on the field",
   },
   "battle/setup.ts": {
@@ -167,7 +167,6 @@ const EXCEPTIONS: Record<string, Record<string, string>> = {
   "battle/siege.ts": { "target.count = Math.ceil(left / hp);": "in battle: creatures killed by a tower" },
   "battle/spells.ts": {
     "unit.count = 0;": "in battle: a copy vanishes or a stack is sacrificed",
-    "unit.count = Math.ceil(left / hp);": "in battle: creatures killed by a spell",
     "unit.count += raised;": "in battle: a stack's own fallen rise",
     "same.count += count;": "in battle: a second summon joins the first, neither has experience nor outlives the battle",
     "u.count = u.lowestCount;": "in battle: creatures raised for its time only fall again",

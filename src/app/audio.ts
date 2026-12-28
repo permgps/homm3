@@ -32,10 +32,14 @@ export type Sfx =
   | "castEarth"
   | "castFire"
   | "castWater"
+  | "breathFire"
+  | "breathIce"
+  | "breathAcid"
+  | "burn"
   | `hit_${CreatureSoundKind}`
   | `death_${CreatureSoundKind}`;
 
-/** The files of each sound under public/assets/sfx (without `.mp3`); a sound with several files rotates through them. */
+/** The files of each sound (without `.mp3`) under public/assets/sfx, or under public when the name has a folder; a sound with several files rotates through them. */
 export const SFX_FILES: Record<Sfx, string[]> = {
   step: ["step00", "step01", "step02", "step03", "step04"],
   coins: ["coins"],
@@ -60,6 +64,10 @@ export const SFX_FILES: Record<Sfx, string[]> = {
   castEarth: ["castEarth"],
   castFire: ["castFire"],
   castWater: ["castWater"],
+  breathFire: ["sounds/breath_fire"],
+  breathIce: ["sounds/breath_ice"],
+  breathAcid: ["sounds/breath_acid"],
+  burn: ["sounds/burn"],
   hit_human: ["hit_human"],
   hit_beast: ["hit_beast"],
   hit_flier: ["hit_flier"],
@@ -139,6 +147,14 @@ export const deathSfx = (creatureId: string): Sfx => `death_${soundKind(creature
 /** The sound of a spell of this school being cast. */
 export const castSfx = (school: School): Sfx => `cast${school[0].toUpperCase()}${school.slice(1)}` as Sfx;
 
+const BREATH_SFX: Record<string, Sfx> = { fire: "breathFire", ice: "breathIce", acid: "breathAcid" };
+
+/** The sound of a breath of this element. */
+export const breathSfx = (element: string): Sfx => BREATH_SFX[element] ?? "breathFire";
+
+/** Where the file of a sound lies under public. */
+export const sfxPath = (file: string): string => `${file.includes("/") ? file : `assets/sfx/${file}`}.mp3`;
+
 /** The town theme every town without music of its own plays. */
 const TOWN_THEME = "town-theme";
 
@@ -160,7 +176,7 @@ class AudioManager {
     let el = pool.find((a) => a.paused || a.ended);
     if (!el) {
       if (pool.length >= 4) return;
-      el = new Audio(`${BASE}assets/sfx/${file}.mp3`);
+      el = new Audio(`${BASE}${sfxPath(file)}`);
       pool.push(el);
     }
     el.volume = Math.min(1, this.sfxVolume * volume);

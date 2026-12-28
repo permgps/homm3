@@ -112,11 +112,11 @@ The table lists every item of the roadmap, one row each:
 | T-167 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
 | T-168 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
 | T-169 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
-| T-170 | breath along a line | `line-breath.md` | planned | | — | |
-| T-171 | breath along a line | `line-breath.md` | planned | | — | |
-| T-172 | breath along a line | `line-breath.md` | planned | | — | |
-| T-173 | breath along a line | `line-breath.md` | planned | | — | |
-| T-174 | breath along a line | `line-breath.md` | planned | | — | |
+| T-170 | breath along a line | `line-breath.md` | implemented | | — | |
+| T-171 | breath along a line | `line-breath.md` | implemented | | — | |
+| T-172 | breath along a line | `line-breath.md` | implemented | | — | |
+| T-173 | breath along a line | `line-breath.md` | implemented | | — | |
+| T-174 | breath along a line | `line-breath.md` | implemented | | — | |
 | T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
 | T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |
 | T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | planned | | — | |

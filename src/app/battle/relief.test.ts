@@ -2,7 +2,7 @@
 // press, the line of a stack's card and the texts. Oracle: docs/mechanics/battle-relief.md. Expected texts and numbers
 // are literals.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BATTLE_RELIEF, CREATURES, battleSetup, createBattle, type BattleState, type CreatureDef, type GameState, type Hex } from "../../game";
+import { BATTLE_RELIEF, CREATURES, LONG_SHOT_DISTANCE, battleSetup, createBattle, type BattleState, type CreatureDef, type GameState, type Hex } from "../../game";
 import { ru } from "../../i18n/ru";
 import type { BattleScene } from "../../render/BattleScene";
 import { BATTLE_RELIEF_FRAMES } from "../../render/sprites";
@@ -23,8 +23,11 @@ afterEach(() => {
   delete table.tShooter;
 });
 
-/** Ten shooters at (2, 5) against ten at (7, 5), with this relief. */
-function field(relief: BattleState["relief"], foeX = 7): { state: GameState; b: BattleState } {
+/** The hex of the target: the greatest distance of a full shot from (2, 5). */
+const FOE_X = 2 + LONG_SHOT_DISTANCE;
+
+/** Ten shooters at (2, 5) against ten at (FOE_X, 5), with this relief. */
+function field(relief: BattleState["relief"], foeX = FOE_X): { state: GameState; b: BattleState } {
   const { state } = captivityWorld();
   const army = [{ creature: "tShooter", count: 10 }];
   const [own, foe] = [ORDER_HEROES[0], FOREST_HEROES[0]].map((defId, owner) => placeHero(state, { defId, owner, x: 10 + owner, y: 10, army }));
@@ -39,7 +42,7 @@ function field(relief: BattleState["relief"], foeX = 7): { state: GameState; b: 
   return { state, b };
 }
 
-const lines = (relief: BattleState["relief"], ranged: boolean, foeX = 7) => {
+const lines = (relief: BattleState["relief"], ranged: boolean, foeX = FOE_X) => {
   const { state, b } = field(relief, foeX);
   const forecast = strikeForecast(state, b, b.units[0], { type: ranged ? "shoot" : "melee", targetId: b.units[1].id, place: { from: { x: 2, y: 5 } } })!;
   return { lines: forecastLines(forecast), damage: forecast.damage };
@@ -47,7 +50,7 @@ const lines = (relief: BattleState["relief"], ranged: boolean, foeX = 7) => {
 
 describe("the forecast names the relief", () => {
   const OWN = { x: 2, y: 5 };
-  const FOE = { x: 7, y: 5 };
+  const FOE = { x: FOE_X, y: 5 };
 
   it("a shot at a stack in a forest", () => {
     expect(lines([{ ...FOE, kind: "forest" }], true)).toEqual({ lines: ["цель в лесу −25%"], damage: [150, 300] });
@@ -90,11 +93,11 @@ describe("the window of a hex", () => {
   });
 
   it("on a hex with a stack they open the stack's card, on plain ground nothing", () => {
-    const { b } = field([{ x: 7, y: 5, kind: "hill" }]);
+    const { b } = field([{ x: FOE_X, y: 5, kind: "hill" }]);
     const s = session(b);
     s.onLongPress(hit(5, 5));
     expect(useBattleUI.getState().card).toBeNull();
-    s.onLongPress(hit(7, 5));
+    s.onLongPress(hit(FOE_X, 5));
     expect(useBattleUI.getState().card).toEqual({ kind: "unit", unitId: b.units[1].id });
   });
 
@@ -115,7 +118,7 @@ describe("the window of a hex", () => {
 
 describe("the card of a stack", () => {
   it("has one more line on relief and none on plain ground", () => {
-    const { state, b } = field([{ x: 7, y: 5, kind: "forest" }]);
+    const { state, b } = field([{ x: FOE_X, y: 5, kind: "forest" }]);
     expect(unitCardModel(state, b, b.units[1]).relief).toEqual(["Стоит в лесу: выстрелы по нему на 25% слабее"]);
     expect(unitCardModel(state, b, b.units[0]).relief).toEqual([]);
   });

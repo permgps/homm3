@@ -1,4 +1,4 @@
-// Every sound the game plays has its file, every file shipped under public/assets/{sfx,music} is
+// Every sound the game plays has its file, every file shipped under public/assets/{sfx,music} and public/sounds is
 // credited in CREDITS.md, and every sound is CC0 except the first files, which
 // keep the licence their row lists.
 //
@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { CREATURES, SPELLS, WAR_MACHINES, type School } from "../game";
 import { TOWN_ART } from "../render/sprites";
-import { CREATURE_SOUND_KINDS, SFX_FILES, castSfx, deathSfx, hitSfx, type CreatureSoundKind } from "./audio";
+import { CREATURE_SOUND_KINDS, SFX_FILES, castSfx, deathSfx, hitSfx, sfxPath, type CreatureSoundKind } from "./audio";
 
 interface NodeFs {
   readdirSync(path: string): string[];
@@ -22,6 +22,7 @@ const fs = (await import(/* @vite-ignore */ "node:fs" as string)) as NodeFs;
 const path = (await import(/* @vite-ignore */ "node:path" as string)) as NodePath;
 const ROOT = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
 const SFX_DIR = path.join(ROOT, "public/assets/sfx");
+const SOUNDS_DIR = path.join(ROOT, "public/sounds");
 const MUSIC_DIR = path.join(ROOT, "public/assets/music");
 
 /** The files under public/assets/{sfx,music} that keep a licence of their own, as their row lists it. */
@@ -58,7 +59,7 @@ describe("sound files", () => {
     for (const id of wanted) expect(Object.keys(SFX_FILES), `Sfx ${id}`).toContain(id);
     for (const [id, files] of Object.entries(SFX_FILES)) {
       expect(files.length, `Sfx ${id}`).toBeGreaterThan(0);
-      for (const file of files) expect(fs.existsSync(path.join(SFX_DIR, `${file}.mp3`)), `Sfx ${id}: sfx/${file}.mp3`).toBe(true);
+      for (const file of files) expect(fs.existsSync(path.join(ROOT, "public", sfxPath(file))), `Sfx ${id}: ${sfxPath(file)}`).toBe(true);
     }
   });
 
@@ -100,12 +101,12 @@ describe("sound files", () => {
 
 describe("credits", () => {
   const rows = [...creditRows("Звук"), ...creditRows("Музыка")];
-  const shipped = [...fs.readdirSync(SFX_DIR).map((f) => `sfx/${f}`), ...fs.readdirSync(MUSIC_DIR).map((f) => `music/${f}`)].filter((f) => f.endsWith(".mp3"));
+  const shipped = [...fs.readdirSync(SFX_DIR).map((f) => `sfx/${f}`), ...fs.readdirSync(SOUNDS_DIR).map((f) => `sounds/${f}`), ...fs.readdirSync(MUSIC_DIR).map((f) => `music/${f}`)].filter((f) => f.endsWith(".mp3"));
 
   /** The row that names a file in full, in backticks. */
   const rowOf = (file: string) => rows.find((cells) => cells[0].includes(`\`${file}\``));
 
-  it("every file under public/assets/{sfx,music} is named in a row", () => {
+  it("every file under public/assets/{sfx,music} and public/sounds is named in a row", () => {
     expect(shipped.length).toBeGreaterThan(0);
     for (const file of shipped) expect(rowOf(file), `CREDITS.md row of ${file}`).toBeDefined();
   });

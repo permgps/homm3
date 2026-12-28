@@ -97,6 +97,22 @@ describe("dispatch", () => {
     expect(world.state.objects.some((o) => o.id === monsterId)).toBe(false);
   });
 
+  it("a breath along a line is a command: refused without an enemy on the line, otherwise spent and told", () => {
+    const { world, heroId, monsterId } = worldWithMonster();
+    world.state.heroes[0].army = [{ creature: "fireSpirit", count: 20 }];
+    dispatch(world, { type: "startBattle", heroId, target: { kind: "monster", id: monsterId } });
+    const battle = world.state.battle!;
+    toOwnTurn(world);
+    const own = battle.units.find((u) => u.id === battle.activeId)!;
+    const foe = battle.units.find((u) => u.side !== own.side)!;
+    Object.assign(own, { x: 5, y: 5 });
+    Object.assign(foe, { x: 6, y: 5 });
+    expect(dispatch(world, { type: "battleAction", action: { type: "breathe", direction: 3 } })).toEqual({ ok: false, reason: "illegal" });
+    const result = dispatch(world, { type: "battleAction", action: { type: "breathe", direction: 0 } });
+    expect(result.ok && result.events.slice(0, 2)).toMatchObject([{ type: "breathed", unitId: own.id, element: "fire" }, { type: "breathHit", targetId: foe.id }]);
+    expect(own.breathsLeft).toBe(1);
+  });
+
   it("rejects illegal battle actions", () => {
     const { world, heroId, monsterId } = worldWithMonster();
     expect(dispatch(world, { type: "battleAction", action: { type: "defend" } })).toEqual({ ok: false, reason: "battleState" });

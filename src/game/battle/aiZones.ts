@@ -5,6 +5,7 @@ import { total, unitBonuses } from "../bonus";
 import { AI_COVER_VALUE_PERCENT } from "../config";
 import { blowsPerAttack, isShooter } from "./abilities";
 import { afterDamage, aiValueOf, damageValue, healthLeft, mean, shootScore, type Scored } from "./aiScore";
+import { linedUp } from "./aiBreath";
 import { withoutBanners } from "./banner";
 import type { BattleAction } from "./events";
 import { hexIndex, hexNeighbors, hexesAt, occupiedHexes } from "./hex";
@@ -32,9 +33,9 @@ function footprints(b: BattleState, unit: BattleUnit, reach: Map<number, number>
  * The hex from which the unit covers its shooters best: its own one or one of `open`, or null when no hex covers any.
  * A hex is worth AI_COVER_VALUE_PERCENT of the AI value of the shooters with shots that an enemy can strike next turn
  * while the unit is away and that none can with the unit there. Of equal hexes its own, then the better one to stand
- * on, then the lower index.
+ * on, then one off the `shared` lines of enemy breathers, then the lower index.
  */
-export function coverHex(state: GameState, b: BattleState, unit: BattleUnit, open: number[]): Hex | null {
+export function coverHex(state: GameState, b: BattleState, unit: BattleUnit, open: number[], shared: ReadonlySet<number> = new Set()): Hex | null {
   const shooters = alive(b).filter((u) => u.side === unit.side && u.id !== unit.id && u.machine === null && isShooter(u) && u.shots > 0);
   if (shooters.length === 0) return null;
   const away = withUnit(b, unit.id, null);
@@ -51,10 +52,13 @@ export function coverHex(state: GameState, b: BattleState, unit: BattleUnit, ope
   const here = hexIndex(b, unit.x, unit.y);
   const places = open
     .filter((i) => i !== here)
-    .map((index) => ({ index, hex: hexAt(b, index), standing: standing(b, hexAt(b, index), isShooter(unit)) }))
-    .sort((p, q) => compareStanding(q.standing, p.standing) || p.index - q.index);
+    .map((index) => ({ index, hex: hexAt(b, index), standing: standing(b, hexAt(b, index), isShooter(unit)), lined: linedUp(b, unit, hexAt(b, index), shared) }))
+    .sort((p, q) => compareStanding(q.standing, p.standing) || p.lined - q.lined || p.index - q.index);
   let best: { hex: Hex; score: number } | null = null;
-  for (const { hex } of [{ hex: { x: unit.x, y: unit.y } }, ...places]) {
+  const own = { hex: { x: unit.x, y: unit.y } };
+  // Its own hex comes first, unless it lies on a shared line of an enemy breather and another does not.
+  const order = linedUp(b, unit, unit, shared) ? [...places.filter((p) => !p.lined), own, ...places.filter((p) => p.lined)] : [own, ...places];
+  for (const { hex } of order) {
     const there = standingAt(unit, hex);
     const held = new Set(occupiedHexes(there).flatMap((h) => [h, ...hexNeighbors(b, h)]).map((h) => hexIndex(b, h.x, h.y)));
     // An enemy whose ways the unit does not touch strikes the same shooters as without it.
@@ -91,15 +95,15 @@ function blowsTaken(state: GameState, b: BattleState, unit: BattleUnit): number 
  * The step of a shooter with an enemy beside it when it is worth more than its best strike, or null. Both are rated by
  * what they bring less what the blows of the enemies' next turn take there: the strike its melee score, a step the best
  * shot of the turn after it, if by then no enemy can stand beside the shooter. Of equal steps the better hex to stand
- * on, then the lower index.
+ * on, then one off the `shared` lines of enemy breathers, then the lower index.
  */
-export function stepBack(state: GameState, b: BattleState, unit: BattleUnit, open: number[], blow: Scored | null): BattleAction | null {
+export function stepBack(state: GameState, b: BattleState, unit: BattleUnit, open: number[], blow: Scored | null, shared: ReadonlySet<number> = new Set()): BattleAction | null {
   if (unit.machine !== null || !isShooter(unit) || unit.shots <= 0 || !hasAdjacentEnemy(b, unit)) return null;
   let best: { hex: Hex; score: number } | null = null;
   const places = open
     .map((index) => ({ index, hex: hexAt(b, index) }))
-    .map((p) => ({ ...p, standing: standing(b, p.hex, true) }))
-    .sort((p, q) => compareStanding(q.standing, p.standing) || p.index - q.index);
+    .map((p) => ({ ...p, standing: standing(b, p.hex, true), lined: linedUp(b, unit, p.hex, shared) }))
+    .sort((p, q) => compareStanding(q.standing, p.standing) || p.lined - q.lined || p.index - q.index);
   for (const { hex } of places) {
     const there = standingAt(unit, hex);
     const field = withUnit(b, unit.id, there);

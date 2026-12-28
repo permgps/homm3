@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LONG_SHOT_DISTANCE } from "../config";
 import {
   battleResult,
   applyAction,
@@ -221,10 +222,10 @@ describe("damage", () => {
     expect(range("swordsman", "swordsman")).toEqual([29, 48]);
   });
 
-  it("damage: a shooter deals half in melee and beyond 8 hexes", () => {
+  it("damage: a shooter deals half in melee and beyond LONG_SHOT_DISTANCE hexes", () => {
     // brief: docs/mechanics/core-numbers.md#tests — attack 6 vs defense 3: +3 → ×1.15 of 20…30
-    expect(range("archer", "bandit", { ranged: true, distance: 8 })).toEqual([23, 34]);
-    expect(range("archer", "bandit", { ranged: true, distance: 9 })).toEqual([11, 17]);
+    expect(range("archer", "bandit", { ranged: true, distance: LONG_SHOT_DISTANCE })).toEqual([23, 34]);
+    expect(range("archer", "bandit", { ranged: true, distance: LONG_SHOT_DISTANCE + 1 })).toEqual([11, 17]);
     expect(range("archer", "bandit")).toEqual([11, 17]);
   });
 

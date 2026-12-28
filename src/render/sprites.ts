@@ -203,6 +203,7 @@ export const SIEGE_FRAMES: Record<string, string> = {
  */
 export const SPELL_OBSTACLE_FRAMES: Record<string, { frame: string; animated?: boolean; shadow?: string }> = {
   fire: { frame: "obstacle_fire", animated: true },
+  breathFire: { frame: "obstacle_fire", animated: true },
   mine: { frame: "obstacle_mine", shadow: "obstacle_mine_shadow" },
   force: { frame: "obstacle_force", shadow: "obstacle_force_shadow" },
   quicksand: { frame: "obstacle_quicksand", shadow: "obstacle_quicksand_shadow" },
@@ -446,7 +447,17 @@ export const BATTLE_ZONE_COLORS = { zone: 0xe59a7a, edge: 0x2a0f0a, cut: 0xffe0c
  * An aimed strike (render/battle/battleAim.ts): the target with the arrow to it, other enemies hit (a dashed line), own
  * stacks hit (a full line and an exclamation mark), the places to strike from, and the dark edge of them all.
  */
-export const BATTLE_AIM_COLORS = { target: 0xff5a3c, hit: 0xffb347, own: 0xe58cff, place: 0xfff3c4, edge: 0x1f0d08 } as const;
+export const BATTLE_AIM_COLORS = { target: 0xff5a3c, hit: 0xffb347, own: 0xe58cff, place: 0xfff3c4, edge: 0x1f0d08, closed: 0x8d8678 } as const;
+
+/** The jets of a breath by its element (content/breathElements.ts), from the brightest colour to the darkest. */
+export const BREATH_JET_COLORS: Record<string, readonly [number, number, number]> = {
+  fire: [0xffe07a, 0xff7a1e, 0xd12a0c],
+  ice: [0xf2fdff, 0x8fd8ff, 0x3f8fd0],
+  acid: [0xe9ff8a, 0x8fd42a, 0x4f8a12],
+};
+
+/** What floats up over a stack hit by a breath or its fire: the damage, or that the element does nothing to it. */
+export const BREATH_BADGE = { hurt: 0xffd0c0, immune: 0xd0d0d0 } as const;
 
 /** The signs of the types of a strike as SVG paths in a box of 24 × 24, drawn by us: on the field and on the buttons. */
 export const STRIKE_GLYPHS: Readonly<Record<AimedStrike | "creatureCast", string>> = {
@@ -466,7 +477,7 @@ export const BANNER_TEXT_COLORS = { passed: 0xffe6a0, fallen: 0xffd0c0 } as cons
 export const NO_TINT = 0xffffff;
 
 /** Spell obstacles on the battlefield by obstacle kind. */
-export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, mine: 0x8e44ad, force: 0x6fc3ff, quicksand: 0xa0784a };
+export const SPELL_OBSTACLE_COLORS: Record<string, number> = { fire: 0xff6a1a, breathFire: 0xff3d14, mine: 0x8e44ad, force: 0x6fc3ff, quicksand: 0xa0784a };
 
 /** The previewed tile of a map jump: green when it may go there, red when not. */
 export const MAP_SPELL_COLORS = { ok: 0x7be36b, refused: 0xff4b3a } as const;

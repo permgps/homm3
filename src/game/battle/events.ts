@@ -21,6 +21,16 @@ export type BattleEvent =
       /** The stacks counted for the surround bonus of this strike, 0 to SURROUND_MAX_ALLIES (./surround). */
       surround: number;
     }
+  /** The unit breathed `element` along the line `hexes` (field indices, from it outward); a breathHit for every stack on it follows. */
+  | { type: "breathed"; unitId: number; element: string; direction: number; hexes: number[] }
+  /** The breath reached a stack; one immune to the element takes nothing. */
+  | { type: "breathHit"; attackerId: number; targetId: number; element: string; damage: number; killed: number; immune: boolean }
+  /** What the element leaves on a stack that lived through the breath (acid, ice). */
+  | { type: "breathEffect"; unitId: number; element: string }
+  /** It is over: its time ran out, or a spell took it off. */
+  | { type: "breathEffectEnded"; unitId: number; element: string }
+  /** Ground burning from a breath hurt the stack that entered it or ended its turn on it. */
+  | { type: "burned"; unitId: number; element: string; damage: number; killed: number }
   | { type: "unitDied"; unitId: number }
   | { type: "unitWaited"; unitId: number }
   | { type: "unitDefended"; unitId: number }
@@ -47,7 +57,7 @@ export type BattleEvent =
   | { type: "unitSummoned"; unitId: number }
   /** A raising spell brought `count` fallen creatures of the stack back. */
   | { type: "unitResurrected"; unitId: number; count: number }
-  /** A spell put an obstacle on a hex (`side`: the caster's side). */
+  /** A spell or a breath put an obstacle on a hex (`side`: the caster's side). */
   | { type: "hexObstacleCreated"; hex: number; obstacle: string; side: Side }
   /** A spell obstacle left its hex (its rounds ran out, it was touched and spent, or a spell removed it). */
   | { type: "hexObstacleRemoved"; hex: number; obstacle: string; side: Side }
@@ -78,6 +88,11 @@ export type BattleEvent =
 export const BATTLE_EVENT_TYPES: Record<BattleEvent["type"], true> = {
   unitMoved: true,
   strike: true,
+  breathed: true,
+  breathHit: true,
+  breathEffect: true,
+  breathEffectEnded: true,
+  burned: true,
   unitDied: true,
   unitWaited: true,
   unitDefended: true,

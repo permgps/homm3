@@ -11,6 +11,8 @@ import {
   bannerBearer,
   bannerHexes,
   battleSteps,
+  breathOf,
+  breathsLeft,
   heroBonuses,
   isArmyStack,
   isWarMachineId,
@@ -34,6 +36,7 @@ import {
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
 import { veteranLines } from "../veterans";
+import { fireUnder } from "./fire";
 import { reliefInfo } from "./relief";
 
 /** Info card of a stack in a hero's army (outside battle): full health and ammunition. */
@@ -74,12 +77,15 @@ export function spellLabel(id: string): string {
   return (t.spells as Record<string, { name: string } | undefined>)[id]?.name ?? id;
 }
 
-/** One active spell effect row of the stack card. */
+/** One active effect of the stack card: of a spell, or of a breath. */
 export interface EffectRow {
-  spell: string;
+  /** The spell of its picture; null: a breath. */
+  spell: string | null;
   name: string;
   /** Rounds left; null for an effect that lasts to the end of the battle. */
   rounds: number | null;
+  /** When it ends, where rounds do not say it. */
+  until?: string;
 }
 
 export interface UnitCardModel {
@@ -89,7 +95,8 @@ export interface UnitCardModel {
   count: number;
   /** A war machine: what it does and who controls it. */
   machine: { acts: string; control: string } | null;
-  stats: { label: string; value: string }[];
+  /** `wide`: a value too long for one column takes a whole row. */
+  stats: { label: string; value: string; wide?: true }[];
   /** What «Скорость» and «Ход» say; null for a war machine, which has neither. */
   speedNote: string | null;
   morale: number | null;
@@ -101,6 +108,8 @@ export interface UnitCardModel {
   veteran: string[];
   /** What the relief under the stack's head does to it, one line (that of a tail does nothing); empty on plain ground. */
   relief: string[];
+  /** What the burning ground under the stack does to it, or null. */
+  fire: string | null;
   /** That the stack carries the banner of its side, or null. */
   banner: string | null;
 }
@@ -133,7 +142,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
   const ui = t.ui.battle;
   const now = (type: "attack" | "defense" | "speed" | "hp", fallback: number) => (unit.count > 0 ? total(bonuses, type) : fallback);
   const hp = now("hp", base.hp);
-  const stats = [
+  const stats: UnitCardModel["stats"] = [
     { label: ui.attack, value: c.stat(now("attack", base.attack), base.attack) },
     { label: ui.defense, value: c.stat(now("defense", base.defense), base.defense) },
     { label: ui.damage, value: `${base.minDamage}–${base.maxDamage}` },
@@ -147,8 +156,19 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
   if (base.shots > 0 && unit.machine === null) {
     stats.push({ label: ui.shots, value: suppliedByCart(battle, ownerSide(unit)) ? c.shotsSupplied : c.shotsLeft(unit.shots, base.shots) });
   }
+  const breath = breathOf(unit.creature);
+  if (breath) {
+    const words = t.battle.breath;
+    stats.push({ label: words.leftLabel, value: `${words.kind(words.element[breath.element] ?? breath.element, breath.length)} · ${words.left(breathsLeft(unit), breath.uses)}`, wide: true });
+  }
   const effects: EffectRow[] = [];
   for (const e of unit.effects) {
+    if (e.source.kind === "breath") {
+      const { effect, does, untilTurnEnd } = t.battle.breath;
+      const rounds = e.duration.kind === "rounds" ? e.duration.rounds : null;
+      effects.push({ spell: null, name: `${effect[e.source.id]}: ${does[e.source.id]?.(e.value)}`, rounds, ...(rounds === null ? { until: untilTurnEnd } : {}) });
+      continue;
+    }
     const spell = effectSpell(e.source);
     if (!spell) continue;
     effects.push({ spell, name: spellLabel(spell), rounds: e.duration.kind === "rounds" ? e.duration.rounds : null });
@@ -177,6 +197,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     retaliation: unit.machine === null ? (unit.retaliationsLeft > 0 ? c.retaliate : c.retaliated) : null,
     veteran: unitVeteranLines(battle, unit),
     relief: ground ? [ground.under] : [],
+    fire: fireUnder(battle, unit),
     banner: bannerLine(battle, unit),
   };
 }
