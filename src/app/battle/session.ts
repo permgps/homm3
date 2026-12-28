@@ -34,7 +34,7 @@ import {
   type WallSegmentId,
 } from "../../game";
 import { t } from "../../i18n";
-import type { BattleScene, HoverKind } from "../../render/BattleScene";
+import type { BattleScene, HoverKind, StrikeCues } from "../../render/BattleScene";
 import type { AimView } from "../../render/battle/battleAim";
 import { audio } from "../audio";
 import { CURSORS } from "../cursors";
@@ -590,20 +590,32 @@ export class BattleSession implements BattlePlaybackHost {
     return this.scene.animateMove(unitId, path);
   }
 
-  animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void> {
-    return this.scene.animateStrike(attackerId, target, ranged, damage, killed);
+  animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number, cues: StrikeCues): Promise<void> {
+    return this.scene.animateStrike(attackerId, target, ranged, damage, killed, cues);
   }
 
-  animateBreath(unitId: number, element: string, hexes: number[]): Promise<void> {
-    return this.scene.animateBreath(unitId, element, hexes.map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) })));
+  flinch(unitId: number): void {
+    void this.scene.flinch(unitId);
+  }
+
+  animateDefend(unitId: number): void {
+    this.scene.animateDefend(unitId);
+  }
+
+  animateSummon(unitId: number): Promise<void> {
+    return this.scene.animateSummon(unitId);
+  }
+
+  animateBreath(unitId: number, element: string, hexes: number[], cues: StrikeCues): Promise<void> {
+    return this.scene.animateBreath(unitId, element, hexes.map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) })), cues);
   }
 
   animateDeath(unitId: number): Promise<void> {
     return this.scene.animateDeath(unitId);
   }
 
-  animateSpell(spellId: string, targets: Hex[]): Promise<void> {
-    return this.scene.playSpellEffect(spellId, targets);
+  animateSpell(spellId: string, targets: Hex[], casterId: number | null, cues: StrikeCues): Promise<void> {
+    return this.scene.playSpellEffect(spellId, targets, casterId, cues);
   }
 
   pulse(unitId: number, color: number, text: string): void {

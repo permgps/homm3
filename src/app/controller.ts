@@ -54,7 +54,7 @@ import { audio } from "./audio";
 import { BattleSession } from "./battle/session";
 import { endedSiege } from "./battle/siegeParts";
 import { pointLine } from "./battle/statusLine";
-import { armyStackDialog } from "./battle/unitInfo";
+import { armyStackDialog, unitLabel } from "./battle/unitInfo";
 import { beforeCommand, collectNews } from "./captivity/news";
 import { closeBondScene, collectBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
@@ -84,8 +84,6 @@ import { askMerge } from "./veterans";
 import { WalkStop } from "./walkStop";
 
 const STEP_MS = 150;
-/** The longest the battle waits for its pictures before the first turn (a failed atlas resolves at once; this caps a hang). */
-const BATTLE_LOAD_CAP_MS = 15000;
 
 /**
  * The events of a computer player's command the human is shown: the session's (turn starts, defeats, the
@@ -997,8 +995,12 @@ export class GameController implements PresenterHost {
     this.hero.stepBack();
     this.bump();
     // The scene loads the battlefield and the creatures' atlases when it is built: the first turn waits for them
-    // behind «Готовим поле боя…», so no unit acts as a placeholder. A load that hangs stops waiting after a cap.
-    await Promise.race([scene.ready, new Promise((r) => setTimeout(r, BATTLE_LOAD_CAP_MS))]);
+    // behind «Готовим поле боя…», however long it takes, so no place is empty. A file that fails has its stand-in.
+    const missing = new Set<string>();
+    scene.onStandIn = (unit) => missing.add(unitLabel(unit));
+    await scene.ready;
+    if (missing.size > 0) toast(t.battle.figuresMissing([...missing].join(", ")));
+    scene.onStandIn = (unit) => toast(t.battle.figuresMissing(unitLabel(unit)));
     useUI.setState({ battleLoading: false });
 
     const played = await session.run(opening);

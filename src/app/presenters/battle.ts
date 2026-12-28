@@ -4,6 +4,7 @@
 import { BANNER_FALL_MORALE, SPELLS, getUnit, surroundPercent, type BattleEvent, type BattleState, type BattleUnit, type Hex, type Side, type SpellDef } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { audio, breathSfx, castSfx, deathSfx, hitSfx } from "../audio";
+import type { StrikeCues } from "../../render/BattleScene";
 import { BANNER_TEXT_COLORS, BREATH_BADGE } from "../../render/sprites";
 
 /** What a battle handler may use: the battle on screen, its scene and its log. */
@@ -11,12 +12,19 @@ export interface BattlePlaybackHost {
   /** The battle being played (read-only for handlers). */
   readonly battle: BattleState;
   animateMove(unitId: number, path: Hex[]): Promise<void>;
-  animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number): Promise<void>;
+  /** The blow or the shot; the scene calls the cues when the thing leaves and when it lands. */
+  animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number, cues: StrikeCues): Promise<void>;
+  /** The unit recoils from what has hit it. */
+  flinch(unitId: number): void;
+  /** The unit takes up its defence. */
+  animateDefend(unitId: number): void;
+  /** The unit appears in the middle of the battle. */
+  animateSummon(unitId: number): Promise<void>;
   animateDeath(unitId: number): Promise<void>;
-  /** The unit breathes the element along the hexes (field indices, from it outward). */
-  animateBreath(unitId: number, element: string, hexes: number[]): Promise<void>;
-  /** The particle-and-flash effect of a spell over the given hexes; resolves when it is over. */
-  animateSpell(spellId: string, targets: Hex[]): Promise<void>;
+  /** The unit breathes the element along the hexes (field indices, from it outward); resolves when the breath has reached them. */
+  animateBreath(unitId: number, element: string, hexes: number[], cues: StrikeCues): Promise<void>;
+  /** The particle-and-flash effect of a spell over the given hexes, cast by the unit `casterId` (null: a hero); resolves when what it did may be shown. */
+  animateSpell(spellId: string, targets: Hex[], casterId: number | null, cues: StrikeCues): Promise<void>;
   pulse(unitId: number, color: number, text: string): void;
   /** Adds a line to the battle log (`round` marks a round header). */
   write(text: string, round?: boolean): void;
@@ -96,20 +104,22 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   strike: async (e, host) => {
     const att = getUnit(host.battle, e.attackerId);
     const target = getUnit(host.battle, e.targetId);
-    audio.play(hitSfx(target.machine ?? target.creature), 0.7);
-    await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed);
+    await host.animateStrike(e.attackerId, target, e.ranged, e.damage, e.killed, {
+      release: () => audio.play("click", 0.6),
+      hit: () => audio.play(hitSfx(target.machine ?? target.creature), 0.7),
+    });
     const verb = e.retaliation ? "retaliate" : e.ranged ? "shoot" : "attack";
     host.write(t.battle.strike(unitName(att), verb, unitName(target), e.damage, e.killed, surroundPercent(e.surround)));
   },
 
   breathed: async (e, host) => {
-    audio.play(breathSfx(e.element), 0.7);
     host.write(t.battle.log.breathed(nameOf(host, e.unitId), t.battle.breath.exhaled[e.element] ?? e.element));
-    await host.animateBreath(e.unitId, e.element, e.hexes);
+    await host.animateBreath(e.unitId, e.element, e.hexes, { release: () => audio.play(breathSfx(e.element), 0.7) });
   },
 
   breathHit: (e, host) => {
     const [whom, element] = [nameOf(host, e.targetId), t.battle.breath.element[e.element] ?? e.element];
+    if (!e.immune) host.flinch(e.targetId);
     host.pulse(e.targetId, e.immune ? BREATH_BADGE.immune : BREATH_BADGE.hurt, e.immune ? t.battle.breath.immuneBadge : lossBadge(e.damage, e.killed));
     host.write(e.immune ? t.battle.log.breathImmune(element, whom) : t.battle.log.breathHit(element, whom, e.damage, e.killed));
   },
@@ -137,6 +147,7 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
   },
 
   unitDefended: (e, host) => {
+    host.animateDefend(e.unitId);
     host.pulse(e.unitId, 0x9fd0ff, t.battle.defendBadge);
     host.write(t.battle.defends(unitName(getUnit(host.battle, e.unitId))));
   },
@@ -171,8 +182,9 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
 
   spellCast: async (e, host) => {
     const school = (SPELLS as Record<string, SpellDef | undefined>)[e.spell]?.schools[0];
-    audio.play(school ? castSfx(school) : "confirm", 0.6);
-    await host.animateSpell(e.spell, spellHexes(e, host.battle));
+    await host.animateSpell(e.spell, spellHexes(e, host.battle), e.caster.kind === "creature" ? e.caster.unitId : null, {
+      release: () => audio.play(school ? castSfx(school) : "confirm", 0.6),
+    });
     for (const id of e.affected) host.pulse(id, 0xb48cff, t.battle.spellBadge);
     // A hero's cast names its hero (or its side), a creature's cast its stack.
     if (e.caster.kind === "creature") host.write(t.battle.log.creatureCast(nameOf(host, e.caster.unitId), spellName(e.spell), e.affected.length));
@@ -189,8 +201,9 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
 
   effectExpired: (e, host) => host.write(t.battle.log.effectExpired(nameOf(host, e.unitId), spellName(e.spell))),
 
-  unitSummoned: (e, host) => {
+  unitSummoned: async (e, host) => {
     const unit = host.battle.units.find((u) => u.id === e.unitId);
+    await host.animateSummon(e.unitId);
     audio.play("pickup", 0.5);
     host.pulse(e.unitId, 0x8fd0ff, t.battle.summonBadge);
     host.write(t.battle.log.unitSummoned(nameOf(host, e.unitId), unit?.count ?? 0));

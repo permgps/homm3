@@ -115,13 +115,30 @@ const acid: Jet = (root, way, [core, body, dark], width) => {
 
 const JETS: Record<string, Jet> = { fire, ice, acid };
 
+/** The part of a jet's time in which its first puffs, shards or drops come to the end of the line. */
+const LANDED = 0.45;
+
 /**
  * Plays the jet of the element on `layer` from the mouth to `to` (field points) and resolves when it is over. `width`:
- * the width of a hex, `speed` as in playSpellEffect. An element without a jet plays nothing.
+ * the width of a hex, `speed` as in playSpellEffect, `landed` is called when the jet has come to the end of the line.
+ * An element without a jet plays nothing.
  */
-export function playBreath(layer: Container, element: string, from: FxPoint, to: FxPoint, opts: { width: number; speed?: number }): Promise<void> {
+export function playBreath(layer: Container, element: string, from: FxPoint, to: FxPoint, opts: { width: number; speed?: number; landed?: () => void }): Promise<void> {
   const jet = JETS[element];
   if (!jet || layer.destroyed) return Promise.resolve();
   const [dx, dy] = [to.x - from.x, to.y - from.y];
-  return playRunning(layer, (root) => jet(root, { from, length: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) }, BREATH_JET_COLORS[element], opts.width), opts.speed);
+  const build = (root: Container): Running => {
+    const run = jet(root, { from, length: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) }, BREATH_JET_COLORS[element], opts.width);
+    let flying = true;
+    return {
+      duration: run.duration,
+      frame: (e, k) => {
+        run.frame(e, k);
+        if (!flying || k < LANDED) return;
+        flying = false;
+        opts.landed?.();
+      },
+    };
+  };
+  return playRunning(layer, build, opts.speed);
 }

@@ -9,6 +9,7 @@
 // used is declared here).
 import { describe, expect, it } from "vitest";
 import { ARTIFACTS, BATTLE_RELIEF_KINDS, CREATURES, FACTIONS, HERO_CLASSES, HEROES, MAP_OBJECTS, RANK_TITLES, RELIEF, RESOURCE_IDS, SKILLS, SLOT_IDS, SPELLS, TOWN_BUILDINGS, WAR_MACHINES, generateGame, type School, type SpellDef, type TerrainId } from "../game";
+import { CREATURE_ATLASES } from "./creatureAtlases";
 import type { EffectId } from "./effects/spellEffects";
 import {
   BATTLEFIELD_ATLAS,
@@ -19,6 +20,7 @@ import {
   CLASS_ICONS,
   CREATURE_ANIMATIONS,
   type CreatureAnimations,
+  creatureFigures,
   DIRS8,
   DWELLING_SPRITES,
   FACTION_COLORS,
@@ -146,7 +148,7 @@ const CWD = (globalThis as unknown as { process: { cwd(): string } }).process.cw
 interface SheetJson {
   frames: Record<string, unknown>;
   animations?: Record<string, string[]>;
-  meta: { related_multi_packs?: string[] };
+  meta: { related_multi_packs?: string[]; marks?: Record<string, number>; fps?: Record<string, number>; stride?: number };
 }
 /** An atlas: the pages of a spritesheet (page 0 lists the others in meta.related_multi_packs). */
 type Atlas = SheetJson[];
@@ -168,13 +170,13 @@ function loadAtlas(atlas: string): Atlas | null {
 
 const hasAtlasFrame = (atlas: Atlas, name: string) => atlas.some((page) => name in page.frames);
 
-/** Checks one animation: 4–8 frames, all on the page that lists it; returns its frame count. */
-function checkAnimation(atlas: Atlas, name: string, label: string): number {
+/** Checks one animation: 4–8 frames (or exactly `count`), all on the page that lists it; returns its frame count. */
+function checkAnimation(atlas: Atlas, name: string, label: string, count?: number): number {
   const page = atlas.find((p) => p.animations?.[name]);
   expect(page, `${label}: animation ${name}`).toBeDefined();
   const frames = page?.animations?.[name] ?? [];
-  expect(frames.length, `${label}: ${name} frame count`).toBeGreaterThanOrEqual(4);
-  expect(frames.length, `${label}: ${name} frame count`).toBeLessThanOrEqual(8);
+  expect(frames.length, `${label}: ${name} frame count`).toBeGreaterThanOrEqual(count ?? 4);
+  expect(frames.length, `${label}: ${name} frame count`).toBeLessThanOrEqual(count ?? 8);
   for (const f of frames) expect(page?.frames[f], `${label}: ${name} frame ${f} on its page`).toBeDefined();
   return frames.length;
 }
@@ -218,8 +220,31 @@ describe("animations", () => {
     for (const id of onMap) expect(MONSTER_SPRITES[id], id).toBe(`monster_${id}_idle`);
   });
 
-  it("every creature's animations are painted: 4–8 frames, both facings, shadows, shoot and projectile exactly for shooters", () => {
-    for (const [id, def] of Object.entries(CREATURES)) checkUnit(id, CREATURE_ANIMATIONS[id], def.shots > 0, `creature ${id}`);
+  it("every creature's present figure is painted: 4–8 frames, both facings, shadows, shoot and projectile exactly for shooters", () => {
+    for (const [id, def] of Object.entries(CREATURES)) checkUnit(id, creatureFigures(id).find((a) => a.idle === `${id}_idle` && a.atlas !== `creatures/${id}`), def.shots > 0, `creature ${id}`);
+  });
+
+  it("every atlas of a creature of its own has the frames, marks and paces of the pipeline", () => {
+    // docs/mechanics/visual-study.md#frame-counts-our-value-48-per-animation
+    const counts = { idle: 8, move: 10, attack: 10, hit: 5, defend: 4, death: 10 };
+    for (const id of Object.keys(CREATURE_ATLASES)) {
+      const atlas = loadAtlas(`creatures/${id}`);
+      expect(atlas, `creatures/${id}.json exists`).not.toBeNull();
+      if (!atlas) continue;
+      const { marks, fps, stride } = atlas[0].meta;
+      const more = ["shoot", "breath", "cast"].filter((action) => atlas.some((p) => p.animations?.[`${id}_${action}`]));
+      for (const [action, count] of [...Object.entries(counts), ...more.map((a) => [a, 10] as const)]) {
+        for (const side of ["", "_l"]) checkAnimation(atlas, `${id}_${action}${side}`, id, count);
+        expect(fps?.[action], `${id}: pace of ${action}`).toBeGreaterThan(0);
+      }
+      for (const action of ["attack", ...more]) expect(marks?.[action], `${id}: mark of ${action}`).toBeGreaterThan(0);
+      expect(stride, `${id}: stride`).toBeGreaterThan(0);
+      for (const shadow of [`${id}_shadow`, `${id}_shadow_l`]) expect(hasAtlasFrame(atlas, shadow), shadow).toBe(true);
+      if (!CREATURES[id]) continue;
+      expect(CREATURE_ANIMATIONS[id].atlas, id).toBe(`creatures/${id}`);
+      expect(more.includes("shoot"), `${id}: has a shot exactly when it shoots`).toBe(CREATURES[id].shots > 0);
+      expect(CREATURE_ANIMATIONS[id].projectile !== undefined, `${id}: projectile`).toBe(CREATURES[id].shots > 0);
+    }
   });
 
   it("every war machine's animations are painted; shoot and projectile exactly for the two ranged-shot machines", () => {

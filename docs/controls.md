@@ -362,7 +362,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Unit info, and where an enemy can get | Right-click; an enemy's card also marks with diamonds the hexes it could reach, until the next click; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
 | What a forest, hill or swamp hex does | Right-click the hex |
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
-| Defend (+20% defense until the unit's next turn) | `D` — same as «Защита» |
+| Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
 | A veteran stack | Stars on its badge; its card (right-click, long press by touch) names the rank, what it gives and the experience |

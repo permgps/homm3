@@ -2311,6 +2311,8 @@ export const ru = {
     toMap: "На карту",
     // While the battlefield and the creatures' pictures load (the battle waits behind it).
     loading: "Готовим поле боя…",
+    // A creature's picture could not be loaded: another one, or a plain token, stands in its place.
+    figuresMissing: (names: string) => `Не загрузились фигуры: ${names}. Вместо них показаны запасные.`,
     round: (n: number) => `Раунд ${n}`,
     // The tactics phase before round 1 («Тактика: начать бой»).
     tacticsStart: "Тактика: начать бой",

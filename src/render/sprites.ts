@@ -3,6 +3,7 @@
 // resources, minimap terrain). To swap art, only this file (and the atlases)
 // changes.
 import type { EffectId } from "./effects/spellEffects";
+import { CREATURE_ATLASES } from "./creatureAtlases";
 import {
   ARTIFACTS,
   CREATURES,
@@ -226,7 +227,9 @@ export const TOWER_PROJECTILE = PROJECTILES.arrow;
  * the PixiJS spritesheet `atlas` (a path under public/assets without `.json`).
  * The left-facing variant of each is `<name>_l`; the shadows are the frames
  * `<id>_shadow` and `<id>_shadow_l`. `shoot` and `projectile` (a frame of
- * BATTLEFIELD_ATLAS) are set exactly for units that shoot.
+ * BATTLEFIELD_ATLAS) are set exactly for units that shoot. `defend`, `breath` and
+ * `cast` are named for every figure with an atlas of its own, which holds them when
+ * the creature needs them.
  */
 export interface CreatureAnimations {
   atlas: string;
@@ -237,6 +240,9 @@ export interface CreatureAnimations {
   death: string;
   shoot?: string;
   projectile?: string;
+  defend?: string;
+  breath?: string;
+  cast?: string;
 }
 
 function animationsOf(id: string, atlas: string, projectile?: string): CreatureAnimations {
@@ -248,7 +254,7 @@ function animationsOf(id: string, atlas: string, projectile?: string): CreatureA
   return a;
 }
 
-/** Atlas and projectile (shooters only) of each creature's painted art (scripts/paint-creatures.mjs). */
+/** The atlas of the faction and the projectile (shooters only) of each creature's figure without an atlas of its own (scripts/paint-creatures.mjs). */
 const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
   militia: ["creatures/neutral"],
   archer: ["creatures/neutral", PROJECTILES.arrow],
@@ -297,12 +303,34 @@ const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
   ancientSerpent: ["creatures/forest"],
 };
 
+/** The creature a line begins with: the one place that knows how lines are written down. */
+export function lineBase(id: string): string {
+  return CREATURES[id]?.upgradeOf ?? id;
+}
+
+const presentFigure = (id: string): CreatureAnimations[] => (CREATURE_ART[id] ? [animationsOf(id, ...CREATURE_ART[id])] : []);
+
+/** The figure in the creature's own atlas (creatureAtlases.ts), if it has one. */
+function ownFigure(id: string): CreatureAnimations[] {
+  const own = CREATURE_ATLASES[id];
+  if (!own) return [];
+  const projectile = CREATURES[id].shots > 0 ? (own.projectile ?? CREATURE_ART[lineBase(id)]?.[1]) : undefined;
+  return [{ ...animationsOf(id, `creatures/${id}`, projectile), defend: `${id}_defend`, breath: `${id}_breath`, cast: `${id}_cast` }];
+}
+
+/**
+ * The figures a creature may be drawn with, the best first: its own atlas, its present figure in the atlas of its
+ * faction, then those of the base of its line. The next one stands in when the atlas of the one before cannot be loaded.
+ */
+export function creatureFigures(id: string): CreatureAnimations[] {
+  if (!CREATURES[id]) return [];
+  const ids = [...new Set([id, lineBase(id)])];
+  return ids.flatMap((one) => [...ownFigure(one), ...presentFigure(one)]);
+}
+
 /** Painted battle animations of every creature, by creature id. */
 export const CREATURE_ANIMATIONS: Record<string, CreatureAnimations> = Object.fromEntries(
-  Object.keys(CREATURES).flatMap((id) => {
-    const art = CREATURE_ART[id];
-    return art ? [[id, animationsOf(id, ...art)]] : [];
-  }),
+  Object.keys(CREATURES).flatMap((id) => creatureFigures(id).slice(0, 1).map((figure) => [id, figure])),
 );
 
 /**

@@ -182,7 +182,7 @@ describe("what a breath leaves for the player to read", () => {
     s.onHover(point({ x: 6, y: 5 }));
     s.onClick(point({ x: 6, y: 5 }), 0);
     await until(() => sent.length > 0 && s.playerTurn);
-    expect(last(calls, "animateBreath")).toEqual([1, "fire", [{ x: 6, y: 5 }, { x: 7, y: 5 }, { x: 8, y: 5 }]]);
+    expect(last(calls, "animateBreath")).toEqual([1, "fire", [{ x: 6, y: 5 }, { x: 7, y: 5 }, { x: 8, y: 5 }], { release: expect.any(Function) }]);
     const damages = events.flatMap((e) => (e.type === "breathHit" ? [e.damage] : []));
     const log = s.log.map((l) => l.text).join("\n");
     expect(log).toContain("tFire");

@@ -114,6 +114,8 @@ Stopped: upgraded buildings replacing their predecessors in the town view — th
 | `water` | shore and water details of map objects | 4 | yes |
 | `flag`, `smoke`, `water` | town panorama details | 4, 6, 4 | yes |
 
+A creature with an atlas of its own (`CREATURE_ATLASES`, rendered from a 3D scene and packed by `scripts/pack-creature.mjs`) has more frames: `idle` 8, `move` 10, `attack` 10, `shoot`, `breath` and `cast` 10 (who has them), `hit` 5, `defend` 4, `death` 10. The two directions are rendered separately.
+
 A standing hero shows frame 0 of its `walk` in its last direction. Wandering monsters stand on their tile with the battle figure's `idle` loop at map scale (one figure per stack, facing left towards the usual approach), so no second set is painted.
 
 ### Frame sizes before trimming (`our value`, output px at `scale: "2"`)
@@ -162,10 +164,21 @@ Pages: `atlas.mjs` `writeAtlas` keeps each page at most 2048 × 4096; when the f
 - A figure's cast shadow is `<id>_shadow`; a left-facing variant appends `_l` to the animation or shadow name (`militia_attack_l`, its frames `militia_attack_l_0` …, `militia_shadow_l`).
 - Heroes: `<class>_walk_<dir>` with `<dir>` one of `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`; flags `flag_<k>`; portraits and icons are single frames named by their content id (`portrait_<id>`, `icon_<id>`, skills `icon_<skill>_<level>`).
 
+### Marked frames and the walk
+
+The atlas of a creature says in its `meta` how it is played; the keys are the short names of the animations and hold for both facings. An atlas without these values (the figures of a faction, the machines) is played as before.
+
+- **`marks`**: the frame of the blow (`attack`) or of the release (`shoot`, `breath`, `cast`), counted from 0. The sound, the damage number and the recoil of the target come at that frame, at any speed of the battle, because the scene watches the frame and no timer. A shot and its sound leave there, and the number, the recoil and the sound of the hit come when it lands. A breath and its sound leave there, and the numbers come when the jet has reached the end of the line (45 % of its time). A spell starts there; what it did is shown at once, for a bolt that jumps between targets when it has come to the last. Without marks the sound comes at the start of the movement, the blow half way through it and the shot leaves at frame 3.
+- **`fps`**: frames per second at speed 1; without it 7 for the stance, 14 for the walk, 10 for the death, 12 for the rest.
+- **`stride`**: the field pixels a planted foot travels in one cycle of `move`. The frame of the walk follows the ground covered (`distance / stride`), not the clock, so the feet do not slide along the way. The way is slowed for that: one cycle takes 330 ms (*starting*), a whole way at most 1.5 s (*starting*), a hex never less than the 120 ms of a figure without a stride. On a slanting step the legs go at the same pace; since the figure is painted from the side, the foot still slides across.
+- **Defence.** The order to defend plays `defend`, and its last frame is held until the next turn of the stack begins; after a blow or an answer the figure goes back to that frame. A figure without `defend` stands in its stance.
+
 ### Loading per screen (`our value`)
 
 - Map atlases (`heroes`, `map-objects`, `map/painted`, `nature/painted`, `relief/painted`, terrain) load with the adventure map.
-- Battle atlases (`creatures`) load when a battle starts; the battle screen waits for them before the first round.
+- Battle atlases (`creatures`, `battle`) load when a battle starts, only those of its participants, and are unloaded after it (`src/render/figureLoader.ts`). The battle screen waits for them before the first round without a limit of time, so it never opens with an empty place.
+- A creature summoned in battle: the playback waits for its atlas at most 1 second (*starting*), then something stands in until the figure comes.
+- A figure whose file cannot be loaded (after two more tries) is replaced by the first of these that can: the present figure of the creature in the atlas of its faction, the figure of the base of its line, a plain token (a pawn in the colour of the side). The player is told whose figures are missing.
 - Town atlases (`town`) load when a town opens.
 - `portraits` and `icons/painted` load when the first screen that shows them mounts (hero screen, town, recruit, tavern, spell book, kingdom overview).
 - Nothing of it is imported by the main chunk: atlases are fetched by `Assets.load` at run time.
@@ -185,4 +198,5 @@ On touch layouts nothing that is a tap target is smaller than 44 × 44 CSS px (`
 ### Budget
 
 - **Bundle.** Baseline at the start of stage 9: commit `d58b01ea607dc78bd09119b440511bff7a3a54e5`, main chunk `dist/assets/index-C88HC4iQ.js`, **1174190 bytes** (`wc -c` after `npm run build`). Limit: at most 10 % growth across stage 9, that is at most 1291609 bytes at the end of the stage (`our value`; checked by the stage-9 closer). Art is fetched as `webp` atlases and never imported into the bundle.
+- **Creature atlases of their own** (picture and json together): at most 450 KB for a creature on one hex, 700 KB on two, 60 KB for the small atlas of the map, all together with the present ones 60 MB, one battle of seven stacks a side 8 MB, a page at most 4096 px a side (`src/render/assets.test.ts`). While some creatures of a faction still use its common atlas, a battle loads both kinds: a full Order against Forest battle takes 8.85 MB.
 - **Frame rate.** Phone target: in battle with animations running, average ≥ 30 FPS and the slowest whole 1-second window ≥ 27 frames under ×4 CPU throttling, measured with `__game.fps(durationMs)` (`src/app/debug.ts` `measureFps`) — `our value`.

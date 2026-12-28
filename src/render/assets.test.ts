@@ -5,6 +5,9 @@
 // The project has no Node type declarations, so node:fs and node:path are loaded
 // with the few signatures this test uses.
 import { describe, expect, it } from "vitest";
+import { CREATURES } from "../game";
+import { CREATURE_ATLASES } from "./creatureAtlases";
+import { lineBase } from "./sprites";
 
 interface DirEntry {
   name: string;
@@ -117,6 +120,26 @@ describe("assets", () => {
       const kb = pages.reduce((sum, page) => sum + fs.readFileSync(path.join(dir, page.meta.image)).length, 0) / 1024;
       expect(Math.round(kb), `${atlas}: ${Math.round(kb)} KB of ${budget} KB`).toBeLessThanOrEqual(budget);
     }
+  });
+
+  // docs/mechanics/visual-study.md#budget
+  it("the figures keep their sizes: a creature on one hex 450 KB, on two 700 KB, all creature files 60 MB, the new figures of a battle 8 MB", () => {
+    const kb = (file: string) => fs.readFileSync(path.join(ROOT, "creatures", file)).length / 1024;
+    const weight: Record<string, number> = {};
+    for (const id of Object.keys(CREATURE_ATLASES)) {
+      const page0 = JSON.parse(fs.readFileSync(path.join(ROOT, "creatures", `${id}.json`), "utf8")) as { frames: Record<string, { sourceSize: { w: number } }>; meta: { related_multi_packs?: string[] } };
+      const pages = [`${id}.json`, ...(page0.meta.related_multi_packs ?? [])];
+      weight[id] = pages.reduce((sum, page) => sum + kb(page) + kb(page.replace(/json$/, "webp")), 0);
+      const limit = Object.values(page0.frames)[0].sourceSize.w === 192 ? 450 : 700;
+      expect(weight[id], `${id}: ${weight[id].toFixed(0)} KB of ${limit}`).toBeLessThanOrEqual(limit);
+    }
+    const all = files.filter((f) => f.startsWith("public/assets/creatures/")).reduce((sum, f) => sum + fs.readFileSync(path.join(CWD, f)).length, 0);
+    expect(all / 1024 / 1024).toBeLessThanOrEqual(60);
+    // Seven stacks a side, one of each line: the heaviest figure of every line, the fourteen heaviest of them.
+    const heaviest: Record<string, number> = {};
+    for (const id of Object.keys(weight)) if (CREATURES[id]) heaviest[lineBase(id)] = Math.max(heaviest[lineBase(id)] ?? 0, weight[id]);
+    const battle = Object.values(heaviest).sort((a, b) => b - a).slice(0, 14).reduce((a, b) => a + b, 0);
+    expect(battle / 1024).toBeLessThanOrEqual(8);
   });
 
   it("atlas pages fit 4096", () => {
