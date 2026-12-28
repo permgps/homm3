@@ -6,11 +6,9 @@ import { useMagicUI } from "../app/magic/magicController";
 import { useUI } from "../app/store";
 import { withStars } from "../app/veterans";
 import {
-  CREATURES,
   DEFEND_BONUS,
   activeUnit,
   exitCheck,
-  hasAbility,
   hasSpellBook,
   manaCost,
   sideController,
@@ -31,6 +29,7 @@ import { heroPic, unitPic } from "./pictures";
 import { BannerButton, BannerChoice } from "./battle/BannerButton";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { StrikeForecast } from "./battle/StrikeForecast";
+import { AimButtons, StrikeTypes, useTouchAim } from "./battle/StrikeTypes";
 import { Icon } from "./Icon";
 import { More } from "./More";
 import { Stars } from "./Stars";
@@ -127,13 +126,12 @@ function SurrenderButton({ v, className = "" }: { v: BattleView; className?: str
 /**
  * The spell buttons of the battle panel: the cast button (t.battle.cast) for the player's side's hero
  * (disabled with its reason as text: no book, no mana for any known battle
- * spell, already cast this round, not the player's turn), the creature cast button for
- * an acting creature caster with casts left, and the cancel button while a spell waits
- * for its target.
+ * spell, already cast this round, not the player's turn), and the cancel button while a
+ * spell waits for its target. A casting creature has its button in the row «Чем бить».
  */
 function SpellButtons({ v, className }: { v: BattleView; className: string }) {
   const targeting = useMagicUI((s) => s.targeting?.kind === "battle");
-  const { game, battle, side, active, canAct } = v;
+  const { game, battle, side, canAct } = v;
   const b = t.battle;
   const hero = game.heroes.find((h) => h.id === battle.sides[side].heroId);
   const castDone = battle.sides[side].castThisRound;
@@ -142,8 +140,6 @@ function SpellButtons({ v, className }: { v: BattleView; className: string }) {
   else if (castDone) reason = b.castBlocked.done;
   else if (!hero.spells.some((s) => spellDef(s)?.kind === "battle" && hero.mana >= manaCost(game, hero.id, s))) reason = b.castBlocked.noMana;
   else if (!canAct) reason = b.castBlocked.notTurn;
-  const def = active ? CREATURES[active.creature] : undefined;
-  const caster = active && active.side === side && canAct && active.machine === null && def && hasAbility(def, "spellcaster") && active.castsLeft > 0 ? active : null;
   if (targeting) {
     return (
       <div className={className}>
@@ -161,13 +157,6 @@ function SpellButtons({ v, className }: { v: BattleView; className: string }) {
         </button>
         {reason ? <span className="muted spell-reason">{reason}</span> : null}
       </div>
-      {caster ? (
-        <div className="spell-action">
-          <button className="btn spell-creature-cast" data-casts={caster.castsLeft} onClick={() => controller.magic.openCreatureBook(caster.id)}>
-            {b.creatureCast(caster.castsLeft >= Number.MAX_SAFE_INTEGER ? "∞" : caster.castsLeft)}
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -225,6 +214,8 @@ export function BattlePanel() {
           <div className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</div>
           <HeroRow v={v} />
           {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
+          <StrikeTypes keys={!touch} />
+          <AimButtons />
         </div>
         <TacticsButton game={game} battle={battle} auto={auto} className="panel actions" />
         <BannerButton game={game} battle={battle} auto={auto} />
@@ -365,13 +356,14 @@ function EnemyHeroCardButton({ v }: { v: BattleView }) {
  * Phones: a slim panel — the active stack in one line (tap for its card), the
  * turn queue as a strip of icons and the command buttons. compact-landscape:
  * a column on the right (cast, wait, defend, retreat, more);
- * portrait: a bar under the field (cast, retreat, surrender, more).
+ * portrait: a bar under the field (cast, retreat, surrender, more), the row «Чем бить» over it.
  * The rest is in the more sheet (t.battle.more).
  */
 function CompactBattlePanel({ v }: { v: BattleView }) {
   const portrait = useUI((s) => s.layout === "portrait");
   const touch = useUI((s) => s.inputMode === "touch");
   useBattleUI((s) => s.sheet);
+  const aimed = useTouchAim();
   const { game, battle, active, canAct, auto } = v;
   const tactics = battle.phase === "tactics";
   const order = turnOrder(game, battle, 9);
@@ -416,6 +408,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         ) : tactics ? null : (
           <div className="muted">{t.ui.battle.over}</div>
         )}
+        {portrait ? null : <StrikeTypes />}
         <ol className="queue-strip" aria-label={t.ui.battle.queue}>
           {order.map((u, i) => (
             <li key={i}>
@@ -439,13 +432,17 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
             <MoreButton />
           </div>
         ) : (
-          <div className={`battle-bar ${portrait ? "bar-portrait" : "bar-column"}`}>
-            <SpellButtons v={v} className="battle-spell-buttons" />
-            {portrait ? null : waitButton}
-            {portrait ? null : defendButton}
-            <RetreatButton v={v} />
-            {portrait ? <SurrenderButton v={v} /> : null}
-            <MoreButton />
+          // The two buttons of a strike aimed by a finger lie over the commands, which keep their room: the field does not jump.
+          <div className="bar-slot">
+            <div className={`battle-bar ${portrait ? "bar-portrait" : "bar-column"}`} style={aimed ? { visibility: "hidden" } : undefined}>
+              <SpellButtons v={v} className="battle-spell-buttons" />
+              {portrait ? null : waitButton}
+              {portrait ? null : defendButton}
+              <RetreatButton v={v} />
+              {portrait ? <SurrenderButton v={v} /> : null}
+              <MoreButton />
+            </div>
+            <AimButtons />
           </div>
         )}
         <div className="muted battle-help">{touch ? t.ui.battle.touchHelp : t.ui.battle.help}</div>
@@ -462,6 +459,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         <HeroCardButton v={v} />
         <EnemyHeroCardButton v={v} />
       </BattleSheet>
+      {portrait ? <StrikeTypes /> : null}
       <StrikeForecast />
       <BattleOverlays side={v.side} />
     </>

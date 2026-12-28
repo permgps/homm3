@@ -74,7 +74,7 @@ function duel(from: Hex, relief: BattleState["relief"], start: Hex = from) {
   Object.assign(me, start);
   Object.assign(foe, { ...HEAD, facing: 0 });
   expect(occupiedHexes(foe)).toEqual([HEAD, TAIL]);
-  const forecast = strikeForecast(state, b, me, foe, false, from)!;
+  const forecast = strikeForecast(state, b, me, { type: "melee", targetId: foe.id, place: { from } })!;
   const events = applyAction(state, b, { type: "attack", targetId: foe.id, from });
   const [blow, answer] = events.filter(isStrike);
   return { range: forecast.damage, lines: forecastLines(forecast), dealt: blow.damage, answer: answer.damage, foe };
@@ -150,7 +150,7 @@ function follow(state: GameState, b: BattleState, name: string, tally: Tally): v
     const [me, foe] = [unit(b.activeId), unit(action.targetId)];
     // The forecast of a double strike adds both blows (src/game/battle/strikes.test.ts); here its first one is followed alone.
     const twice = CREATURES[me.creature]?.abilities.some((a) => a.id === "doubleStrike");
-    const told = twice ? damageRange(state, field, me, foe, false, false, { from: action.from }) : strikeForecast(state, field, me, foe, false, action.from)!.damage;
+    const told = twice ? damageRange(state, field, me, foe, false, false, { from: action.from }) : strikeForecast(state, field, me, { type: "melee", targetId: foe.id, place: { from: action.from! } })!.damage;
     const hillBefore = reliefAt(field, foe) === "hill";
     let [first, lucky, known] = [true, false, true];
     for (const e of applyAction(state, b, action)) {

@@ -108,10 +108,10 @@ The table lists every item of the roadmap, one row each:
 | T-163 | steps and zones: computer player | `battle-zones.md`, `battle-ai.md` | implemented | the walk with its stops, cover, the step back, no stalemate, the placement | — | |
 | T-164 | steps and zones: balance | `battle-zones.md` | implemented | checked by the balance bench; two limits are not met and wait for a decision, with options in the brief | — | |
 | T-165 | queries of a strike: types, places, forecast | `battle-interface.md` | implemented | | — | |
-| T-166 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
-| T-167 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
-| T-168 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
-| T-169 | aiming a strike: place, side and type | `battle-interface.md` | planned | | — | |
+| T-166 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
+| T-167 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
+| T-168 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
+| T-169 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
 | T-170 | breath along a line | `line-breath.md` | planned | | — | |
 | T-171 | breath along a line | `line-breath.md` | planned | | — | |
 | T-172 | breath along a line | `line-breath.md` | planned | | — | |

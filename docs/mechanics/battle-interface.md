@@ -1,6 +1,6 @@
 # Battle interface: layout study of the battle panel and queue, the stack and hero cards, the exit dialogs, the tactics phase, the siege view and machine targeting
 
-> Roadmap stage 5 · T-55, T-165 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
+> Roadmap stage 5 · T-55, T-165…T-169 · Layout study: the reference battle screen studied by function only, from the wiki's pages and its copy of the original manual; no image stored and no look copied · Research date: 2026-12-07
 
 This study covers the battle screen of stage 5 (index row T-55, *UI studied*): the battle panel with the turn queue, the stack information card with its active effects, morale and luck, the hero card, the retreat and surrender confirmations, the tactics phase and its placement, the siege view with catapult targeting, the machine targeting of the tent and the ballista, the cast button in its final place, and the battle log's new lines. The study was written before the screens; they are built in `src/ui/BattlePanel.tsx`, `src/ui/battle/**`, `src/app/battle/**` and `src/render/BattleScene.ts`. The rules it shows come from `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, `battle-ai.md` and the spell briefs; the spell book and the spell aiming of stage 4 are studied in `spell-book.md`.
 
@@ -94,6 +94,23 @@ What a stack can strike with, from where, and what comes of it are questions to 
 - A cast has a record for `strikeOptions` alone. Its spell and target go on being checked by `castRefusal`.
 - **Tests**: `src/game/battle/strikes.test.ts` makes 240 fields (field and siege, large and small stacks, zones, relief, a ballista) and compares every hex with `isLegal`, and the forecast with the events of real strikes.
 
+### Aiming a strike
+
+In the reference the cursor is the whole aim: it points from the hex where the attacker will stand to the target, and one click strikes ([cursors](https://heroes.thelazy.net/index.php/Cursors), [manual page 42](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_42)). We take that function — the player chooses the side, one click of the mouse strikes — and show the answer on the field instead of in the cursor, because a finger has no cursor. The form is `our value`.
+
+- **Three questions** are answered on the field at any moment of aiming. *What with*: the pressed button of the row «Чем бить» and the sign of the type at the target, where it hides neither a marker nor the arrow. *Where I will stand*: the half-transparent figure of the stack on the chosen hexes, turned as it will stand (`strikeStance`), and the way to it. *Whom and from which side*: an arrow from that figure to the target, the outline of the target and of everyone else who will be hit; own stacks among them have another colour and an exclamation mark. A shot has no ghost, but a dashed line from the shooter to the target.
+- **One state, two inputs.** `AimState` (`src/app/battle/aim.ts`) holds the type, the target, the place and a move hex touched before the target. It changes only in `aimReduce`, a pure function; the mouse and the finger are two sets of its inputs. Places, reasons and numbers come from [the queries](#strike-queries). The aim is never saved.
+- **Mouse.** Over an enemy the place on the pointer's side is chosen: of the directions from the centre of the target's body to the centres of the acting body in each place, the one with the smallest angle to the direction of the pointer. So every free place can be reached without leaving the target. The choice changes only when the new angle is smaller by `AIM_SWITCH_MARGIN` (**5** degrees), otherwise it would tremble at a border. Equal angles: the lower hex index; the pointer in the very centre changes nothing. Over a hex beside an enemy it is an ordinary move, without a forecast. One click strikes what is shown.
+- **Touch.** The first touch of an enemy aims at the best place: the highest mean damage to all enemies hit less the mean damage to own stacks hit; then the shorter way; then the lower hex index. The other places have markers, each in the centre of the body that would stand there, so no two share a point. A touch chooses the nearest centre among the places that cover the touched hex and those within `AIM_TOUCH_PX` (**22** CSS px, half of a tap target); it never strikes. A second touch of the target or the button «Ударить» («Выстрелить») strikes. «Отмена» or a touch elsewhere cancels and does nothing more. On a phone these two buttons stand in the place of the commands while the aim is on. A touch of a hex with an enemy is always a touch of that enemy.
+- **First the place, then the target.** A touched move hex is remembered; when the enemy touched next can be struck from it, the aim starts there, and for a shooter with the type «Ближний бой».
+- **Type.** By default a shot when shooting is possible, else melee. The row «Чем бить» is seen on the player's turn when the stack has more than one type; a type that is refused stays there with its reason in words. The choice lives until the stack's own action or the end of its turn, also through a spell of the hero and the passing of the banner. A change of the type keeps a target that the new type can strike. «Колдовать» of a casting creature is a button of this row and opens the present choice of spells.
+- **Refusals** are said in words, from the reasons of `strikePlaces`: «не дойти», «держит зона врага», «место занято».
+- **What drops the aim**: a window over the battle (options, saves, spell book, log, an exit's question, the «…» sheet), auto-battle, a spell, the passing of the banner, «Отмена», the end of the turn. The cards of stacks, heroes and relief do not.
+- **The forecast window** shows damage and losses, the answer, the named causes, everyone else hit — own stacks with a sign, another colour and the word «свои» — and «рядом ещё N врага» when the place lies in the zone of enemies besides the target. On a phone held sideways more than one other stack hit is given as totals; the full list is in the target's card. The window lets touches through and stands off the target, the ghost and the markers.
+- **Small field.** Under touch, when a hex is narrower than **44** CSS px or a part of the clash is out of sight or covered, the field smoothly comes closer until target, ghost and markers are in view beside the forecast. It is the same view as the one of the pinch, up to a hex of 60 px. After the strike or the cancel the former view returns, unless the player has pinched or dragged the field meanwhile. A tablet has this view too.
+- **`Esc`** steps back once per press: an aim made by touch, then a type that is not the default, then the system options. An aim that is there only because the mouse points at an enemy does not hold it.
+- **Tests**: `src/app/battle/aim.test.ts` — every transition by mouse and touch, and on a generated set of fields the strike against the shown place and the shown list of those hit.
+
 ### Stack card with active effects
 
 - Opens by a long-press on a stack, a tap on the active-unit line or a queue icon, or a right-click on desktop; closes with «Понятно» or ✕ (and `Esc`).
@@ -138,7 +155,7 @@ What a stack can strike with, from where, and what comes of it are questions to 
 
 ### Cast button in its final place
 
-- «Колдовать» is the first button of the action group in every layout (desktop panel, compact column, portrait bar); for an acting creature caster «Колдовать (N)» stands next to it. Disabled with its reason when the hero already cast this round, has no book or no mana, or in the tactics phase. Desktop hotkey `C` presses it (the button shows «C» in its corner while the input mode is mouse).
+- «Колдовать» is the first button of the action group in every layout (desktop panel, compact column, portrait bar); an acting creature caster has its own «Колдовать N» in the row «Чем бить» ([aiming](#aiming-a-strike)). Disabled with its reason when the hero already cast this round, has no book or no mana, or in the tactics phase. Desktop hotkey `C` presses it (the button shows «C» in its corner while the input mode is mouse).
 
 ### Battle log
 
@@ -146,7 +163,7 @@ What a stack can strike with, from where, and what comes of it are questions to 
 
 ### Touch and keys
 
-- Every action has a tap path; first tap aims and previews, a second tap on the same target acts (the existing scheme); long-press opens a card; nothing needs hover or keys. Tap targets are at least **44 × 44** CSS px (`fixed by the user`: «цели касания от 44 px»); safe areas are respected (`env(safe-area-inset-*)`) in the portrait bar and sheets; no page scrolls sideways.
+- Every action has a tap path; first tap aims and previews, a second tap on the same target acts; the side of a melee strike is chosen by its marker ([aiming](#aiming-a-strike)); long-press opens a card; nothing needs hover or keys. Tap targets are at least **44 × 44** CSS px (`fixed by the user`: «цели касания от 44 px»); safe areas are respected (`env(safe-area-inset-*)`) in the portrait bar and sheets; no page scrolls sideways.
 - Desktop hotkeys: `C` — «Колдовать», `R` — «Бежать» (opens its confirmation); each has its visible button. While a card, a sheet or a confirmation is open the battle hotkeys do nothing; `Esc` closes the top one and `Enter` presses its primary button. The existing `W`, `D`, `A` keep their meaning.
 
 ### Animation

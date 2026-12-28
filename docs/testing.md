@@ -22,7 +22,10 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/app/settings.test.ts` | Settings parsing and fallback to defaults (incl. haptics) |
 | `src/app/layout.test.ts` | Layout picked from the viewport (desktop / compact-landscape / portrait), thresholds, input mode |
 | `src/render/gestures.test.ts` | Gesture recognizer: tap, slop, long-press, pan, pinch, two-finger pan, cancel, mouse buttons |
-| `src/app/battle/touch.test.ts` | Battle tap-to-preview / tap-to-confirm: same hex and side acts, everything else previews |
+| `src/app/battle/aim.test.ts` | The aim of a strike (`aim.ts`): every transition by mouse and by touch, the choice of the place and the type; on a set of generated fields the strike made is the one shown, place and stacks hit |
+| `src/render/battle/battleAim.test.ts` | Where the marks of an aimed strike stand: the sign of the type, the arrow |
+| `src/app/battle/aimFrame.test.ts` | How near a small field comes to an aimed strike, and the view it moves: zoom, pan, the way back |
+| `src/app/battle/touch.test.ts` | Battle tap-to-preview / tap-to-confirm of moves, casts, the tent, the catapult and the placement of stacks: the same hex acts, everything else previews |
 
 If `architecture.test.ts` fails, fix the import or move the text to `src/i18n`; change the test only together with `docs/architecture.md`.
 

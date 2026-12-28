@@ -3,11 +3,36 @@
 // «…» sheet is open, the stack picked in the tactics phase, and the forecast of
 // the strike aimed now, whether the banner is being handed over, its outline and the status line. Never saved; cleared when a battle starts and ends.
 import { create } from "zustand";
-import type { BattleState, Hex, Side } from "../../game";
+import type { AimedStrike, BattleState, Hex, Side, StrikeOption } from "../../game";
+import type { FieldPlace } from "../../render/battle/fieldView";
 import type { StrikeForecast } from "./forecast";
 import type { HexSpot } from "./forecastPlace";
 
 export type BattleCard = { kind: "unit"; unitId: number } | { kind: "hero"; side: Side } | { kind: "relief"; hex: Hex } | null;
+
+/** The aim of the acting stack as the panel and the forecast window show it. */
+export interface AimUI {
+  /** The types the stack has, in the order of their buttons. */
+  options: readonly StrikeOption[];
+  /** What the stack strikes with now. */
+  type: AimedStrike;
+  targetId: number | null;
+  /** The target was aimed at by a finger: the buttons «Ударить» and «Отмена» are shown, and a small field comes closer. */
+  touch: boolean;
+  /** The hexes of the target and of every place to strike it from: kept in sight. */
+  clash: readonly Hex[];
+  /** Where a shot is made from: kept in sight when there is room for it too. */
+  shooter: readonly Hex[];
+}
+
+/** The field on the screen: where it stands, and how it is brought closer. */
+export interface FieldUI {
+  now: () => FieldPlace;
+  /** The nearest place the field may take. */
+  clamp: (place: FieldPlace) => FieldPlace;
+  /** Moves the field there smoothly, until the aim is over. */
+  focus: (place: FieldPlace) => void;
+}
 
 export interface BattleUIState {
   card: BattleCard;
@@ -27,11 +52,15 @@ export interface BattleUIState {
   line: { status: string; hex: Hex | null } | null;
   /** The hex the pointer rests on (null: none, or a finger). */
   pointer: Hex | null;
+  /** The aim of the acting stack (null: it is not the player's turn, or the stack does not strike). */
+  aim: AimUI | null;
+  /** The field on the screen (null: no battle is shown). */
+  field: FieldUI | null;
   /** Where a hex of the field stands on the screen now (null: no battle is shown). */
   hexSpot: ((hex: Hex) => HexSpot) | null;
 }
 
-const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null, pointer: null, hexSpot: null };
+const CLEAR: BattleUIState = { card: null, confirm: null, sheet: false, tacticsUnit: null, forecast: null, passing: false, outline: null, line: null, pointer: null, aim: null, field: null, hexSpot: null };
 
 export const useBattleUI = create<BattleUIState>(() => CLEAR);
 
@@ -75,8 +104,12 @@ export const battleUI = {
   setPointer(pointer: Hex | null): void {
     useBattleUI.setState({ pointer });
   },
-  setHexSpot(hexSpot: BattleUIState["hexSpot"]): void {
-    useBattleUI.setState({ hexSpot });
+  setAim(aim: AimUI | null): void {
+    const { aim: was } = useBattleUI.getState();
+    if (JSON.stringify(was) !== JSON.stringify(aim)) useBattleUI.setState({ aim });
+  },
+  setField(hexSpot: BattleUIState["hexSpot"], field: FieldUI | null): void {
+    useBattleUI.setState({ hexSpot, field });
   },
   reset(): void {
     useBattleUI.setState(CLEAR);

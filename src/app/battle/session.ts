@@ -3,17 +3,11 @@
 // events on the scene. It never changes the battle state itself.
 import {
   CATAPULT_SHOTS,
-  SIEGE_LAYOUTS,
   TOWER_HP,
   activeUnit,
-  attackHexes,
-  battleSetup,
-  canHeal,
-  canShoot,
   castRefusal,
   catapultHitChance,
   chooseAction,
-  createBattle,
   healPreview,
   isBattleEvent,
   isLegal,
@@ -29,20 +23,19 @@ import {
   tacticsSide,
   unitAt,
   type BattleAction,
-  type BattleEvent,
   type BattleState,
-  type BattleTarget,
   type BattleUnit,
   type GameEvent,
   type GameState,
   type Hex,
   type MovePath,
   type Side,
+  type StrikeType,
   type WallSegmentId,
 } from "../../game";
 import { t } from "../../i18n";
 import type { BattleScene, HoverKind } from "../../render/BattleScene";
-import type { BattleHit } from "../../render/MapRenderer";
+import type { AimView } from "../../render/battle/battleAim";
 import { audio } from "../audio";
 import { CURSORS } from "../cursors";
 import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
@@ -50,8 +43,10 @@ import { useUI, type BattleLogLine } from "../store";
 import { haptic } from "../haptics";
 import { bannerOutline, bannerTargets } from "./banner";
 import { battleUI, useBattleUI } from "./battleUI";
-import { strikeForecast, type StrikeForecast } from "./forecast";
+import type { StrikeForecast } from "./forecast";
+import { machineTargets, partName, siegePartAt, siegePoints } from "./siegeParts";
 import { sayBattle } from "./statusLine";
+import { StrikeAim, type AimHit, type AimShown } from "./strikeAim";
 import { TapConfirm, type TapKind } from "./touch";
 import { unitLabel } from "./unitInfo";
 import { TurnMarks, moveAim } from "./zoneView";
@@ -71,10 +66,11 @@ interface Plan {
   status: string;
   cursor: string;
   kind: HoverKind;
-  from?: Hex | null;
   /** The forecast of the strike or shot aimed. */
   strike?: StrikeForecast;
-  /** The way of the move aimed. */
+  /** The ghost, the arrow and the markers of the strike aimed. */
+  view?: AimView;
+  /** The way of the move aimed, or to the place of the strike. */
   way?: MovePath;
   /** What the two-tap rule compares beyond the hex (the healed stack, the wall part, the placed stack). */
   tap?: { kind: TapKind; key?: string };
@@ -83,7 +79,6 @@ interface Plan {
 }
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const same = (a: Hex, b: Hex) => a.x === b.x && a.y === b.y;
 /** The live game state (the controller's world state) that battle rules read. */
 const game = (): GameState => useUI.getState().game!;
 
@@ -92,69 +87,17 @@ export function playerSide(state: GameState, b: BattleState): Side {
   return sideController(state, b, 0) === "human" ? 0 : sideController(state, b, 1) === "human" ? 1 : 0;
 }
 
-/**
- * A siege that its round-1 tower volley ended inside the startBattle command (no battle is left in the state after
- * it): the battle as that command built it, made again by the core's own `createBattle` on `prior`, a copy of the
- * state taken before the command, so that the battle screen can show the volley before the result. Null when the
- * events hold no volley, no human side led the battle, or the copy's volley is not the command's own.
- */
-export function endedSiege(prior: GameState, heroId: number, target: BattleTarget, events: GameEvent[]): BattleState | null {
-  if (target.kind !== "town" || !events.some((e) => e.type === "towerShot")) return null;
-  const copy = structuredClone(prior);
-  const opening: BattleEvent[] = [];
-  const b = createBattle(copy, battleSetup(copy, heroId, target), opening);
-  if (b.winner === null || (sideController(copy, b, 0) !== "human" && sideController(copy, b, 1) !== "human")) return null;
-  const shots = (list: GameEvent[]) => JSON.stringify(list.filter((e) => e.type === "towerShot"));
-  return shots(opening) === shots(events) ? b : null;
-}
-
-/** A siege target's Russian name. */
-const partName = (id: string): string => t.battle.siegeParts[id] ?? id;
-
-/** The fortification's points by part (wall segments, the gate, the towers); empty outside a siege. */
-function siegePoints(b: BattleState): Map<string, number> {
-  const points = new Map<string, number>();
-  const siege = b.siege;
-  if (!siege) return points;
-  for (const w of siege.walls) points.set(w.id, w.hp);
-  points.set("gate", siege.gate.hp);
-  for (const tower of siege.towers) points.set(tower.id, tower.hp);
-  return points;
-}
-
-/** The catapult target standing on hex `h` (a wall segment, the gate, or a tower by its layout hex), or null. */
-export function siegePartAt(b: BattleState, h: Hex): string | null {
-  const siege = b.siege;
-  if (!siege) return null;
-  const i = h.y * b.width + h.x;
-  const wall = siege.walls.find((w) => w.hexes.includes(i));
-  if (wall) return wall.id;
-  if (siege.gate.hexes.includes(i)) return "gate";
-  const tower = SIEGE_LAYOUTS.standard.towers.find((tw) => tw.hex === i && siege.towers.some((x) => x.id === tw.id));
-  return tower ? tower.id : null;
-}
-
-/** Every standing catapult target of the siege with the hex it is aimed at. */
-function siegeTargets(b: BattleState): { id: string; hex: Hex }[] {
-  const siege = b.siege;
-  if (!siege) return [];
-  const at = (i: number): Hex => ({ x: i % b.width, y: Math.floor(i / b.width) });
-  const out: { id: string; hex: Hex }[] = [];
-  for (const w of siege.walls) if (w.hp > 0) out.push({ id: w.id, hex: at(w.hexes[0]) });
-  if (siege.gate.hp > 0) out.push({ id: "gate", hex: at(siege.gate.hexes[0]) });
-  for (const tw of SIEGE_LAYOUTS.standard.towers) if (siege.towers.some((x) => x.id === tw.id && x.alive && x.hp > 0)) out.push({ id: tw.id, hex: at(tw.hex) });
-  return out;
-}
-
 export class BattleSession implements BattlePlaybackHost {
   auto = false;
   readonly log: BattleLogLine[] = [];
   private pending: ((a: BattleAction) => void) | null = null;
-  private lastHit: BattleHit | null = null;
+  private lastHit: AimHit | null = null;
   /** Touch: the previewed tap waiting for its confirming second tap. */
   private taps = new TapConfirm();
   /** The zones, the way and the reach of an enemy on the field. */
   private marks: TurnMarks;
+  /** What the acting stack strikes with, whom and from where. */
+  private strikes: StrikeAim;
 
   constructor(
     readonly b: BattleState,
@@ -162,6 +105,7 @@ export class BattleSession implements BattlePlaybackHost {
     private hooks: BattleHooks,
   ) {
     this.marks = new TurnMarks(b, scene, game, playerSide(game(), b));
+    this.strikes = new StrikeAim(b, game, () => this.pending && this.dropAim());
     scene.setHeroes(([0, 1] as const).map((side) => {
       const hero = game().heroes.find((h) => h.id === b.sides[side].heroId);
       const owner = game().players.find((p) => p.id === hero?.owner);
@@ -181,7 +125,7 @@ export class BattleSession implements BattlePlaybackHost {
   async run(opening?: GameEvent[]): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
     battleUI.reset();
-    battleUI.setHexSpot((hex) => this.scene.hexSpot(hex));
+    battleUI.setField((hex) => this.scene.hexSpot(hex), { now: () => this.scene.fieldPlace(), clamp: (place) => this.scene.clampField(place), focus: (place) => this.scene.focusField(place) });
     const first = opening ?? openingEvents(this.b);
     // The round line comes first (a round-1 volley is part of that round), unless the opening reports the round's start.
     if (this.b.phase === "fight" && !first.some((e) => e.type === "roundStarted")) this.write(t.battle.round(this.b.round), true);
@@ -198,7 +142,7 @@ export class BattleSession implements BattlePlaybackHost {
         const unit = activeUnit(this.b);
         const reach = [...reachable(game(), this.b, unit).keys()].map((i) => ({ x: i % this.b.width, y: Math.floor(i / this.b.width) }));
         this.scene.showTurn(unit.id, reach, playerTurn);
-        if (playerTurn) this.scene.markTargets(this.machineTargets(unit));
+        if (playerTurn) this.scene.markTargets(machineTargets(game(), this.b, unit));
         this.marks.turn(playerTurn ? unit : null, reach);
       }
       this.taps.clear();
@@ -207,6 +151,7 @@ export class BattleSession implements BattlePlaybackHost {
       let action: BattleAction;
       if (playerTurn) {
         const chosen = new Promise<BattleAction>((resolve) => (this.pending = resolve));
+        this.strikes.begin(tactics ? null : activeUnit(this.b));
         this.showOutline(null);
         // The outline is new: what the pointer rests on is said again, with its zone, without a move.
         if (this.lastHit && useBattleUI.getState().pointer) this.onHover(this.lastHit);
@@ -218,6 +163,7 @@ export class BattleSession implements BattlePlaybackHost {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
         action = chooseAction(game(), this.b);
       }
+      this.strikes.end(action);
       this.aim(null, null);
       this.marks.end();
       this.scene.markTargets([]);
@@ -239,6 +185,7 @@ export class BattleSession implements BattlePlaybackHost {
       if (this.b.winner !== null) after.push(...events.filter((e) => !isBattleEvent(e)));
     }
     this.marks.close();
+    this.strikes.close();
     this.scene.clearTurn();
     battleUI.reset();
     this.notify();
@@ -252,21 +199,11 @@ export class BattleSession implements BattlePlaybackHost {
     this.scene.showTactics(side, this.b.sides[side].tacticsColumns, useBattleUI.getState().tacticsUnit);
   }
 
-  /** The outlined targets of a controlled machine: the tent's hurt stacks, the catapult's parts with their hit chance. */
-  private machineTargets(unit: BattleUnit): { hex: Hex; label?: string }[] {
-    if (unit.machine === "firstAidTent") return this.b.units.filter((u) => canHeal(game(), this.b, unit, u)).map((u) => ({ hex: { x: u.x, y: u.y } }));
-    if (unit.machine === "catapult") {
-      const side = ownerSide(unit);
-      return siegeTargets(this.b).map((p) => ({ hex: p.hex, label: `${Math.round(catapultHitChance(game(), this.b, side, p.id) * 100)}%` }));
-    }
-    if (unit.machine === "ballista") return this.b.units.filter((u) => u.count > 0 && u.side !== unit.side).map((u) => ({ hex: { x: u.x, y: u.y } }));
-    return [];
-  }
-
   // ---------------------------------------------------------------------------
   // Input
 
-  onHover(hit: BattleHit | null): void {
+  onHover(hit: AimHit | null): void {
+    if (!hit && !this.strikes.leave()) return;
     this.lastHit = hit;
     battleUI.setPointer(hit?.hex ?? null);
     if (!hit) {
@@ -275,13 +212,30 @@ export class BattleSession implements BattlePlaybackHost {
       this.hooks.setCursor(CURSORS.default);
       return;
     }
-    const plan = this.plan(hit);
+    const plan = this.pointed(hit) ?? this.plan(hit);
     this.aim(this.scene.heroSide(hit.hex) === null ? hit.hex : null, plan);
     sayBattle(this.marks.warning(hit.hex) ?? plan.status, hit.hex);
     this.hooks.setCursor(plan.cursor);
   }
 
-  onClick(hit: BattleHit, button: number): void {
+  /** The pointer moves while a spell is aimed: nothing is shown, but the next click must know where it rests. */
+  rest(hit: AimHit | null): void {
+    this.lastHit = hit;
+  }
+
+  /** What the mouse aims at on a hex with an enemy; null: no strike is aimed there. */
+  private pointed(hit: AimHit): Plan | null {
+    const free = this.pending !== null && !useBattleUI.getState().passing && this.scene.heroSide(hit.hex) === null;
+    if (!free) this.strikes.leave();
+    const shown = free ? this.strikes.point(hit) : null;
+    return shown && this.strikePlan(shown);
+  }
+
+  private strikePlan(shown: AimShown): Plan {
+    return { ...shown, action: null, kind: !shown.view ? "info" : shown.view.ghost ? "attack" : "shoot" };
+  }
+
+  onClick(hit: AimHit, button: number): void {
     this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
@@ -295,24 +249,31 @@ export class BattleSession implements BattlePlaybackHost {
       return;
     }
     if (button !== 0 || !this.pending) return;
-    const plan = this.plan(hit);
+    // The click does what was shown last, though the pointer has moved a little since.
+    if (!this.lastHit) this.onHover(hit);
+    const strike = this.strikes.confirm();
+    if (strike) return this.pending(strike);
+    // A window has taken the aim away under a resting mouse: the click shows it again, the next one strikes.
+    if (this.strikes.foeOn(hit.hex)) this.onHover(hit);
+    const plan = this.plan(this.lastHit ?? hit);
     if (plan.pick !== undefined) return this.pick(plan.pick);
     if (plan.action) this.pending(plan.action);
     else this.refuse();
   }
 
   /**
-   * Finger tap: the first tap previews (highlight, attack side, damage forecast,
-   * heal, hit chance), a second tap on the same target performs the action.
+   * Finger tap: the first tap previews (the aim of a strike with its forecast, a way,
+   * a heal, a hit chance), a second tap on the same target performs the action.
    * A tap on a hero opens its card; in the tactics phase a tap on an own stack picks it.
    */
-  onTap(hit: BattleHit): void {
+  onTap(hit: AimHit): void {
     this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
       if (this.b.sides[heroSide].heroId !== null) battleUI.openHero(heroSide);
       return;
     }
+    if (this.touchedAim(hit)) return;
     const plan = this.plan(hit, true);
     // The button has already said what the touch is for, and it takes no turn: one touch hands the banner over.
     if (plan.action?.type === "passBanner" && this.pending) return this.pending(plan.action);
@@ -322,9 +283,8 @@ export class BattleSession implements BattlePlaybackHost {
       sayBattle(plan.status, hit.hex);
       return;
     }
-    const from = plan.action?.type === "attack" ? plan.action.from : null;
     const legal = plan.action !== null && this.pending !== null;
-    if (this.taps.tap({ hex: hit.hex, from, legal, kind: plan.tap?.kind, key: plan.tap?.key }) === "act" && plan.action && this.pending) {
+    if (this.taps.tap({ hex: hit.hex, legal, kind: plan.tap?.kind, key: plan.tap?.key }) === "act" && plan.action && this.pending) {
       this.pending(plan.action);
       return;
     }
@@ -333,10 +293,81 @@ export class BattleSession implements BattlePlaybackHost {
     if (this.pending && plan.kind === "none") this.refuse();
   }
 
-  /** Shows what is aimed at (null: nothing): the highlighted hexes, and for a strike its forecast and the outlined stacks that help it. */
+  /** A touch while a stack may strike: true when it was about the aim and nothing else is to be done. */
+  private touchedAim(hit: AimHit): boolean {
+    if (!this.pending || useBattleUI.getState().passing) return false;
+    const done = this.strikes.touch(hit, this.b.phase === "fight" && moveAim(game(), this.b, activeUnit(this.b), hit.hex) !== null);
+    if (done.kind === "none") return false;
+    if (done.kind === "act") this.pending(done.action);
+    else if (done.kind === "cancelled") this.dropAim();
+    else {
+      this.taps.clear();
+      this.aim(hit.hex, this.strikePlan(done.shown));
+      sayBattle(done.shown.status, hit.hex);
+      if (done.kind === "refused") this.refuse();
+    }
+    return true;
+  }
+
+  /** Nothing is aimed at any more; the chosen type of the strike stays. */
+  private dropAim(): void {
+    this.strikes.drop();
+    this.taps.clear();
+    this.aim(null, null);
+    sayBattle("", null);
+  }
+
+  /**
+   * A button of «Чем бить» (null: the default type again). A target already aimed at is aimed at anew when the type can
+   * reach it. True: the button is «Колдовать», nothing is aimed at now and the choice of spells may open.
+   */
+  chooseType(type: StrikeType | null): boolean {
+    if (!this.pending) return false;
+    if (useBattleUI.getState().passing) this.choosePassing(false);
+    const closed = this.strikes.options.find((o) => o.type === type)?.refusal;
+    if (closed) {
+      sayBattle(t.battle.strikeTypes.refusal[closed], null);
+      this.refuse();
+      return false;
+    }
+    if (type === "creatureCast") {
+      this.dropAim();
+      return true;
+    }
+    this.taps.clear();
+    const shown = this.strikes.chooseType(type);
+    audio.play("click", 0.4);
+    if (this.lastHit && useBattleUI.getState().pointer) this.onHover(this.lastHit);
+    else {
+      this.aim(null, shown && this.strikePlan(shown));
+      sayBattle(shown?.status ?? "", null);
+    }
+    return false;
+  }
+
+  /** «Ударить» and «Отмена» of a strike aimed by a finger. */
+  aimCommand(kind: "confirm" | "cancel"): void {
+    if (!this.pending) return;
+    if (kind === "cancel") return this.dropAim();
+    const action = this.strikes.confirm();
+    if (action) this.pending(action);
+    else this.refuse();
+  }
+
+  /** `Esc` takes back the aim of a finger, then the chosen type; false when there is neither. */
+  stepBack(): boolean {
+    const step = this.pending && this.strikes.stepBack();
+    if (step === "aim") this.dropAim();
+    else if (step === "type") this.chooseType(null);
+    return !!step;
+  }
+
+  /** Shows what is aimed at (null: nothing): the highlighted hex, and for a strike its picture, its forecast and the outlined stacks that help it. */
   private aim(hex: Hex | null, plan: Plan | null): void {
     const strike = plan?.strike ?? null;
-    this.scene.setHover(hex, plan?.kind ?? "none", plan?.from);
+    this.scene.setHover(plan?.view ? null : hex, plan?.kind ?? "none");
+    this.scene.showAim(plan?.view ?? null);
+    if (!plan?.view) this.scene.releaseField();
     this.scene.markHelpers(strike?.helpers ?? [], strike?.targetId ?? null);
     this.marks.way(plan?.way ?? null);
     this.showOutline(hex);
@@ -354,7 +385,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** Finger long-press: the stack card (the right click of the mouse), or the hero card. */
-  onLongPress(hit: BattleHit): void {
+  onLongPress(hit: AimHit): void {
     this.onClick(hit, 2);
   }
 
@@ -381,6 +412,7 @@ export class BattleSession implements BattlePlaybackHost {
   showSpell(preview: { valid: Hex[]; hex: Hex | null; affected: number[] } | null): void {
     // A spell is aimed instead of the strike: the next touch on that target previews it anew.
     if (preview && useBattleUI.getState().forecast) {
+      this.strikes.drop();
       this.aim(null, null);
       this.taps.clear();
     }
@@ -408,9 +440,10 @@ export class BattleSession implements BattlePlaybackHost {
     const targets = on ? bannerTargets(game(), this.b) : [];
     if (on && targets.length === 0) return this.refuse();
     battleUI.setPassing(on);
+    this.strikes.drop();
     this.aim(null, null);
     this.taps.clear();
-    const machine = this.b.phase === "fight" ? this.machineTargets(activeUnit(this.b)) : [];
+    const machine = this.b.phase === "fight" ? machineTargets(game(), this.b, activeUnit(this.b)) : [];
     this.scene.markTargets(on ? targets.flatMap((u) => occupiedHexes(u)).map((hex) => ({ hex })) : machine);
     sayBattle(on ? (useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse) : "", null);
   }
@@ -439,7 +472,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** What a click / tap on `hit` would do; `touch` picks touch wording for hints. */
-  private plan(hit: BattleHit, touch = false): Plan {
+  private plan(hit: AimHit, touch = false): Plan {
     const none: Plan = { action: null, status: "", cursor: CURSORS.default, kind: "none" };
     if (this.b.winner !== null) return none;
     const hint = touch ? t.battle.unitHintTouch : t.battle.unitHint;
@@ -461,34 +494,8 @@ export class BattleSession implements BattlePlaybackHost {
     }
     if (!playerTurn) return none;
 
-    if (target) {
-      const shot = canShoot(this.b, me) ? strikeForecast(game(), this.b, me, target, true, me) : null;
-      if (shot) {
-        return {
-          action: { type: "shoot", targetId: target.id },
-          // A war machine's endless bolts read as «∞».
-          status: t.battle.shoot(this.preview(target, shot), me.shots >= Number.MAX_SAFE_INTEGER ? "∞" : me.shots),
-          cursor: CURSORS.shoot,
-          kind: "shoot",
-          strike: shot,
-          tap: { kind: "shoot" },
-        };
-      }
-      if (me.machine !== null) return { ...none, kind: "info", status: hint(unitLabel(target), target.count) };
-      const options = attackHexes(game(), this.b, me, target);
-      const from = hit.byPointer.find((h) => options.some((o) => same(o, h))) ?? options[0];
-      const strike = from ? strikeForecast(game(), this.b, me, target, false, from) : null;
-      if (!strike) return { ...none, kind: "info", status: t.battle.outOfReach(unitLabel(target)) };
-      return {
-        action: { type: "attack", targetId: target.id, from },
-        status: t.battle.attack(this.preview(target, strike)),
-        cursor: CURSORS.attack,
-        kind: "attack",
-        from: same(from, me) ? null : from,
-        strike,
-        tap: { kind: "attack" },
-      };
-    }
+    // A strike is aimed before this (pointed, touchedAim); a tent or a catapult strikes nobody.
+    if (target) return { ...none, kind: "info", status: hint(unitLabel(target), target.count) };
 
     const move = moveAim(game(), this.b, me, hit.hex);
     if (move) return { action: { type: "move", to: hit.hex }, status: move.status, cursor: CURSORS.move, kind: "move", way: move.way, tap: { kind: "move" } };
@@ -496,7 +503,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** Tactics phase: pick an own stack, then a free hex of the strip (first tap previews, second places). */
-  private tacticsPlan(hit: BattleHit, touch: boolean): Plan {
+  private tacticsPlan(hit: AimHit, touch: boolean): Plan {
     const none: Plan = { action: null, status: "", cursor: CURSORS.default, kind: "none" };
     const side = tacticsSide(this.b);
     const unit = unitAt(this.b, hit.hex.x, hit.hex.y);
@@ -552,13 +559,6 @@ export class BattleSession implements BattlePlaybackHost {
       kind: "shoot",
       tap: { kind: "catapult", key: segment },
     };
-  }
-
-  private preview(target: BattleUnit, strike: StrikeForecast): string {
-    const [lo, hi] = strike.damage;
-    const [k1, k2] = strike.kills;
-    const kills = k1 === k2 ? `${k1}` : `${k1}–${k2}`;
-    return t.battle.preview(unitLabel(target), lo, hi, kills);
   }
 
   // ---------------------------------------------------------------------------

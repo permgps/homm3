@@ -43,7 +43,9 @@ import { BadgeLayers, BattleBadge, badgeScale } from "./battleBadge";
 import { BattleBanners, type StackPlace } from "./battleBanner";
 import { missingTexture } from "./missingTexture";
 import { drawBattleRelief } from "./battleRelief";
+import { BattleAim, type AimView } from "./battle/battleAim";
 import { BattleZones, type ZoneMarks } from "./battle/battleZones";
+import { FieldView, type BattleFit, type FieldPlace } from "./battle/fieldView";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
 
@@ -63,15 +65,11 @@ const HERO_STRIP = 46;
 const HERO_SCALE = 1;
 /** Distance of a hero's foot from its side's edge: the figure stays clear of the margin a phone trims (COMPACT_MARGIN). */
 const HERO_X = MARGIN * 0.5 + HERO_STRIP / 2 + 10;
+/** A finger this near (screen px) to the middle of a marker means it, also from beside the field. */
+const AIM_TOUCH_PX = 22;
 /** Margin kept around the hexes on phones, where every pixel counts. */
 const COMPACT_MARGIN = 6;
-/** Hex width (screen px) of the most enlarged phone view: above the 44 px touch target. */
-const MAX_HEX_PX = 60;
-/** A pinch that leaves the field within this factor of its fitted view snaps back to the fit. */
-const ZOOM_SNAP = 1.03;
-
-/** How the field is fitted: desktop (centered, full margin), compact (thin margin), portrait (thin, top-aligned). */
-export type BattleFit = "desktop" | "compact" | "portrait";
+export type { BattleFit } from "./battle/fieldView";
 const SIDE_COLORS = [0x3b82f6, 0xc0392b];
 const FONT = ["Alegreya", "Georgia", "serif"];
 
@@ -161,6 +159,12 @@ export class BattleScene {
   private badges = new BadgeLayers();
   private banners = new BattleBanners(BattleScene.center, R);
   private zones = new BattleZones(BattleScene.center, R);
+  /** The aimed strike; the figure of its ghost is the stack's own, turned as it will stand. */
+  private aimed = new BattleAim(BattleScene.center, R, (unitId, look) => {
+    const v = this.views.get(unitId);
+    const idle = v?.sheet && v.art ? (look < 0 ? v.sheet.animations[`${v.art.idle}_l`] : undefined) ?? v.sheet.animations[v.art.idle] : undefined;
+    return v ? { texture: idle?.[0] ?? null, body: v.body } : null;
+  });
   private fxLayer = new Container();
   /** Painted spell obstacles over their hex tint. */
   private obstacleLayer = new Container();
@@ -186,6 +190,7 @@ export class BattleScene {
     battle: BattleState,
   ) {
     this.battle = battle;
+    this.view = new FieldView({ width: this.fieldW, height: this.fieldH, hex: HEX_W, trim: MARGIN - COMPACT_MARGIN });
     this.field.addChild(
       this.groundLayer,
       this.reliefLayer,
@@ -196,6 +201,7 @@ export class BattleScene {
       this.spellG,
       this.banners.outline,
       this.helperG,
+      this.aimed.ground,
       this.hoverG,
       this.zones.marks,
       this.obstacleLayer,
@@ -206,9 +212,11 @@ export class BattleScene {
       this.banners,
       this.badges.stars,
       this.badges.numbers,
+      this.aimed.marks,
       this.helperMarksG,
       this.fxLayer,
     );
+    this.unitLayer.addChild(this.aimed.figure);
     this.root.addChild(this.field);
     this.buildGround();
     this.drawGrid();
@@ -428,87 +436,63 @@ export class BattleScene {
     return MARGIN * 2 + ROW_H * (this.battle.height - 1) + R * 2;
   }
 
-  /**
-   * Fits the field into the screen; on phones the outer margin is trimmed. A phone view that was zoomed in
-   * keeps its zoom and the field point at the screen centre (a resize or rotation), clamped to the new fit.
-   */
+  /** Fits the field into the screen (fieldView.ts). */
   layout(width: number, height: number, fit: BattleFit = "desktop"): void {
-    const trim = fit === "desktop" ? 0 : MARGIN - COMPACT_MARGIN;
-    const coreW = this.fieldW - trim * 2;
-    const coreH = this.fieldH - trim * 2;
-    const s = Math.min(width / coreW, height / coreH, 1.6);
-    const zoom = this.view.zoomable && fit !== "desktop" ? this.field.scale.x / this.view.scale : 1;
-    const centre = this.field.toLocal({ x: this.view.width / 2, y: this.view.height / 2 });
-    this.view = { scale: s, width, height, trim, top: fit === "portrait", zoomable: fit !== "desktop" };
-    this.field.scale.set(s);
-    this.field.position.set((width - coreW * s) / 2 - trim * s, (fit === "portrait" ? 0 : (height - coreH * s) / 2) - trim * s);
-    if (zoom > 1) {
-      const z = Math.min(s * zoom, this.maxScale);
-      this.field.scale.set(z);
-      this.field.position.set(width / 2 - centre.x * z, height / 2 - centre.y * z);
-      this.clampView();
-    }
-    this.scaleBadges();
+    this.view.layout(width, height, fit);
+    this.placeField();
     this.backdropSize = { width, height };
     this.drawBackdrop();
   }
 
   // ---------------------------------------------------------------------------
-  // Zoom and pan on phones: the fitted view is the smallest; a pinch enlarges the field up to a hex of
-  // MAX_HEX_PX screen px, and a drag pans the enlarged field within the screen. The desktop view stays fitted.
+  // The view: a pinch enlarges the field and a drag pans it, an aimed strike brings a small field closer
 
-  /** The fitted view of the last layout(): its scale, the screen size and how the field is aligned. */
-  private view = { scale: 1, width: 0, height: 0, trim: 0, top: false, zoomable: false };
+  private readonly view: FieldView;
 
-  /** The largest field scale: a hex MAX_HEX_PX screen px wide (never below the fit). */
-  private get maxScale(): number {
-    return Math.max(this.view.scale, MAX_HEX_PX / HEX_W);
+  /** Puts the field where the view says. */
+  private placeField(): void {
+    const { x, y, scale } = this.view.place;
+    const scaled = scale !== this.field.scale.x;
+    this.field.position.set(x, y);
+    this.field.scale.set(scale);
+    if (scaled) this.scaleBadges();
   }
 
   /** How many times the field is enlarged over its fitted view (1: fitted). */
   get zoom(): number {
-    return this.field.scale.x / this.view.scale;
+    return this.view.zoom;
   }
 
-  /**
-   * Zooms the field by `factor` around a screen point (the point stays under the fingers), between the fitted
-   * view and MAX_HEX_PX; close to the fit it snaps back to the fitted view. False on the desktop view.
-   */
+  /** The player zooms the field by `factor` around a screen point. */
   zoomAt(factor: number, sx: number, sy: number): boolean {
-    if (!this.view.zoomable || !(factor > 0)) return false;
-    const s0 = this.field.scale.x;
-    let s = Math.max(this.view.scale, Math.min(this.maxScale, s0 * factor));
-    if (s <= this.view.scale * ZOOM_SNAP) s = this.view.scale;
-    if (s === s0) return false;
-    const p = this.field.position;
-    this.field.position.set(sx - ((sx - p.x) / s0) * s, sy - ((sy - p.y) / s0) * s);
-    this.field.scale.set(s);
-    this.scaleBadges();
-    this.clampView();
-    return true;
+    const changed = this.view.zoomAt(factor, sx, sy);
+    if (changed) this.placeField();
+    return changed;
   }
 
-  /** Moves an enlarged field by a screen offset, clamped so the field keeps covering the screen. */
+  /** The player drags an enlarged field by a screen offset. */
   panBy(dx: number, dy: number): void {
-    if (!this.view.zoomable || this.zoom <= 1) return;
-    this.field.position.set(this.field.position.x + dx, this.field.position.y + dy);
-    this.clampView();
+    if (this.view.panBy(dx, dy)) this.placeField();
   }
 
-  /**
-   * Keeps the field on the screen: along an axis where the trimmed field is longer than the screen its edges
-   * stay outside the screen; where it is shorter, it is placed as the fitted view places it.
-   */
-  private clampView(): void {
-    const { width, height, trim, top } = this.view;
-    const s = this.field.scale.x;
-    const axis = (pos: number, length: number, screen: number, start: boolean): number => {
-      const size = (length - trim * 2) * s;
-      const edge = pos + trim * s;
-      const placed = size <= screen ? (start ? 0 : (screen - size) / 2) : Math.min(0, Math.max(screen - size, edge));
-      return placed - trim * s;
-    };
-    this.field.position.set(axis(this.field.position.x, this.fieldW, width, false), axis(this.field.position.y, this.fieldH, height, top));
+  /** Where the field stands on the screen now. */
+  fieldPlace(): FieldPlace {
+    return this.view.place;
+  }
+
+  /** The nearest place the field may take. */
+  clampField(place: FieldPlace): FieldPlace {
+    return this.view.clamp(place);
+  }
+
+  /** Moves the field smoothly to a place, until `releaseField`. */
+  focusField(place: FieldPlace): void {
+    this.view.focus(place);
+  }
+
+  /** The view before `focusField` returns, unless the player has moved the field. */
+  releaseField(): void {
+    this.view.release();
   }
 
   private backdropSize = { width: 0, height: 0 };
@@ -521,41 +505,37 @@ export class BattleScene {
   }
 
   /**
-   * The hex under a screen point, plus its neighbours ordered by how close
-   * they are to the pointer (used to pick the side to attack from).
+   * The hex under a screen point, with the exact point `at` (in widths of a hex from the middle of the hex (0, 0)) and
+   * how near to a centre a finger means it (`reach`, in the same unit). A point beside the field that is near a marker of the aim is on the marker's hex.
    */
-  hexAt(sx: number, sy: number): { hex: Hex; byPointer: Hex[] } | null {
+  hexAt(sx: number, sy: number): { hex: Hex; byPointer: Hex[]; at: { x: number; y: number }; reach: number } | null {
     const p = this.field.toLocal({ x: sx, y: sy });
+    const zero = BattleScene.center({ x: 0, y: 0 });
+    const at = { x: (p.x - zero.x) / HEX_W, y: (p.y - zero.y) / HEX_W };
+    const near = AIM_TOUCH_PX / this.field.scale.x;
+    const hitOf = (hex: Hex) => ({ hex, byPointer: [], at, reach: near / HEX_W });
     // A hero's strip beside the edge reports the hero (its card opens on a tap or a long-press).
-    if (p.y >= 0 && p.y <= this.fieldH) {
-      if (p.x >= 0 && p.x < MARGIN + HERO_STRIP && this.heroViews[0]) return { hex: HERO_HEX[0], byPointer: [] };
-      if (p.x > this.fieldW - MARGIN - HERO_STRIP && p.x <= this.fieldW && this.heroViews[1]) return { hex: HERO_HEX[1], byPointer: [] };
-    }
+    const left = p.x >= 0 && p.x < MARGIN + HERO_STRIP;
+    const right = p.x > this.fieldW - MARGIN - HERO_STRIP && p.x <= this.fieldW;
+    const side = p.y < 0 || p.y > this.fieldH ? null : left && this.heroViews[0] ? 0 : right && this.heroViews[1] ? 1 : null;
+    const hex = side === null ? this.nearestHex(p) : null;
+    if (hex) return hitOf(hex);
+    const marker = this.aimed.markerAt(p, near);
+    if (marker) return hitOf(marker);
+    return side === null ? null : hitOf(HERO_HEX[side]);
+  }
+
+  /** The hex a field point lies on, or null beside the field. */
+  private nearestHex(p: { x: number; y: number }): Hex | null {
     let best: Hex | null = null;
-    let bestD = Infinity;
-    for (let y = 0; y < this.battle.height; y++) {
+    let least = R;
+    for (let y = 0; y < this.battle.height; y++)
       for (let x = 0; x < this.battle.width; x++) {
         const c = BattleScene.center({ x, y });
-        const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
-        if (d < bestD) {
-          bestD = d;
-          best = { x, y };
-        }
+        const distance = Math.hypot(c.x - p.x, c.y - p.y);
+        if (distance <= least) [best, least] = [{ x, y }, distance];
       }
-    }
-    if (!best || bestD > R * R) return null;
-    const around: Hex[] = [];
-    for (let dy = -1; dy <= 1; dy++)
-      for (let dx = -1; dx <= 1; dx++) {
-        const h = { x: best.x + dx, y: best.y + dy };
-        if ((dx || dy) && h.x >= 0 && h.y >= 0 && h.x < this.battle.width && h.y < this.battle.height) around.push(h);
-      }
-    const dist = (h: Hex) => {
-      const c = BattleScene.center(h);
-      return (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
-    };
-    around.sort((a, b) => dist(a) - dist(b));
-    return { hex: best, byPointer: around };
+    return best;
   }
 
   /** The height on the screen, in its pixels, of the middle of a hex as the field is panned and zoomed now. */
@@ -680,6 +660,7 @@ export class BattleScene {
     for (const v of this.views.values()) v.badge.scale.set(badgeScale(this.field.scale.x));
     this.banners.rescale(this.field.scale.x);
     this.zones.rescale(this.field.scale.x);
+    this.aimed.rescale(this.field.scale.x);
   }
 
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
@@ -1009,20 +990,10 @@ export class BattleScene {
     if (playerControlled) for (const h of reach) this.hexPath(g, h, 2).fill(reachFill(this.battle.terrain));
     const u = this.battle.units.find((x) => x.id === activeId);
     if (u) for (const h of occupiedHexes(u)) this.hexPath(g, h, 2).fill({ color: 0xe9c46a, alpha: 0.25 }).stroke({ width: 2.5, color: 0xffd76a });
-    // A zoomed phone view brings the player's acting stack onto the screen when it is off it.
-    if (u && playerControlled) this.keepInView(BattleScene.centerOf(occupiedHexes(u)));
-  }
-
-  /** Pans an enlarged field so a field point lies at least a hex inside the screen (centred when it was not). */
-  private keepInView(c: { x: number; y: number }): void {
-    if (!this.view.zoomable || this.zoom <= 1) return;
-    const s = this.field.scale.x;
-    const x = this.field.position.x + c.x * s;
-    const y = this.field.position.y + c.y * s;
-    const m = HEX_W * s;
-    const { width, height } = this.view;
-    if (x >= m && x <= width - m && y >= m && y <= height - m) return;
-    this.panBy(width / 2 - x, height / 2 - y);
+    // A zoomed view brings the player's acting stack onto the screen when it is off it.
+    if (!u || !playerControlled) return;
+    this.view.keepInView(BattleScene.centerOf(occupiedHexes(u)));
+    this.placeField();
   }
 
   clearTurn(): void {
@@ -1032,6 +1003,12 @@ export class BattleScene {
     this.spellG.clear();
     this.markHelpers([], null);
     this.zones.clear();
+    this.showAim(null);
+  }
+
+  /** The aimed strike: the ghost, the arrow or the line of a shot, the markers and the outlines (null: none). */
+  showAim(view: AimView | null): void {
+    this.aimed.show(view, this.battle.units);
   }
 
   /** The enemy zones of the player's turn and where a move is cut short (null: none). */
@@ -1244,6 +1221,7 @@ export class BattleScene {
     }
     const ticker = { deltaTime: deltaMS / (1000 / 60) } as Ticker;
     for (const a of this.anims) if (!a.destroyed) a.update(ticker);
+    if (this.view.step(deltaMS)) this.placeField();
     if (this.tweens.length) this.tweens = this.tweens.filter((tw) => tw.step(deltaMS));
     this.banners.follow(this.stackPlace);
   }

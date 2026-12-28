@@ -1749,6 +1749,227 @@ label {
   z-index: 3;
 }
 
+.forecast-blow {
+  color: #ffd9a0;
+}
+
+.forecast-answer,
+.forecast-hit,
+.forecast-zone {
+  color: var(--text);
+}
+
+/* The own stacks hit: a colour of their own, the sign and the word «Свои». */
+.forecast-own {
+  color: #efb3ff;
+}
+
+.own-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 4px;
+  font-size: 0.85em;
+  color: #1f0d08;
+  background: #e58cff;
+  border-radius: 3px;
+}
+
+.app:not([data-layout="desktop"]) .strike-forecast {
+  padding: 3px 10px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+/* «Чем бить»: the types of a strike side by side, however many; the row never scrolls. */
+.strike-types {
+  margin-top: 6px;
+}
+
+.strike-types-title {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+}
+
+.strike-types-row {
+  display: flex;
+  gap: 4px;
+}
+
+.strike-type {
+  position: relative;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  min-width: var(--tap);
+  min-height: max(var(--tap), 44px);
+  padding: 0 2px;
+  border-width: 8px;
+  border-image-width: 8px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.strike-type.on {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+
+.strike-type[aria-disabled="true"] > .strike-glyph,
+.strike-type[aria-disabled="true"] .strike-type-text > span:first-child {
+  opacity: 0.6;
+}
+
+.strike-type-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.strike-left {
+  color: var(--gold);
+}
+
+.strike-reason {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.strike-key {
+  position: absolute;
+  top: -3px;
+  right: 1px;
+  font: 700 12px "Alegreya", serif;
+  color: var(--gold);
+}
+
+.strike-glyph {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* Three types side by side in the panel. */
+.strike-type:nth-child(3),
+.strike-type:has(~ .strike-type:nth-child(3)) {
+  padding: 0;
+  border-width: 6px;
+  border-image-width: 6px;
+  font-size: 12px;
+}
+
+/* An upright phone: the row lies over the field's lower edge, right above the panel, and the status line stands on it. */
+[data-layout="portrait"] > .strike-types {
+  grid-area: map;
+  align-self: end;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: var(--types-h);
+  margin: 0;
+  padding: 2px 6px;
+  background: #24160d;
+  border-top: 1px solid #7a5a28;
+}
+
+[data-layout="portrait"] > .strike-types .strike-types-title {
+  flex: none;
+  width: 40px;
+  margin: 0;
+  line-height: 1.1;
+}
+
+[data-layout="portrait"] > .strike-types .strike-types-row {
+  flex: 1;
+}
+
+[data-layout="portrait"] > .strike-types .strike-type {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.app[data-layout="portrait"] {
+  --types-h: 50px;
+}
+
+.app[data-layout="portrait"]:has(> .strike-types) .status-bar {
+  bottom: var(--types-h);
+}
+
+.app[data-layout="portrait"]:has(> .strike-types) .rotate-hint {
+  bottom: calc(var(--types-h) + var(--status-h) + 10px);
+}
+
+[data-layout="compact-landscape"] .strike-types {
+  margin: 0;
+}
+
+[data-layout="compact-landscape"] .strike-types-title {
+  display: none;
+}
+
+[data-layout="compact-landscape"] .strike-type {
+  font-size: 12px;
+}
+
+/* Three in the narrow column: a thinner frame leaves room for the longest word. */
+[data-layout="compact-landscape"] .strike-type:nth-child(3),
+[data-layout="compact-landscape"] .strike-type:has(~ .strike-type:nth-child(3)) {
+  border-width: 3px;
+  border-image-width: 3px;
+}
+
+/* With the row the column has no room to spare: the reason stands beside «Колдовать», and the hint gives way. */
+[data-layout="compact-landscape"] .battle-compact:has(.strike-types) {
+  gap: 4px;
+}
+
+[data-layout="compact-landscape"] .battle-compact:has(.strike-types) .spell-action {
+  flex-direction: row;
+  align-items: center;
+}
+
+[data-layout="compact-landscape"] .battle-compact:has(.strike-types) .spell-action > * {
+  flex: 1 1 0;
+}
+
+[data-layout="compact-landscape"] .battle-compact:has(.strike-types) .battle-help {
+  display: none;
+}
+
+/* A strike aimed by a finger: the button that makes it and the way out, always in these places. */
+.aim-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bar-slot {
+  position: relative;
+}
+
+.bar-slot > .aim-buttons {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+}
+
+.aim-buttons .btn {
+  min-height: max(var(--tap), 44px);
+  padding: 0 4px;
+  border-width: 8px;
+  border-image-width: 8px;
+}
+
 .fullscreen-btn {
   width: 100%;
 }

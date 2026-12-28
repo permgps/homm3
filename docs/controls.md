@@ -352,7 +352,10 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 
 | Action | Input |
 |--------|-------|
-| Move / attack / shoot | Left-click; the attack side follows the cursor position on the target hex |
+| Move / shoot | Left-click |
+| Strike from a chosen side | Point at the enemy: a half-transparent figure shows where the stack will stand, an arrow whom it strikes. Move the pointer round inside the enemy to change the side, then click once |
+| Choose what to strike with | «Чем бить» in the panel (a stack with more than one type), or `1`, `2`, `3` in the order of the buttons. A type that cannot be used says why |
+| Go back to the usual type | `Esc` (a second press opens the system options) |
 | The way of a move | Point at a hex the stack can reach: dots show the way, and the enemy stack whose zone ends the move there is outlined and named in the status line |
 | Unit info, and where an enemy can get | Right-click; an enemy's card also marks with diamonds the hexes it could reach, until the next click; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
 | What a forest, hill or swamp hex does | Right-click the hex |
@@ -366,7 +369,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |
 | Save the game | `S` on your move, or `Esc` and «Сохранить» in the system options |
 
-The status line previews damage and expected kills; the right panel shows the log and turn queue. A melee strike that other own stacks around the target make stronger also shows a forecast window over the field («Окружение +N%») and outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed. The marked hexes of a move already count the price of a swamp. The hatched area inside a saw-toothed line is the zone of the enemy, and a hex with two bars is one where a move ends because of it. A stack that begins its turn in a zone has one hex; the status line says so once, and the stacks that hold it are outlined.
+The status line previews damage and expected kills; the right panel shows the log and turn queue. While a strike is aimed, a window over the field tells the damage and the losses, the enemy's answer, what changes the damage, everyone else it hits (own stacks with «!», a colour of their own and the word «Свои») and how many other enemies hold the place in their zone («рядом ещё N врага»). An enemy that cannot be struck says why in the status line: «не дойти», «держит зона врага», «место занято». When other own stacks around the target make a strike stronger, the window says so («Окружение +N%»), and the field outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed. The marked hexes of a move already count the price of a swamp. The hatched area inside a saw-toothed line is the zone of the enemy, and a hex with two bars is one where a move ends because of it. A stack that begins its turn in a zone has one hex; the status line says so once, and the stacks that hold it are outlined.
 
 ### Casting in battle
 
@@ -380,7 +383,7 @@ The status line previews damage and expected kills; the right panel shows the lo
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Cast with an acting creature | «Колдовать (N)» for an acting creature that casts spells (N = casts left): choose its spell, then aim as for a hero's spell | «Колдовать (N)», then the same taps |
+| Cast with an acting creature | «Колдовать N» in the row «Чем бить» of an acting creature that casts spells (N = casts left), or its number key: choose its spell, then aim as for a hero's spell | «Колдовать N» in the same row, then the same taps |
 
 ### Retreat
 
@@ -417,9 +420,14 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 
 | Action | Touch |
 |--------|-------|
-| Move / attack / shoot | Tap a hex to aim: it is highlighted and the status line shows the action and damage. Tap the same hex again to act. For a melee attack, the side is taken from where you tap inside the target hex; tapping another side re-aims |
+| Move | Tap a hex to see the way, tap it again to go |
+| Strike | Tap an enemy to aim: the figure of the stack shows where it will stand, an arrow whom it strikes. Tap the enemy again, or «Ударить» («Выстрелить»), to strike |
+| Strike from another side | While an enemy is aimed at, tap one of the round markers beside it: the figure moves there. A marker never strikes |
+| First the place, then the enemy | Tap a hex beside an enemy, then the enemy: the aim starts from that hex, for a shooter as a melee strike |
+| Leave the aim | «Отмена», or a tap elsewhere on the field. A tap on another enemy aims at it |
+| Choose what to strike with | The row «Чем бить»: above the bottom panel on a phone held upright, in the panel otherwise |
 | The way of a move | The first tap on a hex shows the way and the enemy whose zone ends the move there; the second tap goes |
-| Surround forecast | The first tap on the target shows the «Окружение +N%» window and outlines the helping stacks; the second tap strikes. The window lets touches through |
+| Forecast | The first tap on the target opens the same window as the mouse and outlines the helping stacks. The window lets touches through. On a phone held sideways several stacks hit are given as totals; the card of the target (long press) names each |
 | Relief forecast | The same window on the first tap: «цель в лесу −25%», «с холма +15%», «цель на холме −10%» |
 | Hand the banner over | «Передать знамя» in the «…» sheet, then one tap on an own stack; «Оставить как есть» leaves it. The button is there only while the banner may be handed over |
 | What the dashed outline gives | The first tap on an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed |
@@ -429,10 +437,11 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
 | Save the game | «Сохранить» in the «…» sheet, on your move (on a tablet the button stands in the panel) |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
+| A small field comes closer | While you aim, the field enlarges by itself until the enemy and the places around it are large enough to tap, and returns after the strike or «Отмена», unless you have moved it meanwhile |
 | Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
 | Move the zoomed field | Drag with one finger (two fingers also drag while pinching). A pinch or drag never moves, attacks or casts |
 
-On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed), and the field can be zoomed so every hex is a comfortable touch target. The battle starts with the whole field in view; the zoom stays through the turns. On a desktop the field always fits the window.
+On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed), and the field can be zoomed so every hex is a comfortable touch target. The battle starts with the whole field in view; the zoom stays through the turns. The same zoom works on a tablet. With a mouse the field always fits the window.
 
 ## Right-hand panel buttons
 

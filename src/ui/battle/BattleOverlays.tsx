@@ -5,6 +5,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { controller } from "../../app/controller";
 import { useBattleUI } from "../../app/battle/battleUI";
+import { hitRows } from "../../app/battle/forecast";
 import { reliefInfo } from "../../app/battle/relief";
 import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
 import { useUI } from "../../app/store";
@@ -113,6 +114,7 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
           <div className="battle-card-abilities">{m.abilities.join(" · ")}</div>
         </>
       ) : null}
+      <StrikeHits unitId={unitId} />
       {m.retaliation ? <div className="muted battle-card-retaliation">{m.retaliation}</div> : null}
       <div className="dialog-buttons">
         <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
@@ -120,6 +122,23 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
         </button>
       </div>
     </BattleWindow>
+  );
+}
+
+/** In the card of the stack aimed at: everyone else the strike hits, one by one (a phone's forecast gives totals). */
+function StrikeHits({ unitId }: { unitId: number }) {
+  const forecast = useBattleUI((s) => s.forecast);
+  if (forecast?.targetId !== unitId || forecast.hits.length === 0) return null;
+  return (
+    <>
+      <div className="battle-card-section">{t.battle.forecast.cardTitle}</div>
+      {hitRows(forecast.hits, false).map((row, i) => (
+        <div key={i} className={`battle-card-hit forecast-${row.kind}`}>
+          {row.kind === "own" ? <b className="own-mark">!</b> : null}
+          {row.text}
+        </div>
+      ))}
+    </>
   );
 }
 

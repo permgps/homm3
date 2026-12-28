@@ -142,6 +142,8 @@
 | `src/app/ai/` | `aiDriver.ts` ведёт ход игрока-компьютера, `aiWorker.ts` считает его в Web Worker |
 | `src/app/presenters/` | События → диалоги, уведомления, звуки |
 | `src/app/battle/session.ts` | Экран боя: ходы игрока и ИИ отправляются командами, события проигрываются на сцене |
+| `src/app/battle/aim.ts`, `aimContext.ts`, `strikeAim.ts`, `aimFrame.ts` | Прицел удара мышью и касанием: состояние, вопросы к правилам, что показать, приближение поля |
+| `src/render/battle/battleAim.ts`, `fieldView.ts`, `src/ui/battle/StrikeTypes.tsx` | Силуэт, стрелка и метки на поле; масштаб поля; ряд «Чем бить» и кнопки прицела |
 | `src/app/battle/forecast.ts` | Прогноз удара, по которому прицелились: урон, названные причины его изменения (окружение, рельеф, знамя) и отряды, которые помогают |
 | `src/app/battle/zoneView.ts`, `src/render/battle/battleZones.ts` | Зоны врага, путь хода и досягаемость врага на поле боя: что показать и как нарисовать |
 | `src/app/battle/relief.ts`, `banner.ts`, `statusLine.ts` | Что сказать о гексе с рельефом; кому можно передать знамя и где показать его зону; строка состояния боя |

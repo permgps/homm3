@@ -6,6 +6,7 @@
 // controller (session/sessionController.ts) decides what a turn start, a new
 // game or a load leads to.
 import {
+  activeUnit,
   calendar,
   dispatch,
   isBattleEvent,
@@ -41,6 +42,7 @@ import {
   type ResourceId,
   type Resources,
   type Side,
+  type StrikeType,
   type World,
 } from "../game";
 import { create } from "zustand";
@@ -49,7 +51,8 @@ import { COMPACT_DEFAULT_ZOOM, COMPACT_ZOOM, DESKTOP_ZOOM } from "../render/Came
 import type { MapRenderer, PathTargetKind } from "../render/MapRenderer";
 import { AiDriver, type RunEnd } from "./ai/aiDriver";
 import { audio } from "./audio";
-import { BattleSession, endedSiege } from "./battle/session";
+import { BattleSession } from "./battle/session";
+import { endedSiege } from "./battle/siegeParts";
 import { pointLine } from "./battle/statusLine";
 import { armyStackDialog } from "./battle/unitInfo";
 import { beforeCommand, collectNews } from "./captivity/news";
@@ -968,7 +971,11 @@ export class GameController implements PresenterHost {
     // A hero strip reports a pseudo hex (x < 0): it always goes to the session (the hero card).
     const spellTargeting = (hit?: { hex: Hex }) => useMagicUI.getState().targeting?.kind === "battle" && !(hit && hit.hex.x < 0);
     const scene = renderer.enterBattle(battle, {
-      onHover: (hit) => (spellTargeting() ? pointLine(hit?.hex ?? null) : session?.onHover(hit)),
+      onHover: (hit) => {
+        if (!spellTargeting()) return session?.onHover(hit);
+        pointLine(hit?.hex ?? null);
+        session?.rest(hit);
+      },
       onClick: (hit, button) => (spellTargeting(hit) && button === 0 ? this.magic.onBattleHexTap(hit.hex) : session?.onClick(hit, button)),
       onTap: (hit) => (spellTargeting(hit) ? this.magic.onBattleHexTap(hit.hex) : session?.onTap(hit)),
       onLongPress: (hit) => session?.onLongPress(hit),
@@ -1026,6 +1033,30 @@ export class GameController implements PresenterHost {
     // A command picked in the «…» sheet closes it.
     battleUI.setSheet(false);
     this.battle?.command(kind);
+  }
+
+  /** A button of «Чем бить»: a spell or the banner being aimed gives way; «Колдовать» opens the book with the spells of the creature. */
+  battlePickType(type: StrikeType): void {
+    const battle = this.state.battle;
+    if (!battle || !this.battle?.playerTurn || this.battle.auto) return;
+    if (useMagicUI.getState().targeting) this.magic.reset();
+    if (this.battle.chooseType(type)) this.magic.openCreatureBook(activeUnit(battle).id);
+  }
+
+  /** The keys 1–3: the button of «Чем бить» in this place. */
+  battleTypeKey(place: number): void {
+    const options = useBattleUI.getState().aim?.options ?? [];
+    if (options.length > 1 && options[place - 1]) this.battlePickType(options[place - 1].type);
+  }
+
+  /** «Ударить» and «Отмена» of a strike aimed by a finger. */
+  battleAim(kind: "confirm" | "cancel"): void {
+    this.battle?.aimCommand(kind);
+  }
+
+  /** `Esc` in a battle: takes back the aimed strike, then the chosen type; false when there is neither. */
+  battleStepBack(): boolean {
+    return this.battle?.stepBack() ?? false;
   }
 
   /** A battle card, an exit confirmation or the «…» sheet is open (the battle hotkeys wait for its own buttons). */

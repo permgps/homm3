@@ -41,7 +41,7 @@ function field(relief: BattleState["relief"], foeX = 7): { state: GameState; b: 
 
 const lines = (relief: BattleState["relief"], ranged: boolean, foeX = 7) => {
   const { state, b } = field(relief, foeX);
-  const forecast = strikeForecast(state, b, b.units[0], b.units[1], ranged, { x: 2, y: 5 })!;
+  const forecast = strikeForecast(state, b, b.units[0], { type: ranged ? "shoot" : "melee", targetId: b.units[1].id, place: { from: { x: 2, y: 5 } } })!;
   return { lines: forecastLines(forecast), damage: forecast.damage };
 };
 

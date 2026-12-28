@@ -7,7 +7,8 @@ import { t } from "../../i18n";
 import type { BattleScene } from "../../render/BattleScene";
 import { audio } from "../audio";
 import { useUI } from "../store";
-import { BattleSession, endedSiege } from "./session";
+import { BattleSession } from "./session";
+import { endedSiege } from "./siegeParts";
 import { unitLabel } from "./unitInfo";
 
 const [FIRST, SECOND] = Object.keys(FACTIONS);

@@ -227,6 +227,7 @@ describe("the forecast, the log and the card", () => {
     game.s.onHover(hit({ x: 9, y: 5 }, { x: 8, y: 5 }));
     expect(lines()).toEqual(["Знамя −3%"]);
     guarded.b.sides[1].banner = null;
+    game = await play(guarded);
     game.s.onHover(hit({ x: 9, y: 5 }, { x: 8, y: 5 }));
     expect(lines()).toEqual([]);
   });

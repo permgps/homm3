@@ -21,11 +21,12 @@ import {
   type World,
 } from "../../game";
 import { t } from "../../i18n";
+import type { AimView } from "../../render/battle/battleAim";
 import type { BattleScene } from "../../render/BattleScene";
 import { audio } from "../audio";
 import { useUI } from "../store";
-import { useBattleUI } from "./battleUI";
-import { forecastLines, strikeForecast } from "./forecast";
+import { battleUI, useBattleUI } from "./battleUI";
+import { forecastLines, forecastRows, strikeForecast, type StrikeForecast } from "./forecast";
 import { BattleSession } from "./session";
 
 const creatureTable = CREATURES as Record<string, CreatureDef>;
@@ -202,7 +203,7 @@ describe("strikeForecast", () => {
       const { world, b } = battle(c.own(), c.foe());
       const [attacker] = b.units;
       const target = b.units.at(-1)!;
-      const f = strikeForecast(world.state, b, attacker, target, false, FROM)!;
+      const f = strikeForecast(world.state, b, attacker, { type: "melee", targetId: target.id, place: { from: FROM } })!;
       expect(f.damage).toEqual(c.want);
       expect(f.damage).toEqual(damageRange(world.state, b, attacker, target, false, false, { from: FROM }));
       expect(f.terms).toEqual(c.percent === null ? [] : [{ kind: "surround", percent: c.percent }]);
@@ -296,6 +297,64 @@ describe("aiming a strike", () => {
     expect(line).toContain("окружение +20%");
   });
 
+  it("the place follows the point of the pointer inside the target, and one click strikes from the place shown last", async () => {
+    const { world, b } = surrounded(0, FROM);
+    const { s, calls, sent } = await play(world, b);
+    const ghost = () => (last(calls, "showAim")?.[0] as AimView | null)?.ghost?.hexes ?? null;
+    // The middle of the hex (7, 5) is at (7.5, 4.33) in widths of a hex.
+    const at = (dx: number, dy: number) => ({ hex: TARGET, byPointer: [], at: { x: 7.5 + dx, y: (5 * Math.sqrt(3)) / 2 + dy } });
+    s.onHover(at(-0.3, 0));
+    expect(ghost()).toEqual([FROM]);
+    s.onHover(at(-0.15, 0.3));
+    expect(ghost()).toEqual([{ x: 7, y: 6 }]);
+    s.onClick(at(-0.3, 0), 0);
+    // The enemy's turn is over too: nothing is left running.
+    await until(() => sent.length > 1 && s.playerTurn);
+    expect(sent[0]).toEqual({ type: "attack", targetId: b.units.at(-1)!.id, from: { x: 7, y: 6 } });
+  });
+
+  it("a finger: the marker moves the ghost, «Отмена» and a window drop the aim, a card does not", async () => {
+    const { world, b } = surrounded(0, FROM);
+    const { s, calls, sent } = await play(world, b);
+    const view = () => last(calls, "showAim")?.[0] as AimView | null;
+    const touch = (hex: Hex) => s.onTap({ hex, byPointer: [] });
+    touch(TARGET);
+    const [marker] = view()!.markers;
+    touch(marker[0]);
+    touch(marker[0]);
+    expect(view()!.ghost!.hexes).toEqual(marker);
+    expect(sent).toEqual([]);
+    battleUI.openUnit(b.units[0].id);
+    battleUI.closeCard();
+    expect(view()!.ghost!.hexes).toEqual(marker);
+    s.aimCommand("cancel");
+    expect(view()).toBeNull();
+    touch(TARGET);
+    battleUI.setSheet(true);
+    expect([view(), useBattleUI.getState().aim?.targetId]).toEqual([null, null]);
+    battleUI.setSheet(false);
+    touch(TARGET);
+    s.aimCommand("confirm");
+    await until(() => sent.length > 1 && s.playerTurn);
+    expect(sent[0].type).toBe("attack");
+  });
+
+  it("the type: a shooter chooses melee, Esc takes back the aim, then the type, then nothing", async () => {
+    const own = creature("tBow", { shots: 5, abilities: [{ id: "shooter" }] });
+    const { world, b } = battle([{ creature: own, count: 10, x: 2, y: 5 }], { creature: creature("tFoe"), count: 10, x: 7, y: 5 });
+    const { s, calls } = await play(world, b);
+    const shown = () => useBattleUI.getState().aim!;
+    expect(shown().options.map((o) => [o.type, o.left])).toEqual([["melee", null], ["shoot", 5]]);
+    expect(shown().type).toBe("shoot");
+    s.onTap({ hex: TARGET, byPointer: [] });
+    expect(last(calls, "showAim")![0]).toMatchObject({ type: "shoot", ghost: null, markers: [] });
+    s.chooseType("melee");
+    expect(shown()).toMatchObject({ type: "melee", targetId: b.units[1].id, touch: true });
+    expect([s.stepBack(), shown().targetId, shown().type]).toEqual([true, null, "melee"]);
+    expect([s.stepBack(), shown().type]).toEqual([true, "shoot"]);
+    expect(s.stepBack()).toBe(false);
+  });
+
   it("a strike without the bonus is not marked in the log", () => {
     expect(t.battle.strike("tOwn", "attack", "tFoe", 200, 0, 0)).not.toMatch(/окружение/i);
   });
@@ -311,5 +370,30 @@ describe("aiming a strike", () => {
     s.onTap(over(TARGET, FROM));
     expect(sent).toEqual([]);
     expect(lines()).toEqual(["Окружение +20%"]);
+  });
+});
+
+describe("the lines of the forecast window", () => {
+  const forecast = (more: Partial<StrikeForecast>): StrikeForecast => ({ type: "melee", targetId: 1, damage: [10, 20], kills: [1, 2], retaliation: null, terms: [], hits: [], helpers: [], holders: [], ...more });
+  const hit = (name: string, own: boolean) => ({ unitId: 7, name, own, damage: [3, 5] as [number, number], kills: [0, 1] as [number, number] });
+  const texts = (f: StrikeForecast, short = false) => forecastRows(f, short).map((r) => `${r.kind}: ${r.text}`);
+
+  it("the blow, the answer, the causes, everyone hit and the other zones, in this order", () => {
+    expect(texts(forecast({ retaliation: { damage: [4, 4], kills: [0, 0] }, terms: [{ kind: "surround", percent: 20 }], hits: [hit("Медведь", false), hit("Лев", true)], holders: [5, 6] }))).toEqual([
+      "blow: Удар: урон 10–20, погибнет 1–2",
+      "answer: Ответ врага: урон 4, погибнет 0",
+      "term: Окружение +20%",
+      "hit: Заденет: Медведь — урон 3–5, погибнет 0–1",
+      "own: Свои: Лев — урон 3–5, погибнет 0–1",
+      "zone: рядом ещё 2 врага",
+    ]);
+  });
+
+  it("short: totals for more than one stack, the own ones apart", () => {
+    expect(texts(forecast({ hits: [hit("А", false), hit("Б", false), hit("В", true)] }), true).slice(1)).toEqual(["hit: Заденет: 2 отряда — урон 6–10, погибнет 0–2", "own: Свои: В — урон 3–5, погибнет 0–1"]);
+  });
+
+  it.each([[1, "враг"], [2, "врага"], [4, "врага"], [5, "врагов"], [11, "врагов"], [21, "враг"]])("%i other enemies: «%s»", (n, word) => {
+    expect(texts(forecast({ holders: Array.from({ length: n }, (_, i) => i) })).at(-1)).toBe(`zone: рядом ещё ${n} ${word}`);
   });
 });

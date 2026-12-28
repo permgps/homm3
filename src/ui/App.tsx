@@ -165,6 +165,8 @@ export function App() {
         closeRegion();
         return;
       }
+      // A strike aimed by a finger, then the chosen type: one step back for each press.
+      if (e.key === "Escape" && useUI.getState().battle && !controller.battleModalOpen() && controller.battleStepBack()) return;
       if (e.key === "Escape") {
         controller.openSettings();
         return;
@@ -185,6 +187,7 @@ export function App() {
         else if (e.code === "KeyC") controller.battleOpenBook();
         else if (e.code === "KeyR") controller.battleAskExit("retreat");
         else if (e.code === "KeyS") controller.save();
+        else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) controller.battleTypeKey(Number(e.code.slice(-1)));
         return;
       }
       // The regions mode has no walked map: its keys say nothing.

@@ -37,6 +37,11 @@ describe("the place of the forecast window", () => {
     expect(place({ target: [low, high], near: [{ x: 90, y: 300, r: 20 }] })).toEqual({ x: 332, y: 262 });
   });
 
+  it("keeps off the place of the attacker and the other places offered as off the target", () => {
+    expect(place({ places: [{ x: 250, y: 300, r: 20 }] })).toEqual({ x: 170, y: 58 });
+    expect(place({ target: [{ x: 250, y: 100, r: 20 }], places: [{ x: 250, y: 300, r: 20 }] })).toEqual({ x: 8, y: 262 });
+  });
+
   it("on a field with no room left keeps the line clear and lets the toasts be covered", () => {
     const small: Box = { left: 0, top: 0, right: 300, bottom: 160 };
     const at = place({ field: small, line: { left: 0, top: 0, right: 300, bottom: 60 }, others: [{ left: 50, top: 12, right: 250, bottom: 130 }], prefer: "top" });

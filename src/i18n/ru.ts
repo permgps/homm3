@@ -65,6 +65,13 @@ export interface ReliefText {
 /** A single errand: its only step bears its name. */
 const errand = (name: string, texts: Omit<ErrandStepText, "name">): ErrandText => ({ name, steps: [{ name, ...texts }] });
 
+/** The form of a word for a count: 1, 2–4, or more. */
+function counted(n: number, one: string, few: string, many: string): string {
+  const [last, tens] = [n % 10, n % 100];
+  if (last === 1 && tens !== 11) return one;
+  return last >= 2 && last <= 4 && (tens < 12 || tens > 14) ? few : many;
+}
+
 /** "день", "дня" or "дней" for a count of days. */
 function turnsWord(n: number): string {
   const tens = n % 100;
@@ -2382,7 +2389,6 @@ export const ru = {
     defendBadge: "Защита",
     // The battle panel's spell buttons («Колдовать»).
     cast: "Колдовать",
-    creatureCast: (n: number | string) => `Колдовать (${n})`,
     cancelCast: "Отмена",
     castBlocked: {
       noBook: "Нет книги заклинаний",
@@ -2498,7 +2504,31 @@ export const ru = {
     summonBadge: "Призыв",
     unitHint: (who: string, count: number) => `${who}: ${count} · ПКМ — подробнее`,
     unitHintTouch: (who: string, count: number) => `${who}: ${count} · удержание — подробнее`,
-    outOfReach: (who: string) => `${who}: не дотянуться`,
+    /** The row «Чем бить»: the types of a strike, and why one cannot be used now. */
+    strikeTypes: {
+      title: "Чем бить",
+      name: { melee: "Ближний бой", shoot: "Выстрел", lineBreath: "Дыхание", creatureCast: "Колдовать" },
+      refusal: { enemyNear: "враг рядом", noShots: "нет выстрелов", noUses: "больше нельзя", noTarget: "не до кого достать", controlled: "под чужой властью" },
+    },
+    /** An aimed strike: its buttons under a finger, and why a target cannot be struck. */
+    aim: {
+      act: { melee: "Ударить", shoot: "Выстрелить", lineBreath: "Выдохнуть" },
+      cancel: "Отмена",
+      refused: (who: string, why: string) => `${who}: ${why}`,
+      refusal: { tooFar: "не дойти", zone: "держит зона врага", noRoom: "место занято", held: "отряд не может сойти с места", notEnemy: "это не враг", typeRefused: "сейчас не ударить" },
+    },
+    /** The window of an aimed strike. */
+    forecast: {
+      blow: (damage: string, kills: string) => `урон ${damage}, погибнет ${kills}`,
+      strike: { melee: (blow: string) => `Удар: ${blow}`, shoot: (blow: string) => `Выстрел: ${blow}`, lineBreath: (blow: string) => `Дыхание: ${blow}` },
+      answer: (blow: string) => `Ответ врага: ${blow}`,
+      hit: (who: string, blow: string) => `Заденет: ${who} — ${blow}`,
+      own: (who: string, blow: string) => `Свои: ${who} — ${blow}`,
+      stacks: (n: number) => `${n} ${counted(n, "отряд", "отряда", "отрядов")}`,
+      holders: (n: number) => `рядом ещё ${n} ${counted(n, "враг", "врага", "врагов")}`,
+      /** In the card of the target: everyone else the aimed strike hits. */
+      cardTitle: "Удар заденет ещё",
+    },
     shoot: (preview: string, shots: number | string) => `Выстрел: ${preview} · стрел: ${shots}`,
     attack: (preview: string) => `Атаковать: ${preview}`,
     moveHere: "Переместиться сюда",
@@ -2537,7 +2567,7 @@ export const ru = {
         term: (percent) => `болото ${percent}`,
       },
     } as Record<string, ReliefText>,
-    forecastLabel: "Что меняет урон",
+    forecastLabel: "Прогноз удара",
     preview: (who: string, lo: number, hi: number, kills: string) => `${who} (урон ${lo}–${hi}, погибнет ${kills})`,
     unitInfo: {
       count: (n: number) => `Численность: ${n}`,

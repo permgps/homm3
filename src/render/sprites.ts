@@ -28,6 +28,7 @@ import {
   type WarMachineId,
   MEDAL_SCORES,
   type Medal,
+  type AimedStrike,
 } from "../game";
 
 export const TILE = 64;
@@ -440,6 +441,20 @@ export const STRIKE_HELPER_COLORS = { line: 0x5ff0d0, edge: 0x0d1f1b } as const;
  * a zone has a double line, and the hexes an enemy can get to have diamonds.
  */
 export const BATTLE_ZONE_COLORS = { zone: 0xe59a7a, edge: 0x2a0f0a, cut: 0xffe0c8, path: 0xfff3c4, holder: 0xff8f5e, threat: 0xf0b8d8 } as const;
+
+/**
+ * An aimed strike (render/battle/battleAim.ts): the target with the arrow to it, other enemies hit (a dashed line), own
+ * stacks hit (a full line and an exclamation mark), the places to strike from, and the dark edge of them all.
+ */
+export const BATTLE_AIM_COLORS = { target: 0xff5a3c, hit: 0xffb347, own: 0xe58cff, place: 0xfff3c4, edge: 0x1f0d08 } as const;
+
+/** The signs of the types of a strike as SVG paths in a box of 24 × 24, drawn by us: on the field and on the buttons. */
+export const STRIKE_GLYPHS: Readonly<Record<AimedStrike | "creatureCast", string>> = {
+  melee: "M21 3 L20 7.5 L11.8 15.7 L8.3 12.2 L16.5 4 Z M6.3 11.8 L12.2 17.7 L10.6 19.3 L8.6 17.3 L5.3 20.6 L3.4 18.7 L6.7 15.4 L4.7 13.4 Z",
+  shoot: "M21 3 L19.6 10 L17.3 7.7 L8.4 16.6 L8.4 19 L4.6 22 L4.2 19.8 L2 19.4 L5 15.6 L7.4 15.6 L16.3 6.7 L14 4.4 Z",
+  lineBreath: "M12 2 C13 6 18 8.5 18 14.5 C18 18.8 15.3 22 12 22 C8.7 22 6 18.8 6 15.5 C6 12.5 7.6 11.5 8 9 C9.6 10 10.2 11.2 10.3 12.6 C11.8 10.2 12.6 6.5 12 2 Z",
+  creatureCast: "M12 2 L14.3 9.7 L22 12 L14.3 14.3 L12 22 L9.7 14.3 L2 12 L9.7 9.7 Z",
+};
 
 /** The badge of a stack on the battlefield: the plate of each side with its edge, the number, the stars and the gem of a spell with their dark edges. */
 export const BADGE_COLORS = { plates: [0x1d3f7a, 0x6e1f17], edge: 0xe9c46a, number: 0xfff6dc, star: 0xffe15a, starEdge: 0x2a1608, spellEdge: 0x2a1840 } as const;
