@@ -17,6 +17,8 @@ const WALK_CYCLE_MS = 330;
 const WAY_MS = 1500;
 /** The time a hex takes a figure whose atlas does not say how far a step goes; nobody is faster. */
 const HEX_MS = 120;
+/** What a flight takes above its first hex at speed 1: this times (√hexes − 1), so that every hex more adds less. */
+const FLIGHT_ROOT_MS = 400;
 
 export class BattleFigure {
   readonly body = new Container();
@@ -160,6 +162,16 @@ export class BattleFigure {
     const stride = this.worn?.sheet.stride;
     if (!stride || !this.frames("move")) return HEX_MS;
     return Math.max(HEX_MS, Math.min((width / stride) * WALK_CYCLE_MS, WAY_MS / count));
+  }
+
+  /** How long a flight over `hexes` hexes of `width` takes at speed 1: it grows with the root of the distance from the time of one hex. */
+  flightTime(width: number, hexes: number): number {
+    return Math.min(WAY_MS, this.hexTime(width, 1) + FLIGHT_ROOT_MS * (Math.sqrt(hexes) - 1));
+  }
+
+  /** The figure has been in the air for `ms` at speed 1. Nothing touches the ground, so the wings beat by the time, a beat in the time of a cycle of the walk. */
+  fly(ms: number): void {
+    this.walk((ms / WALK_CYCLE_MS) * (this.worn?.sheet.stride ?? 0));
   }
 
   /** The figure has come `distance` field pixels: the frame of its walk that belongs there, so that its feet do not slide. An atlas that does not know its stride walks by the clock. */

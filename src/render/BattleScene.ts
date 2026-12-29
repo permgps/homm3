@@ -13,7 +13,7 @@
 // figure of its class from the battlefield atlas, its banner tinted with the
 // side's colour.
 import { AnimatedSprite, Container, Graphics, Sprite, Text, TilingSprite, type Texture, type Ticker } from "pixi.js";
-import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hash2, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
+import { SIEGE_LAYOUTS, SPELLS, TOWER_HP, bannerBearer, hasAbility, hash2, hexesAt, occupiedHexes, stackDef, type BattleState, type BattleUnit, type Hex, type PlayerColor, type Side, type SpellDef, type WarMachineId } from "../game";
 import {
   BANNER_TEXT_COLORS,
   BATTLEFIELD_ATLAS,
@@ -113,6 +113,8 @@ interface UnitView {
   root: Container;
   badge: BattleBadge;
   figure: BattleFigure;
+  /** The way the stack stands on its hexes as far as the action has been played; the state already has the end of it. */
+  facing: Side;
   /** Settles when the body is built. */
   dressed: Promise<void>;
 }
@@ -548,6 +550,7 @@ export class BattleScene {
       root,
       badge,
       figure,
+      facing: u.facing,
       dressed: Promise.resolve(),
     };
     // The body is built once its atlas has loaded.
@@ -578,6 +581,12 @@ export class BattleScene {
     const c = BattleScene.centerOf(occupiedHexes(u));
     v.root.position.set(c.x, c.y + R * 0.35);
     v.root.zIndex = c.y + 1;
+    this.stand(v, u);
+  }
+
+  /** The stack has turned round where it stands: a two-hex one keeps its two hexes, and the badge goes to the other side. */
+  private stand(v: UnitView, u: BattleUnit): void {
+    v.facing = u.facing;
     v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
@@ -1006,26 +1015,34 @@ export class BattleScene {
     const v = this.views.get(unitId);
     if (!v || path.length === 0) return;
     const { figure } = v;
-    // The path lists head hexes; a two-hex unit is drawn between its head and tail.
+    // The path lists head hexes; a two-hex unit is drawn between its head and tail. It turns round only when it strikes.
     const u = this.battle.units.find((x) => x.id === unitId);
+    const def = u && stackDef(u.creature, u.path);
+    const flies = !!def && hasAbility(def, "flying");
     let prev = { x: v.root.x, y: v.root.y };
-    let gone = 0;
-    const ms = figure.hexTime(HEX_W, path.length);
-    for (const h of path) {
-      const c = u ? BattleScene.centerOf(hexesAt(u.size, u.facing, h)) : BattleScene.center(h);
-      const to = { x: c.x, y: c.y + R * 0.35 };
+    const steps = path.map((h) => {
+      const c = u ? BattleScene.centerOf(hexesAt(u.size, v.facing, h)) : BattleScene.center(h);
       const from = prev;
-      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      prev = { x: c.x, y: c.y + R * 0.35 };
+      const length = Math.hypot(prev.x - from.x, prev.y - from.y);
+      // A step may lead over several hexes: a flight, the way back after a strike, a stack placed or carried by a spell.
+      return { from, to: prev, length, hexes: Math.max(1, Math.round(length / HEX_W)) };
+    });
+    const hexMs = figure.hexTime(HEX_W, steps.reduce((n, s) => n + s.hexes, 0));
+    let gone = 0;
+    for (const { from, to, length, hexes } of steps) {
+      const flight = flies && hexes > 1;
+      const ms = flight ? figure.flightTime(HEX_W, hexes) : hexMs * hexes;
       // The figure faces the way it steps.
       if (to.x !== from.x) figure.turn(to.x < from.x ? -1 : 1);
       await this.tween(ms, (t) => {
         if (v.root.destroyed) return;
         v.root.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
-        figure.walk(gone + length * t);
+        if (flight) figure.fly(ms * t);
+        else figure.walk(gone + length * t);
         if (!figure.anim) figure.body.y = -Math.sin(t * Math.PI) * 5;
         v.root.zIndex = v.root.y;
       });
-      prev = to;
       gone += length;
     }
     this.rest(v);
@@ -1056,6 +1073,13 @@ export class BattleScene {
     const from = { x: a.root.x, y: a.root.y - 22 };
     const to = { x: v.root.x, y: v.root.y - 22 };
     if (to.x !== a.root.x) a.figure.turn(to.x < a.root.x ? -1 : 1);
+    if (!ranged) {
+      // A melee blow finds both turned to each other.
+      const striker = this.battle.units.find((x) => x.id === attackerId);
+      if (striker) this.stand(a, striker);
+      this.stand(v, target);
+      if (v.figure.look !== (target.facing === 1 ? 1 : -1)) this.rest(v);
+    }
 
     const { anim, art } = a.figure;
     const action = ranged ? "shoot" : "attack";
