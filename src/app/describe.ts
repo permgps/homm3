@@ -25,6 +25,7 @@ import {
   movementModes,
   packExperience,
   planTurns,
+  stackAbilities,
   threatLevel,
   stepsOfSpeed,
   tileAt,
@@ -269,6 +270,8 @@ export interface CardText {
   numbers?: boolean;
   /** What the rows do not say by themselves. */
   note?: string;
+  /** The abilities of a creature by name, those of every stage a stack went through among them. */
+  traits?: string[];
   lines?: string[];
   /** The creature the card is about: it gets the button of the tree of its line. */
   line?: LineOf;
@@ -334,8 +337,17 @@ export function buildingCard(faction: string, building: string): CardText {
   return { title: buildingName(faction, building), text: buildingDescription(faction, building), lines: [...(line ? [line] : []), ...effectLines(faction, building)] };
 }
 
-/** Card of a creature: name, its line where it is one of several variants of an upgrade, and its numbers; with a `stack` the card of that stack, which tells its level too. */
-export function creatureCard(id: string, stack?: ArmySlot): CardText {
+/** The abilities of a creature that went the way `path`, by the names the battle card gives them: its own and the trait of every stage. */
+export function traitNames(creature: string, path?: readonly string[]): string[] {
+  const words = t.abilities as Record<string, { name: string } | undefined>;
+  return stackAbilities(creature, path).map((a) => words[a.id]?.name ?? a.id);
+}
+
+/**
+ * Card of a creature: name, its line where it is one of several variants of an upgrade, its numbers and abilities; with
+ * a `stack` the card of that stack, which tells its level too. `path`: the way of a creature shown without a stack.
+ */
+export function creatureCard(id: string, stack?: ArmySlot, path: readonly string[] | undefined = stack?.path): CardText {
   const def = CREATURES[id];
   const b = t.ui.battle;
   return {
@@ -354,8 +366,9 @@ export function creatureCard(id: string, stack?: ArmySlot): CardText {
         ]
       : undefined,
     note: def ? b.speedNote : undefined,
+    traits: traitNames(id, path),
     lines: stack && levelLines(stack),
-    line: { creature: id, path: stack?.path },
+    line: { creature: id, path },
   };
 }
 

@@ -23,8 +23,8 @@ type Part = "advance" | "replenish";
 const CHANGE_SIGNS = { up: "▲", down: "▼" } as const;
 
 /** The look of a creature with its name; a tap or a long press opens its card. */
-function Head({ id, name, under }: { id: string; name: string; under: string }) {
-  const card = { ...creatureCard(id), icon: <Picture image={creaturePic(id)} kind="large" /> };
+function Head({ id, path, name, under }: { id: string; path: readonly string[] | undefined; name: string; under: string }) {
+  const card = { ...creatureCard(id, undefined, path), icon: <Picture image={creaturePic(id)} kind="large" /> };
   const open = () => controller.town.openCard(card);
   const press = useLongPress(open, open);
   return (
@@ -59,7 +59,7 @@ function Card({ card, limit, onGo }: { card: AdvanceCard; limit: number | null; 
   const a = t.town.advance;
   return (
     <section className="adv-col adv-card" data-to={card.to} aria-label={`${card.direction}: ${card.name}`}>
-      <Head id={card.to} name={card.name} under={card.direction} />
+      <Head id={card.to} path={card.path} name={card.name} under={card.direction} />
       <Stats stats={card.stats} />
       <div className="adv-traits">
         {card.traits.length === 0 ? <p className="muted">{a.noTrait}</p> : null}
@@ -101,7 +101,7 @@ function Advancement({ model, onGo }: { model: AdvanceModel; onGo: (card: Advanc
     <>
       <div className="adv-grid" style={{ gridTemplateColumns: `repeat(${cards.length + 1}, minmax(0, 1fr))` }}>
         <section className="adv-col adv-now" data-creature={now.id} aria-label={`${a.now}: ${now.name}`}>
-          <Head id={now.id} name={now.name} under={a.now} />
+          <Head id={now.id} path={now.path} name={now.name} under={a.now} />
           <Stats stats={now.stats} />
           <div className="adv-traits">
             {now.abilities.length === 0 ? <p className="muted">{a.noAbilities}</p> : null}

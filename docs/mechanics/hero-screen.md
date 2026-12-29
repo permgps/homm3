@@ -112,6 +112,12 @@ Boundary: we take the functions of the reference hero screen as facts — which 
 - **Dismiss confirmation**: a small dialog that fits and scrolls inside on `portrait`.
 - **Combination information card**: a small dialog with the artifact's picture, name, description, its bonuses, its parts and the «Разобрать» button; it fits and scrolls inside on `portrait`.
 
+### The card of a stack
+
+- **What it shows**: the picture, the name and the number, attack, defense, damage, health, speed and steps, under «Особенности» the abilities by name, and the level with what it gives. The abilities (`our value`) are the creature's own and the trait of every stage the stack went through; a base stack has its own alone. They are the core's `stackAbilities` in the words of the battle card (`traitNames` in `src/app/describe.ts`), all in the text of the card, nothing by hover.
+- **Where**: the hero screen, the exchange of heroes and the rows of a town. The card of a creature for hire, in a town or at a dwelling, names its own abilities; the one opened from the advancement window also those of the way that leads to it.
+- **Size**: a card taller than the screen scrolls inside; held sideways its buttons stay at its lower edge.
+
 ### The tree of a line
 
 - **What it shows** (`our value`): the base creature and, for each direction, the creatures of the stages, each with its picture, name and trait — seven for the present table. The way the stack went is marked «✓ пройдено», the creature it is now «● сейчас»: in words and by the frame, not by colour alone. `lineTree` (`src/app/lineTree.ts`) reads the stages and directions from their tables, so a further stage or direction is shown without a change.

@@ -3,6 +3,7 @@
 // click) for the stack's card.
 import { controller } from "../../app/controller";
 import { useHeroUI, type Picked } from "../../app/hero/heroController";
+import { traitNames } from "../../app/describe";
 import { levelLines, stackLabel, stackMark } from "../../app/stackLevels";
 import { CREATURES, MAX_ARMY_SLOTS, stepsOfSpeed, type ArmySlot, type Hero } from "../../game";
 import { creatureName, t } from "../../i18n";
@@ -34,6 +35,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
         ]
       : undefined,
     note: def ? b.speedNote : undefined,
+    traits: traitNames(stack.creature, stack.path),
     lines: levelLines(stack),
     line: stack,
   };

@@ -16,6 +16,8 @@ export interface CardSpec {
   numbers?: boolean;
   /** What the rows do not say by themselves. */
   note?: string;
+  /** The abilities of a creature by name, under a heading of their own as on the battle card. */
+  traits?: readonly string[];
   lines?: string[];
   /** Titles (RANK_TITLES keys) with their icons and what each gives. */
   ranks?: readonly string[];
@@ -27,6 +29,9 @@ export interface CardSpec {
 
 /** The finger that opened the card is still down; its release must not press a button under it. */
 const SETTLE_MS = 450;
+
+/** The dot stays with the name before it: no line begins with one. */
+const TRAIT_GAP = "\u00a0· ";
 
 export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => void }) {
   const run = card.action?.run;
@@ -51,6 +56,12 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
           </ul>
         ) : null}
         {card.note ? <p className="muted hs-card-note">{card.note}</p> : null}
+        {card.traits && card.traits.length > 0 ? (
+          <div className="hs-card-text" data-traits>
+            <div className="battle-card-section">{t.battle.card.abilities}</div>
+            <div className="battle-card-abilities">{card.traits.join(TRAIT_GAP)}</div>
+          </div>
+        ) : null}
         {card.ranks ? <RankNames ranks={card.ranks} size={48} gives /> : null}
         {card.lines ? (
           <ul className="hs-card-lines">

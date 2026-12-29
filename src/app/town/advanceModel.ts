@@ -37,6 +37,8 @@ export interface TraitLine {
 
 export interface AdvanceCard {
   to: string;
+  /** The creatures of the stages the stack will have gone through. */
+  path: readonly string[] | undefined;
   name: string;
   direction: string;
   stats: StatLine[];
@@ -64,7 +66,7 @@ export interface Road {
 }
 
 export interface AdvanceModel {
-  now: { id: string; name: string; stats: StatLine[]; abilities: string[] };
+  now: { id: string; path: readonly string[] | undefined; name: string; stats: StatLine[]; abilities: string[] };
   cards: AdvanceCard[];
   further: Road[];
   authority: { weight: number; limit: number } | null;
@@ -146,6 +148,7 @@ export function advanceModel(state: GameState, ref: ArmyRef, slot: number): Adva
     const reason = phase ?? (full ? t.town.advance.partNoRoom(count, stack.count) : option.refusal && t.town.rejection[option.refusal]);
     return {
       to: option.to,
+      path,
       name: creatureName(option.to),
       direction: directionName(CREATURES[option.to].direction ?? ""),
       stats: statLines(option.to, stack.creature, ids),
@@ -162,7 +165,7 @@ export function advanceModel(state: GameState, ref: ArmyRef, slot: number): Adva
   });
 
   return {
-    now: { id: stack.creature, name: creatureName(stack.creature), stats: statLines(stack.creature, stack.creature, ids), abilities: abilityNames(stack.creature, stack.path) },
+    now: { id: stack.creature, path: stack.path, name: creatureName(stack.creature), stats: statLines(stack.creature, stack.creature, ids), abilities: abilityNames(stack.creature, stack.path) },
     cards,
     further: furtherRoads(stack.creature),
     authority,
