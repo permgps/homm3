@@ -10,7 +10,7 @@ import { More } from "../More";
 import { ResourceIcon } from "../PaintedImage";
 
 /**
- * A modal of the town screen: a title, a body that scrolls inside, the lines that stay in sight above the buttons
+ * A modal of the town screen: a title, what stays in sight under it (`top`), a body that scrolls inside, the lines that stay in sight above the buttons
  * (`note`), the reason line and the buttons.
  */
 export function TownModal({
@@ -18,6 +18,7 @@ export function TownModal({
   className = "",
   onClose,
   closeLabel = t.town.grid.close,
+  top,
   note,
   footer,
   children,
@@ -26,6 +27,7 @@ export function TownModal({
   className?: string;
   onClose?: () => void;
   closeLabel?: string;
+  top?: ReactNode;
   note?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -34,7 +36,14 @@ export function TownModal({
   return (
     <div className="ts-modal-backdrop">
       <section className={`dialog ts-dialog ${className}`} role="dialog" aria-modal="true" aria-label={title}>
-        <h2 className="dialog-title ts-dialog-title">{title}</h2>
+        {top ? (
+          <div className="ts-dialog-head">
+            <h2 className="dialog-title ts-dialog-title">{title}</h2>
+            {top}
+          </div>
+        ) : (
+          <h2 className="dialog-title ts-dialog-title">{title}</h2>
+        )}
         <div className="ts-dialog-body">
           {children}
           <More />

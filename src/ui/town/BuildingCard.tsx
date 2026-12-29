@@ -4,6 +4,7 @@
 import { controller } from "../../app/controller";
 import { effectLines } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
+import { STATE_ICONS, stepState } from "../../app/town/buildRows";
 import {
   TOWN_BUILDINGS,
   canBuild,
@@ -16,7 +17,6 @@ import {
 import { buildingDescription, buildingInline, buildingLine, buildingName, t } from "../../i18n";
 import { BUILDING_ICONS } from "../../render/sprites";
 import { PaintedImage } from "../PaintedImage";
-import { cellState, CELL_ICONS } from "./gridState";
 import { CostChips, TownModal, ownerResources } from "./shared";
 
 export function BuildingCard({ game, town, building }: { game: GameState; town: TownObject; building: string }) {
@@ -24,7 +24,7 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
   if (!def) return null;
   const check = canBuild(game, town.id, building);
   const refused = phaseReason(game, "build");
-  const state = cellState(check, refused !== null);
+  const state = stepState(check, refused !== null);
   const reason = state === "phase" ? refused : check === "builtToday" && game.lands ? t.lands.builtHere : t.town.buildCheck[check];
   const have = ownerResources(game, town);
   const line = buildingLine(town.faction, building);
@@ -49,7 +49,7 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
       </div>
       <div className={`ts-state ts-state-${state}`} data-state={state} data-check={check}>
         <span className="ts-state-icon" aria-hidden="true">
-          {CELL_ICONS[state]}
+          {STATE_ICONS[state]}
         </span>
         <span>{reason}</span>
       </div>

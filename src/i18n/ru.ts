@@ -572,11 +572,12 @@ export const ru = {
       title: "Строительство",
       hint: "Коснитесь постройки, чтобы увидеть, что она даёт и во что обойдётся",
       states: {
-        built: "Построено",
-        available: "Можно строить",
-        resources: "Мало ресурсов",
-        requirements: "Нет требований",
-        today: "Уже строили сегодня",
+        built: "построено",
+        available: "можно построить",
+        resources: "не хватает ресурсов",
+        requirements: "не выполнены требования",
+        today: "сегодня уже строили",
+        phase: "не в этой фазе",
       },
       cost: "Цена",
       free: "бесплатно",
@@ -590,6 +591,20 @@ export const ru = {
       have: (have: number) => `есть ${have}`,
       fortLevel: (level: number) => `Укрепление города: уровень ${level}`,
       noEffects: "Особых свойств нет",
+    },
+
+    /** The building screen: the creature levels and the other buildings of a town. */
+    hall: {
+      creatures: "Существа",
+      town: "Город",
+      groups: { hall: "Управа", defence: "Защита", magic: "Магия", trade: "Торговля и ремесло", special: "Особые постройки" },
+      /** The four steps of a creature level: the dwelling and its upgrades. */
+      stages: ["Жилище", "I", "II", "III"],
+      tierLine: (tier: number) => `Существа ${tier} уровня`,
+      forLevel: (level: number) => `для отрядов ${level} уровня`,
+      waiting: (stacks: number) => `отряды ждут: ${stacks}`,
+      growth: "Прирост",
+      ready: (count: number) => `Можно построить: ${count}`,
     },
 
     /** Lines that say what a building does, from its effect rows. */
@@ -1888,9 +1903,8 @@ export const ru = {
     /** Beside a sample of the thick line of the map. */
     closedBorder: "Прохода нет",
     /** The one building of a town in a turn, as the ordinary game says it of a day. */
-    builtHere: "В этом ходу в этом городе уже строили",
-    builtBadge: "Уже строили в этом ходу",
-    overBadge: "Сбор окончен",
+    builtHere: "На этой неделе в этом городе уже строили",
+    builtBadge: "на этой неделе уже строили",
     goldPerTurn: (gold: number) => `${gold.toLocaleString("ru-RU")} золота за ход`,
     taxPerTurn: (gold: number) => `Налог: ${gold} золота за ход`,
     resourcePerTurn: (resource: string, amount: number) => `${resource}: +${amount} за ход`,

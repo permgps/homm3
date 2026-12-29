@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../app/controller", () => ({ controller: {} }));
 
-const { GHOST_CLICK_MS, GhostClickGuard } = await import("./BuildGrid");
+const { GHOST_CLICK_MS, GhostClickGuard } = await import("./BuildScreen");
 
 describe("ghost click guard", () => {
   it("swallows a click that comes right after the grid opened without a pointerdown of its own", () => {

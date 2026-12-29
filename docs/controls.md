@@ -217,10 +217,12 @@ The card of a wandering stack (right-click, or hold the button or a finger ~0.5 
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | «Строительство» or the construction building | «Строительство» |
-| Pick a building | Click a cell: its state is built / can build / not enough resources / missing requirements / already built today. The card of an upgrade of a dwelling also says how many of your stacks wait for it | Tap a cell |
-| Build | «Построить» in the card (one building per day) | «Построить» |
-| Back | `Esc` or «Назад» | «Назад» |
+| Open | «Строительство», or the town hall in the panorama | the same |
+| Read the screen | «Существа»: a row per creature level with the dwelling and its upgrades «Жилище → I → II → III». «Город»: the other buildings by groups. Each building shows an icon and a word (built, can be built, not enough resources, requirements not met, already built today; in «Война земель» already built this week, and not in this phase), its price while it may be ordered and, on an upgrade, how many of your stacks wait for it | Scroll with a finger |
+| Go to what can be built | «Можно построить: N», again for the next one | the same |
+| Open the card of a building | Click or hold a building; on return the list is where it was | Tap or long-press |
+| Build | «Построить» in the card (one building per day, per turn in «Война земель») | «Построить» |
+| Back | `Esc` or «Закрыть» | «Закрыть» |
 
 ## Recruitment
 

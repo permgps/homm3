@@ -1,4 +1,4 @@
-// The words of a dwelling where the player meets them: the construction grid, the card with who waits for an upgrade, the
+// The words of a dwelling where the player meets them: the building screen, the card with who waits for an upgrade, the
 // requirements, the hiring windows, the kingdom overview and the message after building. docs/mechanics/town-buildings.md
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,7 +13,7 @@ vi.mock("../../app/haptics", () => ({ haptic: () => {} }));
 const { controller } = await import("../../app/controller");
 const { useUI } = await import("../../app/store");
 const { useTown } = await import("../../app/town/townController");
-const { BuildGrid } = await import("./BuildGrid");
+const { BuildScreen } = await import("./BuildScreen");
 const { BuildingCard } = await import("./BuildingCard");
 const { RecruitDialog } = await import("./RecruitDialog");
 const { KingdomTown } = await import("../KingdomDialog");
@@ -38,11 +38,23 @@ beforeEach(() => {
 });
 
 describe("the name of a dwelling and the line under it", () => {
-  it("stand in the construction grid", () => {
-    const grid = words(html(createElement(BuildGrid, { game: state, town })));
-    expect(grid).toContain("Казарма Существа 2 уровня · жилище");
-    expect(grid).toContain("Казарма · улучшение I Существа 2 уровня · улучшение I");
-    expect(grid).not.toContain("Казарма · улучшение II ");
+  it("stand in the building screen: the row of the level and every stage of it", () => {
+    const markup = html(createElement(BuildScreen, { game: state, town }));
+    const row = markup.match(/<li[^>]*data-tier="2".*?<\/li>/)![0];
+    // In sight: the dwelling and the level of its creatures once a row, the stage on each of the four buildings.
+    expect(words(row)).toContain("Казарма Существа 2 уровня");
+    expect([...row.matchAll(/<span class="ts-step-title" data-stage="\d">(.*?)<\/span>(?=<span class="ts-step-state")/g)].map((m) => words(m[1]).trim())).toEqual(["Жилище", "→ I", "→ II", "→ III"]);
+    // The name of each button: the dwelling with its line, as everywhere.
+    const names = [...row.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
+    for (const [i, start] of [
+      "Казарма, Существа 2 уровня · жилище: ",
+      "Казарма · улучшение I, Существа 2 уровня · улучшение I: ",
+      "Казарма · улучшение II, Существа 2 уровня · улучшение II: ",
+      "Казарма · улучшение III, Существа 2 уровня · улучшение III: ",
+    ].entries()) {
+      expect(names.filter((n) => n.startsWith(start)), start).toHaveLength(1);
+      expect(names.findIndex((n) => n.startsWith(start))).toBe(i + 1);
+    }
   });
 
   it("stand on the card, and in its requirements with the building that is missing", () => {

@@ -40,7 +40,7 @@ The table lists every item of the roadmap, one row each:
 | T-35 | mage guild | `mage-guild.md` | implemented | stage-3 part: guild buildings and full mana; spell roll and learning: stage 4 | `Mage_Guild`, `Wisdom` | |
 | T-36 | blacksmith | `blacksmith.md` | implemented | | `Blacksmith`, `War_machines` | |
 | T-37 | garrison, visiting hero | `garrison.md` | implemented | | `Town_screen` (garrison) | |
-| T-38 | town screen | `town-screen.md` | implemented | | reference town and hall screens by function | town screen, construction grid and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
+| T-38 | town screen | `town-screen.md` | implemented | | reference town and hall screens by function | town screen, building screen and building card, recruit dialog (also for map dwellings), marketplace, tavern, mage guild, blacksmith, garrison rows, stack-upgrade card |
 | T-40 | spell book | `spell-book.md` | implemented | | `Spell_book`, `Spells`, `Magic_school`; spell book screen and targeting by function | spell book; battle cast button and spell targeting, creature cast button; adventure-spell targeting and the town-portal town list |
 | T-41 | battle spells | `battle-spells.md`, `battle-spells-air.md`, `battle-spells-fire.md`, `battle-spells-earth.md`, `battle-spells-water.md` | implemented | wall-damaging spells: stage 5 | `List_of_spells` (SoD) and every spell page, `Spell_damage`, `Magic_resistance` | |
 | T-42 | adventure spells | `adventure-spells.md` | implemented | | the pages of those spells | |
@@ -129,7 +129,7 @@ The table lists every item of the roadmap, one row each:
 | T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | implemented | the lines, stages, directions and traits of the present creatures as data | — | |
 | T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md`, `creature-balance.md` | implemented | 98 creatures of 14 lines with two directions at three stages, the value of an inherited trait by duels, raising the fallen as an action, casts by the computer's creatures | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | three upgrades of every dwelling that open the stages of growth and hire nothing; one name through all stages; the count of waiting stacks | — | |
-| T-189 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
+| T-189 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | the building screen: a row per creature level with its four steps, the other buildings by groups, a state on every building, a count that jumps to what can be built | reference hall screen by function | |
 | T-190 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
 | T-191 | creature models | `visual-study.md` | planned | | — | |
 | T-192 | creature models | `visual-study.md` | planned | | — | |

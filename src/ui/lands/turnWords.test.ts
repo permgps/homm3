@@ -61,7 +61,7 @@ const { errandBoard, hireReason } = await import("../../app/errands/models");
 const { regionCardModel } = await import("../../app/lands/models");
 const { phaseReason, shownTownIncome } = await import("../../app/lands/shell");
 const { BlacksmithDialog } = await import("../town/BlacksmithDialog");
-const { BuildGrid } = await import("../town/BuildGrid");
+const { BuildScreen } = await import("../town/BuildScreen");
 const { BuildingCard } = await import("../town/BuildingCard");
 const { GarrisonRows } = await import("../town/GarrisonRows");
 const { MarketDialog } = await import("../town/MarketDialog");
@@ -168,8 +168,8 @@ describe("the campaign tells before a press what it refuses", () => {
     expect(new Set(errands())).toEqual(new Set([REFUSED]));
   });
 
-  it("the grid of buildings names the phase only where the building could be ordered", () => {
-    const states = () => [...html(createElement(BuildGrid, { game: state, town })).matchAll(/data-state="(\w+)"/g)].map((m) => m[1]);
+  it("the screen of buildings names the phase only where the building could be ordered", () => {
+    const states = () => [...html(createElement(BuildScreen, { game: state, town })).matchAll(/data-state="(\w+)"/g)].map((m) => m[1]);
     const before = states();
     expect(before).toContain("available");
     campaign();
@@ -207,7 +207,7 @@ describe("the income and the building of a town are told by the turn", () => {
     const card = html(createElement(BuildingCard, { game: state, town, building: "townHall" }));
     expect(card).toContain(t.lands.builtHere);
     expect(card).not.toMatch(/егодня/);
-    const grid = html(createElement(BuildGrid, { game: state, town }));
+    const grid = html(createElement(BuildScreen, { game: state, town }));
     expect(grid).toContain(t.lands.builtBadge);
     expect(grid).not.toMatch(/егодня/);
   });
@@ -223,7 +223,7 @@ describe("the income and the building of a town are told by the turn", () => {
     const card = html(createElement(BuildingCard, { game: world.state, town: own, building: "townHall" }));
     expect(card).toContain(t.town.buildCheck.builtToday);
     expect(card).toContain(effectLines("order", "townHall")[0]);
-    expect(html(createElement(BuildGrid, { game: world.state, town: own }))).toContain(t.town.grid.states.today);
+    expect(html(createElement(BuildScreen, { game: world.state, town: own }))).toContain(t.town.grid.states.today);
     expect(html(createElement(GarrisonRows, { game: world.state, town: own }))).not.toContain('data-act="exchange"');
     for (const type of ["build", "recruit", "trade", "hireHero", "transferArtifact"] as const) expect(phaseReason(world.state, type)).toBeNull();
   });

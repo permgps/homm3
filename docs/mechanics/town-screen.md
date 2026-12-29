@@ -1,8 +1,8 @@
-# Town screen: layout study of the town view, the construction grid, the building dialogs, the garrison rows and the stack-upgrade card
+# Town screen: layout study of the town view, the building screen, the building dialogs, the garrison rows and the stack-upgrade card
 
 > Roadmap stage 3 · T-38 · Layout study: the reference screens studied by function only, from the wiki's copy of the original manual and the wiki's building pages; no image stored and no look copied · Research date: 2026-12-07
 
-This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the construction grid with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. The study was written before the screens (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
+This study covers every town screen and dialog of index row T-38 (*UI studied*): the town screen with its panorama and its hall, the building screen with the building card, the recruit dialog (later also used by map dwellings), the marketplace, the tavern, the mage guild with its level shelves, the blacksmith, the garrison rows and the stack-upgrade card. The study was written before the screens (`src/ui/town/`, `src/render/TownScene.ts`, `src/app/town/townController.ts`). The hall screen was redrawn for row T-189 («Существа» and «Город», *Our design → Building screen*). The rules they show come from `town-buildings.md`, `town-hall-fort.md`, `creature-growth.md`, `upgrade.md`, `marketplace.md`, `tavern.md`, `mage-guild.md`, `blacksmith.md` and `garrison.md`.
 
 ## Reference layout (by function)
 
@@ -31,6 +31,17 @@ The wiki has no page of its own for the town screen (`Town_screen`: HTTP 404). T
 - **Grid**: a picture of every building of the town kind with its name under it; the name's frame tells the state — can be built now; cannot be built now (for any reason: a missing requirement or missing resources, marked with a cross on the picture); already built and with no further step ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)). The kingdom's resources and the date run along the bottom.
 - **Building card**: the building's picture, what it gives, the list of buildings it requires, its cost in each resource, and two buttons, build and cancel ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)). A secondary click on a grid picture shows the same information without the build button.
 - **After building**: the hall closes, the town view shows the new building; one building per town per day ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)).
+
+What the hall screen does, by function, as the start of our building screen ([manual page 50](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50), read again for it):
+
+| Function | In the reference | In ours |
+|---|---|---|
+| One overview of what the town can still become | a picture per building, a building and its upgrade in one place | every step of every chain has its own place, so the distant ones are seen too |
+| State at a glance | three marks: can be ordered, cannot (one mark for every reason), built with nothing further | an icon and a word for each reason |
+| Price and requirements | only in the card | the price on a building that may be ordered, the lacking resource marked; requirements in the card |
+| Details before ordering | a click opens the card, a secondary click the same without the order | a tap or a long press opens the card |
+| Ordering | one building a day; the screen closes and the town view shows the new building | the same |
+| Finding what can be ordered | by looking over the grid | a count at the top that jumps to the next one |
 
 ### 3. Recruit dialog
 
@@ -98,7 +109,7 @@ Boundary: we take the functions of the reference town screens as facts — a tow
 
 | Part | Shows | Touch path |
 |---|---|---|
-| `TownScene` panorama | our painted buildings of the town, each built building at its `TOWN_LAYOUT` place; unbuilt ones absent | tap a building: its function (hall → construction grid, dwelling → recruit, market, tavern, guild, blacksmith; a building without a window → its information card); long-press: its information card |
+| `TownScene` panorama | our painted buildings of the town, each built building at its `TOWN_LAYOUT` place; unbuilt ones absent | tap a building: its function (hall → building screen, dwelling → recruit, market, tavern, guild, blacksmith; a building without a window → its information card); long-press: its information card |
 | Town header | name, faction, hall and fort level icons, daily income | ‹ › to switch; long-press income: its breakdown |
 | Growth strip | the seven tiers: creature picture, available now, weekly growth | tap a tier: the recruit dialog of that tier |
 | `GarrisonRows` | the garrison row (hero badge + 7 slots) and the visiting row (hero badge + 7 slots) | below |
@@ -113,18 +124,18 @@ The quick buttons are the always-available path to every function, so nothing de
 - **`portrait`**: full screen, one vertical scroll. A reduced panorama strip at the top (about a quarter of the height, still tappable: the same tap and long-press as on the full panorama); under it the town header; then the two garrison rows, each a horizontally scrollable row of the hero badge and 7 slots; then the quick buttons as a two-column grid; the growth strip as a list of seven rows (picture, available, growth, tap → recruit). The construction grid and the dialogs open full screen; small confirmations open as bottom sheets.
 - **Safe areas** and size: the full-screen forms keep their content inside `env(safe-area-inset-*)`; no horizontal scroll of the page in any layout (only the garrison rows scroll sideways on `portrait`, inside their own box); every part taller than its box scrolls inside it.
 
-### Construction grid and building card (`BuildGrid`)
+### Building screen and building card (`BuildScreen`, `BuildingCard`)
 
-- **Grid**: one card per building of the faction's tree that is not built or is built without a later step, grouped: halls, fortifications, dwellings 1–7 with their upgrades, services (tavern, marketplace, silo, blacksmith, mage guild), the faction's own buildings. Each card: our picture of the building, its name, and its state as a badge with an icon and a word (never by colour alone):
-  - **built** — a gilt check;
-  - **available** — requirements met, resources enough, nothing built here today;
-  - **not enough resources** — requirements met, the kingdom lacks resources (the missing amounts on the card);
-  - **missing requirements** — at least one required building absent;
-  - **already built today** — the town built its one building today (`BUILDINGS_PER_DAY`), shown on every unbuilt card until the next day.
-  The reference shows the two "cannot" reasons with one mark; we split them, as the user asked.
-- **A dwelling** bears one name through its stages, and under it everywhere (grid, card, requirements, the hint of the panorama, the message after building, the hiring window, the kingdom overview) stands the same line: «Существа 2 уровня · жилище» or «Существа 2 уровня · улучшение I». The card of an upgrade says what the stage allows and how many own stacks wait for it (`town-buildings.md`). The panorama draws the highest upgrade only.
-- **Building card**: tap a card (or long-press it) → the card with the picture, what the building gives (our text), each requirement with a met / not met mark (a tap on an unmet one jumps to its card), the cost per resource with what the kingdom has, and «Построить» (enabled only when available; otherwise the reason line) and «Отмена». Tap «Построить» = build: the card closes, the grid closes, and the panorama shows the new building appearing.
-- `portrait`: two cards per row, the grid scrolls; the building card is a full-screen sheet with the button fixed at the bottom. `compact-landscape`: three to four cards per row; the card is a full-screen panel.
+One scrolling list under two headings; its rows come from `buildRows` (`src/app/town/buildRows.ts`), the states from `canBuild` and the phase of the turn.
+
+- **«Существа»**: seven rows, always from level 1 to level 7. Each row: the level as a large digit, the portrait and name of the base creature, the name of its dwelling and «Существа N уровня»; then the four steps «Жилище → I → II → III», all of them always, however far. Under I, II and III «для отрядов 10 / 20 / 30 уровня». A step own stacks wait for carries the mark «отряды ждут: N», built or not. The growth building of the level stands in the same row, under the steps.
+- **A dwelling** bears one name through its stages: the row names it, the step says the stage. The full name with its line, «Казарма · улучшение I», «Существа 2 уровня · улучшение I», is the name of the step's button for a screen reader and the words of the card, the requirements, the hint of the panorama, the message after building, the hiring window and the kingdom overview.
+- **«Город»**: five groups — «Управа», «Защита», «Магия», «Торговля и ремесло», «Особые постройки» — each a row of the same kind; the steps of a chain stand in their order, four in a line (the fifth guild level of the Forest goes to a second line). A building here shows our picture and its name.
+- **States**, each an icon and a word (colour and frame only repeat them): «построено», «можно построить», «не хватает ресурсов», «не выполнены требования», «сегодня уже строили» (in «Война земель» «на этой неделе уже строили»), and, in a phase that takes no order, «не в этой фазе». The price stands on a building that can be built, lacks resources or waits for the phase; a lacking resource has a frame and «!».
+- **«Можно построить: N»** stays at the top; each press scrolls to the next building that can be built, in the order of the screen, and after the last to the first.
+- **Card**: a tap or a long press → the card with the picture, what the building gives (our text), each requirement with a met / not met mark, the cost per resource with what the kingdom has, «Построить» (enabled only when the building can be built; otherwise the reason) and «Закрыть». The list stays under the card and is where it was on return. «Построить» closes card and list, and the panorama shows the new building appearing. The card of an upgrade says what the stage allows and how many own stacks wait for it (`town-buildings.md`). The panorama draws the highest upgrade only.
+- **Layouts**: `desktop` — a window, the creature at the left of its four steps; `portrait` — a row in two storeys, the creature over the steps, no sideways scroll down to 360 px; `compact-landscape` — full screen, the creature in a narrow column at the left, title and count in one line. Every target is at least 44 × 44 CSS px.
+- The click the browser adds after the tap that opened the screen lands on nothing (`GhostClickGuard`).
 
 ### Recruit dialog (`RecruitDialog`)
 

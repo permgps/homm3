@@ -1,6 +1,6 @@
 // The town screen: a full-screen overlay over the map with the panorama, the
 // town's header and income, the garrison rows and the quick buttons; the
-// construction grid and the service dialogs open over it. It reads the town
+// building screen and the service dialogs open over it. It reads the town
 // from the game state on every render, so a build, a hire or a move shows at
 // once; every action is a command through controller.town.
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,7 @@ import { TOWN_BUILDINGS, activeBuildings, shownBuildings, RESOURCE_IDS, type Gam
 import { buildingInline, t } from "../../i18n";
 import { InfoCard } from "../hero/InfoCard";
 import { BlacksmithDialog } from "./BlacksmithDialog";
-import { BuildGrid } from "./BuildGrid";
+import { BuildScreen } from "./BuildScreen";
 import { BuildingCard } from "./BuildingCard";
 import { GarrisonRows } from "./GarrisonRows";
 import { MageGuildDialog } from "./MageGuildDialog";
@@ -163,7 +163,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
         <More />
       </nav>
       <More />
-      {dialog === "grid" ? <BuildGrid game={game} town={town} /> : null}
+      {dialog === "grid" || (dialog === "building" && arg?.fromGrid) ? <BuildScreen game={game} town={town} covered={dialog === "building"} /> : null}
       {dialog === "building" && arg?.building ? <BuildingCard game={game} town={town} building={arg.building} /> : null}
       {dialog === "recruit" ? <RecruitDialog game={game} town={town} tier={arg?.tier} /> : null}
       {dialog === "market" ? <MarketDialog game={game} town={town} /> : null}
