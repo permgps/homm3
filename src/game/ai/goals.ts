@@ -274,17 +274,19 @@ export function aiWalker(ctx: AiContext, hero: Hero): { pathfinding: number; mod
 
 /**
  * Movement-point cost from a rival hero to every tile it can reach within AI_THREAT_DAYS of its full points
- * (plain walking: the player does not read a rival's bonuses). Other heroes and visitable objects end its walk;
- * wandering stacks stop it.
+ * (plain walking: the player does not read a rival's bonuses). Heroes of others and visitable objects end its walk;
+ * wandering stacks stop it. The player's own heroes do not: one that stands in a pass closes it only while it stays,
+ * and a threat that ends where it stands and returns when it goes would send it back and forth.
  */
 function rivalReach(ctx: AiContext, rival: Hero): Float64Array {
   return cached(ctx, `reach:${rival.id}`, () => {
     const { state } = ctx;
     const occ = ctx.world.occ;
     const limit = rival.maxMp * Math.max(1, AI_THREAT_DAYS);
+    const own = new Set(state.heroes.filter((h) => h.owner === ctx.playerId).map((h) => h.id));
     return flood(state, rival, limit, (a, b) => stepCost(state.map, a, b), (i) => {
       if (occ.cell[i] === CELL_BLOCKED || occ.cell[i] === CELL_MONSTER) return "no";
-      return occ.heroAt[i] !== -1 || occ.cell[i] === CELL_VISIT ? "stop" : "pass";
+      return (occ.heroAt[i] !== -1 && !own.has(occ.heroAt[i])) || occ.cell[i] === CELL_VISIT ? "stop" : "pass";
     });
   });
 }
@@ -372,11 +374,16 @@ export function aiOwnTowns(ctx: AiContext): TownObject[] {
  */
 export function aiTownThreatened(ctx: AiContext, town: TownObject, leaving?: Hero): boolean {
   if (ctx.state.lands) return aiRegionThreatened(ctx, town.id, leaving);
+  return aiThreats(ctx, town, leaving).length > 0;
+}
+
+/** The rival heroes that threaten the own town on the adventure map, in id order; `leaving` as in aiTownThreatened. */
+export function aiThreats(ctx: AiContext, town: TownObject, leaving?: Hero): readonly Hero[] {
   const emptied = leaving !== undefined && town.garrisonHeroId === leaving.id;
   return cached(ctx, `threat:${town.id}${emptied ? ":emptied" : ""}`, () => {
     const i = tileIndex(ctx.state.map, town.x, town.y);
     const held = emptied ? armyStrength(ctx.state, town.garrison, null) : aiGarrisonStrength(ctx, town);
-    return ctx.rivals.some((rival) => rivalReaches(ctx, rival, i, AI_THREAT_DAYS) && aiSeenStrength(ctx, rival.id) > held);
+    return ctx.rivals.filter((rival) => rivalReaches(ctx, rival, i, AI_THREAT_DAYS) && aiSeenStrength(ctx, rival.id) > held);
   });
 }
 
@@ -526,7 +533,11 @@ function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | nu
  * enemy heroes, off tiles a rival it may not beat can reach today (defending an own town excepted). The hero's
  * own tile is no goal.
  */
-export function aiHeroGoals(ctx: AiContext, hero: Hero): AiGoal[] {
+export function aiHeroGoals(ctx: AiContext, hero: Hero): readonly AiGoal[] {
+  return cached(ctx, `goals:${hero.id}`, () => heroGoals(ctx, hero));
+}
+
+function heroGoals(ctx: AiContext, hero: Hero): AiGoal[] {
   const { state } = ctx;
   const { map } = state;
   const reach = heroReach(ctx, hero);
@@ -596,8 +607,8 @@ function routeTo(ctx: AiContext, hero: Hero, tile: Point): Point[] | null {
   return findPath(state.map, occ, hero, tile, pathfinding, [], modes);
 }
 
-/** Whether the route keeps off danger tiles and unfightable zones and ends within AI_MAX_GOAL_DAYS (planTurns). */
-function routeFits(ctx: AiContext, hero: Hero, path: Point[]): boolean {
+/** Whether the route keeps off danger tiles and unfightable zones and ends within `days` days (planTurns), 0 for today. */
+export function aiRouteFits(ctx: AiContext, hero: Hero, path: Point[], days: number): boolean {
   const { map } = ctx.state;
   if (path.length === 0) return false;
   for (let k = 0; k < path.length; k++) {
@@ -606,24 +617,30 @@ function routeFits(ctx: AiContext, hero: Hero, path: Point[]): boolean {
   }
   const { pathfinding, modes } = aiWalker(ctx, hero);
   const plan = planTurns(map, hero, path, pathfinding, [], modes, ctx.world.occ);
-  return plan[plan.length - 1].turn <= AI_MAX_GOAL_DAYS;
+  return plan[plan.length - 1].turn <= days;
 }
 
 const samePoint = (a: Point | undefined, b: Point): boolean => !!a && a.x === b.x && a.y === b.y;
 
+/** A goal with the route the hero would walk to it. */
+export interface AiChoice {
+  goal: AiGoal;
+  path: Point[];
+}
+
 /**
- * The hero's goal: the highest score, then the lowest cost; on a full tie the end of the hero's current route
- * stays chosen, else the seeded draw decides. A goal whose route (findPath, as planRoute) is missing or unsafe
- * is dropped and the next one taken. Null when the hero has no goal.
+ * The hero's goal, of all it has or of those in `among`: the highest score, then the lowest cost; on a full tie the end
+ * of the hero's current route stays chosen, else the seeded draw decides. A goal whose route (findPath, as planRoute) is
+ * missing, unsafe or longer than `days` days is dropped and the next one taken. Null when no goal is left.
  */
-export function aiChooseGoal(ctx: AiContext, hero: Hero): { goal: AiGoal; path: Point[] } | null {
-  const goals = aiHeroGoals(ctx, hero).sort((a, b) => b.score - a.score || a.cost - b.cost);
+export function aiChooseGoal(ctx: AiContext, hero: Hero, among: readonly AiGoal[] = aiHeroGoals(ctx, hero), days = AI_MAX_GOAL_DAYS): AiChoice | null {
+  const goals = [...among].sort((a, b) => b.score - a.score || a.cost - b.cost);
   const current = hero.path[hero.path.length - 1];
   while (goals.length > 0) {
     const top = goals.filter((g) => g.score === goals[0].score && g.cost === goals[0].cost);
     const goal = top.find((g) => samePoint(current, g.tile)) ?? aiPick(ctx, top);
     const path = routeTo(ctx, hero, goal.tile);
-    if (path && routeFits(ctx, hero, path)) return { goal, path };
+    if (path && aiRouteFits(ctx, hero, path, days)) return { goal, path };
     goals.splice(goals.indexOf(goal), 1);
   }
   return null;

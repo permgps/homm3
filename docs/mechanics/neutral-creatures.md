@@ -260,28 +260,28 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 
 ### Bench
 
-`npm run sim -- games --n 160 --seed 1` (S maps, two computer players, 112 days). The figure "battles with neutrals per player and week" (`src/game/bench/neutrals.ts`) counts the battles of players' heroes with any wandering stack or guard of a mine on days 14 to 56, not those with garrisons, guards of dwellings and artifacts or rivals, and divides them by the weeks of the players still in the game. The limits: 1.8 to 2.5 battles, and games without a winner by day 112 at most 5 points above the game before these stacks, so 17.5 %. **Neither is met.** With 160 games the share is known to about ±4 points; the runs that only compare were made while the code still had small changes.
+`npm run sim -- games --n 160 --seed 1` (S maps, two computer players, 112 days). The figure "battles with neutrals per player and week" (`src/game/bench/neutrals.ts`) counts the battles of players' heroes with any wandering stack or guard of a mine on days 14 to 56, not those with garrisons, guards of dwellings and artifacts or rivals, and divides them by the weeks of the players still in the game. The limits: 1.8 to 2.5 battles, and games without a winner by day 112 at most 5 points above the game before these stacks, so 17.5 %. **The limit of games is met, that of battles is not.** With 160 games the share is known to about ±4 points, less where it is small.
 
 | Game | Without a winner | Battles |
 |---|---|---|
 | before the stacks and the guards | 12.50 % | 0.32 |
-| **as built** (800, slope 250; 4 a week, 30 on the map) | **33.13 %** | **0.85** |
+| the new stacks and guards, the gold mine's guard 11750 | 33.13 % | 0.85 |
+| the same with the creatures as they are now | 28.13 % | 0.98 |
+| **as built**: the gold mine's guard 4500, and a computer hero leaves a threatened town for a sure victory of the same day | **3.13 %** | **1.01** |
+
+Two things kept games open. A mine is not taken past its guard, and the guard of the gold mine, 11750, was too strong for weeks: before, a computer hero walked past it and owned the mine on day 7 in three games of four; with the rule nobody owned it on day 14, and the early gold that decides many games was gone. And the strongest hero of each side stood at a town that a rival could reach within a day, even when the rival's last town lay open beside it. The first is answered by the smaller guard ([map-generator](map-generator.md#what-we-change-and-why)), the second by the rule of [adventure-ai](adventure-ai.md#leaving-a-town-for-a-victory).
+
+Tried before, with the gold mine's guard at 11750 and the heroes staying (the runs that only compare were made while the code still had small changes):
+
+| Game | Without a winner | Battles |
+|---|---|---|
 | half the strength (400, slope 125) | 27.50 % | 0.96 |
 | half the number (2 a week) | 28.75 % | 0.65 |
 | no new stacks at all | 32.50 % | 0.32 |
 | half the strength, least guards of mines 300 at home and in between | 31.25 % | 0.75 |
 | no new stacks and no new guards, only the rule that a guard holds its mine | 31.88 % | 0.21 |
 
-Fewer or weaker stacks do not reach the limit, so the numbers stay as they were asked for. The unfinished games come from the rule that a mine is not taken past its guard (the first 48 games: 4.17 % without a winner before it, 31.25 % with it alone). Before, a computer hero walked past the guard of the gold mine, 11750, and owned the mine on day 7 in three games of four; with the rule nobody owns it on day 14 and one game in six has it taken by day 28 (the first 16 games), and the early gold that decided many games is gone. The battles stay few because the strongest hero of each side stays at a town that a rival can reach within a day (`aiGuardedTown`), with stacks it could beat around it.
-
-Options for the owner, none of them built:
-
-| Option | Without a winner | Battles | Price |
-|---|---|---|---|
-| 1. The gold mine's guard 4500 instead of 11750 (`MINE_VALUE.gold` 3500) | 18.75 % | 1.05 | the richest mine of the map is held by less than half of what it was; one number |
-| 2. A hero that guards a town leaves it for a town or a rival it can beat the same day | 26.88 % | 0.84 | towns are left open more often; a change of the computer player's rules |
-| 1 and 2 together | 16.25 % | 1.08 | both; meets the limit of unfinished games, not that of battles |
-| 3. Keep the game as built and move the limits to what it gives | 33.13 % | 0.85 | one game in three between computer players has no winner by day 112 |
+**Open: the battles.** 1.01 a week is below 1.8. Neither fewer nor weaker stacks bring it there, so their number (4 a week, 30 on the map on S) and strength (800, slope 250) stay as they were asked for. The figure is measured again when the computer player also develops its stacks; until then the limit is not met.
 
 ## Reference layout (by function)
 

@@ -90,7 +90,7 @@ describe("200 maps of S, M and L", () => {
   });
 
   it("the total of a mine is the least of its zone, or what its value gives where that is more", () => {
-    // The value rule: a rare mine gives 2500 in an intermediate zone, a gold mine 11750 in the centre (docs/mechanics/map-generator.md#what-we-adopt).
+    // The value rule: a rare mine gives 2500 in an intermediate zone, a gold mine 4500 in the centre (docs/mechanics/map-generator.md#what-we-adopt).
     for (const { label, opts, state } of maps) {
       const { zones, tileZone, width } = zoneLayout(opts);
       for (const mine of mines(state)) {
@@ -99,7 +99,7 @@ describe("200 maps of S, M and L", () => {
         expect(mine.guardTotal, where).toBeGreaterThanOrEqual(LEAST[kind]);
         if (mine.resource === "wood" || mine.resource === "ore") expect(mine.guardTotal, where).toBe(LEAST[kind]);
         if (kind === "intermediate" && mine.resource !== "wood" && mine.resource !== "ore" && mine.resource !== "gold") expect(mine.guardTotal, where).toBe(2500);
-        if (kind === "centre" && mine.resource === "gold") expect(mine.guardTotal, where).toBe(11750);
+        if (kind === "centre" && mine.resource === "gold") expect(mine.guardTotal, where).toBe(4500);
       }
     }
   });

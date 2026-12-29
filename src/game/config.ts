@@ -1019,7 +1019,7 @@ export const INTERMEDIATE_ZONE_RARE_MINES = 2; // brief: docs/mechanics/map-gene
 export const CENTRE_ZONE_MINES: readonly ResourceId[] = ["gold"]; // brief: docs/mechanics/map-generator.md#configts-keys
 /** A mine's generator value, which sets its guard. */
 export const MINE_VALUE: Record<ResourceId, number> = {
-  gold: 7000,
+  gold: 3500,
   wood: 1500,
   ore: 1500,
   crystal: 3500,

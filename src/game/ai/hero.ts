@@ -26,6 +26,7 @@ import {
   type AiContext,
 } from "./goals";
 import { bestRank } from "./ranks";
+import { aiSally } from "./sally";
 
 /** The player's heroes in id order (garrison heroes included). */
 function ownHeroes(ctx: AiContext): Hero[] {
@@ -198,11 +199,11 @@ function canStep(ctx: AiContext, hero: Hero, path: readonly Point[]): boolean {
 /**
  * The hero's walk toward its goal: the next step of its route when the route still leads to the chosen goal
  * and the step is safe, else a new route (planRoute) when its first step can be walked today. Null: the hero
- * stays (no goal, no points for the next step, or it holds a threatened own town).
+ * stays (no goal, no points for the next step, or it holds a threatened own town
+ * and has no sure victory to leave it for: aiSally).
  */
 function walkCommand(ctx: AiContext, hero: Hero): Command | null {
-  if (aiGuardedTown(ctx, hero)) return null;
-  const chosen = aiChooseGoal(ctx, hero);
+  const chosen = aiSally(ctx, hero) ?? (aiGuardedTown(ctx, hero) ? null : aiChooseGoal(ctx, hero));
   if (!chosen) return null;
   const { map } = ctx.state;
   const route = hero.path;

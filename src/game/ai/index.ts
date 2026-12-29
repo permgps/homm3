@@ -17,6 +17,7 @@ export * from "./hero";
 export * from "./lands";
 export * from "./ranks";
 export * from "./regions";
+export * from "./sally";
 export * from "./town";
 
 /**

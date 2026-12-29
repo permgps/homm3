@@ -47,7 +47,7 @@ A goal is a target tile with a value; the hero takes the goal with the highest *
 
 | Goal | Value | When |
 |---|---|---|
-| defend an own town | 1000 | an enemy hero can reach the town within `AI_THREAT_DAYS` days and its army strength (as seen, *Difficulty*) exceeds the town's defenders; the hero goes to the town and stays in its garrison or at its gate |
+| defend an own town | 1000 | an enemy hero can reach the town within `AI_THREAT_DAYS` days and its army strength (as seen, *Difficulty*) exceeds the town's defenders; the hero goes to the town and stays in its garrison or at its gate, unless it leaves for a sure victory (*Leaving a town for a victory*) |
 | capture an enemy or unowned town | 800, and `AI_CAPTIVE_TOWN_VALUE` **100** more when a captive of level `AI_RANSOM_MIN_LEVEL` or higher is held in it | the hero's army strength ≥ `AI_ATTACK_RATIO` × the defenders' strength |
 | attack an enemy hero | 600 | the hero's army strength ≥ `AI_ATTACK_RATIO` × the enemy hero's strength as seen |
 | capture a mine | 400 | not own; a guard beside it weaker by `AI_NEUTRAL_RATIO` |
@@ -65,6 +65,17 @@ A goal is a target tile with a value; the hero takes the goal with the highest *
 `fightForExperience` 80 is below every capture and the defence of a town even when these are `AI_MAX_GOAL_DAYS` = 3 days away and the stack is next to the hero: the least of them, a dwelling, is then 350 ÷ 4 = 87.5 (`our value`). A mine that a stack guards is a goal only when the hero may fight that stack, whatever side it comes from ([map-generator](map-generator.md#guards-of-mines)). A stack that would flee is fought when it is harmless or when the hero may fight it and learns from it, else let go.
 
 Strength is always `armyStrength(state, army, heroId)` (`hero/strength.ts`) — the hero's army with its hero, a wandering stack or a garrison without; the AI computes no second estimate. "Weaker by R" means own strength ≥ R × the other's.
+
+### Leaving a town for a victory
+
+A hero that holds a threatened own town, or would go back to one today, goes out instead for a victory that is sure and of the same day (`aiSally`, `ai/sally.ts`, `our value`; the reference describes no such rule):
+
+- **The victory** is a goal «capture a town» or «attack an enemy hero» of the table above, so the hero is at least `AI_ATTACK_RATIO` times as strong and the tile is not one that a stronger rival reaches; and the route the hero would walk, around the zones of stacks where that is possible, ends with the movement points left today. The best of them goes by the ordinary score. Nothing less, a mine or a stack, takes the hero away.
+- **What it leaves behind.** When every rival hero that threatens the town belongs to the player to be beaten, the hero goes. When another player's hero can take the town the same day, the town counts as lost: only the capture of a town that gives more gold value a day (`townYield` by `GOLD_VALUES`) than all such towns together is worth it; a victory over a hero is not.
+- **No turning back.** Once out, the hero sees its town threatened again, and defending it (1000) would outweigh the capture (800). So the same rule holds on the way, and a hero whose route already ends at such a victory keeps to it, without weighing again, while it stays sure and within today's points. The route is part of the state, so nothing new is saved and nothing is drawn. For the same reason an own hero does not stop a rival when threats are counted: a town that is safe only while the hero stands in the pass would call it back as soon as it went.
+- After the victory the ordinary goals hold again: with points left the hero goes back to a town still under threat.
+
+The rule is for the open map. In the regions mode heroes do not walk, and the computer player has its own rules of leaving a region ([war-of-lands](war-of-lands.md#the-computer-player)).
 
 ### Building
 
@@ -144,6 +155,7 @@ In `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("aiStep")`
 - the AI hires no hero beyond `maxHeroes` or `mapHeroLimit`;
 - the same state and player give the same command (determinism), and a saved state resumes the same command sequence;
 - what it does with captives: `captivity.md`, *Tests* (`src/game/ai/captivity.test.ts`); what it does with errands: `errands.md`, *Tests* (`src/game/ai/errands.test.ts`);
+- a hero leaves a threatened town for a sure victory of the same day, keeps to it on the way, stays when the victory is a day too far or not sure, and leaves the town to a third player only for a better one (`src/game/ai/sally.test.ts`);
 - an AI-versus-AI game runs three months without a refused command loop (smoke).
 
 ## Sources

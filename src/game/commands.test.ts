@@ -2455,8 +2455,8 @@ describe("runAiTurn", () => {
 
   it("plays a human battle headlessly, resolves the human heroes' level-ups and ends the turn", () => {
     const { world, heroId } = aiTurnWorld(STRONG_ARMY());
-    // A second human hero far away waits on a level-up offer: resolved after the battle, recorded.
-    const waiting = addHero(world.state, { x: 14, y: 14, owner: 0 });
+    // A second human hero, too strong for the computer to attack, waits on a level-up offer: resolved after the battle, recorded.
+    const waiting = addHero(world.state, { x: 14, y: 14, owner: 0, army: [{ creature: "swordsman", count: 400 }] });
     waiting.levelUps = [{ level: 2, primary: "attack", skills: [{ skill: "offense", level: 1 }] }];
     refreshWorld(world);
     const run = runAiTurn(world, 1, { stopAtHumanBattle: false });
@@ -2496,8 +2496,8 @@ describe("runAiTurn", () => {
 describe("AI resume", () => {
   it("a turn stopped at a human battle, saved, played by the person and resumed equals the headless turn", () => {
     const a = aiTurnWorld(STRONG_ARMY()).world;
-    // A second human hero waits on a level-up offer: the person resolves it before the AI resumes.
-    const waiting = addHero(a.state, { x: 14, y: 14, owner: 0 });
+    // A second human hero, too strong for the computer to attack, waits on a level-up offer: the person resolves it before the AI resumes.
+    const waiting = addHero(a.state, { x: 14, y: 14, owner: 0, army: [{ creature: "swordsman", count: 400 }] });
     waiting.levelUps = [{ level: 2, primary: "attack", skills: [{ skill: "offense", level: 1 }] }];
     refreshWorld(a);
     const b = saved(a);
