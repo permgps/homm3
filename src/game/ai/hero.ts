@@ -11,10 +11,10 @@ import { isGarrisonHero } from "../town";
 import { crossable, guardBlocks, isDefended, predictNeutralReaction, stepCost, threatLevel, visitRefused } from "../adventure";
 import {
   aiAffordableCount,
-  aiArmyFits,
   aiCanPay,
   aiChooseGoal,
   aiGuardedTown,
+  aiJoins,
   aiMayAttackHero,
   aiMayAttackTown,
   aiMayFightGuard,
@@ -26,7 +26,9 @@ import {
   type AiContext,
 } from "./goals";
 import { bestRank } from "./ranks";
+import { aiGrowthWalk } from "./growthWalk";
 import { aiSally } from "./sally";
+import { aiTakesRecruits } from "./stacks";
 
 /** The player's heroes in id order (garrison heroes included). */
 function ownHeroes(ctx: AiContext): Hero[] {
@@ -86,7 +88,7 @@ function reactionCommand(ctx: AiContext, hero: Hero, monster: MonsterObject): Co
   // The stored answer as it stands with the hero's army of now: an offer its Authority leaves nobody of is none.
   const [{ reaction }] = predictNeutralReaction(ctx.state, hero.id, monster.id);
   const fight: Command = { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } };
-  const joins = ctx.level.acceptsJoiners && aiArmyFits(hero.army, monster.creature, monster.path);
+  const joins = ctx.level.acceptsJoiners && aiJoins(hero, monster);
   switch (reaction.kind) {
     case "join":
       if (joins) return { type: "acceptJoin", heroId: hero.id, monsterId: monster.id, pay: false };
@@ -165,7 +167,7 @@ function dwellingCommand(ctx: AiContext, hero: Hero): Command | null {
   const obj = ctx.state.objects.find((o) => o.kind === "dwelling" && o.x === hero.x && o.y === hero.y);
   if (obj?.kind !== "dwelling" || obj.owner !== ctx.playerId || obj.available <= 0) return null;
   const def = CREATURES[obj.creature];
-  if (!def || !aiArmyFits(hero.army, obj.creature)) return null;
+  if (!def || !aiTakesRecruits(hero.army, obj.creature)) return null;
   const count = def.tier === DWELLING_FREE_TIER ? obj.available : aiAffordableCount(ctx, def.cost, obj.available);
   return count > 0 ? { type: "recruitAtDwelling", heroId: hero.id, objectId: obj.id, count } : null;
 }
@@ -199,12 +201,12 @@ function canStep(ctx: AiContext, hero: Hero, path: readonly Point[]): boolean {
 /**
  * The hero's walk toward its goal: the next step of its route when the route still leads to the chosen goal
  * and the step is safe, else a new route (planRoute) when its first step can be walked today. Null: the hero
- * stays (no goal, no points for the next step, or it holds a threatened own town
- * and has no sure victory to leave it for: aiSally).
+ * stays (no goal, no points for the next step, it waits for a building its stack needs, or it holds a threatened own town
+ * and has no sure victory to leave it for: aiSally). A stack to advance comes before the ordinary goals (aiGrowthWalk).
  */
 function walkCommand(ctx: AiContext, hero: Hero): Command | null {
-  const chosen = aiSally(ctx, hero) ?? (aiGuardedTown(ctx, hero) ? null : aiChooseGoal(ctx, hero));
-  if (!chosen) return null;
+  const chosen = aiSally(ctx, hero) ?? (aiGuardedTown(ctx, hero) ? null : (aiGrowthWalk(ctx, hero) ?? aiChooseGoal(ctx, hero)));
+  if (!chosen || chosen === "stay") return null;
   const { map } = ctx.state;
   const route = hero.path;
   const end = route[route.length - 1];

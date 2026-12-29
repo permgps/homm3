@@ -152,6 +152,7 @@ export function startNewDay(state: GameState, days = 1): (AdventureEvent | TownE
   events.push({ type: "newDay", day: state.day });
   // Every town may order a building again (docs/mechanics/town-buildings.md#what-we-adopt).
   for (const obj of state.objects) if (obj.kind === "town") obj.builtToday = false;
+  for (const player of state.players) delete player.replenished;
 
   const newWeek = passed.some((day) => day % DAYS_PER_WEEK === 0);
   // Timed hero effects that end with the day, and with the week on a new week

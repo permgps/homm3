@@ -195,9 +195,9 @@ export const NEUTRAL_WEEKLY_GROWTH = 0.1;
 /** Weekly growth never takes a neutral stack above this size. docs/mechanics/neutral-creatures.md#weekly-growth */
 export const NEUTRAL_MAX_COUNT = 9999;
 /** New wandering stacks at the start of every week but the first, by map size. docs/mechanics/neutral-creatures.md#new-packs */
-export const WEEKLY_PACKS: Record<MapSize, number> = { S: 4, M: 10, L: 18 };
+export const WEEKLY_PACKS: Record<MapSize, number> = { S: 16, M: 40, L: 72 };
 /** No new stack appears while the map holds this many, guards of mines among them. docs/mechanics/neutral-creatures.md#new-packs */
-export const MAX_MAP_PACKS: Record<MapSize, number> = { S: 30, M: 75, L: 140 };
+export const MAX_MAP_PACKS: Record<MapSize, number> = { S: 80, M: 200, L: 370 };
 /** A new stack keeps this many tiles (the greater coordinate difference) from every town and from the other new ones. docs/mechanics/neutral-creatures.md#new-packs */
 export const WEEKLY_PACK_DISTANCE = 4;
 /** Strength (AI value) of a new stack at that distance in the first week it may come. docs/mechanics/neutral-creatures.md#new-packs */
@@ -720,10 +720,10 @@ export const AUTHORITY_WEIGHT_BY_TIER: Record<Tier, number> = { 1: 1, 2: 2, 3: 3
 export const AUTHORITY_BASE = 60; // brief: docs/mechanics/creature-growth-paths.md#formula
 export const AUTHORITY_PER_LEVEL = 45; // brief: docs/mechanics/creature-growth-paths.md#formula
 export const AUTHORITY_PER_LEVEL_SQUARED = 2; // brief: docs/mechanics/creature-growth-paths.md#formula
-/** Stack experience of a won battle: 10 points are one battle. */
-export const VETERAN_EXP_WIN = 10;
+/** Stack experience of a won battle. docs/mechanics/creature-growth-paths.md#pace-and-balance-of-growth */
+export const VETERAN_EXP_WIN = 20;
 /** The same against an enemy whose army was at least as strong at the start. */
-export const VETERAN_EXP_HARD_WIN = 20;
+export const VETERAN_EXP_HARD_WIN = 40;
 /** A win over an army below this percentage of the own strength brings nothing. */
 export const VETERAN_MIN_ENEMY_PERCENT = 25;
 /** armyStrength counts a stack stronger by this percentage per increase of its level reached. */
@@ -1251,6 +1251,16 @@ export const AI_NEUTRAL_RATIO = 1.3; // brief: docs/mechanics/adventure-ai.md#co
 export const AI_THREAT_DAYS = 1; // brief: docs/mechanics/adventure-ai.md#configts-keys
 /** Goals further away than this many days are not considered. */
 export const AI_MAX_GOAL_DAYS = 3; // brief: docs/mechanics/adventure-ai.md#configts-keys
+/** A stack this close to the experience limit of its stage takes no recruits. A starting number. */
+export const AI_CLOSE_EXP = 10; // brief: docs/mechanics/adventure-ai.md#growth-of-stacks
+/** A hero does not leave a town to advance a stack while a stronger rival could reach the town within this many days. */
+export const AI_LEAVE_DAYS = 2; // brief: docs/mechanics/adventure-ai.md#growth-of-stacks
+/** The upgrade of a dwelling waits for a new dwelling that this many days of income would pay. */
+export const AI_DWELLING_INCOME_DAYS = 3; // brief: docs/mechanics/adventure-ai.md#building
+/** A melee stack of at most so many steps covers the shooters of its army. */
+export const AI_COVER_STEPS = 4; // brief: docs/mechanics/adventure-ai.md#growth-of-stacks
+/** The most levels a stack loses by being replenished in one turn. */
+export const AI_REPLENISH_LEVELS = 2; // brief: docs/mechanics/adventure-ai.md#growth-of-stacks
 /** Gold the computer keeps when it builds, recruits, hires or pays. */
 export const AI_GOLD_RESERVE = 1000; // brief: docs/mechanics/adventure-ai.md#configts-keys
 /** The computer buys back its own captive hero from this level up. */
@@ -1319,14 +1329,13 @@ export interface AiBuildStep {
 const hall = (level: number): AiBuildStep => ({ kind: "hall", level });
 const fortStep = (level: number): AiBuildStep => ({ kind: "fort", level });
 const guild = (level: number): AiBuildStep => ({ kind: "mageGuild", level });
-const dwelling = (tier: Tier, stage = 0): AiBuildStep => ({ kind: "dwelling", tier, stage });
+const dwelling = (tier: Tier): AiBuildStep => ({ kind: "dwelling", tier, stage: 0 });
 
 /**
  * The computer's building order, first to last: village hall, town hall, fort, dwellings 1–2, tavern, dwelling 3,
- * mage guild 1, marketplace, dwelling 4, citadel, city hall, upgraded dwellings 1–2, dwelling 5, upgraded
- * dwelling 3, mage guild 2, resource silo, dwelling 6, upgraded dwelling 4, castle, blacksmith, upgraded dwelling 5,
- * dwelling 7, mage guild 3, upgraded dwelling 6, capitol, upgraded dwelling 7, mage guilds 4–5, then the faction's
- * growth and special buildings in tree order.
+ * mage guild 1, marketplace, dwelling 4, citadel, city hall, dwelling 5, mage guild 2, resource silo, dwelling 6, castle,
+ * blacksmith, dwelling 7, mage guild 3, capitol, mage guilds 4–5, then the faction's growth and special buildings in tree
+ * order. The upgrades of the dwellings are not in it: they are built for a stack that needs them (src/game/ai/town.ts).
  */
 export const AI_BUILD_ORDER: readonly AiBuildStep[] = [
   hall(1),
@@ -1341,22 +1350,15 @@ export const AI_BUILD_ORDER: readonly AiBuildStep[] = [
   dwelling(4),
   fortStep(2),
   hall(3),
-  dwelling(1, 1),
-  dwelling(2, 1),
   dwelling(5),
-  dwelling(3, 1),
   guild(2),
   { kind: "silo" },
   dwelling(6),
-  dwelling(4, 1),
   fortStep(3),
   { kind: "blacksmith" },
-  dwelling(5, 1),
   dwelling(7),
   guild(3),
-  dwelling(6, 1),
   hall(4),
-  dwelling(7, 1),
   guild(4),
   guild(5),
   { kind: "growth" },

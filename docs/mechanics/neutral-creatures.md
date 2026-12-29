@@ -79,11 +79,11 @@ At the start of every week but the first, after the old stacks have grown and th
 
 | Map | New a week | None while the map holds |
 |---|---|---|
-| S | 4 | 30 stacks |
-| M | 10 | 75 stacks |
-| L | 18 | 140 stacks |
+| S | 16 | 80 stacks |
+| M | 40 | 200 stacks |
+| L | 72 | 370 stacks |
 
-- Every stack of the map counts for the limit, the guards too: with 29 on S one more comes.
+- Every stack of the map counts for the limit, the guards too: with 79 on S one more comes.
 - **Place:** a free land tile that a hero can walk to from a town, at least 4 tiles (the greater of the two coordinate differences) from every town, not beside a hero, an object or another stack, and 4 tiles from the other new ones. Woods and rocks are no objects here: a stack may stand in a passage, because it can be beaten. When fewer places fit, fewer come.
 - **Strength:** (800 + slope × (distance to the nearest town − 4)) × 1.35 for every week after the second. The slope is 250 on S and is divided by how much longer the side of the map is: 125 on M, 83 on L.
 - **Creatures** by the guard rule of [map-artifacts](map-artifacts.md#formula), from all seven levels: a map does not keep its zones, so there is no band of levels, and the count rule alone leaves out what is too strong or too weak. The generator and the near stacks draw basic and upgraded creatures only (stages 0 and I); the later stages come only in stacks at least 10 tiles from a town on S (20 on M, 30 on L) and not before week 5.
@@ -204,8 +204,8 @@ generated stack at a spot of guard strength s (1…3):
 | `NEUTRAL_WEEKLY_GROWTH` | 0.1 (unchanged; comment now cites this brief) | [wandering creature](https://heroes.thelazy.net/index.php/Wandering_creature) |
 | `NEUTRAL_MAX_COUNT` | 9999 (unchanged; comment now cites this brief) | [wandering creature](https://heroes.thelazy.net/index.php/Wandering_creature) |
 | `NEUTRAL_STACK_WEEKS` | [1, 2] | `our value` |
-| `WEEKLY_PACKS` | S 4, M 10, L 18 | `our value`, *New packs* |
-| `MAX_MAP_PACKS` | S 30, M 75, L 140 | `our value` |
+| `WEEKLY_PACKS` | S 16, M 40, L 72 | `our value`, *New packs* |
+| `MAX_MAP_PACKS` | S 80, M 200, L 370 | `our value` |
 | `WEEKLY_PACK_DISTANCE` | 4 | `our value` |
 | `WEEKLY_PACK_STRENGTH`, `WEEKLY_PACK_SLOPE` | 800; S 250, M 125, L 83 | `our value`; 250 × 36 ÷ 72 and ÷ 108 |
 | `WEEKLY_PACK_WEEK_FACTOR` | 1.35 | `our value` |
@@ -260,18 +260,19 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 
 ### Bench
 
-`npm run sim -- games --n 160 --seed 1` (S maps, two computer players, 112 days). The figure "battles with neutrals per player and week" (`src/game/bench/neutrals.ts`) counts the battles of players' heroes with any wandering stack or guard of a mine on days 14 to 56, not those with garrisons, guards of dwellings and artifacts or rivals, and divides them by the weeks of the players still in the game. The limits: 1.8 to 2.5 battles, and games without a winner by day 112 at most 5 points above the game before these stacks, so 17.5 %. **The limit of games is met, that of battles is not.** With 160 games the share is known to about ±4 points, less where it is small.
+`npm run sim -- games --n 160 --seed 1` (S maps, two computer players, 112 days). The figure "battles with neutrals per player and week" (`src/game/bench/neutrals.ts`) counts the battles of players' heroes with any wandering stack or guard of a mine on days 14 to 56, not those with garrisons, guards of dwellings and artifacts or rivals, and divides them by the weeks of the players still in the game. The limits: 1.8 to 2.5 battles, and games without a winner by day 112 at most 5 points above the game before these stacks, so 17.5 %. **Both limits are met.** With 160 games the share is known to about ±4 points, less where it is small.
 
 | Game | Without a winner | Battles |
 |---|---|---|
 | before the stacks and the guards | 12.50 % | 0.32 |
 | the new stacks and guards, the gold mine's guard 11750 | 33.13 % | 0.85 |
 | the same with the creatures as they are now | 28.13 % | 0.98 |
-| **as built**: the gold mine's guard 4500, and a computer hero leaves a threatened town for a sure victory of the same day | **3.13 %** | **1.01** |
+| the gold mine's guard 4500, and a computer hero leaves a threatened town for a sure victory of the same day | 3.13 % | 1.01 |
+| **as built**: the computer develops its stacks, 16 new stacks a week and 80 on the map, 20 and 40 points of experience a battle | **8.13 %** | **2.17** |
 
 Two things kept games open. A mine is not taken past its guard, and the guard of the gold mine, 11750, was too strong for weeks: before, a computer hero walked past it and owned the mine on day 7 in three games of four; with the rule nobody owned it on day 14, and the early gold that decides many games was gone. And the strongest hero of each side stood at a town that a rival could reach within a day, even when the rival's last town lay open beside it. The first is answered by the smaller guard ([map-generator](map-generator.md#what-we-change-and-why)), the second by the rule of [adventure-ai](adventure-ai.md#leaving-a-town-for-a-victory).
 
-Tried before, with the gold mine's guard at 11750 and the heroes staying (the runs that only compare were made while the code still had small changes):
+Tried at first, with the gold mine's guard at 11750 and the heroes staying (the runs that only compare were made while the code still had small changes):
 
 | Game | Without a winner | Battles |
 |---|---|---|
@@ -281,7 +282,7 @@ Tried before, with the gold mine's guard at 11750 and the heroes staying (the ru
 | half the strength, least guards of mines 300 at home and in between | 31.25 % | 0.75 |
 | no new stacks and no new guards, only the rule that a guard holds its mine | 31.88 % | 0.21 |
 
-**Open: the battles.** 1.01 a week is below 1.8. Neither fewer nor weaker stacks bring it there, so their number (4 a week, 30 on the map on S) and strength (800, slope 250) stay as they were asked for. The figure is measured again when the computer player also develops its stacks; until then the limit is not met.
+**The number of stacks.** 4 a week and 30 on the map gave 1.01 battles, and neither fewer nor weaker ones more. When the computer player began to develop its stacks, their number was raised, the first measure for the pace of growth: 14 a week gave 2.16 battles, 1.92 with the greater experience of a battle, 16 with the same give 2.17 ([creature-growth-paths](creature-growth-paths.md#pace-and-balance-of-growth)). M and L keep the ratio to S that they had; they are not measured. The strength (800, slope 250) stays.
 
 ## Reference layout (by function)
 

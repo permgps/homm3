@@ -1,6 +1,6 @@
 // What a computer player of the regions mode knows of the regions, and how strong it finds them: everything comes from
 // regionView, the same facts a human in its seat is shown. One other file of the computer player looks at regions that are
-// not its own: humanDwellingTier (./town) reads the owner and the buildings of the towns in AiContext.visible, which in
+// not its own: humanDwellingTier (./upgrades) reads the owner and the buildings of the towns in AiContext.visible, which in
 // this mode are the regions of aiKnownRegions, so it too knows no more than the view shows. Pure.
 // docs/mechanics/war-of-lands.md#the-computer-player
 import { newStack, type GameState, type Hero, type TownObject } from "../core";
@@ -34,6 +34,15 @@ function defence(ctx: AiContext, known: Known, leaving?: number): number {
   return armyStrength(ctx.state, known.garrison, null) + known.heroes.reduce((sum, h) => sum + (h.heroId === leaving ? 0 : shownStrength(ctx, h.army)), 0);
 }
 
+/** The strongest army among the heroes of other players seen beside the region, 0 for none. */
+function strongestBeside(ctx: AiContext, regionId: number): number {
+  const armies = aiNeighbours(ctx, regionId).flatMap((id) => {
+    const near = sight(ctx, id).known;
+    return near && near.owner !== null && near.owner !== ctx.playerId ? near.heroes.map((h) => shownStrength(ctx, h.army)) : [];
+  });
+  return Math.max(0, ...armies);
+}
+
 /**
  * Whether the own region is under threat: a hero of another player seen in a neighbouring region is at least
  * AI_ATTACK_RATIO times as strong as the region's defenders; with `leaving`: as they stand once that hero is gone; with
@@ -43,14 +52,14 @@ export function aiRegionThreatened(ctx: AiContext, regionId: number, leaving?: H
   const { known } = sight(ctx, regionId);
   if (!known) return false;
   const held = defence(ctx, emptied ? { ...known, garrison: [] } : known, leaving?.id);
-  return aiNeighbours(ctx, regionId).some((id) => {
-    const near = sight(ctx, id).known;
-    if (!near || near.owner === null || near.owner === ctx.playerId) return false;
-    return near.heroes.some((h) => {
-      const strength = shownStrength(ctx, h.army);
-      return strength > 0 && strength >= AI_ATTACK_RATIO * held;
-    });
-  });
+  const rival = strongestBeside(ctx, regionId);
+  return rival > 0 && rival >= AI_ATTACK_RATIO * held;
+}
+
+/** Whether a hero of another player seen beside the own region is stronger than what stays there once `leaving` is gone. */
+export function aiRegionLeftOpen(ctx: AiContext, regionId: number, leaving: Hero): boolean {
+  const { known } = sight(ctx, regionId);
+  return !!known && strongestBeside(ctx, regionId) > defence(ctx, known, leaving.id);
 }
 
 /** Heroes on the map as far as the player knows: its own and those it sees. */

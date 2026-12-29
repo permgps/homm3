@@ -1,5 +1,5 @@
-// The computer player and the levels of stacks: it hires into its stacks as before, and rates armies with their levels.
-// brief: docs/mechanics/creature-growth-paths.md
+// The computer player and the levels of stacks: what it hires beside a stack of the highest level, and how it rates armies.
+// brief: docs/mechanics/creature-growth-paths.md, docs/mechanics/adventure-ai.md#growth-of-stacks
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState, Hero } from "../core";
 import { chooseAction, createBattle } from "../battle";
@@ -19,7 +19,7 @@ function plain(state: GameState, defId: string, owner: number, x: number, army: 
 }
 
 describe("the computer player", () => {
-  it("hires into its stack of the highest level, whatever the recruits do to it", () => {
+  it("hires no recruits into its stack of the highest level: they go to the garrison first", () => {
     const { state, towns } = captivityWorld();
     state.currentPlayer = ME;
     const town = towns[ME];
@@ -29,7 +29,7 @@ describe("the computer player", () => {
     town.available[0] = 10;
     const hero = placeHero(state, { defId: FOREST_HEROES[0], owner: ME, x: town.x, y: town.y, army: [{ creature: "slinger", count: 5, exp: 30 }] });
     town.visitingHeroId = hero.id;
-    expect(nextAiCommand(createWorld(state), ME)).toEqual({ type: "recruit", townId: town.id, creature: "slinger", count: 10, to: "visiting" });
+    expect(nextAiCommand(createWorld(state), ME)).toEqual({ type: "recruit", townId: town.id, creature: "slinger", count: 10, to: "garrison" });
   });
 
   it("rates a rival's army with the levels it sees", () => {

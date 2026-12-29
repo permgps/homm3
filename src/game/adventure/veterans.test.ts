@@ -62,19 +62,19 @@ describe("the answer before the battle", () => {
 });
 
 describe("the gain of a won battle", () => {
-  it("10 points for every living stack; an army of 950 against 765", () => {
-    expect(gainFrom([militia(8), archers(2, 5)], 9)).toEqual([10, 15]);
+  it("20 points for every living stack; an army of 950 against 765", () => {
+    expect(gainFrom([militia(8), archers(2, 5)], 9)).toEqual([20, 25]);
   });
 
-  it("20 against an enemy at least as strong", () => {
-    expect(gainFrom([militia(10)], 10)).toEqual([20]);
+  it("40 against an enemy at least as strong, as far as the limit of the stage lets", () => {
+    expect(gainFrom([militia(10)], 10)).toEqual([30]);
     ({ state, towns } = captivityWorld());
-    expect(gainFrom([militia(10, 5)], 40)).toEqual([25]);
+    expect(gainFrom([{ creature: "hurler", count: 10, exp: 35 }], 40)).toEqual([75]);
   });
 
-  it("nothing below a quarter of the own strength, 10 from a quarter on; no field appears", () => {
+  it("nothing below a quarter of the own strength, 20 from a quarter on; no field appears", () => {
     // 12 militia are 1020: 3 are 255, exactly a quarter, 2 are 170.
-    expect(gainFrom([militia(12)], 3)).toEqual([10]);
+    expect(gainFrom([militia(12)], 3)).toEqual([20]);
     ({ state, towns } = captivityWorld());
     const hero = mine([militia(12)]);
     decideBattle(state, hero, at("monster", wandering(2)), 0);
@@ -83,7 +83,7 @@ describe("the gain of a won battle", () => {
 
   it("the hero's own attack and defense count in the strength of its army", () => {
     // sqrt(1.5 × 1) × 850 = 1041: 12 militia (1020) are weaker now, 13 (1105) are not.
-    for (const [count, exp] of [[12, 10], [13, 20]] as const) {
+    for (const [count, exp] of [[12, 20], [13, 30]] as const) {
       ({ state, towns } = captivityWorld());
       const hero = mine([militia(10)]);
       hero.primary.attack = 10;
@@ -92,11 +92,11 @@ describe("the gain of a won battle", () => {
     }
   });
 
-  it("the levels of the stacks count too: 10 militia of level 5 are 892, not 850", () => {
-    // 14 points and 10, or 20 of which the limit of a base creature leaves 16.
-    for (const [count, exp] of [[10, 24], [11, 30]] as const) {
+  it("the levels of the stacks count too: 10 hurlers of level 10 are 955, not 910", () => {
+    // 11 militia are 935, 12 are 1020: 30 points and 20, or 40.
+    for (const [count, exp] of [[11, 50], [12, 70]] as const) {
       ({ state, towns } = captivityWorld());
-      expect(gainFrom([militia(10, 14)], count), `${count}`).toEqual([exp]);
+      expect(gainFrom([{ creature: "hurler", count: 10, exp: 30 }], count), `${count}`).toEqual([exp]);
     }
   });
 
@@ -112,7 +112,7 @@ describe("the gain of a won battle", () => {
     b.winner = 0;
     finishBattle(state, b);
     // 850 + 540 against 850.
-    expect(hero.army).toStrictEqual([militia(1, 10), archers(3, 20)]);
+    expect(hero.army).toStrictEqual([militia(1, 20), archers(3, 30)]);
   });
 
   it("a stack that fell gets nothing and leaves the army; the loser's stacks get nothing", () => {
@@ -122,27 +122,27 @@ describe("the gain of a won battle", () => {
     for (const u of b.units) if (u.side === 1 || u.creature === "militia") u.count = 0;
     b.winner = 0;
     finishBattle(state, b);
-    expect(hero.army).toStrictEqual([archers(4, 10)]);
+    expect(hero.army).toStrictEqual([archers(4, 20)]);
   });
 
   it("a defender that won gets it too: a hero, and a garrison beside nobody", () => {
     const enemy = foe([militia(10)]);
     decideBattle(state, mine([militia(10)]), at("hero", enemy), 1);
-    expect(enemy.army).toStrictEqual([militia(10, 20)]);
+    expect(enemy.army).toStrictEqual([militia(10, 30)]);
 
     towns[1].garrison = [militia(20, 15), archers(1)];
     decideBattle(state, plainHero(ORDER_HEROES[1], 0, [militia(10)]), at("town", towns[1]), 1);
-    expect(towns[1].garrison).toStrictEqual([militia(20, 25), archers(1, 10)]);
+    expect(towns[1].garrison).toStrictEqual([militia(20, 30), archers(1, 20)]);
   });
 
   it("a garrison and the hero before the walls: both, judged as one army", () => {
     const enemy = plainHero(FOREST_HEROES[0], 1, [militia(6)], { x: towns[1].x, y: towns[1].y });
     towns[1].visitingHeroId = enemy.id;
     towns[1].garrison = [archers(6, 14)];
-    // 510 of the hero and 850 of the garrison (810 and one increase) against 850: 20 for either alone against it, 10 for the two.
+    // 510 of the hero and 850 of the garrison (810 and one increase) against 850: 40 for either alone against it, 20 for the two.
     decideBattle(state, mine([militia(10)]), at("town", towns[1]), 1);
-    expect(enemy.army).toStrictEqual([militia(6, 10)]);
-    expect(towns[1].garrison).toStrictEqual([archers(6, 24)]);
+    expect(enemy.army).toStrictEqual([militia(6, 20)]);
+    expect(towns[1].garrison).toStrictEqual([archers(6, 30)]);
   });
 
   it("neutrals get nothing: a wandering stack, a guard, the garrison of a town of nobody", () => {
@@ -161,7 +161,7 @@ describe("the gain of a won battle", () => {
     const hero = mine([militia(10)]);
     decideBattle(state, hero, at("hero", enemy), 0, { exit: { kind: "surrender", cost: 100 } });
     // 30 points are level 10, one increase: 10 militia of 892 against 850.
-    expect(hero.army).toStrictEqual([militia(10, 20)]);
+    expect(hero.army).toStrictEqual([militia(10, 30)]);
     expect(state.heroPool.find((e) => e.saved?.id === enemy.id)?.saved?.army).toStrictEqual([militia(10, 30)]);
   });
 
@@ -169,7 +169,7 @@ describe("the gain of a won battle", () => {
     const enemy = foe([militia(10, 30)]);
     const hero = mine([militia(10, 5)]);
     decideBattle(state, hero, at("hero", enemy), 0, { exit: { kind: "retreat" } });
-    expect(hero.army).toStrictEqual([militia(10, 25)]);
+    expect(hero.army).toStrictEqual([militia(10, 30)]);
     for (const s of state.heroPool.find((e) => e.saved?.id === enemy.id)!.saved!.army) expect(s).not.toHaveProperty("exp");
   });
 });
@@ -199,8 +199,8 @@ describe("a subjugated stack", () => {
     applyAction(state, b, { type: "attack", targetId: last.id, from: { x: actor.x, y: actor.y } });
     expect(b.winner).toBe(0);
     finishBattle(state, b);
-    // 850 and 540 against 850: a battle of 10 points, for both stacks.
-    expect(hero.army).toStrictEqual([militia(10, 10), archers(4, 20)]);
+    // 850 and 540 against 850: a battle of 20 points, for both stacks.
+    expect(hero.army).toStrictEqual([militia(10, 20), archers(4, 30)]);
   });
 
   it("a stack of the loser's army that fought for the winner gains nothing", () => {
@@ -210,7 +210,7 @@ describe("a subjugated stack", () => {
     applyAction(state, b, { type: "surrender" });
     expect(b.winner).toBe(0);
     finishBattle(state, b);
-    expect(hero.army).toStrictEqual([militia(10, 20)]);
+    expect(hero.army).toStrictEqual([militia(10, 30)]);
     expect(state.heroPool.find((e) => e.saved?.id === enemy.id)?.saved?.army).toStrictEqual([militia(10), archers(4, 10)]);
   });
 });
@@ -219,7 +219,7 @@ describe("the limit of a stage", () => {
   // brief: docs/mechanics/creature-growth-paths.md#content-tables — 30, 80, 150 and 230 points for the stages 0 to III
   let cleanup = () => {};
   afterEach(() => cleanup());
-  /** The experience of a stack of ten after a battle that gives 20 points. */
+  /** The experience of a stack of ten after a battle that gives 40 points. */
   const won = (creature: string, exp: number, path?: string[]): ArmySlot => {
     ({ state, towns } = captivityWorld());
     const hero = mine([{ creature, count: 10, exp, ...(path && { path }) }]);
@@ -232,7 +232,9 @@ describe("the limit of a stage", () => {
     const [i, ii, iii] = [1, 2, 3].map((stage) => stageCreature(3, stage));
     const cases: [string, string[] | undefined, number][] = [["slinger", undefined, 30], ["militia", undefined, 30], ["hurler", undefined, 80], [stageCreature(3), undefined, 30], [i, undefined, 80], [ii, [i], 150], [iii, [i, ii], 230]];
     for (const [creature, path, limit] of cases) {
-      expect([limit - 21, limit - 20, limit - 19, limit].map((exp) => won(creature, exp, path).exp), creature).toEqual([limit - 1, limit, limit, limit]);
+      // The first stage has no 40 points of room: a recruit reaches its limit at once.
+      const before = limit < 41 ? [0, 1, limit] : [limit - 41, limit - 40, limit - 39, limit];
+      expect(before.map((exp) => won(creature, exp, path).exp), creature).toEqual(before.map((exp) => Math.min(limit, exp + 40)));
       expect(won(creature, limit, path).path, creature).toEqual(path);
     }
   });
@@ -241,7 +243,8 @@ describe("the limit of a stage", () => {
 describe("stacksLeveled", () => {
   it("names the stacks that got a level, with the one before, the one reached and the one kept, and those that are ready", () => {
     const hero = mine([{ creature: "slinger", count: 10, exp: 5 }, { creature: "shieldbearer", count: 1, exp: 28 }, { creature: "wolfhound", count: 1, exp: 30 }, { creature: "swordsman", count: 1, exp: 30 }]);
-    const events = decideBattle(state, hero, at("monster", wandering(400)), 0);
+    // 850 against more than that: a battle of 20 points.
+    const events = decideBattle(state, hero, at("monster", wandering(10)), 0);
     // The swordsman is of no faction: at its limit it is ready for nothing.
     expect(leveled(events)).toEqual([
       {
@@ -274,10 +277,10 @@ describe("stacksLeveled", () => {
     const events = decideBattle(state, hero, at("monster", wandering(40)), 0);
     const raised = events.find((e) => e.type === "creaturesRaised")!;
     expect(raised.count).toBeGreaterThan(0);
-    const exp = Math.floor((10 * 25) / (10 + raised.count));
+    const exp = Math.floor((10 * 30) / (10 + raised.count));
     expect(hero.army[1]).toStrictEqual({ creature: "boneWarrior", count: 10 + raised.count, exp });
-    expect(leveled(events)).toMatchObject([{ stacks: [{ creature: "militia", before: 1, gained: 7, now: 7 }, { creature: "boneWarrior", before: 2, gained: 8, now: stackLevel(exp) }] }]);
-    expect(stackLevel(exp)).toBeLessThan(8);
+    expect(leveled(events)).toMatchObject([{ stacks: [{ creature: "militia", before: 1, gained: 10, now: 10 }, { creature: "boneWarrior", before: 2, gained: 10, now: stackLevel(exp) }] }]);
+    expect(stackLevel(exp)).toBeLessThan(10);
     const types = events.map((e) => e.type);
     expect(types.indexOf("creaturesRaised")).toBeLessThan(types.indexOf("stacksLeveled"));
     expect(types.indexOf("stacksLeveled")).toBeLessThan(types.indexOf("expGained"));

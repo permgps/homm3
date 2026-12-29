@@ -10,7 +10,6 @@ import {
   hashSeed,
   inBounds,
   newStack,
-  stackFits,
   tileIndex,
   type ArmySlot,
   type GameState,
@@ -24,7 +23,7 @@ import {
   type TownObject,
   type VisitableObject,
 } from "../core";
-import { CREATURES, RESOURCE_IDS, mapObjectDef, spellDef } from "../content";
+import { CREATURES, RESOURCE_IDS, freshStack, mapObjectDef, spellDef } from "../content";
 import {
   AI_ATTACK_RATIO,
   AI_CAPTIVE_TOWN_VALUE,
@@ -64,6 +63,7 @@ import {
   type MovementModes,
 } from "../adventure";
 import { aiKnownRegions, aiRegionThreatened } from "./regions";
+import { aiPlaceFor, aiTakes } from "./stacks";
 
 /** Everything one decision reads, gathered once per call; the caches only avoid recomputing pure values. */
 export interface AiContext {
@@ -112,7 +112,7 @@ export function aiContext(world: World, playerId: number): AiContext {
 }
 
 /** Memoizes a pure value of the context under `key`. */
-function cached<T>(ctx: AiContext, key: string, make: () => T): T {
+export function cached<T>(ctx: AiContext, key: string, make: () => T): T {
   if (!ctx.cache.has(key)) ctx.cache.set(key, make());
   return ctx.cache.get(key) as T;
 }
@@ -194,33 +194,28 @@ export function aiMayAttackTown(ctx: AiContext, hero: Hero, town: TownObject): b
 // ---------------------------------------------------------------------------
 // Resources
 
-/** The player's resources after keeping the context's gold reserve. */
-export function aiSpendable(ctx: AiContext): Resources {
+/** The player's resources after keeping the context's gold reserve, and `kept` gold more. */
+export function aiSpendable(ctx: AiContext, kept = 0): Resources {
   const out = { ...ctx.player.resources };
-  out.gold -= ctx.reserve;
+  out.gold -= ctx.reserve + kept;
   return out;
 }
 
-/** Whether the player can pay `cost` and keep the context's gold reserve. */
-export function aiCanPay(ctx: AiContext, cost: Partial<Resources>): boolean {
-  const have = aiSpendable(ctx);
+/** Whether the player can pay `cost` and keep the context's gold reserve, and `kept` gold more. */
+export function aiCanPay(ctx: AiContext, cost: Partial<Resources>, kept = 0): boolean {
+  const have = aiSpendable(ctx, kept);
   return RESOURCE_IDS.every((r) => have[r] >= (cost[r] ?? 0));
 }
 
-/** How many units priced `cost` each the player can pay while keeping the reserve (`cap` when the price is nothing). */
-export function aiAffordableCount(ctx: AiContext, cost: Partial<Resources>, cap: number): number {
-  const have = aiSpendable(ctx);
+/** How many units priced `cost` each the player can pay while keeping the reserve (`cap` when the price is nothing), and `kept` gold more. */
+export function aiAffordableCount(ctx: AiContext, cost: Partial<Resources>, cap: number, kept = 0): number {
+  const have = aiSpendable(ctx, kept);
   let n = cap;
   for (const r of RESOURCE_IDS) {
     const price = cost[r] ?? 0;
     if (price > 0) n = Math.min(n, Math.floor(have[r] / price));
   }
   return Math.max(0, n);
-}
-
-/** Whether `army` can take a stack of `creature` with the path: a stack of its kind to merge into, or a free slot. */
-export function aiArmyFits(army: readonly ArmySlot[], creature: string, path?: string[]): boolean {
-  return stackFits(army, { creature, path });
 }
 
 // ---------------------------------------------------------------------------
@@ -273,16 +268,16 @@ export function aiWalker(ctx: AiContext, hero: Hero): { pathfinding: number; mod
 }
 
 /**
- * Movement-point cost from a rival hero to every tile it can reach within AI_THREAT_DAYS of its full points
+ * Movement-point cost from a rival hero to every tile it can reach within `days` (AI_THREAT_DAYS) of its full points
  * (plain walking: the player does not read a rival's bonuses). Heroes of others and visitable objects end its walk;
  * wandering stacks stop it. The player's own heroes do not: one that stands in a pass closes it only while it stays,
  * and a threat that ends where it stands and returns when it goes would send it back and forth.
  */
-function rivalReach(ctx: AiContext, rival: Hero): Float64Array {
-  return cached(ctx, `reach:${rival.id}`, () => {
+function rivalReach(ctx: AiContext, rival: Hero, days = AI_THREAT_DAYS): Float64Array {
+  return cached(ctx, `reach:${rival.id}:${days}`, () => {
     const { state } = ctx;
     const occ = ctx.world.occ;
-    const limit = rival.maxMp * Math.max(1, AI_THREAT_DAYS);
+    const limit = rival.maxMp * Math.max(1, days);
     const own = new Set(state.heroes.filter((h) => h.owner === ctx.playerId).map((h) => h.id));
     return flood(state, rival, limit, (a, b) => stepCost(state.map, a, b), (i) => {
       if (occ.cell[i] === CELL_BLOCKED || occ.cell[i] === CELL_MONSTER) return "no";
@@ -293,7 +288,7 @@ function rivalReach(ctx: AiContext, rival: Hero): Float64Array {
 
 /** Whether the rival can reach tile `i` within `days` days of its full movement points. */
 function rivalReaches(ctx: AiContext, rival: Hero, i: number, days: number): boolean {
-  return rivalReach(ctx, rival)[i] <= rival.maxMp * days;
+  return rivalReach(ctx, rival, Math.max(days, AI_THREAT_DAYS))[i] <= rival.maxMp * days;
 }
 
 /**
@@ -387,6 +382,14 @@ export function aiThreats(ctx: AiContext, town: TownObject, leaving?: Hero): rea
   });
 }
 
+/** Whether the own town would stand without defence once its visiting hero is gone: nobody in its garrison, or a rival stronger than what stays within `days` days of it. */
+export function aiLeftOpen(ctx: AiContext, town: TownObject, days: number): boolean {
+  if (garrisonRow(ctx.state, town).length === 0) return true;
+  const i = tileIndex(ctx.state.map, town.x, town.y);
+  const held = aiGarrisonStrength(ctx, town);
+  return ctx.rivals.some((rival) => aiSeenStrength(ctx, rival.id) > held && rivalReaches(ctx, rival, i, days));
+}
+
 /** The town whose entrance the hero holds while the town is threatened (the hero stays there), or undefined. */
 export function aiGuardedTown(ctx: AiContext, hero: Hero): TownObject | undefined {
   return aiOwnTowns(ctx).find((t) => t.x === hero.x && t.y === hero.y && aiTownThreatened(ctx, t));
@@ -405,7 +408,7 @@ export function aiHireable(town: TownObject): { creature: string; stock: number 
 
 /** Whether the hero has a reason to go to the own town to recruit: creatures for hire, half of them payable, room. */
 function recruitDraws(ctx: AiContext, hero: Hero, town: TownObject): boolean {
-  const hire = aiHireable(town).filter(({ creature }) => aiArmyFits(hero.army, creature));
+  const hire = aiHireable(town).filter(({ creature }) => aiPlaceFor(hero.army, freshStack(creature, 1)) !== null);
   if (hire.length === 0) return false;
   const half: Partial<Resources> = {};
   for (const h of hire) {
@@ -427,7 +430,7 @@ function learnDraws(ctx: AiContext, hero: Hero, town: TownObject): boolean {
 
 /** A target tile a hero may walk to, its kind and its score (value ÷ (days + 1), a town with a valuable captive a little more); `cost` in movement points. */
 export interface AiGoal {
-  kind: AiGoalKind;
+  kind: AiGoalKind | "advanceInTown";
   tile: Point;
   days: number;
   cost: number;
@@ -459,9 +462,12 @@ function visitGives(ctx: AiContext, hero: Hero, obj: VisitableObject): boolean {
   });
 }
 
+/** Whether the hero has a place for the wandering stack where it costs no close stack experience. */
+export const aiJoins = (hero: Hero, monster: MonsterObject): boolean => aiTakes(hero.army, freshStack(monster.creature, monster.count, monster.path));
+
 /** Whether the stack will surely join the hero (a sure join, or a sure offer for gold the player keeps the reserve after). */
 function joinsSurely(ctx: AiContext, hero: Hero, monster: MonsterObject): boolean {
-  if (!ctx.level.acceptsJoiners || !aiArmyFits(hero.army, monster.creature, monster.path)) return false;
+  if (!ctx.level.acceptsJoiners || !aiJoins(hero, monster)) return false;
   return predictNeutralReaction(ctx.state, hero.id, monster.id).every(
     (o) => o.reaction.kind === "join" || (o.reaction.kind === "joinForGold" && aiCanPay(ctx, { gold: o.reaction.cost })),
   );
@@ -535,6 +541,14 @@ function objectGoal(ctx: AiContext, hero: Hero, obj: MapObject): AiGoalKind | nu
  */
 export function aiHeroGoals(ctx: AiContext, hero: Hero): readonly AiGoal[] {
   return cached(ctx, `goals:${hero.id}`, () => heroGoals(ctx, hero));
+}
+
+/** The way to the tile as the goals measure it: movement points and days; null when it is out of reach or a stronger rival reaches it today. */
+export function aiWay(ctx: AiContext, hero: Hero, tile: Point): { cost: number; days: number } | null {
+  const i = tileIndex(ctx.state.map, tile.x, tile.y);
+  const cost = heroReach(ctx, hero)[i];
+  const days = daysFor(hero, cost);
+  return Number.isFinite(cost) && days <= AI_MAX_GOAL_DAYS && !avoided(ctx, hero, i) ? { cost, days } : null;
 }
 
 function heroGoals(ctx: AiContext, hero: Hero): AiGoal[] {

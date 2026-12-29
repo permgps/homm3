@@ -52,6 +52,9 @@ export function sameKind(a: StackKind, b: StackKind): boolean {
   return a.creature === b.creature && p.length === q.length && p.every((id, i) => id === q[i]);
 }
 
+/** The kind of a stack as one word: equal for two stacks that may become one. */
+export const kindKey = ({ creature, path = [] }: StackKind): string => [creature, ...path].join(",");
+
 /** The two stacks as one: their experience is the average weighted by the numbers of creatures, rounded down. Pure. */
 export function mergeStacks(into: ArmySlot, from: ArmySlot): ArmySlot {
   const count = into.count + from.count;

@@ -38,9 +38,15 @@ import {
   countPlayerDay,
   damageCounts,
   duelArmies,
+  EARLY_STAGE_DAY,
+  countAdvances,
+  countGrowth,
   duellistName,
+  firstAdvanceMedian,
   neutralBattlesPerWeek,
+  newGrowthOfGame,
   noDamage,
+  noGrowthCounts,
   noNeutralCounts,
   parseDuellist,
   stageSides,
@@ -48,6 +54,7 @@ import {
   type ArmyKind,
   type DamageCounts,
   type DuelStacks,
+  type GrowthCounts,
   type NeutralCounts,
   type StageArmies,
 } from "./bench";
@@ -159,6 +166,8 @@ export interface GamesTally {
   firstBattleWinnerWon: number;
   /** Battles with what stands on the map (bench/neutrals.ts); a report recorded before the figure has none. */
   neutrals?: NeutralCounts;
+  /** How fast stacks grow (bench/growth.ts); a report recorded before the figures has none. */
+  growth?: GrowthCounts;
 }
 
 /** Percents are 0…100; null where there was nothing to count. */
@@ -173,6 +182,12 @@ export interface GamesFigures {
   errandIncomePercent: number | null;
   /** Battles with wandering stacks and guards of mines per player and week, days NEUTRAL_BATTLE_DAYS. */
   neutralBattlesPerWeek?: number | null;
+  /** The median day of the winner's first advancement; null when most winners never advanced a stack. */
+  firstAdvanceMedian?: number | null;
+  /** Games whose winner has stage II at the end, of those with a winner. */
+  winnerStagePercent?: number | null;
+  /** Games with stage III before day EARLY_STAGE_DAY. */
+  earlyStagePercent?: number | null;
 }
 
 export interface GamesReport {
@@ -684,6 +699,7 @@ const emptyGamesTally = (days: number): GamesTally => ({
   firstBattleGames: 0,
   firstBattleWinnerWon: 0,
   neutrals: noNeutralCounts(),
+  growth: noGrowthCounts(),
 });
 
 /** The counters of captivity, in every report even when nothing of the kind happened. */
@@ -868,6 +884,7 @@ function play(total: Omit<GameCount, "firstBattleWinner">, seed: number, index: 
   /** The day on which the game got its winner. */
   let wonOn: number | null = null;
   let commands = 0;
+  const growth = newGrowthOfGame();
   while (state.session.phase === "playing" && state.day < days) {
     const { day, currentPlayer } = state;
     const gold = state.players.map((p) => p.resources.gold);
@@ -875,6 +892,7 @@ function play(total: Omit<GameCount, "firstBattleWinner">, seed: number, index: 
     if (!step?.result.ok) throw new Error(`bench: game ${index} of seed ${seed} stopped on day ${day}: ${JSON.stringify(step)}`);
     countEvents(count, step.result.events, state, gold);
     countNeutralBattles(tally.neutrals!, step.result.events, day);
+    countAdvances(tally.growth!, growth, step.result.events, currentPlayer, day);
     if (state.day !== day) countPlayerDay(tally.neutrals!, state);
     commands = step.stop === "endTurn" ? 0 : commands + 1;
     if (commands > AI_MAX_COMMANDS_PER_TURN) throw new Error(`bench: game ${index} of seed ${seed}: the turn of player ${currentPlayer} on day ${day} does not end`);
@@ -883,6 +901,7 @@ function play(total: Omit<GameCount, "firstBattleWinner">, seed: number, index: 
     } else if (state.day !== day && tally.bestLevels[state.day]) countBestLevels(state, tally.bestLevels[state.day]);
   }
   tally.games += 1;
+  countGrowth(tally.growth!, growth, state);
   for (const day of Object.keys(tally.withoutWinner)) if (wonOn === null || wonOn >= Number(day)) add(tally.withoutWinner, day);
   if (count.firstBattleWinner !== null && wonOn !== null) {
     tally.firstBattleGames += 1;
@@ -892,7 +911,7 @@ function play(total: Omit<GameCount, "firstBattleWinner">, seed: number, index: 
 
 function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: GamesTally, counters: Record<string, number>): GamesReport {
   const { n, seed, days } = head;
-  const { games } = tally;
+  const { games, growth = noGrowthCounts() } = tally;
   return {
     mode: "games",
     n,
@@ -910,6 +929,9 @@ function gamesReport(head: Pick<GamesReport, "n" | "seed" | "days">, tally: Game
       firstBattleWinnerWonPercent: percentOf(tally.firstBattleWinnerWon, tally.firstBattleGames),
       errandIncomePercent: errandIncomePercent(counters),
       neutralBattlesPerWeek: neutralBattlesPerWeek(tally.neutrals ?? noNeutralCounts()),
+      firstAdvanceMedian: firstAdvanceMedian(growth),
+      winnerStagePercent: percentOf(growth.winnerStage, growth.won),
+      earlyStagePercent: percentOf(growth.early, games),
     },
   };
 }
@@ -1106,6 +1128,9 @@ function rowsOf(report: Report): Row[] {
     share("first battle of two heroes: its winner won the game", figures.firstBattleWinnerWonPercent),
     share("errand income: share of all income", figures.errandIncomePercent),
     mean("battles with neutrals per player and week", figures.neutralBattlesPerWeek ?? null),
+    plain("first advancement of the winner: median day", figures.firstAdvanceMedian ?? null),
+    share("winner has stage II by the end", figures.winnerStagePercent ?? null),
+    share(`stage III before day ${EARLY_STAGE_DAY}`, figures.earlyStagePercent ?? null),
     ...Object.entries(report.counters).map(([name, sum]) => plain(`counter: ${name}`, sum)),
   ];
 }

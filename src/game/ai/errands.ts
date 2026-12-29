@@ -7,6 +7,7 @@ import { GOLD_VALUES, MAX_HEROES_PER_PLAYER } from "../config";
 import { errandChance, errandRefusal, garrisonHero, heroesOnMap, visitingHero, visitingPlaceTaken, type ErrandCommand } from "../town";
 import { regionMoveRefusal } from "../lands";
 import { aiHeroGoals, aiHeroStrength, aiIdle, aiMaySend, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
+import { aiGrowthWalk } from "./growthWalk";
 import { aiRegionTarget } from "./regions";
 
 /** What one reward of the table is worth to the player in gold (GOLD_VALUES); of several creature tiers, their mean. */
@@ -68,7 +69,7 @@ function idle(ctx: AiContext, hero: Hero, town: TownObject): boolean {
 export function aiErrandCommand(ctx: AiContext): Command | null {
   for (const town of aiOwnTowns(ctx)) {
     for (const hero of [visitingHero(ctx.state, town), garrisonHero(ctx.state, town)]) {
-      if (!hero || !aiMaySend(ctx, hero) || !idle(ctx, hero, town)) continue;
+      if (!hero || !aiMaySend(ctx, hero) || !idle(ctx, hero, town) || (!ctx.state.lands && aiGrowthWalk(ctx, hero))) continue;
       const cmd = sendCommand(ctx, town, hero);
       if (cmd) return cmd;
     }

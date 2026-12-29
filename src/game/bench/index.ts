@@ -3,5 +3,6 @@
 export * from "./armies";
 export * from "./damage";
 export * from "./duels";
+export * from "./growth";
 export * from "./neutrals";
 export * from "./stages";

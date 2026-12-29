@@ -13,12 +13,16 @@ import { aiTownCommand } from "./town";
 export * from "./captivity";
 export * from "./errands";
 export * from "./goals";
+export * from "./growth";
+export * from "./growthWalk";
 export * from "./hero";
 export * from "./lands";
 export * from "./ranks";
 export * from "./regions";
 export * from "./sally";
+export * from "./stacks";
 export * from "./town";
+export * from "./upgrades";
 
 /**
  * The next command of computer player `playerId`, or null when it has nothing more to do this turn (the

@@ -1,6 +1,6 @@
 # Growth of stacks: levels, stages and directions
 
-> T-180, T-181, T-182, T-183, T-186, T-187 · T-184, T-185 are planned · Rules studied: the reference edition · Research date: 2026-12-29
+> T-180, T-181, T-182, T-183, T-184, T-185, T-186, T-187 · Rules studied: the reference edition · Research date: 2026-12-29
 
 This brief fixes how a stack grows: the levels its experience gives, the limit of every stage, what a level is worth, the lines of creatures with their stages and directions, the path a stack keeps and the traits it brings along, how an older save is carried over, how a stack advances in a town, how an advanced stack is replenished, and the Authority that limits the advanced stacks of a hero. It also fixes the creatures that fill the lines, what a trait of the path is worth, and how that was measured. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`.
 
@@ -60,7 +60,7 @@ Boundary: that a creature has a basic and an upgraded form, that each form has c
 
 - **One creature a stage, with characteristics of its own.** A stack is always of one creature of the table ([list of creatures](https://heroes.thelazy.net/index.php/List_of_creatures)); its past adds abilities, never characteristics.
 - **The abilities** of a stage come from the library as it is ([creature-abilities](creature-abilities.md)).
-- **The gain of a won battle** stays as it was: 10 points, 20 against an enemy at least as strong, none against one below a quarter of the own strength ([stack-experience](stack-experience.md)).
+- **The gain of a won battle**: 20 points, 40 against an enemy at least as strong, none against one below a quarter of the own strength ([stack-experience](stack-experience.md)). It was 10 and 20 until the pace of growth was measured (*Pace and balance of growth*).
 
 ## What we change and why
 
@@ -148,7 +148,7 @@ Example: a breath of length 4 on the path and one with 3 uses now give a breath 
 
 **One place each.** `src/game/content/stages.ts` alone knows how many stages and directions there are; `src/game/core/army.ts` alone makes, merges and splits stacks, with their path; `stackDef(creature, path)` is what a rule asks an ability of. `src/game/core/armyGuard.test.ts` names every place that writes a stack without its experience or its path.
 
-**The computer player** reads the levels through the strength of an army and hires base creatures; it neither advances nor replenishes a stack yet (T-184). It keeps to Authority when it takes over a garrison and when a pack joins.
+**The computer player** reads the levels through the strength of an army and hires base creatures. It develops its stacks with the same commands: it keeps recruits out of a stack close to its next stage, builds the upgrade such a stack needs, leads the hero home, chooses the direction by the army, gives the advanced stacks to its strongest hero as far as Authority goes and replenishes them ([adventure-ai](adventure-ai.md#growth-of-stacks)). It keeps to Authority also when it takes over a garrison and when a pack joins.
 
 **What the player sees.** On every picture of a stack stand the number of its level and the sign of its stage, I, II or III; a base creature has no sign. On the battlefield they have a dark plate of their own above the number of creatures. The card of a stack names the level, the stage with its direction, what the level gives and how many points are missing for the next one, or that the stack is ready. Before a merge that costs an increase or the readiness the player is asked and may decline. The window of a won battle names the stacks with a new level and says «Отряд готов к развитию» of those at their limit.
 
@@ -297,7 +297,51 @@ The limits and what they say:
 - **60–73 % in the field**, the older limit of the zones: broken for base armies with seed 1 (58.83). It was set before the serpents breathed.
 - **Onslaught against fortitude, neither above 60 %**: holds at every stage; onslaught wins 40.58 to 44.33 %, before 24 to 39 %. The armies follow the creatures of level 7, which stand alone or in twos there; their values are set by these battles ([creature-balance](creature-balance.md#creatures-valued-by-battles)).
 - **Melee stacks against half shooters, neither above 65 %**: broken, half shooters win 68.50 / 71.00 % (77.50 / 78.00 % before the creatures of the stages). Nothing was tuned for it. Options: a dearer price or value of the creatures that shoot in the value method (all their numbers anew); fewer shots a battle (the player feels it in every battle); accept up to 75 %.
-- **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: broken, 28.13 % (30.00 % before the creatures of the stages); the balance of the wandering packs is open ([neutral-creatures](neutral-creatures.md)). Nothing was tuned for it.
+- **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: 28.13 % when the creatures of the stages came (30.00 % before them), 8.13 % now (*Pace and balance of growth*).
+
+### Pace and balance of growth
+
+`npm run sim -- games --n 160`: whole games of two computer players on S up to day 112 (`src/game/bench/growth.ts`). "Before growth" is the game before experience gave levels and stages; "before the computer grew" is the game with all the rules of this brief and a computer player that never advanced a stack. The limits hold for seed 1; seed 2 is run beside it, because one run of the figure about the first battle proves little. With 160 games a share is known to about ±4 to ±8 points.
+
+| Figure | Limit | Before growth, seeds 1 / 2 | Before the computer grew, 1 / 2 | Now, 1 / 2 | Met |
+|---|---|---|---|---|---|
+| the winner's first advancement, median (a winner that never advanced counts as later than any day) | day 14–28 | never / never | never / never | **day 4 / 4** | **no: too early** |
+| the winner has stage II at the end | ≥ 30 % | 0 / 0 % | 0 / 0 % | 31.29 / 28.95 % | yes, just |
+| stage III before day 28 | ≤ 5 % of games | 0 / 0 % | 0 / 0 % | 1.25 / 1.25 % | yes |
+| the winner of the first battle of heroes wins the game | ≤ 5 points more often than before growth, 67.14 % | 62.14 / 70.50 % | 69.03 / 67.76 % | 64.63 / 71.71 % | yes |
+| games without a winner by day 112 | ≤ 17.5 % | 12.50 / 13.13 % | 3.13 / 5.00 % | 8.13 / 5.00 % | yes |
+| battles with neutrals per player and week, days 14 to 56 | 1.8–2.5 | 0.32 / 0.23 | 1.01 / 0.82 | 2.17 / 2.33 | yes |
+| Order wins at the stages 0, I, II, III (*The bench with the stages*) | 45–65 % | — | 59.08, 60.58, 56.00, 50.75 % | the same | yes |
+| onslaught against fortitude at the stages I, II, III | neither above 60 % | — | 41.67, 41.33, 44.33 % | the same | yes |
+
+What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
+
+| Computer player and numbers | Games | First advancement | Stage II | First battle | Without a winner | Battles with neutrals |
+|---|---|---|---|---|---|---|
+| it develops its stacks; 4 packs a week, 30 on the map | 48 | day 8 | 6.52 % | 71.74 % | 4.17 % | 0.80 |
+| 8 packs, 45 | 48 | day 8 | 6.67 % | 73.33 % | 6.25 % | 1.33 |
+| 12 packs, 60 | 48 | day 9 | 6.67 % | 75.56 % | 6.25 % | 1.74 |
+| 16 packs, 80 | 48 | day 20 | 9.09 % | 63.64 % | 8.33 % | 2.55, above the limit |
+| the same, 15 and 30 points a battle | 48 | day 4 | 25.58 % | 73.81 % | 10.42 % | 2.31 |
+| the same, 20 and 40 points | 48 | day 4 | 19.57 % | 56.52 % | 4.17 % | 2.34 |
+| 14 packs, 70; from here on it also saves for what stage II requires (the citadel) | 160 | day 9 | 7.28 % | 70.20 % | 5.63 % | 2.16 |
+| the same, 15 and 30 points | 160 | day 4 | 21.43 % | 73.86 % | 3.75 % | 1.98 |
+| the same, 20 and 40 points | 160 | day 4 | 30.26 % | 67.11 % | 5.00 % | 1.92 |
+| the same after a correction: no hero goes to a town that would have to build an upgrade another own town has | 160 | day 4 | 29.33 % | 66.67 % | 6.25 % | 1.92 |
+| **16 packs, 80 on the map, 20 and 40 points: as built** | 160 | day 4 | **31.29 %** | **64.63 %** | **8.13 %** | **2.17** |
+
+- **More packs** bring the battles with neutrals into their limit and hardly change the growth: half of the games ended by about day 24, before a stack had won the eight battles that stage II took at 10 points each.
+- **More experience** brings stage II to its limit and moves the first advancement further below its own.
+- One of 160 games more or less is 0.6 points, so stage II is met by two games. With seed 2 it is 28.95 %. The last step, from 14 to 16 packs, was taken because the correction had put seed 1 at 29.33 %, and it was judged on the same seed: read stage II as "about 30 %", not as safely above it.
+
+**Open: the first advancement comes too early.** A stack is ready after its second victory, in the median game of the winner on day 0; the upgrade of a dwelling of the first level costs 1000 gold and 5 wood, and nothing holds it back once the second dwelling stands, so it is built on day 4. The named measures only make growth faster, so they cannot help, and the thresholds stay by the user's word. The two limits pull against each other: what is a fast start for the first advancement is what a game of three to four weeks needs for stage II. Options for the user:
+
+| Option | What it gives, 160 games, seed 1 | Price |
+|---|---|---|
+| take the early first advancement as it is: a limit "by day 28" instead of 14 to 28 | nothing changes, every other limit is met | stage I is a thing of the first week, for the player too |
+| the upgrades of stage I require the citadel, as those of stage II do | day 8, still too early; stage II 25.33 %, no longer met; stage III 0 %; first battle 65.77 %; without a winner 6.25 %; 2.30 battles | 2500 gold and 5 ore before the first advancement, and a second limit is lost |
+| the experience of a battle back to 10 and 20 (measured with 14 packs) | day 9, still too early; stage II 7.28 % and first battle 70.20 %, neither met | two limits lost, a slow growth |
+| a higher experience limit of stage 0, 30 points now | not measured | the user ruled the thresholds out; the levels of stage 0 and the older saves go by it |
 
 ### The lions in duels
 
@@ -309,7 +353,7 @@ A duel of equal value takes at least fifty creatures a side, an army of the benc
 - `INCREASE_STRENGTH_PERCENT = 5`
 - `AUTHORITY_WEIGHT_BY_TIER = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 17, 7: 50 }`
 - `AUTHORITY_BASE = 60`, `AUTHORITY_PER_LEVEL = 45`, `AUTHORITY_PER_LEVEL_SQUARED = 2`
-- `VETERAN_EXP_WIN = 10`, `VETERAN_EXP_HARD_WIN = 20`, `VETERAN_MIN_ENEMY_PERCENT = 25`, as before
+- `VETERAN_EXP_WIN = 20`, `VETERAN_EXP_HARD_WIN = 40` (10 and 20 before), `VETERAN_MIN_ENEMY_PERCENT = 25`, as before
 - `STAGE_VALUE_RATIOS`, `STAGE_VALUE_TOLERANCE`, `DIRECTION_VALUE_TOLERANCE`, `VALUE_BY_BATTLES` of [creature-balance](creature-balance.md)
 - `CHARGE_BONUS_PERCENT_PER_HEX = 6` (*The charge*), `AI_CREATURE_BUFF_VALUE_PERCENT` of [battle-ai](battle-ai.md)
 - `LATE_STAGE_WEEK` of [neutral-creatures](neutral-creatures.md)

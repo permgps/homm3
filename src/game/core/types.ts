@@ -602,6 +602,11 @@ export interface Player {
    * a town; the player is defeated at TOWNLESS_DAYS (docs/mechanics/victory-loss.md#what-we-adopt).
    */
   daysWithoutTown: number | null;
+  /**
+   * The kinds of stacks (kindKey) the player has replenished since the last day start, which drops the field; absent for
+   * none. The computer player replenishes each once a turn. docs/mechanics/adventure-ai.md#growth-of-stacks
+   */
+  replenished?: string[];
 }
 
 /** How hard an errand (or a step of a chain) is: it sets the chance, the experience and the size of the reward. */

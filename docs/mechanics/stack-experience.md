@@ -59,8 +59,8 @@ Boundary: that troops grow with battles is an idea and free; no name of a rank, 
 
 | What | Our value | Reason |
 |---|---|---|
-| `VETERAN_EXP_WIN` | **10** | the user's number: 10 points are one battle |
-| `VETERAN_EXP_HARD_WIN` | **20** | the user's number: a win over an enemy that was not weaker counts as two |
+| `VETERAN_EXP_WIN` | **20** | `our value`; the user's number was 10, raised for the pace of growth ([creature-growth-paths](creature-growth-paths.md#pace-and-balance-of-growth)) |
+| `VETERAN_EXP_HARD_WIN` | **40** | `our value`, before 20; the user's rule: a win over an enemy that was not weaker counts as two |
 | `VETERAN_MIN_ENEMY_PERCENT` | **25** % | the user's number: beating small fry teaches nothing |
 | `VETERAN_RANKS` | **30, 80, 150** points | the user's numbers: three, eight and fifteen battles, or half of that against equals |
 | ★ | attack +1, defence +1 | the user's number |
@@ -137,7 +137,7 @@ The event `stacksRanked` carries both: for every stack that the gain took to a h
 
 - `VETERAN_RANKS = [30, 80, 150]` (its numbers stand in `src/game/core/army.ts`, which may not read `config.ts`; `config.ts` passes them on, as it does `MAX_ARMY_SLOTS`)
 - `VETERAN_BONUSES`
-- `VETERAN_EXP_WIN = 10`, `VETERAN_EXP_HARD_WIN = 20`, `VETERAN_MIN_ENEMY_PERCENT = 25`
+- `VETERAN_EXP_WIN = 20`, `VETERAN_EXP_HARD_WIN = 40`, `VETERAN_MIN_ENEMY_PERCENT = 25`
 - `VETERAN_STRENGTH_PERCENT = 5`
 
 ## Content tables
@@ -148,7 +148,7 @@ None.
 
 `src/game/core/army.test.ts`: the thresholds, the average and its rounding, the field that is absent for 0, joining, appending, replacing, splitting, a full army, the ranks a merge costs. `src/game/core/armyGuard.test.ts`: reads the sources of the core and names every place that changes a number, pushes a stack or writes one down without its experience, with a list of named exceptions; planted bypasses are found.
 
-`src/game/adventure/veterans.test.ts`: the gain (10, 20, nothing below a quarter, the hero's strength in it), who gains and who does not, a town's defenders, a retreat, a surrender, necromancy after the gain, the event, joining, the hire at a dwelling, the army others see, a subjugated stack, the experience without an upper limit. `src/game/battle/veterans.test.ts`: the bonuses of each rank and their source, the speed and the order of turns, the morale, a creature without morale, the experience through the deployment, neutral stacks and machines. `src/game/battle/spells.test.ts`: a copy has the experience of its original. `src/game/hero/veterans.test.ts`: moving, merging, splitting, swapping, the raised dead, the strength of an army, the speed on the map. `src/game/town/veterans.test.ts`: hiring, the upgrade, a hero's entry into the garrison, an errand and its reward, a hero hired again. `src/game/ai/veterans.test.ts`: the hiring of the computer player and its estimate of a veteran army. `src/game/adventure/rankLoss.test.ts`: the ranks foretold for a hire, a move, an exchange, a join and an entry into the garrison are those the command brings.
+`src/game/adventure/veterans.test.ts`: the gain (20, 40, nothing below a quarter, the hero's strength in it), who gains and who does not, a town's defenders, a retreat, a surrender, necromancy after the gain, the event, joining, the hire at a dwelling, the army others see, a subjugated stack, the experience without an upper limit. `src/game/battle/veterans.test.ts`: the bonuses of each rank and their source, the speed and the order of turns, the morale, a creature without morale, the experience through the deployment, neutral stacks and machines. `src/game/battle/spells.test.ts`: a copy has the experience of its original. `src/game/hero/veterans.test.ts`: moving, merging, splitting, swapping, the raised dead, the strength of an army, the speed on the map. `src/game/town/veterans.test.ts`: hiring, the upgrade, a hero's entry into the garrison, an errand and its reward, a hero hired again. `src/game/ai/veterans.test.ts`: the hiring of the computer player and its estimate of a veteran army. `src/game/adventure/rankLoss.test.ts`: the ranks foretold for a hire, a move, an exchange, a join and an entry into the garrison are those the command brings.
 
 `src/game/save.samples.test.ts`, `src/game/commands.test.ts`: the version 10 samples, the replay of a log. `src/game/sim.test.ts`: the bench with veterans. `src/app/veterans.test.ts`: the words of the cards, the question before each merge, declined and accepted, the line of the result window. `src/render/battleBadge.test.ts`: the size of the badge on a small field.
 

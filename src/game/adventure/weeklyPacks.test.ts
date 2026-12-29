@@ -11,8 +11,8 @@ import { battleSetup, startNewDay, weeklyPackStrength } from ".";
 import { createBattle } from "../battle";
 
 const SIZES: MapSize[] = ["S", "M", "L"];
-const PER_WEEK = { S: 4, M: 10, L: 18 };
-const LIMIT = { S: 30, M: 75, L: 140 };
+const PER_WEEK = { S: 16, M: 40, L: 72 };
+const LIMIT = { S: 80, M: 200, L: 370 };
 
 const packs = (state: GameState): MonsterObject[] => state.objects.filter((o): o is MonsterObject => o.kind === "monster");
 const far = (a: Point, b: Point): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -81,10 +81,10 @@ describe("the number of new stacks", () => {
 
   it("fewer where fewer places fit, none on a map without a town", () => {
     // 11 × 11 with the town in the middle: only the two outermost rows and columns are 4 tiles from it, which is no room
-    // for 18 stacks 4 tiles apart. On 8 × 8 with the town at (4, 4) one row and one column are left: at most three.
+    // for 72 stacks 4 tiles apart. On 8 × 8 with the town at (4, 4) one row and one column are left: at most three.
     const some = weekStart(open("L", 11), 2).fresh.length;
     expect(some).toBeGreaterThan(0);
-    expect(some).toBeLessThan(18);
+    expect(some).toBeLessThan(72);
     const small = flatWorld(8, 8);
     small.session.size = "L";
     addTown(small, Object.keys(FACTIONS)[0], [], { x: 4, y: 4, owner: null });
@@ -186,7 +186,7 @@ describe("the strength and the creatures", () => {
     const old = addMonster(state, { x: 30, y: 30, creature: "militia", count: 20 });
     const { fresh } = weekStart(state, 2);
     expect(old.count).toBe(22);
-    expect(fresh).toHaveLength(4);
+    expect(fresh).toHaveLength(PER_WEEK.S);
   });
 });
 
@@ -280,7 +280,7 @@ describe("the same game", () => {
     const [withPacks, without] = [generateGame(gameOptions(4)), generateGame(gameOptions(4))];
     // A map at its limit gets no new stack and draws nothing for it.
     for (const mine of without.objects) if (mine.kind === "mine") delete mine.guardTotal;
-    for (let i = packs(without).length; i < 30; i++) addMonster(without, { x: 0, y: 0, creature: "militia", count: 1 });
+    for (let i = packs(without).length; i < LIMIT.S; i++) addMonster(without, { x: 0, y: 0, creature: "militia", count: 1 });
     expect(weekStart(withPacks, 2).fresh.length).toBeGreaterThan(0);
     expect(weekStart(without, 2).fresh).toEqual([]);
     expect(withPacks.players.map((p) => [p.tavern, p.errands])).toEqual(without.players.map((p) => [p.tavern, p.errands]));
@@ -291,7 +291,7 @@ describe("the same game", () => {
     addHero(state, { x: 20, y: 20 });
     const { fresh } = weekStart(state, 2);
     const places = fresh.map((p) => [p.id, p.x, p.y]);
-    expect(places).toHaveLength(4);
+    expect(places).toHaveLength(PER_WEEK.S);
     for (let day = 8; day < 14; day++) startNewDay(state);
     expect(packs(state).map((p) => [p.id, p.x, p.y])).toEqual(places);
     expect(state.battle).toBeNull();

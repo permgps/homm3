@@ -2,13 +2,14 @@
 // errands), then its heroes go where they are needed; in the campaign they attack. Every step is decided anew from the
 // state, so nothing has to be kept for a save. Pure. docs/mechanics/war-of-lands.md#the-computer-player
 import { roadsFrom, type Command, type Hero, type TownObject } from "../core";
-import { mostThatFits } from "../hero";
+import { stackReady } from "../content";
 import { regionMoveRefusal, regionOfHero } from "../lands";
 import { aiCaptivityCommand } from "./captivity";
 import { aiErrandCommand } from "./errands";
-import { aiArmyFits, aiHeroStrength, aiOwnTowns, type AiContext } from "./goals";
+import { aiHeroStrength, aiOwnTowns, type AiContext } from "./goals";
+import { aiAdvanceAt, aiShareFor } from "./growth";
 import { aiPendingCommand } from "./hero";
-import { aiIsBorder, aiNeighbours, aiRegionTarget, aiRegionThreatened } from "./regions";
+import { aiIsBorder, aiNeighbours, aiRegionLeftOpen, aiRegionTarget, aiRegionThreatened } from "./regions";
 import { aiTownCommand } from "./town";
 
 /** The player's heroes in id order. */
@@ -37,6 +38,25 @@ function reinforceCommand(ctx: AiContext): Command | null {
 }
 
 /**
+ * The first hero with a stack that can advance in another own region goes there, to the first such region; the towns have
+ * done their business, so what can be built stands. It can come back in the same gathering, yet it does not leave a region
+ * to a rival that is stronger than what stays there. docs/mechanics/adventure-ai.md#growth-of-stacks
+ */
+export function aiGrowthRegion(ctx: AiContext, hero: Hero): TownObject | null {
+  const here = regionOfHero(ctx.state, hero.id);
+  if (!here || !hero.army.some(stackReady) || aiRegionLeftOpen(ctx, here.id, hero)) return null;
+  return aiOwnTowns(ctx).find((t) => canGo(ctx, hero, t) && aiAdvanceAt(ctx, hero, t, 0) !== null) ?? null;
+}
+
+function growthCommand(ctx: AiContext): Command | null {
+  for (const hero of byStrength(ctx)) {
+    const town = aiGrowthRegion(ctx, hero);
+    if (town) return go(hero, town);
+  }
+  return null;
+}
+
+/**
  * The strongest hero fetches the stacks a garrison holds for it, where nobody threatens the region left empty and the
  * difficulty merges armies. Moves are free and the other player waits, so it may leave a region under threat for this:
  * reinforceCommand brings it, or a stronger one, back within the same gathering.
@@ -46,7 +66,7 @@ function collectCommand(ctx: AiContext): Command | null {
   const [hero] = byStrength(ctx);
   if (!hero) return null;
   // The rest of a garrison another hero leads is left alone: what stays there found no room with that hero.
-  const town = aiOwnTowns(ctx).find((t) => t.garrisonHeroId === null && t.garrison.some((s) => aiArmyFits(hero.army, s.creature, s.path) && mostThatFits(hero.army, s, hero.level) > 0) && !aiRegionThreatened(ctx, t.id, hero, true) && canGo(ctx, hero, t));
+  const town = aiOwnTowns(ctx).find((t) => t.garrisonHeroId === null && t.garrison.some((s) => aiShareFor(hero, s) !== null) && !aiRegionThreatened(ctx, t.id, hero, true) && canGo(ctx, hero, t));
   return town ? go(hero, town) : null;
 }
 
@@ -83,6 +103,6 @@ export function aiLandsCommand(ctx: AiContext): Command | null {
   if (pending) return pending;
   if (ctx.state.lands!.phase === "campaign") return attackCommand(ctx);
   return (
-    aiCaptivityCommand(ctx) ?? aiTownCommand(ctx) ?? aiErrandCommand(ctx) ?? collectCommand(ctx) ?? reinforceCommand(ctx) ?? borderCommand(ctx) ?? { type: "beginCampaign" }
+    aiCaptivityCommand(ctx) ?? aiTownCommand(ctx) ?? growthCommand(ctx) ?? aiErrandCommand(ctx) ?? collectCommand(ctx) ?? reinforceCommand(ctx) ?? borderCommand(ctx) ?? { type: "beginCampaign" }
   );
 }

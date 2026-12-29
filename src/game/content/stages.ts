@@ -74,10 +74,15 @@ export function freshStack(creature: string, count: number, path?: readonly stri
   return newStack(creature, count, entryExp(creature), path);
 }
 
+/** The stage a stack of the creature may advance into; null after the last one and for a creature of no faction. */
+export function nextStage(creature: string): number | null {
+  const def = CREATURES[creature];
+  return def && def.faction !== "neutral" && def.stage + 1 < STAGES.length ? def.stage + 1 : null;
+}
+
 /** Whether the stack has all the experience of its stage and another stage follows; never a creature of no faction. */
 export function stackReady(stack: Pick<ArmySlot, "creature" | "exp">): boolean {
-  const def = CREATURES[stack.creature];
-  return !!def && def.faction !== "neutral" && def.stage + 1 < STAGES.length && (stack.exp ?? 0) >= STAGES[def.stage].expLimit;
+  return nextStage(stack.creature) !== null && (stack.exp ?? 0) >= expLimit(stack.creature);
 }
 
 // ---------------------------------------------------------------------------

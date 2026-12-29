@@ -207,7 +207,7 @@ describe("version 10 samples", () => {
       const id = state.nextId++;
       state.objects.push({ id, kind: "monster", x: hero.x, y: hero.y, creature: "militia", count: 400, disposition: "hostile", pendingReaction: null });
       expect(dispatch(world, { type: "quickBattle", heroId: hero.id, target: { kind: "monster", id } }).ok).toBe(true);
-      expect(hero.army.find((s) => s.creature === "militia")).toMatchObject({ exp: 10 });
+      expect(hero.army.find((s) => s.creature === "militia")).toMatchObject({ exp: 20 });
       expect(deserializeGame(serializeGame(state))).toEqual(state);
     });
 

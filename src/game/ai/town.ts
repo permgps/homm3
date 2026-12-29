@@ -1,16 +1,20 @@
-// The adventure AI's town decisions, town by town in id order: build the next building of AI_BUILD_ORDER,
-// recruit from the highest tier down, hand the garrison to the visiting hero, buy a spell book, hire a hero.
+// The adventure AI's town decisions, town by town in id order: build the next building of AI_BUILD_ORDER or the upgrade a
+// stack needs, advance and replenish stacks, recruit from the highest tier down, hand stacks to the heroes in the town, buy
+// a spell book, hire a hero.
 // Each command is checked with the pure queries the rules use (canBuild, the stock and the army's room, the
 // tavern's place), and every payment keeps AI_GOLD_RESERVE gold. docs/mechanics/adventure-ai.md
-import { sameKind, type Command, type TownObject } from "../core";
+import type { Command, TownObject } from "../core";
 import { CREATURES, TOWN_BUILDINGS, dwellingStage, type BuildingDef } from "../content";
-import { AI_BUILD_ORDER, AI_GOLD_RESERVE, MAX_ARMY_SLOTS, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
+import { AI_BUILD_ORDER, AI_GOLD_RESERVE, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
 import { turnDays } from "../adventure";
-import { armyStrength, mostThatFits } from "../hero";
+import { armyStrength } from "../hero";
 import { hasSpellBook } from "../magic";
-import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
-import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
+import { canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
+import { aiAffordableCount, aiCanPay, aiHireable, aiOwnTowns, aiPick, type AiContext } from "./goals";
+import { aiAdvanceCommand, aiGrowthSavings, aiHandOverCommand, aiReplenishCommand } from "./growth";
 import { aiHeroesInSight } from "./regions";
+import { aiTakesRecruits } from "./stacks";
+import { aiDwellingFirst, aiMayBuild, aiNeededUpgrades, aiOpenSteps } from "./upgrades";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and stage when given). */
 function matches(step: AiBuildStep, def: BuildingDef): boolean {
@@ -22,71 +26,49 @@ function matches(step: AiBuildStep, def: BuildingDef): boolean {
   );
 }
 
-/** The best basic dwelling tier any human player has built in a town the player sees (0 when none). */
-function humanDwellingTier(ctx: AiContext): number {
-  let best = 0;
-  for (const obj of ctx.state.objects) {
-    if (obj.kind !== "town" || obj.owner === null || !ctx.visible.has(obj.id) || !ctx.state.players.find((p) => p.id === obj.owner)?.isHuman) continue;
-    for (const id of obj.built) {
-      const def = buildingDef(obj, id);
-      if (def?.kind === "dwelling" && dwellingStage(def) === 0 && def.tier) best = Math.max(best, def.tier);
-    }
-  }
-  return best;
-}
+/** The dwellings of the creature levels and the buildings of income: they go before an upgrade a stack needs. */
+const EARLY: readonly AiBuildStep["kind"][] = ["dwelling", "hall", "silo"];
 
 /**
  * The building to order in the town today: on a building day of the difficulty (days 0, k, 2k, … for
  * buildEveryDays k; in the regions mode when one of the turn's days is such a day), the first row of AI_BUILD_ORDER that canBuild allows and the player can pay keeping the reserve;
- * dwellings above the difficulty's topDwellingTier (or above the best human dwelling, when capped) are skipped.
+ * dwellings above the difficulty's cap (aiMayBuild) are skipped. While a stack needs an upgrade of a dwelling
+ * (aiNeededUpgrades), the dwellings and the buildings of income of the list come first, then the upgrade or what it still
+ * requires, unless a new dwelling is in sight (aiDwellingFirst), then the rest with the gold not kept for growth.
  */
 function buildCommand(ctx: AiContext, town: TownObject): Command | null {
   const { state, level } = ctx;
   const nextBuildingDay = Math.ceil(state.day / level.buildEveryDays) * level.buildEveryDays;
   if (town.builtToday || nextBuildingDay >= state.day + turnDays(state)) return null;
   const tree = TOWN_BUILDINGS[town.faction] ?? {};
-  const cap = level.dwellingsCappedByHuman ? humanDwellingTier(ctx) : Infinity;
-  for (const step of AI_BUILD_ORDER) {
-    for (const [id, def] of Object.entries(tree)) {
-      if (!matches(step, def)) continue;
-      if (def.kind === "dwelling" && (def.tier ?? 0) > Math.min(level.topDwellingTier, cap)) continue;
-      if (canBuild(state, town.id, id) === "ok" && aiCanPay(ctx, def.cost)) return { type: "build", townId: town.id, building: id };
+  const payable = (id: string, kept = 0) => aiMayBuild(ctx, tree[id]) && canBuild(state, town.id, id) === "ok" && aiCanPay(ctx, tree[id].cost, kept);
+  /** The first row of the list among those that are, or are not, the early ones. */
+  const listed = (early: boolean | null) => {
+    for (const step of AI_BUILD_ORDER) {
+      const isEarly = EARLY.includes(step.kind);
+      if (early !== null && early !== isEarly) continue;
+      const id = Object.keys(tree).find((b) => matches(step, tree[b]) && payable(b, isEarly ? 0 : aiGrowthSavings(ctx)));
+      if (id !== undefined) return id;
     }
-  }
-  return null;
+    return undefined;
+  };
+  const needed = aiNeededUpgrades(ctx, town);
+  const upgrade = () => (aiDwellingFirst(ctx, town) ? undefined : needed.flatMap((id) => aiOpenSteps(town, id)).find((id) => payable(id)));
+  const building = needed.length === 0 ? listed(null) : (listed(true) ?? upgrade() ?? listed(false));
+  return building === undefined ? null : { type: "build", townId: town.id, building };
 }
 
 /**
- * Recruiting, from the highest tier down: the tier's base creature, as many as the stock and the reserve allow,
- * into the visiting hero's army when it has room, else the garrison.
+ * Recruiting, from the highest tier down: the tier's base creature, as many as the stock and the gold beside the reserve
+ * and what is kept for growth allow, into the visiting hero's army when it takes recruits (aiTakesRecruits), else the garrison.
  */
 function recruitCommand(ctx: AiContext, town: TownObject): Command | null {
   const visitor = visitingHero(ctx.state, town);
   for (const { creature, stock } of aiHireable(town)) {
-    const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock);
+    const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock, aiGrowthSavings(ctx));
     if (count < 1) continue;
-    const to = visitor && aiArmyFits(visitor.army, creature) ? "visiting" : aiArmyFits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
+    const to = visitor && aiTakesRecruits(visitor.army, creature) ? "visiting" : aiTakesRecruits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
     if (to) return { type: "recruit", townId: town.id, creature, count, to };
-  }
-  return null;
-}
-
-/**
- * The visiting hero takes the garrison's stacks (without a garrison hero) when the difficulty merges armies
- * and the town is not threatened: each stack merges into one of its kind or takes a free slot, as many of it as the
- * hero's Authority allows.
- */
-function pickUpCommand(ctx: AiContext, town: TownObject): Command | null {
-  if (!ctx.level.mergesArmies || town.garrisonHeroId !== null || town.garrison.length === 0) return null;
-  const hero = visitingHero(ctx.state, town);
-  if (!hero || aiTownThreatened(ctx, town)) return null;
-  for (let slot = 0; slot < town.garrison.length; slot++) {
-    const stack = town.garrison[slot];
-    const same = hero.army.findIndex((s) => sameKind(s, stack));
-    const toSlot = same >= 0 ? same : hero.army.length < MAX_ARMY_SLOTS ? hero.army.length : -1;
-    const count = mostThatFits(hero.army, stack, hero.level);
-    if (toSlot < 0 || count < 1) continue;
-    return { type: "moveStack", from: { kind: "garrison", townId: town.id }, fromSlot: slot, to: { kind: "hero", heroId: hero.id }, toSlot, ...(count < stack.count && { count }) };
   }
   return null;
 }
@@ -115,7 +97,7 @@ function hireCommand(ctx: AiContext, town: TownObject): Command | null {
   for (let slot = 0; slot < TAVERN_SLOTS; slot++) {
     if (hireRefusal(state, town.id, slot) !== null) continue;
     const price = hirePrice(player, slot);
-    if (price > 0 && player.resources.gold < price + AI_GOLD_RESERVE) continue;
+    if (price > 0 && player.resources.gold < price + AI_GOLD_RESERVE + aiGrowthSavings(ctx)) continue;
     const saved = state.heroPool.find((e) => e.defId === player.tavern[slot])?.saved;
     places.push({ slot: slot as 0 | 1, value: price === 0 ? Infinity : saved ? armyStrength(state, saved.army, null) : 0 });
   }
@@ -124,10 +106,17 @@ function hireCommand(ctx: AiContext, town: TownObject): Command | null {
   return { type: "hireHero", townId: town.id, slot: aiPick(ctx, places.filter((p) => p.value === best)).slot };
 }
 
-/** Second concern: each own town in id order — build, recruit, hand over the garrison, a spell book, hire. */
+/** Second concern: each own town in id order — build, advance and replenish stacks, recruit, hand stacks to its heroes, a spell book, hire. */
 export function aiTownCommand(ctx: AiContext): Command | null {
   for (const town of aiOwnTowns(ctx)) {
-    const cmd = buildCommand(ctx, town) ?? recruitCommand(ctx, town) ?? pickUpCommand(ctx, town) ?? spellBookCommand(ctx, town) ?? hireCommand(ctx, town);
+    const cmd =
+      buildCommand(ctx, town) ??
+      aiAdvanceCommand(ctx, town) ??
+      aiReplenishCommand(ctx, town) ??
+      recruitCommand(ctx, town) ??
+      aiHandOverCommand(ctx, town) ??
+      spellBookCommand(ctx, town) ??
+      hireCommand(ctx, town);
     if (cmd) return cmd;
   }
   return null;

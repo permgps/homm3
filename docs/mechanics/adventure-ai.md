@@ -1,6 +1,6 @@
 # Adventure AI: goals and their priorities, the attack and defence thresholds, town building and hiring, level-up and spell choices, and what difficulty changes
 
-> Roadmap stage 8 · T-82 · Rules studied: the reference edition's described computer behaviour and an open engine's adventure-AI document (ideas only, no code) · Research date: 2026-12-08
+> Roadmap stage 8 · T-82, T-184 · Rules studied: the reference edition's described computer behaviour and an open engine's adventure-AI document (ideas only, no code) · Research date: 2026-12-08
 
 This brief fixes how a computer player plays its turn on the adventure map: which goals it considers, in which order, how it judges whether an army is weak enough to attack (only through the one army estimate `armyStrength` of `hero/strength.ts`), how it builds, recruits, hires heroes, chooses skills and learns spells, and how the difficulty level changes it. It is built as the pure function `nextAiCommand(world, playerId): Command | null` in the core module `ai`, driven one command at a time through `dispatch` (`aiStep`, `runAiTurn`). It owns no new rule of the game: every move it makes is an ordinary command, refused or accepted like a person's. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`, and a test input `example`.
 
@@ -36,9 +36,9 @@ Boundary: the goals a computer player pursues, their broad order (lasting gains 
 
 1. **Pending choices**: a hero's level-up (`chooseLevelUpSkill`, *Skills*) and a pending visit (`resolveVisit` / `resolveChest`: take gold from a chest when the kingdom has less than `AI_GOLD_RESERVE` gold, else experience; pay at a tree when gold stays above the reserve; fight in the arena for attack).
 2. **Captives** ([captivity](captivity.md), *The computer player*): ransom an own hero of level `AI_RANSOM_MIN_LEVEL` or higher, then take a captive into service, one command at a time, while the conditions hold.
-3. **Towns**, each own town in id order: build (*Building*), recruit (*Recruiting*), hire a hero (*Hiring*).
+3. **Towns**, each own town in id order: build (*Building*), advance and replenish stacks (*Growth of stacks*), recruit (*Recruiting*), hand stacks to the heroes there, hire a hero (*Hiring*).
 4. **Errands** ([errands](errands.md), *The computer player*), each own town in id order: an idle hero there is sent on the best errand of the board; a hero that came back into the garrison and stays steps out.
-5. **Heroes**, each own hero on the map in id order, with movement points left: the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
+5. **Heroes**, each own hero on the map in id order, with movement points left: the way to a town where a ready stack advances (*Growth of stacks*), else the best goal (*Goals*), one `planRoute` then `moveStep` commands until the hero arrives, stops or runs out of points; a hero standing next to its target attacks or visits by the step itself.
 6. `null`: the turn is over.
 
 ### Goals of a hero
@@ -80,11 +80,30 @@ The rule is for the open map. In the regions mode heroes do not walk, and the co
 ### Building
 
 Once a day (or once every `buildEveryDays` days of `AI_DIFFICULTY`) per town, the first building of `AI_BUILD_ORDER` that the town may build now (`canBuild`) and the kingdom can pay while keeping `AI_GOLD_RESERVE` gold (`our value`, the order puts income and growth first, as the open engine's building behaviour does):
-`villageHall`, `townHall`, `fort`, `dwelling1`, `dwelling2`, `tavern`, `dwelling3`, `mageGuild1`, `marketplace`, `dwelling4`, `citadel`, `cityHall`, `dwelling1Upgrade1`, `dwelling2Upgrade1`, `dwelling5`, `dwelling3Upgrade1`, `mageGuild2`, `resourceSilo`, `dwelling6`, `dwelling4Upgrade1`, `castle`, `blacksmith`, `dwelling5Upgrade1`, `dwelling7`, `mageGuild3`, `dwelling6Upgrade1`, `capitol`, `dwelling7Upgrade1`, `mageGuild4`, `mageGuild5`, then the faction's special buildings in table order. Dwellings above `topDwellingTier` are skipped, and with `dwellingsCappedByHuman` no dwelling tier above the best basic dwelling tier any human player has built.
+`villageHall`, `townHall`, `fort`, `dwelling1`, `dwelling2`, `tavern`, `dwelling3`, `mageGuild1`, `marketplace`, `dwelling4`, `citadel`, `cityHall`, `dwelling5`, `mageGuild2`, `resourceSilo`, `dwelling6`, `castle`, `blacksmith`, `dwelling7`, `mageGuild3`, `capitol`, `mageGuild4`, `mageGuild5`, then the faction's growth and special buildings in table order.
+
+The upgrades of the dwellings are in no list: one is built when a stack of the player is close to the limit of the stage before it (*Growth of stacks*) and no own town of the faction has it. It then stands after the dwellings and the buildings of income (halls, the silo) and before everything else of the list, a missing requirement of it in the same place. It waits while a dwelling of a new creature level whose requirements are met can be paid now or within `AI_DWELLING_INCOME_DAYS` **3** days of income. Dwellings above `topDwellingTier` are skipped, and with `dwellingsCappedByHuman` no dwelling tier above the best basic dwelling tier any human player has built.
 
 ### Recruiting
 
-In each own town, from the highest tier down, every creature available that the kingdom can pay while keeping `AI_GOLD_RESERVE` gold, into the visiting hero's army if one stands there with room, else into the garrison. Only base creatures are hired ([creature-growth-paths](creature-growth-paths.md)). A hero in a town takes the garrison's stacks when its army has room and the town is not threatened (`moveStack`), as many as its Authority allows, and only when `mergesArmies` allows.
+In each own town, from the highest tier down, every creature available that the kingdom can pay while keeping `AI_GOLD_RESERVE` gold, into the visiting hero's army if one stands there with room, else into the garrison; never into a stack that is close to its next stage (*Growth of stacks*). Only base creatures are hired ([creature-growth-paths](creature-growth-paths.md)). A hero in a town takes the garrison's stacks when its army has room and the town is not threatened (`moveStack`), as many as its Authority allows, and only when `mergesArmies` allows.
+
+### Growth of stacks
+
+The computer player develops its stacks by the rules of [creature-growth-paths](creature-growth-paths.md), with commands a person has too (`src/game/ai/growth.ts`; the rules are `fixed by the user`, the numbers starting ones; the reference has no growth of stacks).
+
+- **What it gathers.** A stack with a stage ahead of it is *close* when it is within `AI_CLOSE_EXP` **10** experience of the limit of its stage. No recruit and no other stack is poured into it when that would cost it experience, and it is poured into none. Recruits then take a free place or join another stack of their kind; with a hero whose first stack of the kind is close they come through the garrison, because hiring always fills the first one. With no such place they stay in the town. The same holds at a map dwelling, for a pack that offers to join and for a garrison that is picked up.
+- **When a hero goes home.** A hero with a ready stack goes to an own town of its faction where the stack can advance: the upgrade stands there, or no own town has it, a building day comes no later than the hero, its requirements are met, nothing goes before it (*Building*), and the gold covers the building and at least one creature; Authority must have room for one, and a part of a stack needs a free place. It goes before any other goal of the table, but
+  - not while an own town it can reach is under threat (*defend an own town*), nor from a town left without defence: one with nobody in its garrison, or one that a rival stronger than what stays can reach within `AI_LEAVE_DAYS` **2** days;
+  - a town it can capture this turn or the next and a mine it can capture this turn come first, by the route it would walk.
+
+  Of several towns it keeps to the one its route already leads to, else the nearest. In the town itself it waits for the building day.
+- **No turning back.** What the hero went for is kept for it: the gold for the stage and for the upgrade, or for what the town must build before the upgrade (a citadel for stage II), is not spent on recruits, on buildings of lesser use or on a new hero. A hero on its way turns only for a reason named above: a threat, a capture, a stronger rival on the way, or when the stack, the town or the price is gone.
+- **Which way.** A stack that shoots goes to onslaught. In an army with a shooter a melee stack of `AI_COVER_STEPS` **4** steps or fewer covers it and goes to fortitude; every other stack goes to onslaught. Nothing is drawn.
+- **How many.** The whole stack; when Authority or the gold allows only a part, that part is split off and advances. A stack of a garrison advances where it stands.
+- **Who leads them.** In a town the strongest hero (`armyStrength`, when equal the higher level) gets the advanced stacks first, the dearest first (count × `stackAiValue`), then the other hero of the town. A stack that fits only in part is split when the hero has a free place, else it goes whole to the next one, or stays in the garrison. Only where the difficulty merges armies.
+- **Replenishing.** An advanced stack that is not close is replenished where the rule allows it, from the stock of the town or from a base stack that is not close itself, with as many creatures as keep it within `AI_REPLENISH_LEVELS` **2** levels of its level at the start of the turn. For that every kind of stack is replenished once a turn: `Player.replenished` names the kinds of this turn and is dropped at the day start.
+- **In the regions mode** all of it holds with a turn of a week: "within 2 days" is the coming turn, "within 3 days of income" the income of the coming turn. The towns do their business first, so a hero goes only to a region whose upgrade already stands. It can come back in the same gathering, so an empty garrison does not hold it; a rival beside its region that is stronger than what stays does.
 
 ### Hiring
 
@@ -131,6 +150,7 @@ All `our value`:
 - `AI_NEUTRAL_RATIO = 1.3` — own strength over a wandering stack, a mine's, dwelling's or artifact's guard before fighting it.
 - `AI_THREAT_DAYS = 1` — an enemy hero that can reach a town within this many days threatens it.
 - `AI_MAX_GOAL_DAYS = 3` — goals further away are not considered.
+- `AI_CLOSE_EXP = 10`, `AI_LEAVE_DAYS = 2`, `AI_DWELLING_INCOME_DAYS = 3`, `AI_COVER_STEPS = 4`, `AI_REPLENISH_LEVELS = 2` — *Growth of stacks* and *Building*; starting numbers.
 - `AI_GOLD_RESERVE = 1000` — gold the AI keeps when it builds, recruits, hires or pays.
 - `AI_MAX_COMMANDS_PER_TURN = 500` — the driver ends a computer turn after this many commands.
 - `AI_GOAL_VALUES` — the table of *Goals of a hero* (keys `defendTown`, `captureTown`, `attackHero`, `captureMine`, `captureDwelling`, `pickArtifact`, `visitObject`, `collectChest`, `collectPile`, `fightStack`, `fightForExperience`, `explore`, `takeErrand`, `recruitInTown`).
@@ -156,6 +176,7 @@ In `src/game/ai/*.test.ts` and `src/game/commands.test.ts` (`describe("aiStep")`
 - the same state and player give the same command (determinism), and a saved state resumes the same command sequence;
 - what it does with captives: `captivity.md`, *Tests* (`src/game/ai/captivity.test.ts`); what it does with errands: `errands.md`, *Tests* (`src/game/ai/errands.test.ts`);
 - a hero leaves a threatened town for a sure victory of the same day, keeps to it on the way, stays when the victory is a day too far or not sure, and leaves the town to a third player only for a better one (`src/game/ai/sally.test.ts`);
+- the growth of stacks, a test for every line of its section, on the open map (`src/game/ai/growth.test.ts`) and in the regions mode (`src/game/lands.growth.test.ts`);
 - an AI-versus-AI game runs three months without a refused command loop (smoke).
 
 ## Sources
