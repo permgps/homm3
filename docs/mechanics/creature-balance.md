@@ -73,7 +73,8 @@ Every row is identified by a neutral key `town/tier/upgraded/n`. Here `n` is the
 ## What we change and why
 
 - **Value numbers by method, not by hand.** The reference designers set AI and fight values by judgment ([AI and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value)). We cannot reuse their per-creature numbers for new creatures, so we fit a weighted method to the 141 rows and compute both values of every creature of ours with it.
-- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. Every other ability adds 0. The stage-2 ability library brings no new weights.
+- **Abilities weighed in stages.** In stage 0 the method weighs only three abilities, `flying`, `shooter` and `noRetaliation`, because those are the only ones the reference rows record. The stage-2 ability library brought no new weights. The stages of a creature line brought two, for `doubleStrike` and `doubleShot` (`our value`): without them a creature that strikes or shoots twice cost as much as one that does it once, and won nearly every battle of equal value ([the dangerous pairs](creature-growth-paths.md#the-dangerous-pairs)). Every other ability adds 0.
+- **Some values are set by battles.** The method knows nothing of an army where the creatures of level 7 stand alone, of drained life or of a wound that closes every turn. Where battles contradict it, the creature is named with its factor and its reason in [Creatures valued by battles](#creatures-valued-by-battles); the general tolerances stay as they are.
 - **Faction average over 8 towns.** The corridors include town 9, but the faction-strength average uses only towns 1–8. This is the user's decision, which excludes the expansion's elemental town from the average.
 - **One growth per tier.** In the reference game the growth of a tier differs a little between towns. We use one value per tier, the median of the nine towns (see *Formula*), and it is shared by base and upgraded creatures. Tier 7 = 1 per week is `fixed by the user`. Our rule gives 1 for tier 7 too, so the two agree.
 - **Tolerances are the user's.** `STAT_TOLERANCE = 0.15` is `fixed by the user`, `COST_TOLERANCE = 0.10` is `fixed by the user` and `FACTION_STRENGTH_TOLERANCE = 0.10` is `fixed by the user`.
@@ -164,6 +165,8 @@ function weightedValue(def, abilities):            // abilities: list of ability
     if def.shots > 0:                 s += K.shooter        // "shooter" is read from shots, never from the list
     if "flying" in abilities:         s += K.flying
     if "noRetaliation" in abilities:  s += K.noRetaliation
+    if "doubleStrike" in abilities:   s += K.doubleStrike
+    if "doubleShot" in abilities:     s += K.doubleShot
     // every other ability id adds 0
     result[out] = floor(exp(s) + 0.5)                       // round half up to an integer
   return result
@@ -183,6 +186,10 @@ Each ability's weight is the fitted term added to `s`. Its multiplier is `exp(we
 | `flying` | 0.0154 | 1.0155 | -0.0461 | 0.9549 | 42 |
 | `shooter` (`shots > 0`) | 0.2068 | 1.2297 | -0.0236 | 0.9767 | 29 |
 | `noRetaliation` | 0.2343 | 1.2640 | 0.2065 | 1.2294 | 13 |
+| `doubleStrike` | 0.2 | 1.2214 | 0.2 | 1.2214 | — (`our value`) |
+| `doubleShot` | 0.32 | 1.3771 | 0.32 | 1.3771 | — (`our value`) |
+
+The last two are not fitted on the rows, which do not record them. They follow what `TRAIT_VALUE_PERCENT` says of the same traits when a path brings them: a creature with two strikes is worth about a fifth more, one with two shots about two fifths more, by [duels of equal value](creature-growth-paths.md#the-duels-of-the-traits). One weight serves creatures of all levels.
 
 The fight weights of `flying` and `shooter` come out slightly negative. They are fitted results, not design rules. They agree with the rule for fliers and shooters (step 6 of *Design method*): in the reference rows, fliers and shooters pay for the ability with lower health and attack (see *Pure-fighter medians*).
 
@@ -193,7 +200,25 @@ The fight weights of `flying` and `shooter` come out slightly negative. They are
 | aiValue | 8.70 % | 55.66 % (`0/7/false/1`) | 78 | 133 |
 | fightValue | 7.69 % | 59.62 % (`0/7/false/1`) | 86 | 131 |
 
-The worst row is the tier-7 neutral spellcaster dragon. Its value comes mostly from abilities the method does not weigh. The next-largest errors are also on rows whose worth rests partly on abilities the method does not weigh, for example `1/7/true/1` and `3/7/true/1`. This is why the corridor test bounds AI and fight value by the tier's min and max rather than by a tight band.
+The rows are computed without the two weights of our own. The worst row is the tier-7 neutral spellcaster dragon. Its value comes mostly from abilities the method does not weigh. The next-largest errors are also on rows whose worth rests partly on abilities the method does not weigh, for example `1/7/true/1` and `3/7/true/1`. This is why the corridor test bounds AI and fight value by the tier's min and max rather than by a tight band.
+
+### Creatures valued by battles
+
+`VALUE_BY_BATTLES` (`our value`): the creatures whose `aiValue` and `fightValue` are the values of the method times a factor. Everything else about them follows the general rules: the corridors, the ratio of the stages, the difference of the directions, the price. None of these limits is widened for them.
+
+| creature | factor | reason |
+|---|---|---|
+| `unbreakable` | 0.86 | At the value of the method it loses to `duellist` with its two strikes: the method weighs its health too high for a creature this small. |
+| `giantLion` | 0.89 | Level 7 stands alone or in twos in an army. It runs ahead and is struck first, and its aura takes nothing from a lone enemy. |
+| `fireManeLion` | 0.90 | It runs ahead and is struck first. |
+| `skyLion` | 0.93 | It runs ahead and is struck first. |
+| `guardianLion` | 1.46 | `regeneration` gives back 50 health a turn, a fifth of a lone creature. In a stack of fifty it is worth nothing. |
+| `stoneManeLion` | 1.30 | A lone creature of this health outlasts what the method expects of it. |
+| `bulwarkLion` | 1.42 | A lone creature of this health outlasts what the method expects of it. |
+| `moonWerewolf` | 1.19 | `lifeDrain` gives it back its fallen, and the method does not weigh it. |
+| `eternitySerpent` | 1.32 | `regeneration`, as for `guardianLion`. |
+
+The lions and the serpent are set by battles of whole armies, `npm run sim -- battles --stage N --direction onslaught`, the others by duels. The two kinds disagree at level 7: in a duel of fifty creatures a side the lions of Onslaught win nearly always at these values, see [the lions in duels](creature-growth-paths.md#the-lions-in-duels). The armies were chosen because nobody has fifty lions.
 
 ### Strong abilities
 
@@ -221,7 +246,7 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 
 1. Pick the tier (1–7) and whether the creature is base or upgraded.
 2. Choose `attack`, `defense`, `minDamage`, `maxDamage`, `hp`, `speed` and `shots` inside `CREATURE_CORRIDORS[tier][group]`. At most one of the six stats `attack`, `defense`, `hp`, `minDamage`, `maxDamage`, `speed` may lie outside, by at most `STAT_TOLERANCE` (lower bound `min × (1 − 0.15)`, upper bound `max × (1 + 0.15)`), and only if the creature has an ability from `STRONG_ABILITIES`. Aim near the median: the corridor's min and max are set by single extreme creatures.
-3. Compute `{ aiValue, fightValue } = weightedValue(def, abilities)` and check that both lie inside the tier's corridor `[min, max]` for those two characteristics.
+3. Compute `{ aiValue, fightValue } = weightedValue(def, abilities)`, times the factor of [Creatures valued by battles](#creatures-valued-by-battles) when the creature is named there, and check that both lie inside the tier's corridor `[min, max]` for those two characteristics.
 4. Set `cost.gold ≈ COST_PER_AI_VALUE[tier] × aiValue`, within `COST_TOLERANCE` (±10 %).
 5. Set `growth = TIER_GROWTH[tier]`.
 6. If the creature flies, shoots (`shots > 0`) or takes no retaliation, its `hp` **or** its `attack` must be below the tier's pure-fighter median (`PURE_FIGHTER_MEDIANS[tier]`).
@@ -245,6 +270,7 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 | `STAGE_VALUE_TOLERANCE` | `0.10` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
 | `DIRECTION_VALUE_TOLERANCE` | `0.08` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
 | `FACTION_STRENGTH_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
+| `VALUE_BY_BATTLES` | factor and reason of nine creatures — `our value` | *Formula → Creatures valued by battles* |
 
 Outside `config.ts`: `REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]` and the reference rows go to `src/game/testing/referenceCreatures.ts`, `weightedValue` with the coefficients of *Formula* goes to `src/game/testing/balanceMethod.ts`, and `STRONG_ABILITIES` goes to `src/game/content/abilities.ts`.
 
@@ -540,6 +566,8 @@ The balance test (`src/game/content/balance.test.ts`) transcribes the reference 
 | `1/2/false/1` [Archer](https://heroes.thelazy.net/index.php/Archer) | 6/3/2–3/10/4/12, `[]` (shooter from shots) | 4.850562 → 127.8121 → **128** (126) | 4.714189 → 111.5183 → **112** (115) |
 | `5/4/false/1` [Vampire](https://heroes.thelazy.net/index.php/Vampire) | 10/9/5–8/30/6/0, `["flying", "noRetaliation"]` | 6.279875 → 533.7219 → **534** (555) | 6.170992 → 478.6609 → **479** (518) |
 
+- The two weights of our own: 13/10/6–10/38/6/0 is worth 573 / 566 with `[]`, 700 / 691 with `["doubleStrike"]` and 789 / 779 with `["doubleShot"]` (`example`).
+- `VALUE_BY_BATTLES` names exactly the creatures of the table, each with a reason, and each of them really lies off the method; every other creature equals the method within 1.
 - Fit error: recomputing over the 141 rows gives a median relative error of 8.70 % (ai) and 7.69 % (fight), and a worst of 55.66 % and 59.62 %. A test may assert median error < 10 % and worst < 60 % (thresholds: `our value`).
 - Faction strength for all **4** combinations of variants of each faction, and the price of each further variant against the first one's.
 - Design-method checks on every creature of ours (corridors with the tolerance, cost ratio, growth, pure-fighter rule, stat row differs from all 141 rows). These checks belong to the balance test, using the rules of *Design method*.

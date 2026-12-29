@@ -175,92 +175,94 @@ Seeds 1 and 2, 200 battles each, the stack with the trait against the same creat
 | `accurateHurler` | `defenseReduction` | 3 | 49.0 | fireHurler 49.3, slingerForeman 48.8 |
 | `shieldSlinger` | `noMeleePenalty` | 3 | 50.1 | watchSlinger 54.8, fireHurler 43.5, slingerForeman 52.0 |
 | `watchSlinger` | `retaliations` | 0 | 50.3 | fireHurler 50.5, slingerForeman 50.0 |
-| `spearman` | `noRetaliation` | 33 | 48.8 | lineGuard 50.3, duellist 51.8, unbreakable 44.5 |
-| `halberdier` | `frontArcAttack` | 18 | 50.1 | duellist 51.5, unbreakable 48.8 |
-| `warhound` | `noRetaliation` | 35 | 51.2 | chainDog 57.3, sunHound 48.3, houndLeader 48.0 |
-| `dawnHound` | `chargeBonus` | 5 | 50.9 | sunHound 51.3, houndLeader 50.5 |
-| `watchdog` | `retaliations` | 1 | 48.9 | chainDog 41.3, sunHound 50.5, houndLeader 55.0 |
-| `chainDog` | `binding` | 2 | 50.4 | sunHound 50.5, houndLeader 50.3 |
-| `siegeCrossbowman` | `defenseReduction` | 7 + 3 | 48.8 | paviseBearer 47.5, dawnCrossbowman 50.0, shooterCaptain 48.8 |
-| `masterCrossbowman` | `doubleShot` | 38 | 50.4 | dawnCrossbowman 51.0, shooterCaptain 49.8 |
-| `heavyCrossbowman` | `noMeleePenalty` | 1 | 48.3 | paviseBearer 47.3, dawnCrossbowman 49.8, shooterCaptain 47.8 |
-| `vanguardBearer` | `noRetaliation` | 33 | 50.5 | bannerKeeper 54.0, lineMarshal 51.8, dawnVoice 45.8 |
-| `commander` | `frontArcAttack` | 12 | 49.8 | lineMarshal 51.8, dawnVoice 47.8 |
-| `guardCaptain` | `luckAura` | 2 | 50.3 | bannerKeeper 51.5, lineMarshal 52.0, dawnVoice 47.3 |
-| `bannerKeeper` | `fearless` | 0 | 48.9 | lineMarshal 51.8, dawnVoice 46.0 |
-| `paladin` | `noRetaliation` | 31 | 50.7 | faithShield 53.5, punishingKnight 50.3, lightbearer 48.3 |
-| `dawnKnight` | `chargeBonus` | 3 | 50.3 | punishingKnight 50.3, lightbearer 50.3 |
-| `oathkeeper` | `retaliations` | 0 + 3 | 52.1 | faithShield 52.5, punishingKnight 50.3, lightbearer 53.5 |
-| `giantLion` | `moraleAura` | 1 | 45.6 | stoneManeLion 48.3, skyLion 45.0, bulwarkLion 43.5 |
-| `fireManeLion` | `lineBreath` | 11 | 47.5 | skyLion 49.5, bulwarkLion 45.5 |
-| `guardianLion` | `regeneration` | 0 | 54.8 | stoneManeLion 57.5, skyLion 50.5, bulwarkLion 56.5 |
-| `poisonSwarm` | `noRetaliation` | 26 | 50.6 | denseSwarm 54.5, stormSwarm 44.5, eternalSwarm 52.8 |
-| `bloodSwarm` | `doubleStrike` | 17 | 50.6 | stormSwarm 47.8, eternalSwarm 53.5 |
-| `royalSwarm` | `spellOnHit` | 2 | 49.3 | denseSwarm 47.0, stormSwarm 51.8, eternalSwarm 49.0 |
-| `denseSwarm` | `regeneration` | 1 | 48.5 | stormSwarm 51.0, eternalSwarm 46.0 |
-| `masterFalconer` | `noRangePenalty` | 42 | 50.1 | watchFalconer 50.5, hawkMaster 49.8, birdLord 50.0 |
-| `eagler` | `doubleShot` | 38 | 50.0 | hawkMaster 51.0, birdLord 49.0 |
-| `forestFalconer` | `noMeleePenalty` | 1 | 48.7 | watchFalconer 49.3, hawkMaster 49.3, birdLord 47.5 |
-| `watchFalconer` | `retaliations` | 0 | 50.5 | hawkMaster 50.5, birdLord 50.5 |
+| `spearman` | `noRetaliation` | 29 | 54.3 | lineGuard 55.5, duellist 51.5, unbreakable 56.0 |
+| `halberdier` | `frontArcAttack` | 11 | 53.0 | duellist 55.8, unbreakable 50.3 |
+| `warhound` | `noRetaliation` | 37 | 46.9 | chainDog 50.8, sunHound 50.3, houndLeader 39.8 |
+| `dawnHound` | `chargeBonus` | 7 | 45.9 | sunHound 50.3, houndLeader 41.5 |
+| `watchdog` | `retaliations` | 1 | 47.0 | chainDog 42.3, sunHound 50.3, houndLeader 48.5 |
+| `chainDog` | `binding` | 2 | 48.9 | sunHound 50.0, houndLeader 47.8 |
+| `siegeCrossbowman` | `defenseReduction` | 7 + 3 | 48.8 | paviseBearer 46.5, dawnCrossbowman 50.0, shooterCaptain 49.8 |
+| `masterCrossbowman` | `doubleShot` | 42 | 47.1 | dawnCrossbowman 50.3, shooterCaptain 44.0 |
+| `heavyCrossbowman` | `noMeleePenalty` | 0 | 53.4 | paviseBearer 56.3, dawnCrossbowman 50.5, shooterCaptain 53.5 |
+| `vanguardBearer` | `noRetaliation` | 30 | 53.8 | bannerKeeper 57.5, lineMarshal 51.8, dawnVoice 52.3 |
+| `commander` | `frontArcAttack` | 15 | 48.4 | lineMarshal 55.8, dawnVoice 41.0 |
+| `guardCaptain` | `luckAura` | 3 | 45.9 | bannerKeeper 44.5, lineMarshal 51.8, dawnVoice 41.5 |
+| `bannerKeeper` | `fearless` | 0 | 49.3 | lineMarshal 51.8, dawnVoice 46.8 |
+| `paladin` | `noRetaliation` | 35 | 46.8 | faithShield 47.5, punishingKnight 50.3, lightbearer 42.8 |
+| `dawnKnight` | `chargeBonus` | 5 | 47.1 | punishingKnight 50.3, lightbearer 44.0 |
+| `oathkeeper` | `retaliations` | 0 + 3 | 50.5 | faithShield 50.8, punishingKnight 50.3, lightbearer 50.5 |
+| `giantLion` | `moraleAura` | 1 | 46.2 | stoneManeLion 49.8, skyLion 43.8, bulwarkLion 45.0 |
+| `fireManeLion` | `lineBreath` | 11 | 47.6 | skyLion 49.0, bulwarkLion 46.3 |
+| `guardianLion` | `regeneration` | 0 | 54.5 | stoneManeLion 57.8, skyLion 48.5, bulwarkLion 57.3 |
+| `poisonSwarm` | `noRetaliation` | 31 | 47.4 | denseSwarm 49.8, stormSwarm 44.0, eternalSwarm 48.5 |
+| `bloodSwarm` | `doubleStrike` | 22 | 45.1 | stormSwarm 45.5, eternalSwarm 44.8 |
+| `royalSwarm` | `spellOnHit` | 2 | 52.5 | denseSwarm 57.8, stormSwarm 51.3, eternalSwarm 48.5 |
+| `denseSwarm` | `regeneration` | 0 | 52.0 | stormSwarm 50.8, eternalSwarm 53.3 |
+| `masterFalconer` | `noRangePenalty` | 43 | 47.3 | watchFalconer 42.3, hawkMaster 49.0, birdLord 50.8 |
+| `eagler` | `doubleShot` | 42 | 47.3 | hawkMaster 49.3, birdLord 45.3 |
+| `forestFalconer` | `noMeleePenalty` | 2 | 49.6 | watchFalconer 53.5, hawkMaster 48.3, birdLord 47.0 |
+| `watchFalconer` | `retaliations` | 0 | 51.1 | hawkMaster 50.5, birdLord 51.8 |
 | `tusker` | `defenseReduction` | 6 | 50.3 | seasonedBoar 51.0, giantBoar 46.5, indomitableBoar 53.3 |
 | `ironBoar` | `chargeBonus` | 3 | 48.3 | giantBoar 46.5, indomitableBoar 50.0 |
 | `bristleback` | `damageReflect` | 10 | 47.7 | seasonedBoar 46.8, giantBoar 45.3, indomitableBoar 51.0 |
 | `seasonedBoar` | `retaliations` | 0 | 52.4 | giantBoar 51.5, indomitableBoar 53.3 |
-| `rogueBear` | `doubleStrike` | 21 | 49.1 | caveBear 71.3, ancientBear 38.8, mossBear 37.3 |
-| `caveBear` | `noRetaliation` | 33 | 50.1 | ancientBear 47.8, mossBear 52.5 |
-| `stoneBear` | `retaliations` | 0 | 51.7 | sleepingMountain 51.0, ancientBear 52.5, mossBear 51.5 |
-| `sleepingMountain` | `regeneration` | 2 | 52.5 | ancientBear 48.5, mossBear 56.5 |
-| `thornDruid` | `spellOnHit` | 4 | 50.1 | groveKeeper 52.3, stormDruid 49.8, forestSpeaker 48.3 |
-| `thunderDruid` | `areaShot` | 71 | 50.1 | stormDruid 50.0, forestSpeaker 50.3 |
-| `archdruid` | `spellcaster` | 0 | 48.8 | thunderDruid 49.5, stormDruid 49.8, forestSpeaker 47.0 |
-| `groveKeeper` | `spellcaster` | 0 | 48.4 | stormDruid 49.8, forestSpeaker 47.0 |
-| `packLeader` | `noRetaliation` | 33 | 49.9 | oldWerewolf 52.3, werewolfPrince 50.3, cursedLeader 47.3 |
-| `greyHunter` | `chargeBonus` | 3 | 49.5 | werewolfPrince 50.3, cursedLeader 48.8 |
-| `moonWerewolf` | `lifeDrain` | 41 | 51.0 | oldWerewolf 52.5, werewolfPrince 45.8, cursedLeader 54.8 |
-| `fangedSerpent` | `noRetaliation` | 17 | 49.8 | scalySerpent 39.5, progenitorSerpent 49.3, eternitySerpent 60.5 |
-| `stormSerpent` | `lineBreath` | 0 | 48.6 | progenitorSerpent 47.5, eternitySerpent 49.8 |
-| `scalySerpent` | `damageReflect` | 5 | 52.5 | progenitorSerpent 48.3, eternitySerpent 56.8 |
-
-`rogueBear` was 19 % by the duels of `sleepingMountain`, `ancientBear` and `mossBear`; it is 21 % because `caveBear`, which joins two strikes with no retaliation, gets more from it than the others: the pair fell from 78.5 to 71.5 % against `caveBear:stoneBear`. At 23 % the pair would stand at 64 %, but the mean of the three carriers below falls to about 40 %.
+| `rogueBear` | `doubleStrike` | 21 | 45.2 | caveBear 53.3, ancientBear 41.0, mossBear 41.3 |
+| `caveBear` | `noRetaliation` | 33 | 46.0 | ancientBear 44.8, mossBear 47.3 |
+| `stoneBear` | `retaliations` | 0 | 51.4 | sleepingMountain 51.8, ancientBear 50.8, mossBear 51.8 |
+| `sleepingMountain` | `regeneration` | 1 | 48.6 | ancientBear 49.0, mossBear 48.3 |
+| `thornDruid` | `spellOnHit` | 4 | 47.5 | groveKeeper 45.8, stormDruid 49.3, forestSpeaker 47.5 |
+| `thunderDruid` | `areaShot` | 76 | 48.3 | stormDruid 50.0, forestSpeaker 46.5 |
+| `archdruid` | `spellcaster` | 0 | 48.8 | thunderDruid 50.0, stormDruid 49.8, forestSpeaker 46.5 |
+| `groveKeeper` | `spellcaster` | 0 | 47.9 | stormDruid 49.8, forestSpeaker 46.0 |
+| `packLeader` | `noRetaliation` | 37 | 46.0 | oldWerewolf 46.0, werewolfPrince 50.3, cursedLeader 41.8 |
+| `greyHunter` | `chargeBonus` | 4 | 45.8 | werewolfPrince 50.3, cursedLeader 41.3 |
+| `moonWerewolf` | `lifeDrain` | 41 | 52.3 | oldWerewolf 51.5, werewolfPrince 46.5, cursedLeader 59.0 |
+| `fangedSerpent` | `noRetaliation` | 17 | 51.9 | scalySerpent 39.5, progenitorSerpent 49.3, eternitySerpent 67.0 |
+| `stormSerpent` | `lineBreath` | 0 | 49.1 | progenitorSerpent 47.5, eternitySerpent 50.8 |
+| `scalySerpent` | `damageReflect` | 6 | 48.6 | progenitorSerpent 42.8, eternitySerpent 54.5 |
 
 ### The charge
 
-At the 5 % a hex of the reference game the trait added 4, 2, 2 and 2 % to `dawnHound`, `dawnKnight`, `ironBoar` and `greyHunter`, less than the 3 % it must be worth. `CHARGE_BONUS_PERCENT_PER_HEX` is therefore **6**: the four are worth 5, 3, 3 and 3 %.
+At the 5 % a hex of the reference game the trait added 4, 2, 2 and 2 % to `dawnHound`, `dawnKnight`, `ironBoar` and `greyHunter`, less than the 3 % it must be worth. `CHARGE_BONUS_PERCENT_PER_HEX` is therefore **6**: the four are worth 7, 5, 3 and 4 %.
 
 ### The dangerous pairs
 
-A path that has two strikes or two shots together with no retaliation, an area shot or a strike at three hexes, against every other path of its line and stage; seeds 1 and 2, 200 battles each; the last two kinds with three stacks a side. No path should win more than 60 % against another one.
+A path that has two strikes or two shots together with no retaliation, an area shot or a strike at three hexes, against every other path of its line and stage; seeds 1 and 2, 200 battles each; the last two kinds with three stacks a side. No path may win more than 60 % against another one.
 
-| Two strikes or shots with | Stage | Path | Mean of wins | More than 60 % against |
+| Two strikes or shots with | Stage | Path | Mean of wins | Most wins |
 |---|---|---|---|---|
-| no retaliation | II | `bloodSwarm:poisonSwarm` | 55.0 | denseSwarm:poisonSwarm 64.8 |
-| no retaliation | II | `caveBear:rogueBear` | 58.3 | caveBear:stoneBear 71.3 |
-| no retaliation | III | `ancientBear:rogueBear,caveBear` | 56.3 | ancientBear:stoneBear,caveBear 74.3; mossBear:stoneBear,caveBear 71.0 |
-| no retaliation | III | `duellist:spearman,halberdier` | 38.6 | none |
-| no retaliation | III | `duellist:spearman,lineGuard` | 55.7 | unbreakable:spearman,halberdier 92.3; unbreakable:ironclad,halberdier 63.0 |
-| no retaliation | III | `eternalSwarm:poisonSwarm,bloodSwarm` | 75.7 | stormSwarm:poisonSwarm,bloodSwarm 84.0; stormSwarm:poisonSwarm,denseSwarm 90.5; eternalSwarm:poisonSwarm,denseSwarm 73.0; stormSwarm:royalSwarm,bloodSwarm 83.8; stormSwarm:royalSwarm,denseSwarm 88.3 |
-| no retaliation | III | `lineMarshal:vanguardBearer,bannerKeeper` | 67.2 | dawnVoice:vanguardBearer,commander 93.3; dawnVoice:vanguardBearer,bannerKeeper 82.8; dawnVoice:guardCaptain,commander 82.5 |
-| no retaliation | III | `lineMarshal:vanguardBearer,commander` | 54.9 | dawnVoice:vanguardBearer,commander 82.8 |
-| no retaliation | III | `mossBear:rogueBear,caveBear` | 65.1 | ancientBear:stoneBear,caveBear 98.8; mossBear:stoneBear,caveBear 99.3 |
-| no retaliation | III | `punishingKnight:paladin,dawnKnight` | 70.4 | lightbearer:paladin,dawnKnight 85.8; lightbearer:paladin,faithShield 87.0; lightbearer:oathkeeper,dawnKnight 83.8; lightbearer:oathkeeper,faithShield 85.5 |
-| no retaliation | III | `punishingKnight:paladin,faithShield` | 69.7 | lightbearer:paladin,dawnKnight 85.3; lightbearer:paladin,faithShield 86.3; lightbearer:oathkeeper,dawnKnight 82.5; lightbearer:oathkeeper,faithShield 83.3 |
-| no retaliation | III | `stormSwarm:poisonSwarm,bloodSwarm` | 34.3 | none |
-| no retaliation | III | `sunHound:warhound,chainDog` | 32.4 | none |
-| no retaliation | III | `sunHound:warhound,dawnHound` | 45.4 | houndLeader:warhound,chainDog 79.8 |
-| no retaliation | III | `werewolfPrince:packLeader,greyHunter` | 73.0 | cursedLeader:packLeader,greyHunter 85.0; cursedLeader:packLeader,oldWerewolf 86.0; cursedLeader:moonWerewolf,greyHunter 91.5; cursedLeader:moonWerewolf,oldWerewolf 97.3 |
-| no retaliation | III | `werewolfPrince:packLeader,oldWerewolf` | 72.7 | cursedLeader:packLeader,greyHunter 84.8; cursedLeader:packLeader,oldWerewolf 86.3; cursedLeader:moonWerewolf,greyHunter 89.5; cursedLeader:moonWerewolf,oldWerewolf 97.5 |
-| area | III | `stormDruid:archdruid,thunderDruid` | 78.6 | forestSpeaker:thornDruid,thunderDruid 100.0; forestSpeaker:thornDruid,groveKeeper 100.0; forestSpeaker:archdruid,thunderDruid 100.0; forestSpeaker:archdruid,groveKeeper 100.0 |
-| area | III | `stormDruid:thornDruid,thunderDruid` | 78.6 | forestSpeaker:thornDruid,thunderDruid 100.0; forestSpeaker:thornDruid,groveKeeper 100.0; forestSpeaker:archdruid,thunderDruid 100.0; forestSpeaker:archdruid,groveKeeper 100.0 |
-| three hexes | III | `duellist:ironclad,halberdier` | 54.6 | unbreakable:spearman,lineGuard 87.0 |
-| three hexes | III | `duellist:spearman,halberdier` | 46.8 | unbreakable:spearman,lineGuard 71.8 |
-| three hexes | III | `lineMarshal:guardCaptain,commander` | 68.7 | dawnVoice:vanguardBearer,commander 83.0; lineMarshal:vanguardBearer,bannerKeeper 66.0; dawnVoice:vanguardBearer,bannerKeeper 94.8; dawnVoice:guardCaptain,bannerKeeper 68.8 |
-| three hexes | III | `lineMarshal:vanguardBearer,commander` | 54.8 | dawnVoice:vanguardBearer,commander 69.3; dawnVoice:vanguardBearer,bannerKeeper 82.0 |
+| no retaliation | II | `bloodSwarm:poisonSwarm` | 51.3 | 52.5 against `denseSwarm:poisonSwarm` |
+| no retaliation | II | `caveBear:rogueBear` | 51.1 | 53.3 against `caveBear:stoneBear` |
+| no retaliation | III | `ancientBear:rogueBear,caveBear` | 50.6 | 52.8 against `ancientBear:stoneBear,caveBear` |
+| no retaliation | III | `duellist:spearman,halberdier` | 48.3 | 54.3 against `unbreakable:spearman,halberdier` |
+| no retaliation | III | `duellist:spearman,lineGuard` | 52.6 | 56.3 against `unbreakable:spearman,halberdier` |
+| no retaliation | III | `eternalSwarm:poisonSwarm,bloodSwarm` | 53.1 | 59.3 against `stormSwarm:poisonSwarm,denseSwarm` |
+| no retaliation | III | `lineMarshal:vanguardBearer,bannerKeeper` | 51.3 | 58.8 against `dawnVoice:vanguardBearer,commander` |
+| no retaliation | III | `lineMarshal:vanguardBearer,commander` | 43.7 | 52.0 against `dawnVoice:vanguardBearer,commander` |
+| no retaliation | III | `mossBear:rogueBear,caveBear` | 51.9 | 58.3 against `ancientBear:stoneBear,caveBear` |
+| no retaliation | III | `punishingKnight:paladin,dawnKnight` | 51.0 | 53.5 against `lightbearer:paladin,faithShield` |
+| no retaliation | III | `punishingKnight:paladin,faithShield` | 50.4 | 53.5 against `lightbearer:paladin,faithShield` |
+| no retaliation | III | `stormSwarm:poisonSwarm,bloodSwarm` | 50.7 | 52.8 against `eternalSwarm:poisonSwarm,denseSwarm` |
+| no retaliation | III | `sunHound:warhound,chainDog` | 50.5 | 54.3 against `houndLeader:warhound,chainDog` |
+| no retaliation | III | `sunHound:warhound,dawnHound` | 49.7 | 55.3 against `houndLeader:warhound,chainDog` |
+| no retaliation | III | `werewolfPrince:packLeader,greyHunter` | 52.3 | 59.0 against `cursedLeader:moonWerewolf,oldWerewolf` |
+| no retaliation | III | `werewolfPrince:packLeader,oldWerewolf` | 50.6 | 54.3 against `cursedLeader:moonWerewolf,oldWerewolf` |
+| area | III | `stormDruid:archdruid,thunderDruid` | 50.0 | 50.0 against `stormDruid:thornDruid,thunderDruid` |
+| area | III | `stormDruid:thornDruid,thunderDruid` | 50.1 | 50.5 against `forestSpeaker:thornDruid,groveKeeper` |
+| three hexes | III | `duellist:ironclad,halberdier` | 49.5 | 59.3 against `duellist:spearman,lineGuard` |
+| three hexes | III | `duellist:spearman,halberdier` | 53.2 | 59.5 against `unbreakable:spearman,lineGuard` |
+| three hexes | III | `lineMarshal:guardCaptain,commander` | 47.5 | 60.0 against `lineMarshal:vanguardBearer,bannerKeeper` |
+| three hexes | III | `lineMarshal:vanguardBearer,commander` | 44.3 | 59.3 against `lineMarshal:vanguardBearer,bannerKeeper` |
 
-**The limit is broken in 19 of the 22 rows.** What was done: the characteristics of the stages II and III of nine lines were chosen anew inside their corridors to bring these duels nearer (`shieldbearer`, `wolfhound`, `standardBearer`, `templar`, `druid`, `crossbowman`, `werewolf`, `falconer`, `hornetSwarm`; before it the paths to a creature of stage III with two strikes won 85–100 % against the paths to the other direction), then the percents. What is left comes mostly from stage III itself: `punishingKnight`, `werewolfPrince`, `stormDruid` beat only the paths to the other creature of their stage, whatever traits they bring, and are even among themselves. Two strikes and two shots have no weight in the [value method](creature-balance.md#weighted-value-method), so such a creature costs as much as one that strikes once. The options, for the owner:
+**The limit holds in all 22 rows**, the most is 60.0 %. Before, 19 of them broke it, up to 100 %: two strikes and two shots had no weight in the [value method](creature-balance.md#weighted-value-method), so such a creature cost as much as one that strikes once. What was decided (`fixed by the user`) and done:
 
-1. **A weight for two strikes and two shots in the value method.** Removes the cause. Price: the values and characteristics of nine creatures of the stages II and III and of `rogueBear` anew, their ratios of 1.25 and 1.2 must be allowed to differ, all duels again.
-2. **The second strike and shot at a part of the damage** (60–70 %) for the creatures of a line. Price: a new parameter of two abilities, a text for the player, present creatures with two shots change too, all duels again.
-3. **Leave it.** Price: at stage III Onslaught is the better way for `templar`, `werewolf` and `druid`, so the choice of the last stage is no choice there.
+- **Two strikes and two shots have a weight in the value method**: e^0.2 and e^0.32 times the value.
+- **The characteristics of the stages were chosen anew inside their corridors**, by duels and by battles of armies, for all lines but `slinger` and `boar`; then the percents of the traits. Base creatures keep their numbers. The ratios of 1.25 and 1.2 and the difference of 8 % hold for every creature.
+- **Nine creatures are valued by battles**, each named with its factor and its reason in [creature-balance](creature-balance.md#creatures-valued-by-battles).
+
+Not taken: the second strike and shot at a part of the damage, a new rule of battle and a text for the player; and leaving it, which made the last stage no choice for `templar`, `werewolf` and `druid`.
+
+In many of these duels the side that begins wins, so equal paths stand near 50 % and one step of a characteristic moves a row by several percent, at times against what one expects. Some rows lie close to the limit: whoever changes a creature of these lines runs its duels again.
 
 ### Breathing stacks
 
@@ -269,8 +271,8 @@ At equal value, seeds 1 / 2, 200 battles each. Only measured, no number was chan
 | Breathes | Against | Wins, % |
 |---|---|---|
 | `emeraldSerpent` | `sunLion` | 64.0 / 74.0 |
-| `ancientSerpent` | `giantLion` | 89.0 / 92.5 |
-| `ancientSerpent` | `guardianLion` | 0.5 / 0.5 |
+| `ancientSerpent` | `giantLion` | 10.0 / 7.0 |
+| `ancientSerpent` | `guardianLion` | 100.0 / 100.0 |
 | `waterSpirit` | `swordsman` | 82.0 / 81.5 |
 | `waterSpirit` | `sentinel` | 0.0 / 0.0 |
 | `waterSpirit` | `warden` | 74.0 / 72.0 |
@@ -284,18 +286,22 @@ At equal value, seeds 1 / 2, 200 battles each. Only measured, no number was chan
 | Armies | Order wins, all | Order wins, field | Rounds, field | Rounds, siege | Shots' damage, field | Onslaught wins against fortitude, all |
 |---|---|---|---|---|---|---|
 | base | 59.08 / 58.92 | 58.83 / 60.17 | 9 / 9 | 12 / 12 | 24.80 / 25.73 | — |
-| stage I | 55.75 / 55.25 | 55.00 / 55.50 | 8 / 8 | 10.5 / 11 | 25.01 / 26.14 | 30.33 / 33.67 |
-| stage II | 56.00 / 55.25 | 57.33 / 56.83 | 7 / 7 | 9 / 9 | 23.76 / 25.15 | 36.67 / 38.92 |
-| stage III | 45.08 / 46.75 | 44.00 / 45.67 | 6 / 6 | 8 / 8 | 20.08 / 21.07 | 24.25 / 27.67 |
+| stage I | 60.58 / 57.17 | 63.33 / 61.50 | 8 / 8 | 11 / 10 | 23.84 / 25.33 | 41.67 / 41.58 |
+| stage II | 56.00 / 53.42 | 58.50 / 54.83 | 7 / 7 | 10 / 11 | 19.95 / 20.90 | 41.33 / 40.58 |
+| stage III | 50.75 / 48.67 | 49.33 / 49.50 | 6 / 6 | 8 / 8 | 21.01 / 22.12 | 44.33 / 43.75 |
 
 The limits and what they say:
 
-- **Order wins 45–65 % at every stage**: holds at all four. Stage III lies at the edge, 45.08 with seed 1.
-- **53–63 % in all battles and 55–68 % in the field**, the limits since the breath along a line: hold for base armies and for stage I, there at the edge with 55.00 in the field.
-- **60–73 % in the field**, the older limit of the zones: broken for base armies with seed 1 (58.83) and for stage I (55.00 / 55.50). It was set before the serpents breathed. Options: take the later limit as the one in force (no price); weaken the breath, `percent` 75 → 60 (the base armies move, the serpents of the Forest lose what they got).
-- **Melee stacks against half shooters, neither above 65 %**: broken, half shooters win 71.50 / 73.50 % (77.50 / 78.00 % before these creatures). Options: a dearer price or value of the creatures that shoot in the value method (all their numbers anew); fewer shots a battle (the player feels it in every battle); accept up to 75 %.
-- **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: broken, 36.25 % (30.00 % before these creatures, 10 games fewer). Most of it was there before; the balance of the wandering packs is open ([neutral-creatures](neutral-creatures.md)). What of the rest is chance was not measured with a second seed.
-- **Onslaught against fortitude, neither above 60 %**: broken at every stage, fortitude wins. By lines the duels are uneven in both directions; the armies follow the creatures of level 7: `guardianLion`, `stoneManeLion` and `bulwarkLion` win 90–100 % against the lions of onslaught, and `moonWerewolf` 99 % against `packLeader`. `guardianLion` with the defense at its least, 23, and 285 of health still wins 99 % against `giantLion`: the value method gives much for speed and little for defense and health. Options: other weights of speed, defense and health in the method (all creatures anew); the values of the lion line set by duels and not by the method (the ratio of the directions, 8 %, breaks there); accept it until growth is measured in whole games.
+- **Order wins 45–65 % at every stage**: holds at all four, 48.67 to 60.58.
+- **53–63 % in all battles and 55–68 % in the field**, the limits since the breath along a line: hold for base armies and for stage I.
+- **60–73 % in the field**, the older limit of the zones: broken for base armies with seed 1 (58.83). It was set before the serpents breathed.
+- **Onslaught against fortitude, neither above 60 %**: holds at every stage; onslaught wins 40.58 to 44.33 %, before 24 to 39 %. The armies follow the creatures of level 7, which stand alone or in twos there; their values are set by these battles ([creature-balance](creature-balance.md#creatures-valued-by-battles)).
+- **Melee stacks against half shooters, neither above 65 %**: broken, half shooters win 68.50 / 71.00 % (77.50 / 78.00 % before the creatures of the stages). Nothing was tuned for it. Options: a dearer price or value of the creatures that shoot in the value method (all their numbers anew); fewer shots a battle (the player feels it in every battle); accept up to 75 %.
+- **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: broken, 28.13 % (30.00 % before the creatures of the stages); the balance of the wandering packs is open ([neutral-creatures](neutral-creatures.md)). Nothing was tuned for it.
+
+### The lions in duels
+
+A duel of equal value takes at least fifty creatures a side, an army of the bench one or two of level 7. The two say opposite things of the lions, and of `eternitySerpent` at stage III. At the values of the method the armies of fortitude won 61–76 % of their battles, because its creatures of level 7 outlasted those of onslaught: 50 health given back every turn is a fifth of a lone creature. At the values the armies ask for, the lions of onslaught win nearly every duel of fifty against those of fortitude, at every stage. None of these paths has a dangerous pair. The armies were followed, because a player has a few lions and never fifty; who gathers such a stack late in a long game is better served by onslaught.
 
 ## config.ts keys
 
@@ -304,7 +310,7 @@ The limits and what they say:
 - `AUTHORITY_WEIGHT_BY_TIER = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 17, 7: 50 }`
 - `AUTHORITY_BASE = 60`, `AUTHORITY_PER_LEVEL = 45`, `AUTHORITY_PER_LEVEL_SQUARED = 2`
 - `VETERAN_EXP_WIN = 10`, `VETERAN_EXP_HARD_WIN = 20`, `VETERAN_MIN_ENEMY_PERCENT = 25`, as before
-- `STAGE_VALUE_RATIOS`, `STAGE_VALUE_TOLERANCE`, `DIRECTION_VALUE_TOLERANCE` of [creature-balance](creature-balance.md)
+- `STAGE_VALUE_RATIOS`, `STAGE_VALUE_TOLERANCE`, `DIRECTION_VALUE_TOLERANCE`, `VALUE_BY_BATTLES` of [creature-balance](creature-balance.md)
 - `CHARGE_BONUS_PERCENT_PER_HEX = 6` (*The charge*), `AI_CREATURE_BUFF_VALUE_PERCENT` of [battle-ai](battle-ai.md)
 - `LATE_STAGE_WEEK` of [neutral-creatures](neutral-creatures.md)
 
@@ -332,18 +338,18 @@ The creatures of stage I:
 | Line | Onslaught | Its trait | % | Fortitude | Its trait | % |
 |---|---|---|---|---|---|---|
 | `slinger` | `hurler` | `noRangePenalty` | 40 | `shieldSlinger` | `noMeleePenalty` | 3 |
-| `shieldbearer` | `spearman` | `noRetaliation` | 33 | `ironclad` | `chargeImmunity` | 3 |
-| `wolfhound` | `warhound` | `noRetaliation` | 35 | `watchdog` | `retaliations` (count 2) | 1 |
-| `crossbowman` | `siegeCrossbowman` | `noObstaclePenalty`; `defenseReduction` (percent 20) | 10 | `heavyCrossbowman` | `noMeleePenalty` | 1 |
-| `standardBearer` | `vanguardBearer` | `noRetaliation` | 33 | `guardCaptain` | `luckAura` (value 1, side own) | 2 |
-| `templar` | `paladin` | `noRetaliation` | 31 | `oathkeeper` | `magicResistanceAura` (percent 20); `retaliations` (count 2) | 3 |
+| `shieldbearer` | `spearman` | `noRetaliation` | 29 | `ironclad` | `chargeImmunity` | 3 |
+| `wolfhound` | `warhound` | `noRetaliation` | 37 | `watchdog` | `retaliations` (count 2) | 1 |
+| `crossbowman` | `siegeCrossbowman` | `noObstaclePenalty`; `defenseReduction` (percent 20) | 10 | `heavyCrossbowman` | `noMeleePenalty` | 0 |
+| `standardBearer` | `vanguardBearer` | `noRetaliation` | 30 | `guardCaptain` | `luckAura` (value 1, side own) | 3 |
+| `templar` | `paladin` | `noRetaliation` | 35 | `oathkeeper` | `magicResistanceAura` (percent 20); `retaliations` (count 2) | 3 |
 | `sunLion` | `giantLion` | `moraleAura` (value -1, side enemy) | 1 | `guardianLion` | `regeneration` | 0 |
-| `hornetSwarm` | `poisonSwarm` | `noRetaliation` | 26 | `royalSwarm` | `spellOnHit` (spell weakness, chance 20, schoolLevel 2, power 3) | 2 |
-| `falconer` | `masterFalconer` | `noRangePenalty` | 42 | `forestFalconer` | `noMeleePenalty` | 1 |
+| `hornetSwarm` | `poisonSwarm` | `noRetaliation` | 31 | `royalSwarm` | `spellOnHit` (spell weakness, chance 20, schoolLevel 2, power 3) | 2 |
+| `falconer` | `masterFalconer` | `noRangePenalty` | 43 | `forestFalconer` | `noMeleePenalty` | 2 |
 | `boar` | `tusker` | `defenseReduction` (percent 40) | 6 | `bristleback` | `damageReflect` (percent 20) | 10 |
 | `brownBear` | `rogueBear` | `doubleStrike` | 21 | `stoneBear` | `retaliations` (count 2) | 0 |
 | `druid` | `thornDruid` | `spellOnHit` (spell weakness, chance 20, schoolLevel 2, power 3) | 4 | `archdruid` | `spellcaster` (spells bless, casts 2, schoolLevel 2, power 6, target ally, choice fixed) | 0 |
-| `werewolf` | `packLeader` | `noRetaliation` | 33 | `moonWerewolf` | `lifeDrain` | 41 |
+| `werewolf` | `packLeader` | `noRetaliation` | 37 | `moonWerewolf` | `lifeDrain` | 41 |
 | `emeraldSerpent` | `fangedSerpent` | `noRetaliation` | 17 | `ancientSerpent` | `magicResistance` (percent 20) | 3 |
 
 The creatures of stage II:
@@ -351,19 +357,19 @@ The creatures of stage II:
 | Line | Onslaught | Its trait | % | Fortitude | Its trait | % |
 |---|---|---|---|---|---|---|
 | `slinger` | `accurateHurler` | `defenseReduction` (percent 20) | 3 | `watchSlinger` | `retaliations` (count 2) | 0 |
-| `shieldbearer` | `halberdier` | `frontArcAttack` | 18 | `lineGuard` | `magicResistance` (percent 20) | 3 |
-| `wolfhound` | `dawnHound` | `chargeBonus` | 5 | `chainDog` | `binding` | 2 |
-| `crossbowman` | `masterCrossbowman` | `doubleShot` | 38 | `paviseBearer` | `magicResistance` (percent 20) | 3 |
-| `standardBearer` | `commander` | `frontArcAttack` | 12 | `bannerKeeper` | `fearless` | 0 |
-| `templar` | `dawnKnight` | `chargeBonus` | 3 | `faithShield` | `spellDamageReduction` (percent 50) | 3 |
+| `shieldbearer` | `halberdier` | `frontArcAttack` | 11 | `lineGuard` | `magicResistance` (percent 20) | 3 |
+| `wolfhound` | `dawnHound` | `chargeBonus` | 7 | `chainDog` | `binding` | 2 |
+| `crossbowman` | `masterCrossbowman` | `doubleShot` | 42 | `paviseBearer` | `magicResistance` (percent 20) | 3 |
+| `standardBearer` | `commander` | `frontArcAttack` | 15 | `bannerKeeper` | `fearless` | 0 |
+| `templar` | `dawnKnight` | `chargeBonus` | 5 | `faithShield` | `spellDamageReduction` (percent 50) | 3 |
 | `sunLion` | `fireManeLion` | `lineBreath` (element fire, length 3, percent 75, uses 2) | 11 | `stoneManeLion` | `magicResistance` (percent 20) | 3 |
-| `hornetSwarm` | `bloodSwarm` | `doubleStrike` | 17 | `denseSwarm` | `regeneration` | 1 |
-| `falconer` | `eagler` | `doubleShot` | 38 | `watchFalconer` | `retaliations` (count 2) | 0 |
+| `hornetSwarm` | `bloodSwarm` | `doubleStrike` | 22 | `denseSwarm` | `regeneration` | 0 |
+| `falconer` | `eagler` | `doubleShot` | 42 | `watchFalconer` | `retaliations` (count 2) | 0 |
 | `boar` | `ironBoar` | `chargeBonus` | 3 | `seasonedBoar` | `retaliations` (count 2) | 0 |
-| `brownBear` | `caveBear` | `noRetaliation` | 33 | `sleepingMountain` | `regeneration` | 2 |
-| `druid` | `thunderDruid` | `areaShot` (radius 1, livingOnly false) | 71 | `groveKeeper` | `spellcaster` (spells bless/haste/stoneSkin/shield, casts 2, schoolLevel 2, power 6, target ally, choice fixed) | 0 |
-| `werewolf` | `greyHunter` | `chargeBonus` | 3 | `oldWerewolf` | `magicResistance` (percent 20) | 3 |
-| `emeraldSerpent` | `stormSerpent` | `lineBreath` (element acid, length 4, percent 75, uses 2) | 0 | `scalySerpent` | `damageReflect` (percent 20) | 5 |
+| `brownBear` | `caveBear` | `noRetaliation` | 33 | `sleepingMountain` | `regeneration` | 1 |
+| `druid` | `thunderDruid` | `areaShot` (radius 1, livingOnly false) | 76 | `groveKeeper` | `spellcaster` (spells bless/haste/stoneSkin/shield, casts 2, schoolLevel 2, power 6, target ally, choice fixed) | 0 |
+| `werewolf` | `greyHunter` | `chargeBonus` | 4 | `oldWerewolf` | `magicResistance` (percent 20) | 3 |
+| `emeraldSerpent` | `stormSerpent` | `lineBreath` (element acid, length 4, percent 75, uses 2) | 0 | `scalySerpent` | `damageReflect` (percent 20) | 6 |
 
 The creatures of stage III:
 
@@ -390,7 +396,7 @@ The column % is `TRAIT_VALUE_PERCENT`. The characteristics are in `src/game/cont
 
 - `src/game/core/army.test.ts`: every boundary of the levels, the average and its rounding, the path through making, merging, splitting and joining. `src/game/core/armyGuard.test.ts`: no place outside loses the experience or the path; planted losses are found.
 - `src/game/content/stages.test.ts`: the table, the joined traits, a fifth stage and a third direction by data alone.
-- `src/game/content/balance.test.ts`: the 98 creatures against the table of the lines, their traits, corridors, ratios and differences, the eight paths, a percent for every creature of the stages I and II. `src/game/content/stages.test.ts` also: the value of a stack with its path.
+- `src/game/content/balance.test.ts`: the 98 creatures against the table of the lines, their traits, corridors, ratios and differences, the creatures valued by battles, the eight paths, a percent for every creature of the stages I and II. `src/game/content/stages.test.ts` also: the value of a stack with its path.
 - `src/game/sim.test.ts`: equal value and numbers of a duel, the armies of a stage and of a direction. `src/game/battle/creatureCasts.test.ts`: raising the fallen, the breath a path keeps.
 - `src/render/battle/creatureFigures.test.ts`: the picture every creature is shown by.
 - `src/game/hero/levelLosses.test.ts`, `src/game/adventure/levelLoss.test.ts`: what a merge costs, and that every command does what was told of it.

@@ -27,9 +27,9 @@ describe("the second variants in a battle", () => {
     const [siege, heavy, target] = b.units;
     const open = [siege, heavy].map((u) => damageRange(world, b, u, target, true));
     // On its native ground (+1 to both) attack 13 + 1 against defence 14 + 1, a fifth of it ignored: 14 against 12,
-    // + 10 %. 10 bolts of 6–9.
+    // + 10 %. 10 bolts of 7–9.
     expect([CREATURES.siegeCrossbowman.attack, CREATURES.templar.defense]).toEqual([13, 14]);
-    expect(open[0]).toEqual([66, 99]);
+    expect(open[0]).toEqual([77, 99]);
     const wall = (id: string, x: number, y: number) => ({ id, hexes: [y * b.width + x], hp: 2, maxHp: 2 });
     b.siege = { walls: [wall("upperMiddle", 9, 3), wall("lowerMiddle", 9, 4)], gate: { hexes: [5 * b.width + 9], hp: 2, maxHp: 2 }, towers: [], moat: [] } as BattleState["siege"];
     expect(damageRange(world, b, siege, target, true)).toEqual(open[0]);

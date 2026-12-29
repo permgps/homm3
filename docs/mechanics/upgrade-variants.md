@@ -64,12 +64,12 @@ Each row went through the steps of the method ([creature-balance](creature-balan
 
 | Creature | att/def/dmg/hp/speed/shots | AI / fight value | Price | First variant: AI value, price | Why so |
 |---|---|---|---|---|---|
-| `siegeCrossbowman` | 13/9/6–9/32/5/14 | 565 / 466 | 345 | 568, 350 | the attack for the bolt, the defense of the basic creature, slower than its sibling |
-| `oathkeeper` | 16/18/20–28/120/7/0 | 2173 / 2055 | 1245 | 2345, 1345 | the formula pays nothing for its three abilities, so defense and health stand near the top of the corridor; speed at its bottom |
-| `stoneBear` | 12/12/6–9/42/5/0 | 533 / 560 | 325 | 541, 330 | defense at the top of the corridor, one hex slower than its sibling |
-| `thornDruid` | 12/10/11–14/38/6/12 | 816 / 622 | 500 | 807, 495 | close to its sibling in everything but the spell |
+| `siegeCrossbowman` | 13/8/7–9/32/5/14 | 576 / 473 | 355 | 593, 365 | the attack for the bolt, a defense below the basic creature's, slower than its sibling |
+| `oathkeeper` | 15/17/14–27/113/7/0 | 1899 / 1802 | 1090 | 2026, 1160 | the formula pays nothing for its three abilities, so its health is far above its sibling's; one hex slower |
+| `stoneBear` | 11/10/6–8/52/5/0 | 564 / 600 | 345 | 590, 360 | nearly twice the health of its sibling, one hex slower |
+| `thornDruid` | 15/15/10–16/31/6/12 | 828 / 631 | 505 | 797, 485 | more attack and damage than its sibling, less defense and health |
 
-**Faction strength** (Σ AI value × weekly growth of the upgraded creatures) keeps `FACTION_STRENGTH_TOLERANCE` for every combination of variants: the order has 22 320 with the first variants, 22 308 with `siegeCrossbowman`, 21 976 with `oathkeeper` and 21 964 with both; the forest 23 732, 23 700 with `stoneBear`, 23 759 with `thornDruid` and 23 727 with both. The limits are 19 760.7 and 24 152.0.
+**Faction strength** (Σ AI value × weekly growth of the upgraded creatures) keeps `FACTION_STRENGTH_TOLERANCE` for every combination of variants: the order has 22 442 with the first variants, 22 374 with `siegeCrossbowman`, 22 188 with `oathkeeper` and 22 120 with both; the forest 23 882, 23 778 with `stoneBear`, 23 975 with `thornDruid` and 23 871 with both. The limits are 19 760.7 and 24 152.0.
 
 ### Bench
 
@@ -84,7 +84,7 @@ Each row went through the steps of the method ([creature-balance](creature-balan
 | forest 4 | 61.0 % | 39.5 % |
 | forest 5 | 39.0 % | 41.5 % |
 
-`stoneBear` is the weaker one in an open field: the formula gives nothing for the double strike of `rogueBear`, so equal values are not equal blows. Three other rows with the same value (more damage or attack for less health) won 38.7–43.3 % against 38.7 % of this one over 150 battles, so no split of its stats closes the gap, and a greater value would make the computer hire it always. It stays as the method gives it.
+The bench figures above were measured with the stats before the revaluation of [creature-balance](creature-balance.md). `stoneBear` was the weaker one in an open field: the formula of that time gave nothing for the double strike of `rogueBear` (it now weighs 0.2), so equal values were not equal blows. Three other rows with the same value (more damage or attack for less health) won 38.7–43.3 % against 38.7 % of this one over 150 battles, so no split of its stats closed the gap, and a greater value would have made the computer hire it always.
 
 ## Formula
 

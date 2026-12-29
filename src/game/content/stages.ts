@@ -143,20 +143,20 @@ export function stackDef(creature: string, path?: readonly string[]): CreatureDe
 export const TRAIT_VALUE_PERCENT: Readonly<Record<string, number>> = {
   // Order.
   hurler: 40, accurateHurler: 3, shieldSlinger: 3, watchSlinger: 0,
-  spearman: 33, halberdier: 18, ironclad: 3, lineGuard: 3,
-  warhound: 35, dawnHound: 5, watchdog: 1, chainDog: 2,
-  siegeCrossbowman: 10, masterCrossbowman: 38, heavyCrossbowman: 1, paviseBearer: 3,
-  vanguardBearer: 33, commander: 12, guardCaptain: 2, bannerKeeper: 0,
-  paladin: 31, dawnKnight: 3, oathkeeper: 3, faithShield: 3,
+  spearman: 29, halberdier: 11, ironclad: 3, lineGuard: 3,
+  warhound: 37, dawnHound: 7, watchdog: 1, chainDog: 2,
+  siegeCrossbowman: 10, masterCrossbowman: 42, heavyCrossbowman: 0, paviseBearer: 3,
+  vanguardBearer: 30, commander: 15, guardCaptain: 3, bannerKeeper: 0,
+  paladin: 35, dawnKnight: 5, oathkeeper: 3, faithShield: 3,
   giantLion: 1, fireManeLion: 11, guardianLion: 0, stoneManeLion: 3,
   // Forest.
-  poisonSwarm: 26, bloodSwarm: 17, royalSwarm: 2, denseSwarm: 1,
-  masterFalconer: 42, eagler: 38, forestFalconer: 1, watchFalconer: 0,
+  poisonSwarm: 31, bloodSwarm: 22, royalSwarm: 2, denseSwarm: 0,
+  masterFalconer: 43, eagler: 42, forestFalconer: 2, watchFalconer: 0,
   tusker: 6, ironBoar: 3, bristleback: 10, seasonedBoar: 0,
-  rogueBear: 21, caveBear: 33, stoneBear: 0, sleepingMountain: 2,
-  thornDruid: 4, thunderDruid: 71, archdruid: 0, groveKeeper: 0,
-  packLeader: 33, greyHunter: 3, moonWerewolf: 41, oldWerewolf: 3,
-  fangedSerpent: 17, stormSerpent: 0, ancientSerpent: 3, scalySerpent: 5,
+  rogueBear: 21, caveBear: 33, stoneBear: 0, sleepingMountain: 1,
+  thornDruid: 4, thunderDruid: 76, archdruid: 0, groveKeeper: 0,
+  packLeader: 37, greyHunter: 4, moonWerewolf: 41, oldWerewolf: 3,
+  fangedSerpent: 17, stormSerpent: 0, ancientSerpent: 3, scalySerpent: 6,
 };
 
 /** Does the trait change what the creature can do by itself: is it new to it, or stronger than its own in some parameter? */

@@ -14,6 +14,7 @@ import {
   STAGE_VALUE_TOLERANCE,
   STAT_TOLERANCE,
   TIER_GROWTH,
+  VALUE_BY_BATTLES,
 } from "../config";
 import { stageForms } from "../content";
 import {
@@ -27,6 +28,8 @@ import {
 } from "../testing";
 
 const creatures = Object.entries(CREATURES);
+/** The creatures whose value the battles set and not the method alone. brief: docs/mechanics/creature-balance.md#creatures-valued-by-battles */
+const BY_BATTLES = ["bulwarkLion", "eternitySerpent", "fireManeLion", "giantLion", "guardianLion", "moonWerewolf", "skyLion", "stoneManeLion", "unbreakable"];
 const STATS = ["attack", "defense", "hp", "minDamage", "maxDamage", "speed"] as const;
 /** How many times a creature of the stage is worth one of stage I. brief: docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii */
 const ratioOf = (stage: number): number => [1, 1, 1.25, 1.5][stage];
@@ -47,7 +50,7 @@ function corridorOf(def: CreatureDef) {
     speed: by("speed", (x, top) => (top ? x + def.stage - 1 : x)),
   };
 }
-/** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
+/** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter, noRetaliation, doubleStrike and doubleShot). */
 const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
 /** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (107). */
@@ -97,9 +100,29 @@ it("faction strength reference", () => {
 });
 
 describe("AI value and fight value", () => {
-  it.each(creatures)("%s: aiValue and fightValue inside the tier corridor and equal to the method (±1)", (id, def) => {
+  it("two strikes and two shots have a weight: e^0.2 and e^0.32 times the value", () => {
+    // brief: docs/mechanics/creature-balance.md#ability-reference-table
+    const row = { attack: 13, defense: 10, minDamage: 6, maxDamage: 10, hp: 38, speed: 6, shots: 0 };
+    expect(weightedValue(row)).toEqual({ aiValue: 573, fightValue: 566 });
+    expect(weightedValue(row, ["doubleStrike"])).toEqual({ aiValue: 700, fightValue: 691 });
+    expect(weightedValue(row, ["doubleShot"])).toEqual({ aiValue: 789, fightValue: 779 });
+  });
+
+  it("the creatures whose value the battles set are the named ones, each with its reason and really off the method", () => {
+    // brief: docs/mechanics/creature-balance.md#creatures-valued-by-battles
+    expect(Object.keys(VALUE_BY_BATTLES).sort()).toEqual(BY_BATTLES);
+    for (const [id, { factor, reason }] of Object.entries(VALUE_BY_BATTLES)) {
+      expect(reason.length, id).toBeGreaterThan(20);
+      const v = weightedValue(CREATURES[id], abilitiesOf(CREATURES[id]));
+      expect(Math.abs(CREATURES[id].aiValue - v.aiValue), `${id}: factor ${factor}`).toBeGreaterThan(1);
+    }
+  });
+
+  it.each(creatures)("%s: aiValue and fightValue inside the tier corridor and equal to the method (±1), times its factor when the battles set it", (id, def) => {
     const c = corridorOf(def);
-    const v = weightedValue(def, abilitiesOf(def));
+    const method = weightedValue(def, abilitiesOf(def));
+    const factor = VALUE_BY_BATTLES[id]?.factor ?? 1;
+    const v = { aiValue: method.aiValue * factor, fightValue: method.fightValue * factor };
     expect(Math.abs(def.aiValue - v.aiValue), `${id}: aiValue ${def.aiValue}, method ${v.aiValue}`).toBeLessThanOrEqual(1);
     expect(Math.abs(def.fightValue - v.fightValue), `${id}: fightValue ${def.fightValue}, method ${v.fightValue}`).toBeLessThanOrEqual(1);
     for (const key of ["aiValue", "fightValue"] as const) {
