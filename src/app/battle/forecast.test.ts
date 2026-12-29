@@ -142,7 +142,7 @@ async function until(done: () => boolean): Promise<void> {
 }
 
 /** The pointer over `hex`, nearest to `from`. */
-const over = (hex: Hex, from: Hex) => ({ hex, byPointer: [from] });
+const over = (hex: Hex) => ({ hex });
 const lines = () => {
   const f = useBattleUI.getState().forecast;
   return f ? forecastLines(f) : [];
@@ -247,7 +247,7 @@ describe("aiming a strike", () => {
   it("the pointer over the target: the line with the percent, the damage from the chosen hex, the helpers outlined", async () => {
     const { world, b } = surrounded();
     const { s, calls, sent } = await play(world, b);
-    s.onHover(over(TARGET, FROM));
+    s.onHover(over(TARGET));
     expect(lines(), "the surround line").toEqual(["Окружение +20%"]);
     expect(useUI.getState().status).toContain("урон 240–480");
     const helpers = b.units.slice(1, 3).map((u) => u.id);
@@ -262,7 +262,7 @@ describe("aiming a strike", () => {
   it("four helpers: +30 %, all four outlined", async () => {
     const { world, b } = surrounded(4);
     const { s, calls } = await play(world, b);
-    s.onHover(over(TARGET, FROM));
+    s.onHover(over(TARGET));
     expect(lines()).toEqual(["Окружение +30%"]);
     expect(last(calls, "markHelpers")).toEqual([b.units.slice(1, 5).map((u) => u.id), b.units[5].id]);
   });
@@ -270,7 +270,7 @@ describe("aiming a strike", () => {
   it("nobody beside the target: no line and no outline", async () => {
     const { world, b } = surrounded(0);
     const { s, calls } = await play(world, b);
-    s.onHover(over(TARGET, FROM));
+    s.onHover(over(TARGET));
     expect(useBattleUI.getState().forecast?.damage).toEqual([200, 400]);
     expect(lines()).toEqual([]);
     expect(last(calls, "markHelpers")).toEqual([[], b.units[1].id]);
@@ -281,11 +281,11 @@ describe("aiming a strike", () => {
     const { s, calls, sent, events } = await play(world, b);
     const [me, , , foe] = b.units;
     expect(activeUnit(b).id).toBe(me.id);
-    s.onTap(over(TARGET, FROM));
+    s.onTap(over(TARGET));
     expect(sent, "the first touch sends nothing").toEqual([]);
     expect(lines()).toEqual(["Окружение +20%"]);
     expect(last(calls, "markHelpers")).toEqual([[b.units[1].id, b.units[2].id], foe.id]);
-    s.onTap(over(TARGET, FROM));
+    s.onTap(over(TARGET));
     await until(() => sent.length === 1 && s.log.some((l) => l.text.includes("урон")));
     expect(sent).toEqual([{ type: "attack", targetId: foe.id, from: FROM }]);
     // What was aimed is cleared once the strike is made.
@@ -302,7 +302,7 @@ describe("aiming a strike", () => {
     const { s, calls, sent } = await play(world, b);
     const ghost = () => (last(calls, "showAim")?.[0] as AimView | null)?.ghost?.hexes ?? null;
     // The middle of the hex (7, 5) is at (7.5, 4.33) in widths of a hex.
-    const at = (dx: number, dy: number) => ({ hex: TARGET, byPointer: [], at: { x: 7.5 + dx, y: (5 * Math.sqrt(3)) / 2 + dy } });
+    const at = (dx: number, dy: number) => ({ hex: TARGET, at: { x: 7.5 + dx, y: (5 * Math.sqrt(3)) / 2 + dy } });
     s.onHover(at(-0.3, 0));
     expect(ghost()).toEqual([FROM]);
     s.onHover(at(-0.15, 0.3));
@@ -317,7 +317,7 @@ describe("aiming a strike", () => {
     const { world, b } = surrounded(0, FROM);
     const { s, calls, sent } = await play(world, b);
     const view = () => last(calls, "showAim")?.[0] as AimView | null;
-    const touch = (hex: Hex) => s.onTap({ hex, byPointer: [] });
+    const touch = (hex: Hex) => s.onTap({ hex });
     touch(TARGET);
     const [marker] = view()!.markers;
     touch(marker[0]);
@@ -346,7 +346,7 @@ describe("aiming a strike", () => {
     const shown = () => useBattleUI.getState().aim!;
     expect(shown().options.map((o) => [o.type, o.left])).toEqual([["melee", null], ["shoot", 5]]);
     expect(shown().type).toBe("shoot");
-    s.onTap({ hex: TARGET, byPointer: [] });
+    s.onTap({ hex: TARGET });
     expect(last(calls, "showAim")![0]).toMatchObject({ type: "shoot", ghost: null, markers: [] });
     s.chooseType("melee");
     expect(shown()).toMatchObject({ type: "melee", targetId: b.units[1].id, touch: true });
@@ -362,12 +362,12 @@ describe("aiming a strike", () => {
   it("aiming a spell drops the aimed strike: the next touch previews again", async () => {
     const { world, b } = surrounded();
     const { s, calls, sent } = await play(world, b);
-    s.onTap(over(TARGET, FROM));
+    s.onTap(over(TARGET));
     s.showSpell({ valid: [], hex: null, affected: [] });
     expect(lines()).toEqual([]);
     expect(last(calls, "markHelpers")).toEqual([[], null]);
     s.showSpell(null);
-    s.onTap(over(TARGET, FROM));
+    s.onTap(over(TARGET));
     expect(sent).toEqual([]);
     expect(lines()).toEqual(["Окружение +20%"]);
   });

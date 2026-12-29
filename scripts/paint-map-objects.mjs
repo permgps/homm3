@@ -1,14 +1,13 @@
 // Paints the animated pieces of the adventure map: the owner flag pole (its
-// cloth a looping layer of its own) and the wandering monster of every creature
-// that is not summoned only (a looping idle at map scale). Each comes with its
-// cast shadow. Our own art, no third-party images. The still map art (mines,
+// cloth a looping layer of its own) and the stand-in of every line of creatures: its
+// base in a looping idle, shown until the creature's own stance is loaded
+// (public/assets/creatures/map). Each comes with its cast shadow. Our own art, no third-party images. The still map art (mines,
 // piles, campfire, visitable objects, dwellings, artifacts, chest, towns) is the
 // painted atlas map/painted, drawn locally by an image model (docs/assets.md).
 //
 // Each frame is a small 3D scene (scripts/paint/mapObjects.mjs flag pole on the
-// scripts/paint/architecture.mjs kit; monsters from scripts/paint/creatures.mjs
-// buildCreature) rendered at 2× the output size (render3d.mjs SS; the monsters
-// are the battle figures) and downsampled by paint/atlas.mjs, lit by one light
+// scripts/paint/architecture.mjs kit; stand-ins from scripts/paint/creatures.mjs
+// buildCreature) rendered at 2× the output size (render3d.mjs SS) and downsampled by paint/atlas.mjs, lit by one light
 // from the top left (render3d.mjs: wrap-around diffuse, self-shadow, depth AO),
 // with a baked soft cast shadow towards the bottom right (paint/shadow.mjs) as
 // its own frame. The flag cloth is cut out in light neutral grey (palette.mjs
@@ -19,14 +18,14 @@
 //   flag_pole, flag (animation, 4 frames)
 //                                  an owner's flag for dwellings, mines and towns (tinted cloth)
 //   monster_<id>_idle (animation, 6 frames), monster_<id>_shadow
-//                                  the wandering monster, facing left
+//                                  the stand-in, facing left
 //
 // Output: public/assets/map-objects/map-objects.{webp,json} (webp + json PixiJS
 // spritesheet, scale 2; pages over 4096 px split by atlas.mjs).
 //
 // Usage: npm run paint:objects [-- <frame prefix>…]
 //        node scripts/paint-map-objects.mjs --preview <dir> [<frame prefix>…]
-//        (map-objects-preview.png: the flag and every monster on grass beside
+//        (map-objects-preview.png: the flag and every stand-in on grass beside
 //        an oak and a boulder of the painted nature atlas for scale, flags tinted
 //        blue; nothing is written under public/)
 import { Scene, SS } from "./paint/render3d.mjs";
@@ -68,14 +67,17 @@ function flagged(sink, base, flag, frame, k, draw) {
   sink.animations[flag] = names;
 }
 
-/** The wandering monster: the battle figure (192 px, 256 for two hexes) idling, facing left; the map draws it smaller. */
+/**
+ * The stand-in of a line on the map until the creature's own stance is loaded: the base of the line (192 px, 256 for
+ * two hexes) idling, facing left; the map draws it smaller.
+ */
 function monster(sink, id) {
   const frame = battleFrame(CREATURES[id].size);
   const name = `monster_${id}`;
   const seed = seedFrom(name);
   const names = [];
   for (let i = 0; i < IDLE_FRAMES; i++) {
-    const sc = buildCreature(id, { action: "idle", t: i / IDLE_FRAMES, facing: "left", frame });
+    const sc = buildCreature(id, { t: i / IDLE_FRAMES, facing: "left", frame });
     pushFrame(sink.frames, `${name}_idle_${i}`, renderPx(sc, seed), frame, name);
     names.push(`${name}_idle_${i}`);
     if (i === 0) pushShadow(sink.frames, `${name}_shadow`, sc, name);
@@ -86,7 +88,7 @@ function monster(sink, id) {
 /** Every unit of the atlas as [name, paint()] in a fixed order. */
 function units() {
   const list = [["flag_pole", (sink) => flagged(sink, "flag_pole", "flag", smallFrame, MAP_K, drawFlagPole)]];
-  for (const [id, c] of Object.entries(CREATURES)) if (!c.summonOnly) list.push([`monster_${id}`, (sink) => monster(sink, id)]);
+  for (const [id, c] of Object.entries(CREATURES)) if (c.line === id && !c.summonOnly) list.push([`monster_${id}`, (sink) => monster(sink, id)]);
   return list;
 }
 

@@ -45,7 +45,9 @@ import { Rig } from "./paint/creatures.mjs";
 import { ARCH_MATERIALS, Kit, LOOP_MATERIALS, TOWN_ELEV, frameOf, pushFrame, pushShadow, renderPx, seedFrom } from "./paint/architecture.mjs";
 import { TOWN_DESIGNS } from "./paint/townBuildings.mjs";
 import { Sheet, imageOf } from "./paint/sheet.mjs";
-import { TOWN_BUILDINGS } from "../src/game/content/buildings.ts";
+import { importGame } from "./paint/content.mjs";
+
+const { TOWN_BUILDINGS, dwellingStage } = await importGame("content/buildings.ts");
 
 const OUT_DIR = "public/assets/town";
 /** TOWN_VIEW of src/render/sprites.ts, in view units; the panorama is 2 px per unit. */
@@ -76,11 +78,11 @@ const PLACES = {
   },
 };
 
-/** The chain a building belongs to and its step in it (TOWN_BUILDINGS kind, level, tier, upgraded). */
+/** The chain a building belongs to and its step in it (TOWN_BUILDINGS kind, level, tier, stage). */
 function chainOf(id, def) {
   if (def.kind === "hall" || def.kind === "fort") return [def.kind, def.level - 1];
   if (def.kind === "mageGuild") return ["guild", def.level - 1];
-  if (def.kind === "dwelling") return [`dwelling${def.tier}`, def.upgraded ? 1 : 0];
+  if (def.kind === "dwelling") return [`dwelling${def.tier}`, dwellingStage(def)];
   return [id, 0];
 }
 

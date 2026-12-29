@@ -50,7 +50,7 @@ The controller is exposed as `window.__game`:
 
 | Call | Effect |
 |------|--------|
-| `__game.newGame(42)` | New game on the map of seed 42 against two computer players (same seed → same map) |
+| `__game.newGame(42)` | New game on the map of seed 42 against two computer players at the density of the last game (same seed and density → same map) |
 | `__game.revealAll()` | Reveal the whole map |
 | `__game.grant({ gold: 5000 })` | Add resources to the current player |
 | `__game.skipDays(7)` | End up to seven turns, with the computer players' turns in between; stops when something waits for you |

@@ -354,7 +354,7 @@ describe("what is being chosen when the window opens is put down", () => {
     void field();
     await playUntil((b) => b.units.find((u) => u.id === b.activeId)!.shots > 0);
     const foe = battle().units.find((u) => u.side === 1 && u.count > 0)!;
-    const hit = { hex: hexOf(foe), byPointer: [] };
+    const hit = { hex: hexOf(foe) };
     controller["battle"]!.onTap(hit);
     expect(useBattleUI.getState().forecast).not.toBeNull();
     controller.save();

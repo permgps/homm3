@@ -28,6 +28,16 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/app/battle/aim.test.ts` | The aim of a strike (`aim.ts`): every transition by mouse and by touch, the choice of the place and the type; on a set of generated fields the strike made is the one shown, place and stacks hit |
 | `src/render/battle/battleAim.test.ts` | Where the marks of an aimed strike stand: the sign of the type, the arrow |
 | `src/app/battle/aimFrame.test.ts` | How near a small field comes to an aimed strike, and the view it moves: zoom, pan, the way back |
+| `src/game/battle/lineBreath.test.ts` | The breath along a line: directions, length, obstacles, whom it hits, damage, immunities, the use it spends |
+| `src/game/battle/ai.breath.test.ts` | The computer and the breath: what it is worth, the choice against a blow, standing off one line |
+| `src/app/battle/breath.test.ts` | Aiming a breath by mouse and by touch, the forecast, the log and the card |
+| `src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts` | The tactics of the auto-battle: the best formation around the shooters, when the guard holds, strikes and ends, the hunt for shooters |
+| `src/game/tactics.commands.test.ts` | The tactic of a quick battle and of a quick attack on a region; an unknown one is refused |
+| `src/render/figureLoader.test.ts` | Loading and unloading of the atlases of figures, their order of stand-ins |
+| `src/render/battle/battleFigure.test.ts` | Sound and damage at the marked frame at any speed, the held defence, the walk by the ground, a figure that does not come |
+| `src/render/battle/creatureFigures.test.ts` | Every creature has a figure, a portrait and a stance of its own |
+| `src/render/map/stances.test.ts` | The packs of the map: only the stances in use are loaded, the stand-in, its change without a jump, the unloading |
+| `src/render/sprites.test.ts`, `src/render/assets.test.ts` | Every name of the display table is in its atlas; sizes of files, of a battle and of all figures |
 | `src/app/battle/touch.test.ts` | Battle tap-to-preview / tap-to-confirm of moves, casts, the tent, the catapult and the placement of stacks: the same hex acts, everything else previews |
 
 If `architecture.test.ts` fails, fix the import or move the text to `src/i18n`; change the test only together with `docs/architecture.md`.

@@ -74,7 +74,7 @@ async function play(f: Field, act: () => GameEvent[] | null = () => null) {
   const last = (name: string) => calls.filter((c) => c[0] === name).at(-1)?.slice(1);
   return { s, calls, sent, last };
 }
-const hit = (x: number, y: number) => ({ hex: { x, y }, byPointer: [] });
+const hit = (x: number, y: number) => ({ hex: { x, y } });
 const status = () => useUI.getState().status;
 const at = (hexes: readonly Hex[]) => hexes.map((h) => `${h.x},${h.y}`).sort();
 

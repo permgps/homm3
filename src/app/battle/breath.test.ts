@@ -107,7 +107,7 @@ async function until(done: () => boolean): Promise<void> {
 /** The arguments of the last call of a scene method. */
 const last = (calls: Call[], name: string) => calls.filter((c) => c.name === name).at(-1)?.args;
 
-const point = (hex: Hex) => ({ hex, byPointer: [], reach: 0.4 });
+const point = (hex: Hex) => ({ hex, reach: 0.4 });
 const PLACES: Stand[] = [[0, "tFire", 5, 5], [1, "tPlain", 6, 5], [0, "tPlain", 7, 5], [1, "tFireproof", 8, 5], [1, "tPlain", 4, 3]];
 
 describe("aiming a breath", () => {

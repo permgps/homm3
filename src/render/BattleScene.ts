@@ -244,7 +244,7 @@ export class BattleScene {
   // Painted art
 
   /**
-   * Builds a view's body with the best figure that loads: its own, the one it had before, the base of its line, else a
+   * Builds a view's body with the best figure that loads: its own, that of the base of its line, else a
    * token. `patience`: after so long what is in memory already stands in, until the figure comes.
    */
   private async dress(v: UnitView, u: BattleUnit, patience?: number): Promise<void> {
@@ -421,12 +421,12 @@ export class BattleScene {
    * The hex under a screen point, with the exact point `at` (in widths of a hex from the middle of the hex (0, 0)) and
    * how near to a centre a finger means it (`reach`, in the same unit). A point beside the field that is near a marker of the aim is on the marker's hex.
    */
-  hexAt(sx: number, sy: number): { hex: Hex; byPointer: Hex[]; at: { x: number; y: number }; reach: number } | null {
+  hexAt(sx: number, sy: number): { hex: Hex; at: { x: number; y: number }; reach: number } | null {
     const p = this.field.toLocal({ x: sx, y: sy });
     const zero = BattleScene.center({ x: 0, y: 0 });
     const at = { x: (p.x - zero.x) / HEX_W, y: (p.y - zero.y) / HEX_W };
     const near = AIM_TOUCH_PX / this.field.scale.x;
-    const hitOf = (hex: Hex) => ({ hex, byPointer: [], at, reach: near / HEX_W });
+    const hitOf = (hex: Hex) => ({ hex, at, reach: near / HEX_W });
     // A hero's strip beside the edge reports the hero (its card opens on a tap or a long-press).
     const left = p.x >= 0 && p.x < MARGIN + HERO_STRIP;
     const right = p.x > this.fieldW - MARGIN - HERO_STRIP && p.x <= this.fieldW;

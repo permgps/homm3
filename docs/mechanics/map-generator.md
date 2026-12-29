@@ -134,13 +134,12 @@ On S the promised objects are most of what lies there, so the default holds 1.26
 
 The last column was run with seed 1 only. The packs of the default level are those of before the setting; with the old number of groups as well, seed 1 gives the figures of before to the last digit, so the difference comes from the treasure alone. A share of 160 games is known to about ±4 to ±8 points.
 
-**Open: two limits are not met at the default density.** Options for the user:
+**Decided by the user (2026-12-29): the default keeps twice the treasure groups**, and the two limits it breaks are accepted with their measured figures: the winner has stage II at the end in 22.97 / 26.32 % of the games (limit 30 %), and the winner of the first battle of heroes wins the game in 76.19 / 75.00 % (limit 67.14 %). The price of the richer map: stage II in about a quarter of the winners' armies, and a first battle of heroes that decides more games.
 
-| Option | What it gives | Price |
-|---|---|---|
-| keep 2 times and accept the two figures | the richer map that was asked for | stage II in about a quarter of the winners' armies; the first battle of heroes decides more games |
-| 1.5 times | the first battle of heroes back within its limit on seed 1, 68.42 % on seed 2 | stage II still not met; less of what was asked for |
-| 2 times, and the growth of stacks tuned again for it (experience of a battle or thresholds) | could bring stage II back; not measured | the user ruled both out for this work |
+Not taken:
+
+- 1.5 times the groups: the first battle back within its limit on seed 1 (62.59 %) but not on seed 2 (68.42 %), stage II still not met, and less of what was asked for;
+- 2 times with the growth of stacks tuned again (experience of a battle or thresholds): not measured, the user had ruled both out.
 
 **Time.** A map L for 4 players, 25 seeds, median and longest: before 458 and 548 ms, `rare` 449 and 529, `normal` 606 and 872, `veryOften` 801 and 1228 ms.
 

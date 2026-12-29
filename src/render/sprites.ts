@@ -254,53 +254,14 @@ function animationsOf(id: string, atlas: string, projectile?: string): CreatureA
   return a;
 }
 
-/** The atlas of the faction and the projectile (shooters only) of each creature's figure without an atlas of its own (scripts/paint-creatures.mjs). */
-const CREATURE_ART: Record<string, [atlas: string, projectile?: string]> = {
-  militia: ["creatures/neutral"],
-  archer: ["creatures/neutral", PROJECTILES.arrow],
-  swordsman: ["creatures/neutral"],
-  bandit: ["creatures/neutral"],
-  cultist: ["creatures/neutral", PROJECTILES.druidBolt],
-  sentinel: ["creatures/neutral"],
-  marauder: ["creatures/neutral"],
-  warden: ["creatures/neutral"],
-  boneWarrior: ["creatures/neutral"],
-  airSpirit: ["creatures/neutral"],
-  fireSpirit: ["creatures/neutral"],
-  earthSpirit: ["creatures/neutral"],
-  waterSpirit: ["creatures/neutral"],
-  slinger: ["creatures/order", PROJECTILES.stone],
-  hurler: ["creatures/order", PROJECTILES.stone],
-  shieldbearer: ["creatures/order"],
-  ironclad: ["creatures/order"],
-  wolfhound: ["creatures/order"],
-  warhound: ["creatures/order"],
-  crossbowman: ["creatures/order", PROJECTILES.bolt],
-  heavyCrossbowman: ["creatures/order", PROJECTILES.bolt],
-  siegeCrossbowman: ["creatures/order", PROJECTILES.bolt],
-  standardBearer: ["creatures/order"],
-  guardCaptain: ["creatures/order"],
-  templar: ["creatures/order"],
-  paladin: ["creatures/order"],
-  oathkeeper: ["creatures/order"],
-  sunLion: ["creatures/order"],
-  giantLion: ["creatures/order"],
-  hornetSwarm: ["creatures/forest"],
-  royalSwarm: ["creatures/forest"],
-  falconer: ["creatures/forest", PROJECTILES.falcon],
-  masterFalconer: ["creatures/forest", PROJECTILES.falcon],
-  boar: ["creatures/forest"],
-  tusker: ["creatures/forest"],
-  brownBear: ["creatures/forest"],
-  rogueBear: ["creatures/forest"],
-  stoneBear: ["creatures/forest"],
-  druid: ["creatures/forest", PROJECTILES.druidBolt],
-  archdruid: ["creatures/forest", PROJECTILES.druidBolt],
-  thornDruid: ["creatures/forest", PROJECTILES.druidBolt],
-  werewolf: ["creatures/forest"],
-  packLeader: ["creatures/forest"],
-  emeraldSerpent: ["creatures/forest"],
-  ancientSerpent: ["creatures/forest"],
+/** What the shooters of a line shoot, by the creature the line begins with (CREATURE_ATLASES may name another for one creature). */
+const LINE_PROJECTILES: Record<string, string> = {
+  archer: PROJECTILES.arrow,
+  cultist: PROJECTILES.druidBolt,
+  slinger: PROJECTILES.stone,
+  crossbowman: PROJECTILES.bolt,
+  falconer: PROJECTILES.falcon,
+  druid: PROJECTILES.druidBolt,
 };
 
 /** The creature a line begins with. */
@@ -308,37 +269,21 @@ export function lineBase(id: string): string {
   return CREATURES[id]?.line ?? id;
 }
 
-/** The creature of stage I that a creature of a later stage went on from, of its own direction; undefined for every other. */
-function firstOfDirection(id: string): string | undefined {
-  const def = CREATURES[id];
-  if (!def || def.stage <= 1 || def.direction === null) return undefined;
-  return FACTIONS[def.faction]?.creatures[def.tier].stages[0]?.[def.direction];
-}
-
-/** The creatures whose pictures a creature may be shown by, the best first: its own, those of stage I of its direction, those of its line's base. */
-const pictured = (id: string): string[] => [...new Set([id, firstOfDirection(id) ?? id, lineBase(id)])];
-
-/** The nearest of them that is painted in the atlases all creatures share (portraits, wandering figures): the creature itself when it is. */
-const stagedArt = (id: string): string => pictured(id).find((one) => CREATURE_ART[one]) ?? id;
-
-const presentFigure = (id: string): CreatureAnimations[] => (CREATURE_ART[id] ? [animationsOf(id, ...CREATURE_ART[id])] : []);
-
-/** The figure in the creature's own atlas (creatureAtlases.ts), if it has one. */
+/** The figure in the creature's own atlas (creatureAtlases.ts). */
 function ownFigure(id: string): CreatureAnimations[] {
   const own = CREATURE_ATLASES[id];
   if (!own) return [];
-  const projectile = CREATURES[id].shots > 0 ? (own.projectile ?? CREATURE_ART[lineBase(id)]?.[1]) : undefined;
+  const projectile = CREATURES[id].shots > 0 ? (own.projectile ?? LINE_PROJECTILES[lineBase(id)]) : undefined;
   return [{ ...animationsOf(id, `creatures/${id}`, projectile), defend: `${id}_defend`, breath: `${id}_breath`, cast: `${id}_cast` }];
 }
 
 /**
- * The figures a creature may be drawn with, the best first: its own atlas, its present figure in the atlas of its
- * faction, then those of the creature of stage I of its direction, then those of the base of its line. The next one
- * stands in when a creature has none, or when the atlas of the one before cannot be loaded.
+ * The figures a creature may be drawn with, the best first: its own, then that of the base of its line, which stands in
+ * when the atlas of the first cannot be loaded.
  */
 export function creatureFigures(id: string): CreatureAnimations[] {
   if (!CREATURES[id]) return [];
-  return pictured(id).flatMap((one) => [...ownFigure(one), ...presentFigure(one)]);
+  return [...new Set([id, lineBase(id)])].flatMap(ownFigure);
 }
 
 /** Painted battle animations of every creature, by creature id. */
@@ -381,9 +326,9 @@ function painted(atlas: string, prefix: string, ids: string[]): Record<string, A
   return Object.fromEntries(ids.map((id) => [id, { atlas, frame: `${prefix}${id}` }]));
 }
 
-/** Portraits of every creature (CREATURES id; one without a portrait of its own shows that of stagedArt) and every hero (HEROES id). */
+/** Portraits of every creature (CREATURES id) and every hero (HEROES id). */
 export const PORTRAITS: { creatures: Record<string, AtlasRef>; heroes: Record<string, AtlasRef> } = {
-  creatures: Object.fromEntries(Object.keys(CREATURES).map((id) => [id, { atlas: PORTRAITS_ATLAS, frame: `portrait_creature_${stagedArt(id)}` }])),
+  creatures: painted(PORTRAITS_ATLAS, "portrait_creature_", Object.keys(CREATURES)),
   heroes: painted(PORTRAITS_ATLAS, "portrait_hero_", Object.keys(HEROES)),
 };
 
@@ -752,12 +697,48 @@ export const CHEST_SPRITE = "chest";
 /** The owner's flag beside a dwelling, mine or town: the pole frame and the cloth animation (tinted), in MAP_OBJECTS_ATLAS. */
 export const MAP_FLAG = { pole: "flag_pole", anim: "flag" } as const;
 
-/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`), or that of stagedArt. */
+/** The stance of a creature on the map, in a small atlas of its own (scripts/pack-creature.mjs --map); render/map/stances.ts loads those in use. */
+export const mapStance = (id: string): { atlas: string; idle: string; shadow: string } => ({ atlas: `creatures/map/${id}`, idle: `${id}_idle`, shadow: `${id}_shadow` });
+
+/**
+ * What a pack of every creature that is not summoned only shows until its stance is there, or when that cannot be
+ * loaded: the idle loop of the base of its line in MAP_OBJECTS_ATLAS (shadow `monster_<base>_shadow`).
+ */
 export const MONSTER_SPRITES: Record<string, string> = Object.fromEntries(
   Object.entries(CREATURES)
     .filter(([, c]) => !c.summonOnly)
-    .map(([id]) => [id, `monster_${stagedArt(id)}_idle`]),
+    .map(([id]) => [id, `monster_${lineBase(id)}_idle`]),
 );
+
+/**
+ * How much a stand-in is enlarged, so that the pack does not change its size when the stance comes: the height of the
+ * stance of the line's base over that of the stand-in, for a creature on two hexes the root of the ratio of their areas.
+ */
+export const STAND_IN_SCALES: Record<string, number> = {
+  militia: 1.17,
+  archer: 1.19,
+  swordsman: 1.19,
+  bandit: 1.14,
+  cultist: 1.26,
+  sentinel: 1.21,
+  marauder: 1.17,
+  warden: 1.24,
+  boneWarrior: 1.31,
+  slinger: 1.31,
+  shieldbearer: 1.36,
+  wolfhound: 1.31,
+  crossbowman: 1.15,
+  standardBearer: 1.18,
+  templar: 1.07,
+  sunLion: 1.02,
+  hornetSwarm: 1.83,
+  falconer: 1.2,
+  boar: 1.43,
+  brownBear: 1.26,
+  druid: 1.04,
+  werewolf: 1.04,
+  emeraldSerpent: 1.25,
+};
 
 /** Banner color of each faction (town screen, faction badges). */
 export const FACTION_COLORS: Record<FactionId, number> = {

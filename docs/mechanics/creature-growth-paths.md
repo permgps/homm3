@@ -305,7 +305,7 @@ The limits and what they say:
 
 | Figure | Limit | Before growth, seeds 1 / 2 | Before the computer grew, 1 / 2 | Now, 1 / 2 | Met |
 |---|---|---|---|---|---|
-| the winner's first advancement, median (a winner that never advanced counts as later than any day) | day 14–28 | never / never | never / never | **day 4 / 4** | **no: too early** |
+| the winner's first advancement, median (a winner that never advanced counts as later than any day) | not later than day 28 (day 14–28 until the decision below) | never / never | never / never | **day 4 / 4** | yes |
 | the winner has stage II at the end | ≥ 30 % | 0 / 0 % | 0 / 0 % | 31.29 / 28.95 % | yes, just |
 | stage III before day 28 | ≤ 5 % of games | 0 / 0 % | 0 / 0 % | 1.25 / 1.25 % | yes |
 | the winner of the first battle of heroes wins the game | ≤ 5 points more often than before growth, 67.14 % | 62.14 / 70.50 % | 69.03 / 67.76 % | 64.63 / 71.71 % | yes |
@@ -314,7 +314,7 @@ The limits and what they say:
 | Order wins at the stages 0, I, II, III (*The bench with the stages*) | 45–65 % | — | 59.08, 60.58, 56.00, 50.75 % | the same | yes |
 | onslaught against fortitude at the stages I, II, III | neither above 60 % | — | 41.67, 41.33, 44.33 % | the same | yes |
 
-"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. Figures and options: [map-generator](map-generator.md#density-of-the-map).
+"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map).
 
 What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
 
@@ -336,14 +336,13 @@ What was changed, in the order the user gave (first more packs, then the experie
 - **More experience** brings stage II to its limit and moves the first advancement further below its own.
 - One of 160 games more or less is 0.6 points, so stage II is met by two games. With seed 2 it is 28.95 %. The last step, from 14 to 16 packs, was taken because the correction had put seed 1 at 29.33 %, and it was judged on the same seed: read stage II as "about 30 %", not as safely above it.
 
-**Open: the first advancement comes too early.** A stack is ready after its second victory, in the median game of the winner on day 0; the upgrade of a dwelling of the first level costs 1000 gold and 5 wood, and nothing holds it back once the second dwelling stands, so it is built on day 4. The named measures only make growth faster, so they cannot help, and the thresholds stay by the user's word. The two limits pull against each other: what is a fast start for the first advancement is what a game of three to four weeks needs for stage II. Options for the user:
+**Decided by the user (2026-12-29): the early first advancement stays.** Its limit is "not later than day 28" instead of day 14 to 28; the numbers of packs and of experience stay as built. Measured: day 4 with both seeds. A stack is ready after its second victory, in the median game of the winner on day 0; the upgrade of a dwelling of the first level costs 1000 gold and 5 wood, and nothing holds it back once the second dwelling stands, so it is built on day 4. The price of the decision: stage I is a thing of the first week, for the player too. A slow start of the first advancement would also take away stage II from a game of three to four weeks.
 
-| Option | What it gives, 160 games, seed 1 | Price |
-|---|---|---|
-| take the early first advancement as it is: a limit "by day 28" instead of 14 to 28 | nothing changes, every other limit is met | stage I is a thing of the first week, for the player too |
-| the upgrades of stage I require the citadel, as those of stage II do | day 8, still too early; stage II 25.33 %, no longer met; stage III 0 %; first battle 65.77 %; without a winner 6.25 %; 2.30 battles | 2500 gold and 5 ore before the first advancement, and a second limit is lost |
-| the experience of a battle back to 10 and 20 (measured with 14 packs) | day 9, still too early; stage II 7.28 % and first battle 70.20 %, neither met | two limits lost, a slow growth |
-| a higher experience limit of stage 0, 30 points now | not measured | the user ruled the thresholds out; the levels of stage 0 and the older saves go by it |
+Not taken (160 games, seed 1):
+
+- the upgrades of stage I require the citadel, as those of stage II do: day 8, stage II 25.33 %, no longer met;
+- the experience of a battle back to 10 and 20 (with 14 packs): day 9, stage II 7.28 % and the first battle 70.20 %, neither met;
+- a higher experience limit of stage 0 than 30: not measured, the user had ruled the thresholds out.
 
 ### The lions in duels
 
@@ -362,9 +361,9 @@ A duel of equal value takes at least fifty creatures a side, an army of the benc
 
 The steps of the levels stand in `src/game/core/army.ts`, which may not read `config.ts`.
 
-## Pictures until the figures exist
+## Pictures
 
-A creature without a figure, a portrait or a map figure of its own is shown by stage I of its direction, and when that is not painted by the base of its line (`creatureFigures`, `src/render/sprites.ts`). The sign of the stage on its badge tells it apart.
+Every creature has a figure, a portrait and a stance on the map of its own. While a file is on its way, or when it cannot be loaded, the base of its line stands in (`creatureFigures` and `MONSTER_SPRITES`, `src/render/sprites.ts`); the sign of the stage on its badge tells it apart.
 
 ## Content tables
 

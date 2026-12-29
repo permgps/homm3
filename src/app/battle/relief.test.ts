@@ -79,7 +79,7 @@ describe("the window of a hex", () => {
       changed: () => {},
       pace: () => 1000, tactic: () => "guard" as const,
     });
-  const hit = (x: number, y: number): { hex: Hex; byPointer: Hex[] } => ({ hex: { x, y }, byPointer: [] });
+  const hit = (x: number, y: number): { hex: Hex } => ({ hex: { x, y } });
 
   it("the right button and a long press on an empty hex with relief open its window", () => {
     const { b } = field([{ x: 5, y: 5, kind: "hill" }]);

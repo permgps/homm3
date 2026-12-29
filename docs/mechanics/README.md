@@ -67,7 +67,7 @@ The table lists every item of the roadmap, one row each:
 | T-83 | victory and defeat | `victory-loss.md` | implemented | | `Victory_conditions`, `Loss_conditions` | |
 | T-84 | saves | — | not needed | no HoMM3 mechanic beyond the autosave convention; the saves-list layout study is in `session-screens.md` | — | |
 | T-85 | kingdom overview | `kingdom-overview.md` | implemented | | reference kingdom overview screen by function | kingdom overview |
-| T-90 | creatures in battle | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-creatures.mjs` | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
+| T-90 | creatures in battle | `visual-study.md` | implemented | note row — covered by `visual-study.md`; creatures rendered from models of their own, machines and mounted heroes by `scripts/paint-battlefield.mjs` | reference creature animations, adventure-map and town animation by function | creature animations, adventure-map and town animation, portraits, icons |
 | T-91 | portraits | `visual-study.md` | implemented | note row — covered by `visual-study.md`; painted pictures packed by `scripts/pack-art.mjs` | as T-90 |  |
 | T-92 | town | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art by `scripts/paint-town.mjs` | as T-90 |  |
 | T-93 | icons | `visual-study.md` | implemented | note row — covered by `visual-study.md`; art: painted pictures packed by `scripts/pack-art.mjs` (`icons/painted`: spell, skill, artifact, war-machine, map-object and town icons), also the primary-skill, artifact-slot and specialty marks and the resource icons | as T-90 |  |
@@ -125,17 +125,17 @@ The table lists every item of the roadmap, one row each:
 | T-182 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | base creatures join an advanced stack while its average experience stays above the least of the stage | — | |
 | T-183 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | the weight of advanced stacks against the Authority of a hero; what does not fit stays in the garrison | — | |
 | T-184 | growth of stacks: stages and directions | `creature-growth-paths.md`, `adventure-ai.md` | implemented | the computer player gathers experience in separate stacks, builds the upgrade a stack needs, leads heroes home to advance, spreads and replenishes advanced stacks; also in the regions mode | — | |
-| T-185 | growth of stacks: stages and directions | `creature-growth-paths.md`, `neutral-creatures.md` | implemented | the pace and the balance of growth checked by the balance bench; the limits that are not met wait for a decision, with options in the brief | — | |
+| T-185 | growth of stacks: stages and directions | `creature-growth-paths.md`, `neutral-creatures.md` | implemented | the pace and the balance of growth checked by the balance bench; the limits that are not met are accepted by the user with their figures | — | |
 | T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | implemented | the lines, stages, directions and traits of the present creatures as data | — | |
 | T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md`, `creature-balance.md` | implemented | 98 creatures of 14 lines with two directions at three stages, the value of an inherited trait by duels, raising the fallen as an action, casts by the computer's creatures | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | three upgrades of every dwelling that open the stages of growth and hire nothing; one name through all stages; the count of waiting stacks | — | |
 | T-189 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | the building screen: a row per creature level with its four steps, the other buildings by groups, a state on every building, a count that jumps to what can be built | reference hall screen by function | |
 | T-190 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | the advancement window with a card per direction, a part of a stack by Authority, the tree of a line, the marks of ready stacks, Authority before every confirmation | — | |
-| T-191 | creature models | `visual-study.md` | planned | | — | |
-| T-192 | creature models | `visual-study.md` | planned | | — | |
-| T-193 | creature models | `visual-study.md` | planned | | — | |
-| T-194 | creature models | `visual-study.md` | planned | | — | |
-| T-195 | creature models | `visual-study.md` | planned | | — | |
-| T-196 | creature models | `visual-study.md` | planned | | — | |
-| T-197 | creature models | `visual-study.md` | planned | | — | |
+| T-191 | creature models | `visual-study.md` | implemented | a figure of its own for every one of the 111 creatures: painted from our description, modelled, rigged and rendered for the project | — | |
+| T-192 | creature models | `visual-study.md` | implemented | the lines of the Order | — | |
+| T-193 | creature models | `visual-study.md` | implemented | the lines of the Forest | — | |
+| T-194 | creature models | `visual-study.md` | implemented | the neutrals and the summoned spirits | — | |
+| T-195 | creature models | `visual-study.md` | implemented | movements with marked frames, the walk by the ground covered, loading by the participants of a battle | — | |
+| T-196 | creature models | `visual-study.md` | implemented | small stances for the map, loaded for the packs that stand on it | — | |
+| T-197 | creature models | `visual-study.md` | implemented | a portrait of its own for every creature; the former figures are gone; limits of size held by a test | — | |
 | T-199 | battle and growth: final acceptance | `battle-zones.md` | planned | | — | |

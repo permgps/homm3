@@ -25,7 +25,7 @@ function atlas(id: string, meta: Partial<AtlasArt>): AtlasArt {
 const ATLASES: Record<string, AtlasArt> = {
   "creatures/crossbowman": atlas("crossbowman", { marks: { attack: 5, shoot: 4 }, fps: { attack: 14, shoot: 14, defend: 14, move: 14 }, stride: 30 }),
   "creatures/ancientSerpent": atlas("ancientSerpent", { marks: { attack: 5, breath: 5 }, fps: { breath: 12 }, stride: 32 }),
-  "creatures/neutral": atlas("militia", {}),
+  "creatures/militia": atlas("militia", {}),
 };
 
 /** Own crossbowmen (id 1) and a serpent (2) against militia (3), nobody loaded by hand: the scene asks for what it needs. */
@@ -168,11 +168,11 @@ describe("the walk", () => {
 describe("a figure that does not come", () => {
   it("the battle asks for its participants' atlases only, and one that cannot be loaded has a stand-in and is told of", async () => {
     const { scene, view, bow, serpent, asked } = await field(1, async (name) => {
-      if (name === "creatures/crossbowman" || name === "creatures/order" || name === "creatures/ancientSerpent") throw new Error("no file");
-      return name === "creatures/forest" ? atlas("ancientSerpent", {}) : ATLASES[name];
+      if (name === "creatures/crossbowman" || name === "creatures/ancientSerpent") throw new Error("no file");
+      return name === "creatures/emeraldSerpent" ? atlas("emeraldSerpent", {}) : ATLASES[name];
     });
-    expect(asked.filter((name) => name.startsWith("creatures/")).sort()).toEqual(["creatures/ancientSerpent", "creatures/battlefield", "creatures/crossbowman", "creatures/forest", "creatures/neutral", "creatures/order"]);
-    // The present figure of the serpent; the crossbowman has none left: a token, so no place is empty.
+    expect(asked.filter((name) => name.startsWith("creatures/")).sort()).toEqual(["creatures/ancientSerpent", "creatures/battlefield", "creatures/crossbowman", "creatures/emeraldSerpent", "creatures/militia"]);
+    // The base of the serpent's line stands in; the crossbowman is a base himself: a token, so no place is empty.
     expect(view(serpent.id).figure.anim).not.toBeNull();
     expect(view(bow.id).figure.anim).toBeNull();
     expect((view(bow.id).figure as unknown as { body: { children: unknown[] } }).body.children).toHaveLength(1);

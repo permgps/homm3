@@ -5,9 +5,9 @@
 // The project has no Node type declarations, so node:fs and node:path are loaded
 // with the few signatures this test uses.
 import { describe, expect, it } from "vitest";
-import { CREATURES } from "../game";
+import { CREATURES, FACTIONS } from "../game";
 import { CREATURE_ATLASES } from "./creatureAtlases";
-import { lineBase } from "./sprites";
+import { BATTLEFIELD_ATLAS, BATTLE_BANNER_ATLAS, BATTLE_PAINTED_ATLAS, BATTLE_RELIEF_ATLAS, lineBase, mapStance } from "./sprites";
 
 interface DirEntry {
   name: string;
@@ -48,7 +48,8 @@ const ALLOWED_RASTER = [
  * so a heavier atlas means an oversized or badly compressed frame. ~20 % headroom.
  */
 const PAINTED_BUDGET_KB: Record<string, number> = {
-  "portraits/portraits": 560,
+  // 127 portraits and four class emblems, 8.6 KB a picture as before the stages of the lines had theirs.
+  "portraits/portraits": 1130,
   "icons/painted": 560,
   "icons/ranks": 120,
   // Three medals of 144 px on a clear ground (about 15 KB).
@@ -123,23 +124,65 @@ describe("assets", () => {
   });
 
   // docs/mechanics/visual-study.md#budget
-  it("the figures keep their sizes: a creature on one hex 450 KB, on two 700 KB, all creature files 60 MB, the new figures of a battle 8 MB", () => {
-    const kb = (file: string) => fs.readFileSync(path.join(ROOT, "creatures", file)).length / 1024;
-    const weight: Record<string, number> = {};
-    for (const id of Object.keys(CREATURE_ATLASES)) {
-      const page0 = JSON.parse(fs.readFileSync(path.join(ROOT, "creatures", `${id}.json`), "utf8")) as { frames: Record<string, { sourceSize: { w: number } }>; meta: { related_multi_packs?: string[] } };
-      const pages = [`${id}.json`, ...(page0.meta.related_multi_packs ?? [])];
-      weight[id] = pages.reduce((sum, page) => sum + kb(page) + kb(page.replace(/json$/, "webp")), 0);
-      const limit = Object.values(page0.frames)[0].sourceSize.w === 192 ? 450 : 700;
-      expect(weight[id], `${id}: ${weight[id].toFixed(0)} KB of ${limit}`).toBeLessThanOrEqual(limit);
+  describe("the figures keep their sizes", () => {
+    const creatureFiles = files.filter((f) => f.startsWith("public/assets/creatures/"));
+    const weightKB = (names: string[]) => names.reduce((sum, f) => sum + fs.readFileSync(path.join(CWD, f)).length, 0) / 1024;
+    interface Page {
+      frames: Record<string, { sourceSize: { w: number } }>;
+      meta: { related_multi_packs?: string[] };
     }
-    const all = files.filter((f) => f.startsWith("public/assets/creatures/")).reduce((sum, f) => sum + fs.readFileSync(path.join(CWD, f)).length, 0);
-    expect(all / 1024 / 1024).toBeLessThanOrEqual(60);
-    // Seven stacks a side, one of each line: the heaviest figure of every line, the fourteen heaviest of them.
-    const heaviest: Record<string, number> = {};
-    for (const id of Object.keys(weight)) if (CREATURES[id]) heaviest[lineBase(id)] = Math.max(heaviest[lineBase(id)] ?? 0, weight[id]);
-    const battle = Object.values(heaviest).sort((a, b) => b - a).slice(0, 14).reduce((a, b) => a + b, 0);
-    expect(battle / 1024).toBeLessThanOrEqual(8);
+    /** The pages of an atlas under public/assets, each as its json and its picture. */
+    const filesOf = (atlas: string): string[] => {
+      const file = `public/assets/${atlas}.json`;
+      const first = JSON.parse(fs.readFileSync(path.join(CWD, file), "utf8")) as Page;
+      const pages = [file, ...(first.meta.related_multi_packs ?? []).map((name) => file.slice(0, file.lastIndexOf("/") + 1) + name)];
+      return pages.flatMap((page) => [page, page.replace(/json$/, "webp")]);
+    };
+    const frameSide = (atlas: string) => Object.values((JSON.parse(fs.readFileSync(path.join(ROOT, `${atlas}.json`), "utf8")) as Page).frames)[0].sourceSize.w;
+    const ids = Object.keys(CREATURE_ATLASES);
+
+    it("a creature on one hex 450 KB, on two 700 KB", () => {
+      for (const id of ids) {
+        const kb = weightKB(filesOf(`creatures/${id}`));
+        const limit = CREATURES[id].size === 2 ? 700 : 450;
+        expect(frameSide(`creatures/${id}`), `${id}: side of a frame`).toBe(CREATURES[id].size === 2 ? 256 : 192);
+        expect(kb, `${id}: ${kb.toFixed(0)} KB of ${limit}`).toBeLessThanOrEqual(limit);
+      }
+    });
+
+    it("a stance for the map 60 KB", () => {
+      for (const id of ids.filter((one) => !CREATURES[one].summonOnly)) {
+        const kb = weightKB(filesOf(mapStance(id).atlas));
+        expect(kb, `${id}: ${kb.toFixed(0)} KB of 60`).toBeLessThanOrEqual(60);
+      }
+    });
+
+    it("all creature files 60 MB, and none that nothing loads", () => {
+      expect(weightKB(creatureFiles) / 1024).toBeLessThanOrEqual(60);
+      const used = [BATTLEFIELD_ATLAS, ...ids.map((id) => `creatures/${id}`), ...ids.filter((id) => !CREATURES[id].summonOnly).map((id) => mapStance(id).atlas)];
+      expect([...creatureFiles].sort()).toEqual(used.flatMap(filesOf).sort());
+    });
+
+    it("everything a battle loads 8 MB: seven stacks a side, the heaviest creature of each line", () => {
+      const heaviest: Record<string, number> = {};
+      for (const id of ids) heaviest[lineBase(id)] = Math.max(heaviest[lineBase(id)] ?? 0, weightKB(filesOf(`creatures/${id}`)));
+      const lines = Object.values(FACTIONS).flatMap((faction) => Object.values(faction.creatures).map((line) => heaviest[line.base]));
+      expect(lines).toHaveLength(14);
+      const field = [BATTLEFIELD_ATLAS, BATTLE_PAINTED_ATLAS, BATTLE_RELIEF_ATLAS, BATTLE_BANNER_ATLAS].reduce((sum, atlas) => sum + weightKB(filesOf(atlas)), 0);
+      const mb = (lines.reduce((sum, kb) => sum + kb, 0) + field) / 1024;
+      expect(mb, `${mb.toFixed(2)} MB of 8`).toBeLessThanOrEqual(8);
+    });
+  });
+
+  it("the credits name every creature's figure, whose work it is and its license", () => {
+    const credits = fs.readFileSync(path.join(CWD, "CREDITS.md"), "utf8");
+    const rows = credits.split("\n").map((line) => line.split("|").map((cell) => cell.trim()));
+    for (const id of Object.keys(CREATURES)) {
+      const row = rows.find((cells) => cells[1] === `\`${id}\``);
+      expect(row?.length, `${id}: a row of five columns in CREDITS.md`).toBe(7);
+      for (const cell of row!.slice(2, -1)) expect(cell, id).not.toBe("");
+      expect(row![5], `${id}: license`).toMatch(/^(принадлежит проекту|CC0|CC BY( \d\.0)?)$/);
+    }
   });
 
   it("atlas pages fit 4096", () => {

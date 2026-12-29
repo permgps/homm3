@@ -94,7 +94,7 @@ async function aim(spell: string, creature = false): Promise<void> {
   expect(useMagicUI.getState().targeting?.spell).toBe(spell);
 }
 
-const hit = (hex: Hex): BattleHit => ({ hex, byPointer: [hex] });
+const hit = (hex: Hex): BattleHit => ({ hex });
 const status = () => useUI.getState().status;
 const point = (hex: Hex | null) => (input.onHover(hex && hit(hex)), status());
 const BY = {

@@ -20,7 +20,6 @@ import {
   CLASS_ICONS,
   CREATURE_ANIMATIONS,
   type CreatureAnimations,
-  creatureFigures,
   DIRS8,
   DWELLING_SPRITES,
   FACTION_COLORS,
@@ -34,6 +33,9 @@ import {
   MAP_PAINTED_ATLAS,
   MAP_OBJECTS_ATLAS,
   MONSTER_SPRITES,
+  STAND_IN_SCALES,
+  lineBase,
+  mapStance,
   NATURE_ATLAS,
   PORTRAITS,
   PROJECTILES,
@@ -181,7 +183,7 @@ function checkAnimation(atlas: Atlas, name: string, label: string, count?: numbe
   return frames.length;
 }
 
-/** The checks shared by creatures and war machines. */
+/** The checks of a war machine. */
 function checkUnit(id: string, a: CreatureAnimations | undefined, shoots: boolean, label: string) {
   expect(a, `${label}: has animations`).toBeDefined();
   if (!a) return;
@@ -209,26 +211,15 @@ describe("animations", () => {
     for (const id of Object.keys(CREATURES)) expect(CREATURE_ANIMATIONS[id], `creature ${id}`).toBeDefined();
   });
 
-  /** The creatures painted in the atlases all share; the others are shown by the nearest of their line (src/render/battle/creatureFigures.test.ts). */
-  const paintedIds = () => Object.keys(CREATURES).filter((id) => PORTRAITS.creatures[id].frame === `portrait_creature_${id}`);
-
-  it("no painted creature shows the figure, the portrait or the map figure of another", () => {
-    const ids = paintedIds();
-    expect(ids.length).toBeGreaterThanOrEqual(45);
-    const onMap = ids.filter((id) => !CREATURES[id].summonOnly);
-    expect(new Set(ids.map((id) => CREATURE_ANIMATIONS[id].idle)).size).toBe(ids.length);
+  it("no creature shows the figure, the portrait or the stance of another", () => {
+    const ids = Object.keys(CREATURES);
+    expect(ids).toHaveLength(111);
+    expect(new Set(ids.map((id) => CREATURE_ANIMATIONS[id].atlas)).size).toBe(ids.length);
     expect(new Set(ids.map((id) => PORTRAITS.creatures[id].frame)).size).toBe(ids.length);
-    expect(new Set(onMap.map((id) => MONSTER_SPRITES[id])).size).toBe(onMap.length);
-    // The shadows of a figure are looked up by the creature's id, so the art carries it too.
-    for (const id of ids) expect(CREATURE_ANIMATIONS[id].idle, id).toBe(`${id}_idle`);
-    for (const id of onMap) expect(MONSTER_SPRITES[id], id).toBe(`monster_${id}_idle`);
+    expect(new Set(ids.map((id) => mapStance(id).atlas)).size).toBe(ids.length);
   });
 
-  it("every creature's present figure is painted: 4–8 frames, both facings, shadows, shoot and projectile exactly for shooters", () => {
-    for (const id of paintedIds()) checkUnit(id, creatureFigures(id).find((a) => a.idle === `${id}_idle` && a.atlas !== `creatures/${id}`), CREATURES[id].shots > 0, `creature ${id}`);
-  });
-
-  it("every atlas of a creature of its own has the frames, marks and paces of the pipeline", () => {
+  it("the atlas of every creature has the frames, marks and paces of the pipeline", () => {
     // docs/mechanics/visual-study.md#frame-counts-our-value-48-per-animation
     const counts = { idle: 8, move: 10, attack: 10, hit: 5, defend: 4, death: 10 };
     for (const id of Object.keys(CREATURE_ATLASES)) {
@@ -244,10 +235,11 @@ describe("animations", () => {
       for (const action of ["attack", ...more]) expect(marks?.[action], `${id}: mark of ${action}`).toBeGreaterThan(0);
       expect(stride, `${id}: stride`).toBeGreaterThan(0);
       for (const shadow of [`${id}_shadow`, `${id}_shadow_l`]) expect(hasAtlasFrame(atlas, shadow), shadow).toBe(true);
-      if (!CREATURES[id]) continue;
       expect(CREATURE_ANIMATIONS[id].atlas, id).toBe(`creatures/${id}`);
       expect(more.includes("shoot"), `${id}: has a shot exactly when it shoots`).toBe(CREATURES[id].shots > 0);
-      expect(CREATURE_ANIMATIONS[id].projectile !== undefined, `${id}: projectile`).toBe(CREATURES[id].shots > 0);
+      const projectile = CREATURE_ANIMATIONS[id].projectile;
+      expect(projectile !== undefined, `${id}: projectile`).toBe(CREATURES[id].shots > 0);
+      if (projectile) expect(hasAtlasFrame(loadAtlas(BATTLEFIELD_ATLAS) ?? [], projectile), `${id}: ${projectile} in ${BATTLEFIELD_ATLAS}`).toBe(true);
     }
   });
 
@@ -468,7 +460,7 @@ describe("map", () => {
     }
   });
 
-  it("every creature not summoned only has a dwelling of its faction and tier and a 4–8-frame wandering idle with a shadow", () => {
+  it("every creature not summoned only has a dwelling of its faction and tier, a stance of 8 frames with a shadow in a small atlas of its own, and a stand-in", () => {
     const atlas = atlasOf(MAP_OBJECTS_ATLAS);
     const stills = atlasOf(MAP_PAINTED_ATLAS);
     for (const [id, c] of Object.entries(CREATURES)) {
@@ -485,7 +477,30 @@ describe("map", () => {
         checkAnimation(atlas, monster, `monster ${id}`);
         expect(hasAtlasFrame(atlas, monster.replace(/_idle$/, "_shadow")), `monster ${id}: shadow`).toBe(true);
       }
+      const stance = mapStance(id);
+      const own = atlasOf(stance.atlas);
+      checkAnimation(own, stance.idle, `stance ${id}`, 8);
+      expect(hasAtlasFrame(own, stance.shadow), `stance ${id}: shadow`).toBe(true);
+      expect(own[0].meta.fps?.idle, `stance ${id}: pace`).toBeGreaterThan(0);
     }
+  });
+
+  it("the stance of a line's base takes the place of its stand-in on the same foot and at the same size", () => {
+    interface Placed { anchor: { x: number; y: number }; sourceSize: { w: number }; spriteSourceSize: { w: number; h: number } }
+    const placed = (atlas: Atlas, name: string) => atlas.map((page) => page.frames[name] as Placed | undefined).find(Boolean)!;
+    for (const base of new Set(Object.keys(MONSTER_SPRITES).map(lineBase))) {
+      const [old, own] = [placed(atlasOf(MAP_OBJECTS_ATLAS), `monster_${base}_idle_0`), placed(atlasOf(mapStance(base).atlas), `${base}_idle_0`)];
+      // The atlas of the stand-ins has two pixels for one of the map, the stances one.
+      expect(old.sourceSize.w / 2, base).toBe(own.sourceSize.w);
+      for (const axis of ["x", "y"] as const) expect(Math.abs(old.anchor[axis] - own.anchor[axis]) * own.sourceSize.w, `${base}: foot, ${axis}`).toBeLessThan(2);
+      const [w, h] = [(own.spriteSourceSize.w / old.spriteSourceSize.w) * 2, (own.spriteSourceSize.h / old.spriteSourceSize.h) * 2];
+      expect(STAND_IN_SCALES[base], `${base}: size`).toBeCloseTo(CREATURES[base].size === 2 ? Math.sqrt(w * h) : h, 1);
+    }
+  });
+
+  it("the map's own atlas holds the stand-ins and the flag, and no figure that nothing shows", () => {
+    const names = atlasOf(MAP_OBJECTS_ATLAS).flatMap((page) => Object.keys(page.animations ?? {}));
+    expect(names.sort()).toEqual([MAP_FLAG.anim, ...new Set(Object.values(MONSTER_SPRITES))].sort());
   });
 
   it("every artifact class lies on the map in its own frame, and the chest has one", () => {

@@ -24,6 +24,7 @@ import { BattleScene, type BattleFit } from "./BattleScene";
 import type { BadgeMark } from "./battleBadge";
 import { Camera } from "./Camera";
 import { GestureTracker, type GestureEvent, type PointerKind } from "./gestures";
+import { PackStances } from "./map/stances";
 import { missingTexture } from "./missingTexture";
 import {
   CHEST_SPRITE,
@@ -41,7 +42,6 @@ import {
   MAP_OBJECT_SPRITES,
   MAP_SPELL_COLORS,
   MINE_SPRITES,
-  MONSTER_SPRITES,
   NEUTRAL_COLOR,
   PILE_SPRITES,
   PLAYER_COLORS,
@@ -65,10 +65,8 @@ interface PaintedAtlas {
   animations: Record<string, Texture[]>;
 }
 
-/** Frames per second of the map's loops (flags, sails, water, idling monsters). */
+/** Frames per second of the map's loops (flags, sails, water). */
 const LOOP_FPS = 6;
-/** Scale of a wandering monster's battle figure on the map. */
-const MONSTER_SCALE = 0.75;
 /** Scale of a mounted hero on the map. */
 const HERO_SCALE = 1;
 
@@ -95,8 +93,10 @@ export type PathTargetKind = "move" | "visit" | "attack";
 
 export interface BattleHit {
   hex: Hex;
-  /** Neighbouring hexes, closest to the pointer first. */
-  byPointer: Hex[];
+  /** The exact point, in widths of a hex from the middle of the hex (0, 0). */
+  at?: { x: number; y: number };
+  /** How near to a centre a finger means it, in the same unit. */
+  reach?: number;
 }
 
 export interface BattleInput {
@@ -184,6 +184,7 @@ export class MapRenderer {
   private fogSprite: Sprite | null = null;
 
   private objectViews = new Map<number, ObjectView>();
+  private packs = new PackStances();
   private heroViews = new Map<number, Container>();
   private animated: { node: Container; kind: "bob" | "flicker" | "pulse"; phase: number; baseY: number }[] = [];
   private tweens: Tween[] = [];
@@ -252,7 +253,7 @@ export class MapRenderer {
     ]);
     // The resource pictures for the badge over a pile; a missing one must not break the map.
     for (const r of RESOURCE_IDS) this.icons[r] = icons.textures[RESOURCE_ICONS[r].frame] ?? Texture.EMPTY;
-    // One lookup for the map's figures (monsters, flags) and its painted stills.
+    // One lookup for the map's animated pieces (flags, the stand-ins of the packs) and its painted stills.
     this.heroArt = heroArt;
     this.objectArt = { textures: { ...figures.textures, ...stills.textures }, animations: { ...figures.animations, ...stills.animations } };
     if (this.destroyed) return;
@@ -278,6 +279,7 @@ export class MapRenderer {
     for (const fn of this.cleanup) fn();
     this.initPromise?.then(() => {
       this.app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
+      this.packs.release();
     });
   }
 
@@ -290,7 +292,7 @@ export class MapRenderer {
     this.playerColors = state.players.map((p) => PLAYER_COLORS[p.color]);
     this.terrain?.destroy();
     this.terrain = null;
-    for (const v of this.objectViews.values()) this.destroyView(v);
+    for (const [id, v] of this.objectViews) this.destroyView(id, v);
     for (const v of this.heroViews.values()) v.destroy({ children: true });
     this.objectViews.clear();
     this.heroViews.clear();
@@ -390,7 +392,7 @@ export class MapRenderer {
       const key = `${this.objectKey(state, obj)}${beyondFog ? ":revealed" : ""}`;
       const existing = this.objectViews.get(obj.id);
       if (existing && existing.key === key) continue;
-      if (existing) this.destroyView(existing);
+      if (existing) this.destroyView(obj.id, existing);
       const shade = new Container();
       const root = this.buildObject(obj, shade);
       root.position.set(obj.x * TILE + TILE / 2, obj.y * TILE + TILE);
@@ -404,13 +406,15 @@ export class MapRenderer {
     }
     for (const [id, view] of this.objectViews) {
       if (!alive.has(id)) {
-        this.destroyView(view);
+        this.destroyView(id, view);
         this.objectViews.delete(id);
       }
     }
+    this.packs.sync();
   }
 
-  private destroyView(view: ObjectView): void {
+  private destroyView(id: number, view: ObjectView): void {
+    this.packs.drop(id);
     this.animated = this.animated.filter((a) => !isDescendant(a.node, view.root));
     view.root.destroy({ children: true });
     view.shade?.destroy({ children: true });
@@ -432,15 +436,14 @@ export class MapRenderer {
   }
 
   /**
-   * A frame of the map-objects atlas with its cast shadow (`<frame>_shadow`, or `shadow`) in the shadow
-   * layer; `anim` swaps the still frame for that looping animation (started at `phase` in [0, 1)).
+   * A frame of the map-objects atlas with its cast shadow (`<frame>_shadow`) in the shadow layer.
    */
-  private addArt(parent: Container, shade: Container, name: string, o: { anim?: string; shadow?: string; x?: number; y?: number; scale?: number; phase?: number } = {}): Container {
-    const body = this.artSprite(name, o.anim, o.phase ?? 0);
+  private addArt(parent: Container, shade: Container, name: string, o: { x?: number; y?: number; scale?: number } = {}): Container {
+    const body = this.artSprite(name);
     body.position.set(o.x ?? 0, o.y ?? 0);
     body.scale.set(o.scale ?? 1);
     parent.addChild(body);
-    const shadow = this.objectArt.textures[o.shadow ?? `${name}_shadow`];
+    const shadow = this.objectArt.textures[`${name}_shadow`];
     if (shadow) {
       const sh = new Sprite(shadow);
       sh.position.copyFrom(body.position);
@@ -569,18 +572,8 @@ export class MapRenderer {
         break;
       }
       case "monster": {
-        // The creature's painted figure idling, 1–3 of them by the stack's size, each at its own phase; the shadow is of the picture shown.
-        const anim = MONSTER_SPRITES[obj.creature] ?? `monster_${obj.creature}_idle`;
-        const n = this.monsterFigures(this.state, obj.id);
-        const offsets = [
-          [0, -4],
-          [-16, -16],
-          [16, -16],
-        ].slice(0, n);
-        offsets.sort((a, b) => a[1] - b[1]);
-        offsets.forEach(([ox, oy], i) => {
-          this.addArt(c, shade, anim, { anim, shadow: anim.replace(/_idle$/, "_shadow"), x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
-        });
+        // The creature's stance, 1–3 of them by the stack's size, each at its own phase.
+        this.packs.build(obj.id, obj.creature, this.monsterFigures(this.state, obj.id), c, shade, this.objectArt, (i) => hash2(obj.x, obj.y, 11 + i));
         break;
       }
     }
@@ -937,8 +930,8 @@ export class MapRenderer {
   }
 
   private battleGesture(e: GestureEvent, battle: { scene: BattleScene; input: BattleInput }): void {
-    // Phones: a pinch zooms the field around the fingers and a drag pans the enlarged field (the scene ignores
-    // both on the desktop view). Neither is a tap, so neither moves, attacks or casts.
+    // Touch: a pinch zooms the field around the fingers and a drag pans the enlarged field (the scene limits both by
+    // the layout). Neither is a tap, so neither moves, attacks or casts.
     if (e.type === "pinch") {
       battle.scene.zoomAt(e.scale, e.x, e.y);
       battle.scene.panBy(e.dx, e.dy);

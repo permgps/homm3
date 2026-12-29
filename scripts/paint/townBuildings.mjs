@@ -312,7 +312,8 @@ const ORDER = {
 };
 for (let t = 1; t <= 7; t++) {
   ORDER[`dwelling${t}`] = { draw: orderDwelling(t, false) };
-  ORDER[`upgradedDwelling${t}`] = { draw: orderDwelling(t, true) };
+  // One richer look for every upgrade: the painted art tells the three stages apart.
+  for (let stage = 1; stage <= 3; stage++) ORDER[`dwelling${t}Upgrade${stage}`] = { draw: orderDwelling(t, true) };
 }
 
 // ---------------------------------------------------------------------------
@@ -496,7 +497,8 @@ const FOREST = {
 for (let lv = 1; lv <= 5; lv++) FOREST[`mageGuild${lv}`] = { draw: forestGuild(lv) };
 for (let t = 1; t <= 7; t++) {
   FOREST[`dwelling${t}`] = { draw: forestDwelling(t, false) };
-  FOREST[`upgradedDwelling${t}`] = { draw: forestDwelling(t, true) };
+  // One richer look for every upgrade: the painted art tells the three stages apart.
+  for (let stage = 1; stage <= 3; stage++) FOREST[`dwelling${t}Upgrade${stage}`] = { draw: forestDwelling(t, true) };
 }
 
 export const TOWN_DESIGNS = { order: ORDER, forest: FOREST };

@@ -23,14 +23,11 @@ import type { BattleHit } from "../../render/MapRenderer";
 import { CURSORS } from "../cursors";
 import { useMagicUI } from "../magic/magicController";
 import { useUI } from "../store";
-import { NO_AIM, aimReduce, aimedStrike, choosesPlace, chosenLine, goesByLine, strikeType, touchInput, type AimInput, type AimState, type Point } from "./aim";
+import { NO_AIM, aimReduce, aimedStrike, choosesPlace, chosenLine, goesByLine, strikeType, touchInput, type AimInput, type AimState } from "./aim";
 import { aimContext, bodyAt, hexPoint, type BattleAim } from "./aimContext";
 import { battleUI, useBattleUI } from "./battleUI";
 import { damageLabels, ownNames, strikeForecast, type StrikeForecast } from "./forecast";
 import { unitLabel } from "./unitInfo";
-
-/** What the pointer or the finger is on; `at`: the exact point, `reach`: how near to a centre a finger means it (both in widths of a hex). */
-export type AimHit = BattleHit & { at?: Point; reach?: number };
 
 /** What an aimed strike shows; without `view` the enemy cannot be struck and the status line says why. */
 export interface AimShown {
@@ -127,7 +124,7 @@ export class StrikeAim {
   }
 
   /** The mouse is over a hex: what it aims at, or null when no enemy is there. */
-  point(hit: AimHit): AimShown | null {
+  point(hit: BattleHit): AimShown | null {
     this.leaving = false;
     const foe = this.foeOn(hit.hex);
     this.put({ kind: "pointer", targetId: foe?.id ?? null, at: hit.at ?? hexPoint(hit.hex) }, false);
@@ -144,7 +141,7 @@ export class StrikeAim {
   }
 
   /** A finger on the field; `walkable`: the stack can go to the hex. */
-  touch(hit: AimHit, walkable: boolean): AimTouch {
+  touch(hit: BattleHit, walkable: boolean): AimTouch {
     if (!this.battle) return { kind: "none" };
     const foe = this.foeOn(hit.hex);
     const wasAimed = this.aim.place !== null;

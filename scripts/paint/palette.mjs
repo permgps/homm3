@@ -23,7 +23,7 @@
 //       roadGround (road() stone)
 //     interface materials (the earlier procedural interface; still used by the figures):
 //       stainedWood, gilt
-//     appended for paint-creatures.mjs (battle figures, war machines, siege pieces):
+//     appended for paint-battlefield.mjs (battle figures, war machines, siege pieces):
 //       steel, darkSteel, leather, linen, wool, crimsonCloth, violetCloth, skin,
 //       bone, ivory, greyFur, brownFur, tawnyFur, blackFur, chitin, chitinDark,
 //       royalChitin, wing, feather, serpentScale, jadeScale, timber, canvas, mist,
@@ -71,7 +71,7 @@ export const MATERIALS = {
   // interface materials, used by the figures and the app icons
   stainedWood: [0x120a06, 0x1f130b, 0x2d1c10, 0x3b2616, 0x4a311c],
   gilt: [0x1c1106, 0x3d280e, 0x684719, 0x93692d, 0xbd954d, 0xe2c784],
-  // paint-creatures.mjs
+  // paint-battlefield.mjs
   steel: [0x15181c, 0x2e343b, 0x4f5862, 0x7c8691, 0xadb6bf, 0xe2e8ee],
   darkSteel: [0x0d0e11, 0x1d2026, 0x30353d, 0x4c535d, 0x737b86, 0xa3abb5],
   leather: [0x1d0f07, 0x3a2112, 0x5c371e, 0x80542f, 0xa67748, 0xc99c6c],

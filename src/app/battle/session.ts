@@ -36,6 +36,7 @@ import {
 import { t } from "../../i18n";
 import type { BattleScene, HoverKind, StrikeCues } from "../../render/BattleScene";
 import type { AimView } from "../../render/battle/battleAim";
+import type { BattleHit } from "../../render/MapRenderer";
 import { audio } from "../audio";
 import { CURSORS } from "../cursors";
 import { BATTLE_HANDLERS, type BattlePlaybackHost } from "../presenters/battle";
@@ -47,7 +48,7 @@ import { fireInfo, withFire } from "./fire";
 import type { StrikeForecast } from "./forecast";
 import { machineTargets, partName, siegePartAt, siegePoints } from "./siegeParts";
 import { sayBattle } from "./statusLine";
-import { StrikeAim, type AimHit, type AimShown } from "./strikeAim";
+import { StrikeAim, type AimShown } from "./strikeAim";
 import { TapConfirm, type TapKind } from "./touch";
 import { unitLabel } from "./unitInfo";
 import { TurnMarks, moveAim } from "./zoneView";
@@ -94,7 +95,7 @@ export class BattleSession implements BattlePlaybackHost {
   auto = false;
   readonly log: BattleLogLine[] = [];
   private pending: ((a: BattleAction) => void) | null = null;
-  private lastHit: AimHit | null = null;
+  private lastHit: BattleHit | null = null;
   /** Touch: the previewed tap waiting for its confirming second tap. */
   private taps = new TapConfirm();
   /** The zones, the way and the reach of an enemy on the field. */
@@ -206,7 +207,7 @@ export class BattleSession implements BattlePlaybackHost {
   // ---------------------------------------------------------------------------
   // Input
 
-  onHover(hit: AimHit | null): void {
+  onHover(hit: BattleHit | null): void {
     if (!hit && !this.strikes.leave()) return;
     this.lastHit = hit;
     battleUI.setPointer(hit?.hex ?? null);
@@ -223,12 +224,12 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** The pointer moves while a spell is aimed: nothing is shown, but the next click must know where it rests. */
-  rest(hit: AimHit | null): void {
+  rest(hit: BattleHit | null): void {
     this.lastHit = hit;
   }
 
   /** What the mouse aims at on a hex with an enemy; null: no strike is aimed there. */
-  private pointed(hit: AimHit): Plan | null {
+  private pointed(hit: BattleHit): Plan | null {
     const free = this.pending !== null && !useBattleUI.getState().passing && this.scene.heroSide(hit.hex) === null;
     if (!free) this.strikes.leave();
     const shown = free ? this.strikes.point(hit) : null;
@@ -239,7 +240,7 @@ export class BattleSession implements BattlePlaybackHost {
     return { ...shown, action: null, kind: !shown.view || shown.view.line?.open === false ? "info" : shown.view.ghost ? "attack" : "shoot" };
   }
 
-  onClick(hit: AimHit, button: number): void {
+  onClick(hit: BattleHit, button: number): void {
     this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
@@ -275,7 +276,7 @@ export class BattleSession implements BattlePlaybackHost {
    * a heal, a hit chance), a second tap on the same target performs the action.
    * A tap on a hero opens its card; in the tactics phase a tap on an own stack picks it.
    */
-  onTap(hit: AimHit): void {
+  onTap(hit: BattleHit): void {
     this.marks.dropThreat();
     const heroSide = this.scene.heroSide(hit.hex);
     if (heroSide !== null) {
@@ -303,7 +304,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** A touch while a stack may strike: true when it was about the aim and nothing else is to be done. */
-  private touchedAim(hit: AimHit): boolean {
+  private touchedAim(hit: BattleHit): boolean {
     if (!this.pending || useBattleUI.getState().passing) return false;
     const done = this.strikes.touch(hit, this.b.phase === "fight" && moveAim(game(), this.b, activeUnit(this.b), hit.hex) !== null);
     if (done.kind === "none") return false;
@@ -394,7 +395,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** Finger long-press: the stack card (the right click of the mouse), or the hero card. */
-  onLongPress(hit: AimHit): void {
+  onLongPress(hit: BattleHit): void {
     this.onClick(hit, 2);
   }
 
@@ -481,7 +482,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** What a click / tap on `hit` would do; `touch` picks touch wording for hints. */
-  private plan(hit: AimHit, touch = false): Plan {
+  private plan(hit: BattleHit, touch = false): Plan {
     const none: Plan = { action: null, status: "", cursor: CURSORS.default, kind: "none" };
     if (this.b.winner !== null) return none;
     const hint = touch ? t.battle.unitHintTouch : t.battle.unitHint;
@@ -512,7 +513,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   /** Tactics phase: pick an own stack, then a free hex of the strip (first tap previews, second places). */
-  private tacticsPlan(hit: AimHit, touch: boolean): Plan {
+  private tacticsPlan(hit: BattleHit, touch: boolean): Plan {
     const none: Plan = { action: null, status: "", cursor: CURSORS.default, kind: "none" };
     const side = tacticsSide(this.b);
     const unit = unitAt(this.b, hit.hex.x, hit.hex.y);

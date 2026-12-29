@@ -96,11 +96,11 @@ describe("the loading of figures", () => {
 });
 
 describe("the figures of a creature", () => {
-  it("its own atlas first, then its present figure, then the figures of the base of its line", () => {
+  it("its own atlas first, then that of the base of its line, and no third", () => {
     const names = (id: string) => creatureFigures(id).map((f) => `${f.atlas} ${f.idle}`);
-    expect(names("siegeCrossbowman")).toEqual(["creatures/siegeCrossbowman siegeCrossbowman_idle", "creatures/order siegeCrossbowman_idle", "creatures/crossbowman crossbowman_idle", "creatures/order crossbowman_idle"]);
-    expect(names("giantLion")).toEqual(["creatures/giantLion giantLion_idle", "creatures/order giantLion_idle", "creatures/order sunLion_idle"]);
-    expect(names("militia")).toEqual(["creatures/neutral militia_idle"]);
+    expect(names("masterCrossbowman")).toEqual(["creatures/masterCrossbowman masterCrossbowman_idle", "creatures/crossbowman crossbowman_idle"]);
+    expect(names("giantLion")).toEqual(["creatures/giantLion giantLion_idle", "creatures/sunLion sunLion_idle"]);
+    expect(names("militia")).toEqual(["creatures/militia militia_idle"]);
     expect(names("noSuchCreature")).toEqual([]);
   });
 

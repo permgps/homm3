@@ -102,7 +102,7 @@ async function play({ world, b, events }: ReturnType<typeof battle>) {
   return { s, calls, sent };
 }
 
-const hit = (hex: Hex, from: Hex = hex) => ({ hex, byPointer: [from] });
+const hit = (hex: Hex) => ({ hex });
 const last = (calls: Call[], name: string) => calls.filter((c) => c.name === name).at(-1)?.args;
 const texts = (s: BattleSession) => s.log.map((l) => l.text);
 
@@ -219,16 +219,16 @@ describe("the forecast, the log and the card", () => {
     const c = creature("tA");
     const near = battle([[c, 8, 5], [c, 1, 1]], [[c, 1, 9], [c, 9, 5]]);
     let game = await play(near);
-    game.s.onHover(hit({ x: 9, y: 5 }, { x: 8, y: 5 }));
+    game.s.onHover(hit({ x: 9, y: 5 }));
     expect(lines()).toEqual(["Знамя +5%"]);
     const guarded = battle([[c, 8, 5], [c, 1, 1]], [[c, 10, 5], [c, 9, 5]]);
     guarded.b.sides[0].banner = null;
     game = await play(guarded);
-    game.s.onHover(hit({ x: 9, y: 5 }, { x: 8, y: 5 }));
+    game.s.onHover(hit({ x: 9, y: 5 }));
     expect(lines()).toEqual(["Знамя −3%"]);
     guarded.b.sides[1].banner = null;
     game = await play(guarded);
-    game.s.onHover(hit({ x: 9, y: 5 }, { x: 8, y: 5 }));
+    game.s.onHover(hit({ x: 9, y: 5 }));
     expect(lines()).toEqual([]);
   });
 
@@ -236,7 +236,7 @@ describe("the forecast, the log and the card", () => {
     const [c, frail] = [creature("tA"), creature("tFrail", { hp: 1 })];
     const w = battle([[c, 8, 5]], [[frail, 9, 5], [c, 14, 9]]);
     const { s, calls, sent } = await play(w);
-    s.onClick(hit({ x: 9, y: 5 }, { x: 8, y: 5 }), 0);
+    s.onClick(hit({ x: 9, y: 5 }), 0);
     await until(() => sent.length >= 1 && s.playerTurn);
     const name = w.world.state.heroes.find((h) => h.id === w.b.sides[1].heroId)!.name;
     const fell = t.battle.log.bannerFallen(name, "tFrail", -1, 1);

@@ -22,7 +22,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { trim, writeAtlas } from "./paint/atlas.mjs";
 import { readPng } from "./paint/preview.mjs";
-import { TOWN_BUILDINGS } from "../src/game/content/buildings.ts";
+import { importGame } from "./paint/content.mjs";
+
+const { TOWN_BUILDINGS } = await importGame("content/buildings.ts");
 
 const OUT_DIR = "public/assets/town";
 const ICON = 96;
