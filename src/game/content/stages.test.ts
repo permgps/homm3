@@ -14,7 +14,10 @@ import {
   expLimit,
   freshStack,
   hasAbility,
+  TRAIT_VALUE_PERCENT,
+  linePaths,
   stackAbilities,
+  stackAiValue,
   stackDef,
   stackReady,
   stageForms,
@@ -193,5 +196,44 @@ describe("growth is data", () => {
     expect(addStack(army, sibling)).toBe(true);
     expect(army.length).toBeLessThan(MAX_ARMY_SLOTS);
     expect(army.map((s) => s.path)).toEqual([path, sibling.path]);
+  });
+});
+
+describe("what a stack is worth", () => {
+  const worth = (id: string, ...path: string[]) => {
+    // By hand: the percents of the creatures of the path one over the other, the whole number nearest.
+    const more = path.reduce((x, p) => x * (1 + TRAIT_VALUE_PERCENT[p] / 100), CREATURES[id].aiValue);
+    return Math.round(more);
+  };
+
+  it("its creature's AI value, more by the percent of every trait of the path that is new to it", () => {
+    expect(stackAiValue("duellist")).toBe(CREATURES.duellist.aiValue);
+    expect(stackAiValue("duellist", [])).toBe(CREATURES.duellist.aiValue);
+    expect(stackAiValue("duellist", ["spearman", "halberdier"])).toBe(worth("duellist", "spearman", "halberdier"));
+    expect(stackAiValue("noSuchCreature", ["spearman"])).toBe(0);
+  });
+
+  it("nothing for a trait the creature has as strong itself, the percent for a stronger one", () => {
+    expect(stackAiValue("dawnCrossbowman", ["siegeCrossbowman", "masterCrossbowman"])).toBe(worth("dawnCrossbowman", "siegeCrossbowman", "masterCrossbowman"));
+    expect(stackAiValue("indomitableBoar", ["tusker"])).toBe(worth("indomitableBoar", "tusker"));
+    expect(stackAiValue("mossBear", ["stoneBear"])).toBe(worth("mossBear", "stoneBear"));
+    expect(stackAbilities("hawkMaster", ["masterFalconer"]).map((a) => a.id)).toContain("noRangePenalty");
+    const { abilities } = CREATURES.halberdier;
+    undo.push(() => void Object.assign(CREATURES.halberdier, { abilities }));
+    Object.assign(CREATURES.halberdier, { abilities: [...abilities, { id: "noRetaliation" }] });
+    expect(stackAiValue("halberdier", ["spearman"])).toBe(CREATURES.halberdier.aiValue);
+  });
+
+  it("the ways of a line to a stage: one of every stage before it, all with all", () => {
+    const line = FACTIONS.order.creatures[1];
+    expect(linePaths(line, 0)).toEqual([{ creature: "slinger", path: [] }]);
+    expect(linePaths(line, 1)).toEqual([{ creature: "hurler", path: [] }, { creature: "shieldSlinger", path: [] }]);
+    expect(linePaths(line, 2)).toEqual([
+      { creature: "accurateHurler", path: ["hurler"] },
+      { creature: "watchSlinger", path: ["hurler"] },
+      { creature: "accurateHurler", path: ["shieldSlinger"] },
+      { creature: "watchSlinger", path: ["shieldSlinger"] },
+    ]);
+    expect(linePaths(line, 3)).toHaveLength(8);
   });
 });

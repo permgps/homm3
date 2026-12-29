@@ -2,8 +2,8 @@
 // the windows and what they say. Rules: docs/mechanics/creature-growth-paths.md
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createWorld, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TOWN_BUILDINGS, createWorld, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { ORDER_HEROES, captivityWorld, placeHero } from "../../app/testWorld";
 
@@ -23,6 +23,8 @@ const { StackUpgradeCard } = await import("./StackUpgradeCard");
 
 const FIRST = "siegeCrossbowman";
 const SECOND = "heavyCrossbowman";
+/** Of the last stage: nothing follows, so its card opens on the replenishment. */
+const LAST = "shooterCaptain";
 let state: GameState;
 let town: TownObject;
 let hero: Hero;
@@ -91,8 +93,7 @@ describe("the advancement", () => {
   });
 
   it("the last stage is named; a creature of no faction has nothing of the kind", () => {
-    start([{ creature: FIRST, count: 4, exp: 60 }, { creature: "militia", count: 4 }]);
-    town.built = town.built.filter((id) => id !== "dwelling4Upgrade1");
+    start([{ creature: LAST, count: 4, exp: 300, path: [FIRST, "masterCrossbowman"] }, { creature: "militia", count: 4 }]);
     // An advanced stack opens on its replenishment when nothing follows.
     expect(card()).toContain('data-part="replenish"');
     expect(card()).toContain('data-part-button="advance"');
@@ -102,30 +103,38 @@ describe("the advancement", () => {
 });
 
 describe("the replenishment", () => {
+  /** A stack of the last stage is replenished where every stage of its line can be reached: one building stands for all three. */
+  const upgrade = TOWN_BUILDINGS.order.dwelling4Upgrade1 as { effects: unknown[] };
+  const { effects } = upgrade;
+  beforeEach(() => void (upgrade.effects = [1, 2, 3].map((stage) => ({ kind: "advancement", tier: 4, stage }))));
+  afterEach(() => void (upgrade.effects = effects));
+
   it("offers the stock and every own base stack in the town, the most that may join and the level after", async () => {
-    start([{ creature: FIRST, count: 8, exp: 60 }, { creature: "crossbowman", count: 3, exp: 20 }]);
+    start([{ creature: LAST, count: 8, exp: 225, path: [FIRST, "masterCrossbowman"] }, { creature: "crossbowman", count: 3, exp: 20 }]);
+    hero.level = 4;
     town.garrison = [{ creature: "crossbowman", count: 5 }, { creature: "militia", count: 5 }];
     expect(recruitSources(state, town, mine(), 0).map((s) => [s.key, s.label])).toEqual([
       ["stock", t.town.replenish.stock(30)],
       ["garrison:0", t.town.replenish.stack(t.town.rows.garrison, 5)],
       [`${hero.id}:1`, t.town.replenish.stack(hero.name, 3)],
     ]);
-    // 8 × (60 − 30) ÷ 30
-    expect(card()).toContain('data-replenish-most="8"');
-    expect(card()).toContain(t.town.replenish.level(creatureName(FIRST), 16, 16, 10));
+    // 8 × (225 − 150) ÷ 150
+    expect(card()).toContain('data-replenish-most="4"');
+    expect(card()).toContain(t.town.replenish.level(creatureName(LAST), 12, 30, 30));
     expect(button(card(), "ts-replenish")).not.toContain("disabled");
-    expect(await controller.town.replenishStack(mine(), 0, 8, "stock")).toBe(true);
-    expect([hero.army[0], town.available[3]]).toEqual([{ creature: FIRST, count: 16, exp: 30 }, 22]);
+    expect(await controller.town.replenishStack(mine(), 0, 4, "stock")).toBe(true);
+    expect([hero.army[0], town.available[3]]).toEqual([{ creature: LAST, count: 12, exp: 150, path: [FIRST, "masterCrossbowman"] }, 26]);
   });
 
   it("without a reserve of experience says when it can be replenished; short of gold it says so and keeps the number", () => {
-    start([{ creature: FIRST, count: 8, exp: 30 }]);
+    start([{ creature: LAST, count: 8, exp: 150 }]);
     expect(reason(card())).toBe(t.town.replenish.noReserve);
     expect(button(card(), "ts-replenish")).toContain("disabled");
-    start([{ creature: FIRST, count: 8, exp: 60 }]);
+    start([{ creature: LAST, count: 8, exp: 225 }]);
+    hero.level = 4;
     state.players[0].resources.gold = 0;
     expect(reason(card())).toBe(t.town.rejection.gold);
-    expect(card()).toContain('data-replenish-most="8"');
+    expect(card()).toContain('data-replenish-most="4"');
   });
 });
 

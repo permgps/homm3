@@ -3,7 +3,7 @@
 // and the interface ask here, so they cannot disagree. No query changes the state.
 // docs/mechanics/battle-interface.md#strike-queries
 import type { BattleAction, BattleState, BattleUnit, GameState, Hex, Side } from "../core";
-import { isBound, isShooter, castsOf } from "./abilities";
+import { castsOf, isBound, isShooter, reviveTargets, revivesLeft } from "./abilities";
 import type { BattleEvent } from "./events";
 import { BREATH_DIRECTIONS, breathDamage, breathLine, breathOf, breathe, breathsLeft, stacksOnLine } from "./lineBreath";
 import { rehearse } from "./rehearsal";
@@ -100,6 +100,9 @@ interface StrikeTypeDef {
   aim: Aim | null;
 }
 
+/** Has the stack the ability to raise the fallen, used up or not? */
+const canEverRevive = (unit: BattleUnit): boolean => revivesLeft({ ...unit, revivesLeft: undefined }) > 0;
+
 const unlimited = (n: number): number | null => (n >= Number.MAX_SAFE_INTEGER ? null : n);
 const isEnemy = (unit: BattleUnit, target: BattleUnit | undefined): target is BattleUnit => !!target && target.count > 0 && target.side !== unit.side;
 const own = (unit: BattleUnit): Hex => ({ x: unit.x, y: unit.y });
@@ -187,10 +190,13 @@ export const STRIKE_TYPES: Partial<Record<StrikeType, StrikeTypeDef>> = {
     aim: BREATH,
   },
   creatureCast: {
-    has: (unit) => castsOf(unit.creature, unit.path) > 0,
-    refusal: (_b, unit) => (unit.castsLeft <= 0 ? "noUses" : null),
-    left: (unit) => unlimited(unit.castsLeft),
+    // Spells of its own and raising the fallen are one type with two supplies.
+    has: (unit) => castsOf(unit.creature, unit.path) > 0 || canEverRevive(unit),
+    refusal: (_b, unit) => (unit.castsLeft <= 0 && revivesLeft(unit) <= 0 ? "noUses" : null),
+    left: (unit) => unlimited(unit.castsLeft + revivesLeft(unit)),
     hasTarget: ({ state, b, unit }) => {
+      if (reviveTargets(state, b, unit).length > 0) return true;
+      if (unit.castsLeft <= 0) return false;
       const turn = b.activeId === unit.id ? b : { ...b, activeId: unit.id };
       return creatureCastAims(b, unit).some((aim) => castRefusal(state, turn, { type: "creatureCast", ...aim }) === null);
     },

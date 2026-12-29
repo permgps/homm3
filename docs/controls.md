@@ -393,6 +393,7 @@ The status line previews damage and expected kills; the right panel shows the lo
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Cast with an acting creature | «Колдовать N» in the row «Чем бить» of an acting creature that casts spells (N = casts left), or its number key: choose its spell, then aim as for a hero's spell | «Колдовать N» in the same row, then the same taps |
+| Raise the fallen (a creature with «Поднять павших») | «Колдовать N», the first card «Поднять павших», its button, then a click on the lit place of a stack that has losses or fell whole: the status line says what it gets back; a second click raises it. N counts the spells and the raising together | The same taps; the place of a fallen stack is lit though nobody stands there |
 
 ### Retreat
 

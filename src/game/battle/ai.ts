@@ -4,34 +4,24 @@
 // an action (applying it is a command); it never draws from the battle RNG.
 // Every threshold and weight comes from docs/mechanics/battle-ai.md (config.ts).
 import { newStack, type ArmySlot, type BattleState, type BattleUnit, type GameState, type Hex, type Side } from "../core";
-import { CREATURES, spellDef } from "../content";
 import { total, unitBonuses } from "../bonus";
-import {
-  AI_BUFF_VALUE_PERCENT,
-  AI_CAST_MIN_VALUE,
-  AI_CAST_VALUE_PER_MANA,
-  AI_CONTROL_VALUE_PERCENT,
-  AI_RETREAT_STRENGTH_PERCENT,
-  AI_SPELL_HORIZON_ROUNDS,
-  AI_SUMMON_VALUE_PERCENT,
-  AI_SURRENDER_MAX_GOLD_PERCENT,
-} from "../config";
+import { AI_RETREAT_STRENGTH_PERCENT, AI_SURRENDER_MAX_GOLD_PERCENT } from "../config";
 import { armyStrength } from "../hero";
-import { affectedUnits, hasSpellBook, isImmune, manaCost, resistChance, schoolLevel, spellEffectValue, validTargets, type CasterRef } from "../magic";
 import { isShooter } from "./abilities";
-import { aiValueOf, better, damageValue, healthLeft, hpOf, meleeScore, shootScore, signFor, type Scored } from "./aiScore";
+import { aiValueOf, better, healthLeft, hpOf, meleeScore, shootScore, type Scored } from "./aiScore";
+import { bestCreatureCast, bestSpell } from "./aiCast";
 import { failedSiege, flies, hasShots, insideWalls, onGate, pathToDefender, salliesOut } from "./aiSiege";
 import { bestBreath, linedUp, sharedLines } from "./aiBreath";
 import { coverHex, hexAt, screenMove, stepBack } from "./aiZones";
 import { bannerBearer, canCarryBanner, canPassBanner } from "./banner";
 import type { BattleAction, BattleEvent } from "./events";
 import { exitCheck } from "./exit";
-import { hexDistance, hexGeometry, hexIndex, hexNeighbors, inField } from "./hex";
+import { hexDistance, hexIndex } from "./hex";
 import { PLAIN, compareStanding, standing } from "./relief";
 import { activeUnit, alive, applyAction, getUnit, isLegal, tacticsSide } from "./rules";
 import { canHeal, isAutoMachine, missingHp, tentHealMax } from "./machines";
 import { autoCatapultTarget } from "./siege";
-import { castRefusal, ownerSide } from "./spells";
+import { ownerSide } from "./spells";
 import { strikeStance } from "./stance";
 import { strikeAction, strikeChoices, strikeHead, striker } from "./strikes";
 import { stepToward } from "./walk";
@@ -67,133 +57,6 @@ function leaveAction(state: GameState, b: BattleState, side: Side): BattleAction
   const surrender = exitCheck(state, b, side, "surrender");
   if (surrender.ok && surrender.cost * 100 <= player.resources.gold * AI_SURRENDER_MAX_GOLD_PERCENT) return { type: "surrender" };
   return exitCheck(state, b, side, "retreat").ok ? { type: "retreat" } : null;
-}
-
-// ---------------------------------------------------------------------------
-// The hero's spell (docs/mechanics/battle-ai.md#formula, spellValue)
-
-/** The spell id behind an effect on a unit (a ray's source id "<spell>:<n>" gives its spell). */
-function effectSpell(source: { kind: string; id?: string }): string | null {
-  if (source.kind !== "spell" || typeof source.id !== "string") return null;
-  const cut = source.id.indexOf(":");
-  return cut < 0 ? source.id : source.id.slice(0, cut);
-}
-
-/**
- * The expected value of casting `spell` at `target` for `side`: damage by the
- * AI value it kills (each enemy discounted by its resistance, own units in
- * full); a timed bonus by AI_BUFF_VALUE_PERCENT of each affected stack's AI
- * value per round over at most AI_SPELL_HORIZON_ROUNDS rounds (nothing on a
- * stack that already carries it); control by AI_CONTROL_VALUE_PERCENT of the
- * target's AI value; a summon by AI_SUMMON_VALUE_PERCENT of the summoned
- * stack's; a heal or raise by the creatures and hit points restored. Help for
- * the enemy and harm to own units count against it; every other effect is 0.
- */
-function spellValue(state: GameState, b: BattleState, caster: CasterRef & { kind: "hero" }, spell: string, level: 0 | 1 | 2 | 3, target: Hex | null): number {
-  const def = spellDef(spell);
-  if (!def) return 0;
-  const side = caster.side;
-  const values = spellEffectValue(state, caster, spell, level, b);
-  const units = affectedUnits(b, hexGeometry(b), caster, spell, target, level).filter((u) => !isImmune(u, spell));
-  const hostile = def.tags.includes("damage") || def.tags.includes("negative");
-  let sum = 0;
-  def.effects[level].forEach((effect, i) => {
-    const v = values[i];
-    switch (effect.kind) {
-      case "damage": {
-        const chain = def.effects[level].find((e) => e.kind === "chain");
-        units.forEach((u, index) => {
-          const falloff = chain?.kind === "chain" ? ((100 - chain.falloffPercent) / 100) ** index : 1;
-          const sign = signFor(u, side);
-          const keep = sign > 0 ? 1 - resistChance(state, b, u, spell) : 1;
-          sum += sign * keep * damageValue(state, b, u, v.amount * falloff);
-        });
-        break;
-      }
-      case "bonus": {
-        const rounds = Math.min(v.rounds ?? AI_SPELL_HORIZON_ROUNDS, AI_SPELL_HORIZON_ROUNDS);
-        for (const u of units) {
-          if (u.machine !== null || u.effects.some((e) => effectSpell(e.source) === spell)) continue;
-          // A help spell helps its own side; a hostile one hurts the side it lands on.
-          const helps = hostile ? ownerSide(u) !== side : ownerSide(u) === side;
-          const keep = ownerSide(u) !== side ? 1 - resistChance(state, b, u, spell) : 1;
-          sum += (helps ? 1 : -1) * keep * u.count * aiValueOf(u) * (AI_BUFF_VALUE_PERCENT / 100) * rounds;
-        }
-        break;
-      }
-      case "control":
-        for (const u of units) {
-          if (u.machine !== null) continue;
-          const sign = signFor(u, side);
-          const keep = sign > 0 ? 1 - resistChance(state, b, u, spell) : 1;
-          sum += sign * keep * u.count * aiValueOf(u) * (AI_CONTROL_VALUE_PERCENT / 100);
-        }
-        break;
-      case "summon":
-        sum += Math.floor(v.amount) * (CREATURES[effect.creature]?.aiValue ?? 0) * (AI_SUMMON_VALUE_PERCENT / 100);
-        break;
-      case "heal":
-      case "resurrect":
-        for (const u of units) {
-          if (u.machine !== null) continue;
-          const hp = hpOf(state, b, u);
-          const lost = effect.kind === "resurrect" ? Math.max(0, u.initialCount - u.count) * hp : 0;
-          const restored = Math.min(v.amount, missingHp(state, b, u) + lost);
-          sum += -signFor(u, side) * (restored / hp) * aiValueOf(u);
-        }
-        break;
-      default:
-        break;
-    }
-  });
-  return sum;
-}
-
-/** Hexes worth aiming an area spell at: every living unit's hexes and their neighbours, by index. */
-function areaAims(b: BattleState): Hex[] {
-  const seen = new Set<number>();
-  for (const u of alive(b)) {
-    for (const h of [{ x: u.x, y: u.y }, ...hexNeighbors(b, u)]) if (inField(b, h.x, h.y)) seen.add(hexIndex(b, h.x, h.y));
-  }
-  return [...seen].sort((p, q) => p - q).map((i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
-}
-
-/**
- * The best hero cast of the active unit's side, or null: when its hero has a
- * spell book, has not cast this round and can pay, every known battle spell
- * at every target (an area spell at the hexes of units and their neighbours)
- * is valued; the best whose value is at least max(AI_CAST_MIN_VALUE, mana
- * cost × AI_CAST_VALUE_PER_MANA) and that the rules accept is cast. Ties keep
- * the earlier spell of the hero's list, then the lower hex.
- */
-function bestSpell(state: GameState, b: BattleState, side: Side): BattleAction | null {
-  const heroId = b.sides[side].heroId;
-  const hero = heroId === null ? undefined : state.heroes.find((h) => h.id === heroId);
-  if (!hero || !hasSpellBook(hero) || b.sides[side].castThisRound) return null;
-  const caster = { kind: "hero" as const, side, heroId: hero.id };
-  const geometry = hexGeometry(b);
-  const candidates: { action: BattleAction; value: number }[] = [];
-  for (const spell of hero.spells) {
-    const def = spellDef(spell);
-    if (!def || def.kind !== "battle") continue;
-    const cost = manaCost(state, hero.id, spell);
-    if (hero.mana < cost) continue;
-    const level = schoolLevel(state, hero.id, spell);
-    const area = def.target.area[level];
-    const valid = validTargets(b, geometry, caster, spell, level);
-    const aims: (Hex | null)[] = valid.length === 0 ? [null] : typeof area === "object" ? areaAims(b).filter((h) => valid.some((v) => v.x === h.x && v.y === h.y)) : valid;
-    const threshold = Math.max(AI_CAST_MIN_VALUE, cost * AI_CAST_VALUE_PER_MANA);
-    let best: { action: BattleAction; value: number } | null = null;
-    for (const target of aims) {
-      const value = spellValue(state, b, caster, spell, level, target);
-      if (value >= threshold && (!best || value > best.value)) best = { action: { type: "cast", spell, target }, value };
-    }
-    if (best) candidates.push(best);
-  }
-  // The most valuable first (a stable sort keeps the hero's spell order among equals).
-  candidates.sort((x, y) => y.value - x.value);
-  for (const c of candidates) if (c.action.type === "cast" && castRefusal(state, b, c.action) === null) return c.action;
-  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -260,11 +123,14 @@ function creatureAction(state: GameState, b: BattleState, unit: BattleUnit): Bat
     if (better(c, blow)) blow = c;
   }
   const open = walled ? [...reach.keys()].filter((i) => insideWalls(b, hexAt(b, i)) || onGate(b, hexAt(b, i))) : [...reach.keys()];
+  const best = shot && (!blow || better(shot, blow)) ? shot : blow;
+  const breath = bestBreath(me);
+  // A spell of the creature or the raising of the fallen is its whole turn: it has to be worth more than every strike.
+  const cast = bestCreatureCast(state, b, unit);
+  if (cast && cast.score > Math.max(best?.score ?? 0, breath?.score ?? 0)) return cast.action;
   const back = shot ? null : stepBack(state, b, unit, open, blow, shared);
   if (back) return back;
-  const best = shot && (!blow || better(shot, blow)) ? shot : blow;
   // A breath has few uses: it has to be worth more than the best strike.
-  const breath = bestBreath(me);
   if (breath && breath.score > (best?.score ?? 0)) return breath.action;
   if (best && best.score > 0) return best.action;
 

@@ -308,6 +308,19 @@ export function lineBase(id: string): string {
   return CREATURES[id]?.line ?? id;
 }
 
+/** The creature of stage I that a creature of a later stage went on from, of its own direction; undefined for every other. */
+function firstOfDirection(id: string): string | undefined {
+  const def = CREATURES[id];
+  if (!def || def.stage <= 1 || def.direction === null) return undefined;
+  return FACTIONS[def.faction]?.creatures[def.tier].stages[0]?.[def.direction];
+}
+
+/** The creatures whose pictures a creature may be shown by, the best first: its own, those of stage I of its direction, those of its line's base. */
+const pictured = (id: string): string[] => [...new Set([id, firstOfDirection(id) ?? id, lineBase(id)])];
+
+/** The nearest of them that is painted in the atlases all creatures share (portraits, wandering figures): the creature itself when it is. */
+const stagedArt = (id: string): string => pictured(id).find((one) => CREATURE_ART[one]) ?? id;
+
 const presentFigure = (id: string): CreatureAnimations[] => (CREATURE_ART[id] ? [animationsOf(id, ...CREATURE_ART[id])] : []);
 
 /** The figure in the creature's own atlas (creatureAtlases.ts), if it has one. */
@@ -320,12 +333,12 @@ function ownFigure(id: string): CreatureAnimations[] {
 
 /**
  * The figures a creature may be drawn with, the best first: its own atlas, its present figure in the atlas of its
- * faction, then those of the base of its line. The next one stands in when the atlas of the one before cannot be loaded.
+ * faction, then those of the creature of stage I of its direction, then those of the base of its line. The next one
+ * stands in when a creature has none, or when the atlas of the one before cannot be loaded.
  */
 export function creatureFigures(id: string): CreatureAnimations[] {
   if (!CREATURES[id]) return [];
-  const ids = [...new Set([id, lineBase(id)])];
-  return ids.flatMap((one) => [...ownFigure(one), ...presentFigure(one)]);
+  return pictured(id).flatMap((one) => [...ownFigure(one), ...presentFigure(one)]);
 }
 
 /** Painted battle animations of every creature, by creature id. */
@@ -368,9 +381,9 @@ function painted(atlas: string, prefix: string, ids: string[]): Record<string, A
   return Object.fromEntries(ids.map((id) => [id, { atlas, frame: `${prefix}${id}` }]));
 }
 
-/** Portraits of every creature (CREATURES id) and every hero (HEROES id). */
+/** Portraits of every creature (CREATURES id; one without a portrait of its own shows that of stagedArt) and every hero (HEROES id). */
 export const PORTRAITS: { creatures: Record<string, AtlasRef>; heroes: Record<string, AtlasRef> } = {
-  creatures: Object.fromEntries(Object.keys(CREATURES).map((id) => [id, { atlas: PORTRAITS_ATLAS, frame: `portrait_creature_${id}` }])),
+  creatures: Object.fromEntries(Object.keys(CREATURES).map((id) => [id, { atlas: PORTRAITS_ATLAS, frame: `portrait_creature_${stagedArt(id)}` }])),
   heroes: painted(PORTRAITS_ATLAS, "portrait_hero_", Object.keys(HEROES)),
 };
 
@@ -711,11 +724,11 @@ export const CHEST_SPRITE = "chest";
 /** The owner's flag beside a dwelling, mine or town: the pole frame and the cloth animation (tinted), in MAP_OBJECTS_ATLAS. */
 export const MAP_FLAG = { pole: "flag_pole", anim: "flag" } as const;
 
-/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`). */
+/** The wandering monster of every creature that is not summoned only: its idle loop in MAP_OBJECTS_ATLAS (shadow `monster_<id>_shadow`), or that of stagedArt. */
 export const MONSTER_SPRITES: Record<string, string> = Object.fromEntries(
   Object.entries(CREATURES)
     .filter(([, c]) => !c.summonOnly)
-    .map(([id]) => [id, `monster_${id}_idle`]),
+    .map(([id]) => [id, `monster_${stagedArt(id)}_idle`]),
 );
 
 /** Banner color of each faction (town screen, faction badges). */

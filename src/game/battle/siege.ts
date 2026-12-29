@@ -3,7 +3,7 @@
 // quake. The SiegeState lives in BattleState.siege for one battle.
 // docs/mechanics/siege.md#what-we-adopt
 import type { BattleState, BattleUnit, GameState, SiegeState, Side, WallSegmentId } from "../core";
-import { CREATURES, SIEGE_MISS_REDIRECT, SIEGE_RING, TOWN_BUILDINGS, WAR_MACHINES, type SiegeLayoutDef } from "../content";
+import { CREATURES, SIEGE_MISS_REDIRECT, SIEGE_RING, TOWN_BUILDINGS, WAR_MACHINES, stackAiValue, type SiegeLayoutDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import {
   CATAPULT_DAMAGE_PERCENT,
@@ -286,7 +286,7 @@ function towerTarget(state: GameState, b: BattleState, meanDamage: number): Batt
     const gap = Math.min(...defenders.map((d) => hexDistance(u, d)), Infinity);
     const shooter = (def?.shots ?? 0) > 0 && u.shots > 0;
     const cls = shooter || gap <= steps + 1 ? 0 : gap <= 2 * steps + 1 ? 1 : 2;
-    const score = (TOWER_TARGET_CLASS_PERCENT[cls] / 100) * (((def?.aiValue ?? 0) * u.count) / Math.max(1, health)) * Math.min(meanDamage, health);
+    const score = (TOWER_TARGET_CLASS_PERCENT[cls] / 100) * ((stackAiValue(u.creature, u.path) * u.count) / Math.max(1, health)) * Math.min(meanDamage, health);
     if (score > bestScore || (score === bestScore && best !== null && (u.slot > best.slot || (u.slot === best.slot && u.id < best.id)))) {
       best = u;
       bestScore = score;

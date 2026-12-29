@@ -40,6 +40,8 @@ export type BattleAction =
    * action; a random caster names one of its spells and the cast draws the spell. The unit's turn ends.
    */
   | { type: "creatureCast"; spell: string; target: Hex }
+  /** The active unit gives health back to an own stack, also a fallen one, and raises its fallen (the reviveAlly ability). The unit's turn ends. */
+  | { type: "reviveAlly"; targetId: number }
   /** Tactics phase: the tactics side puts one of its stacks (its head) on `to`, inside its strip of columns. */
   | { type: "tacticsMove"; unitId: number; to: Hex }
   /** The acting side gives its banner to another of its stacks, before its first other action; it takes no turn. */
@@ -269,6 +271,7 @@ export const BATTLE_ACTION_TYPES: Record<BattleAction["type"], true> = {
   defend: true,
   cast: true,
   creatureCast: true,
+  reviveAlly: true,
   tacticsMove: true,
   passBanner: true,
   endTactics: true,

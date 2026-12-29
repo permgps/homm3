@@ -18,9 +18,10 @@ import {
   type Resources,
   type TerrainId,
   type Tier,
+  type Side,
   type TownObject,
 } from "./core";
-import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, STAGES, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type FactionId } from "./content";
+import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, DIRECTIONS, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, STAGES, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type DirectionId, type FactionId } from "./content";
 import { AI_MAX_COMMANDS_PER_TURN, DAYS_PER_WEEK, GOLD_VALUES, LEVEL_INCREASES, MAX_BATTLE_ROUNDS, RANK_LEVELS, WEEKS_PER_MONTH } from "./config";
 import { armyStrength, createHero, pendingRank } from "./hero";
 import { autoResolve, battleResult, createBattle, type BattleEvent } from "./battle";
@@ -32,15 +33,23 @@ import {
   ARMY_KINDS,
   armiesBattle,
   benchArmy,
+  closeRanks,
   countNeutralBattles,
   countPlayerDay,
   damageCounts,
+  duelArmies,
+  duellistName,
   neutralBattlesPerWeek,
   noDamage,
   noNeutralCounts,
+  parseDuellist,
+  stageSides,
+  stageStack,
   type ArmyKind,
   type DamageCounts,
+  type DuelStacks,
   type NeutralCounts,
+  type StageArmies,
 } from "./bench";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
@@ -57,8 +66,8 @@ export type Histogram = Record<number, number>;
 export type BattleKind = "field" | "siege";
 
 export interface BattleTally {
-  /** Battles won by each faction. */
-  wins: Record<FactionId, number>;
+  /** Battles won by each faction, or by each direction when they meet (BattlesReport.direction). */
+  wins: Record<string, number>;
   /** Battles by the round in which they ended. */
   rounds: Histogram;
   /** Sides that began with a banner, those among them whose banner fell, and those whose bearer was the first to die (bannerCounts). */
@@ -76,7 +85,7 @@ export interface BannerCounts {
 /** Percents are 0…100; null where there was no battle to count. */
 export interface BattleFigures {
   battles: number;
-  winPercent: Record<FactionId, number | null>;
+  winPercent: Record<string, number | null>;
   medianRounds: number | null;
   /** The 90th percentile: the fewest rounds within which at least 90 % of the battles ended. */
   p90Rounds: number | null;
@@ -99,6 +108,9 @@ export interface BattlesReport {
   levels: boolean;
   /** Who leads the armies when it is not the usual pair (benchHeroes). */
   heroes?: BenchHeroes;
+  /** The stage of the creatures when it was asked for, and the direction of the side that is counted first (bench/stages.ts). */
+  stage?: number;
+  direction?: DirectionId;
   tally: Record<BattleKind, BattleTally>;
   figures: Record<BattleKind | "total", BattleFigures>;
 }
@@ -115,6 +127,21 @@ export interface ArmiesReport {
   seed: number;
   tally: ArmiesTally;
   figures: { winPercent: Record<ArmyKind, number | null>; medianRounds: number | null; capped: number };
+}
+
+/** The two sides of a duel. */
+export type DuelSide = "a" | "b";
+
+export interface DuelsReport {
+  mode: "duels";
+  n: number;
+  seed: number;
+  /** Who meets, as the command line names them (parseDuellist), and how many stacks a side has. */
+  a: string;
+  b: string;
+  stacks: DuelStacks;
+  tally: { wins: Record<DuelSide, number>; rounds: Histogram };
+  figures: { winPercent: Record<DuelSide, number | null>; medianRounds: number | null; capped: number };
 }
 
 export interface GamesTally {
@@ -207,6 +234,7 @@ const REPORT_DAYS = [1, 2, 3].map((month) => month * WEEKS_PER_MONTH * DAYS_PER_
 const DRAW_ARMIES = 1;
 const DRAW_DICE = 2;
 const DRAW_ARMIES_DICE = 3;
+const DRAW_DUELS_DICE = 4;
 /** Where the armies of one faction meet: ground that is home to neither faction. */
 const ARMIES_TERRAIN: TerrainId = "sand";
 
@@ -285,7 +313,7 @@ export interface BenchBattle {
   /** The AI value each army is filled up to. */
   budget: number;
   tiers: Tier[];
-  sides: { faction: FactionId; army: ArmySlot[] }[];
+  sides: { faction: FactionId; army: ArmySlot[]; direction?: DirectionId }[];
 }
 
 /** The pairs of heroes besides the usual one: "might" puts a hero of the might class at the head of each side. */
@@ -368,24 +396,26 @@ function evenOut(bench: Bench, armies: ArmySlot[][]): void {
  * swapped; pairs in the field and pairs of sieges take turns, the sieges with fort levels 1, 2, 3 in turn. The
  * pair's draw: a passable terrain, one budget and five of the seven tiers, the same for both sides. Each side
  * gets of the basic creature of every drawn tier the number nearest to a fifth of the budget, at least one; then
- * the weaker army (armyStrength) is evened out.
+ * the weaker army (armyStrength) is evened out. With `of` the stacks are of that stage, each with the path the pair
+ * gives its side (bench/stages.ts); the draws stay the same.
  */
-export function drawBattle(seed: number, index: number, bench: Bench = createBench()): BenchBattle {
+export function drawBattle(seed: number, index: number, bench: Bench = createBench(), of?: StageArmies): BenchBattle {
   const pair = Math.floor(index / 2);
   const siege = pair % 2 === 1;
   const rng = createRng(hashSeed(seed, DRAW_ARMIES, pair));
   const terrain = pick(rng, TERRAIN_IDS.filter((id) => TERRAIN[id].passable));
   const budget = randInt(rng, BUDGET_MIN, BUDGET_MAX);
   const tiers = shuffle(rng, [...TIERS]).slice(0, DRAWN_TIERS).sort((a, b) => a - b);
-  const factions = benchFactions();
-  const armies = factions.map((faction) =>
+  const drawn = of ? stageSides(Math.floor(pair / 2), benchFactions(), of) : benchFactions().map((faction) => ({ faction, way: 0 }));
+  const armies = drawn.map(({ faction, way }) =>
     tiers.map((tier): ArmySlot => {
+      if (of) return stageStack(faction, tier, of.stage, way, budget / DRAWN_TIERS);
       const creature = FACTIONS[faction].creatures[tier].base;
       return newStack(creature, Math.max(1, Math.round(budget / DRAWN_TIERS / CREATURES[creature].aiValue)));
     }),
   );
   evenOut(bench, armies);
-  const sides = factions.map((faction, i) => ({ faction, army: armies[i] }));
+  const sides = drawn.map(({ faction }, i) => ({ faction, army: armies[i], ...(of?.direction && { direction: i === 0 ? of.direction : DIRECTIONS.find((d) => d !== of.direction)! }) }));
   return {
     kind: siege ? "siege" : "field",
     fortLevel: siege ? (((((pair - 1) / 2) % 3) + 1) as 1 | 2 | 3) : 0,
@@ -453,14 +483,16 @@ export function bannerCounts(begun: BattleState, events: readonly BattleEvent[])
   return counts;
 }
 
-/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' levels on demand; the winner's faction, the rounds it took, what became of the banners and who did the damage. */
-function fight(bench: Bench, seed: number, index: number, levels: boolean): { kind: BattleKind; winner: FactionId; rounds: number; banners: BannerCounts; damage: DamageCounts } {
+/** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' levels on demand; the winner's faction (its direction when these meet), the rounds it took, what became of the banners and who did the damage. */
+function fight(bench: Bench, seed: number, index: number, levels: boolean, of?: StageArmies): { kind: BattleKind; winner: string; rounds: number; banners: BannerCounts; damage: DamageCounts } {
   // The numbers of creatures are drawn and evened out before the levels: they are the same with levels and without.
-  const draw = drawBattle(seed, index, bench);
+  const draw = drawBattle(seed, index, bench, of);
   if (levels) season(draw.sides.map((s) => s.army), index);
   const [attacker, defender] = draw.sides.map(({ faction, army }, x) => {
     const hero = bench.state.heroes[benchFactions().indexOf(faction)];
-    return { ...copyOf(hero), x, y: 0, army };
+    // Two armies of one faction are led by the same hero twice, each for a player of its own.
+    const own = of?.direction ? { id: x + 1, owner: bench.state.players[x].id } : {};
+    return { ...copyOf(hero), ...own, x, y: 0, army };
   });
   const state: GameState = {
     ...bench.state,
@@ -476,6 +508,7 @@ function fight(bench: Bench, seed: number, index: number, levels: boolean): { ki
     const template = bench.towns[benchFactions().indexOf(faction)];
     const town: TownObject = {
       ...copyOf(template),
+      owner: defender.owner,
       x: defender.x,
       y: defender.y,
       built: wallsOf(faction, draw.fortLevel),
@@ -490,12 +523,13 @@ function fight(bench: Bench, seed: number, index: number, levels: boolean): { ki
   const begun = copyOf(battle);
   const events = autoResolve(state, battle);
   if (battle.winner === null) throw new Error(`bench: battle ${index} of seed ${seed} did not end`);
-  return { kind: draw.kind, winner: draw.sides[battleResult(battle).winner].faction, rounds: battle.round, banners: bannerCounts(begun, events), damage: damageCounts(begun, events) };
+  const won = draw.sides[battleResult(battle).winner];
+  return { kind: draw.kind, winner: won.direction ?? won.faction, rounds: battle.round, banners: bannerCounts(begun, events), damage: damageCounts(begun, events) };
 }
 
 const noBanners = (): BannerCounts => ({ sides: 0, fallen: 0, bearerFirst: 0 });
 
-const emptyBattleTally = (): BattleTally => ({ wins: Object.fromEntries(benchFactions().map((f) => [f, 0])), rounds: {}, banners: noBanners(), damage: noDamage() });
+const emptyBattleTally = (sides: readonly string[]): BattleTally => ({ wins: Object.fromEntries(sides.map((f) => [f, 0])), rounds: {}, banners: noBanners(), damage: noDamage() });
 
 /** The battles that lasted to the round cap. */
 const cappedOf = (rounds: Histogram): number => rounds[MAX_BATTLE_ROUNDS] ?? 0;
@@ -517,10 +551,10 @@ function battleFigures({ wins, rounds, banners = noBanners(), damage = noDamage(
   };
 }
 
-function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "levels" | "heroes">, tally: BattlesReport["tally"]): BattlesReport {
+function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "levels" | "heroes" | "stage" | "direction">, tally: BattlesReport["tally"]): BattlesReport {
   const total = addCounts(copyOf(tally.field), tally.siege);
-  const { n, seed, levels, heroes } = head;
-  return { mode: "battles", n, seed, levels, ...(heroes && { heroes }), tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
+  const { n, seed, levels, heroes, stage, direction } = head;
+  return { mode: "battles", n, seed, levels, ...(heroes && { heroes }), ...(stage !== undefined && { stage }), ...(direction && { direction }), tally, figures: { field: battleFigures(tally.field), siege: battleFigures(tally.siege), total: battleFigures(total) } };
 }
 
 /**
@@ -528,14 +562,19 @@ function battlesReport(head: Pick<BattlesReport, "n" | "seed" | "levels" | "hero
  * both sides (drawBattle says how they are drawn), and counts them. `levels` gives both heroes their titles
  * (entitle, docs/mechanics/rank-titles.md#formula) and the stacks levels (season,
  * docs/mechanics/creature-growth-paths.md#what-we-change-and-why), which such a battle has no time to earn. `heroes` puts
- * another pair of heroes at the head of the same armies (benchHeroes).
+ * another pair of heroes at the head of the same armies (benchHeroes). `stage` makes the armies of creatures of that stage,
+ * `direction` makes both of one faction, one side gone that way and the other the other way (drawBattle).
  */
-export function simBattles(options: { n: number; seed: number; levels: boolean; heroes?: BenchHeroes; from?: number; to?: number }): BattlesReport {
+export function simBattles(options: { n: number; seed: number; levels: boolean; heroes?: BenchHeroes; stage?: number; direction?: DirectionId; from?: number; to?: number }): BattlesReport {
   const { from, to } = range(options);
+  const { stage, direction } = options;
+  if (direction && !stage) throw new Error("bench: a direction needs a stage from 1 on");
+  const of = stage === undefined ? undefined : { stage, direction };
   const bench = createBench(options.heroes);
-  const tally = { field: emptyBattleTally(), siege: emptyBattleTally() };
+  const sides = direction ? DIRECTIONS : benchFactions();
+  const tally = { field: emptyBattleTally(sides), siege: emptyBattleTally(sides) };
   for (let index = from; index < to; index++) {
-    const { kind, winner, rounds, banners, damage } = fight(bench, options.seed, index, options.levels);
+    const { kind, winner, rounds, banners, damage } = fight(bench, options.seed, index, options.levels, of);
     add(tally[kind].wins, winner);
     add(tally[kind].rounds, rounds);
     addCounts(tally[kind].banners, banners);
@@ -551,19 +590,26 @@ export function simBattles(options: { n: number; seed: number; levels: boolean; 
 function fightArmies(bench: Bench, seed: number, index: number): { winner: ArmyKind; rounds: number } {
   const { kinds, faction, stage } = armiesBattle(index, benchFactions());
   const hero = bench.state.heroes[benchFactions().indexOf(faction)];
-  const [attacker, defender] = kinds.map((kind, x): Hero => ({ ...copyOf(hero), id: x + 1, owner: bench.state.players[x].id, x, y: 0, army: benchArmy(kind, faction, stage) }));
+  const { winner, rounds } = meet(bench, hero, hashSeed(seed, DRAW_ARMIES_DICE, index), kinds.map((kind) => benchArmy(kind, faction, stage)));
+  return { winner: kinds[winner], rounds };
+}
+
+/** Two armies led by the same hero twice on an empty field, the attacker's first; `ready` may still place the stacks. */
+function meet(bench: Bench, hero: Hero, seed: number, armies: ArmySlot[][], ready?: (battle: BattleState) => void): { winner: Side; rounds: number } {
+  const [attacker, defender] = armies.map((army, x): Hero => ({ ...copyOf(hero), id: x + 1, owner: bench.state.players[x].id, x, y: 0, army }));
   const state: GameState = {
     ...bench.state,
-    seed: hashSeed(seed, DRAW_ARMIES_DICE, index),
+    seed,
     map: { width: 2, height: 1, tiles: [0, 1].map(() => ({ terrain: ARMIES_TERRAIN, road: null, variant: 0 })) },
     heroes: [attacker, defender],
   };
   const battle = createBattle(state, battleSetup(state, attacker.id, { kind: "hero", id: defender.id }));
   battle.obstacles = [];
   battle.relief = [];
+  ready?.(battle);
   autoResolve(state, battle);
-  if (battle.winner === null) throw new Error(`bench: battle ${index} of seed ${seed} did not end`);
-  return { winner: kinds[battleResult(battle).winner], rounds: battle.round };
+  if (battle.winner === null) throw new Error(`bench: a battle of dice ${seed} did not end`);
+  return { winner: battleResult(battle).winner, rounds: battle.round };
 }
 
 function armiesReport({ n, seed }: Pick<ArmiesReport, "n" | "seed">, tally: ArmiesTally): ArmiesReport {
@@ -586,6 +632,35 @@ export function simArmies(options: { n: number; seed: number; from?: number; to?
     add(tally.rounds, rounds);
   }
   return armiesReport(options, tally);
+}
+
+// ---------------------------------------------------------------------------
+// Duels
+
+function duelsReport({ n, seed, a, b, stacks }: Pick<DuelsReport, "n" | "seed" | "a" | "b" | "stacks">, tally: DuelsReport["tally"]): DuelsReport {
+  const { wins, rounds } = tally;
+  const winPercent = { a: percentOf(wins.a, sizeOf(rounds)), b: percentOf(wins.b, sizeOf(rounds)) };
+  return { mode: "duels", n, seed, a, b, stacks, tally, figures: { winPercent, medianRounds: median(rounds), capped: cappedOf(rounds) } };
+}
+
+/**
+ * Fights battles `from`…`to` − 1 (all by default) of a run of `n` duels between two stacks of equal value, or three
+ * stacks a side standing side by side (src/game/bench/duels.ts); side a attacks in every other battle.
+ */
+export function simDuels(options: { n: number; seed: number; a: string; b: string; stacks?: DuelStacks; from?: number; to?: number }): DuelsReport {
+  const { from, to } = range(options);
+  const { seed, stacks = 1 } = options;
+  const [a, b] = [options.a, options.b].map(parseDuellist);
+  const armies = duelArmies(a, b, stacks);
+  const bench = createBench();
+  const tally: DuelsReport["tally"] = { wins: { a: 0, b: 0 }, rounds: {} };
+  for (let index = from; index < to; index++) {
+    const sides: DuelSide[] = index % 2 === 0 ? ["a", "b"] : ["b", "a"];
+    const { winner, rounds } = meet(bench, bench.state.heroes[0], hashSeed(seed, DRAW_DUELS_DICE, index), copyOf(index % 2 === 0 ? armies : [...armies].reverse()), closeRanks);
+    add(tally.wins, sides[winner]);
+    add(tally.rounds, rounds);
+  }
+  return duelsReport({ n: options.n, seed, a: duellistName(a), b: duellistName(b), stacks }, tally);
 }
 
 // ---------------------------------------------------------------------------
@@ -923,7 +998,7 @@ export function simLands(options: { n: number; seed: number; from?: number; to?:
 // ---------------------------------------------------------------------------
 // Merging and printing
 
-type Report = BattlesReport | ArmiesReport | GamesReport | LandsReport;
+type Report = BattlesReport | ArmiesReport | DuelsReport | GamesReport | LandsReport;
 
 /** What identifies a run; the first line of its printed report. */
 function headLine(report: Report): string {
@@ -931,7 +1006,9 @@ function headLine(report: Report): string {
   if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
   if (mode === "lands") return `${mode}: n ${n}, seed ${seed}, turns ${LANDS_LIMIT_TURNS}`;
   if (mode === "armies") return `${mode}: n ${n}, seed ${seed}`;
-  return `${mode}: n ${n}, seed ${seed}, levels ${report.levels ? "on" : "off"}${report.heroes ? `, heroes ${report.heroes}` : ""}`;
+  if (mode === "duels") return `${mode}: n ${n}, seed ${seed}, a ${report.a}, b ${report.b}, stacks a side ${report.stacks}`;
+  const { heroes, stage, direction } = report;
+  return `${mode}: n ${n}, seed ${seed}, levels ${report.levels ? "on" : "off"}${heroes ? `, heroes ${heroes}` : ""}${stage === undefined ? "" : `, stage ${stage}`}${direction ? `, direction ${direction}` : ""}`;
 }
 
 /** One report of the parts of a run: the same whatever the split and the order of the parts. Throws for parts of different runs. */
@@ -945,6 +1022,7 @@ export function mergeReports<R extends Report>(parts: readonly R[]): R {
   }
   if (merged.mode === "lands") return landsReport(merged, merged.tally) as R;
   if (merged.mode === "armies") return armiesReport(merged, merged.tally) as R;
+  if (merged.mode === "duels") return duelsReport(merged, merged.tally) as R;
   return (merged.mode === "battles" ? battlesReport(merged, merged.tally) : gamesReport(merged, merged.tally, merged.counters)) as R;
 }
 
@@ -983,6 +1061,16 @@ function rowsOf(report: Report): Row[] {
       plain("battles", sizeOf(tally.rounds)),
       share("melee only wins", figures.winPercent.meleeOnly),
       share("half shooters wins", figures.winPercent.halfShooters),
+      plain("median of rounds", figures.medianRounds),
+      plain("ended by the round cap", figures.capped),
+    ];
+  }
+  if (report.mode === "duels") {
+    const { tally, figures } = report;
+    return [
+      plain("battles", sizeOf(tally.rounds)),
+      share(`a wins (${report.a})`, figures.winPercent.a),
+      share(`b wins (${report.b})`, figures.winPercent.b),
       plain("median of rounds", figures.medianRounds),
       plain("ended by the round cap", figures.capped),
     ];
@@ -1038,16 +1126,16 @@ function cellsOf({ value, digits, unit }: Row, baseline: Row | undefined, compar
  * The printed text of a report, one figure per line; with a baseline of the same mode two more columns: its
  * figure and the difference (of percents: in points). A baseline of another number, seed or last day is
  * printed all the same, with a warning; one of another mode is refused. Battles led by another pair of heroes than
- * the usual one are compared with no baseline, and the text says so.
+ * the usual one, or between armies of a stage, are compared with no baseline, and the text says so.
  */
 export function formatReport(report: Report, given?: Report): string {
   if (given && given.mode !== report.mode) throw new Error(`formatReport: a baseline of mode ${given.mode} for a report of mode ${report.mode}`);
-  const otherHeroes = report.mode === "battles" && report.heroes !== undefined;
-  const baseline = otherHeroes ? undefined : given;
+  const other = report.mode !== "battles" ? null : report.heroes !== undefined ? "the usual heroes" : report.stage !== undefined ? "base creatures" : null;
+  const baseline = other ? undefined : given;
   const before = new Map((baseline ? rowsOf(baseline) : []).map((row) => [row.label, row]));
   const rows = rowsOf(report).map((row) => ({ label: row.label, cells: cellsOf(row, before.get(row.label), baseline !== undefined) }));
   const lines = [headLine(report)];
-  if (given && otherHeroes) lines.push("no baseline: it was measured with the usual heroes");
+  if (given && other) lines.push(`no baseline: it was measured with ${other}`);
   if (baseline) {
     lines.push(`baseline ${headLine(baseline)}`);
     const days = (r: Report) => (r.mode === "games" ? r.days : 0);

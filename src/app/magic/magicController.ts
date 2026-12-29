@@ -42,11 +42,12 @@ import { audio } from "../audio";
 import { sayBattle } from "../battle/statusLine";
 import { setStatus, toast } from "../feedback";
 import { haptic } from "../haptics";
+import { REVIVE, reviveAim, reviveHexes, reviveRefusal } from "./revive";
 
 export type BookMode = "battle" | "map";
 type Level = 0 | 1 | 2 | 3;
 /** The battle actions a spell sends. */
-export type SpellAction = Extract<BattleAction, { type: "cast" | "creatureCast" }>;
+export type SpellAction = Extract<BattleAction, { type: "cast" | "creatureCast" | "reviveAlly" }>;
 
 /** The open spell book: whose, which kind of spells, the school tab, the selected card. */
 export interface BookState {
@@ -138,10 +139,17 @@ export function creatureSpells(creature: string, path?: readonly string[]): stri
 
 /** Why a spell card of the open book cannot be cast now, or null when it can. */
 export function cardRefusal(state: GameState, book: BookState, spell: string, playerTurn: boolean): string | null {
-  const def = spellDef(spell);
-  if (!def) return t.magic.reason.rule;
   const r = t.magic.reason;
-  if (book.unitId !== null) return playerTurn ? null : r.notTurn;
+  if (book.unitId !== null) {
+    if (!playerTurn) return r.notTurn;
+    // The spells of a stack and its raising of the fallen are used up separately.
+    const unit = state.battle?.units.find((u) => u.id === book.unitId);
+    if (spell === REVIVE) return unit && state.battle ? reviveRefusal(state, state.battle, unit) : r.rule;
+    if (!spellDef(spell)) return r.rule;
+    return unit && unit.castsLeft <= 0 ? r.noUses : null;
+  }
+  const def = spellDef(spell);
+  if (!def) return r.rule;
   const hero = state.heroes.find((h) => h.id === book.heroId);
   if (!hero || !hasSpellBook(hero)) return r.noBook;
   if (book.mode === "battle") {
@@ -261,6 +269,13 @@ export class MagicController {
   private startBattleTargeting(heroId: number, spell: string, unitId: number | null): void {
     const battle = this.host.state.battle;
     if (!battle) return;
+    const raiser = spell === REVIVE ? battle.units.find((u) => u.id === unitId) : undefined;
+    if (raiser) {
+      useMagicUI.setState({ targeting: { spell, kind: "battle", heroId, unitId, preview: null, target: null, ok: false } });
+      this.host.showBattleSpell({ valid: reviveHexes(this.host.state, battle, raiser), hex: null, affected: [] });
+      sayBattle(t.magic.revive.pick, null);
+      return;
+    }
     const caster = this.caster(battle, { heroId, unitId });
     const level = this.level(battle, caster, spell);
     const valid = validTargets(battle, hexGeometry(battle), caster, spell, level);
@@ -276,10 +291,27 @@ export class MagicController {
   }
 
   /** The action a tap at `hex` would send (the destination stage fills `to`). */
-  private battleAction(targeting: TargetingState, hex: Hex | null): SpellAction {
+  private battleAction(targeting: TargetingState, hex: Hex | null): Exclude<SpellAction, { type: "reviveAlly" }> {
     if (targeting.unitId !== null) return { type: "creatureCast", spell: targeting.spell, target: hex ?? { x: 0, y: 0 } };
     if (targeting.target) return { type: "cast", spell: targeting.spell, target: targeting.target, to: hex ?? undefined };
     return { type: "cast", spell: targeting.spell, target: hex };
+  }
+
+  /** A tap while the stack to raise is chosen: the first on a stack shows what it gets back, the second raises it. */
+  private onReviveTap(battle: BattleState, targeting: TargetingState, hex: Hex): void {
+    const unit = battle.units.find((u) => u.id === targeting.unitId);
+    if (!unit) return;
+    const state = this.host.state;
+    const aim = reviveAim(state, battle, unit, hex);
+    const same = targeting.ok && targeting.preview?.x === hex.x && targeting.preview.y === hex.y;
+    if (aim && same) {
+      this.send(targeting, { type: "reviveAlly", targetId: aim.target }, hex);
+      return;
+    }
+    useMagicUI.setState({ targeting: { ...targeting, preview: hex, ok: aim !== null } });
+    this.host.showBattleSpell({ valid: reviveHexes(state, battle, unit), hex, affected: aim ? [aim.target] : [] });
+    if (aim) sayBattle(aim.line, hex);
+    else this.refuse(t.magic.revive.nobodyHere, hex);
   }
 
   /** Shows what a cast at `hex` would do: the units reached and the estimate in the status line. */
@@ -324,6 +356,7 @@ export class MagicController {
     if (!targeting || targeting.kind !== "battle") return;
     const battle = this.host.state.battle;
     if (!battle) return;
+    if (targeting.spell === REVIVE) return this.onReviveTap(battle, targeting, hex);
     const caster = this.caster(battle, targeting);
     const level = this.level(battle, caster, targeting.spell);
     const noTarget = !targeting.target && validTargets(battle, hexGeometry(battle), caster, targeting.spell, level).length === 0;
@@ -352,7 +385,10 @@ export class MagicController {
   }
 
   private cast(targeting: TargetingState, hex: Hex | null): void {
-    const action = this.battleAction(targeting, hex);
+    this.send(targeting, this.battleAction(targeting, hex), hex);
+  }
+
+  private send(targeting: TargetingState, action: SpellAction, hex: Hex | null): void {
     this.clearTargeting();
     if (!this.host.battleCommand(action)) {
       this.refuse(targeting.unitId !== null ? t.magic.creatureCastRefused.illegal : t.magic.battleCastRefused.illegal, hex);

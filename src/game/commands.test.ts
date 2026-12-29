@@ -1115,7 +1115,7 @@ describe("replay", () => {
     record({ type: "advanceStack", townId: home, ref: mine, slot: 1, to: "oathkeeper" });
     record({ type: "replenishStack", townId: home, ref: mine, slot: 1, count: 4, source: "stock" });
     expect(hero.army).toEqual([["siegeCrossbowman", 9], ["oathkeeper", 8], ["heavyCrossbowman", 9]].map(([creature, count]) => ({ creature, count, exp: 30 })));
-    for (const to of ["heavyCrossbowman", "siegeCrossbowman"]) expect(dispatch(a, { type: "advanceStack", townId: home, ref: mine, slot: 0, to })).toEqual({ ok: false, reason: "lastStage" });
+    for (const to of ["heavyCrossbowman", "siegeCrossbowman"]) expect(dispatch(a, { type: "advanceStack", townId: home, ref: mine, slot: 0, to })).toEqual({ ok: false, reason: "rule" });
     // The walls of the other player's town, from the tile beside it.
     hero.x = 24;
     hero.y = 5;

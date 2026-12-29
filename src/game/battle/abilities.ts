@@ -8,7 +8,7 @@
 // numbers come from the creature's parameters or from config.ts. Stats are bonus
 // totals (unitBonuses), as everywhere in the battle rules.
 import type { ArmySlot, BattleState, BattleUnit, Bonus, GameState, Hero, Hex, Side } from "../core";
-import { abilityParam, hasAbility, isWarMachineId, stackDef, type AbilityId, type CreatureDef } from "../content";
+import { abilityParam, hasAbility, isWarMachineId, stackAiValue, stackDef, type AbilityId, type CreatureDef } from "../content";
 import { levelBonuses, total, unitBonuses } from "../bonus";
 import { CHARGE_BONUS_PERCENT_PER_HEX, DEATH_BLOW_MULTIPLIER, LIFE_DRAIN_PERCENT, REGENERATION_HP, RETALIATIONS_PER_ROUND } from "../config";
 import { unitFell } from "./banner";
@@ -513,8 +513,8 @@ export function channelMana(state: GameState, b: BattleState, casterSide: Side, 
 // ---------------------------------------------------------------------------
 // Revival (docs/mechanics/creature-abilities.md#death-and-revival)
 
-/** Revivals the unit has left this battle ("unlimited" as the largest safe integer). */
-function revivesLeft(unit: BattleUnit): number {
+/** Revivals the unit has left this battle ("unlimited" as the largest safe integer), 0 for a unit without the ability. */
+export function revivesLeft(unit: BattleUnit): number {
   if (unit.revivesLeft !== undefined) return unit.revivesLeft;
   const casts = param(unit, "reviveAlly", "casts");
   if (typeof casts === "number") return casts;
@@ -524,20 +524,50 @@ function revivesLeft(unit: BattleUnit): number {
 /**
  * Can `caster` revive `target` now: it has reviveAlly with casts left (the
  * `into` form is Stopped in the brief and never legal), the target is another
- * living-kind stack of its side below its starting health, and a dead target's
- * hexes are free.
+ * living-kind stack of its side below its starting health, neither summoned nor
+ * a copy, and a dead target left a body and has its place free of stacks and
+ * obstacles.
  */
 export function canRevive(state: GameState, b: BattleState, caster: BattleUnit, target: BattleUnit): boolean {
   if (caster.count <= 0 || !has(caster, "reviveAlly") || param(caster, "reviveAlly", "into") !== undefined) return false;
   if (revivesLeft(caster) <= 0 || target === caster || target.side !== caster.side || !isLiving(target)) return false;
+  if (target.summoned || target.cloneOf !== undefined) return false;
   if (stackHealth(state, b, target) >= target.initialCount * maxHp(state, b, target)) return false;
-  return target.count > 0 || occupiedHexes(target).every((h) => !unitOn(b, h));
+  return target.count > 0 || (!target.noCorpse && occupiedHexes(target).every((h) => emptyHex(b, h)));
+}
+
+/** Whether nothing stands or lies on the hex: no stack, no natural obstacle and none a spell laid. */
+function emptyHex(b: BattleState, h: Hex): boolean {
+  const i = hexIndex(b, h.x, h.y);
+  return !unitOn(b, h) && !b.obstacles.includes(i) && !b.spellObstacles.some((o) => o.hex === i);
+}
+
+/** Every stack the unit can revive now, by id. Pure. */
+export function reviveTargets(state: GameState, b: BattleState, caster: BattleUnit): BattleUnit[] {
+  return b.units.filter((u) => canRevive(state, b, caster, u)).sort((p, q) => p.id - q.id);
+}
+
+/** What a revival of this target gives back: the health, and the fallen creatures that rise with it. Pure. */
+export function reviveGain(state: GameState, b: BattleState, caster: BattleUnit, target: BattleUnit): { hp: number; count: number } {
+  const [hp, before] = [maxHp(state, b, target), stackHealth(state, b, target)];
+  const pool = Math.min(before + num(caster, "reviveAlly", "hpPerCreature") * caster.count, target.initialCount * hp);
+  return pool <= before ? { hp: 0, count: 0 } : { hp: pool - before, count: Math.ceil(pool / hp) - target.count };
+}
+
+/**
+ * The stack a revival named by this hex is for: the one that stands there, else of the fallen ones that lie there the
+ * one it gives back the most AI value of, the lower id of equals; null when none of them can be revived. Pure.
+ */
+export function reviveTargetAt(state: GameState, b: BattleState, caster: BattleUnit, hex: Hex): BattleUnit | null {
+  const here = reviveTargets(state, b, caster).filter((u) => occupiedHexes(u).some((h) => h.x === hex.x && h.y === hex.y));
+  const worth = (u: BattleUnit) => (reviveGain(state, b, caster, u).hp / maxHp(state, b, u)) * stackAiValue(u.creature, u.path);
+  return here.reduce<BattleUnit | null>((best, u) => (best === null || worth(u) > worth(best) ? u : best), null);
 }
 
 /**
  * Revives an allied stack: health `hpPerCreature` × the caster's count joins
  * the target's pool (dead members rise first), capped at its starting count.
- * Null when not legal. Reached through the battle action that casts.
+ * Null when not legal. Reached through the battle action `reviveAlly`.
  */
 export function reviveAlly(state: GameState, b: BattleState, casterId: number, targetId: number): BattleEvent[] | null {
   const caster = b.units.find((u) => u.id === casterId);
@@ -545,7 +575,7 @@ export function reviveAlly(state: GameState, b: BattleState, casterId: number, t
   if (!caster || !target || !canRevive(state, b, caster, target)) return null;
   const left = revivesLeft(caster);
   caster.revivesLeft = left === Number.MAX_SAFE_INTEGER ? left : left - 1;
-  const hp = num(caster, "reviveAlly", "hpPerCreature") * caster.count;
+  const { hp } = reviveGain(state, b, caster, target);
   if (target.count === 0) target.hp = 0;
   return [
     { type: "abilityTriggered", unitId: caster.id, ability: "reviveAlly", targetId: target.id },

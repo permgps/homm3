@@ -19,6 +19,7 @@ import {
   afterBlow,
   drainMana,
   blowsPerAttack,
+  canRevive,
   defenseUsed,
   extraMeleeTargets,
   extraShotTargets,
@@ -31,6 +32,7 @@ import {
   retaliates,
   retaliationsOf,
   returnsAfterAttack,
+  reviveAlly,
   rollDeathBlow,
   shotsPerAction,
   spendRetaliation,
@@ -726,6 +728,10 @@ export function isLegal(state: GameState, b: BattleState, action: BattleAction):
     case "cast":
     case "creatureCast":
       return castRefusal(state, b, action) === null;
+    case "reviveAlly": {
+      const target = b.units.find((u) => u.id === action.targetId);
+      return !!target && canRevive(state, b, unit, target);
+    }
     case "passBanner":
       return canPassBanner(b, unit.side, action.unitId);
     case "retreat":
@@ -845,6 +851,11 @@ export function applyAction(state: GameState, b: BattleState, action: BattleActi
       nextTurn(state, b, events, unit);
       return events;
     }
+    case "reviveAlly":
+      // Raising the fallen is the unit's whole turn as well, like a spell of its own.
+      events.push(...(reviveAlly(state, b, unit.id, action.targetId) ?? []));
+      nextTurn(state, b, events, unit);
+      return events;
     case "move": {
       halted = moveAlong(state, b, unit, pathTo(b, unit, reachable(state, b, unit), action.to), events);
       break;

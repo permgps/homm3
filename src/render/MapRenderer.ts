@@ -569,7 +569,7 @@ export class MapRenderer {
         break;
       }
       case "monster": {
-        // The creature's painted figure idling, 1–3 of them by the stack's size, each at its own phase.
+        // The creature's painted figure idling, 1–3 of them by the stack's size, each at its own phase; the shadow is of the picture shown.
         const anim = MONSTER_SPRITES[obj.creature] ?? `monster_${obj.creature}_idle`;
         const n = this.monsterFigures(this.state, obj.id);
         const offsets = [
@@ -579,7 +579,7 @@ export class MapRenderer {
         ].slice(0, n);
         offsets.sort((a, b) => a[1] - b[1]);
         offsets.forEach(([ox, oy], i) => {
-          this.addArt(c, shade, anim, { anim, shadow: `monster_${obj.creature}_shadow`, x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
+          this.addArt(c, shade, anim, { anim, shadow: anim.replace(/_idle$/, "_shadow"), x: ox, y: oy, scale: MONSTER_SCALE, phase: hash2(obj.x, obj.y, 11 + i) });
         });
         break;
       }

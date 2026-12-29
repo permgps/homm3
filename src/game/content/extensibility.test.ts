@@ -215,15 +215,16 @@ describe("a new entry is data only", () => {
   });
 });
 
-describe("a variant of an upgrade added as data alone", () => {
+describe("a form of a stage put in as data alone", () => {
   it("is advanced into, replenished and strengthened by the specialist by the rules as they are; the computer player hires the base creature", () => {
     const creatures = content.CREATURES as Record<string, CreatureDef>;
     const { state, towns } = captivityWorld();
     const [town] = towns;
     const line = content.FACTIONS[town.faction].creatures[1];
     const own = line.stages[0];
-    const [first] = Object.values(own);
-    const free = content.DIRECTIONS.find((direction) => !own[direction])!;
+    // Every direction is taken: the fixture stands in the place of the last one.
+    const free = content.DIRECTIONS.at(-1)!;
+    const first = own[content.DIRECTIONS[0]]!;
     const forms = () => content.stageForms(line, 1);
     const specialist = Object.keys(content.HEROES)[0];
     const specialty = content.HEROES[specialist].specialty;

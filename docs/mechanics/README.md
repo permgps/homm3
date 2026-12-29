@@ -127,7 +127,7 @@ The table lists every item of the roadmap, one row each:
 | T-184 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-185 | growth of stacks: stages and directions | `creature-growth-paths.md` | planned | | — | |
 | T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | implemented | the lines, stages, directions and traits of the present creatures as data | — | |
-| T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | planned | | — | |
+| T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md`, `creature-balance.md` | implemented | 98 creatures of 14 lines with two directions at three stages, the value of an inherited trait by duels, raising the fallen as an action, casts by the computer's creatures | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
 | T-189 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
 | T-190 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |

@@ -108,9 +108,9 @@ describe("references", () => {
       }
     }
     const own = Object.values(FACTIONS).flatMap((f) => Object.values(f.creatures).flatMap((c) => [c.base, ...stageForms(c, 1)]));
-    expect(own).toHaveLength(32);
-    expect(new Set(own).size).toBe(32);
-    expect(Object.values(CREATURES).filter((c) => c.faction !== "neutral")).toHaveLength(32);
+    expect(own).toHaveLength(42);
+    expect(new Set(own).size).toBe(42);
+    expect(Object.values(CREATURES).filter((c) => c.faction !== "neutral")).toHaveLength(98);
   });
 
   it("a growth building adds half its tier's basic growth, rounded up", () => {
@@ -184,32 +184,33 @@ describe("library", () => {
 
 type Row = { tier: Tier; base: string; upgraded: string; size: 1 | 2; baseAbilities: AbilitySpec[]; upgradedAbilities: AbilitySpec[]; second?: { id: string; abilities: AbilitySpec[] } };
 
-/** The creatures of stage I of every line with the direction and the trait of each, as the approved table of the lines has them. */
+/** The creatures of stage I of every line with the direction and the trait of each, as the approved table of the lines has them; the later stages are in balance.test.ts. */
 const STAGE_ONE: Record<string, Partial<Record<DirectionId, [string, ...string[]]>>> = {
-  slinger: { onslaught: ["hurler", "noRangePenalty"] },
-  shieldbearer: { fortitude: ["ironclad", "chargeImmunity"] },
-  wolfhound: { onslaught: ["warhound", "noRetaliation"] },
+  slinger: { onslaught: ["hurler", "noRangePenalty"], fortitude: ["shieldSlinger", "noMeleePenalty"] },
+  shieldbearer: { onslaught: ["spearman", "noRetaliation"], fortitude: ["ironclad", "chargeImmunity"] },
+  wolfhound: { onslaught: ["warhound", "noRetaliation"], fortitude: ["watchdog", "retaliations"] },
   crossbowman: { onslaught: ["siegeCrossbowman", "noObstaclePenalty", "defenseReduction"], fortitude: ["heavyCrossbowman", "noMeleePenalty"] },
-  standardBearer: { fortitude: ["guardCaptain", "luckAura"] },
+  standardBearer: { onslaught: ["vanguardBearer", "noRetaliation"], fortitude: ["guardCaptain", "luckAura"] },
   templar: { onslaught: ["paladin", "noRetaliation"], fortitude: ["oathkeeper", "magicResistanceAura", "retaliations"] },
-  sunLion: { onslaught: ["giantLion", "moraleAura"] },
-  hornetSwarm: { fortitude: ["royalSwarm", "spellOnHit"] },
-  falconer: { onslaught: ["masterFalconer", "noRangePenalty"] },
-  boar: { onslaught: ["tusker", "defenseReduction"] },
+  sunLion: { onslaught: ["giantLion", "moraleAura"], fortitude: ["guardianLion", "regeneration"] },
+  hornetSwarm: { onslaught: ["poisonSwarm", "noRetaliation"], fortitude: ["royalSwarm", "spellOnHit"] },
+  falconer: { onslaught: ["masterFalconer", "noRangePenalty"], fortitude: ["forestFalconer", "noMeleePenalty"] },
+  boar: { onslaught: ["tusker", "defenseReduction"], fortitude: ["bristleback", "damageReflect"] },
   brownBear: { onslaught: ["rogueBear", "doubleStrike"], fortitude: ["stoneBear", "retaliations"] },
   druid: { onslaught: ["thornDruid", "spellOnHit"], fortitude: ["archdruid", "spellcaster"] },
-  werewolf: { onslaught: ["packLeader", "noRetaliation"] },
-  emeraldSerpent: { fortitude: ["ancientSerpent", "magicResistance"] },
+  werewolf: { onslaught: ["packLeader", "noRetaliation"], fortitude: ["moonWerewolf", "lifeDrain"] },
+  emeraldSerpent: { onslaught: ["fangedSerpent", "noRetaliation"], fortitude: ["ancientSerpent", "magicResistance"] },
 };
 const stageOne = (base: string) => Object.fromEntries(Object.entries(STAGE_ONE[base]).map(([direction, [id]]) => [direction, id]));
 
-/** The approved line-up of a faction, row by row: base id, upgraded id, size, abilities of each; `second`: the other variant of the upgrade. */
+/** The approved line-up of a faction before its lines had two directions everywhere, row by row: base id, upgraded id, size, abilities of each; `second`: the other variant of the upgrade. */
 function lineUp(faction: string, rows: Row[]): void {
-  it("the 16 ids, tiers, upgrades, sizes and abilities equal the approved line-up", () => {
+  it("the first 16 ids, tiers, upgrades, sizes and abilities equal the approved line-up, among 49", () => {
     const own = Object.entries(CREATURES).filter(([, d]) => d.faction === faction).map(([id]) => id);
-    expect(own.sort()).toEqual(rows.flatMap((r) => [r.base, r.upgraded, ...(r.second ? [r.second.id] : [])]).sort());
+    expect(own).toHaveLength(49);
+    expect(own).toEqual(expect.arrayContaining(rows.flatMap((r) => [r.base, r.upgraded, ...(r.second ? [r.second.id] : [])])));
     for (const r of rows) {
-      expect(FACTIONS[faction].creatures[r.tier], `${faction} tier ${r.tier}`).toEqual({ base: r.base, stages: [stageOne(r.base)] });
+      expect(FACTIONS[faction].creatures[r.tier], `${faction} tier ${r.tier}`).toMatchObject({ base: r.base, stages: [stageOne(r.base), {}, {}] });
       const base = CREATURES[r.base];
       expect(base, r.base).toMatchObject({ faction, tier: r.tier, line: r.base, stage: 0, direction: null, trait: [], size: r.size });
       expect(base.summonOnly, r.base).toBeUndefined();

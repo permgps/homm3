@@ -110,8 +110,8 @@ describe("the upgrades of old armies", () => {
       Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "dwelling4Upgrade1"], garrison: [{ creature: base, count: 6, exp: 30 }, { creature: first, count: 6, exp: 30 }, { creature: base, count: 6, exp: 30 }] });
       const ref = { kind: "garrison" as const, townId: town.id };
       const advance = (slot: number, to: string) => dispatch(world, { type: "advanceStack", townId: town.id, ref, slot, to });
-      // What an old save calls upgraded is one of the variants for good.
-      expect(advance(1, second)).toEqual({ ok: false, reason: "lastStage" });
+      // What an old save calls upgraded is one of the variants for good: the other one is no stage after it.
+      expect(advance(1, second)).toEqual({ ok: false, reason: "rule" });
       expect([advance(0, first).ok, advance(2, second).ok]).toEqual([true, true]);
       expect(town.garrison).toEqual([first, first, second].map((creature) => ({ creature, count: 6, exp: 30 })));
       expect(deserializeGame(serializeGame(state))).toEqual(state);

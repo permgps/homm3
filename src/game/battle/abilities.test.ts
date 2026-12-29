@@ -616,19 +616,19 @@ ability("deathBlow", () => {
 });
 
 ability("chargeBonus", () => {
-  it("adds 5 % per hex run before the attack, not on a retaliation", () => {
+  it("adds 6 % per hex run before the attack, not on a retaliation", () => {
     const state = world();
     const lancer = creature("testLancer", [{ id: "chargeBonus" }], { speed: 10 });
     const foe = creature("testFoe");
     const pike = creature("testPike", [{ id: "chargeImmunity" }]);
-    // brief: docs/mechanics/creature-abilities.md#coverage — damage 20, moves 6 hexes then attacks: 26; against a chargeImmunity unit 20
+    // brief: docs/mechanics/creature-abilities.md#coverage — damage 20, moves 6 hexes then attacks: 20 × 1.36 = 27; against a chargeImmunity unit 20
     expect(damageOf(oneBlow(state, lancer, foe))).toBe(20);
     const run = (target: string) => {
       const b = battleOf([unit(0, lancer, 1, 0, 5), unit(1, target, 10, 7, 5)]);
       b.units[1].retaliationsLeft = 0;
       return damageOf(applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } }));
     };
-    expect(run(foe)).toBe(26);
+    expect(run(foe)).toBe(27);
     expect(run(pike)).toBe(20);
     // As a retaliation: 20.
     const b = battleOf([unit(1, foe, 1, 7, 5), unit(0, lancer, 1, 6, 5)]);
@@ -644,7 +644,7 @@ ability("chargeImmunity", () => {
     const pike = creature("testPike", [{ id: "chargeImmunity" }]);
     const b = battleOf([unit(0, lancer, 1, 0, 5), unit(1, pike, 10, 7, 5)]);
     b.units[1].retaliationsLeft = 0;
-    // brief: docs/mechanics/creature-abilities.md#coverage — moves 6 hexes and attacks it: damage 20 (no +30 %)
+    // brief: docs/mechanics/creature-abilities.md#coverage — moves 6 hexes and attacks it: damage 20 (no +36 %)
     expect(damageOf(applyAction(state, b, { type: "attack", targetId: 2, from: { x: 6, y: 5 } }))).toBe(20);
   });
 });

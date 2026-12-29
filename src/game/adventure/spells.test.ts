@@ -109,8 +109,8 @@ describe("disguise", () => {
           { creature: "archdruid", count: 0, exp: 30, exact: true },
         ],
         [
-          { creature: "ancientSerpent", count: 0, exp: 30, exact: true },
-          { creature: "ancientSerpent", count: 0, exp: 30, exact: true },
+          { creature: "eternitySerpent", count: 0, exp: 150, exact: true },
+          { creature: "eternitySerpent", count: 0, exp: 150, exact: true },
         ],
       ][level];
       expect(view).toEqual(expected);

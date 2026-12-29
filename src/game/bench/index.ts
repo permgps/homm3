@@ -2,4 +2,6 @@
 // import this folder: nothing of the game reads it.
 export * from "./armies";
 export * from "./damage";
+export * from "./duels";
 export * from "./neutrals";
+export * from "./stages";

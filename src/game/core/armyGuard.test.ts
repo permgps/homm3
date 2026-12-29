@@ -160,6 +160,7 @@ function allFindings(): Map<string, string[]> {
 const EXCEPTIONS: Record<string, Record<string, string>> = {
   "adventure/battles.ts": { "monster.count = b.units": "a wandering stack that won: neutrals have no experience" },
   "adventure/turn.ts": { "obj.count = Math.min(NEUTRAL_MAX_COUNT": "the weekly growth of wandering stacks" },
+  "adventure/weeklyPacks.ts": { "monster.count = countOnPath(": "a new wandering stack pays with its number for the path drawn after it" },
   "battle/abilities.ts": {
     "unit.count = count;": "in battle: a stack drains or regenerates its own fallen",
     "target.count -= kills;": "in battle: creatures killed by a stare",

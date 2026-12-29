@@ -47,6 +47,13 @@ export function stageForms(line: FactionLine, stage: number): string[] {
   return DIRECTIONS.flatMap((direction) => forms[direction] ?? []);
 }
 
+/** Every way through the line to a creature of the stage: one creature of every stage before it from I on, all directions with all. */
+export function linePaths(line: FactionLine, stage: number): { creature: string; path: string[] }[] {
+  let ways: string[][] = [[]];
+  for (let s = 1; s < stage; s++) ways = ways.flatMap((way) => stageForms(line, s).map((id) => [...way, id]));
+  return ways.flatMap((path) => stageForms(line, stage).map((creature) => ({ creature, path })));
+}
+
 /** The row of STAGES a creature stands on; that of the base for an unknown one. */
 function stageOf(creature: string): StageDef {
   return STAGES[CREATURES[creature]?.stage ?? 0];
@@ -99,14 +106,15 @@ function join(list: readonly AbilitySpec[], added: AbilitySpec): AbilitySpec[] {
   return list.map((a, i) => (i === at ? { ...a, params } : a));
 }
 
+/** What the stage of the creature brings and a stack that goes on keeps. */
+function traitsOf(id: string): AbilitySpec[] {
+  const { trait = [], abilities = [] } = CREATURES[id] ?? {};
+  return abilities.filter((a) => trait.includes(a.id));
+}
+
 /** The abilities of a stack: its creature's own, joined with the trait of every creature of its path. Pure. */
 export function stackAbilities(creature: string, path: readonly string[] = []): readonly AbilitySpec[] {
-  return path
-    .flatMap((id) => {
-      const { trait = [], abilities = [] } = CREATURES[id] ?? {};
-      return abilities.filter((a) => trait.includes(a.id));
-    })
-    .reduce(join, CREATURES[creature]?.abilities ?? []);
+  return path.flatMap(traitsOf).reduce(join, CREATURES[creature]?.abilities ?? []);
 }
 
 /** Definitions of stacks with a path, by creature and path; an entry holds while the tables it was made of do. */
@@ -128,7 +136,43 @@ export function stackDef(creature: string, path?: readonly string[]): CreatureDe
   return def;
 }
 
-/** What one creature of the stack is worth to the computer player: the AI value of its creature. */
-export function stackAiValue(creature: string, _path?: readonly string[]): number {
-  return CREATURES[creature]?.aiValue ?? 0;
+// ---------------------------------------------------------------------------
+// What a stack is worth. docs/mechanics/creature-growth-paths.md#what-a-trait-of-the-path-is-worth
+
+/** What the traits a creature brings add to the value of a stack that went on from it, in percent; measured by duels of the bench. */
+export const TRAIT_VALUE_PERCENT: Readonly<Record<string, number>> = {
+  // Order.
+  hurler: 40, accurateHurler: 3, shieldSlinger: 3, watchSlinger: 0,
+  spearman: 33, halberdier: 18, ironclad: 3, lineGuard: 3,
+  warhound: 35, dawnHound: 5, watchdog: 1, chainDog: 2,
+  siegeCrossbowman: 10, masterCrossbowman: 38, heavyCrossbowman: 1, paviseBearer: 3,
+  vanguardBearer: 33, commander: 12, guardCaptain: 2, bannerKeeper: 0,
+  paladin: 31, dawnKnight: 3, oathkeeper: 3, faithShield: 3,
+  giantLion: 1, fireManeLion: 11, guardianLion: 0, stoneManeLion: 3,
+  // Forest.
+  poisonSwarm: 26, bloodSwarm: 17, royalSwarm: 2, denseSwarm: 1,
+  masterFalconer: 42, eagler: 38, forestFalconer: 1, watchFalconer: 0,
+  tusker: 6, ironBoar: 3, bristleback: 10, seasonedBoar: 0,
+  rogueBear: 21, caveBear: 33, stoneBear: 0, sleepingMountain: 2,
+  thornDruid: 4, thunderDruid: 71, archdruid: 0, groveKeeper: 0,
+  packLeader: 33, greyHunter: 3, moonWerewolf: 41, oldWerewolf: 3,
+  fangedSerpent: 17, stormSerpent: 0, ancientSerpent: 3, scalySerpent: 5,
+};
+
+/** Does the trait change what the creature can do by itself: is it new to it, or stronger than its own in some parameter? */
+function adds(own: readonly AbilitySpec[], trait: AbilitySpec): boolean {
+  const same = own.find((a) => sameTrait(a, trait));
+  return !same || Object.entries(trait.params ?? {}).some(([key, value]) => JSON.stringify(stronger(same.params?.[key], value)) !== JSON.stringify(same.params?.[key]));
+}
+
+/**
+ * What one creature of the stack is worth to the computer player: the AI value of its creature, more by
+ * TRAIT_VALUE_PERCENT for every creature of its path whose traits change the creature's own abilities. Whole numbers.
+ */
+export function stackAiValue(creature: string, path?: readonly string[]): number {
+  const def = CREATURES[creature];
+  if (!def) return 0;
+  if (!path?.length) return def.aiValue;
+  const factor = path.reduce((product, id) => (traitsOf(id).some((trait) => adds(def.abilities, trait)) ? product * (1 + (TRAIT_VALUE_PERCENT[id] ?? 0) / 100) : product), 1);
+  return Math.round(def.aiValue * factor);
 }

@@ -63,6 +63,20 @@ describe("i18n", () => {
     }
   });
 
+  it("every one of the 111 creatures has a name and a description of its own", () => {
+    const ids = Object.keys(CREATURES);
+    expect(ids).toHaveLength(111);
+    for (const table of [ru.creatures, ru.creatureNotes]) {
+      expect(Object.keys(table).sort()).toEqual([...ids].sort());
+      for (const id of ids) expect(table[id], id).toMatch(/^[А-ЯЁ].*[а-яё.]$/);
+      expect(new Set(Object.values(table)).size).toBe(ids.length);
+    }
+  });
+
+  it("the three creatures renamed with the lines", () => {
+    expect([ru.creatures.warhound, ru.creatures.giantLion, ru.creatures.rogueBear]).toEqual(["Боевой пёс", "Гигантский лев", "Шатун"]);
+  });
+
   it("war machines have a name and a description", () => {
     for (const id of Object.keys(WAR_MACHINES) as WarMachineId[]) {
       expect(ru.warMachines[id]?.name, `war machine ${id}`).toBeTruthy();
@@ -103,14 +117,14 @@ function factionTexts(faction: string): void {
 
   it("every creature of the faction has a name", () => {
     const own = Object.entries(CREATURES).filter(([, d]) => d.faction === faction);
-    expect(own).toHaveLength(16);
+    expect(own).toHaveLength(49);
     for (const [id] of own) expect(ru.creatures[id], `creature ${id}`).toBeTruthy();
-    expect(new Set(own.map(([id]) => ru.creatures[id])).size).toBe(16);
+    expect(new Set(own.map(([id]) => ru.creatures[id])).size).toBe(49);
   });
 
-  it("every variant of an upgrade that has several is told in one line of up to 120 characters", () => {
-    const variants = Object.values(FACTIONS[faction].creatures).flatMap((line) => (stageForms(line, 1).length > 1 ? stageForms(line, 1) : []));
-    expect(variants).toHaveLength(4);
+  it("every form of a stage is told in one line of up to 120 characters", () => {
+    const variants = Object.values(FACTIONS[faction].creatures).flatMap((line) => [0, 1, 2, 3].flatMap((stage) => stageForms(line, stage)));
+    expect(variants).toHaveLength(49);
     for (const id of variants) {
       expect(ru.creatureNotes[id], `note ${id}`).toBeTruthy();
       expect(ru.creatureNotes[id].length, `note ${id}`).toBeLessThanOrEqual(120);

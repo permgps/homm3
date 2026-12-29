@@ -124,7 +124,8 @@ describe("ability library", () => {
             continue;
           }
           expect(ofKind(params[key], kind), `${creature}.${spec.id}.${key} is not ${kind}`).toBe(true);
-          expect(abilityParam(def, spec.id, key)).toEqual(params[key]);
+          // An aura for each side is two abilities of one id: abilityParam answers for the first.
+          if (def.abilities.find((a) => a.id === spec.id) === spec) expect(abilityParam(def, spec.id, key)).toEqual(params[key]);
         }
       }
     }

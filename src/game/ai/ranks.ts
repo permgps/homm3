@@ -1,17 +1,17 @@
 // Which title the computer player takes: the table's weight of each title for the hero as it stands.
 // docs/mechanics/rank-titles.md#formula
 import type { GameState, Hero } from "../core";
-import { CREATURES, rankTitle, spellDef, type RankCondition } from "../content";
+import { CREATURES, rankTitle, spellDef, stackAiValue, type RankCondition } from "../content";
 import { armyStrength } from "../hero";
 
 /** The part (0…1) of the army's AI value that its shooters (or all others) make up; 0 for an army of nobody. */
 function armyShare(hero: Hero, of: "melee" | "shooters"): number {
   let all = 0;
   let part = 0;
-  for (const { creature, count } of hero.army) {
+  for (const { creature, count, path } of hero.army) {
     const def = CREATURES[creature];
     if (!def) continue;
-    const value = def.aiValue * count;
+    const value = stackAiValue(creature, path) * count;
     all += value;
     if (def.shots > 0 === (of === "shooters")) part += value;
   }

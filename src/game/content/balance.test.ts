@@ -1,14 +1,17 @@
 // Balance conditions of docs/mechanics/creature-balance.md over every creature,
 // and the config's balance numbers recomputed from the reference rows.
 import { describe, expect, it } from "vitest";
-import { CREATURES, FACTIONS, type CreatureDef } from ".";
+import { CREATURES, DIRECTIONS, FACTIONS, TRAIT_VALUE_PERCENT, linePaths, stackAbilities, stackAiValue, type CreatureDef } from ".";
 import { ABILITY_IDS, STRONG_ABILITIES, hasAbility } from "./abilities";
 import {
   COST_PER_AI_VALUE,
   COST_TOLERANCE,
   CREATURE_CORRIDORS,
+  DIRECTION_VALUE_TOLERANCE,
   FACTION_STRENGTH_AVERAGE,
   PURE_FIGHTER_MEDIANS,
+  STAGE_VALUE_RATIOS,
+  STAGE_VALUE_TOLERANCE,
   STAT_TOLERANCE,
   TIER_GROWTH,
 } from "../config";
@@ -25,11 +28,29 @@ import {
 
 const creatures = Object.entries(CREATURES);
 const STATS = ["attack", "defense", "hp", "minDamage", "maxDamage", "speed"] as const;
-const corridorOf = (def: CreatureDef) => CREATURE_CORRIDORS[def.tier][def.stage > 0 ? "upgraded" : "base"];
+/** How many times a creature of the stage is worth one of stage I. brief: docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii */
+const ratioOf = (stage: number): number => [1, 1, 1.25, 1.5][stage];
+/** The corridor of the tier and stage: the reference rows' for the base and stage I, that of stage I moved by the ratios for II and III. */
+function corridorOf(def: CreatureDef) {
+  const reference = CREATURE_CORRIDORS[def.tier][def.stage > 0 ? "upgraded" : "base"];
+  if (def.stage < 2) return reference;
+  const by = (key: "aiValue" | "fightValue" | (typeof STATS)[number], move: (x: number, top: boolean) => number) => ({ min: move(reference[key].min, false), max: move(reference[key].max, true) });
+  const [value, root] = [(x: number) => x * ratioOf(def.stage), (x: number) => Math.round(x * Math.sqrt(ratioOf(def.stage)))];
+  return {
+    aiValue: by("aiValue", value),
+    fightValue: by("fightValue", value),
+    attack: by("attack", root),
+    defense: by("defense", root),
+    hp: by("hp", root),
+    minDamage: by("minDamage", root),
+    maxDamage: by("maxDamage", root),
+    speed: by("speed", (x, top) => (top ? x + def.stage - 1 : x)),
+  };
+}
 /** The ability ids a creature has, read through hasAbility (the value method weighs flying, shooter and noRetaliation). */
 const abilitiesOf = (def: CreatureDef): string[] => ABILITY_IDS.filter((id) => hasAbility(def, id));
 
-/** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (41). */
+/** The creatures of the factions and the neutral stacks: every creature but the summon-only ones (107). */
 const RECRUITABLE = creatures.filter(([, def]) => !def.summonOnly);
 
 describe("corridors", () => {
@@ -126,7 +147,8 @@ it("tier 7 grows by one a week", () => {
 describe("what a flier, a shooter and a creature without retaliation pay", () => {
   it.each(creatures)("%s: a flier, shooter or no-retaliation creature pays in hp or attack below the pure-fighter median", (id, def) => {
     if (!hasAbility(def, "flying") && !hasAbility(def, "shooter") && !hasAbility(def, "noRetaliation")) return;
-    const m = PURE_FIGHTER_MEDIANS[def.tier];
+    const root = Math.sqrt(ratioOf(def.stage));
+    const m = { hp: PURE_FIGHTER_MEDIANS[def.tier].hp * root, attack: PURE_FIGHTER_MEDIANS[def.tier].attack * root };
     expect(def.hp < m.hp || def.attack < m.attack, `${id}: hp ${def.hp} (median ${m.hp}), attack ${def.attack} (median ${m.attack})`).toBe(true);
   });
 });
@@ -143,9 +165,9 @@ describe("faction strength", () => {
   it.each(Object.keys(FACTIONS))("faction strength within tolerance for every combination of variants: %s", (faction) => {
     const base = Object.values(FACTIONS[faction].creatures).map((line) => line.base);
     expect(base, `${faction}: 7 basic creatures`).toHaveLength(7);
-    // Two tiers with two variants each.
-    expect(combinations(faction), `${faction}: combinations`).toHaveLength(4);
-    expect(new Set(combinations(faction).flat()).size, `${faction}: upgraded creatures`).toBe(9);
+    // Two directions on every tier.
+    expect(combinations(faction), `${faction}: combinations`).toHaveLength(128);
+    expect(new Set(combinations(faction).flat()).size, `${faction}: upgraded creatures`).toBe(14);
     for (const upgraded of combinations(faction)) {
       expect(upgraded).toHaveLength(7);
       const s = factionStrength([...base, ...upgraded].map((id) => ({ ...CREATURES[id], upgraded: CREATURES[id].stage > 0 })));
@@ -161,7 +183,7 @@ describe("faction strength", () => {
       const [first, ...rest] = stageForms(line, 1);
       return rest.map((id) => ({ id, first }));
     }));
-    expect(further.map((x) => x.id).sort()).toEqual(["archdruid", "heavyCrossbowman", "oathkeeper", "stoneBear"]);
+    expect(further).toHaveLength(14);
     for (const { id, first } of further) {
       const [price, was] = [CREATURES[id].cost.gold, CREATURES[first].cost.gold];
       expect(Math.abs(price - was) <= was * 0.1, `${id}: ${price} gold against ${was} of ${first}`).toBe(true);
@@ -170,8 +192,8 @@ describe("faction strength", () => {
   });
 });
 
-it("the stat-row check covers the 32 faction creatures and the 9 neutral stacks", () => {
-  expect(RECRUITABLE).toHaveLength(41);
+it("the stat-row check covers the 98 faction creatures and the 9 neutral stacks", () => {
+  expect(RECRUITABLE).toHaveLength(107);
 });
 
 describe("no stat row of the reference game", () => {
@@ -179,5 +201,185 @@ describe("no stat row of the reference game", () => {
   it.each(RECRUITABLE)("%s: stat row equals no reference row", (id, def) => {
     const same = REFERENCE_CREATURES.filter((r) => KEYS.every((k) => r[k] === def[k]));
     expect(same.map((r) => `${r.town}/${r.tier}/${r.upgraded}/${r.n}`), `${id}: stat row equals a reference row`).toEqual([]);
+  });
+});
+
+/** The composition of the task: per line its base, then stages I, II and III of onslaught and of fortitude, each creature with its trait. */
+const LINES: Record<string, Record<number, { base: string; onslaught: [string, string][]; fortitude: [string, string][] }>> = {
+  order: {
+    1: {
+      base: "slinger",
+      onslaught: [["hurler", "noRangePenalty"], ["accurateHurler", "defenseReduction"], ["fireHurler", "areaShot"]],
+      fortitude: [["shieldSlinger", "noMeleePenalty"], ["watchSlinger", "retaliations"], ["slingerForeman", "moraleAura"]],
+    },
+    2: {
+      base: "shieldbearer",
+      onslaught: [["spearman", "noRetaliation"], ["halberdier", "frontArcAttack"], ["duellist", "doubleStrike"]],
+      fortitude: [["ironclad", "chargeImmunity"], ["lineGuard", "magicResistance"], ["unbreakable", "fearless"]],
+    },
+    3: {
+      base: "wolfhound",
+      onslaught: [["warhound", "noRetaliation"], ["dawnHound", "chargeBonus"], ["sunHound", "doubleStrike"]],
+      fortitude: [["watchdog", "retaliations"], ["chainDog", "binding"], ["houndLeader", "moraleAura"]],
+    },
+    4: {
+      base: "crossbowman",
+      onslaught: [["siegeCrossbowman", "noObstaclePenalty + defenseReduction"], ["masterCrossbowman", "doubleShot"], ["dawnCrossbowman", "noRangePenalty"]],
+      fortitude: [["heavyCrossbowman", "noMeleePenalty"], ["paviseBearer", "magicResistance"], ["shooterCaptain", "luckAura"]],
+    },
+    5: {
+      base: "standardBearer",
+      onslaught: [["vanguardBearer", "noRetaliation"], ["commander", "frontArcAttack"], ["lineMarshal", "doubleStrike"]],
+      fortitude: [["guardCaptain", "luckAura"], ["bannerKeeper", "fearless"], ["dawnVoice", "moraleAura"]],
+    },
+    6: {
+      base: "templar",
+      onslaught: [["paladin", "noRetaliation"], ["dawnKnight", "chargeBonus"], ["punishingKnight", "doubleStrike"]],
+      fortitude: [["oathkeeper", "magicResistanceAura + retaliations"], ["faithShield", "spellDamageReduction"], ["lightbearer", "reviveAlly"]],
+    },
+    7: {
+      base: "sunLion",
+      onslaught: [["giantLion", "moraleAura"], ["fireManeLion", "lineBreath"], ["skyLion", "flying"]],
+      fortitude: [["guardianLion", "regeneration"], ["stoneManeLion", "magicResistance"], ["bulwarkLion", "fear"]],
+    },
+  },
+  forest: {
+    1: {
+      base: "hornetSwarm",
+      onslaught: [["poisonSwarm", "noRetaliation"], ["bloodSwarm", "doubleStrike"], ["stormSwarm", "deathBlow"]],
+      fortitude: [["royalSwarm", "spellOnHit"], ["denseSwarm", "regeneration"], ["eternalSwarm", "rebirth"]],
+    },
+    2: {
+      base: "falconer",
+      onslaught: [["masterFalconer", "noRangePenalty"], ["eagler", "doubleShot"], ["hawkMaster", "defenseReduction"]],
+      fortitude: [["forestFalconer", "noMeleePenalty"], ["watchFalconer", "retaliations"], ["birdLord", "luckAura"]],
+    },
+    3: {
+      base: "boar",
+      onslaught: [["tusker", "defenseReduction"], ["ironBoar", "chargeBonus"], ["giantBoar", "frontArcAttack"]],
+      fortitude: [["bristleback", "damageReflect"], ["seasonedBoar", "retaliations"], ["indomitableBoar", "fearless"]],
+    },
+    4: {
+      base: "brownBear",
+      onslaught: [["rogueBear", "doubleStrike"], ["caveBear", "noRetaliation"], ["ancientBear", "fear"]],
+      fortitude: [["stoneBear", "retaliations"], ["sleepingMountain", "regeneration"], ["mossBear", "magicResistance"]],
+    },
+    5: {
+      base: "druid",
+      onslaught: [["thornDruid", "spellOnHit"], ["thunderDruid", "areaShot"], ["stormDruid", "doubleShot"]],
+      fortitude: [["archdruid", "spellcaster"], ["groveKeeper", "spellcaster"], ["forestSpeaker", "reviveAlly"]],
+    },
+    6: {
+      base: "werewolf",
+      onslaught: [["packLeader", "noRetaliation"], ["greyHunter", "chargeBonus"], ["werewolfPrince", "doubleStrike"]],
+      fortitude: [["moonWerewolf", "lifeDrain"], ["oldWerewolf", "magicResistance"], ["cursedLeader", "rebirth"]],
+    },
+    7: {
+      base: "emeraldSerpent",
+      onslaught: [["fangedSerpent", "noRetaliation"], ["stormSerpent", "lineBreath"], ["progenitorSerpent", "lineBreath"]],
+      fortitude: [["ancientSerpent", "magicResistance"], ["scalySerpent", "damageReflect"], ["eternitySerpent", "regeneration"]],
+    },
+  },
+};
+
+const lines = Object.entries(FACTIONS).flatMap(([faction, f]) => Object.entries(f.creatures).map(([tier, line]) => ({ faction, tier: Number(tier), line, name: line.base })));
+const mean = (def: CreatureDef) => (def.minDamage + def.maxDamage) / 2;
+
+describe("the lines", () => {
+  it("98 creatures of the factions, 13 neutral and summoned ones", () => {
+    expect(creatures).toHaveLength(111);
+    expect(creatures.filter(([, def]) => def.stage === 0 && def.faction !== "neutral")).toHaveLength(14);
+    for (const stage of [1, 2, 3]) expect(creatures.filter(([, def]) => def.stage === stage)).toHaveLength(28);
+    expect(creatures.filter(([, def]) => def.faction === "neutral")).toHaveLength(13);
+  });
+
+  it.each(lines)("$faction $tier: $name goes on by the table, every creature with its trait", ({ faction, tier, line }) => {
+    const want = LINES[faction][tier];
+    expect(line.base).toBe(want.base);
+    for (const direction of DIRECTIONS) {
+      expect(line.stages.map((forms) => forms[direction])).toEqual(want[direction].map(([id]) => id));
+      for (const [i, [id, trait]] of want[direction].entries()) {
+        const def = CREATURES[id];
+        expect(def, id).toMatchObject({ faction, tier, line: want.base, stage: i + 1, direction });
+        expect(def.trait, `${id}: its trait`).toEqual(trait.split(" + "));
+        const own = CREATURES[want.base].abilities.map((a) => a.id);
+        expect(def.abilities.map((a) => a.id).filter((a) => !own.includes(a) || def.trait!.includes(a)), `${id}: nothing beside the base and the trait`).toEqual(expect.arrayContaining([...def.trait!]));
+      }
+    }
+  });
+
+  it("the traits that have a strength have the one of the table", () => {
+    const params = (id: string, ability: string) => CREATURES[id].abilities.filter((a) => a.id === ability).map((a) => a.params);
+    for (const id of ["accurateHurler", "siegeCrossbowman", "hawkMaster"]) expect(params(id, "defenseReduction"), id).toEqual([{ percent: 20 }]);
+    expect(params("tusker", "defenseReduction")).toEqual([{ percent: 40 }]);
+    for (const [id, def] of creatures) if (def.trait?.includes("retaliations")) expect(params(id, "retaliations"), id).toEqual([{ count: 2 }]);
+    expect(params("fireManeLion", "lineBreath")).toMatchObject([{ element: "fire" }]);
+    expect(params("stormSerpent", "lineBreath")).toMatchObject([{ element: "acid", length: 4 }]);
+    expect(params("progenitorSerpent", "lineBreath")).toMatchObject([{ element: "acid", uses: 3 }]);
+    expect(params("lightbearer", "reviveAlly")).toEqual([{ hpPerCreature: 30, casts: 1 }]);
+    expect(params("forestSpeaker", "reviveAlly")).toEqual([{ hpPerCreature: 15, casts: 1 }]);
+    for (const id of ["guardCaptain", "shooterCaptain", "birdLord"]) expect(params(id, "luckAura"), id).toMatchObject([{ side: "own" }]);
+    for (const id of ["houndLeader", "slingerForeman"]) expect(params(id, "moraleAura"), id).toMatchObject([{ side: "own" }]);
+    for (const id of ["giantLion", "dawnVoice"]) expect(params(id, "moraleAura").at(-1), id).toMatchObject({ value: -1, side: "enemy" });
+  });
+
+  it.each(lines)("$faction $tier: $name grows by 1.25 and 1.2 within a direction, by at most 1 of speed a stage", ({ line }) => {
+    for (const direction of DIRECTIONS) {
+      const way = [line.base, ...line.stages.map((forms) => forms[direction]!)].map((id) => CREATURES[id]);
+      STAGE_VALUE_RATIOS.forEach((ratio, i) => {
+        const [before, after] = [way[i + 1], way[i + 2]];
+        const got = after.aiValue / before.aiValue;
+        expect(Math.abs(got - ratio) <= ratio * STAGE_VALUE_TOLERANCE, `${line.stages[i + 1][direction]}: ${got.toFixed(3)} of the stage before, wanted ${ratio}`).toBe(true);
+      });
+      // The creatures of stage I that existed before the lines keep their speed.
+      for (let i = 1; i < way.length; i++) {
+        const id = line.stages[i - 1][direction]!;
+        if (!PRESENT.includes(id)) expect(way[i].speed - way[i - 1].speed, `${id}: speed`).toBeLessThanOrEqual(1);
+        expect(way[i].speed, `${id}: speed`).toBeGreaterThanOrEqual(way[i - 1].speed);
+      }
+    }
+  });
+
+  it.each(lines)("$faction $tier: $name, onslaught strikes harder, fortitude holds longer, both worth the same", ({ line }) => {
+    for (const forms of line.stages) {
+      const [on, fort] = [CREATURES[forms.onslaught!], CREATURES[forms.fortitude!]];
+      const name = `${forms.onslaught} and ${forms.fortitude}`;
+      expect(on.attack, `${name}: attack`).toBeGreaterThan(fort.attack);
+      expect(mean(on), `${name}: mean damage`).toBeGreaterThan(mean(fort));
+      expect(fort.defense, `${name}: defense`).toBeGreaterThan(on.defense);
+      expect(fort.hp, `${name}: health`).toBeGreaterThan(on.hp);
+      expect(Math.max(on.aiValue, fort.aiValue) / Math.min(on.aiValue, fort.aiValue), `${name}: value`).toBeLessThanOrEqual(1 + DIRECTION_VALUE_TOLERANCE);
+    }
+  });
+});
+
+/** The creatures of stage I that existed before the lines had two directions. */
+const PRESENT = [
+  "hurler", "ironclad", "warhound", "siegeCrossbowman", "heavyCrossbowman", "guardCaptain", "paladin", "oathkeeper", "giantLion",
+  "royalSwarm", "masterFalconer", "tusker", "rogueBear", "stoneBear", "thornDruid", "archdruid", "packLeader", "ancientSerpent",
+];
+
+describe("the 8 paths of a line", () => {
+  it.each(lines)("$faction $tier: $name, a stack keeps every trait of its way and is worth more for it", ({ line }) => {
+    const ways = linePaths(line, 3);
+    expect(new Set(ways.map(({ creature, path }) => [...path, creature].join())).size).toBe(8);
+    for (const { creature, path } of ways) {
+      expect(path).toHaveLength(2);
+      const ids = stackAbilities(creature, path).map((a) => a.id);
+      for (const id of [...path, creature]) expect(ids, `${creature} by ${path}`).toEqual(expect.arrayContaining([...CREATURES[id].trait!]));
+      expect(new Set(ids.filter((id) => id !== "moraleAura")).size, `${creature} by ${path}: nothing twice`).toBe(ids.filter((id) => id !== "moraleAura").length);
+      const [value, own] = [stackAiValue(creature, path), CREATURES[creature].aiValue];
+      expect(Number.isInteger(value)).toBe(true);
+      expect(value, `${creature} by ${path}`).toBeGreaterThanOrEqual(own);
+    }
+  });
+
+  it("every creature of the stages I and II tells what its trait is worth, nobody else does", () => {
+    expect(Object.keys(TRAIT_VALUE_PERCENT).sort()).toEqual(creatures.filter(([, def]) => def.stage === 1 || def.stage === 2).map(([id]) => id).sort());
+  });
+
+  it("a breath of the storm serpent and one of the progenitor join: four hexes, three times", () => {
+    const breath = stackAbilities("progenitorSerpent", ["fangedSerpent", "stormSerpent"]).filter((a) => a.id === "lineBreath");
+    expect(breath).toMatchObject([{ params: { element: "acid", length: 4, uses: 3 } }]);
   });
 });

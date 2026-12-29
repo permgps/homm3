@@ -5,7 +5,6 @@ import {
   CATAPULT_SHOTS,
   TOWER_HP,
   activeUnit,
-  castRefusal,
   catapultHitChance,
   chooseAction,
   healPreview,
@@ -408,8 +407,8 @@ export class BattleSession implements BattlePlaybackHost {
    * when the core accepts it now; false when it is not the player's turn or
    * the core refuses it.
    */
-  submit(action: Extract<BattleAction, { type: "cast" | "creatureCast" }>): boolean {
-    if (!this.pending || castRefusal(game(), this.b, action) !== null) return false;
+  submit(action: Extract<BattleAction, { type: "cast" | "creatureCast" | "reviveAlly" }>): boolean {
+    if (!this.pending || !isLegal(game(), this.b, action)) return false;
     this.pending(action);
     return true;
   }

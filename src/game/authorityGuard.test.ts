@@ -73,7 +73,7 @@ const PLACES: Record<string, Record<string, string>> = {
     "const hero = createHero(": "the bench: an empty army",
     "replaceStack(army, i, newStack(": "the bench: armies of experiments, no game",
     "({ ...copyOf(hero)": "the bench: armies of experiments, no game",
-    "return { ...copyOf(hero), x, y: 0, army };": "the bench: armies of experiments, no game",
+    "return { ...copyOf(hero), ...own, x, y: 0, army };": "the bench: armies of experiments, no game",
   },
   "town/advance.ts": { "replaceStack(army, cmd.slot, newStack(option.to": "after advanceCheck" },
   "town/captivity.ts": {

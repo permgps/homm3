@@ -33,7 +33,7 @@ Read for ideas only; no code or data taken ([VCMI AI document](https://raw.githu
 - **A shooter blocked by an adjacent enemy** cannot shoot ([damage](https://heroes.thelazy.net/index.php/Damage): a blocked ranged unit fights in melee at half damage); the AI scores its melee options only.
 - **Ties** between equal scores go to the better hex by relief (*Relief*), then to the first candidate in a fixed order (lower target id, then lower hex index), so the same state always gives the same action (`our value`).
 - **Tactics phase**: the AI side with the strip puts its shooters on relief and ends the phase; without relief in the strip it ends it at once (`our value`, *Relief*).
-- **Creature spellcasters** (`creatureCast`) are not chosen by the AI in stage 5 (`our value`; the stage-4 limit stays).
+- **Creature spellcasters** are compared with the strikes of the same turn (*Casts of creatures*, `our value`).
 - **Earthquake and other spells with no value rule here** (dispel, remove obstacle, teleport, sacrifice, force field, quicksand, land mine, fire wall) score **0** and are not cast (`our value`).
 - **The tent with nothing to heal** ends its turn with `defend` (`our value`; `war-machines.md`).
 
@@ -47,7 +47,7 @@ Boundary: the reference AI's rules that are facts — machines treated as ranged
 
 ### Value unit
 
-- Every score is in AI value (`CreatureDef.aiValue`, the reference's AI value ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value))): killing a creature is worth its `aiValue`; damage that kills no whole creature is worth `AI_WOUND_VALUE_PERCENT` % of the fraction of a creature it takes; losing own creatures costs their `aiValue`. Damage estimates are the mean of `damageRange` (with every bonus, penalty and ability the rules apply), converted to kills by `killsFor`. A melee strike is rated at the hex it is made from, with the run-up that leads there; the stacks beside the target count through the same function ([surround](surround.md)).
+- Every score is in AI value (`stackAiValue`: `CreatureDef.aiValue` and what the traits of the path add, [creature-growth-paths](creature-growth-paths.md); the reference's AI value ([AI value and fight value](https://heroes.thelazy.net/index.php/AI/Fight_Value))): killing a creature is worth its `aiValue`; damage that kills no whole creature is worth `AI_WOUND_VALUE_PERCENT` % of the fraction of a creature it takes; losing own creatures costs their `aiValue`. Damage estimates are the mean of `damageRange` (with every bonus, penalty and ability the rules apply), converted to kills by `killsFor`. A melee strike is rated at the hex it is made from, with the run-up that leads there; the stacks beside the target count through the same function ([surround](surround.md)).
 
 ### Order of decisions for the active unit's side
 
@@ -100,6 +100,15 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 - **The enemy bearer.** A blow or a shot at the enemy bearer is worth more by `AI_BANNER_VALUE` = **250** × the share of its remaining health that the blow takes, the whole value when it kills. The own bearer has no such extra worth in what a retaliation costs. A fallen banner is worth nothing. It tips a choice between near scores; it does not send the army through the enemy's lines.
 - **Its bonus** needs no rule: attack and defense near the bearer are in the damage estimates, read where the stacks will stand when the blow falls. The computer makes no move only to stay in the radius.
 
+### Casts of creatures
+
+A creature that casts spells or raises the fallen spends its turn on it, so the cast competes with everything else it could do. Everything here is `our value`.
+
+- **A spell** is worth what the same spell is worth from a hero (`spellValue` of *Formula*), only a bonus that lasts counts `AI_CREATURE_BUFF_VALUE_PERCENT` = **3** % of the stack a round, not 10; with the school level and the power of the ability; every spell of the creature at every target the rules allow is counted. There is no mana, so there is no threshold.
+- **Why 3 %.** A hero's cast costs mana, a creature's the whole blow or shot of a stack. In duels of equal value (200 battles, seeds 1 / 2) `forestSpeaker` with `archdruid` and `groveKeeper` on its path wins against one without them 3 / 5 % at 10 %, because it blesses itself instead of shooting, 46.5 / 47.5 % at 3 % and 49.5 / 50 % at 0 %; `archdruid` against `thornDruid` 21.5 / 17.5, 49.5 / 48.5 and 49 / 48 %.
+- **Raising the fallen** is worth the AI value of the health it gives back: health ÷ health of one creature × its AI value, the traits of its path counted in. It is capped by what is missing.
+- **When it casts**: the best cast is worth more than 0 and more than the best shot, blow and breath. When they are equal it strikes. Of equal casts the first spell of the list and the lower target are taken.
+
 ### Siege play
 
 - **Attacker**: the catapult by `siege.md`'s automatic aim; shooters shoot (the wall penalty is in their damage estimate); flyers act as on an open field; a walker with no path to any defender moves to the reachable hex nearest the gate hex or a destroyed segment's hex, whichever is closer, and defends there when it cannot get closer.
@@ -118,7 +127,7 @@ The banner of [battle-banner](battle-banner.md). Everything here is `our value`.
 - **Wound weight** `AI_WOUND_VALUE_PERCENT` = **25** (`our value`, the factor 0.25 already in `battle/ai.ts`). Reason: damage that kills nothing is undone by healing and counts less than a kill.
 - **The tactics phase places shooters on relief and the sturdiest stacks before them** (`our value`, *Relief*, *Zones*). Reason: no rule in the sources; relief and a zone in front of the shooters are what a move in the strip is worth. An army without shooters ends the phase at once.
 - **Waiting**: a creature waits only when its side has a shooter with shots, it has no attack this turn, has not waited, and some enemy unit has still to act this round (`our value`). Reason: the VCMI idea of a "waited exchange" — letting the enemy come closer, then striking first next round.
-- **No creature casts** by the AI in stage 5 (`our value`). Reason: the stage-4 decision stands; scoring them needs the creature's spell list, which the AI does not read.
+- **Creatures cast** by the measure of a hero's spell, a lasting bonus at less (`our value`, *Casts of creatures*). Reason: a caster that never casts is worth less than its characteristics say, and the stages II and III have several.
 - **Siege walker rule and defender stay-inside rule** (`our value`). Reason: the reference pages do not describe the computer's movement in a siege beyond the retreat rule; walking out through the gate gives away the walls and the tower.
 - **Ties go to a fixed order** — the better hex by relief, then one off a shared line of an enemy breather, then lower target id, then lower hex index (`our value`, *Edge cases*). Reason: the same state must always give the same action, which keeps the core deterministic.
 - **A human side under the AI never leaves** (`our value`, *Edge cases*). Reason: leaving gives up the army, and only the player decides that.
@@ -174,6 +183,7 @@ All `our value`, listed with their reasons under *What we change and why*; `conf
 - `AI_CAST_VALUE_PER_MANA = 10`
 - `AI_SPELL_HORIZON_ROUNDS = 3`
 - `AI_BUFF_VALUE_PERCENT = 10`
+- `AI_CREATURE_BUFF_VALUE_PERCENT = 3` (*Casts of creatures*)
 - `AI_CONTROL_VALUE_PERCENT = 50`
 - `AI_SUMMON_VALUE_PERCENT = 100`
 - `AI_WOUND_VALUE_PERCENT = 25`
@@ -201,6 +211,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 11. **Quick battle**: `autoResolve` from the same start and seed gives the same winner as playing `chooseAction` for both sides step by step.
 12. **Zones** (`src/game/battle/ai.zones.test.ts`): the walk around a zone and out of one; a stack that covers its shooter, stays in its place, and does not where nothing can be closed; the shooter that steps back and the one that strikes; a side without shots goes forward, the defenders of a siege nobody can win go out; the ballista and a subjugated stack; the placement before the shooters.
 13. **Breath along a line** (`src/game/battle/ai.breath.test.ts`): the worth with enemies, own stacks, the immune and the bearer; a breath on two enemies in a line, a blow when it is worth more, none for nothing and none without a breath left; a place off the shared line for a strike, a cover, a step back and a walk.
+14. **Casts of creatures** (`src/game/battle/creatureCasts.test.ts`): the fallen raised when they are worth more than a strike, nobody raised when nobody fell; a strong friend blessed once and not twice; a shot when it is worth more; no cast without a cast left.
 
 ## Sources
 

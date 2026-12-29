@@ -17,7 +17,8 @@ export const bannerPic: AtlasRef = BANNER_ICON;
 export const medalPic = (medal: keyof typeof MEDAL_ICONS): AtlasRef => MEDAL_ICONS[medal];
 /** A title by its RANK_TITLES key. */
 export const rankPic = (id: string): AtlasRef => RANK_ICONS[id] ?? NONE;
-export const spellPic = (id: string): AtlasRef => ICONS.spells[id] ?? NONE;
+/** The raising of the fallen has its card among the spells of a stack and shows the picture of the spell that does the same. */
+export const spellPic = (id: string): AtlasRef => ICONS.spells[id === "reviveAlly" ? "resurrection" : id] ?? NONE;
 export const artifactPic = (id: string): AtlasRef => ICONS.artifacts[id] ?? NONE;
 export const machinePic = (id: string): AtlasRef => ICONS.machines[id] ?? NONE;
 /** A map object's card picture: a MAP_OBJECTS type, `dwelling` or `chest`. */

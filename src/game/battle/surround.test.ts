@@ -370,20 +370,20 @@ describe("surround: everywhere the same, nothing stored", () => {
 });
 
 describe("a strike planned from another hex", () => {
-  // brief: docs/mechanics/surround.md#formula — the hex of the strike; the charge is 5 % per hex of the run-up
+  // brief: docs/mechanics/surround.md#formula — the hex of the strike; the charge is 6 % per hex of the run-up
   it("is computed there, with the run-up that leads there, and equals the strike that is made", () => {
     const state = world();
     const rider = creature("tRider", {}, [{ id: "chargeBonus" }]);
     const b = battleOf([unit(0, rider, 10, 2, 5), unit(1, creature("tFoe"), 10, 7, 5), unit(0, rider, 1, 8, 5), unit(0, rider, 1, 8, 4)]);
     const [attacker, target] = b.units;
     const from = { x: 6, y: 5 };
-    // 200 × (1 + 4 × 0.05 + 2 × 0.1) = 280
-    expect(damage(state, b, attacker, target, false, false, { from })).toBe(280);
+    // 200 × (1 + 4 × 0.06 + 2 × 0.1) = 288
+    expect(damage(state, b, attacker, target, false, false, { from })).toBe(288);
     expect(strikeTerms(state, b, attacker, target, false, from)).toEqual([{ kind: "surround", percent: 20 }]);
     // Without the hex: a strike from where the stack stands, no run-up.
     expect(damage(state, b, attacker, target)).toBe(240);
     const events = applyAction(state, b, { type: "attack", targetId: target.id, from });
-    expect(strikesOf(events, attacker)).toEqual([[target.id, 280, 2]]);
+    expect(strikesOf(events, attacker)).toEqual([[target.id, 288, 2]]);
   });
 
   it("a shot from another hex loses half from more than LONG_SHOT_DISTANCE hexes away, counted from that hex", () => {

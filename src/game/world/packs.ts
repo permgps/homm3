@@ -3,7 +3,7 @@
 // guards and by the week start for what appears later.
 // docs/mechanics/map-generator.md#formula, docs/mechanics/map-artifacts.md#formula, docs/mechanics/neutral-creatures.md#new-packs
 import { NEUTRAL_DISPOSITIONS, newStack, pick, randInt, type ArmySlot, type NeutralDisposition, type Rng, type Tier } from "../core";
-import { CREATURES, FACTIONS, stageForms } from "../content";
+import { CREATURES, FACTIONS, stackAiValue, stageForms } from "../content";
 import {
   GENERATED_DISPOSITION_WEIGHTS,
   GUARD_MAX_AVERAGE_COUNT,
@@ -106,6 +106,11 @@ export function drawPath(rng: Rng, creature: string): string[] {
   const line = def && FACTIONS[def.faction]?.creatures[def.tier];
   if (!line) return [];
   return Array.from({ length: Math.max(0, def.stage - 1) }, (_, i) => pick(rng, stageForms(line, i + 1)));
+}
+
+/** How many creatures with this path are worth as much as `count` of them without one, at least one. */
+export function countOnPath(creature: string, count: number, path: readonly string[]): number {
+  return Math.max(1, Math.round((count * stackAiValue(creature)) / Math.max(1, stackAiValue(creature, path))));
 }
 
 /** One disposition drawn by the generator's weights (docs/mechanics/neutral-creatures.md#what-we-adopt). */

@@ -2,7 +2,7 @@
 // Oracle: docs/mechanics/neutral-creatures.md#new-packs.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DIRS8, inBounds, tileIndex, type GameState, type MapSize, type MonsterObject, type Point } from "../core";
-import { CREATURES, FACTIONS, TERRAIN } from "../content";
+import { CREATURES, FACTIONS, TERRAIN, linePaths, stackAiValue } from "../content";
 import { newLandsGame } from "../lands";
 import { generateGame } from "../mapgen";
 import { addHero, addMonster, addTown, flatWorld, gameOptions, installStageFaction } from "../testing";
@@ -161,20 +161,22 @@ describe("the strength and the creatures", () => {
     expect(weeklyPackStrength("L", 2, 30)).toBeCloseTo(2958);
   });
 
-  it("a stack holds that strength in one creature, hostile, of a basic or an upgraded kind", () => {
+  it("a stack holds that strength in one creature, hostile, of a base or stage I kind before week 5; a path pays with the number", () => {
     for (const size of SIZES)
       for (const week of [2, 3, 5, 8]) {
         const state = open(size);
         for (const p of weekStart(state, week).fresh) {
-          const { aiValue, summonOnly } = CREATURES[p.creature];
+          const { summonOnly } = CREATURES[p.creature];
+          const aiValue = stackAiValue(p.creature, p.path);
           const slope = { S: 250, M: 125, L: 83 }[size];
           const total = (800 + slope * (toTown(state, p) - 4)) * 1.35 ** (week - 2);
           const average = Math.floor(total / aiValue + 0.5);
-          expect(average).toBeGreaterThanOrEqual(4);
+          expect(average).toBeGreaterThanOrEqual(p.path ? 1 : 4);
           expect(average).toBeLessThan(100);
-          expect(Math.abs(p.count - average), `${p.creature} ${p.count} of ${total}`).toBeLessThanOrEqual(Math.floor(average / 4));
+          // One more off for a path: the number is rounded once before and once after it.
+          expect(Math.abs(p.count - average), `${p.creature} ${p.count} of ${total}`).toBeLessThanOrEqual(Math.floor(average / 4) + (p.path ? 1 : 0));
           expect([p.disposition, p.pendingReaction, summonOnly ?? false]).toEqual(["hostile", null, false]);
-          expect(creatureStage(p.creature)).toBeLessThanOrEqual(1);
+          if (week < 5) expect(creatureStage(p.creature)).toBeLessThanOrEqual(1);
         }
       }
   });
@@ -233,6 +235,27 @@ describe("stacks of the later stages", () => {
       expect(units.length).toBeGreaterThan(0);
       for (const u of units) expect([u.creature, u.exp, u.path]).toEqual([pack.creature, stage === 2 ? 80 : 150, pack.path]);
       state.objects.pop();
+    }
+  });
+});
+
+describe("the lines of the factions", () => {
+  it("week 5 of a small map: creatures of stage II at least 10 tiles from the towns, each with a way of its line behind it", () => {
+    const late: MonsterObject[] = [];
+    // Generated maps, whose towns leave little land so far off, and an open one with one town.
+    for (let seed = 1; seed <= 20; seed++) {
+      const state = seed <= 10 ? generateGame(gameOptions(seed, { size: "S" })) : open("S");
+      state.rngState = (state.rngState + seed * 7919) >>> 0;
+      const { fresh } = weekStart(state, 5);
+      for (const p of fresh.filter((o) => creatureStage(o.creature) >= 2)) {
+        expect(toTown(state, p), `${seed}: ${p.creature}`).toBeGreaterThanOrEqual(10);
+        late.push(p);
+      }
+    }
+    expect(late.filter((p) => creatureStage(p.creature) === 2).length).toBeGreaterThan(3);
+    for (const p of late) {
+      const { faction, tier, stage } = CREATURES[p.creature];
+      expect(linePaths(FACTIONS[faction].creatures[tier], stage)).toContainEqual({ creature: p.creature, path: p.path });
     }
   });
 });

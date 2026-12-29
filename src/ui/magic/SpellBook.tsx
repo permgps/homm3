@@ -8,6 +8,7 @@
 // docs/mechanics/spell-book.md#our-design
 import { controller } from "../../app/controller";
 import { cardRefusal, creatureSpells, humanSide, useMagicUI, type BookMode, type BookState } from "../../app/magic/magicController";
+import { REVIVE, canRaise, reviveSummary } from "../../app/magic/revive";
 import { useUI } from "../../app/store";
 import {
   casterSchoolLevel,
@@ -34,11 +35,12 @@ const VIEWS: BookMode[] = ["battle", "map"];
 /** What one card shows, computed once per render of the book. */
 interface CardModel {
   spell: string;
-  level: number;
+  /** The circle; null for the raising of the fallen, which is no spell. */
+  level: number | null;
   /** Mana for the hero; null for a creature's cast (it pays none). */
   cost: number | null;
   affordable: boolean;
-  schoolLevel: Level;
+  schoolLevel: Level | null;
   summary: string;
   /** Why it cannot be cast now (shown on the card), or null. */
   refusal: string | null;
@@ -56,7 +58,11 @@ function cardsOf(game: GameState, book: BookState, playerTurn: boolean): CardMod
   const unit = book.unitId !== null ? game.battle?.units.find((u) => u.id === book.unitId) : undefined;
   const known = unit ? creatureSpells(unit.creature, unit.path) : (hero?.spells ?? []);
   const caster = casterOf(book, game);
-  return known
+  const raising: CardModel[] =
+    unit && canRaise(unit) && book.school === "all"
+      ? [{ spell: REVIVE, level: null, cost: null, affordable: true, schoolLevel: null, summary: reviveSummary(unit), refusal: cardRefusal(game, book, REVIVE, playerTurn) }]
+      : [];
+  const spells = known
     .filter((spell) => {
       const def = spellDef(spell);
       return !!def && def.kind === (book.view === "battle" ? "battle" : "adventure") && (book.school === "all" || def.schools.includes(book.school));
@@ -75,7 +81,8 @@ function cardsOf(game: GameState, book: BookState, playerTurn: boolean): CardMod
         refusal: cardRefusal(game, book, spell, playerTurn),
       };
     })
-    .sort((a, b) => a.level - b.level || spellName(a.spell).localeCompare(spellName(b.spell), t.ui.locale));
+    .sort((a, b) => a.level! - b.level! || spellName(a.spell).localeCompare(spellName(b.spell), t.ui.locale));
+  return [...raising, ...spells];
 }
 
 function SpellCard({ card, selected }: { card: CardModel; selected: boolean }) {
@@ -91,7 +98,7 @@ function SpellCard({ card, selected }: { card: CardModel; selected: boolean }) {
         className={`slot sb-card ${selected ? "on" : ""} ${card.refusal ? "dim" : ""}`}
         data-spell={card.spell}
         aria-pressed={selected}
-        aria-label={`${spellName(card.spell)}, ${b.level(card.level)}${card.cost === null ? "" : `, ${b.cost(card.cost)}`}`}
+        aria-label={`${spellName(card.spell)}${card.level === null ? "" : `, ${b.level(card.level)}`}${card.cost === null ? "" : `, ${b.cost(card.cost)}`}`}
         {...press}
       >
         <span className="sb-icon">
@@ -100,13 +107,13 @@ function SpellCard({ card, selected }: { card: CardModel; selected: boolean }) {
         <span className="sb-card-text">
           <span className="sb-name">{spellName(card.spell)}</span>
           <span className="sb-meta">
-            <span>{b.level(card.level)}</span>
+            {card.level === null ? null : <span>{b.level(card.level)}</span>}
             {card.cost === null ? null : (
               <span className={`sb-cost ${card.affordable ? "" : "short"}`} data-cost={card.cost}>
                 {b.cost(card.cost)}
               </span>
             )}
-            <span className="sb-school-level">{b.schoolLevels[card.schoolLevel]}</span>
+            {card.schoolLevel === null ? null : <span className="sb-school-level">{b.schoolLevels[card.schoolLevel]}</span>}
           </span>
           <span className="sb-summary">{card.summary}</span>
           {card.refusal ? <span className="sb-reason">{card.refusal}</span> : null}
@@ -127,7 +134,7 @@ function SpellDetail({ card, inline = false }: { card: CardModel | null; inline?
       </div>
     );
   }
-  const def = spellDef(card.spell)!;
+  const def = spellDef(card.spell);
   return (
     <div className={`sb-detail ${inline ? "inline" : "page"}`} data-detail={card.spell}>
       {inline ? null : (
@@ -137,13 +144,15 @@ function SpellDetail({ card, inline = false }: { card: CardModel | null; inline?
         </div>
       )}
       <p className="sb-desc">{spellDescription(card.spell)}</p>
-      <p className="muted sb-line">
-        {t.town.guild.school(schoolNames(def.schools))} · {b.schoolLevelLine(b.schoolLevels[card.schoolLevel])}
-      </p>
+      {def && card.schoolLevel !== null ? (
+        <p className="muted sb-line">
+          {t.town.guild.school(schoolNames(def.schools))} · {b.schoolLevelLine(b.schoolLevels[card.schoolLevel])}
+        </p>
+      ) : null}
       <p className="sb-line">{card.summary}</p>
       {card.refusal ? <p className="sb-reason">{card.refusal}</p> : null}
       <button type="button" className="btn primary sb-cast" disabled={card.refusal !== null} onClick={() => void controller.magic.castSelected()}>
-        {b.cast}
+        {card.spell === REVIVE ? spellName(REVIVE) : b.cast}
       </button>
       <More />
     </div>
@@ -222,16 +231,18 @@ function SpellBookBody({ game, book }: { game: GameState; book: BookState }) {
           <SpellDetail card={selected} />
         </div>
       </section>
-      {info && infoDef ? (
+      {info && (infoDef || info === REVIVE) ? (
         <InfoCard
           card={{
             title: spellName(info),
             icon: <Picture image={spellPic(info)} kind="icon" />,
             text: spellDescription(info),
-            rows: [
-              { label: b.schoolsLabel, value: schoolNames(infoDef.schools) },
-              { label: b.levelLabel, value: String(infoDef.level) },
-            ],
+            rows: infoDef
+              ? [
+                  { label: b.schoolsLabel, value: schoolNames(infoDef.schools) },
+                  { label: b.levelLabel, value: String(infoDef.level) },
+                ]
+              : [],
           }}
           onClose={() => controller.magic.showInfo(null)}
         />

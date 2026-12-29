@@ -1,15 +1,16 @@
 // Words for a spell at a caster's school level: the one-line effect summary of
 // a card and the lines of its information card. Plain text from ru.ts.
 import { spellDef, spellEffectValue, type BattleState, type CasterRef, type GameState, type School } from "../../game";
+import { REVIVE } from "../../app/magic/revive";
 import { t } from "../../i18n";
 
 type Level = 0 | 1 | 2 | 3;
 
-/** The spell's name (or its id when it has none). */
-export const spellName = (spell: string): string => t.spells[spell as keyof typeof t.spells]?.name ?? spell;
+/** The spell's name (or its id when it has none); a stack's raising of the fallen is listed among spells by the name of the ability. */
+export const spellName = (spell: string): string => (spell === REVIVE ? t.abilities[REVIVE].name : undefined) ?? t.spells[spell as keyof typeof t.spells]?.name ?? spell;
 
 /** The spell's own description. */
-export const spellDescription = (spell: string): string => t.spells[spell as keyof typeof t.spells]?.description ?? "";
+export const spellDescription = (spell: string): string => (spell === REVIVE ? t.abilities[REVIVE].description : undefined) ?? t.spells[spell as keyof typeof t.spells]?.description ?? "";
 
 /** The spell's schools as words (comma-separated). */
 export const schoolNames = (schools: readonly School[]): string => schools.map((s) => t.schools[s]).join(", ");

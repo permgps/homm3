@@ -3,14 +3,19 @@
 //
 //   npm run sim -- battles [--n 1200] [--seed 1] [--levels] [--heroes might]  battles without graphics, half in the field, half sieges
 //   npm run sim -- armies  [--n 200]  [--seed 1]                             equal armies of one faction: melee stacks only against half shooters
+//   npm run sim -- duels --a <creature>[:<path>] --b <…> [--n 200] [--seed 1] [--stacks 3]
+//                                                                            stacks of equal value on an empty field; the path: ids by commas
 //   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]                whole games of two computer players on size S
 //   npm run sim -- lands   [--n 50]   [--seed 1]                             whole games of the regions mode, up to turn 40
 //
 //   --levels       both heroes at level 10 with the two titles the computer player picks, the stacks at
 //                  the levels of their stage in turn (a base one 1, 5 and 10), the same on both sides (battles only)
 //   --heroes might a marshal and a hunter lead the armies instead of the usual pair; compared with no baseline (battles only)
+//   --stage <s>    armies of creatures of the stage 0 to 3, every way through the lines in turn; compared with no baseline (battles only)
+//   --direction onslaught|fortitude  with --stage: armies of one faction, this direction against the other (battles only)
+//   --stacks 3     three stacks a side, side by side, instead of one (duels only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
-//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of armies and lands)
+//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of armies, duels and lands)
 //   --json <file>  also writes the report as JSON
 //
 // Prints the report on stdout and the time it took (for lands also per game) on stderr, so one seed prints one stdout. The core
@@ -25,17 +30,21 @@ import { createServer } from "vite";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 const BASELINE = join(ROOT, "scripts", "sim", "baseline.json");
-const USAGE = "usage: npm run sim -- battles|armies|games|lands [--n N] [--seed S] [--levels] [--heroes might] [--days D] [--jobs K] [--baseline] [--json FILE]";
+const USAGE = "usage: npm run sim -- battles|armies|duels|games|lands [--n N] [--seed S] [--levels] [--heroes might] [--stage 0…3 [--direction onslaught|fortitude]] [--a A --b B [--stacks 3]] [--days D] [--jobs K] [--baseline] [--json FILE]";
 
 /** The defaults of each mode, and how many battles or games one process takes at a time. */
 const MODES = {
   battles: { n: 1200, chunk: 20 },
   armies: { n: 200, chunk: 10 },
+  duels: { n: 200, chunk: 25 },
   games: { n: 160, chunk: 1 },
   lands: { n: 50, chunk: 1 },
 };
 /** The pairs of heroes `--heroes` can put at the head of the armies (BenchHeroes in src/game/sim.ts). */
 const HEROES = ["might"];
+/** The directions `--direction` can name (DIRECTIONS in src/game/content/stages.ts) and the last stage of `--stage`. */
+const DIRECTIONS = ["onslaught", "fortitude"];
+const LAST_STAGE = 3;
 const DEFAULT_SEED = 1;
 const DEFAULT_DAYS = 112;
 
@@ -47,7 +56,7 @@ function fail(message) {
 function parseArgs(argv) {
   const [mode, ...rest] = argv;
   if (!Object.hasOwn(MODES, mode ?? "")) fail(USAGE);
-  const opts = { mode, n: MODES[mode].n, seed: DEFAULT_SEED, levels: false, heroes: undefined, days: DEFAULT_DAYS, jobs: availableParallelism(), baseline: false, json: null };
+  const opts = { mode, n: MODES[mode].n, seed: DEFAULT_SEED, levels: false, heroes: undefined, stage: undefined, direction: undefined, a: undefined, b: undefined, stacks: 1, days: DEFAULT_DAYS, jobs: availableParallelism(), baseline: false, json: null };
   for (let i = 0; i < rest.length; i++) {
     const [name, inline] = rest[i].split(/=(.*)/s);
     const value = () => inline ?? rest[++i] ?? fail(`${name} needs a value\n${USAGE}`);
@@ -65,10 +74,22 @@ function parseArgs(argv) {
       const pair = value();
       if (!HEROES.includes(pair)) fail(`--heroes must be ${HEROES.join(" or ")}, not ${pair}\n${USAGE}`);
       opts.heroes = pair;
+    } else if (name === "--stage" && mode === "battles") {
+      opts.stage = whole(0);
+      if (opts.stage > LAST_STAGE) fail(`--stage must be at most ${LAST_STAGE}, not ${opts.stage}\n${USAGE}`);
+    } else if (name === "--direction" && mode === "battles") {
+      opts.direction = value();
+      if (!DIRECTIONS.includes(opts.direction)) fail(`--direction must be ${DIRECTIONS.join(" or ")}, not ${opts.direction}\n${USAGE}`);
+    } else if ((name === "--a" || name === "--b") && mode === "duels") opts[name.slice(2)] = value();
+    else if (name === "--stacks" && mode === "duels") {
+      opts.stacks = whole(1);
+      if (opts.stacks !== 1 && opts.stacks !== 3) fail(`--stacks must be 1 or 3, not ${opts.stacks}\n${USAGE}`);
     } else if (name === "--baseline" && (mode === "battles" || mode === "games")) opts.baseline = true;
     else if (name === "--json") opts.json = value();
     else fail(`unknown option for ${mode}: ${rest[i]}\n${USAGE}`);
   }
+  if (mode === "duels" && (!opts.a || !opts.b)) fail(`duels needs --a and --b\n${USAGE}`);
+  if (opts.direction && !opts.stage) fail(`--direction needs --stage from 1 on\n${USAGE}`);
   return opts;
 }
 
@@ -86,10 +107,11 @@ async function loadCore() {
 }
 
 /** The report of the battles or games `from`…`to` − 1 of the run. */
-function runPart(core, { mode, n, seed, levels, heroes, days }, from, to) {
+function runPart(core, { mode, n, seed, levels, heroes, stage, direction, a, b, stacks, days }, from, to) {
   if (mode === "lands") return core.simLands({ n, seed, from, to });
   if (mode === "armies") return core.simArmies({ n, seed, from, to });
-  return mode === "battles" ? core.simBattles({ n, seed, levels, heroes, from, to }) : core.simGames({ n, seed, days, from, to });
+  if (mode === "duels") return core.simDuels({ n, seed, a, b, stacks, from, to });
+  return mode === "battles" ? core.simBattles({ n, seed, levels, heroes, stage, direction, from, to }) : core.simGames({ n, seed, days, from, to });
 }
 
 /** A worker process: takes parts from its parent until the parent lets it go. */

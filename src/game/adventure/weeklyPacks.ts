@@ -15,7 +15,7 @@ import {
   WEEKLY_PACK_WEEK_FACTOR,
 } from "../config";
 import { STAGES } from "../content";
-import { ALL_TIERS, CELL_FREE, drawDisposition, drawPath, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
+import { ALL_TIERS, CELL_FREE, countOnPath, drawDisposition, drawPath, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
 import type { AdventureEvent } from "./events";
 
 const weeksPassed = (state: GameState): number => Math.floor(state.day / DAYS_PER_WEEK);
@@ -102,10 +102,12 @@ export function spawnWeeklyPacks(state: GameState, world: World): AdventureEvent
     appeared.push(place(state, world, at, { kind: "monster", creature: stack.creature, count: stack.count, disposition: drawDisposition(rng), pendingReaction: null }));
     free = free.filter((p) => tilesApart(p, at) >= WEEKLY_PACK_DISTANCE);
   }
-  // After every other draw, so that these move none of them.
+  // After every other draw, so that these move none of them. What the path adds to the creatures takes from their number.
   for (const monster of appeared) {
     const path = drawPath(rng, monster.creature);
-    if (path.length > 0) monster.path = path;
+    if (path.length === 0) continue;
+    monster.path = path;
+    monster.count = countOnPath(monster.creature, monster.count, path);
   }
   return appeared.length > 0 ? [{ type: "packsAppeared", count: appeared.length }, { type: "objectsChanged" }] : [];
 }

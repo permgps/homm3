@@ -41,8 +41,8 @@ describe("the armies of equal strength", () => {
   });
 
   it("the upgraded stage takes the form that goes for attack where there are two", () => {
-    expect(linesOf("order", 1)).toEqual(["hurler", "ironclad", "warhound", "siegeCrossbowman", "guardCaptain", "paladin", "giantLion"]);
-    expect(linesOf("forest", 1)).toEqual(["royalSwarm", "masterFalconer", "tusker", "rogueBear", "thornDruid", "packLeader", "ancientSerpent"]);
+    expect(linesOf("order", 1)).toEqual(["hurler", "spearman", "warhound", "siegeCrossbowman", "vanguardBearer", "paladin", "giantLion"]);
+    expect(linesOf("forest", 1)).toEqual(["poisonSwarm", "masterFalconer", "tusker", "rogueBear", "thornDruid", "packLeader", "fangedSerpent"]);
   });
 
   it.each([["order", 0], ["order", 1], ["forest", 0], ["forest", 1]] as const)("%s, stage %i: 30 000 each, one stack a line, half of it shooting", (faction, stage) => {

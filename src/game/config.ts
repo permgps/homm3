@@ -412,8 +412,8 @@ export const MORALE_UNDEAD_IN_ARMY = -1;
 export const RETALIATIONS_PER_ROUND = 1;
 /** A death blow multiplies the base damage by this (bonuses stay single). docs/mechanics/creature-abilities.md#configts-keys */
 export const DEATH_BLOW_MULTIPLIER = 2;
-/** Charge: extra damage in percent per hex between the start and end of the move. docs/mechanics/creature-abilities.md#configts-keys */
-export const CHARGE_BONUS_PERCENT_PER_HEX = 5;
+/** Charge: extra damage in percent per hex between the start and end of the move. docs/mechanics/creature-growth-paths.md#the-charge */
+export const CHARGE_BONUS_PERCENT_PER_HEX = 6;
 /** Regeneration: health restored to the top creature at the start of the unit's turn. docs/mechanics/creature-abilities.md#configts-keys */
 export const REGENERATION_HP = 50;
 /** Life drain: health regained, in percent of the damage dealt. docs/mechanics/creature-abilities.md#configts-keys */
@@ -621,6 +621,16 @@ export const FACTION_STRENGTH_AVERAGE: { base: number; upgraded: number } = { ba
 
 /** Gold per point of AI value by tier. docs/mechanics/creature-balance.md#cost-per-ai-value */
 export const COST_PER_AI_VALUE: Record<Tier, number> = { 1: 0.6909, 2: 0.7908, 3: 0.7371, 4: 0.614, 5: 0.6111, 6: 0.5732, 7: 0.5303 };
+
+/**
+ * The value of a creature of stage II over one of stage I, and of stage III over II, of one direction. The corridors of these
+ * stages, which have no reference rows, are those of stage I moved by it. docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii
+ */
+export const STAGE_VALUE_RATIOS: readonly number[] = [1.25, 1.2];
+/** Allowed deviation from STAGE_VALUE_RATIOS. docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii */
+export const STAGE_VALUE_TOLERANCE = 0.1;
+/** How far the AI values of the two directions of one stage may lie apart. docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii */
+export const DIRECTION_VALUE_TOLERANCE = 0.08;
 
 /** Median attack and hp of the tier's creatures that neither fly, shoot nor avoid retaliation. docs/mechanics/creature-balance.md#pure-fighter-medians */
 export const PURE_FIGHTER_MEDIANS: Record<Tier, { attack: number; hp: number }> = {
@@ -865,6 +875,8 @@ export const AI_CAST_VALUE_PER_MANA = 10; // docs/mechanics/battle-ai.md#what-we
 export const AI_SPELL_HORIZON_ROUNDS = 3; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** A timed bonus is worth this percent of each affected stack's AI value per round. */
 export const AI_BUFF_VALUE_PERCENT = 10; // docs/mechanics/battle-ai.md#what-we-change-and-why
+/** The same percent when a creature casts it: its spell costs the turn a hero's does not. */
+export const AI_CREATURE_BUFF_VALUE_PERCENT = 3; // docs/mechanics/battle-ai.md#casts-of-creatures
 /** A control effect is worth this percent of the target stack's AI value. */
 export const AI_CONTROL_VALUE_PERCENT = 50; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** A summon is worth this percent of the summoned stack's AI value. */

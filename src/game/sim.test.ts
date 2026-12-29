@@ -1,7 +1,8 @@
 // The balance bench: one seed gives one report, whatever the number of parts the run was split into, and the
 // battles are drawn as the bench promises. The bench itself (`npm run sim`) stays outside `npm test`.
 import { describe, expect, it, vi } from "vitest";
-import { CREATURES, FACTIONS, HEROES } from "./content";
+import { duelArmies, duelCounts, parseDuellist, stageSides } from "./bench";
+import { CREATURES, FACTIONS, HEROES, stackAiValue, type FactionId } from "./content";
 import { AI_BUILD_ORDER, LANDS_NEUTRALS } from "./config";
 import { hashSeed, stackLevel, type BattleState } from "./core";
 import type { BattleEvent } from "./battle";
@@ -10,7 +11,7 @@ import { aiStep } from "./commands";
 import { createWorld } from "./world";
 import { newLandsGame } from "./lands";
 import { captivityWorld, placeHero } from "./testing";
-import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simArmies, simBattles, simGames, simLands, increaseCounters, seasonLevels, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
+import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simArmies, simBattles, simDuels, simGames, simLands, increaseCounters, seasonLevels, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
 
 /** Set by one test: the next command of the computer player is one the rules of the mode refuse. */
 const refuse = vi.hoisted(() => ({ on: false }));
@@ -527,5 +528,77 @@ describe("bench games of the regions mode", () => {
       ["5", "4", "80.00%", "1", "3", "12", "31", "20.80", "30.20"],
     );
     expect(() => formatReport(report, simGames({ n: 1, seed: 1, days: 1 }))).toThrow(/baseline of mode games/);
+  });
+});
+
+// What a trait of the path is worth: docs/mechanics/creature-growth-paths.md#what-a-trait-of-the-path-is-worth
+const BOTH = Object.keys(FACTIONS) as FactionId[];
+const d = parseDuellist;
+
+describe("a duel", () => {
+  it("names a side by its creature and the way it went; an unknown name is refused", () => {
+    expect(d("duellist:spearman,halberdier")).toEqual({ creature: "duellist", path: ["spearman", "halberdier"] });
+    expect(d("duellist")).toEqual({ creature: "duellist", path: [] });
+    for (const wrong of ["nobody", "duellist:nobody", ""]) expect(() => d(wrong), wrong).toThrow("no creature");
+  });
+
+  it("two sides of one value within 2 %, the smaller of 50 creatures or more; three stacks a side are a third each", () => {
+    for (const [a, b] of [["duellist:spearman", "duellist"], ["slinger", "sunLion"], ["emeraldSerpent", "fireSpirit"], ["watchdog", "warhound"]]) {
+      for (const stacks of [1, 3] as const) {
+        const [n, m] = duelCounts(d(a), d(b), stacks);
+        const worth = (who: string, count: number) => count * stackAiValue(d(who).creature, d(who).path);
+        expect(Math.abs(worth(a, n) / worth(b, m) - 1), `${a} ${n} and ${b} ${m}`).toBeLessThanOrEqual(0.02);
+        expect(Math.min(n, m) * stacks).toBeGreaterThanOrEqual(50);
+        const armies = duelArmies(d(a), d(b), stacks);
+        expect(armies.map((army) => army.map((s) => [s.creature, s.count, s.path ?? []]))).toEqual([Array(stacks).fill([d(a).creature, n, d(a).path]), Array(stacks).fill([d(b).creature, m, d(b).path])]);
+      }
+    }
+  });
+
+  it("is the same for the same seed, whatever the parts; every battle is won by one side", () => {
+    const options = { n: 24, seed: 5, a: "duellist:spearman", b: "duellist" };
+    const whole = simDuels(options);
+    expect(whole.tally.wins.a + whole.tally.wins.b).toBe(24);
+    expect(JSON.stringify(mergeReports([simDuels({ ...options, from: 9, to: 24 }), simDuels({ ...options, from: 0, to: 9 })]))).toBe(JSON.stringify(whole));
+    expect(formatReport(whole)).toContain("duels: n 24, seed 5, a duellist:spearman, b duellist, stacks a side 1");
+  });
+
+  it("a creature against itself wins about as often on both sides", () => {
+    const { a } = simDuels({ n: 200, seed: 1, a: "swordsman", b: "swordsman" }).figures.winPercent;
+    expect(a).toBeGreaterThan(40);
+    expect(a).toBeLessThan(60);
+  });
+});
+
+describe("the battles of a stage", () => {
+  it("without a direction the sides take the ways of a line independently: n mod P and floor(n ÷ P) mod P", () => {
+    const of = (n: number) => stageSides(n, BOTH, { stage: 2 });
+    expect([0, 1, 5, 14].map((n) => of(n).map((s) => s.way))).toEqual([[0, 0], [1, 0], [1, 1], [2, 3]]);
+    expect(of(7).map((s) => s.faction)).toEqual(BOTH);
+  });
+
+  it("with a direction both armies are of one faction, each gone one way at every stage", () => {
+    for (const stage of [1, 2, 3]) {
+      for (const index of [0, 1, 2, 3, 4, 5, 6, 7]) {
+        const { sides } = drawBattle(3, index, undefined, { stage, direction: "onslaught" });
+        expect(sides[0].faction).toBe(sides[1].faction);
+        // The sides change places every battle, field and siege in turn.
+        expect(sides.map((s) => s.direction)).toEqual(index % 2 === 0 ? ["onslaught", "fortitude"] : ["fortitude", "onslaught"]);
+        for (const { army, direction } of sides)
+          for (const { creature, path = [] } of army) {
+            expect(CREATURES[creature]).toMatchObject({ stage, direction });
+            expect(path.map((id) => [CREATURES[id].stage, CREATURES[id].direction])).toEqual(Array.from({ length: stage - 1 }, (_, i) => [i + 1, direction]));
+          }
+      }
+    }
+  });
+
+  it("the report names the stage and counts the wins by direction; it has no baseline", () => {
+    const report = simBattles({ n: 8, seed: 1, levels: false, stage: 1, direction: "fortitude" });
+    expect(Object.keys(report.tally.field.wins).sort()).toEqual(["fortitude", "onslaught"]);
+    expect(report.figures.total.battles).toBe(8);
+    expect(formatReport(report, simBattles({ n: 8, seed: 1, levels: false }))).toContain("no baseline");
+    expect(formatReport(report)).toContain("stage 1, direction fortitude");
+    expect(() => simBattles({ n: 1, seed: 1, levels: false, stage: 0, direction: "onslaught" })).toThrow("needs a stage");
   });
 });

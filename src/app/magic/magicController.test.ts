@@ -199,3 +199,56 @@ describe("the quake card agrees with the core's castRefusal", () => {
     expect(wallHp(), "the walls took damage").toBeLessThan(before);
   });
 });
+
+describe("raising the fallen from the list of a creature", () => {
+  beforeEach(() => useMagicUI.setState({ book: null, targeting: null, townList: null, info: null }));
+
+  /** The human's speaker with the spells of its way acts; ten boars of its side lie on the field. */
+  function speakerActs(fallen = true) {
+    const { state } = humanDefends();
+    const battle = state.battle!;
+    const [speaker, boars] = battle.units.filter((u) => u.side === 1);
+    Object.assign(speaker, { creature: "forestSpeaker", path: ["archdruid", "groveKeeper"], castsLeft: 2, count: 10, initialCount: 10, size: 1 });
+    Object.assign(boars, { creature: "boar", count: fallen ? 0 : 10, hp: fallen ? 0 : 26, initialCount: 10, size: 1 });
+    battle.obstacles = [];
+    battle.activeId = speaker.id;
+    const { host, sent, shown } = hostFor(state);
+    const magic = new MagicController(host);
+    magic.openCreatureBook(speaker.id);
+    return { state, battle, speaker, boars, magic, sent, shown };
+  }
+  const book = () => useMagicUI.getState().book!;
+  const refusal = (state: GameState, spell: string) => cardRefusal(state, book(), spell, true);
+
+  it("a card, the place of the fallen stack, a second touch: the action goes to the core", async () => {
+    const { state, boars, magic, sent, shown } = speakerActs();
+    expect(refusal(state, "reviveAlly")).toBeNull();
+    magic.selectSpell("reviveAlly");
+    await magic.castSelected();
+    expect(useMagicUI.getState().targeting).toMatchObject({ spell: "reviveAlly", preview: null });
+    expect(shown.at(-1)!.valid).toEqual([{ x: boars.x, y: boars.y }]);
+    // A miss sends nothing and leaves the aiming on.
+    magic.onBattleHexTap({ x: boars.x, y: (boars.y + 1) % state.battle!.height });
+    expect(useMagicUI.getState().targeting).toMatchObject({ ok: false });
+    magic.onBattleHexTap({ x: boars.x, y: boars.y });
+    expect(useMagicUI.getState().targeting).toMatchObject({ ok: true });
+    expect(sent).toEqual([]);
+    magic.onBattleHexTap({ x: boars.x, y: boars.y });
+    expect(sent).toEqual([{ type: "reviveAlly", targetId: boars.id }]);
+    expect(useMagicUI.getState().targeting).toBeNull();
+  });
+
+  it("the two supplies are apart: spells used up leave the raising open and the other way round", () => {
+    const { state, speaker } = speakerActs();
+    speaker.castsLeft = 0;
+    expect([refusal(state, "bless"), refusal(state, "reviveAlly")]).toEqual([t.magic.reason.noUses, null]);
+    speaker.castsLeft = 2;
+    speaker.revivesLeft = 0;
+    expect([refusal(state, "bless"), refusal(state, "reviveAlly")]).toEqual([null, t.magic.reason.noUses]);
+  });
+
+  it("with nobody to raise the card says so", () => {
+    const { state } = speakerActs(false);
+    expect(refusal(state, "reviveAlly")).toBe(t.magic.revive.noOne);
+  });
+});

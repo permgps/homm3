@@ -178,7 +178,7 @@ describe("strikeForecast", () => {
       name: "after a walk with a run-up of 4 hexes, two helpers",
       own: () => [{ creature: creature("tRider", { abilities: [{ id: "chargeBonus" }] }), count: 10, x: 2, y: 5 }, { creature: "tRider", count: 1, x: 8, y: 5 }, { creature: "tRider", count: 1, x: 8, y: 4 }],
       foe: () => ({ creature: creature("tFoe"), count: 10, ...TARGET }),
-      want: [280, 560],
+      want: [288, 576],
       percent: 20,
       helpers: [1, 2],
     },

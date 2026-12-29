@@ -16,13 +16,14 @@ const BRANCHES = Object.entries(FACTIONS).flatMap(([faction, def]) =>
 );
 
 describe("lines with several directions", () => {
-  it("four tiers have two variants", () => {
-    expect(BRANCHES.map((b) => [b.faction, b.tier, b.base, ...b.upgraded])).toEqual([
+  it("every tier has two directions", () => {
+    expect(BRANCHES).toHaveLength(14);
+    expect(BRANCHES.map((b) => [b.faction, b.tier, b.base, ...b.upgraded])).toEqual(expect.arrayContaining([
       ["order", 4, "crossbowman", "siegeCrossbowman", "heavyCrossbowman"],
       ["order", 6, "templar", "paladin", "oathkeeper"],
       ["forest", 4, "brownBear", "rogueBear", "stoneBear"],
       ["forest", 5, "druid", "thornDruid", "archdruid"],
-    ]);
+    ]));
   });
 
   it("the specialist strengthens the base creature and those it advances into alike", () => {
@@ -30,14 +31,15 @@ describe("lines with several directions", () => {
       const branch = def.specialty.kind === "creature" ? BRANCHES.find((b) => b.base === (def.specialty as { creature: string }).creature) : undefined;
       return branch ? [{ defId, branch }] : [];
     });
-    expect(specialists.map((s) => s.branch.base)).toEqual(["templar", "crossbowman"]);
+    expect(specialists.map((s) => s.branch.base)).toEqual(["templar", "shieldbearer", "crossbowman", "boar", "falconer", "werewolf"]);
     for (const { defId, branch } of specialists) {
       const { state } = captivityWorld();
       const hero = placeHero(state, { defId, owner: 0, x: 10, y: 10, level: 12 });
-      const forms = [branch.base, ...branch.upgraded];
+      const { base, stages } = FACTIONS[branch.faction].creatures[branch.tier];
+      const forms = [base, ...stages.flatMap((_, i) => stageForms(FACTIONS[branch.faction].creatures[branch.tier], i + 1))];
       const named = new Set(specialtyBonuses(state, hero).flatMap((b) => b.limiter?.creature ?? []));
       expect([...named].sort()).toEqual([...forms].sort());
-      const b = battleOf(forms.map((creature, y) => ({ side: 0 as const, creature, count: 1, x: 1, y: 2 * y })));
+      const b = battleOf(forms.map((creature, i) => ({ side: 0 as const, creature, count: 1, x: 1 + 5 * (i % 2), y: 2 * Math.floor(i / 2) })));
       const speeds = () => b.units.map((u) => total(unitBonuses(state, b, u.id), "speed"));
       const attacks = () => b.units.map((u) => total(unitBonuses(state, b, u.id), "attack"));
       const plain = { speed: speeds(), attack: attacks() };

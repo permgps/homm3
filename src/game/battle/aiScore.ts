@@ -1,7 +1,7 @@
 // What a strike or a shot is worth to the battle AI: every score is in AI value.
 // docs/mechanics/battle-ai.md#formula
 import type { BattleState, BattleUnit, GameState, Hex, Side } from "../core";
-import { CREATURES, WAR_MACHINES, isWarMachineId } from "../content";
+import { WAR_MACHINES, isWarMachineId, stackAiValue } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { AI_BANNER_VALUE, AI_WOUND_VALUE_PERCENT } from "../config";
 import { blowsPerAttack, extraMeleeTargets, extraShotTargets, retaliates, shotsPerAction } from "./abilities";
@@ -14,10 +14,10 @@ import { damageRange, killsFor } from "./rules";
 import { ownerSide } from "./spells";
 import { standingAt, strikeStance } from "./stance";
 
-/** The AI value of one creature of the unit: its creature's, or its war machine's. */
+/** The AI value of one creature of the unit, with what its path adds, or of its war machine. */
 export function aiValueOf(unit: BattleUnit): number {
   if (unit.machine !== null && isWarMachineId(unit.machine)) return WAR_MACHINES[unit.machine].creatureStats.aiValue;
-  return CREATURES[unit.creature]?.aiValue ?? 0;
+  return stackAiValue(unit.creature, unit.path);
 }
 
 /** The full health of one creature of the unit (its bonus total). */

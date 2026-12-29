@@ -95,6 +95,22 @@ For each tier `t` in 1–7 and each group `g` in {base = `upgraded: false`, upgr
 CREATURE_CORRIDORS[t][g][c] = { min: min(rows.c), median: median(rows.c), max: max(rows.c) }
 ```
 
+### Corridors of the stages II and III
+
+The reference game has one upgrade, so stage I takes the `upgraded` corridor and the stages II and III have no rows of their own ([list of creatures](https://heroes.thelazy.net/index.php/List_of_creatures)). Their corridors are those of stage I moved by the growth of a stage (`our value`):
+
+```
+STAGE_VALUE_RATIOS = [1.25, 1.2]            // stage II over I, stage III over II
+R(II) = 1.25,  R(III) = 1.25 × 1.2 = 1.5
+aiValue, fightValue             : min × R … max × R
+attack, defense, min/maxDamage, hp : round(min × √R) … round(max × √R)
+speed                           : min … max + 1 at stage II, max + 2 at stage III
+PURE_FIGHTER_MEDIANS            : × √R
+cost, growth                    : not used, nobody hires these creatures
+```
+
+Within one direction stage II is worth `1.25` of stage I and stage III `1.2` of stage II, each within `STAGE_VALUE_TOLERANCE` (±10 %). The two directions of one stage differ in `aiValue` by at most `DIRECTION_VALUE_TOLERANCE` (8 %, the greater over the lesser). Onslaught has the higher attack and mean damage, Fortitude the higher defense and health. Speed grows by at most 1 per stage; only the step from a base creature to a creature of stage I that existed before the lines is longer.
+
 ### Faction strength rule
 
 ```
@@ -225,6 +241,9 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 | `PURE_FIGHTER_MEDIANS` | `{ 1: { attack: 4, hp: 6 }, 2: { attack: 7, hp: 15 }, 3: { attack: 8.5, hp: 30 }, 4: { attack: 11, hp: 35 }, 5: { attack: 11, hp: 50 }, 6: { attack: 15, hp: 100 }, 7: { attack: 19, hp: 230 } }` | *Content tables → Pure-fighter medians* |
 | `STAT_TOLERANCE` | `0.15` — `fixed by the user` | *What we change and why* |
 | `COST_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
+| `STAGE_VALUE_RATIOS` | `[1.25, 1.2]` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
+| `STAGE_VALUE_TOLERANCE` | `0.10` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
+| `DIRECTION_VALUE_TOLERANCE` | `0.08` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
 | `FACTION_STRENGTH_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
 
 Outside `config.ts`: `REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]` and the reference rows go to `src/game/testing/referenceCreatures.ts`, `weightedValue` with the coefficients of *Formula* goes to `src/game/testing/balanceMethod.ts`, and `STRONG_ABILITIES` goes to `src/game/content/abilities.ts`.

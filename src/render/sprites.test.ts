@@ -209,8 +209,12 @@ describe("animations", () => {
     for (const id of Object.keys(CREATURES)) expect(CREATURE_ANIMATIONS[id], `creature ${id}`).toBeDefined();
   });
 
-  it("no creature shows the figure, the portrait or the map figure of another", () => {
-    const ids = Object.keys(CREATURES);
+  /** The creatures painted in the atlases all share; the others are shown by the nearest of their line (src/render/battle/creatureFigures.test.ts). */
+  const paintedIds = () => Object.keys(CREATURES).filter((id) => PORTRAITS.creatures[id].frame === `portrait_creature_${id}`);
+
+  it("no painted creature shows the figure, the portrait or the map figure of another", () => {
+    const ids = paintedIds();
+    expect(ids.length).toBeGreaterThanOrEqual(45);
     const onMap = ids.filter((id) => !CREATURES[id].summonOnly);
     expect(new Set(ids.map((id) => CREATURE_ANIMATIONS[id].idle)).size).toBe(ids.length);
     expect(new Set(ids.map((id) => PORTRAITS.creatures[id].frame)).size).toBe(ids.length);
@@ -221,7 +225,7 @@ describe("animations", () => {
   });
 
   it("every creature's present figure is painted: 4–8 frames, both facings, shadows, shoot and projectile exactly for shooters", () => {
-    for (const [id, def] of Object.entries(CREATURES)) checkUnit(id, creatureFigures(id).find((a) => a.idle === `${id}_idle` && a.atlas !== `creatures/${id}`), def.shots > 0, `creature ${id}`);
+    for (const id of paintedIds()) checkUnit(id, creatureFigures(id).find((a) => a.idle === `${id}_idle` && a.atlas !== `creatures/${id}`), CREATURES[id].shots > 0, `creature ${id}`);
   });
 
   it("every atlas of a creature of its own has the frames, marks and paces of the pipeline", () => {
@@ -303,7 +307,7 @@ describe("portraits", () => {
   it("the portraits atlas holds only portraits and class emblems, at the sizes the display table assumes", () => {
     const sheet = loadAtlas("portraits/portraits") ?? [];
     const frames = sheet.flatMap((page) => Object.entries(page.frames as Record<string, { sourceSize: { w: number; h: number } }>));
-    expect(frames.length).toBe(Object.keys(CREATURES).length + Object.keys(HEROES).length + Object.keys(HERO_CLASSES).length);
+    expect(frames.length).toBe(new Set(Object.values(PORTRAITS.creatures).map((p) => p.frame)).size + Object.keys(HEROES).length + Object.keys(HERO_CLASSES).length);
     for (const [name, frame] of frames) {
       // Portraits 192 output px (96 CSS px), emblems 96 (48 CSS px), all square (scale 2).
       const size = name.startsWith("class_") ? 96 : 192;
@@ -479,7 +483,7 @@ describe("map", () => {
       expect(monster, `creature ${id}: monster`).toBeDefined();
       if (monster) {
         checkAnimation(atlas, monster, `monster ${id}`);
-        expect(hasAtlasFrame(atlas, `monster_${id}_shadow`), `monster ${id}: shadow`).toBe(true);
+        expect(hasAtlasFrame(atlas, monster.replace(/_idle$/, "_shadow")), `monster ${id}: shadow`).toBe(true);
       }
     }
   });

@@ -535,8 +535,8 @@ describe("leaving the battle", () => {
 
   it("a surrender: paid to the defender, the army kept in the tavern", () => {
     begun(true);
-    // Forty paladins at 1345 gold, half of it.
-    const price = 26_900;
+    // Forty paladins at 1230 gold, half of it.
+    const price = 24_600;
     state.players[ME].resources.gold = 30_000;
     const theirs = state.players[FOE].resources.gold;
     play({ type: "battleAction", action: { type: "surrender" } });
