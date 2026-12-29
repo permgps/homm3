@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BattleTactic, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** What speed is, for its own number and for everything that raises or lowers it: nobody should wait for one more hex. */
 const SPEED_NOTE = "Скорость решает, кто ходит раньше; сколько клеток отряд пройдёт, говорит «Ход».";
@@ -2979,6 +2979,7 @@ export const ru = {
       defend: "Защита",
       auto: "Автобой",
       autoOn: "Автобой: вкл",
+      tactic: "Тактика автобоя",
       log: "Журнал",
       help: "ЛКМ — действие · ПКМ — сведения об отряде",
       touchHelp: "Касание — прицел, второе касание — действие · удержание — сведения",
@@ -3020,6 +3021,14 @@ export const ru = {
       heroPace: "Скорость героя",
       battle: "Бой",
       battlePace: "Скорость анимации",
+      battleOptions: "Параметры боя",
+      tactic: "Тактика автобоя",
+      /** How the computer moves the player's stacks when it plays for him. */
+      tactics: {
+        guard: { name: "Охранять стрелков", text: "Остальные встают вокруг стрелков так, чтобы враг добирался до них как можно дольше." },
+        rush: { name: "Все вперёд", text: "Стрелки стреляют, остальные сразу идут на врага." },
+        hunt: { name: "Бить их стрелков", text: "Быстрые и летающие нападают на вражеских стрелков, остальные охраняют своих." },
+      } satisfies Record<BattleTactic, { name: string; text: string }>,
       pace: { slow: "Медленно", normal: "Обычно", fast: "Быстро" },
     },
   },

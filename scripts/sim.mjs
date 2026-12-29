@@ -5,6 +5,7 @@
 //   npm run sim -- armies  [--n 200]  [--seed 1]                             equal armies of one faction: melee stacks only against half shooters
 //   npm run sim -- duels --a <creature>[:<path>] --b <…> [--n 200] [--seed 1] [--stacks 3]
 //                                                                            stacks of equal value on an empty field; the path: ids by commas
+//   npm run sim -- tactics [--n 700]  [--seed 1]                             the tactics of auto-battle on the same battles, each against the computer player
 //   npm run sim -- games   [--n 160]  [--seed 1] [--days 112]                whole games of two computer players on size S
 //   npm run sim -- lands   [--n 50]   [--seed 1]                             whole games of the regions mode, up to turn 40
 //
@@ -15,7 +16,7 @@
 //   --direction onslaught|fortitude  with --stage: armies of one faction, this direction against the other (battles only)
 //   --stacks 3     three stacks a side, side by side, instead of one (duels only)
 //   --jobs <k>     parallel processes (default: one per core); the report does not depend on it
-//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of armies, duels and lands)
+//   --baseline     the figures of scripts/sim/baseline.json and the differences beside every figure (it has none of armies, duels, tactics and lands)
 //   --json <file>  also writes the report as JSON
 //
 // Prints the report on stdout and the time it took (for lands also per game) on stderr, so one seed prints one stdout. The core
@@ -30,13 +31,14 @@ import { createServer } from "vite";
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), "..");
 const BASELINE = join(ROOT, "scripts", "sim", "baseline.json");
-const USAGE = "usage: npm run sim -- battles|armies|duels|games|lands [--n N] [--seed S] [--levels] [--heroes might] [--stage 0…3 [--direction onslaught|fortitude]] [--a A --b B [--stacks 3]] [--days D] [--jobs K] [--baseline] [--json FILE]";
+const USAGE = "usage: npm run sim -- battles|armies|duels|tactics|games|lands [--n N] [--seed S] [--levels] [--heroes might] [--stage 0…3 [--direction onslaught|fortitude]] [--a A --b B [--stacks 3]] [--days D] [--jobs K] [--baseline] [--json FILE]";
 
 /** The defaults of each mode, and how many battles or games one process takes at a time. */
 const MODES = {
   battles: { n: 1200, chunk: 20 },
   armies: { n: 200, chunk: 10 },
   duels: { n: 200, chunk: 25 },
+  tactics: { n: 700, chunk: 7 },
   games: { n: 160, chunk: 1 },
   lands: { n: 50, chunk: 1 },
 };
@@ -110,6 +112,7 @@ async function loadCore() {
 function runPart(core, { mode, n, seed, levels, heroes, stage, direction, a, b, stacks, days }, from, to) {
   if (mode === "lands") return core.simLands({ n, seed, from, to });
   if (mode === "armies") return core.simArmies({ n, seed, from, to });
+  if (mode === "tactics") return core.simTactics({ n, seed, from, to });
   if (mode === "duels") return core.simDuels({ n, seed, a, b, stacks, from, to });
   return mode === "battles" ? core.simBattles({ n, seed, levels, heroes, stage, direction, from, to }) : core.simGames({ n, seed, days, from, to });
 }

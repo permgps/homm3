@@ -1,8 +1,9 @@
 // The counts and the drawn armies of the balance bench. Oracle: docs/mechanics/battle-zones.md#bench.
 import { describe, expect, it } from "vitest";
-import { armiesBattle, benchArmy, countNeutralBattles, countPlayerDay, damageCounts, linesOf, neutralBattlesPerWeek, noNeutralCounts } from ".";
+import { armiesBattle, benchArmy, countNeutralBattles, countPlayerDay, countTactic, damageCounts, linesOf, neutralBattlesPerWeek, noNeutralCounts, noTactics, tacticArmies } from ".";
 
 import type { BattleEvent } from "../battle";
+import { CREATURES } from "../content";
 import { armyStrength } from "../hero";
 import { battleOf, flatWorld } from "../testing";
 
@@ -53,5 +54,29 @@ describe("the armies of equal strength", () => {
     for (const army of [melee, half]) expect(Math.abs(armyStrength(state, army, null) - 30_000)).toBeLessThan(6000);
     const shooting = armyStrength(state, half.slice(0, 2), null);
     expect(Math.abs(shooting - 15_000)).toBeLessThan(1000);
+  });
+});
+
+describe("the tactics on the same battles", () => {
+  // Oracle: docs/mechanics/battle-ai.md#bench-of-the-tactics.
+  it("counts the own losses in AI value, the wins, those without a loss and the battles cut off by the last round", () => {
+    const begun = battleOf([{ side: 0, creature: "archer", count: 5, x: 0, y: 5 }, { side: 0, creature: "militia", count: 4, x: 0, y: 6 }, { side: 1, creature: "militia", count: 9, x: 14, y: 5 }]);
+    const count = noTactics().field.guard;
+    const ended = (left: number[], round: number, winner: 0 | 1) => ({ ...begun, round, winner, units: begun.units.map((u, i) => ({ ...u, count: left[i] })) });
+    countTactic(count, begun, ended([5, 4, 0], 4, 0), 0);
+    countTactic(count, begun, ended([4, 2, 0], 6, 0), 0);
+    countTactic(count, begun, ended([0, 0, 9], 100, 1), 0);
+    const army = 5 * 135 + 4 * 85;
+    expect(count).toEqual({ battles: 3, wins: 2, lost: 135 + 2 * 85 + army, army: 3 * army, unhurt: 1, rounds: 110, capped: 1 });
+  });
+
+  it("a pack is four stacks of one creature, weaker than the army; those that shoot meet it apart", () => {
+    for (const meeting of ["pack", "shooterPack"] as const)
+      for (const index of [0, 1, 6, 9]) {
+        const [own, pack] = tacticArmies(meeting, index, ["order", "forest"]);
+        expect([own.length, pack.length, new Set(pack.map((s) => s.creature)).size]).toEqual([7, 4, 1]);
+        expect(CREATURES[pack[0].creature].shots > 0).toBe(meeting === "shooterPack");
+        expect(armyStrength(flatWorld(4, 4), pack, null)).toBeLessThan(armyStrength(flatWorld(4, 4), own, null));
+      }
   });
 });

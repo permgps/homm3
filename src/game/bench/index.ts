@@ -6,3 +6,4 @@ export * from "./duels";
 export * from "./growth";
 export * from "./neutrals";
 export * from "./stages";
+export * from "./tactics";

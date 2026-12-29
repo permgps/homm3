@@ -60,6 +60,10 @@ export type BattleAction =
    */
   | { type: "catapultShot"; segment: WallSegmentId };
 
+/** How the computer moves the stacks of a human player who lets it: their guard around the shooters, everyone forward, or the fast ones after the enemy's shooters. docs/mechanics/battle-ai.md#tactics-of-auto-battle */
+export const BATTLE_TACTICS = ["guard", "rush", "hunt"] as const;
+export type BattleTactic = (typeof BATTLE_TACTICS)[number];
+
 /** Where the recruits of an advanced stack come from: the town's stock of their level, for the hiring price besides, or a base stack in the town. */
 export type RecruitSource = "stock" | { ref: ArmyRef; slot: number };
 
@@ -72,7 +76,8 @@ export type Command =
   | { type: "resolveVisit"; heroId: number; objectId: number; choice: number | null }
   | { type: "startBattle"; heroId: number; target: BattleTarget }
   | { type: "battleAction"; action: BattleAction }
-  | { type: "quickBattle"; heroId: number; target: BattleTarget }
+  /** `tactic`: how the human's side of the battle is played (absent: as a computer player's). */
+  | { type: "quickBattle"; heroId: number; target: BattleTarget; tactic?: BattleTactic }
   | { type: "endTurn" }
   /** The skill chosen at the hero's oldest pending level-up: an offer index, or null when it has no offer. */
   | { type: "chooseLevelUpSkill"; heroId: number; choice: 0 | 1 | null }
@@ -137,8 +142,8 @@ export type Command =
   | { type: "moveHeroToRegion"; heroId: number; regionId: number }
   /** Regions mode: the gathering of the present player ends, its campaign begins. */
   | { type: "beginCampaign" }
-  /** Regions mode, campaign: the hero attacks a neighbouring region that is not its player's; `quick`: the battle is fought by the computer. */
-  | { type: "attackRegion"; heroId: number; regionId: number; quick: boolean }
+  /** Regions mode, campaign: the hero attacks a neighbouring region that is not its player's; `quick`: the battle is fought by the computer, the human's side with the `tactic`. */
+  | { type: "attackRegion"; heroId: number; regionId: number; quick: boolean; tactic?: BattleTactic }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */

@@ -1,7 +1,7 @@
 // The attack on a neighbouring region: who may be attacked, the battle for its town by the rules of a siege, defending
 // heroes without a stack, a region nobody defends, and the coming of the victor into the region.
 // docs/mechanics/war-of-lands.md#what-we-adopt
-import { regionOf, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Rejection, type TownObject } from "../core";
+import { BATTLE_TACTICS, regionOf, type ArmySlot, type BattleTactic, type CommandOutcome, type GameState, type Hero, type Rejection, type TownObject } from "../core";
 import { beatHero, enterTown, holdUnfought, isDefended, quickBattle, startBattle, visitObject, type BattleCommandEvent, type FinishEvent } from "../adventure";
 import { getTown, townDefenders } from "../town";
 import type { LandsEvent } from "./events";
@@ -33,8 +33,8 @@ export function attackRefusal(state: GameState, heroId: number, regionId: number
  * so a save in the middle of the battle gives no second one. A battle that is over within the command is settled here,
  * one fought by hand by settleRegion after its last action. Mutates after validating.
  */
-export function attackRegion(state: GameState, cmd: { heroId: number; regionId: number; quick: boolean }): CommandOutcome<LandsEvent | BattleCommandEvent> {
-  if (typeof cmd.quick !== "boolean") return { ok: false, reason: "invalid" };
+export function attackRegion(state: GameState, cmd: { heroId: number; regionId: number; quick: boolean; tactic?: BattleTactic }): CommandOutcome<LandsEvent | BattleCommandEvent> {
+  if (typeof cmd.quick !== "boolean" || (cmd.tactic !== undefined && !BATTLE_TACTICS.includes(cmd.tactic))) return { ok: false, reason: "invalid" };
   const refusal = attackRefusal(state, cmd.heroId, cmd.regionId);
   if (refusal !== null) return { ok: false, reason: refusal };
   const hero = state.heroes.find((h) => h.id === cmd.heroId)!;
@@ -58,7 +58,7 @@ export function attackRegion(state: GameState, cmd: { heroId: number; regionId: 
     state.lands!.attacked.push(hero.id);
     return { ok: true, events: [...fallen, ...holdUnfought(state, beaten, hero, town)] };
   }
-  const fought = cmd.quick ? quickBattle(state, hero.id, target) : startBattle(state, hero.id, target);
+  const fought = cmd.quick ? quickBattle(state, hero.id, target, cmd.tactic) : startBattle(state, hero.id, target);
   if (!fought.ok) return fought;
   state.lands!.attacked.push(hero.id);
   return { ok: true, events: [...fought.events, ...settleRegion(state, fought.events)] };

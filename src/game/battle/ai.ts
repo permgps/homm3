@@ -3,7 +3,7 @@
 // war machine its hero does not control. It only reads the state and returns
 // an action (applying it is a command); it never draws from the battle RNG.
 // Every threshold and weight comes from docs/mechanics/battle-ai.md (config.ts).
-import { newStack, type ArmySlot, type BattleState, type BattleUnit, type GameState, type Hex, type Side } from "../core";
+import { newStack, type ArmySlot, type BattleState, type BattleTactic, type BattleUnit, type GameState, type Hex, type Side } from "../core";
 import { total, unitBonuses } from "../bonus";
 import { AI_RETREAT_STRENGTH_PERCENT, AI_SURRENDER_MAX_GOLD_PERCENT } from "../config";
 import { armyStrength } from "../hero";
@@ -12,6 +12,7 @@ import { aiValueOf, better, healthLeft, hpOf, meleeScore, shootScore, type Score
 import { bestCreatureCast, bestSpell } from "./aiCast";
 import { failedSiege, flies, hasShots, insideWalls, onGate, pathToDefender, salliesOut } from "./aiSiege";
 import { bestBreath, linedUp, sharedLines } from "./aiBreath";
+import { tacticAction, tacticPlacement } from "./aiTactics";
 import { coverHex, hexAt, screenMove, stepBack } from "./aiZones";
 import { bannerBearer, canCarryBanner, canPassBanner } from "./banner";
 import type { BattleAction, BattleEvent } from "./events";
@@ -187,9 +188,10 @@ function bannerAction(state: GameState, b: BattleState, side: Side): BattleActio
  * The next placement of the tactics phase, or its end: the shooters with shots, the greatest AI value × count first (a
  * tie to the lower id), each on the best free relief of the strip for a shooter, of equal ones on the lowest index; a
  * shooter without a hex better than plain ground stays. Then the sturdiest other stacks step in front of the shooters
- * (screenMove). One stack a call; a stack in its place is passed over.
+ * (screenMove), or with a tactic of auto-battle the guards take their places (tacticPlacement). One stack a call; a
+ * stack in its place is passed over.
  */
-function tacticsAction(state: GameState, b: BattleState): BattleAction {
+function tacticsAction(state: GameState, b: BattleState, tactic: BattleTactic | undefined): BattleAction {
   const side = tacticsSide(b);
   const pass = side === null ? null : bannerAction(state, b, side);
   if (pass) return pass;
@@ -204,7 +206,8 @@ function tacticsAction(state: GameState, b: BattleState): BattleAction {
       .sort((p, q) => compareStanding(q.standing, p.standing) || p.index - q.index);
     if (place && (place.hex.x !== unit.x || place.hex.y !== unit.y)) return move(place.hex);
   }
-  return (side !== null && screenMove(state, b, side, shooters)) || { type: "endTactics" };
+  if (side === null) return { type: "endTactics" };
+  return (tactic && tactic !== "rush" ? tacticPlacement(state, b, side, tactic) : screenMove(state, b, side, shooters)) ?? { type: "endTactics" };
 }
 
 /**
@@ -213,10 +216,12 @@ function tacticsAction(state: GameState, b: BattleState): BattleAction {
  * machine action; otherwise a hopeless computer side leaves, then the side hands its banner
  * over while it still may, then its hero casts the best spell worth its mana (the next call, with the cast of
  * the round spent, chooses the unit's action), then a war machine or creature
- * acts by its scores. Pure: the state, the battle and its RNG are untouched.
+ * acts by its scores. Pure: the state, the battle and its RNG are untouched. `tactic`: how a human wants the stacks of
+ * the side moved (docs/mechanics/battle-ai.md#tactics-of-auto-battle); without it, and with `rush`, the play is that of
+ * every computer player.
  */
-export function chooseAction(state: GameState, b: BattleState): BattleAction {
-  if (b.phase === "tactics") return tacticsAction(state, b);
+export function chooseAction(state: GameState, b: BattleState, tactic?: BattleTactic): BattleAction {
+  if (b.phase === "tactics") return tacticsAction(state, b, tactic);
   const unit = activeUnit(b);
   if (isAutoMachine(state, b, unit)) return machineAction(state, b, unit);
   const side = unit.side;
@@ -229,12 +234,15 @@ export function chooseAction(state: GameState, b: BattleState): BattleAction {
   const cast = bestSpell(state, b, side);
   if (cast) return cast;
   if (unit.machine !== null) return machineAction(state, b, unit);
-  return creatureAction(state, b, unit);
+  return (tactic && tacticAction(state, b, unit, tactic)) ?? creatureAction(state, b, unit);
 }
 
-/** Plays the battle to the end with both sides on AI (a tactics phase included). */
-export function autoResolve(state: GameState, b: BattleState): BattleEvent[] {
+/** The side whose move it is: the one that places its stacks, or the one the acting stack fights for now. */
+export const actingSide = (b: BattleState): Side => (b.phase === "tactics" ? (tacticsSide(b) ?? 0) : activeUnit(b).side);
+
+/** Plays the battle to the end with both sides on AI (a tactics phase included), each with its tactic if it has one. */
+export function autoResolve(state: GameState, b: BattleState, tactics: Partial<Record<Side, BattleTactic>> = {}): BattleEvent[] {
   const events: BattleEvent[] = [];
-  for (let guard = 0; b.winner === null && guard < 100_000; guard++) events.push(...applyAction(state, b, chooseAction(state, b)));
+  for (let guard = 0; b.winner === null && guard < 100_000; guard++) events.push(...applyAction(state, b, chooseAction(state, b, tactics[actingSide(b)])));
   return events;
 }

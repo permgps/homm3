@@ -900,6 +900,20 @@ export const AI_SUMMON_VALUE_PERCENT = 100; // docs/mechanics/battle-ai.md#what-
 export const AI_WOUND_VALUE_PERCENT = 25; // docs/mechanics/battle-ai.md#what-we-change-and-why
 /** A hex from which a stack's zone closes the enemies' way to its shooters is worth this percent of those shooters' AI value. */
 export const AI_COVER_VALUE_PERCENT = 30; // docs/mechanics/battle-ai.md#zones
+/** A guard of auto-battle stands at most this many hexes from a shooter. */
+export const AI_GUARD_RADIUS = 3; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** A closed way to the shooters, and every longer one, counts so many turns. */
+export const AI_GUARD_CLOSED_TURNS = 9; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** An enemy that can be at a shooter within so many turns comes, whatever its side does. */
+export const AI_GUARD_NEAR_TURNS = 1; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** While nobody comes, the guard goes on only when the own shots take more than so many percent of what the enemy's take. */
+export const AI_GUARD_SHOTS_PERCENT = 150; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** After this round of a battle nobody guards any more. */
+export const AI_GUARD_LAST_ROUND = 30; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** A stack hunts the enemy's shooters when it flies or makes at least so many steps … */
+export const AI_HUNT_STEPS = 5; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** … and can be at one of them within so many turns. */
+export const AI_HUNT_TURNS = 2; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
 /** A blow at the enemy bearer of the banner is worth this much more × the share of the bearer's remaining health it takes. */
 export const AI_BANNER_VALUE = 250; // docs/mechanics/battle-banner.md#what-we-change-and-why
 

@@ -129,7 +129,7 @@ async function play(world: World, b: BattleState) {
     },
     setCursor: () => {},
     changed: () => {},
-    pace: () => 1000,
+    pace: () => 1000, tactic: () => "guard" as const,
   });
   void s.run([]);
   await until(() => s.playerTurn);

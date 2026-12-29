@@ -23,6 +23,7 @@ import {
   unitAt,
   type BattleAction,
   type BattleState,
+  type BattleTactic,
   type BattleUnit,
   type GameEvent,
   type GameState,
@@ -59,6 +60,8 @@ export interface BattleHooks {
   changed(log: BattleLogLine[], auto: boolean): void;
   /** Animation speed multiplier from the settings (read every turn). */
   pace(): number;
+  /** How the player wants his stacks moved in auto-battle (read before every decision). */
+  tactic(): BattleTactic;
 }
 
 interface Plan {
@@ -133,7 +136,8 @@ export class BattleSession implements BattlePlaybackHost {
     while (this.b.winner === null) {
       const tactics = this.b.phase === "tactics";
       const side: Side = tactics ? (tacticsSide(this.b) ?? 0) : activeUnit(this.b).side;
-      const playerTurn = sideController(game(), this.b, side) === "human" && !this.auto;
+      const ofPlayer = sideController(game(), this.b, side) === "human";
+      const playerTurn = ofPlayer && !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
       if (tactics) {
         this.scene.clearTurn();
@@ -161,7 +165,7 @@ export class BattleSession implements BattlePlaybackHost {
         battleUI.setPassing(false);
       } else {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
-        action = chooseAction(game(), this.b);
+        action = chooseAction(game(), this.b, ofPlayer ? this.hooks.tactic() : undefined);
       }
       this.strikes.end(action);
       this.aim(null, null);
@@ -429,7 +433,7 @@ export class BattleSession implements BattlePlaybackHost {
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
-      if (this.auto && this.pending) this.pending(chooseAction(game(), this.b));
+      if (this.auto && this.pending) this.pending(chooseAction(game(), this.b, this.hooks.tactic()));
       this.notify();
       return;
     }

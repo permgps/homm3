@@ -7,6 +7,7 @@ import { showDialog } from "../app/feedback";
 import { sessionController } from "../app/session/sessionController";
 import { DEFAULT_SETTINGS, type Pace } from "../app/settings";
 import { useUI } from "../app/store";
+import { BATTLE_TACTICS, type BattleTactic } from "../game";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
 import { SavesDialog } from "./session/SavesDialog";
@@ -31,7 +32,7 @@ function OptionsWindow() {
   if (!open) return null;
   const set = controller.updateSettings.bind(controller);
   const system = page === "system";
-  const title = system ? t.ui.settings.system : t.ui.settings.adventure;
+  const title = { system: t.ui.settings.system, adventure: t.ui.settings.adventure, battle: t.ui.settings.battleOptions }[page];
 
   return (
     <div
@@ -43,14 +44,14 @@ function OptionsWindow() {
       <div className="dialog settings" role="dialog" aria-label={title}>
         <div className="dialog-title">
           <Icon
-            name={system ? "settings" : "adventure"}
+            name={system ? "settings" : page}
             size={28}
             color="#e9c46a"
           />
           <span>{title}</span>
         </div>
 
-        {system ? <SystemPage /> : <AdventurePage />}
+        {system ? <SystemPage /> : page === "battle" ? <BattleSection /> : <AdventurePage />}
 
         <div className="dialog-buttons">
           <button className="btn" onClick={() => set({ ...DEFAULT_SETTINGS })}>
@@ -75,6 +76,8 @@ function SystemPage() {
   const s = useUI((st) => st.settings);
   const touch = useUI((st) => st.inputMode === "touch");
   const inGame = useUI((st) => st.screen === "game");
+  // The adventure options are opened from the walked map only: elsewhere the battle's own stand here.
+  const offMap = useUI((st) => st.screen !== "game" || st.battle !== null || !!st.game?.lands);
   const set = controller.updateSettings.bind(controller);
   return (
     <>
@@ -105,6 +108,8 @@ function SystemPage() {
           />
         ) : null}
       </Section>
+
+      {offMap ? <BattleSection /> : null}
 
       <ScreenSection />
 
@@ -224,14 +229,37 @@ function AdventurePage() {
       </Section>
       )}
 
-      <Section title={t.ui.settings.battle}>
-        <Choice
-          label={t.ui.settings.battlePace}
-          value={s.battlePace}
-          onChange={(v) => set({ battlePace: v })}
-        />
-      </Section>
+      <BattleSection />
     </>
+  );
+}
+
+/** The battle's preferences: how fast it is shown, and how the computer plays for the player. A change acts at once, also in a battle. */
+function BattleSection() {
+  const pace = useUI((st) => st.settings.battlePace);
+  const tactic = useUI((st) => st.settings.battleTactic);
+  const set = controller.updateSettings.bind(controller);
+  return (
+    <Section title={t.ui.settings.battle}>
+      <Choice label={t.ui.settings.battlePace} value={pace} onChange={(v) => set({ battlePace: v })} />
+      <TacticChoice value={tactic} onChange={(v) => set({ battleTactic: v })} />
+    </Section>
+  );
+}
+
+/** The tactics of auto-battle, each with what it does. */
+function TacticChoice({ value, onChange }: { value: BattleTactic; onChange: (v: BattleTactic) => void }) {
+  const id = useId();
+  return (
+    <div className="settings-tactics" role="radiogroup" aria-labelledby={id}>
+      <span id={id}>{t.ui.settings.tactic}</span>
+      {BATTLE_TACTICS.map((tactic) => (
+        <button key={tactic} type="button" role="radio" aria-checked={value === tactic} data-tactic={tactic} className={value === tactic ? "on" : ""} onClick={() => onChange(tactic)}>
+          <b>{t.ui.settings.tactics[tactic].name}</b>
+          <span>{t.ui.settings.tactics[tactic].text}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

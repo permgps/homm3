@@ -1078,6 +1078,35 @@ label {
   background: linear-gradient(#e2c784, #93692d);
 }
 
+/* The tactics of auto-battle: a row for each, its name over what it does. */
+.settings-tactics {
+  display: grid;
+  gap: 4px;
+  font-size: 16px;
+}
+
+.settings-tactics button {
+  display: grid;
+  min-height: 44px;
+  padding: 4px 10px;
+  font: 400 14px/1.2 "Alegreya", serif;
+  text-align: left;
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid #9a7434;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.settings-tactics button b {
+  font-size: 15px;
+}
+
+.settings-tactics button.on {
+  color: #2a1a06;
+  background: linear-gradient(#e2c784, #b98d4a);
+}
+
 .system-buttons {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

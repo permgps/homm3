@@ -174,6 +174,19 @@ function SaveButton() {
   );
 }
 
+/** The way to the tactic of auto-battle: opens the battle's options, whoever moves now. */
+function TacticButton({ className = "" }: { className?: string }) {
+  const open = () => {
+    controller.putDownAim();
+    controller.openSettings("battle");
+  };
+  return (
+    <button className={`btn battle-tactic ${className}`} onClick={open}>
+      {t.ui.battle.tactic}
+    </button>
+  );
+}
+
 /** The two heroes of the battle: a tap opens the hero card. */
 function HeroRow({ v }: { v: BattleView }) {
   return (
@@ -253,6 +266,7 @@ export function BattlePanel() {
             {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
           </button>
           {touch ? <SaveButton /> : null}
+          <TacticButton className="wide" />
         </div>
 
         <div className="panel actions exit-actions">
@@ -454,6 +468,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         {portrait ? defendButton : null}
         {portrait ? null : <SurrenderButton v={v} />}
         {autoButton}
+        <TacticButton />
         {logButton}
         <SaveButton />
         <HeroCardButton v={v} />

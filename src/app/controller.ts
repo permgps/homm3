@@ -931,7 +931,7 @@ export class GameController implements PresenterHost {
     const renderer = this.renderer;
     audio.play("battle");
     if (quick || !renderer) {
-      await this.run(battleOrder(this.state, heroId, target, true));
+      await this.run(battleOrder(this.state, heroId, target, true, this.settings.battleTactic));
       return;
     }
     // A siege can end inside the command (its round-1 volley kills every attacker): the state before it lets the
@@ -999,6 +999,7 @@ export class GameController implements PresenterHost {
         this.bump();
       },
       pace: () => PACE_FACTOR[this.settings.battlePace],
+      tactic: () => this.settings.battleTactic,
     });
     this.battle = session;
     useUI.setState({ battle, battleLog: [], battleAuto: false, battleLoading: true, status: "", drawerOpen: false });

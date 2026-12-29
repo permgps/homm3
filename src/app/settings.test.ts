@@ -19,6 +19,7 @@ describe("settings", () => {
       showGrid: DEFAULT_SETTINGS.showGrid,
       heroPace: "fast",
       battlePace: DEFAULT_SETTINGS.battlePace,
+      battleTactic: "guard",
       haptics: DEFAULT_SETTINGS.haptics,
     });
   });
@@ -28,6 +29,14 @@ describe("settings", () => {
     expect(parseSettings(JSON.stringify({ musicVolume: 10 })).haptics).toBe(true);
     expect(parseSettings(JSON.stringify({ haptics: "off" })).haptics).toBe(true);
     expect(parseSettings(JSON.stringify({ haptics: false })).haptics).toBe(false);
+  });
+
+  it("auto-battle guards the shooters unless another tactic is stored", () => {
+    expect(DEFAULT_SETTINGS.battleTactic).toBe("guard");
+    // Settings stored before there was a choice, and values that are no tactic.
+    expect(parseSettings(JSON.stringify({ musicVolume: 10 })).battleTactic).toBe("guard");
+    for (const battleTactic of ["", "retreat", 2, null]) expect(parseSettings(JSON.stringify({ battleTactic })).battleTactic).toBe("guard");
+    for (const battleTactic of ["guard", "rush", "hunt"]) expect(parseSettings(JSON.stringify({ battleTactic })).battleTactic).toBe(battleTactic);
   });
 
   it("round-trips through JSON", () => {

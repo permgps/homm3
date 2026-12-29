@@ -49,7 +49,7 @@ The table lists every item of the roadmap, one row each:
 | T-51 | retreat, surrender | `retreat-surrender.md` | implemented | | `Retreat`, `Surrender` | |
 | T-52 | war machines | `war-machines.md` | implemented | | `War_machines` | |
 | T-53 | siege (minimal) | `siege.md` | implemented | | `Siege`, `Ballistics`, `Town_walls` | |
-| T-54 | battle AI | `battle-ai.md` | implemented | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
+| T-54 | battle AI, tactics of auto-battle | `battle-ai.md` | implemented | | VCMI `AI.md` (ideas), skill and spell pages as needed | |
 | T-55 | battle interface | `battle-interface.md` | implemented | | reference battle screen by function | battle panel and queue, stack card with active effects, hero card, retreat and surrender confirmations, tactics phase, siege view and catapult targeting |
 | T-60 | faction `order` | `creature-balance.md` | implemented | line-up, numbers and buildings by the method of `creature-balance.md` (corridors, cost per AI value, tier growth, faction strength); special building `knightsCourt` by the cost rule of `town-buildings.md` | — | |
 | T-61 | faction `forest` | `creature-balance.md` | implemented | line-up, numbers and buildings by the method of `creature-balance.md` (corridors, cost per AI value, tier growth, faction strength); special building `springOfLuck` by the cost rule of `town-buildings.md` | — | |

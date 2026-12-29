@@ -39,7 +39,7 @@ export interface BattleLogLine {
   round?: boolean;
 }
 
-export type SettingsPage = "adventure" | "system";
+export type SettingsPage = "adventure" | "battle" | "system";
 
 /** Which screen the app shows: the main menu, the new-game setup, the game itself or the end-of-game summary. */
 export type Screen = "menu" | "setup" | "game" | "summary";

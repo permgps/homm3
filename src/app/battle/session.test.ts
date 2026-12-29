@@ -2,7 +2,7 @@
 // whose round 1 a defender opens, the towers' round-1 volley is animated and logged before the first turn (with one
 // «Раунд 1» line), also when that volley ends the battle inside the command (endedSiege).
 import { describe, expect, it } from "vitest";
-import { CREATURES, FACTIONS, createWorld, dispatch, newGame, type BattleAction, type BattleState, type GameEvent, type GameState, type World } from "../../game";
+import { CREATURES, FACTIONS, createWorld, dispatch, newGame, type BattleAction, type BattleState, type BattleTactic, type GameEvent, type GameState, type World } from "../../game";
 import { t } from "../../i18n";
 import type { BattleScene } from "../../render/BattleScene";
 import { audio } from "../audio";
@@ -72,7 +72,7 @@ function siege(seed: number, army: (ids: string[]) => { creature: string; count:
 }
 
 /** A session on `b` that plays the AI on both sides through real battle commands, with a recording scene. */
-function session(world: World, b: BattleState, calls: { name: string; args: unknown[] }[]): BattleSession {
+function session(world: World, b: BattleState, calls: { name: string; args: unknown[] }[], tactic: () => BattleTactic = () => "guard"): BattleSession {
   useUI.setState({ game: world.state });
   // No sound device in the test run.
   audio.muted = true;
@@ -85,6 +85,7 @@ function session(world: World, b: BattleState, calls: { name: string; args: unkn
     setCursor: () => {},
     changed: () => {},
     pace: () => 1000,
+    tactic,
   });
   s.auto = true;
   return s;
@@ -141,5 +142,24 @@ describe("BattleSession opening", () => {
     const texts = s.log.map((l) => l.text);
     expect(texts.filter((x) => x === t.battle.round(1))).toHaveLength(1);
     expect(texts.indexOf(t.battle.round(1))).toBeLessThan(texts.indexOf(t.battle.log.towerShot(unitLabel(unit), volley.damage, volley.killed)));
+  }, 60_000);
+});
+
+describe("the tactic of auto-battle", () => {
+  it("is asked before every decision for the player's stacks, and never moves the enemy's", async () => {
+    const { world, events } = siege(27, (ids) => ({ creature: ids.reduce((a, b) => (CREATURES[b].speed < CREATURES[a].speed ? b : a)), count: 40 }));
+    const b = world.state.battle!;
+    let asked = 0;
+    const turns: number[] = [];
+    const s = session(world, b, [], () => {
+      asked++;
+      turns.push(b.units.find((u) => u.id === b.activeId)!.side);
+      // The player changes it while the battle goes on.
+      return asked % 2 ? "guard" : "rush";
+    });
+    await s.run(events);
+    expect(b.winner).not.toBeNull();
+    expect(asked).toBeGreaterThan(1);
+    expect(new Set(turns)).toEqual(new Set([0]));
   }, 60_000);
 });

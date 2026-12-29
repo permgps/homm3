@@ -95,7 +95,7 @@ async function play({ world, b, events }: ReturnType<typeof battle>) {
     },
     setCursor: () => {},
     changed: () => {},
-    pace: () => 1000,
+    pace: () => 1000, tactic: () => "guard" as const,
   });
   void s.run([]);
   await until(() => s.playerTurn);

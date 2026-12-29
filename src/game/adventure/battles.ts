@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId, type TownObject } from "../core";
+import { BATTLE_TACTICS, SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTactic, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId, type TownObject } from "../core";
 import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -173,14 +173,19 @@ export function startBattle(state: GameState, heroId: number, target: BattleTarg
   return { ok: true, events };
 }
 
-/** Fights the whole battle with the AI on both sides ("quick battle"); refused like startBattle. */
-export function quickBattle(state: GameState, heroId: number, target: BattleTarget): CommandOutcome<BattleCommandEvent> {
+/**
+ * Fights the whole battle with the AI on both sides ("quick battle"); refused like startBattle, and "invalid" for a
+ * `tactic` that does not exist. The tactic moves the human's side only; without it that side plays as a computer player's.
+ */
+export function quickBattle(state: GameState, heroId: number, target: BattleTarget, tactic?: BattleTactic): CommandOutcome<BattleCommandEvent> {
+  if (tactic !== undefined && !BATTLE_TACTICS.includes(tactic)) return { ok: false, reason: "invalid" };
   const refusal = targetRefusal(state, heroId, target);
   if (refusal) return { ok: false, reason: refusal };
   const b = begin(state, heroId, target);
   // Before the fight: a beaten hero has left the map after it.
   const scene = battleScene(state, b);
-  autoResolve(state, b);
+  const own = ([0, 1] as const).filter((side) => tactic && sideController(state, b, side) === "human");
+  autoResolve(state, b, Object.fromEntries(own.map((side) => [side, tactic])));
   return { ok: true, events: [...scene, ...finishBattle(state, b)] };
 }
 

@@ -295,6 +295,20 @@ function towerTarget(state: GameState, b: BattleState, meanDamage: number): Batt
   return best;
 }
 
+/** The mean damage of one shot of a tower of the besieged town. */
+function towerMean(state: GameState, b: BattleState): number {
+  const structures = townStructures(state, b.sides[1].townId);
+  return (TOWER_BASE_DAMAGE[0] + TOWER_BASE_DAMAGE[1]) / 2 + (structures * (TOWER_DAMAGE_PER_STRUCTURE[0] + TOWER_DAMAGE_PER_STRUCTURE[1])) / 2;
+}
+
+/** What the towers' next volley is expected to deal, all of it at the stack they would aim at now; null without a tower or a target. Pure. */
+export function expectedVolley(state: GameState, b: BattleState): { target: BattleUnit; damage: number } | null {
+  const towers = b.siege?.towers.filter((t) => t.alive && t.hp > 0).length ?? 0;
+  const mean = towers > 0 ? towerMean(state, b) : 0;
+  const target = towers > 0 ? towerTarget(state, b, mean) : null;
+  return target && { target, damage: towers * mean };
+}
+
 /**
  * Every living tower shoots once: a roll in TOWER_BASE_DAMAGE plus the town's
  * structures × a roll in TOWER_DAMAGE_PER_STRUCTURE, applied to the target
@@ -306,7 +320,7 @@ export function towerVolley(state: GameState, b: BattleState): BattleEvent[] {
   if (!b.siege) return events;
   b.siege.volleyRound = b.round;
   const structures = townStructures(state, b.sides[1].townId);
-  const mean = (TOWER_BASE_DAMAGE[0] + TOWER_BASE_DAMAGE[1]) / 2 + (structures * (TOWER_DAMAGE_PER_STRUCTURE[0] + TOWER_DAMAGE_PER_STRUCTURE[1])) / 2;
+  const mean = towerMean(state, b);
   for (const tower of b.siege.towers) {
     if (!tower.alive || tower.hp <= 0) continue;
     const target = towerTarget(state, b, mean);

@@ -19,6 +19,8 @@ import {
   type TerrainId,
   type Tier,
   type Side,
+  BATTLE_TACTICS,
+  type BattleTactic,
   type TownObject,
 } from "./core";
 import { ARTIFACTS, CREATURES, DEFAULT_CHALLENGE, DIRECTIONS, FACTIONS, HEROES, HERO_CLASSES, RESOURCE_IDS, STAGES, TERRAIN, TERRAIN_IDS, TOWN_BUILDINGS, emptyResources, type ArtifactDef, type DirectionId, type FactionId } from "./content";
@@ -51,12 +53,17 @@ import {
   parseDuellist,
   stageSides,
   stageStack,
+  countTactic,
+  noTactics,
+  tacticArmies,
+  TACTIC_MEETINGS,
   type ArmyKind,
   type DamageCounts,
   type DuelStacks,
   type GrowthCounts,
   type NeutralCounts,
   type StageArmies,
+  type TacticsTally,
 } from "./bench";
 import { createWorld } from "./world";
 import { aiStep } from "./commands";
@@ -134,6 +141,13 @@ export interface ArmiesReport {
   seed: number;
   tally: ArmiesTally;
   figures: { winPercent: Record<ArmyKind, number | null>; medianRounds: number | null; capped: number };
+}
+
+export interface TacticsReport {
+  mode: "tactics";
+  n: number;
+  seed: number;
+  tally: TacticsTally;
 }
 
 /** The two sides of a duel. */
@@ -250,6 +264,7 @@ const DRAW_ARMIES = 1;
 const DRAW_DICE = 2;
 const DRAW_ARMIES_DICE = 3;
 const DRAW_DUELS_DICE = 4;
+const DRAW_TACTICS_DICE = 5;
 /** Where the armies of one faction meet: ground that is home to neither faction. */
 const ARMIES_TERRAIN: TerrainId = "sand";
 
@@ -498,8 +513,11 @@ export function bannerCounts(begun: BattleState, events: readonly BattleEvent[])
   return counts;
 }
 
+/** The tactic of each side, for the runs that compare the tactics of auto-battle; every other run has none. */
+type Tactics = Partial<Record<Side, BattleTactic>>;
+
 /** Fights battle `index` to its end, the computer on both sides, with the heroes' titles and the stacks' levels on demand; the winner's faction (its direction when these meet), the rounds it took, what became of the banners and who did the damage. */
-function fight(bench: Bench, seed: number, index: number, levels: boolean, of?: StageArmies): { kind: BattleKind; winner: string; rounds: number; banners: BannerCounts; damage: DamageCounts } {
+function fight(bench: Bench, seed: number, index: number, levels: boolean, of?: StageArmies, tactics?: Tactics): { kind: BattleKind; winner: string; rounds: number; banners: BannerCounts; damage: DamageCounts; begun: BattleState; battle: BattleState } {
   // The numbers of creatures are drawn and evened out before the levels: they are the same with levels and without.
   const draw = drawBattle(seed, index, bench, of);
   if (levels) season(draw.sides.map((s) => s.army), index);
@@ -536,10 +554,10 @@ function fight(bench: Bench, seed: number, index: number, levels: boolean, of?: 
   }
   const battle = createBattle(state, battleSetup(state, attacker.id, target));
   const begun = copyOf(battle);
-  const events = autoResolve(state, battle);
+  const events = autoResolve(state, battle, tactics);
   if (battle.winner === null) throw new Error(`bench: battle ${index} of seed ${seed} did not end`);
   const won = draw.sides[battleResult(battle).winner];
-  return { kind: draw.kind, winner: won.direction ?? won.faction, rounds: battle.round, banners: bannerCounts(begun, events), damage: damageCounts(begun, events) };
+  return { kind: draw.kind, winner: won.direction ?? won.faction, rounds: battle.round, banners: bannerCounts(begun, events), damage: damageCounts(begun, events), begun, battle };
 }
 
 const noBanners = (): BannerCounts => ({ sides: 0, fallen: 0, bearerFirst: 0 });
@@ -610,7 +628,7 @@ function fightArmies(bench: Bench, seed: number, index: number): { winner: ArmyK
 }
 
 /** Two armies led by the same hero twice on an empty field, the attacker's first; `ready` may still place the stacks. */
-function meet(bench: Bench, hero: Hero, seed: number, armies: ArmySlot[][], ready?: (battle: BattleState) => void): { winner: Side; rounds: number } {
+function meet(bench: Bench, hero: Hero, seed: number, armies: ArmySlot[][], ready?: (battle: BattleState) => void, tactics?: Tactics): { winner: Side; rounds: number; begun: BattleState; battle: BattleState } {
   const [attacker, defender] = armies.map((army, x): Hero => ({ ...copyOf(hero), id: x + 1, owner: bench.state.players[x].id, x, y: 0, army }));
   const state: GameState = {
     ...bench.state,
@@ -622,9 +640,10 @@ function meet(bench: Bench, hero: Hero, seed: number, armies: ArmySlot[][], read
   battle.obstacles = [];
   battle.relief = [];
   ready?.(battle);
-  autoResolve(state, battle);
+  const begun = copyOf(battle);
+  autoResolve(state, battle, tactics);
   if (battle.winner === null) throw new Error(`bench: a battle of dice ${seed} did not end`);
-  return { winner: battleResult(battle).winner, rounds: battle.round };
+  return { winner: battleResult(battle).winner, rounds: battle.round, begun, battle };
 }
 
 function armiesReport({ n, seed }: Pick<ArmiesReport, "n" | "seed">, tally: ArmiesTally): ArmiesReport {
@@ -676,6 +695,42 @@ export function simDuels(options: { n: number; seed: number; a: string; b: strin
     add(tally.rounds, rounds);
   }
   return duelsReport({ n: options.n, seed, a: duellistName(a), b: duellistName(b), stacks }, tally);
+}
+
+// ---------------------------------------------------------------------------
+// Tactics of auto-battle
+
+const tacticsReport = ({ n, seed }: Pick<TacticsReport, "n" | "seed">, tally: TacticsTally): TacticsReport => ({ mode: "tactics", n, seed, tally });
+
+/**
+ * Fights battles `from`…`to` − 1 (all by default) of a run of `n`, each once with every tactic of auto-battle on the same
+ * side and the computer player on the other (src/game/bench/tactics.ts). The meetings take turns; the side with the
+ * tactic attacks in every other battle of a meeting.
+ */
+export function simTactics(options: { n: number; seed: number; from?: number; to?: number }): TacticsReport {
+  const { from, to } = range(options);
+  const { seed } = options;
+  const bench = createBench();
+  const tally = noTactics();
+  for (let index = from; index < to; index++) {
+    const meeting = TACTIC_MEETINGS[index % TACTIC_MEETINGS.length];
+    const at = Math.floor(index / TACTIC_MEETINGS.length);
+    for (const tactic of BATTLE_TACTICS) {
+      let side: Side = Math.floor(at / 2) % 2 === 0 ? 0 : 1;
+      if (meeting === "field" || meeting === "siegeAttack" || meeting === "siegeDefence") {
+        // Of every four drawn battles the first two are in the field, the others sieges.
+        if (meeting !== "field") side = meeting === "siegeAttack" ? 0 : 1;
+        const { begun, battle } = fight(bench, seed, Math.floor(at / 2) * 4 + (at % 2) + (meeting === "field" ? 0 : 2), false, undefined, { [side]: tactic });
+        countTactic(tally[meeting][tactic], begun, battle, side);
+        continue;
+      }
+      const armies = tacticArmies(meeting, at, benchFactions());
+      const hero = bench.state.heroes[at % 2];
+      const { begun, battle } = meet(bench, hero, hashSeed(seed, DRAW_TACTICS_DICE, index), side === 0 ? armies : armies.reverse(), undefined, { [side]: tactic });
+      countTactic(tally[meeting][tactic], begun, battle, side);
+    }
+  }
+  return tacticsReport(options, tally);
 }
 
 // ---------------------------------------------------------------------------
@@ -1020,14 +1075,14 @@ export function simLands(options: { n: number; seed: number; from?: number; to?:
 // ---------------------------------------------------------------------------
 // Merging and printing
 
-type Report = BattlesReport | ArmiesReport | DuelsReport | GamesReport | LandsReport;
+type Report = BattlesReport | ArmiesReport | TacticsReport | DuelsReport | GamesReport | LandsReport;
 
 /** What identifies a run; the first line of its printed report. */
 function headLine(report: Report): string {
   const { mode, n, seed } = report;
   if (mode === "games") return `${mode}: n ${n}, seed ${seed}, days ${report.days}`;
   if (mode === "lands") return `${mode}: n ${n}, seed ${seed}, turns ${LANDS_LIMIT_TURNS}`;
-  if (mode === "armies") return `${mode}: n ${n}, seed ${seed}`;
+  if (mode === "armies" || mode === "tactics") return `${mode}: n ${n}, seed ${seed}`;
   if (mode === "duels") return `${mode}: n ${n}, seed ${seed}, a ${report.a}, b ${report.b}, stacks a side ${report.stacks}`;
   const { heroes, stage, direction } = report;
   return `${mode}: n ${n}, seed ${seed}, levels ${report.levels ? "on" : "off"}${heroes ? `, heroes ${heroes}` : ""}${stage === undefined ? "" : `, stage ${stage}`}${direction ? `, direction ${direction}` : ""}`;
@@ -1044,6 +1099,7 @@ export function mergeReports<R extends Report>(parts: readonly R[]): R {
   }
   if (merged.mode === "lands") return landsReport(merged, merged.tally) as R;
   if (merged.mode === "armies") return armiesReport(merged, merged.tally) as R;
+  if (merged.mode === "tactics") return tacticsReport(merged, merged.tally) as R;
   if (merged.mode === "duels") return duelsReport(merged, merged.tally) as R;
   return (merged.mode === "battles" ? battlesReport(merged, merged.tally) : gamesReport(merged, merged.tally, merged.counters)) as R;
 }
@@ -1086,6 +1142,22 @@ function rowsOf(report: Report): Row[] {
       plain("median of rounds", figures.medianRounds),
       plain("ended by the round cap", figures.capped),
     ];
+  }
+  if (report.mode === "tactics") {
+    return TACTIC_MEETINGS.flatMap((meeting) =>
+      BATTLE_TACTICS.flatMap((tactic) => {
+        const c = report.tally[meeting][tactic];
+        const name = `${meeting}, ${tactic}`;
+        return [
+          plain(`${name}: battles`, c.battles),
+          share(`${name}: wins`, percentOf(c.wins, c.battles)),
+          share(`${name}: own losses, of the army's value`, percentOf(c.lost, c.army)),
+          share(`${name}: won without a loss`, percentOf(c.unhurt, c.battles)),
+          mean(`${name}: rounds`, c.battles > 0 ? c.rounds / c.battles : null),
+          plain(`${name}: ended by the round cap`, c.capped),
+        ];
+      }),
+    );
   }
   if (report.mode === "duels") {
     const { tally, figures } = report;

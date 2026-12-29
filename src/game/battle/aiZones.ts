@@ -17,7 +17,7 @@ import { standingAt } from "./stance";
 export const hexAt = (b: BattleState, index: number): Hex => ({ x: index % b.width, y: Math.floor(index / b.width) });
 
 /** The battle with the unit replaced by `unit`, or taken away when it is null. */
-const withUnit = (b: BattleState, id: number, unit: BattleUnit | null): BattleState => ({ ...b, units: b.units.flatMap((u) => (u.id !== id ? [u] : unit ? [unit] : [])) });
+export const withUnit = (b: BattleState, id: number, unit: BattleUnit | null): BattleState => ({ ...b, units: b.units.flatMap((u) => (u.id !== id ? [u] : unit ? [unit] : [])) });
 
 /** The enemy stacks that can act, for the side. */
 const activeEnemies = (b: BattleState, side: Side): BattleUnit[] => alive(b).filter((u) => u.side !== side && u.machine === null && !skipsTurn(u));

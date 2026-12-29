@@ -258,7 +258,7 @@ function execute(world: World, cmd: Command): CommandResult {
       // The adventure module validates the target (a wandering stack free to engage, an enemy hero or town).
       return outcome(startBattle(state, hero.id, cmd.target));
     case "quickBattle":
-      return outcome(quickBattle(state, hero.id, cmd.target));
+      return outcome(quickBattle(state, hero.id, cmd.target, cmd.tactic));
     case "recruitAtDwelling":
       return outcome(recruitAtDwelling(state, hero.id, cmd.objectId, cmd.count));
     case "castAdventureSpell":

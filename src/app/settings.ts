@@ -3,6 +3,8 @@
 // `parseSettings`, apply it in controller.applySettings and add a control to
 // ui/SettingsDialog.
 
+import { BATTLE_TACTICS, type BattleTactic } from "../game";
+
 export type Pace = "slow" | "normal" | "fast";
 
 export interface Settings {
@@ -14,6 +16,8 @@ export interface Settings {
   showGrid: boolean;
   heroPace: Pace;
   battlePace: Pace;
+  /** How the computer moves the player's stacks in auto-battle and quick battle. */
+  battleTactic: BattleTactic;
   /** Short vibrations on phones (long-press, refused action, battle result). */
   haptics: boolean;
 }
@@ -25,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showGrid: false,
   heroPace: "normal",
   battlePace: "normal",
+  battleTactic: "guard",
   haptics: true,
 };
 
@@ -56,6 +61,7 @@ export function parseSettings(raw: string | null): Settings {
     showGrid: bool(data.showGrid, d.showGrid),
     heroPace: pace(data.heroPace, d.heroPace),
     battlePace: pace(data.battlePace, d.battlePace),
+    battleTactic: BATTLE_TACTICS.includes(data.battleTactic as BattleTactic) ? (data.battleTactic as BattleTactic) : d.battleTactic,
     haptics: bool(data.haptics, d.haptics),
   };
 }

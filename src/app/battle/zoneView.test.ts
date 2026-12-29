@@ -68,7 +68,7 @@ async function play(f: Field, act: () => GameEvent[] | null = () => null) {
     set: () => true,
   });
   const sent: BattleAction[] = [];
-  const s = new BattleSession(f.b, scene, { act: (a) => (sent.push(a), act()), setCursor: () => {}, changed: () => {}, pace: () => 100 });
+  const s = new BattleSession(f.b, scene, { act: (a) => (sent.push(a), act()), setCursor: () => {}, changed: () => {}, pace: () => 100, tactic: () => "guard" as const });
   void s.run([]);
   await new Promise((r) => setTimeout(r, 0));
   const last = (name: string) => calls.filter((c) => c[0] === name).at(-1)?.slice(1);

@@ -1,8 +1,8 @@
-# Battle AI: scoring actions with abilities, choosing a hero spell, machines, sieges, and leaving a hopeless battle
+# Battle AI: scoring actions with abilities, choosing a hero spell, machines, sieges, tactics of auto-battle, and leaving a hopeless battle
 
 > Roadmap stage 5 · T-54 · Rules studied: the reference edition (and the VCMI battle AI document, for ideas only); later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-This brief fixes how the battle AI (`battle/ai.ts`, `chooseAction(state, b)`) picks one action for the active unit of a side it plays: how it scores melee, shooting, moving, waiting and defending with the creature abilities that change the outcome, when and which hero spell it casts by expected value, when it retreats or surrenders, how it plays war machines, and how it besieges and defends a town. The same function plays neutral stacks, computer heroes, a human's side in auto-battle and quick battle (`autoResolve`), and every war machine whose hero lacks the controlling skill (`war-machines.md`). `chooseAction` follows this brief, and `config.ts` holds the keys of *config.ts keys*. It reads the rules of `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, the spell briefs (`battle-spells.md` and the four school files) and the one army estimate `armyStrength` of `neutral-creatures.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
+This brief fixes how the battle AI (`battle/ai.ts`, `chooseAction(state, b)`) picks one action for the active unit of a side it plays: how it scores melee, shooting, moving, waiting and defending with the creature abilities that change the outcome, when and which hero spell it casts by expected value, when it retreats or surrenders, how it plays war machines, and how it besieges and defends a town. How the stacks of a human are moved for him is his choice (*Tactics of auto-battle*). The same function plays neutral stacks, computer heroes, a human's side in auto-battle and quick battle (`autoResolve`), and every war machine whose hero lacks the controlling skill (`war-machines.md`). `chooseAction` follows this brief, and `config.ts` holds the keys of *config.ts keys*. It reads the rules of `battle-heroes.md`, `retreat-surrender.md`, `war-machines.md`, `siege.md`, the spell briefs (`battle-spells.md` and the four school files) and the one army estimate `armyStrength` of `neutral-creatures.md`. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
 ## How the reference game does it
 
@@ -109,6 +109,82 @@ A creature that casts spells or raises the fallen spends its turn on it, so the 
 - **Raising the fallen** is worth the AI value of the health it gives back: health ÷ health of one creature × its AI value, the traits of its path counted in. It is capped by what is missing.
 - **When it casts**: the best cast is worth more than 0 and more than the best shot, blow and breath. When they are equal it strikes. Of equal casts the first spell of the list and the lower target are taken.
 
+### Tactics of auto-battle
+
+What the player chooses for the stacks that the computer moves for him (T-54, wish of the owner of 2026-12-29). Everything here is `our value`. The pages of the reference game read for this brief describe the quick combat and the command to wait ([combat](https://heroes.thelazy.net/index.php/Combat)) and no choice of a manner of play, so there is nothing to take over.
+
+- **Whose tactic.** A tactic is a preference of the player and no part of the game: it is an argument of `chooseAction` and `autoResolve`, and the commands of a battle fought at once carry it. Neither the state of the game nor a save knows it. Only the human's side has one: computer players, wandering stacks and the bench of balance pass none and play as before.
+- **`rush`** is the play of the sections above, unchanged.
+- **`guard`**, the default. While the side has a shooter with shots, its other stacks are *guards*. They stand around the shooters, at most `AI_GUARD_RADIUS` hexes from one, where the enemy needs the most turns to get at a shooter.
+  - *The count.* For every enemy stack that has to come near (it does not shoot, or has no shots left): the turns until it stands beside a shooter, by the walk of *Zones*: its steps, its size, relief, obstacles and walls, the stops in the zones of the stacks as the formation would stand, a flyer over all of it. The stacks of the formation are walls; the enemy's own stacks are not, they move. A way that is closed counts `AI_GUARD_CLOSED_TURNS`.
+  - *Which formation is better.* The one whose nearest enemy needs more turns; of equal ones the one whose next enemy does, and so on; then the one that leaves fewer free hexes beside the shooters; then the one with the shorter ways to it, then the better ground.
+  - *How it is found.* The guards take places one after another, the most valuable first, each the best beside those placed; then each looks for a better one while one is found. The same search goes from where they stand, and the better result counts. On small fields it gives the same turns as trying every placement (*Tests*, 15).
+  - *In time.* A guard is given only a place it can reach before the first enemy could be at a shooter. A guard for which no place helps comes to the shooters all the same.
+  - *No wandering.* Where the stacks stand already no worse than the best formation found, nobody moves. In its place a guard waits, and having waited it defends.
+  - *Strikes.* A guard strikes from its place, or from another place around the shooters from which the enemies need no fewer turns, when the strike has a score above 0. It leaves alone an enemy that would live to strike back and that the shots due before that enemy's turn should kill. On its way to its place it strikes only from hexes that are no detour.
+- **Shooters under `guard`** shoot and do not walk to a blow. With an enemy beside it a shooter chooses between a strike and a step back as in *Zones*. A shot beyond `LONG_SHOT_DISTANCE` is halved, so a shooter waits when an enemy still to act this round comes near enough for a better shot and cannot strike the shooter by then.
+- **When the guard ends.** From that moment the side plays as in `rush`:
+  1. no shooter of its own has shots left;
+  2. there is nobody to guard against: every enemy stack left shoots;
+  3. nobody comes, and the exchange of shots is being lost: the enemies hold back behind their own shooters or behind their walls, none is within `AI_GUARD_NEAR_TURNS` turns of a shooter, and what the own shots and ballista take in a round is worth no more than `AI_GUARD_SHOTS_PERCENT` % of what the enemy's shots, ballista and towers take. Shots that take nothing on either side are a lost exchange too, so two sides that only wait do not wait for ever. When most of the guards have crossed the middle of the field after that, they do not turn back while nobody comes;
+  4. round `AI_GUARD_LAST_ROUND` is over.
+- **`hunt`**: stacks that fly or make at least `AI_HUNT_STEPS` steps, and that can be at an enemy shooter with shots within `AI_HUNT_TURNS` turns, go for the enemy's shooters: the best strike at one of them, else the way to the nearest. The others guard. Without enemy shooters it is `guard`, and it ends with the guard. The defenders of a town do not hunt.
+- **Special stacks and places.**
+  - A side without shooters plays as in `rush` from the start.
+  - Attacking a town: the defenders do not come out, so the exchange of shots decides (point 3), the towers counted.
+  - Defending a town: places and strikes only inside the walls and on the gate, as in *Siege play*; standing walls are walls in the count.
+  - The tactics phase: the shooters take their relief as before, then the guards are put, one after another, where the count grows.
+  - Summoned stacks and copies guard like the others. A subjugated enemy stack plays as in `rush` and is neither shooter nor guard; a stack of ours that the enemy subjugated plays for the enemy without a tactic. A shooter without shots is a guard.
+  - War machines keep their rules (*Order of decisions*, 4), and nobody guards them.
+  - The hero's spells, the banner, the casts and the breath of creatures keep their rules in every tactic; a guard casts and breathes from where it stands.
+
+### Bench of the tactics
+
+`npm run sim -- tactics --n 700 --seed S`, 100 battles of each meeting, the same battles for every tactic; the enemy always plays as `rush`. Seeds 1 / 2. Own losses are a share of the own army in AI value. No battle was cut off by the last round.
+
+| Meeting | Tactic | Battles won, % | Own losses, % | Rounds |
+|---|---|---|---|---|
+| drawn armies in the field | `guard` | 51 / 50 | 80.8 / 80.5 | 9.6 / 9.3 |
+|  | `hunt` | 50 / 50 | 81.3 / 81.7 | 9.7 / 9.3 |
+|  | `rush` | 46 / 50 | 82.5 / 82.8 | 9.1 / 9.4 |
+| the same, attacking a town | `guard` | 15 / 22 | 95.9 / 93.8 | 12.6 / 12.5 |
+|  | `hunt` | 15 / 24 | 95.9 / 93.7 | 12.8 / 12.6 |
+|  | `rush` | 15 / 21 | 95.6 / 94.0 | 12.4 / 12.2 |
+| the same, defending a town | `guard` | 84 / 78 | 60.2 / 60.7 | 11.9 / 11.0 |
+|  | `hunt` | 84 / 78 | 60.2 / 60.7 | 11.9 / 11.0 |
+|  | `rush` | 85 / 79 | 66.0 / 66.9 | 12.4 / 12.2 |
+| half shooters against melee stacks | `guard` | 85 / 90 | 51.9 / 49.4 | 7.1 / 7.0 |
+|  | `hunt` | 85 / 90 | 51.9 / 49.4 | 7.1 / 7.0 |
+|  | `rush` | 67 / 72 | 70.9 / 68.0 | 8.2 / 7.9 |
+| half shooters against their like | `guard` | 43 / 48 | 84.2 / 81.8 | 9.9 / 9.8 |
+|  | `hunt` | 44 / 50 | 83.6 / 82.0 | 10.0 / 9.8 |
+|  | `rush` | 48 / 52 | 81.6 / 80.6 | 9.7 / 9.6 |
+| half shooters against a weaker pack without shots | `guard` | 100 / 100 | 8.1 / 7.2 | 4.3 / 4.2 |
+|  | `hunt` | 100 / 100 | 8.1 / 7.2 | 4.3 / 4.2 |
+|  | `rush` | 100 / 100 | 9.7 / 9.2 | 3.2 / 3.2 |
+| the same, a pack that shoots | `guard` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
+|  | `hunt` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
+|  | `rush` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
+
+What it says:
+
+- **Where the enemy has to come, `guard` is better**: half shooters against melee stacks win 85 / 90 battles of 100 instead of 67 / 72 and lose about a quarter less; against a weaker pack the losses fall by a sixth to a fifth.
+- **Where the enemy shoots as well, `guard` is no better and wins a little less**: half shooters against their like win 43 / 48 instead of 48 / 52. While the guards stand by the shooters, the enemy's shots go on. This is why the guard ends unless the own shots are clearly worth more.
+- In the other meetings the numbers of wins differ by at most five of 100 between `guard` and `rush`, which is inside the noise of 100 battles.
+- `hunt` differs from `guard` only where the enemy shoots, and not by more than the noise.
+- A decision of the side with `guard` takes 3.7 ms on average and 68 ms at most on a desktop, one without a tactic 0.3 and 3.7 ms.
+
+Trials of the keys, seed 1, 200 battles a meeting, `guard` (won, % and lost, %):
+
+| Trial | Field | Defending a town | Against melee | Against their like | Pack, lost |
+|---|---|---|---|---|---|
+| radius 2, the guard goes on while the own shots are worth more at all | 52.5, 79.4 | 78, 64.6 | 88, 54.6 | 44, 87.1 | 7.8 |
+| radius 2, `AI_GUARD_SHOTS_PERCENT` 150 | 53, 78.9 | 79.5, 64.1 | 88, 54.6 | 44, 84.6 | 7.8 |
+| radius 2, 200 | 53, 79.2 | 79.5, 64.7 | 88, 54.6 | 45.5, 83.1 | 7.8 |
+| radius 2, over whenever nobody comes | 48.5, 81.3 | 77.5, 67.6 | 88, 54.6 | 48.5, 81.5 | 7.8 |
+| radius 2, `AI_GUARD_NEAR_TURNS` 0 | 53.5, 79.1 | 79, 64.3 | 88, 54.6 | 45, 86.8 | 7.8 |
+| **radius 3, 150** (adopted) | 55, 77.8 | 83.5, 60.8 | 87.5, 50.9 | 44, 84.4 | 7.7 |
+
 ### Siege play
 
 - **Attacker**: the catapult by `siege.md`'s automatic aim; shooters shoot (the wall penalty is in their damage estimate); flyers act as on an open field; a walker with no path to any defender moves to the reachable hex nearest the gate hex or a destroyed segment's hex, whichever is closer, and defends there when it cannot get closer.
@@ -188,6 +264,7 @@ All `our value`, listed with their reasons under *What we change and why*; `conf
 - `AI_SUMMON_VALUE_PERCENT = 100`
 - `AI_WOUND_VALUE_PERCENT = 25`
 - `AI_COVER_VALUE_PERCENT = 30` (*Zones*; 15 and 45 give the same battles)
+- `AI_GUARD_RADIUS = 3`, `AI_GUARD_CLOSED_TURNS = 9`, `AI_GUARD_NEAR_TURNS = 1`, `AI_GUARD_SHOTS_PERCENT = 150`, `AI_GUARD_LAST_ROUND = 30`, `AI_HUNT_STEPS = 5`, `AI_HUNT_TURNS = 2` (*Tactics of auto-battle*; the trials are in *Bench of the tactics*)
 - `AI_BANNER_VALUE = 250` (its reason and its trials are in [battle-banner](battle-banner.md))
 
 ## Content tables
@@ -212,6 +289,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 12. **Zones** (`src/game/battle/ai.zones.test.ts`): the walk around a zone and out of one; a stack that covers its shooter, stays in its place, and does not where nothing can be closed; the shooter that steps back and the one that strikes; a side without shots goes forward, the defenders of a siege nobody can win go out; the ballista and a subjugated stack; the placement before the shooters.
 13. **Breath along a line** (`src/game/battle/ai.breath.test.ts`): the worth with enemies, own stacks, the immune and the bearer; a breath on two enemies in a line, a blow when it is worth more, none for nothing and none without a breath left; a place off the shared line for a strike, a cover, a step back and a walk.
 14. **Casts of creatures** (`src/game/battle/creatureCasts.test.ts`): the fallen raised when they are worth more than a strike, nobody raised when nobody fell; a strong friend blessed once and not twice; a shot when it is worth more; no cast without a cast left.
+15. **Tactics of auto-battle** (`src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts`): on small fields the formation has the turns of the best of all placements around the shooters, counted by the rules of movement, for a walker, a flyer, two of them, obstacles and a guard of two hexes; enemies that die on their way cost nothing under `guard` and creatures under `rush`; every way in which the guard ends; the hunt; a siege from both sides, the tactics phase, summoned and subjugated stacks, machines. The commands (`src/game/tactics.commands.test.ts`): a tactic that does not exist is refused, `rush` is the battle without a tactic, a computer player's side is not moved by one.
 
 ## Sources
 

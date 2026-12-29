@@ -77,7 +77,7 @@ describe("the window of a hex", () => {
       act: () => null,
       setCursor: () => {},
       changed: () => {},
-      pace: () => 1000,
+      pace: () => 1000, tactic: () => "guard" as const,
     });
   const hit = (x: number, y: number): { hex: Hex; byPointer: Hex[] } => ({ hex: { x, y }, byPointer: [] });
 

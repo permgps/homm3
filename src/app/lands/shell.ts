@@ -9,6 +9,7 @@ import {
   townIncome,
   turnDays,
   weeklyIncome,
+  type BattleTactic,
   type BattleTarget,
   type Command,
   type GameState,
@@ -18,10 +19,11 @@ import {
 } from "../../game";
 import { t } from "../../i18n";
 
-/** The command of an attack: in the regions mode the target is the region's town. */
-export function battleOrder(state: GameState, heroId: number, target: BattleTarget, quick: boolean): Command {
-  if (state.lands) return { type: "attackRegion", heroId, regionId: target.id, quick };
-  return { type: quick ? "quickBattle" : "startBattle", heroId, target };
+/** The command of an attack: in the regions mode the target is the region's town. A battle fought at once carries the player's tactic. */
+export function battleOrder(state: GameState, heroId: number, target: BattleTarget, quick: boolean, tactic?: BattleTactic): Command {
+  const played = quick && tactic ? { tactic } : {};
+  if (state.lands) return { type: "attackRegion", heroId, regionId: target.id, quick, ...played };
+  return quick ? { type: "quickBattle", heroId, target, ...played } : { type: "startBattle", heroId, target };
 }
 
 /**

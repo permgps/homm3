@@ -50,6 +50,14 @@ describe("an attack", () => {
     expect(battleOrder(state, 1, { kind: "town", id: 5 }, true)).toEqual({ type: "attackRegion", heroId: 1, regionId: 5, quick: true });
     expect(battleOrder({ ...state, lands: null }, 1, { kind: "town", id: 5 }, true)).toEqual({ type: "quickBattle", heroId: 1, target: { kind: "town", id: 5 } });
   });
+
+  it("only a battle fought at once carries the player's tactic", () => {
+    const [walked, town] = [{ ...state, lands: null }, { kind: "town" as const, id: 5 }];
+    expect(battleOrder(state, 1, town, true, "hunt")).toEqual({ type: "attackRegion", heroId: 1, regionId: 5, quick: true, tactic: "hunt" });
+    expect(battleOrder(walked, 1, town, true, "guard")).toEqual({ type: "quickBattle", heroId: 1, target: town, tactic: "guard" });
+    expect(battleOrder(state, 1, town, false, "hunt")).toEqual({ type: "attackRegion", heroId: 1, regionId: 5, quick: false });
+    expect(battleOrder(walked, 1, town, false, "guard")).toEqual({ type: "startBattle", heroId: 1, target: town });
+  });
 });
 
 describe("a turn", () => {

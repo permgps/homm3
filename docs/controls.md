@@ -380,6 +380,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
+| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. A change acts from the next decision, also while «Автобой» is on; quick battles follow the same choice |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
 | The level of a stack | The number above its count, with the sign of its stage; its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |
@@ -454,7 +455,7 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | What the dashed outline gives | The first tap on an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed |
 | What a forest, hill or swamp hex does | Long-press the hex; on a hex with a unit its card has a line about it |
 | Unit info, and where an enemy can get | Long-press a unit; an enemy's card also marks with diamonds the hexes it could reach, and they stay on the field after the card is closed until the next tap. Or tap the active-unit line or a unit in the turn queue |
-| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet) |
+| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet); «Тактика автобоя» stands beside «Автобой» |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
 | Save the game | «Сохранить» in the «…» sheet, on your move (on a tablet the button stands in the panel) |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
@@ -466,7 +467,7 @@ On a phone held upright the battlefield is small; the game suggests turning the 
 
 ## Right-hand panel buttons
 
-«Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace), system options (sound, vibration, fullscreen, save, load, new map, «В главное меню»). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
+«Обзор королевства» (Kingdom overview), underground and quest log (not available yet), sleep/wake, move, spell book, adventure options (map and battle pace, tactic of auto-battle), system options (sound, vibration, fullscreen, save, load, new map, «В главное меню»). Settings persist between sessions. On phones the same commands live in the action bar («Книга» opens the spell book) and the adventure panel.
 
 ## See Also
 
