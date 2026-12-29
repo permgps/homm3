@@ -86,6 +86,12 @@ export interface Placement {
   parts: readonly string[];
 }
 
+/** One treasure group: its zone and the ids of what it put on the map, its guard among them. */
+export interface TreasureGroup {
+  zone: number;
+  ids: number[];
+}
+
 const kindOf = (p: Placement, zone: number): ZoneKind => p.plan.zones[zone].kind;
 
 /** Adds building `id` of the faction's tree to `built`, its missing prerequisites first (depth-first, each once). */
@@ -176,13 +182,15 @@ export function zoneAnchor(p: Placement, zone: number): Point {
   return town ? { x: town.x, y: town.y + 1 } : p.plan.sites[zone];
 }
 
+/** The total of the stack beside an object of this value in the zone; 0 for none. */
+const besideTotal = (p: Placement, zone: number, value: number): number => guardTotal(value, zoneProtectionIndex(kindOf(p, zone)));
+
 /** A wandering stack beside the object at `at` when its value, at the zone's index, calls for a guard. */
 function guardBeside(p: Placement, zone: number, at: Point, value: number): void {
-  const kind = kindOf(p, zone);
-  const total = guardTotal(value, zoneProtectionIndex(kind));
+  const total = besideTotal(p, zone, value);
   if (total <= 0) return;
   const spot = p.gen.findBeside(at);
-  if (spot) placeMonster(p.gen, p.rng, spot, guardArmy(p.rng, total, ZONE_GUARD_TIERS[kind]));
+  if (spot) placeMonster(p.gen, p.rng, spot, guardArmy(p.rng, total, ZONE_GUARD_TIERS[kindOf(p, zone)]));
 }
 
 /** A free spot in the zone, else in any zone of the same kind, else anywhere. */
@@ -434,20 +442,24 @@ export function placeDwellingShare(p: Placement, options: MapGenOptions): void {
 }
 
 /** A candidate object of a treasure group: its value, frequency, and how it is placed. */
-interface Candidate {
+export interface Candidate {
   value: number;
   frequency: number;
+  /** Whether a wandering stack comes beside it (guardBeside); an artifact and a dwelling carry their own guard. */
+  guarded: boolean;
   place: (zone: number, at: Point) => void;
 }
 
 /** The objects a zone's treasure groups may draw (docs/mechanics/map-generator.md#what-we-adopt). */
-function candidates(p: Placement, zone: number): Candidate[] {
+export function candidates(p: Placement, zone: number): Candidate[] {
   const rng = p.rng;
   const out: Candidate[] = [];
+  const guarded = (value: number) => besideTotal(p, zone, value) > 0;
   for (const resource of RESOURCE_IDS) {
     out.push({
       value: RESOURCE_PILE_VALUE[resource],
       frequency: RESOURCE_PILE_FREQUENCY,
+      guarded: guarded(RESOURCE_PILE_VALUE[resource]),
       place: (z, at) => {
         const [min, max] = RESOURCE_PILE_AMOUNT[resource];
         const step = resource === "gold" ? RESOURCE_PILE_GOLD_STEP : 1;
@@ -461,6 +473,7 @@ function candidates(p: Placement, zone: number): Candidate[] {
   out.push({
     value: CHEST_VALUE,
     frequency: CHEST_FREQUENCY,
+    guarded: guarded(CHEST_VALUE),
     place: (z, at) => {
       p.gen.add({ kind: "chest", x: at.x, y: at.y, ...chestFields(p) });
       p.placed[z]++;
@@ -470,6 +483,7 @@ function candidates(p: Placement, zone: number): Candidate[] {
   out.push({
     value: CAMPFIRE_VALUE,
     frequency: CAMPFIRE_FREQUENCY,
+    guarded: guarded(CAMPFIRE_VALUE),
     place: (z, at) => {
       const gold = randInt(rng, CAMPFIRE_GOLD[0] / RESOURCE_PILE_GOLD_STEP, CAMPFIRE_GOLD[1] / RESOURCE_PILE_GOLD_STEP) * RESOURCE_PILE_GOLD_STEP;
       const resource = pick(rng, RESOURCE_IDS.slice(1));
@@ -479,41 +493,53 @@ function candidates(p: Placement, zone: number): Candidate[] {
     },
   });
   for (const [cls, value] of Object.entries(ARTIFACT_CLASS_AI_VALUE as Record<string, number>)) {
-    if (artifactPlacementPool(cls, p.parts).length > 0) out.push({ value, frequency: ARTIFACT_FREQUENCY, place: (z, at) => void addArtifact(p, z, at, cls) });
+    if (artifactPlacementPool(cls, p.parts).length > 0) out.push({ value, frequency: ARTIFACT_FREQUENCY, guarded: false, place: (z, at) => void addArtifact(p, z, at, cls) });
   }
   for (const [type, def] of Object.entries(MAP_OBJECTS as Record<string, MapObjectDef>)) {
     // A prison needs a free hero of the pool: only the one of placeEveryVisitable.
     if (def.effects.some((e) => e.kind === "freeHero")) continue;
-    out.push({ value: def.value, frequency: def.frequency, place: (z, at) => addVisitable(p, z, at, type, def) });
+    out.push({ value: def.value, frequency: def.frequency, guarded: guarded(def.value), place: (z, at) => addVisitable(p, z, at, type, def) });
   }
   for (const { id } of dwellingPool()) {
     if (!dwellingFits(p, id, zone)) continue;
-    out.push({ value: dwellingValue(p, id), frequency: DWELLING_FREQUENCY, place: (z, at) => addDwelling(p, z, at, id) });
+    out.push({ value: dwellingValue(p, id), frequency: DWELLING_FREQUENCY, guarded: false, place: (z, at) => addDwelling(p, z, at, id) });
   }
   return out;
 }
 
 /**
- * Treasure groups of every zone: one per ZONE_TILES_PER_TREASURE_GROUP land tiles; each draws a range of its
- * zone kind by frequency, a total in it, and one object worth between total ÷ GROUP_VALUE_DIVISOR and the total,
- * by frequency; the object is guarded by its value at the zone's index.
+ * What one treasure group of the zone holds: a range of its zone kind drawn by frequency, a total in it, and one
+ * object of `all` worth between total ÷ GROUP_VALUE_DIVISOR and the total, by frequency; null when none is.
  */
-export function placeTreasure(p: Placement): void {
+export function drawTreasure(p: Placement, zone: number, all: readonly Candidate[]): Candidate | null {
+  const bands = ZONE_TREASURE_BANDS[kindOf(p, zone)];
+  const band = bands[Number(weightedPick(p.rng, bands.map((b, i) => ({ id: String(i), weight: b[2] }))))];
+  const total = randInt(p.rng, band[0], band[1]);
+  const fitting = all.filter((c) => c.value >= total / GROUP_VALUE_DIVISOR && c.value <= total);
+  if (fitting.length === 0) return null;
+  return fitting[Number(weightedPick(p.rng, fitting.map((c, i) => ({ id: String(i), weight: c.frequency }))))];
+}
+
+/**
+ * Treasure groups of every zone: one per ZONE_TILES_PER_TREASURE_GROUP land tiles, each one object (drawTreasure)
+ * guarded by its value at the zone's index; what each put on the map. The density comes later (density.ts).
+ */
+export function placeTreasure(p: Placement): TreasureGroup[] {
+  const placed: TreasureGroup[] = [];
   for (const z of p.plan.zones) {
-    const bands = ZONE_TREASURE_BANDS[z.kind];
     const groups = Math.round(p.gen.landTiles(z.id) / ZONE_TILES_PER_TREASURE_GROUP);
     const all = candidates(p, z.id);
     for (let g = 0; g < groups; g++) {
-      const band = bands[Number(weightedPick(p.rng, bands.map((b, i) => ({ id: String(i), weight: b[2] }))))];
-      const total = randInt(p.rng, band[0], band[1]);
-      const fitting = all.filter((c) => c.value >= total / GROUP_VALUE_DIVISOR && c.value <= total);
-      if (fitting.length === 0) continue;
-      const chosen = fitting[Number(weightedPick(p.rng, fitting.map((c, i) => ({ id: String(i), weight: c.frequency }))))];
+      const chosen = drawTreasure(p, z.id, all);
+      if (!chosen) continue;
       const at = p.gen.findFreeInZone(z.id);
       if (!at) break;
+      const first = p.gen.nextId;
       chosen.place(z.id, at);
+      placed.push({ zone: z.id, ids: Array.from({ length: p.gen.nextId - first }, (_, i) => first + i) });
     }
   }
+  return placed;
 }
 
 /** When no chest drew an artifact, the first chest placed gets a treasure artifact (one per map at least); with no chest, one is placed. */

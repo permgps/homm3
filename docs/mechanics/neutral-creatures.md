@@ -83,6 +83,8 @@ At the start of every week but the first, after the old stacks have grown and th
 | M | 40 | 200 stacks |
 | L | 72 | 370 stacks |
 
+These are the numbers of the default density of a map, «Обычно». The other four levels a new game can choose have their own, from half of these to one and a half times ([map-generator](map-generator.md#density-of-the-map)).
+
 - Every stack of the map counts for the limit, the guards too: with 79 on S one more comes.
 - **Place:** a free land tile that a hero can walk to from a town, at least 4 tiles (the greater of the two coordinate differences) from every town, not beside a hero, an object or another stack, and 4 tiles from the other new ones. Woods and rocks are no objects here: a stack may stand in a passage, because it can be beaten. When fewer places fit, fewer come.
 - **Strength:** (800 + slope × (distance to the nearest town − 4)) × 1.35 for every week after the second. The slope is 250 on S and is divided by how much longer the side of the map is: 125 on M, 83 on L.
@@ -164,7 +166,8 @@ on the first day of a week (state.day % DAYS_PER_WEEK == 0), week 1 excluded:
 
 ```
 on the first day of week w ≥ 2 (1 is the first), after growth and the guards of mines:
-    n        = min(WEEKLY_PACKS[size], MAX_MAP_PACKS[size] − stacks on the map)
+    { weeklyPacks, maxPacks } = MAP_DENSITY[density of the game]
+    n        = min(weeklyPacks[size], maxPacks[size] − stacks on the map)
     n times, while a place fits:
         at       = pick(places)                                   // rollState
         d        = tiles to the nearest town
@@ -204,8 +207,8 @@ generated stack at a spot of guard strength s (1…3):
 | `NEUTRAL_WEEKLY_GROWTH` | 0.1 (unchanged; comment now cites this brief) | [wandering creature](https://heroes.thelazy.net/index.php/Wandering_creature) |
 | `NEUTRAL_MAX_COUNT` | 9999 (unchanged; comment now cites this brief) | [wandering creature](https://heroes.thelazy.net/index.php/Wandering_creature) |
 | `NEUTRAL_STACK_WEEKS` | [1, 2] | `our value` |
-| `WEEKLY_PACKS` | S 16, M 40, L 72 | `our value`, *New packs* |
-| `MAX_MAP_PACKS` | S 80, M 200, L 370 | `our value` |
+| `MAP_DENSITY[…].weeklyPacks` | at the default level S 16, M 40, L 72 | `our value`, *New packs*; the other levels in [map-generator](map-generator.md#density-of-the-map) |
+| `MAP_DENSITY[…].maxPacks` | at the default level S 80, M 200, L 370 | `our value` |
 | `WEEKLY_PACK_DISTANCE` | 4 | `our value` |
 | `WEEKLY_PACK_STRENGTH`, `WEEKLY_PACK_SLOPE` | 800; S 250, M 125, L 83 | `our value`; 250 × 36 ÷ 72 and ÷ 108 |
 | `WEEKLY_PACK_WEEK_FACTOR` | 1.35 | `our value` |
@@ -253,7 +256,7 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 - **Battles:** a battle runs with no stored reaction and with today's reaction of the same hero; it is refused while the stack holds today's reaction of another hero; starting it clears the stored reaction.
 - **Weekly growth:** 20 → **22** at the start of week 2; 5 → **5**; a `noGrowth` stack of 20 stays **20**.
 - **Threat:** 1 militia against 102 (ratio ≈ 0.0098) → **0**; equal armies (ratio 1) → **3**; 10 bandits against 1 militia (ratio ≈ 14.5) → **5**.
-- **New packs** (`src/game/adventure/weeklyPacks.test.ts`): the number a week and the limit on each size; the place rules on generated maps, with every tile that could be reached before still reached; strength **800** at 4 tiles in week 2 on S, **3105** at 10 tiles in week 3, on M **3280.5** at 12 tiles in week 4; the old stacks grow and the new do not; the same game gives the same stacks, also through a save in the middle; none in the regions mode.
+- **New packs** (`src/game/adventure/weeklyPacks.test.ts`): the number a week and the limit on each size and at each density; the place rules on generated maps, with every tile that could be reached before still reached; strength **800** at 4 tiles in week 2 on S, **3105** at 10 tiles in week 3, on M **3280.5** at 12 tiles in week 4; the old stacks grow and the new do not; the same game gives the same stacks, also through a save in the middle; none in the regions mode.
 - **Experience told before the battle:** 12 militia (1020) against 3 (255) → yes, against 2 (170) → no.
 - **Generation:** two seeds; every generated stack has a disposition of `NEUTRAL_DISPOSITIONS` and no stored reaction.
 - **Content:** the eight prototype ids are neutral, with a tier and 1–2 abilities of the stage-2 library; no `CreatureDef` has a `neutral` field; `NEUTRAL_CREATURES` equals the neutral ids and includes `boneWarrior`.
@@ -269,6 +272,8 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 | the same with the creatures as they are now | 28.13 % | 0.98 |
 | the gold mine's guard 4500, and a computer hero leaves a threatened town for a sure victory of the same day | 3.13 % | 1.01 |
 | **as built**: the computer develops its stacks, 16 new stacks a week and 80 on the map, 20 and 40 points of experience a battle | **8.13 %** | **2.17** |
+
+"As built" is the map of before the setting of density. The default density of today has the same packs and twice the treasure groups: 7.50 % without a winner and 2.05 battles, both within the limits ([map-generator](map-generator.md#density-of-the-map)).
 
 Two things kept games open. A mine is not taken past its guard, and the guard of the gold mine, 11750, was too strong for weeks: before, a computer hero walked past it and owned the mine on day 7 in three games of four; with the rule nobody owned it on day 14, and the early gold that decides many games was gone. And the strongest hero of each side stood at a town that a rival could reach within a day, even when the rival's last town lay open beside it. The first is answered by the smaller guard ([map-generator](map-generator.md#what-we-change-and-why)), the second by the rule of [adventure-ai](adventure-ai.md#leaving-a-town-for-a-victory).
 

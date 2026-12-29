@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAVE_VERSION } from "./core";
 import { createBattle } from "./battle";
-import { visitObject } from "./adventure";
+import { startNewDay, visitObject } from "./adventure";
 import { generateGame } from "./mapgen";
 import { newGame } from "./session";
 import { addHero, addMonster, addTown, flatWorld, gameOptions, versusMonster } from "./testing";
@@ -111,6 +111,23 @@ describe("save format", () => {
     expect(copy).toEqual(state);
     expect(copy.session).toEqual({ difficulty: 3, size: "S", phase: "playing", winner: null, turnOrder: [0, 1], challenge: { id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null });
     expect(copy.commandCount).toBe(17);
+  });
+
+  it("keeps the density of the map; a save without one opens and counts as the default", () => {
+    for (const density of ["veryRare", "veryOften"] as const) {
+      const state = generateGame(gameOptions(12, { density }));
+      const copy = deserializeGame(serializeGame(state));
+      expect(copy).toEqual(state);
+      expect(copy.session.density).toBe(density);
+    }
+    // Before the setting a game named none; its weeks go on with the numbers it had: 16 new stacks on S, 80 at most.
+    const old = deserializeGame(serializeGame(generateGame(gameOptions(12))));
+    expect("density" in old.session).toBe(false);
+    const named = structuredClone(old);
+    named.session.density = "normal";
+    old.day = named.day = 6;
+    expect(startNewDay(old)).toEqual(startNewDay(named));
+    expect(old.objects).toEqual(named.objects);
   });
 
   it("keeps the full state with visitable objects and a pending visit through a save", () => {

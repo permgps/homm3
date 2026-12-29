@@ -16,6 +16,7 @@ This brief fixes how a computer player plays its turn on the adventure map: whic
 
 - **A hero with a pending level-up** cannot act or end the turn until it chooses (`"pendingChoice"`): the AI resolves every level-up of its heroes first.
 - **A pending visit choice** (arena, paying tree, witch hut, chest) blocks the hero's other commands: the AI resolves it first.
+- **A hero that never leaves a threatened town** (known, not solved): a rival counts as a threat by plain walking, past the zones of wandering stacks, while the hero's own victory must be reached today by a route around them. When both stand still, a far stronger hero waits for ever. With a player that only ends its turns this kept 1 of 60 games on S open to day 168, and 2 of 60 on the map of before the setting of density.
 - **No reachable goal**: the hero sleeps (`setAsleep`) or simply stops; the turn ends when no hero and no town has anything left to do.
 - **A target that moved or vanished** (another hero took it, a stack fled): the next call re-plans from the state; nothing is remembered between calls.
 - **A refused command**: the AI never sends a command it has not checked through the same pure queries the shell uses; if `dispatch` still refuses, the driver ends the turn (the guard in `runAiTurn`).

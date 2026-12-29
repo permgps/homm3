@@ -5034,7 +5034,9 @@ button.unit-card {
     linear-gradient(160deg, #2a1c10, #0f0b07 70%);
 }
 
-/* Under a finger the controls are taller: a panel that no longer fits scrolls inside, its buttons in place. */
+/* Under a finger the controls are taller, and the setup is long for a mouse too: a panel that no longer fits scrolls
+   inside, its buttons in place. */
+.setup-screen,
 .app[data-input="touch"] .screen {
   grid-template-rows: minmax(0, 1fr);
 }
@@ -5615,6 +5617,76 @@ button.unit-card {
 
 .app[data-layout="portrait"] .summary-row {
   font-size: 14px;
+}
+
+/* The scale of how much is met on the map: five stops on one line, each with its name; the whole cell is pressed. */
+.density-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.density-title b {
+  color: var(--gold);
+}
+
+.density-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.density-scale label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 4px 1px 2px;
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.density-scale label.on {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.density-scale label + label::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: calc(50% + 10px);
+  width: calc(100% - 20px);
+  height: 3px;
+  background: #6b4c22;
+}
+
+.density-scale input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid #9a7434;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.density-scale input:checked {
+  background: radial-gradient(#ffe9b0 0 32%, #a67a34 40%);
+  border-color: #e2c784;
+}
+
+.density-scale input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* The line under a choice of the new-game screen that says what it means. */

@@ -1,6 +1,6 @@
 // What every new game has whatever its map: the checks of the seats, the players, the draw of a starting hero and the
 // GameState around a finished map. docs/mechanics/map-generator.md#what-we-adopt, docs/mechanics/difficulty.md#what-we-adopt
-import { PLAYER_COLOR_IDS, SAVE_VERSION, pick, type Difficulty, type GameMap, type GameState, type Hero, type MapObject, type MapSize, type Player, type PlayerColor, type Rng } from "../core";
+import { PLAYER_COLOR_IDS, SAVE_VERSION, pick, type Difficulty, type GameMap, type GameState, type Hero, type MapDensity, type MapObject, type MapSize, type Player, type PlayerColor, type Rng } from "../core";
 import { FACTIONS, HEROES } from "../content";
 import { STARTING_RESOURCES_BY_DIFFICULTY } from "../config";
 import { rollGuildLevel } from "../town";
@@ -87,9 +87,11 @@ export function newState(parts: {
   chosen: ReadonlySet<string>;
   difficulty: Difficulty;
   size: MapSize;
+  /** Of a generated map; a game of regions has none. */
+  density?: MapDensity;
   challenge: string;
 }): GameState {
-  const { seed, map, objects, heroes, players, nextId, cheats, chosen, difficulty, size, challenge } = parts;
+  const { seed, map, objects, heroes, players, nextId, cheats, chosen, difficulty, size, density, challenge } = parts;
   return {
     version: SAVE_VERSION,
     seed,
@@ -113,7 +115,7 @@ export function newState(parts: {
     bondsMet: [],
     scenesShown: [],
     // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
-    session: { difficulty, size, phase: "playing", winner: null, turnOrder: players.map((p) => p.id), challenge: { id: challenge, dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null },
+    session: { difficulty, size, ...(density ? { density } : {}), phase: "playing", winner: null, turnOrder: players.map((p) => p.id), challenge: { id: challenge, dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null },
     lands: null,
     commandCount: 0,
   };

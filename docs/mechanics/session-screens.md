@@ -47,7 +47,7 @@ Common rules: every action by tap, no hover and no key needed (a hotkey always h
 
 ### 2. New-game setup (`src/ui/session/NewGameScreen.tsx`)
 
-- **Sections**, in this order: map size (three toggles S / M / L); players (2–4 rows); difficulty (five toggles, level 1 «нормальная» chosen by default); seed (a number field with a «Случайный» button that draws a new one); the buttons «Начать» and «Назад».
+- **Sections**, in this order: map size (three toggles S / M / L); how much is met on the map (a scale of five stops with their names, the chosen one written above, one line under it; [map-generator](map-generator.md#density-of-the-map); not in the regions mode); players (2–4 rows); difficulty (five toggles, level 1 «нормальная» chosen by default); seed (a number field with a «Случайный» button that draws a new one); the buttons «Начать» and «Назад».
 - **A player row**: a colour chip (tap: the next free colour), a faction picker (each faction and «Случайная»), a starting-hero picker (the faction's heroes and «Случайный»), and the seat kind. Row 1 is always the human player (it moves first each day, `victory-loss.md`); rows 2–4 are computer players. «Добавить соперника» adds a row (up to 4 players), a remove button on rows 3–4 takes one away (at least 2 players). Random choices are resolved by the shell before `newGame` is called.
 - **desktop**: a dialog about **760** px wide: players on the left (rows **56** px), size, difficulty and seed on the right; «Начать» and «Назад» at the bottom right.
 - **compact-landscape**: full screen, the same two columns; each column scrolls; «Начать» and «Назад» fixed at the bottom of the right column.

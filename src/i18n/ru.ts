@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BattleTactic, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BattleTactic, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, MapDensity, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** What speed is, for its own number and for everything that raises or lowers it: nobody should wait for one more hex. */
 const SPEED_NOTE = "Скорость решает, кто ходит раньше; сколько клеток отряд пройдёт, говорит «Ход».";
@@ -1742,6 +1742,9 @@ export const ru = {
     title: "Новая партия",
     mapSize: "Размер карты",
     sizes: { S: "Малая", M: "Средняя", L: "Большая" },
+    density: "Частота объектов на карте",
+    densities: { veryRare: "Очень редко", rare: "Редко", normal: "Обычно", often: "Часто", veryOften: "Очень часто" } satisfies Record<MapDensity, string>,
+    densityHint: "Сколько на карте сокровищ, артефактов, жилищ существ и монстров. Число городов и шахт не меняется.",
     playerCount: "Игроков",
     players: "Участники",
     seat: (n: number) => `Игрок ${n}`,

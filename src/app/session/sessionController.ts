@@ -3,7 +3,7 @@
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
 import { create } from "zustand";
-import { SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type SessionEvent, type World } from "../../game";
+import { DEFAULT_MAP_DENSITY, SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type MapDensity, type SessionEvent, type World } from "../../game";
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
@@ -61,6 +61,8 @@ class SessionController {
   private store: SaveStore | null = null;
   /** The heroes chosen for the game of regions on the screen; null for another game. */
   private starters: Starters | null = null;
+  /** The density of the last ordinary game started or loaded: what the next one begins with. */
+  private lastDensity: MapDensity = DEFAULT_MAP_DENSITY;
 
   /** The save store of the app (IndexedDB), created at first use. */
   private get saves(): SaveStore {
@@ -73,6 +75,16 @@ class SessionController {
     this.driver = driver;
     // «Продолжить» of the menu shows only when there is an autosave to continue.
     if (typeof indexedDB !== "undefined") void this.refreshSaves();
+  }
+
+  /** How much is met on the map of the next new game until the player chooses otherwise: as on the last one. */
+  get density(): MapDensity {
+    return this.lastDensity;
+  }
+
+  /** The next new game keeps the density of this one; a game of regions has none and changes nothing. */
+  private keepDensity({ lands, session }: GameState): void {
+    if (!lands) this.lastDensity = session.density ?? DEFAULT_MAP_DENSITY;
   }
 
   /** A new game from the setup screen's choices (every random choice already resolved): the game screen shows it. */
@@ -99,6 +111,7 @@ class SessionController {
   private begin(game: GameState, starters: Starters | null): void {
     const host = this.need();
     this.starters = starters;
+    this.keepDensity(game);
     host.setWorld(createWorld(game));
     useUI.setState({ screen: "game" });
     const { state } = host;
@@ -244,6 +257,7 @@ class SessionController {
     const { state, unread } = saved;
     const over = state.session.phase === "over";
     this.starters = saved.starters ?? null;
+    this.keepDensity(state);
     this.need().setWorld(createWorld(state), over ? undefined : unread);
     if (over) {
       // Nothing is left to play: the summary, not the map.

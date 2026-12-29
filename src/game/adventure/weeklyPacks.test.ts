@@ -79,6 +79,26 @@ describe("the number of new stacks", () => {
     expect(full.events.some((e) => e.type === "packsAppeared")).toBe(false);
   });
 
+  it("a game of another density has its own number and limit; one without a density those of «normal»", () => {
+    const own = {
+      veryRare: { S: [8, 40], M: [20, 100], L: [36, 185] },
+      rare: { S: [12, 60], M: [30, 150], L: [54, 280] },
+      normal: { S: [16, 80], M: [40, 200], L: [72, 370] },
+      often: { S: [20, 100], M: [50, 250], L: [90, 460] },
+      veryOften: { S: [24, 120], M: [60, 300], L: [108, 555] },
+    } as const;
+    for (const density of Object.keys(own) as (keyof typeof own)[])
+      for (const size of SIZES) {
+        const state = open(size, 108);
+        state.session.density = density;
+        const [perWeek, limit] = own[density][size];
+        expect(weekStart(state, 2).fresh, `${density} ${size}`).toHaveLength(perWeek);
+        for (let i = packs(state).length; i < limit - 1; i++) addMonster(state, { x: i % 100, y: 100 + Math.floor(i / 100), creature: "militia", count: 1 });
+        expect(weekStart(state, 3).fresh, `${density} ${size}`).toHaveLength(1);
+        expect(weekStart(state, 4).fresh, `${density} ${size}`).toEqual([]);
+      }
+  });
+
   it("fewer where fewer places fit, none on a map without a town", () => {
     // 11 × 11 with the town in the middle: only the two outermost rows and columns are 4 tiles from it, which is no room
     // for 72 stacks 4 tiles apart. On 8 × 8 with the town at (4, 4) one row and one column are left: at most three.

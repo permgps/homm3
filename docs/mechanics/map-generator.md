@@ -17,6 +17,7 @@ This brief fixes how a new map is made for a game of 2–4 players: the map size
 - **Mines near the start.** A wood mine and an ore mine always stand close to every player's first town, but obstacles around the town sometimes make the walk to them very long, mostly on larger maps ([random map](https://heroes.thelazy.net/index.php/Random_Map)); a mine produces each day **2** wood or ore, **1** of a rare resource or **1000** gold ([mine](https://heroes.thelazy.net/index.php/Mine)).
 - **Roads.** Roads join the towns of a random map ([random map](https://heroes.thelazy.net/index.php/Random_Map)); every connected pair of adjacent zones gets a road through its passage ([VCMI RMG description](https://github.com/vcmi/vcmi/blob/develop/docs/developers/RMG_Description.md)). There are three road kinds, cobblestone, gravel and dirt, at **50**, **65** and **75** movement points a step ([road](https://heroes.thelazy.net/index.php/Road)).
 - **Heroes.** Each player starts with a hero at its town, usually of level 1 ([random map](https://heroes.thelazy.net/index.php/Random_Map)); heroes not in play may be put into prisons on the map ([random map](https://heroes.thelazy.net/index.php/Random_Map)).
+- **No choice of how much lies on the map.** The player of the reference chooses the size, one or two levels, the players and teams, the water and the strength of the monsters; the last decides what is guarded and how well, not how many things there are ([random map](https://heroes.thelazy.net/index.php/Random_Map)). The amount is the template's: its treasure ranges and their frequencies by zone (above).
 - **Passability.** A treasure is never put where it would link two blocked patches and close the gap between them, which keeps the whole zone walkable; obstacles fill only what is left after the treasure ([VCMI RMG description](https://github.com/vcmi/vcmi/blob/develop/docs/developers/RMG_Description.md)).
 
 ## Edge cases
@@ -42,7 +43,7 @@ This brief fixes how a new map is made for a game of 2–4 players: the map size
 
 Boundary: map sizes, zones joined by guarded connections, one start zone per player with its own town, sawmill and ore pit, neutral towns in other zones, treasure groups drawn by zone value ranges and object values, the guard total from an object's value and the zone's protection index, the dwelling value formula, the zone faction rule for dwellings, the three road kinds and reachability are game rules and numbers adopted as facts; no template, template file, map, picture or text of the reference game or of VCMI is copied — the zone layout is our own ring around a centre, every town, creature, hero and artifact placed is one of our own, and town names come from `content/names.ts`.
 
-- **Options** (`MapGenOptions`): `seed`, `size` (`MapSize` S/M/L), `players` (2–4 `PlayerSetup` entries: colour, faction, human or not, an optional starting hero), `difficulty` (`Difficulty` 0–4, read only by later stages; generation does not use it), `cheats?` (default false). The map is `MAP_SIZE_TILES[size]` square: S **36**, M **72**, L **108** (fixed by the user; the same as the reference's three smaller sizes, [random map](https://heroes.thelazy.net/index.php/Random_Map)). Same options, same map (one `createRng(seed)` stream).
+- **Options** (`MapGenOptions`): `seed`, `size` (`MapSize` S/M/L), `players` (2–4 `PlayerSetup` entries: colour, faction, human or not, an optional starting hero), `difficulty` (`Difficulty` 0–4, read only by later stages; generation does not use it), `density?` (*Density of the map*), `cheats?` (default false). The map is `MAP_SIZE_TILES[size]` square: S **36**, M **72**, L **108** (fixed by the user; the same as the reference's three smaller sizes, [random map](https://heroes.thelazy.net/index.php/Random_Map)). Same options, same map (one `createRng(seed)` stream).
 - **Zones** (`zones.ts`, `zoneLayout(options)`): one **start** zone per player (owner = the player's index), **intermediate** zones that each hold one neutral town, one **centre** zone with no town. The start and intermediate zones stand on a ring around the centre, starts spread evenly; each tile belongs to the nearest zone site, with a noise term so borders are not straight (*Formula*). The number of intermediate zones is max(number of factions, **2**) + `NEUTRAL_TOWN_ZONES_EXTRA[size]` (S **0**, M **1**, L **2**, `our value`), so every map holds at least one neutral town of every faction and larger maps hold more.
 - **Connections**: each ring zone is joined to its two ring neighbours and to the centre. Each connection gets a road (gravel, *Roads*) and one guard on the road where it crosses from one zone into the other, standing on the side of the higher zone (start < intermediate < centre). The connection's value is `ZONE_CONNECTION_VALUE` of the higher zone (start **6000**, intermediate **10000**, centre **20000**, `our value`: the upper bound of that zone's middle treasure range, *Content tables*); the guard total is that value through the guard formula at the map index `GUARD_PROTECTION_INDEX` = **3** with no zone term ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)): **5000**, **11500** and **31500** (derived as in `map-artifacts.md`).
 - **Guard strength grows to the centre**: the zone's monster strength is weak (**−1**) for start zones, average (**0**) for intermediate zones and strong (**+1**) for the centre ([template editor](https://heroes.thelazy.net/index.php/Template_Editor) values; their assignment to our zone kinds is `our value`), so object guards use index **2**, **3** and **4**. With the connection guards above, a centre zone's guards are on average stronger than a start zone's on every map (tested).
@@ -53,7 +54,7 @@ Boundary: map sizes, zones joined by guarded connections, one start zone per pla
 - **The way to a home mine stays open**: it passes no tile held by a wandering stack or next to one, and no stack placed later stands on it or beside it, the mine's own guard excepted (*Guards of mines*). Other objects keep one tile away from it.
 - **Dry land around a town**: no water within `TOWN_LAND_RADIUS` = **7** tiles of a town (`our value`, the town's sight radius); water there becomes the commonest ground of the circle, and the shore outside it is bent by noise. A lake next to a town was the main reason for long walks to a mine nine tiles away.
 - **Mines of every resource**: wood and ore at every town (above); each intermediate zone **2** rare mines, taken in turn from crystal, gems, sulfur and mercury so that every rare resource appears once there are two intermediate zones; the centre a gold mine. A mine's guard follows its value ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)): wood and ore are worth too little for one (**500** at index 3, under **2000**) and get the least total of *Guards of mines* instead; a rare mine in an intermediate zone has a guard of **2500**; a gold mine in the centre **4500** (derived with the indexes above; with the reference's value of 7000 it would be **11750**, *What we change and why*).
-- **Objects by zone value** (`objects.ts`): each zone gets one treasure group per `ZONE_TILES_PER_TREASURE_GROUP` = **64** land tiles (`our value`, the reference's "proportional to frequency and zone size"), each group's range drawn by the zone's range frequencies; within the drawn total one object is picked with value between total ÷ 4 and the total, by frequency ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)). The candidates are resource piles, chests, campfires, the four artifact classes, the visitable types of `MAP_OBJECTS` (each with its `value` and `frequency`) and dwellings. An object with a guard total of at least 2000 at its zone's index gets a wandering stack beside it; a map artifact carries its guard on the object instead (`map-artifacts.md`); a dwelling carries only its own guard (`creature-dwellings.md`). Objects are placed far from those already in the zone.
+- **Objects by zone value** (`objects.ts`): each zone gets one treasure group per `ZONE_TILES_PER_TREASURE_GROUP` = **64** land tiles (`our value`, the reference's "proportional to frequency and zone size"), times the factor of the chosen density (*Density of the map*), each group's range drawn by the zone's range frequencies; within the drawn total one object is picked with value between total ÷ 4 and the total, by frequency ([template editor](https://heroes.thelazy.net/index.php/Template_Editor)). The candidates are resource piles, chests, campfires, the four artifact classes, the visitable types of `MAP_OBJECTS` (each with its `value` and `frequency`) and dwellings. An object with a guard total of at least 2000 at its zone's index gets a wandering stack beside it; a map artifact carries its guard on the object instead (`map-artifacts.md`); a dwelling carries only its own guard (`creature-dwellings.md`). Objects are placed far from those already in the zone.
 - **Every visitable type, artifacts and dwellings on every map**: before the treasure groups, one object of every `MAP_OBJECTS` type is placed (each in the zone its value fits, *Formula*); each start zone gets the **start kit** — an unguarded dwelling of its faction's tier-1 creature, a treasure-class artifact and a minor-class artifact (the second guarded at index 2: **2625**, derived); and a share of the dwelling kinds `DWELLING_SHARE[size]` (S **0.25**, M **0.5**, L **1**, `our value`) of `dwellingPool()` is placed, taken in turn over tiers 1–7, so that every dwelling kind of every faction and every neutral stands on an L map. A dwelling goes to a zone of its creature's faction (start or intermediate zone whose town is of that faction) or the centre; a neutral dwelling to any zone ([template editor](https://heroes.thelazy.net/index.php/Template_Editor), zone faction: a zone without a town may take any faction).
 - **Artifacts**: `artifactPlacementPool(cls)` — every artifact of the class except the spell book and the combination, weight **1** (`map-artifacts.md`); the combination is reached only through its three parts, which are in the minor pool. Chests draw their contents by `CHEST_CONTENTS` and `CHEST_ARTIFACT_WEIGHT` (`map-artifacts.md`).
 - **Prisons** hold a hero of the pool that no tavern offers (`map-objects.md`).
@@ -74,6 +75,7 @@ Boundary: map sizes, zones joined by guarded connections, one start zone per pla
 - **Tier bands for guards** (`our value`): the reference picks any creature whose count fits; we first try the zone's tier band so start zones meet weak creatures and the centre strong ones.
 - **Every mine has a guard** (asked by the user): the reference leaves a mine whose value gives less than 2000 free; ours has a guard at every mine, weak at home, and it comes back while nobody owns the mine (*Guards of mines*). In the reference a beaten guard does not come back.
 - **The gold mine counts as 3500, not 7000** (`our value`): a mine cannot be taken past its guard here, and behind a guard of 11750 the gold mine stayed nobody's for weeks, so games between computer players lost the early gold that decides them. Its guard is now **4500**, still the strongest of all mines; the figures are in [neutral-creatures](neutral-creatures.md#bench).
+- **The player chooses how much is met on the map** (asked by the user, 2026-12-29: too little was met): five levels of one scale instead of the reference's fixed amount, and a default with about twice the treasure groups of before (*Density of the map*).
 - **Difficulty is not used by the generator** (`our value`): the reference does not scale zone values by difficulty either; starting resources by difficulty are stage 8's (`difficulty.md`).
 
 No part of this brief was stopped.
@@ -88,6 +90,61 @@ No part of this brief was stopped.
 - **They come back** at the start of a week, after the old stacks have grown, at every mine without an owner and without a stack beside it: the same total raised by the weekly growth since the start (× 1.1 a week), on a tile that would fit a first guard. While heroes hold all of these, not that week. A mine with an owner gets none, no new stack appears beside it, and monsters take no mine.
 - The generator draws these guards last from its stream, so the rest of a map is what the same seed gave before.
 - **A save from before this rule:** the total of a mine is the greater of what its value gives in the zone the generator puts it in and the least one of a start zone when its nearest town is at most `FAR_FROM_TOWN` tiles away (S 10, M 20, L 30), else of an intermediate one. No guard is added at once; ownerless mines get theirs at the next week's start.
+
+### Density of the map
+
+A setting of a new game, «Частота объектов на карте», five levels (`MAP_DENSITIES`, `MapGenOptions.density`, kept in `SessionState.density`; a game without it, also one saved before the setting existed, has the default). All numbers stand in one table, `MAP_DENSITY` in `config.ts`, all `our value`:
+
+| Level | Name | Treasure groups, times one per 64 land tiles | New packs a week S / M / L | None while the map holds S / M / L |
+|---|---|---|---|---|
+| `veryRare` | «Очень редко» | 0.5 | 8 / 20 / 36 | 40 / 100 / 185 |
+| `rare` | «Редко» | 1, the map of before the setting | 12 / 30 / 54 | 60 / 150 / 280 |
+| `normal` | «Обычно», the default | 2 | 16 / 40 / 72 | 80 / 200 / 370 |
+| `often` | «Часто» | 3 | 20 / 50 / 90 | 100 / 250 / 460 |
+| `veryOften` | «Очень часто» | 4 | 24 / 60 / 108 | 120 / 300 / 555 |
+
+- **What it covers:** the treasure groups of the zones (piles, chests, campfires, artifacts, places to visit, dwellings) with the guards they bring, and the new packs of a week with their limit ([neutral-creatures](neutral-creatures.md#new-packs)).
+- **What it does not:** towns, mines and their guards, roads, the start kits, the guards of the passages, the promised object of every visitable type, the promised share of dwellings, the parts of a combination, the ground, the woods and the mountains, the starting heroes and taverns. All of these are the same at every level for the same seed (the user on the mines: "do not touch them").
+- **How:** every level begins with the whole map of `rare`, drawn from the seed's stream as always, so `rare` is that map to the byte. The other levels change the finished map with a stream of their own (`src/game/mapgen/density.ts`): `veryRare` takes away treasure groups with the guards they brought until half of each zone's are left, but never the last chest with an artifact nor a stack that has become the guard of a mine; the denser levels add the groups that are missing, zone by zone in turn, drawn by the same ranges, values and guards.
+- **Where an added thing may stand:** on free land that can be walked to, off the roads, off the ground of a town and off the ways to its home mines, with no other thing or stack on the eight tiles around it. Trees, rocks and water may stand beside it, but only where its tile closes no passage: the free tiles around it stay joined to each other without it. So nothing that could be reached before is cut off. Of a few random places the one farthest from the other things of the zone is taken; a few and not many, or a dense map would look like a grid.
+- **Where the guard of an added thing may stand:** beside it, on free land, beside no other thing; the nine tiles it holds touch no road, no gate of a town and no way to a home mine. A place without room for such a guard is not taken at all. So every road is as open as on the map of `rare`, and a hero leaves its town on the first day by the same ways.
+- **A full zone:** when no place is left in a zone, its missing groups are left out.
+
+**What the levels hold**, mean of 24 generated maps a level with 2 to 4 players, before the first week. "Things" are piles, chests, campfires, artifacts, places to visit, dwellings and stacks:
+
+| Size | `veryRare` | `rare` (as before) | `normal` | `often` | `veryOften` |
+|---|---|---|---|---|---|
+| S, things | 66 | 75 | 94 | 111 | 122 |
+| M, things | 107 | 142 | 218 | 293 | 368 |
+| L, things | 169 | 251 | 421 | 590 | 760 |
+| S / M / L, of them stacks | 24 / 30 / 35 | 24 / 30 / 36 | 24 / 31 / 39 | 24 / 32 / 42 | 24 / 33 / 44 |
+
+On S the promised objects are most of what lies there, so the default holds 1.26 times as much as before, on M 1.54 and on L 1.68 times. The stacks of the new map hardly grow: only groups of a high value bring a wandering guard, artifacts and dwellings carry their own. The level shows in the stacks through the new packs of each week.
+
+**Pace at the default density.** `npm run sim -- games --n 160`, S, two computer players, seeds 1 / 2; the limits hold for seed 1 ([creature-growth-paths](creature-growth-paths.md#pace-and-balance-of-growth)):
+
+| Figure | Limit | Before the setting | **2 times the groups, as built** | 1.5 times | 2 times, 20 packs a week and 100 on the map |
+|---|---|---|---|---|---|
+| battles with neutrals per player and week | 1.8–2.5 | 2.17 / 2.33 | 2.05 / 1.99 | 2.24 / 2.08 | 3.01, above |
+| the winner has stage II at the end | ≥ 30 % | 31.29 / 28.95 % | **22.97 / 26.32 %, not met** | 20.95 / 24.34 %, not met | 28.86 %, not met |
+| stage III before day 28 | ≤ 5 % | 1.25 / 1.25 % | 0.63 / 1.25 % | 1.25 / 0.63 % | 1.25 % |
+| the winner's first advancement, median | by day 28 | day 4 / 4 | day 5 / 5 | day 5 / 4 | day 4 |
+| the winner of the first battle of heroes wins the game | ≤ 67.14 % | 64.63 / 71.71 % | **76.19 / 75.00 %, not met** | 62.59 / 68.42 % | 75.00 %, not met |
+| games without a winner by day 112 | ≤ 17.5 % | 8.13 / 5.00 % | 7.50 / 5.00 % | 7.50 / 5.00 % | 6.88 % |
+
+The last column was run with seed 1 only. The packs of the default level are those of before the setting; with the old number of groups as well, seed 1 gives the figures of before to the last digit, so the difference comes from the treasure alone. A share of 160 games is known to about ±4 to ±8 points.
+
+**Open: two limits are not met at the default density.** Options for the user:
+
+| Option | What it gives | Price |
+|---|---|---|
+| keep 2 times and accept the two figures | the richer map that was asked for | stage II in about a quarter of the winners' armies; the first battle of heroes decides more games |
+| 1.5 times | the first battle of heroes back within its limit on seed 1, 68.42 % on seed 2 | stage II still not met; less of what was asked for |
+| 2 times, and the growth of stacks tuned again for it (experience of a battle or thresholds) | could bring stage II back; not measured | the user ruled both out for this work |
+
+**Time.** A map L for 4 players, 25 seeds, median and longest: before 458 and 548 ms, `rare` 449 and 529, `normal` 606 and 872, `veryOften` 801 and 1228 ms.
+
+The computer players do use the richer map: in 16 games on S up to day 28 they took 0.69 things a day against 0.49 at `rare`.
 
 ## Formula
 
@@ -116,7 +173,7 @@ home mine of a town, resource r:
     candidates = free places p of the zone, HOME_MINE_DISTANCE from the town, seen from it, price(p) ≤ HOME_MINE_MAX_COST
     target(r) = rng(highest of the players' lowest prices … lowest of the players' highest prices), one per map
     place = any candidate with |price − target| ≤ HOME_MINE_COST_SPREAD, else the candidate nearest to the target
-treasure groups of a zone = round(land tiles / ZONE_TILES_PER_TREASURE_GROUP)
+treasure groups of a zone = round(land tiles / ZONE_TILES_PER_TREASURE_GROUP × MAP_DENSITY[density].treasure)
     range = pick by frequency in ZONE_TREASURE_BANDS[kind]; total = rng(min…max)
     object = pick by frequency among candidates with total / GROUP_VALUE_DIVISOR ≤ value ≤ total
 road kind of a road tile = cobblestone within TOWN_ROAD_RADIUS of a town, else gravel on a connection road, else dirt
@@ -137,6 +194,7 @@ road kind of a road tile = cobblestone within TOWN_ROAD_RADIUS of a town, else g
 | `MINE_GUARD_TOTAL` | `{ start: 900, intermediate: 2000, centre: 4000 }` | `our value` |
 | `HOME_MINE_GUARD_TIERS` | `[1, 2]` | `our value` |
 | `ZONE_TILES_PER_TREASURE_GROUP` | 64 | `our value` |
+| `MAP_DENSITY`, `DEFAULT_MAP_DENSITY` | the table of *Density of the map*; `normal` | `our value` |
 | `GROUP_VALUE_DIVISOR` | 4 | [template editor](https://heroes.thelazy.net/index.php/Template_Editor): an object between total ÷ 4 and the total |
 | `HOME_MINES` | `["wood", "ore"]` (at every town) | [random map](https://heroes.thelazy.net/index.php/Random_Map) for a player's first town; every town is `our value` |
 | `HOME_MINE_DISTANCE` | `[4, 6]` (tiles from the town) | `our value` |
@@ -199,6 +257,7 @@ The user's acceptance: generation tests for every size and player count, and the
 - determinism (same options → same state), L within 5 s, the option checks (2–4 players, at most one human, distinct colours, known factions and heroes);
 - **content reachable**: the pools cover every artifact but the spell book and the combination (whose parts are in), every neutral creature, no `summonOnly` creature; every artifact class is placed over the sweep.
 - **Bench** of the starting hero against its home guard, 110 maps of S, 220 battles a faction: the Order wins **99.1 %** and loses **8.8 %**, the forest wins **97.7 %** and loses **12.7 %**.
+- **density** (`src/game/mapgen/density.test.ts`): `rare` gives recorded maps of before the setting; over 20 maps per size every level holds more of what it covers than the one before, the default at least 1.5 times the treasure of `rare`; towns, mines, their guards, roads, ground, heroes and the promised objects are the same at every level; every map of every size and number of players at every level is sound: everything can be reached, a hero leaves its town on day 1 without a battle by the roads that `rare` leaves open, the ways to the home mines are free; the same setup gives the same map; an unknown level is refused.
 - `map size` literals: S **36**, M **72**, L **108** (`// brief:` this file, *What we adopt*).
 
 ## Sources

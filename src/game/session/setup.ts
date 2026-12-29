@@ -1,7 +1,7 @@
 // A new game from the setup screen's choices (docs/mechanics/difficulty.md#what-we-adopt): validated here,
 // built by the map generator, which also sets the session and the starting resources by difficulty.
-import type { Difficulty, GameState, MapSize } from "../core";
-import { MAX_PLAYERS, MIN_PLAYERS } from "../config";
+import type { Difficulty, GameState, MapDensity, MapSize } from "../core";
+import { MAP_DENSITY, MAX_PLAYERS, MIN_PLAYERS } from "../config";
 import { DEFAULT_CHALLENGE, FACTIONS, HEROES, challengeDef } from "../content";
 import { generateGame, type PlayerSetup } from "../mapgen";
 import { newChallenge } from "./challenge";
@@ -12,6 +12,8 @@ import { newChallenge } from "./challenge";
  */
 export interface GameSetup {
   size: MapSize;
+  /** How much is met on the map; absent: DEFAULT_MAP_DENSITY (docs/mechanics/map-generator.md#density-of-the-map). */
+  density?: MapDensity;
   players: PlayerSetup[];
   difficulty: Difficulty;
   seed: number;
@@ -39,6 +41,7 @@ function validate(setup: GameSetup): void {
     }
   }
   if (setup.challenge !== undefined && !challengeDef(setup.challenge)) throw new Error(`newGame: unknown challenge ${setup.challenge}`);
+  if (setup.density !== undefined && !Object.hasOwn(MAP_DENSITY, setup.density)) throw new Error(`newGame: unknown map density ${String(setup.density)}`);
   const { dayLimit = null } = setup;
   if (dayLimit !== null && !(Number.isInteger(dayLimit) && dayLimit >= 1)) throw new Error(`newGame: the day limit must be a whole number of days from 1 on, got ${dayLimit}`);
 }
@@ -52,7 +55,7 @@ export function newGame(setup: GameSetup): GameState {
   validate(setup);
   const played = setup.players.some((pl) => pl.isHuman);
   const challenge = (played ? setup.challenge : undefined) ?? DEFAULT_CHALLENGE;
-  const state = generateGame({ seed: setup.seed, size: setup.size, players: setup.players, difficulty: setup.difficulty, cheats: setup.cheats, challenge });
+  const state = generateGame({ seed: setup.seed, size: setup.size, density: setup.density, players: setup.players, difficulty: setup.difficulty, cheats: setup.cheats, challenge });
   state.session.challenge = newChallenge(state, challenge, played ? (setup.dayLimit ?? null) : null);
   state.currentPlayer = state.session.turnOrder[0];
   return state;

@@ -9,7 +9,9 @@ import {
   PLAYER_COLOR_IDS,
   type Difficulty,
   type GameSetup,
+  MAP_DENSITIES,
   type LandsGoalId,
+  type MapDensity,
   type MapSize,
   type PlayerColor,
 } from "../../game";
@@ -48,6 +50,7 @@ function initialRows(): Row[] {
  */
 export function NewGameScreen() {
   const [size, setSize] = useState<MapSize>("M");
+  const [density, setDensity] = useState<MapDensity>(() => sessionController.density);
   const [count, setCount] = useState(3);
   const [rows, setRows] = useState<Row[]>(initialRows);
   const [difficulty, setDifficulty] = useState<Difficulty>(1);
@@ -90,6 +93,7 @@ export function NewGameScreen() {
     }
     const setup: GameSetup = {
       size,
+      density,
       players: resolvePlayers(shown),
       difficulty,
       challenge,
@@ -166,6 +170,10 @@ export function NewGameScreen() {
               {limited ? t.challenges.limitHint(CHALLENGE_DAY_LIMITS[size]) : t.challenges.noLimitHint}
             </p>
             <Segmented label={s.mapSize} options={SIZES.map((v) => ({ value: v, label: `${v} · ${s.sizes[v]}` }))} value={size} onChange={setSize} />
+            <DensityScale value={density} onChange={setDensity} />
+            <p className="setup-hint" data-hint="density">
+              {s.densityHint}
+            </p>
             <Segmented label={s.playerCount} options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={changeCount} />
               </>
             )}
@@ -332,6 +340,27 @@ function HeroPicker(props: { faction: string; value: string; taken: string[]; on
             {s.close}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** The scale of how much is met on the map, from the least on the left; the chosen level is written beside the name of the scale. */
+export function DensityScale({ value, onChange }: { value: MapDensity; onChange: (v: MapDensity) => void }) {
+  const s = t.setup;
+  return (
+    <div className="setup-field" data-field="density">
+      <span className="setup-h density-title">
+        {s.density}
+        <b data-density={value}>{s.densities[value]}</b>
+      </span>
+      <div className="density-scale" role="radiogroup" aria-label={s.density}>
+        {MAP_DENSITIES.map((level) => (
+          <label key={level} className={level === value ? "on" : ""}>
+            <input type="radio" name="density" value={level} checked={level === value} onChange={() => onChange(level)} />
+            {s.densities[level]}
+          </label>
+        ))}
       </div>
     </div>
   );

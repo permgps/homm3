@@ -35,6 +35,7 @@ import {
   type GameState,
   type Hex,
   type MapObject,
+  type MapDensity,
   type MapSize,
   type NeutralReaction,
   type Point,
@@ -194,14 +195,15 @@ export class GameController implements PresenterHost {
   }
 
   /**
-   * A new game with the default setup (the dev console's __game.newGame(seed?, size?) and the «Новая карта»
+   * A new game with the default setup (the dev console's __game.newGame(seed?, size?, density?) and the «Новая карта»
    * buttons): map `size`, the human first with the first faction of FACTIONS, two computer players, normal
-   * difficulty, the given or a random seed; debug commands in dev builds only.
+   * difficulty, the given or a random seed, as much on the map as on the last one; debug commands in dev builds only.
    */
-  newGame(seed = Math.floor(Math.random() * 1_000_000), size: MapSize = "M"): void {
+  newGame(seed = Math.floor(Math.random() * 1_000_000), size: MapSize = "M", density: MapDensity = sessionController.density): void {
     const [first, second] = Object.keys(FACTIONS);
     sessionController.startNewGame({
       size,
+      density,
       players: [
         { color: PLAYER_COLOR_IDS[0], faction: first, isHuman: true },
         { color: PLAYER_COLOR_IDS[1], faction: second ?? first, isHuman: false },

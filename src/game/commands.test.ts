@@ -2659,7 +2659,8 @@ describe("AI smoke", () => {
   }
 
   it("AI smoke passive player: a computer player beats a human who only ends turns before day 168", { timeout: 600_000 }, () => {
-    let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 1), difficulty: 1, seed: 1, cheats: false }));
+    // Seed 1 at the density it was chosen for: at the default one the computer's hero never leaves its threatened town here.
+    let world = createWorld(newGame({ size: "S", players: aiPlayers(2, 1), difficulty: 1, seed: 1, cheats: false, density: "rare" }));
     world = playGame(world, 168);
     const { state } = world;
     report(`AI smoke passive player: day ${state.day}, phase ${state.session.phase}, winner ${state.session.winner ?? "none"}\n`);

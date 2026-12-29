@@ -314,6 +314,8 @@ The limits and what they say:
 | Order wins at the stages 0, I, II, III (*The bench with the stages*) | 45–65 % | — | 59.08, 60.58, 56.00, 50.75 % | the same | yes |
 | onslaught against fortitude at the stages I, II, III | neither above 60 % | — | 41.67, 41.33, 44.33 % | the same | yes |
 
+"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. Figures and options: [map-generator](map-generator.md#density-of-the-map).
+
 What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
 
 | Computer player and numbers | Games | First advancement | Stage II | First battle | Without a winner | Battles with neutrals |

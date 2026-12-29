@@ -18,6 +18,9 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/game/adventure/adventure.test.ts` | Map generation (determinism, relief, terrains, towns), step costs and pathing, hero selection, visiting objects, mines and income, guards and zones of control, chests, weekly neutral growth, battle results on the map |
 | `src/game/battle/battle.test.ts` | Hex geometry, stack splitting, determinism and serializability, deployment and turn order, movement, melee and retaliation, shooter rules, damage vs defense, AI legality |
 | `src/game/commands.test.ts` | `dispatch`: refusals change nothing, caches stay fresh, a whole battle as commands, replay of a command log |
+| `src/game/mapgen/density.test.ts` | The five levels of how much is met on a map: counts by size and level, what stays the same for a seed (towns, mines, roads, heroes), recorded maps of «rare», every map sound: reached objects, free roads, a way out of the town without a battle |
+| `src/app/session/density.test.ts` | The density of the last game started or loaded is the one the next begins with |
+| `src/ui/session/NewGameScreen.test.tsx` | The setup of a new game: chosen heroes, density of the map; the regions mode has no density |
 | `src/game/save.test.ts` | Save round-trip, migration from version 1, broken and future saves |
 | `src/app/settings.test.ts` | Settings parsing and fallback to defaults (incl. haptics) |
 | `src/app/layout.test.ts` | Layout picked from the viewport (desktop / compact-landscape / portrait), thresholds, input mode |

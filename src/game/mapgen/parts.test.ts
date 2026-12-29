@@ -153,7 +153,8 @@ function fingerprint(text: string): number {
 
 describe("the map of every other game", () => {
   // Recorded from the generator as it was before the mines had guards of their own: the whole state of gameOptions(seed)
-  // but for what stands guard, whose kind and number a new creature changes, and for the places beside the mines.
+  // at the density that keeps those maps, but for what stands guard, whose kind and number a new creature changes, and
+  // for the places beside the mines.
   const SEED = [1, 2, 3, 7, 1234567];
   const BEFORE: Record<MapSize, number[]> = {
     S: [989683659, 657298098, 354015932, 3644234383, 1220467363],
@@ -179,8 +180,8 @@ describe("the map of every other game", () => {
     for (const size of SIZES) {
       for (const [i, seed] of SEED.entries()) {
         for (const challenge of size === "S" ? [undefined, "lastRuler", "crownLands", "treasury", "huntRuler"] : [undefined]) {
-          const state = generateGame({ ...gameOptions(seed), size, ...(challenge ? { challenge } : {}) });
-          const { challenge: _challenge, outcome: _outcome, ...session } = state.session;
+          const state = generateGame({ ...gameOptions(seed), size, density: "rare", ...(challenge ? { challenge } : {}) });
+          const { challenge: _challenge, outcome: _outcome, density: _density, ...session } = state.session;
           // A field of a later mode, null in every game made here; the version of the save is the one of the record.
           const { lands, ...rest } = state;
           expect(lands).toBeNull();

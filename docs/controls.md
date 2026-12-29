@@ -50,6 +50,7 @@ The game opens on the main menu.
 | Action | Input |
 |--------|-------|
 | Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
+| How much is met on the map («Частота объектов на карте») | Click or tap one of the five stops of the scale or its name, «Очень редко» … «Очень часто», or move along it with the arrow keys; the chosen one is written above the scale. The screen opens with the level of the last game. Not in «Война земель» |
 | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
 | A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
 | A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |

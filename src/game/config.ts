@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { Difficulty, ErrandDifficulty, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, TerrainId, Tier } from "./core";
+import type { Difficulty, ErrandDifficulty, MapDensity, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, TerrainId, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -194,10 +194,6 @@ export const WEEKS_PER_MONTH = 4;
 export const NEUTRAL_WEEKLY_GROWTH = 0.1;
 /** Weekly growth never takes a neutral stack above this size. docs/mechanics/neutral-creatures.md#weekly-growth */
 export const NEUTRAL_MAX_COUNT = 9999;
-/** New wandering stacks at the start of every week but the first, by map size. docs/mechanics/neutral-creatures.md#new-packs */
-export const WEEKLY_PACKS: Record<MapSize, number> = { S: 16, M: 40, L: 72 };
-/** No new stack appears while the map holds this many, guards of mines among them. docs/mechanics/neutral-creatures.md#new-packs */
-export const MAX_MAP_PACKS: Record<MapSize, number> = { S: 80, M: 200, L: 370 };
 /** A new stack keeps this many tiles (the greater coordinate difference) from every town and from the other new ones. docs/mechanics/neutral-creatures.md#new-packs */
 export const WEEKLY_PACK_DISTANCE = 4;
 /** Strength (AI value) of a new stack at that distance in the first week it may come. docs/mechanics/neutral-creatures.md#new-packs */
@@ -1015,6 +1011,20 @@ export const ZONE_GUARD_TIERS: Record<"start" | "intermediate" | "centre", reado
 }; // brief: docs/mechanics/map-generator.md#configts-keys
 /** One treasure group per this many land tiles of a zone. Our value. */
 export const ZONE_TILES_PER_TREASURE_GROUP = 64; // brief: docs/mechanics/map-generator.md#configts-keys
+/**
+ * What each level of the density of a map gives: `treasure` times the treasure groups of a zone, `weeklyPacks` new
+ * wandering stacks at the start of every week but the first, none while the map holds `maxPacks` stacks (the guards
+ * counted). Our values: docs/mechanics/map-generator.md#density-of-the-map, docs/mechanics/neutral-creatures.md#new-packs
+ */
+export const MAP_DENSITY: Record<MapDensity, { treasure: number; weeklyPacks: Record<MapSize, number>; maxPacks: Record<MapSize, number> }> = {
+  veryRare: { treasure: 0.5, weeklyPacks: { S: 8, M: 20, L: 36 }, maxPacks: { S: 40, M: 100, L: 185 } },
+  rare: { treasure: 1, weeklyPacks: { S: 12, M: 30, L: 54 }, maxPacks: { S: 60, M: 150, L: 280 } },
+  normal: { treasure: 2, weeklyPacks: { S: 16, M: 40, L: 72 }, maxPacks: { S: 80, M: 200, L: 370 } },
+  often: { treasure: 3, weeklyPacks: { S: 20, M: 50, L: 90 }, maxPacks: { S: 100, M: 250, L: 460 } },
+  veryOften: { treasure: 4, weeklyPacks: { S: 24, M: 60, L: 108 }, maxPacks: { S: 120, M: 300, L: 555 } },
+};
+/** The density of a game whose setup or save names none. */
+export const DEFAULT_MAP_DENSITY: MapDensity = "normal"; // brief: docs/mechanics/map-generator.md#density-of-the-map
 /** A treasure group's object is worth between the group's total divided by this and the total. */
 export const GROUP_VALUE_DIVISOR = 4; // brief: docs/mechanics/map-generator.md#configts-keys
 /** The home mines: every town, a player's or a neutral one, has one of each near its gate. */

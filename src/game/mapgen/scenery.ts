@@ -143,6 +143,22 @@ export class Builder {
     });
   }
 
+  /** Goes on with the map another builder made: what it took and keeps clear, and the places of `objects` in the zones. */
+  protected continueFrom(other: Builder, objects: readonly MapObject[]): void {
+    this.taken = Uint8Array.from(other.taken);
+    this.open = Uint8Array.from(other.open);
+    for (const o of objects) if (o.kind !== "obstacle" && o.kind !== "decor") this.zoneAnchors[this.zoneAt(o.x, o.y)].push({ x: o.x, y: o.y });
+  }
+
+  /** Whether nothing was put on the tile and nothing asked to keep it clear. */
+  protected isUntouched(i: number): boolean {
+    return this.taken[i] === 0;
+  }
+
+  protected tilesOf(zone: number): readonly number[] {
+    return this.zoneTiles[zone] ?? [];
+  }
+
   /** The zone of a tile. */
   zoneAt(x: number, y: number): number {
     return this.tileZone[tileIndex(this.map, x, y)];
@@ -273,15 +289,18 @@ export class Builder {
    * candidates by distance to the nearest of them (docs/mechanics/map-generator.md#what-we-adopt).
    */
   findFreeInZone(zone: number): Point | null {
-    const tiles = this.zoneTiles[zone] ?? [];
     const width = this.map.width;
-    const spots: number[] = [];
-    for (const i of tiles) if (this.isSpot(i % width, Math.floor(i / width))) spots.push(i);
+    return this.farthest(zone, this.tilesOf(zone).filter((i) => this.isSpot(i % width, Math.floor(i / width))), 24);
+  }
+
+  /** Of up to `tried` places drawn from `spots` the one farthest from the objects of the zone; null without a spot. */
+  protected farthest(zone: number, spots: readonly number[], tried: number): Point | null {
     if (spots.length === 0) return null;
+    const width = this.map.width;
     const anchors = this.zoneAnchors[zone];
     let best = -1;
     let bestD = -1;
-    for (let k = 0; k < Math.min(24, spots.length); k++) {
+    for (let k = 0; k < Math.min(tried, spots.length); k++) {
       const i = spots[Math.floor(this.rng() * spots.length)];
       const x = i % width;
       const y = Math.floor(i / width);

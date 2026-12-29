@@ -3,12 +3,13 @@
 // challenge's combination, objects by zone value, scenery, reachability), players and their starting heroes, and the
 // returned state. Deterministic for the same options.
 // docs/mechanics/map-generator.md#what-we-adopt
-import { createRng, type Difficulty, type GameMap, type GameState, type Hero, type MapSize } from "../core";
+import { createRng, type Difficulty, type GameMap, type GameState, type Hero, type MapDensity, type MapSize } from "../core";
 import { DEFAULT_CHALLENGE, challengeDef, goalParts } from "../content";
-import { GUARD_PROTECTION_INDEX, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
+import { DEFAULT_MAP_DENSITY, GUARD_PROTECTION_INDEX, MAP_DENSITY, MAP_SIZE_TILES, SCOUT_RADIUS_TOWN, ZONE_CONNECTION_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { reveal } from "../world";
 import { createHero, heroMovementPoints, scoutingRadius } from "../hero";
 import { refreshErrands, refreshTavern, rollHeroArmy } from "../town";
+import { applyDensity } from "./density";
 import { guardArmy, guardTotal, placeMineGuards, placeMonster } from "./guards";
 import { ensureChestArtifact, fillPrisons, placeDwellingShare, placeEveryVisitable, placeHomeMines, placeMines, placeStartKits, placeTowns, placeTreasure, zoneAnchor, type Placement } from "./objects";
 import { ensureGoalParts, placeGoalParts } from "./parts";
@@ -23,6 +24,8 @@ export interface MapGenOptions {
   cheats?: boolean;
   /** The map's size; its tiles are MAP_SIZE_TILES[size]. */
   size: MapSize;
+  /** How much is met on the map; absent: DEFAULT_MAP_DENSITY (docs/mechanics/map-generator.md#density-of-the-map). */
+  density?: MapDensity;
   /** 2–4 seats, at most one human; player i is seat i. */
   players: PlayerSetup[];
   /** The game's difficulty: the players' starting resources by it, and stored in the session (docs/mechanics/difficulty.md). */
@@ -33,9 +36,10 @@ export interface MapGenOptions {
 
 /** Throws an Error naming the broken rule when the options cannot make a game. */
 function validate(options: MapGenOptions): void {
-  const { players, challenge } = options;
+  const { players, challenge, density } = options;
   if (challenge !== undefined && !challengeDef(challenge)) throw new Error(`generateGame: unknown challenge ${challenge}`);
   if (!(options.size in MAP_SIZE_TILES)) throw new Error(`generateGame: unknown map size ${String(options.size)}`);
+  if (density !== undefined && !Object.hasOwn(MAP_DENSITY, density)) throw new Error(`generateGame: unknown map density ${String(density)}`);
   if (players.length < 2 || players.length > 4) throw new Error(`generateGame: 2 to 4 players are required, got ${players.length}`);
   checkSeats("generateGame", players);
 }
@@ -85,7 +89,7 @@ export function generateGame(options: MapGenOptions): GameState {
   placeStartKits(placement);
   placeEveryVisitable(placement);
   placeDwellingShare(placement, options);
-  placeTreasure(placement);
+  const groups = placeTreasure(placement);
   ensureChestArtifact(placement);
 
   // --- Scenery and reachability --------------------------------------------
@@ -109,7 +113,7 @@ export function generateGame(options: MapGenOptions): GameState {
     return createHero({ id: player.id + 1, defId, owner: player.id, at: { x: town.x, y: town.y + 1 }, army: rollHeroArmy(defId, rng) });
   });
 
-  const state = newState({ seed, map, objects: gen.objects, heroes, players, nextId: gen.nextId, cheats: options.cheats ?? false, chosen, difficulty, size: options.size, challenge });
+  const state = newState({ seed, map, objects: gen.objects, heroes, players, nextId: gen.nextId, cheats: options.cheats ?? false, chosen, difficulty, size: options.size, density: options.density, challenge });
   // Movement points and sight come from the hero rules, once the state exists.
   for (const hero of state.heroes) {
     hero.maxMp = heroMovementPoints(state, hero);
@@ -124,5 +128,7 @@ export function generateGame(options: MapGenOptions): GameState {
   for (const p of state.players) refreshErrands(state, p.id);
   // The guards of mines, drawn from what is left of the generator's own stream: the rest of the map is what it was without them.
   placeMineGuards(state, rng);
+  // Last of all and from a stream of its own: what the density does not cover is the same at every level.
+  applyDensity(state, placement, groups, startGate, options.density ?? DEFAULT_MAP_DENSITY);
   return state;
 }

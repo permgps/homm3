@@ -4,7 +4,7 @@ import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionController } from "../../app/session/sessionController";
 import { t } from "../../i18n";
-import { NewGameScreen } from "./NewGameScreen";
+import { DensityScale, NewGameScreen } from "./NewGameScreen";
 
 vi.mock("../../app/audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 
@@ -56,6 +56,19 @@ describe("the new-game screen starts the game with the heroes chosen on it", () 
     choose(draw(), 1, { faction: "forest", hero: COMPUTER });
     start(draw());
     expect(started.mock.calls[0][0].players.slice(0, 2).map((p) => p.heroDefId)).toEqual([HUMAN, COMPUTER]);
+  });
+
+  it("the density chosen on the scale, the default until then", () => {
+    const started = vi.spyOn(sessionController, "startNewGame").mockImplementation(() => {});
+    const draw = screen();
+    const scale = (tree: Element[]) => tree.find((e) => e.type === DensityScale);
+    start(draw());
+    (scale(draw())!.props.onChange as (v: string) => void)("veryOften");
+    start(draw());
+    expect(started.mock.calls.map(([setup]) => setup.density)).toEqual(["normal", "veryOften"]);
+    // A game of regions has no such map.
+    (draw().find((e) => e.props.label === t.lands.mode)!.props.onChange as (v: string) => void)("lands");
+    expect(scale(draw())).toBeUndefined();
   });
 
   it("a game of regions, which also keeps who was chosen", () => {

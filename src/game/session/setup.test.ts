@@ -49,6 +49,16 @@ function ownTowns(state: GameState, playerId: number) {
 }
 
 describe("newGame", () => {
+  it("hands the density of the map on and refuses an unknown one", () => {
+    const things = (density?: GameSetup["density"]) => newGame(setup({ density })).objects.filter((o) => o.kind !== "obstacle" && o.kind !== "decor").length;
+    expect(things("veryRare")).toBeLessThan(things("rare"));
+    expect(things("rare")).toBeLessThan(things());
+    expect(things()).toBe(things("normal"));
+    expect(things("normal")).toBeLessThan(things("veryOften"));
+    expect(newGame(setup({ density: "veryOften" })).session.density).toBe("veryOften");
+    for (const bad of ["", "all", "toString"]) expect(() => newGame(setup({ density: bad as GameSetup["density"] })), bad).toThrow(/density/);
+  });
+
   for (const level of [0, 1, 2, 3, 4] as Difficulty[]) {
     it(`difficulty ${level} gives the human and the computer the brief's starting resources`, () => {
       const state = newGame(setup({ difficulty: level }));

@@ -4,11 +4,11 @@
 import { DIRS8, inBounds, pick, rollState, type GameState, type MapSize, type MonsterObject, type Point } from "../core";
 import {
   DAYS_PER_WEEK,
+  DEFAULT_MAP_DENSITY,
   FAR_FROM_TOWN,
   LATE_STAGE_WEEK,
-  MAX_MAP_PACKS,
+  MAP_DENSITY,
   NEUTRAL_WEEKLY_GROWTH,
-  WEEKLY_PACKS,
   WEEKLY_PACK_DISTANCE,
   WEEKLY_PACK_SLOPE,
   WEEKLY_PACK_STRENGTH,
@@ -80,15 +80,16 @@ function places(state: GameState, world: World): Point[] {
 }
 
 /**
- * New wandering stacks of a week that is not the first: WEEKLY_PACKS of the map's size, as far as MAX_MAP_PACKS and the
- * places allow, WEEKLY_PACK_DISTANCE tiles from each other. Creatures of the later stages come only far from the towns
+ * New wandering stacks of a week that is not the first: `weeklyPacks` of the game's density and size, as far as
+ * `maxPacks` and the places allow, WEEKLY_PACK_DISTANCE tiles from each other. Creatures of the later stages come only far from the towns
  * and from LATE_STAGE_WEEK on. None in the regions mode, which has no open map. Mutates.
  */
 export function spawnWeeklyPacks(state: GameState, world: World): AdventureEvent[] {
   if (state.lands) return [];
-  const { size } = state.session;
+  const { size, density = DEFAULT_MAP_DENSITY } = state.session;
+  const { weeklyPacks, maxPacks } = MAP_DENSITY[density];
   const week = weeksPassed(state) + 1;
-  const count = Math.min(WEEKLY_PACKS[size], MAX_MAP_PACKS[size] - state.objects.filter((o) => o.kind === "monster").length);
+  const count = Math.min(weeklyPacks[size], maxPacks[size] - state.objects.filter((o) => o.kind === "monster").length);
   if (week < 2 || count <= 0) return [];
   const rng = () => rollState(state);
   const towns = state.objects.filter((o) => o.kind === "town");

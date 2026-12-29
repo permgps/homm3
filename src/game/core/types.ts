@@ -557,6 +557,10 @@ export const PLAYER_COLOR_IDS: readonly PlayerColor[] = ["blue", "red", "green",
 /** Size of a generated map (docs/mechanics/map-generator.md#what-we-adopt); its tiles are config MAP_SIZE_TILES. */
 export type MapSize = "S" | "M" | "L";
 
+/** How much a hero meets on a map, from the least to the most (docs/mechanics/map-generator.md#density-of-the-map); the numbers are config MAP_DENSITY. */
+export const MAP_DENSITIES = ["veryRare", "rare", "normal", "often", "veryOften"] as const;
+export type MapDensity = (typeof MAP_DENSITIES)[number];
+
 /** Game difficulty, 0 (easiest) … 4; 1 is normal. */
 export type Difficulty = 0 | 1 | 2 | 3 | 4;
 
@@ -873,6 +877,8 @@ export interface BeatenHero {
 export interface SessionState {
   difficulty: Difficulty;
   size: MapSize;
+  /** How much is met on the map; absent (a game of regions, a save from before the setting): DEFAULT_MAP_DENSITY. */
+  density?: MapDensity;
   phase: "playing" | "over";
   winner: number | null;
   turnOrder: number[];
