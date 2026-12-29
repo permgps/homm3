@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Resources } from "../core";
-import { FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS } from "../content";
+import { FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, dwellingStage } from "../content";
 import { DWELLING_COST_TOLERANCE_PERCENT } from "../config";
 import { startNewDay } from "../adventure";
 import { addTown, flatWorld } from "../testing";
@@ -223,7 +223,7 @@ describe("skeleton", () => {
   const SPECIAL_ROWS: Record<string, string[]> = { order: ["knightsCourt"], forest: ["springOfLuck"] };
 
   for (const faction of FACTION_IDS) {
-    it(`${faction} has the generic skeleton, 7 + 7 dwellings and its growth building`, () => {
+    it(`${faction} has the generic skeleton, 7 dwellings with three upgrades each and its growth building`, () => {
       // brief: docs/mechanics/town-buildings.md#generic-rows-the-same-in-both-trees
       const tree = TOWN_BUILDINGS[faction];
       const guild = Array.from({ length: FACTIONS[faction].mageGuildMax }, (_, i) => `mageGuild${i + 1}`);
@@ -241,7 +241,7 @@ describe("skeleton", () => {
         "blacksmith",
         ...guild,
         ...[1, 2, 3, 4, 5, 6, 7].map((t) => `dwelling${t}`),
-        ...[1, 2, 3, 4, 5, 6, 7].map((t) => `dwelling${t}Upgrade1`),
+        ...[1, 2, 3, 4, 5, 6, 7].flatMap((t) => [1, 2, 3].map((stage) => `dwelling${t}Upgrade${stage}`)),
       ];
       for (const id of expected) expect(tree[id], id).toBeDefined();
       expect(tree[`mageGuild${guild.length + 1}`]).toBeUndefined();
@@ -298,13 +298,13 @@ describe("costs", () => {
       }
     });
 
-    it(`${faction}: every dwelling costs within ±10 % of its tier median`, () => {
+    it(`${faction}: every dwelling and its first upgrade cost within ±10 % of their tier median`, () => {
       // brief: docs/mechanics/town-buildings.md#dwelling-cost-medians (band floor(m·90/100)…ceil(m·110/100))
       expect(DWELLING_COST_TOLERANCE_PERCENT).toBe(10);
-      const dwellings = Object.entries(TOWN_BUILDINGS[faction]).filter(([, row]) => row.kind === "dwelling");
+      const dwellings = Object.entries(TOWN_BUILDINGS[faction]).filter(([, row]) => row.kind === "dwelling" && dwellingStage(row) <= 1);
       expect(dwellings).toHaveLength(14);
       for (const [id, row] of dwellings) {
-        const median = DWELLING_MEDIANS[`${row.tier}${row.upgraded ? "u" : ""}`];
+        const median = DWELLING_MEDIANS[`${row.tier}${dwellingStage(row) === 1 ? "u" : ""}`];
         for (const r of RESOURCE_IDS) {
           const m = median[r] ?? 0;
           const cost = row.cost[r] ?? 0;

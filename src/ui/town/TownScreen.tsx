@@ -9,8 +9,8 @@ import { shownTownIncome } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { useUI } from "../../app/store";
 import { TownScene } from "../../render/TownScene";
-import { TOWN_BUILDINGS, activeBuildings, RESOURCE_IDS, type GameState, type TownObject } from "../../game";
-import { t } from "../../i18n";
+import { TOWN_BUILDINGS, activeBuildings, shownBuildings, RESOURCE_IDS, type GameState, type TownObject } from "../../game";
+import { buildingInline, t } from "../../i18n";
 import { InfoCard } from "../hero/InfoCard";
 import { BlacksmithDialog } from "./BlacksmithDialog";
 import { BuildGrid } from "./BuildGrid";
@@ -106,7 +106,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
   const justBuilt = useTown((st) => st.justBuilt);
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const active = activeBuildings(game, town.id);
+  const shown = shownBuildings(game, town.id);
   const kinds = activeKinds(game, town);
   const income = shownTownIncome(game, town);
   // A region's town says its income in the words of the region's card.
@@ -127,15 +127,15 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
     };
   }, []);
 
-  const activeKey = active.join(",");
+  const shownKey = shown.join(",");
   useEffect(() => {
     let appeared: string | null = null;
     if (justBuilt && justBuilt.seq !== seenBuilt.current && justBuilt.townId === town.id) appeared = justBuilt.building;
     seenBuilt.current = justBuilt?.seq ?? seenBuilt.current;
-    sceneRef.current?.setTown({ faction: town.faction, buildings: active, appeared });
-    // active is derived from activeKey; rev bumps on every town event.
+    sceneRef.current?.setTown({ faction: town.faction, buildings: shown, appeared });
+    // shown is derived from shownKey; rev bumps on every town event.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [town.id, town.faction, activeKey, rev, justBuilt]);
+  }, [town.id, town.faction, shownKey, rev, justBuilt]);
 
   return (
     <div className="town-screen" role="dialog" aria-label={s.label(town.name)} data-town={town.id}>
@@ -156,7 +156,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
       </header>
       <div className="ts-pano" ref={hostRef} role="img" aria-label={`${s.panorama}. ${s.panoramaHint}`} />
       <div className="ts-army">
-        <GarrisonRows game={game} town={town} hint={hovered ? (t.buildings[town.faction]?.[hovered]?.name ?? null) : null} />
+        <GarrisonRows game={game} town={town} hint={hovered ? buildingInline(town.faction, hovered) : null} />
       </div>
       <nav className="ts-side" aria-label={s.label(town.name)}>
         <QuickButtons kinds={kinds} />

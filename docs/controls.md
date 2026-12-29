@@ -209,7 +209,7 @@ The card of a wandering stack (right-click, or hold the button or a finger ~0.5 
 |--------|--------------------|-------|
 | Open | Enter your own town with a hero, click its tiles on the map, click a town of the list twice (first selects it and centres the map on it, second opens; after a hero or another town was chosen the next click is a first one again), or click the upper part of its card in the kingdom overview | Tap the town on the map (or enter it with a hero); tap a town in the list twice (the same rule), or tap the upper part of its card in the kingdom overview |
 | Functions | Click a building in the panorama, or a quick button («Строительство», «Найм», «Рынок», «Таверна», «Гильдия магов», «Кузница») | The quick buttons (on a sideways phone also «Армия»); on an upright phone the panorama is a reduced strip and the buttons and lists are the main path; a tap on a building opens its function |
-| Building name | The panorama has no labels: hover a building and its name shows in the hint line under the army rows | Long-press the building (its card carries the name) |
+| Building name | The panorama has no labels: hover a building and its name shows in the hint line under the army rows, for a dwelling with the level of its creatures and its upgrade | Long-press the building (its card carries the name and that line) |
 | Information | Right-click, or hold ~0.5 s, a building or a creature | Long-press a building or a creature |
 | Leave | «Выйти» or `Esc` (a card or dialog on top first); other hotkeys are blocked while the screen is open | «Выйти» |
 
@@ -218,7 +218,7 @@ The card of a wandering stack (right-click, or hold the button or a finger ~0.5 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Open | «Строительство» or the construction building | «Строительство» |
-| Pick a building | Click a cell: its state is built / can build / not enough resources / missing requirements / already built today | Tap a cell |
+| Pick a building | Click a cell: its state is built / can build / not enough resources / missing requirements / already built today. The card of an upgrade of a dwelling also says how many of your stacks wait for it | Tap a cell |
 | Build | «Построить» in the card (one building per day) | «Построить» |
 | Back | `Esc` or «Назад» | «Назад» |
 

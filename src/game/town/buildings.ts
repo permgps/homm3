@@ -2,7 +2,7 @@
 // `build` command. docs/mechanics/town-buildings.md#formula,
 // docs/mechanics/town-hall-fort.md#formula (the single capitol).
 import type { CommandOutcome, GameState, Resources, Tier, TownObject } from "../core";
-import { CREATURES, FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, isBuildingId, type BuildingDef } from "../content";
+import { CREATURES, FACTIONS, RESOURCE_IDS, TOWN_BUILDINGS, buildingChain, isBuildingId, type BuildingDef } from "../content";
 import { MAX_CAPITOLS_PER_PLAYER } from "../config";
 import { learnGuildSpells, type MagicEvent } from "../magic";
 import { garrisonHero, visitingHero } from "./defense";
@@ -33,6 +33,19 @@ function activeOf(town: TownObject): string[] {
 export function activeBuildings(state: GameState, townId: number): string[] {
   const town = getTown(state, townId);
   return town ? activeOf(town) : [];
+}
+
+/** The buildings a town is seen by: of its active ones the highest step of every chain, in built order; [] for an unknown town. Pure. */
+export function shownBuildings(state: GameState, townId: number): string[] {
+  const town = getTown(state, townId);
+  if (!town) return [];
+  const top = new Map<string, { id: string; step: number }>();
+  for (const id of activeOf(town)) {
+    const { key, step } = buildingChain(town.faction, id);
+    const other = top.get(key);
+    if (!other || other.step < step) top.set(key, { id, step });
+  }
+  return [...top.values()].map((b) => b.id);
 }
 
 /** The town's fortification: the highest walls effect among its active buildings (fort 1, citadel 2, castle 3), 0 without. Pure. */
@@ -98,7 +111,7 @@ export function basicGrowth(faction: string, tier: Tier): number {
  * Orders a building: pays its cost, adds it to the built list and marks the
  * town as having built today. A new basic dwelling puts its tier's basic
  * growth in stock at once (docs/mechanics/creature-growth.md#what-we-adopt);
- * an upgraded dwelling adds nothing (one stock per tier); a guild level gives
+ * an upgrade of a dwelling adds nothing (one stock per tier); a guild level gives
  * the town a spell list for that level, rolled at once, and the town's heroes
  * learn the new spells they may learn (docs/mechanics/mage-guild.md#what-we-adopt). Refused with
  * "invalid" for an unknown town or building id, "resources" when the owner

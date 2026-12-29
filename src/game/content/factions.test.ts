@@ -329,7 +329,7 @@ function skeleton(guildMax: number): string[] {
     "resourceSilo",
     "blacksmith",
     ...Array.from({ length: guildMax }, (_, i) => `mageGuild${i + 1}`),
-    ...[1, 2, 3, 4, 5, 6, 7].flatMap((t) => [`dwelling${t}`, `dwelling${t}Upgrade1`]),
+    ...[1, 2, 3, 4, 5, 6, 7].flatMap((t) => [`dwelling${t}`, `dwelling${t}Upgrade1`, `dwelling${t}Upgrade2`, `dwelling${t}Upgrade3`]),
   ];
 }
 

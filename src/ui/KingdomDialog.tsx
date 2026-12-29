@@ -17,17 +17,17 @@ import { useUI } from "../app/store";
 import { stackLabel, stackMark } from "../app/stackLevels";
 import {
   RESOURCE_IDS,
-  activeBuildings,
   hiredCreature,
   maxMana,
   regionOfHero,
+  shownBuildings,
   type GameState,
   type Hero,
   type Resources,
   type Tier,
   type TownObject,
 } from "../game";
-import { creatureName, t } from "../i18n";
+import { buildingInline, creatureName, t } from "../i18n";
 import { BUILDING_ICONS, UI_ICON_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
@@ -194,9 +194,9 @@ function TownHero({ role, hero, label, none }: { role: "garrison-hero" | "visiti
  * be hired, today's building and income; a tap opens the town, a long press names the buildings), its garrison hero
  * and its visiting hero (their screens) and the stacks of its garrison, which are shown only.
  */
-function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
-  const built = activeBuildings(game, town.id);
-  const names = built.map((id) => t.buildings[town.faction]?.[id]?.name ?? id);
+export function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
+  const built = shownBuildings(game, town.id);
+  const names = built.map((id) => buildingInline(town.faction, id));
   const hire = forHire(town);
   const open = () => {
     controller.closeKingdom();

@@ -26,8 +26,8 @@
   },
   "forest_villageHall": {
    "frame": {
-    "x": 237,
-    "y": 1448,
+    "x": 348,
+    "y": 1962,
     "w": 174,
     "h": 183
    },
@@ -50,8 +50,8 @@
   },
   "icon_building_forest_villageHall": {
    "frame": {
-    "x": 1848,
-    "y": 1657,
+    "x": 158,
+    "y": 2342,
     "w": 83,
     "h": 88
    },
@@ -74,8 +74,8 @@
   },
   "forest_townHall": {
    "frame": {
-    "x": 664,
-    "y": 1196,
+    "x": 1366,
+    "y": 1493,
     "w": 193,
     "h": 216
    },
@@ -98,8 +98,8 @@
   },
   "icon_building_forest_townHall": {
    "frame": {
-    "x": 1935,
-    "y": 1657,
+    "x": 245,
+    "y": 2342,
     "w": 78,
     "h": 88
    },
@@ -122,8 +122,8 @@
   },
   "forest_cityHall": {
    "frame": {
-    "x": 1407,
-    "y": 868,
+    "x": 811,
+    "y": 1209,
     "w": 223,
     "h": 259
    },
@@ -146,8 +146,8 @@
   },
   "icon_building_forest_cityHall": {
    "frame": {
-    "x": 4,
-    "y": 1829,
+    "x": 327,
+    "y": 2342,
     "w": 75,
     "h": 88
    },
@@ -170,7 +170,7 @@
   },
   "forest_capitol": {
    "frame": {
-    "x": 4,
+    "x": 338,
     "y": 868,
     "w": 307,
     "h": 324
@@ -194,8 +194,8 @@
   },
   "icon_building_forest_capitol": {
    "frame": {
-    "x": 83,
-    "y": 1829,
+    "x": 406,
+    "y": 2342,
     "w": 83,
     "h": 88
    },
@@ -218,8 +218,8 @@
   },
   "forest_fort": {
    "frame": {
-    "x": 1014,
-    "y": 1448,
+    "x": 1125,
+    "y": 1962,
     "w": 377,
     "h": 173
    },
@@ -242,8 +242,8 @@
   },
   "icon_building_forest_fort": {
    "frame": {
-    "x": 464,
-    "y": 1921,
+    "x": 4,
+    "y": 2566,
     "w": 88,
     "h": 38
    },
@@ -266,8 +266,8 @@
   },
   "forest_citadel": {
    "frame": {
-    "x": 1012,
-    "y": 1196,
+    "x": 4,
+    "y": 1743,
     "w": 471,
     "h": 215
    },
@@ -290,8 +290,8 @@
   },
   "icon_building_forest_citadel": {
    "frame": {
-    "x": 556,
-    "y": 1921,
+    "x": 96,
+    "y": 2566,
     "w": 88,
     "h": 38
    },
@@ -314,8 +314,8 @@
   },
   "forest_castle": {
    "frame": {
-    "x": 600,
-    "y": 868,
+    "x": 4,
+    "y": 1209,
     "w": 534,
     "h": 280
    },
@@ -338,8 +338,8 @@
   },
   "icon_building_forest_castle": {
    "frame": {
-    "x": 372,
-    "y": 1921,
+    "x": 1936,
+    "y": 2476,
     "w": 88,
     "h": 44
    },
@@ -362,8 +362,8 @@
   },
   "forest_tavern": {
    "frame": {
-    "x": 1694,
-    "y": 1196,
+    "x": 1137,
+    "y": 1743,
     "w": 211,
     "h": 207
    },
@@ -386,8 +386,8 @@
   },
   "icon_building_forest_tavern": {
    "frame": {
-    "x": 1010,
-    "y": 1829,
+    "x": 4,
+    "y": 2476,
     "w": 88,
     "h": 86
    },
@@ -410,8 +410,8 @@
   },
   "forest_marketplace": {
    "frame": {
-    "x": 1395,
-    "y": 1448,
+    "x": 1506,
+    "y": 1962,
     "w": 183,
     "h": 173
    },
@@ -434,8 +434,8 @@
   },
   "icon_building_forest_marketplace": {
    "frame": {
-    "x": 1194,
-    "y": 1829,
+    "x": 188,
+    "y": 2476,
     "w": 88,
     "h": 83
    },
@@ -458,8 +458,8 @@
   },
   "forest_resourceSilo": {
    "frame": {
-    "x": 1694,
-    "y": 1657,
+    "x": 4,
+    "y": 2342,
     "w": 150,
     "h": 130
    },
@@ -482,8 +482,8 @@
   },
   "icon_building_forest_resourceSilo": {
    "frame": {
-    "x": 1654,
-    "y": 1829,
+    "x": 740,
+    "y": 2476,
     "w": 88,
     "h": 75
    },
@@ -506,8 +506,8 @@
   },
   "forest_blacksmith": {
    "frame": {
-    "x": 297,
-    "y": 1657,
+    "x": 560,
+    "y": 2165,
     "w": 226,
     "h": 162
    },
@@ -530,8 +530,8 @@
   },
   "icon_building_forest_blacksmith": {
    "frame": {
-    "x": 1930,
-    "y": 1829,
+    "x": 1200,
+    "y": 2476,
     "w": 88,
     "h": 62
    },
@@ -554,8 +554,8 @@
   },
   "forest_mageGuild1": {
    "frame": {
-    "x": 1582,
-    "y": 1448,
+    "x": 1693,
+    "y": 1962,
     "w": 185,
     "h": 173
    },
@@ -578,8 +578,8 @@
   },
   "icon_building_forest_mageGuild1": {
    "frame": {
-    "x": 1378,
-    "y": 1829,
+    "x": 372,
+    "y": 2476,
     "w": 88,
     "h": 82
    },
@@ -602,8 +602,8 @@
   },
   "forest_mageGuild2": {
    "frame": {
-    "x": 4,
-    "y": 1448,
+    "x": 1662,
+    "y": 1743,
     "w": 229,
     "h": 205
    },
@@ -626,8 +626,8 @@
   },
   "icon_building_forest_mageGuild2": {
    "frame": {
-    "x": 1470,
-    "y": 1829,
+    "x": 556,
+    "y": 2476,
     "w": 88,
     "h": 78
    },
@@ -650,8 +650,8 @@
   },
   "forest_mageGuild3": {
    "frame": {
-    "x": 196,
-    "y": 1196,
+    "x": 567,
+    "y": 1493,
     "w": 239,
     "h": 237
    },
@@ -674,8 +674,8 @@
   },
   "icon_building_forest_mageGuild3": {
    "frame": {
-    "x": 918,
-    "y": 1829,
+    "x": 1931,
+    "y": 2342,
     "w": 88,
     "h": 87
    },
@@ -698,8 +698,8 @@
   },
   "forest_mageGuild4": {
    "frame": {
-    "x": 1138,
-    "y": 868,
+    "x": 542,
+    "y": 1209,
     "w": 265,
     "h": 270
    },
@@ -722,8 +722,8 @@
   },
   "icon_building_forest_mageGuild4": {
    "frame": {
-    "x": 170,
-    "y": 1829,
+    "x": 493,
+    "y": 2342,
     "w": 86,
     "h": 88
    },
@@ -746,7 +746,7 @@
   },
   "forest_mageGuild5": {
    "frame": {
-    "x": 315,
+    "x": 923,
     "y": 868,
     "w": 281,
     "h": 313
@@ -770,8 +770,8 @@
   },
   "icon_building_forest_mageGuild5": {
    "frame": {
-    "x": 260,
-    "y": 1829,
+    "x": 583,
+    "y": 2342,
     "w": 78,
     "h": 88
    },
@@ -794,8 +794,8 @@
   },
   "forest_dwelling1": {
    "frame": {
-    "x": 439,
-    "y": 1196,
+    "x": 1141,
+    "y": 1493,
     "w": 221,
     "h": 227
    },
@@ -818,8 +818,8 @@
   },
   "icon_building_forest_dwelling1": {
    "frame": {
-    "x": 342,
-    "y": 1829,
+    "x": 665,
+    "y": 2342,
     "w": 86,
     "h": 88
    },
@@ -840,10 +840,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling1": {
+  "forest_dwelling1Upgrade1": {
    "frame": {
-    "x": 1634,
-    "y": 868,
+    "x": 1038,
+    "y": 1209,
     "w": 255,
     "h": 259
    },
@@ -864,10 +864,106 @@
     "y": 0.8617760617760617
    }
   },
-  "icon_building_forest_upgradedDwelling1": {
+  "icon_building_forest_dwelling1Upgrade1": {
    "frame": {
-    "x": 432,
-    "y": 1829,
+    "x": 755,
+    "y": 2342,
+    "w": 86,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 4,
+    "w": 86,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling1Upgrade2": {
+   "frame": {
+    "x": 1208,
+    "y": 868,
+    "w": 293,
+    "h": 298
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 293,
+    "h": 298
+   },
+   "sourceSize": {
+    "w": 298,
+    "h": 298
+   },
+   "anchor": {
+    "x": 0.4546979865771812,
+    "y": 0.8614093959731544
+   }
+  },
+  "icon_building_forest_dwelling1Upgrade2": {
+   "frame": {
+    "x": 845,
+    "y": 2342,
+    "w": 86,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 4,
+    "w": 86,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling1Upgrade3": {
+   "frame": {
+    "x": 4,
+    "y": 868,
+    "w": 330,
+    "h": 337
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 330,
+    "h": 337
+   },
+   "sourceSize": {
+    "w": 337,
+    "h": 337
+   },
+   "anchor": {
+    "x": 0.4537091988130564,
+    "y": 0.8611275964391691
+   }
+  },
+  "icon_building_forest_dwelling1Upgrade3": {
+   "frame": {
+    "x": 935,
+    "y": 2342,
     "w": 86,
     "h": 88
    },
@@ -890,8 +986,8 @@
   },
   "forest_dwelling2": {
    "frame": {
-    "x": 861,
-    "y": 1196,
+    "x": 1563,
+    "y": 1493,
     "w": 147,
     "h": 216
    },
@@ -914,8 +1010,8 @@
   },
   "icon_building_forest_dwelling2": {
    "frame": {
-    "x": 522,
-    "y": 1829,
+    "x": 1025,
+    "y": 2342,
     "w": 58,
     "h": 88
    },
@@ -936,10 +1032,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling2": {
+  "forest_dwelling2Upgrade1": {
    "frame": {
-    "x": 4,
-    "y": 1196,
+    "x": 1590,
+    "y": 1209,
     "w": 188,
     "h": 248
    },
@@ -960,10 +1056,10 @@
     "y": 0.8625
    }
   },
-  "icon_building_forest_upgradedDwelling2": {
+  "icon_building_forest_dwelling2Upgrade1": {
    "frame": {
-    "x": 584,
-    "y": 1829,
+    "x": 1087,
+    "y": 2342,
     "w": 65,
     "h": 88
    },
@@ -984,10 +1080,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling2Upgrade2": {
+   "frame": {
+    "x": 1505,
+    "y": 868,
+    "w": 231,
+    "h": 285
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 231,
+    "h": 285
+   },
+   "sourceSize": {
+    "w": 285,
+    "h": 285
+   },
+   "anchor": {
+    "x": 0.3680701754385965,
+    "y": 0.8614035087719298
+   }
+  },
+  "icon_building_forest_dwelling2Upgrade2": {
+   "frame": {
+    "x": 1156,
+    "y": 2342,
+    "w": 70,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 13,
+    "y": 4,
+    "w": 70,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling2Upgrade3": {
+   "frame": {
+    "x": 649,
+    "y": 868,
+    "w": 270,
+    "h": 324
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 270,
+    "h": 324
+   },
+   "sourceSize": {
+    "w": 324,
+    "h": 324
+   },
+   "anchor": {
+    "x": 0.37962962962962965,
+    "y": 0.8611111111111112
+   }
+  },
+  "icon_building_forest_dwelling2Upgrade3": {
+   "frame": {
+    "x": 1230,
+    "y": 2342,
+    "w": 72,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 12,
+    "y": 4,
+    "w": 72,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_dwelling3": {
    "frame": {
-    "x": 905,
-    "y": 1657,
+    "x": 1168,
+    "y": 2165,
     "w": 253,
     "h": 147
    },
@@ -1010,8 +1202,8 @@
   },
   "icon_building_forest_dwelling3": {
    "frame": {
-    "x": 188,
-    "y": 1921,
+    "x": 1752,
+    "y": 2476,
     "w": 88,
     "h": 49
    },
@@ -1032,10 +1224,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling3": {
+  "forest_dwelling3Upgrade1": {
    "frame": {
-    "x": 4,
-    "y": 1657,
+    "x": 267,
+    "y": 2165,
     "w": 289,
     "h": 168
    },
@@ -1056,10 +1248,10 @@
     "y": 0.5003448275862069
    }
   },
-  "icon_building_forest_upgradedDwelling3": {
+  "icon_building_forest_dwelling3Upgrade1": {
    "frame": {
-    "x": 280,
-    "y": 1921,
+    "x": 1844,
+    "y": 2476,
     "w": 88,
     "h": 49
    },
@@ -1080,10 +1272,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling3Upgrade2": {
+   "frame": {
+    "x": 4,
+    "y": 1962,
+    "w": 340,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 340,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 341,
+    "h": 341
+   },
+   "anchor": {
+    "x": 0.4785923753665689,
+    "y": 0.5017595307917888
+   }
+  },
+  "icon_building_forest_dwelling3Upgrade2": {
+   "frame": {
+    "x": 1568,
+    "y": 2476,
+    "w": 88,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 42,
+    "w": 88,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling3Upgrade3": {
+   "frame": {
+    "x": 810,
+    "y": 1493,
+    "w": 327,
+    "h": 233
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 327,
+    "h": 233
+   },
+   "sourceSize": {
+    "w": 327,
+    "h": 327
+   },
+   "anchor": {
+    "x": 0.4730886850152905,
+    "y": 0.6143730886850153
+   }
+  },
+  "icon_building_forest_dwelling3Upgrade3": {
+   "frame": {
+    "x": 1292,
+    "y": 2476,
+    "w": 88,
+    "h": 61
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 31,
+    "w": 88,
+    "h": 61
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_dwelling4": {
    "frame": {
-    "x": 415,
-    "y": 1448,
+    "x": 526,
+    "y": 1962,
     "w": 179,
     "h": 183
    },
@@ -1106,8 +1394,8 @@
   },
   "icon_building_forest_dwelling4": {
    "frame": {
-    "x": 653,
-    "y": 1829,
+    "x": 1306,
+    "y": 2342,
     "w": 86,
     "h": 88
    },
@@ -1128,10 +1416,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling4": {
+  "forest_dwelling4Upgrade1": {
    "frame": {
-    "x": 1487,
-    "y": 1196,
+    "x": 479,
+    "y": 1743,
     "w": 203,
     "h": 212
    },
@@ -1152,10 +1440,10 @@
     "y": 0.8599056603773585
    }
   },
-  "icon_building_forest_upgradedDwelling4": {
+  "icon_building_forest_dwelling4Upgrade1": {
    "frame": {
-    "x": 743,
-    "y": 1829,
+    "x": 1396,
+    "y": 2342,
     "w": 84,
     "h": 88
    },
@@ -1176,10 +1464,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling4Upgrade2": {
+   "frame": {
+    "x": 1782,
+    "y": 1209,
+    "w": 239,
+    "h": 246
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 239,
+    "h": 246
+   },
+   "sourceSize": {
+    "w": 246,
+    "h": 246
+   },
+   "anchor": {
+    "x": 0.4483739837398374,
+    "y": 0.8617886178861789
+   }
+  },
+  "icon_building_forest_dwelling4Upgrade2": {
+   "frame": {
+    "x": 1484,
+    "y": 2342,
+    "w": 85,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 4,
+    "w": 85,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling4Upgrade3": {
+   "frame": {
+    "x": 1740,
+    "y": 868,
+    "w": 280,
+    "h": 285
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 285
+   },
+   "sourceSize": {
+    "w": 285,
+    "h": 285
+   },
+   "anchor": {
+    "x": 0.4543859649122807,
+    "y": 0.8614035087719298
+   }
+  },
+  "icon_building_forest_dwelling4Upgrade3": {
+   "frame": {
+    "x": 1573,
+    "y": 2342,
+    "w": 86,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 4,
+    "w": 86,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_dwelling5": {
    "frame": {
-    "x": 527,
-    "y": 1657,
+    "x": 790,
+    "y": 2165,
     "w": 176,
     "h": 155
    },
@@ -1202,8 +1586,8 @@
   },
   "icon_building_forest_dwelling5": {
    "frame": {
-    "x": 1562,
-    "y": 1829,
+    "x": 648,
+    "y": 2476,
     "w": 88,
     "h": 77
    },
@@ -1224,10 +1608,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling5": {
+  "forest_dwelling5Upgrade1": {
    "frame": {
-    "x": 598,
-    "y": 1448,
+    "x": 709,
+    "y": 1962,
     "w": 194,
     "h": 183
    },
@@ -1248,10 +1632,10 @@
     "y": 0.8149484536082474
    }
   },
-  "icon_building_forest_upgradedDwelling5": {
+  "icon_building_forest_dwelling5Upgrade1": {
    "frame": {
-    "x": 1286,
-    "y": 1829,
+    "x": 280,
+    "y": 2476,
     "w": 88,
     "h": 83
    },
@@ -1272,10 +1656,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling5Upgrade2": {
+   "frame": {
+    "x": 925,
+    "y": 1743,
+    "w": 208,
+    "h": 211
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 211
+   },
+   "sourceSize": {
+    "w": 211,
+    "h": 211
+   },
+   "anchor": {
+    "x": 0.45734597156398105,
+    "y": 0.8639810426540285
+   }
+  },
+  "icon_building_forest_dwelling5Upgrade2": {
+   "frame": {
+    "x": 1663,
+    "y": 2342,
+    "w": 87,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 4,
+    "w": 87,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling5Upgrade3": {
+   "frame": {
+    "x": 4,
+    "y": 1493,
+    "w": 241,
+    "h": 246
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 241,
+    "h": 246
+   },
+   "sourceSize": {
+    "w": 246,
+    "h": 246
+   },
+   "anchor": {
+    "x": 0.4524390243902439,
+    "y": 0.8617886178861789
+   }
+  },
+  "icon_building_forest_dwelling5Upgrade3": {
+   "frame": {
+    "x": 1754,
+    "y": 2342,
+    "w": 86,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 5,
+    "y": 4,
+    "w": 86,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_dwelling6": {
    "frame": {
-    "x": 707,
-    "y": 1657,
+    "x": 970,
+    "y": 2165,
     "w": 194,
     "h": 151
    },
@@ -1298,8 +1778,8 @@
   },
   "icon_building_forest_dwelling6": {
    "frame": {
-    "x": 1838,
-    "y": 1829,
+    "x": 1108,
+    "y": 2476,
     "w": 88,
     "h": 67
    },
@@ -1320,10 +1800,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling6": {
+  "forest_dwelling6Upgrade1": {
    "frame": {
-    "x": 796,
-    "y": 1448,
+    "x": 907,
+    "y": 1962,
     "w": 214,
     "h": 177
    },
@@ -1344,10 +1824,10 @@
     "y": 0.7126168224299065
    }
   },
-  "icon_building_forest_upgradedDwelling6": {
+  "icon_building_forest_dwelling6Upgrade1": {
    "frame": {
-    "x": 1746,
-    "y": 1829,
+    "x": 924,
+    "y": 2476,
     "w": 88,
     "h": 72
    },
@@ -1368,10 +1848,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling6Upgrade2": {
+   "frame": {
+    "x": 686,
+    "y": 1743,
+    "w": 235,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 235,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 235,
+    "h": 235
+   },
+   "anchor": {
+    "x": 0.46723404255319145,
+    "y": 0.7757446808510639
+   }
+  },
+  "icon_building_forest_dwelling6Upgrade2": {
+   "frame": {
+    "x": 464,
+    "y": 2476,
+    "w": 88,
+    "h": 79
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 13,
+    "w": 88,
+    "h": 79
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling6Upgrade3": {
+   "frame": {
+    "x": 1297,
+    "y": 1209,
+    "w": 289,
+    "h": 250
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 289,
+    "h": 250
+   },
+   "sourceSize": {
+    "w": 289,
+    "h": 289
+   },
+   "anchor": {
+    "x": 0.46816608996539794,
+    "y": 0.7467128027681661
+   }
+  },
+  "icon_building_forest_dwelling6Upgrade3": {
+   "frame": {
+    "x": 832,
+    "y": 2476,
+    "w": 88,
+    "h": 75
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 17,
+    "w": 88,
+    "h": 75
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_dwelling7": {
    "frame": {
-    "x": 1162,
-    "y": 1657,
+    "x": 1425,
+    "y": 2165,
     "w": 250,
     "h": 147
    },
@@ -1394,8 +1970,8 @@
   },
   "icon_building_forest_dwelling7": {
    "frame": {
-    "x": 96,
-    "y": 1921,
+    "x": 1660,
+    "y": 2476,
     "w": 88,
     "h": 50
    },
@@ -1416,10 +1992,10 @@
     "y": 0.9583333333333334
    }
   },
-  "forest_upgradedDwelling7": {
+  "forest_dwelling7Upgrade1": {
    "frame": {
-    "x": 1771,
-    "y": 1448,
+    "x": 4,
+    "y": 2165,
     "w": 259,
     "h": 173
    },
@@ -1440,10 +2016,10 @@
     "y": 0.5745173745173746
    }
   },
-  "icon_building_forest_upgradedDwelling7": {
+  "icon_building_forest_dwelling7Upgrade1": {
    "frame": {
-    "x": 4,
-    "y": 1921,
+    "x": 1476,
+    "y": 2476,
     "w": 88,
     "h": 57
    },
@@ -1464,10 +2040,106 @@
     "y": 0.9583333333333334
    }
   },
+  "forest_dwelling7Upgrade2": {
+   "frame": {
+    "x": 1352,
+    "y": 1743,
+    "w": 306,
+    "h": 207
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 306,
+    "h": 207
+   },
+   "sourceSize": {
+    "w": 306,
+    "h": 306
+   },
+   "anchor": {
+    "x": 0.47647058823529415,
+    "y": 0.5836601307189543
+   }
+  },
+  "icon_building_forest_dwelling7Upgrade2": {
+   "frame": {
+    "x": 1384,
+    "y": 2476,
+    "w": 88,
+    "h": 58
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 34,
+    "w": 88,
+    "h": 58
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
+  "forest_dwelling7Upgrade3": {
+   "frame": {
+    "x": 249,
+    "y": 1493,
+    "w": 314,
+    "h": 246
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 314,
+    "h": 246
+   },
+   "sourceSize": {
+    "w": 314,
+    "h": 314
+   },
+   "anchor": {
+    "x": 0.471656050955414,
+    "y": 0.6751592356687898
+   }
+  },
+  "icon_building_forest_dwelling7Upgrade3": {
+   "frame": {
+    "x": 1016,
+    "y": 2476,
+    "w": 88,
+    "h": 68
+   },
+   "rotated": false,
+   "trimmed": true,
+   "spriteSourceSize": {
+    "x": 4,
+    "y": 24,
+    "w": 88,
+    "h": 68
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   },
+   "anchor": {
+    "x": 0.5,
+    "y": 0.9583333333333334
+   }
+  },
   "forest_sanctuaryOfGrowth": {
    "frame": {
-    "x": 1416,
-    "y": 1657,
+    "x": 1679,
+    "y": 2165,
     "w": 144,
     "h": 140
    },
@@ -1490,8 +2162,8 @@
   },
   "icon_building_forest_sanctuaryOfGrowth": {
    "frame": {
-    "x": 1102,
-    "y": 1829,
+    "x": 96,
+    "y": 2476,
     "w": 88,
     "h": 86
    },
@@ -1514,8 +2186,8 @@
   },
   "forest_springOfLuck": {
    "frame": {
-    "x": 1564,
-    "y": 1657,
+    "x": 1827,
+    "y": 2165,
     "w": 126,
     "h": 134
    },
@@ -1538,8 +2210,8 @@
   },
   "icon_building_forest_springOfLuck": {
    "frame": {
-    "x": 831,
-    "y": 1829,
+    "x": 1844,
+    "y": 2342,
     "w": 83,
     "h": 88
    },
@@ -1566,7 +2238,7 @@
   "format": "RGBA8888",
   "size": {
    "w": 2048,
-   "h": 1982
+   "h": 2608
   },
   "scale": "2"
  }

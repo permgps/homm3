@@ -13,9 +13,12 @@ import {
   DWELLING_FREE_TIER,
   MAX_ARMY_SLOTS,
   RESOURCE_IDS,
+  buildingChain,
   costTimes,
+  dwellingId,
   garrisonRow,
   hiredCreature,
+  shownBuildings,
   visitingHero,
   type DwellingObject,
   type GameState,
@@ -23,7 +26,7 @@ import {
   type Tier,
   type TownObject,
 } from "../../game";
-import { creatureName, t } from "../../i18n";
+import { buildingLine, buildingName, creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
 import { creaturePic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
@@ -32,18 +35,24 @@ import { AmountControl, CostChips, TownModal, ownerResources } from "./shared";
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-function DwellingRow({ town, tier, id }: { town: TownObject; tier: Tier; id: string }) {
+/** The town's dwelling of the tier with its highest upgrade. */
+function dwellingOf(game: GameState, town: TownObject, tier: Tier): string {
+  return shownBuildings(game, town.id).find((id) => buildingChain(town.faction, id).key === buildingChain(town.faction, dwellingId(tier)).key) ?? dwellingId(tier);
+}
+
+function DwellingRow({ game, town, tier, id }: { game: GameState; town: TownObject; tier: Tier; id: string }) {
   const r = t.town.recruit;
+  const line = buildingLine(town.faction, dwellingOf(game, town, tier));
   const open = () => controller.town.openDialog("recruit", { tier });
   const press = useLongPress(open, open);
   return (
-    <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${r.tier(tier)}: ${creatureName(id)}, ${r.available(town.available[tier - 1])}`} {...press}>
+    <button type="button" className="slot ts-row" data-tier={tier} aria-label={`${line}: ${creatureName(id)}, ${r.available(town.available[tier - 1])}`} {...press}>
       <span className="ts-row-pics">
         <Picture image={creaturePic(id)} kind="small" />
       </span>
       <span className="ts-row-main">
         <b>{creatureName(id)}</b>
-        <span className="muted">{r.tier(tier)}</span>
+        <span className="muted">{line}</span>
       </span>
       <span className="ts-row-side" data-available={town.available[tier - 1]}>
         {r.available(town.available[tier - 1])}
@@ -52,11 +61,11 @@ function DwellingRow({ town, tier, id }: { town: TownObject; tier: Tier; id: str
   );
 }
 
-function RecruitList({ town }: { town: TownObject }) {
+function RecruitList({ game, town }: { game: GameState; town: TownObject }) {
   const r = t.town.recruit;
   const rows = TIERS.flatMap((tier) => {
     const id = hiredCreature(town, tier);
-    return id === null ? [] : [<DwellingRow key={tier} town={town} tier={tier} id={id} />];
+    return id === null ? [] : [<DwellingRow key={tier} game={game} town={town} tier={tier} id={id} />];
   });
   return (
     <TownModal title={r.listTitle} className="ts-recruit-dialog">
@@ -79,6 +88,7 @@ function RecruitTier({ game, town, tier, id }: { game: GameState; town: TownObje
   const visitor = visitingHero(game, town);
   const def = CREATURES[id];
   const available = town.available[tier - 1] ?? 0;
+  const building = dwellingOf(game, town, tier);
   const have = ownerResources(game, town);
   const limit = Math.min(available, affordable(def.cost, have));
   const n = Math.min(count, limit);
@@ -109,6 +119,9 @@ function RecruitTier({ game, town, tier, id }: { game: GameState; town: TownObje
     >
       <div className="ts-recruit-cols">
         <div className="ts-recruit-col">
+          <p className="ts-line" data-dwelling={building}>
+            {buildingName(town.faction, building)} <span className="muted ts-dwelling-line">{buildingLine(town.faction, building)}</span>
+          </p>
           {t.creatureNotes[id] ? (
             <p className="ts-line" data-note>
               {t.creatureNotes[id]}
@@ -241,6 +254,6 @@ export function RecruitDialog(props: { game: GameState; town: TownObject; tier?:
   const { game, town, tier } = props;
   const asked = TIERS.find((one) => one === tier);
   const id = asked === undefined ? null : hiredCreature(town, asked);
-  if (asked === undefined || id === null) return <RecruitList town={town} />;
+  if (asked === undefined || id === null) return <RecruitList game={game} town={town} />;
   return <RecruitTier key={asked} game={game} town={town} tier={asked} id={id} />;
 }

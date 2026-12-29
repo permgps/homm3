@@ -437,25 +437,18 @@ export const ru = {
     forest: "Союз зверей, духов и друидов из болотных чащ. Они бьют из засады, берут числом и зовут на помощь древнюю силу леса.",
   } as Record<FactionId, string>,
 
-  /** Town buildings by faction and building id: our own names and one-sentence descriptions. */
+  /** Town buildings by faction and building id: our own names and one-sentence descriptions. The upgrades of a dwelling have none of their own: they are the same place (buildingName, buildingLine). */
   buildings: {
     order: {
       ...withoutGuild5(commonBuildings),
       resourceSilo: { name: "Склад руды и дерева", description: "Каждый день пополняет казну рудой и древесиной." },
-      dwelling1: { name: "Двор пращников", description: "Здесь набирают пращников из деревенских парней." },
-      dwelling1Upgrade1: { name: "Двор метателей", description: "Пращников учат метать дальше и быстрее, и они становятся метателями." },
-      dwelling2: { name: "Казарма щитоносцев", description: "Дом пехоты, что держит строй за большими щитами." },
-      dwelling2Upgrade1: { name: "Казарма латников", description: "Щитоносцы надевают латы и выходят отсюда латниками." },
-      dwelling3: { name: "Псарня", description: "Здесь растят и обучают волкодавов для набегов." },
-      dwelling3Upgrade1: { name: "Большая псарня", description: "Лучшие псы учатся бегать в доспехах и становятся боевыми." },
-      dwelling4: { name: "Арбалетная башня", description: "Стрелки упражняются здесь с тяжёлыми самострелами." },
-      dwelling4Upgrade1: { name: "Тяжёлая арбалетная башня", description: "Арбалетчики берут оружие мощнее: тяжёлое для открытого боя или осадное против стен и брони." },
-      dwelling5: { name: "Знаменный зал", description: "Здесь хранят знамёна ордена и готовят их носителей." },
-      dwelling5Upgrade1: { name: "Зал капитанов", description: "Лучшие знаменосцы получают звание капитанов стражи." },
-      dwelling6: { name: "Храм ордена", description: "Храмовники молятся здесь и точат мечи." },
-      dwelling6Upgrade1: { name: "Собор ордена", description: "Под его сводами храмовники принимают обет паладина или обет хранителя." },
-      dwelling7: { name: "Солнечный прайд", description: "Каменный двор, где живут священные львы ордена." },
-      dwelling7Upgrade1: { name: "Прайд исполинов", description: "Самые могучие львы вырастают здесь в исполинов." },
+      dwelling1: { name: "Стрельбище", description: "Огороженный двор с мишенями: сюда приходят те, у кого верный глаз и крепкая рука." },
+      dwelling2: { name: "Казарма", description: "Длинный дом с общим очагом, где пехота спит, ест и учится держать строй." },
+      dwelling3: { name: "Псарня", description: "Тёплые будки и просторный двор, где растят псов, не знающих страха." },
+      dwelling4: { name: "Стрелковая башня", description: "С её площадки видно всю округу, а стрелы и болты здесь не переводятся." },
+      dwelling5: { name: "Знамённый зал", description: "Под этими сводами хранят знамёна ордена и дают клятву нести их до конца." },
+      dwelling6: { name: "Храм", description: "Белые стены, где молятся перед походом и освящают мечи." },
+      dwelling7: { name: "Солнечный двор", description: "Каменный двор, открытый первым лучам: здесь отдыхают священные львы ордена." },
       drillYard: { name: "Учебный плац", description: "Новобранцы маршируют здесь, и щитоносцев каждую неделю приходит больше." },
       knightsCourt: {
         name: "Рыцарский двор",
@@ -465,20 +458,13 @@ export const ru = {
     forest: {
       ...commonBuildings,
       resourceSilo: { name: "Склад самоцветов", description: "Каждый день добавляет в казну самоцветы." },
-      dwelling1: { name: "Улей", description: "Огромное гнездо, откуда вылетают рои шершней." },
-      dwelling1Upgrade1: { name: "Королевский улей", description: "Здесь рои растят свою царицу и становятся королевскими." },
-      dwelling2: { name: "Соколиная вышка", description: "Сокольники живут здесь вместе со своими птицами." },
-      dwelling2Upgrade1: { name: "Соколиный двор", description: "Здесь сокольники становятся мастерами своего дела." },
-      dwelling3: { name: "Кабанья лёжка", description: "Сырая низина, где хозяйничают вепри." },
-      dwelling3Upgrade1: { name: "Лёжка секачей", description: "Старые вепри отращивают здесь клыки и становятся секачами." },
-      dwelling4: { name: "Медвежья берлога", description: "Глубокая нора под корнями, где зимуют бурые медведи." },
-      dwelling4Upgrade1: { name: "Берлога шатунов", description: "Отсюда выходят шатуны, что рвутся вперёд, и каменные медведи, что стоят насмерть." },
-      dwelling5: { name: "Круг друидов", description: "Каменный круг, где друиды слушают голос леса." },
-      dwelling5Upgrade1: { name: "Круг верховных друидов", description: "Друиды учатся здесь благословлять соратников или ранить врагов тёрном." },
-      dwelling6: { name: "Волчье урочище", description: "Глухое место, куда в полнолуние сходятся оборотни." },
-      dwelling6Upgrade1: { name: "Логово вожака", description: "Здесь самые сильные оборотни ведут за собой стаю." },
-      dwelling7: { name: "Изумрудная заводь", description: "Тихая вода, в которой дремлют изумрудные змеи." },
-      dwelling7Upgrade1: { name: "Древняя заводь", description: "Змеи, прожившие века, стерегут здесь свои глубины." },
+      dwelling1: { name: "Улей", description: "Старое дерево гудит с весны до первого снега; без нужды к нему не подходят." },
+      dwelling2: { name: "Птичья вышка", description: "С помоста над кронами птиц выпускают на рассвете и ждут назад к закату." },
+      dwelling3: { name: "Лёжка", description: "Сырая низина под навесом из веток, где земля всегда изрыта копытами." },
+      dwelling4: { name: "Берлога", description: "Глубокая нора под корнями, где переживают зиму самые крупные звери леса." },
+      dwelling5: { name: "Каменный круг", description: "Древние камни с рунами: в их кругу слышен голос леса." },
+      dwelling6: { name: "Лунное урочище", description: "Глухое место, куда в полнолуние лучше не ходить без приглашения." },
+      dwelling7: { name: "Тихая заводь", description: "Неподвижная вода, под которой дремлет то, что старше самого леса." },
       sanctuaryOfGrowth: { name: "Святилище роста", description: "Тёплый свет святилища выманивает из улья новые рои каждую неделю." },
       springOfLuck: {
         name: "Родник удачи",
@@ -489,7 +475,7 @@ export const ru = {
 
   /** Town messages and the reasons a building cannot be ordered. */
   town: {
-    built: (town: string, building: string) => `${town}: построено «${building}»`,
+    built: (town: string, building: string, line: string | null) => `${town}: построено «${building}»${line === null ? "" : ` (${line})`}`,
     grew: (town: string) => `${town}: в жилищах прибавилось существ`,
     recruited: (creature: string, count: number) => `${creature}: ${count} — в строю`,
     advanced: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
@@ -532,7 +518,7 @@ export const ru = {
       alreadyAttacked: "Герой уже нападал в этом ходу",
       wrongTown: "Развить и пополнить отряд можно только в своём городе его фракции",
       level: "Отряд ещё не дорос до следующей ступени",
-      building: "В городе не хватает улучшения жилища этого яруса",
+      building: "В городе не хватает улучшения жилища этих существ",
       gold: "Не хватает золота",
       authority: "Власти героя не хватает на такую армию",
       lastStage: "Высшая ступень",
@@ -610,25 +596,39 @@ export const ru = {
     effect: {
       income: (gold: number) => `Налог: ${gold} золота в день`,
       growthPercent: (percent: number) => `Прирост жилищ: ещё ${percent}% от основного`,
-      growthFlat: (tier: number, amount: number) => `Жилище ${tier}-го яруса: +${amount} к приросту в неделю`,
+      growthFlat: (tier: number, amount: number) => `Существа ${tier} уровня: +${amount} к приросту в неделю`,
       resourcePerDay: (resource: string, amount: number) => `${resource}: +${amount} в день`,
       marketplace: "Обмен ресурсов",
       tavern: "Найм героев",
       guildLevel: (level: number) => `Заклинания ${level}-го уровня`,
       blacksmith: "Продажа боевых машин",
-      dwelling: (tier: number) => `Найм существ ${tier}-го яруса`,
-      advancement: (tier: number, sign: string) => `Развитие существ ${tier}-го уровня до ступени ${sign}`,
+      dwelling: (tier: number) => `Найм существ ${tier} уровня`,
+      /** An upgrade of a dwelling: the level its stage is entered at and the one it lets a stack grow to; a stage that grows no further keeps the experience for new recruits. */
+      advancement: (level: number, limit: number) =>
+        limit > level ? `Отряды этой линии могут развиться на ${level} уровне и расти до ${limit}` : `Отряды этой линии могут развиться на ${level} уровне и копить опыт для пополнения`,
       defenderBonus: "Бонус защитникам при осаде",
       visitBonus: "Бонус герою, зашедшему в город",
       walls: (level: number) => `Стены: уровень ${level}`,
       heroBonus: "Бонус всем героям владельца",
     },
 
+    /** A dwelling and its upgrades: one name for all of them, and the same line under it everywhere. */
+    dwelling: {
+      base: "жилище",
+      upgrade: (sign: string) => `улучшение ${sign}`,
+      name: (name: string, upgrade: string) => `${name} · ${upgrade}`,
+      line: (tier: number, what: string) => `Существа ${tier} уровня · ${what}`,
+      /** The name with its line where there is no place under it. */
+      inline: (name: string, line: string) => `${name} (${line})`,
+      /** How many own stacks are ready for the stage an upgrade opens. */
+      waiting: (count: number) =>
+        count === 0 ? "Готовых к этому ваших отрядов пока нет" : `${counted(count, "Уже ждёт", "Уже ждут", "Уже ждут")} ${count} ${counted(count, "ваш отряд", "ваших отряда", "ваших отрядов")}`,
+    },
+
     /** The recruit dialog. */
     recruit: {
       title: "Найм",
       listTitle: "Жилища города",
-      tier: (tier: number) => `Ярус ${tier}`,
       available: (count: number) => `Доступно: ${count}`,
       count: "Сколько нанять",
       costOne: "Цена за одного",

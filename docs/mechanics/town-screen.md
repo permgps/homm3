@@ -122,13 +122,14 @@ The quick buttons are the always-available path to every function, so nothing de
   - **missing requirements** — at least one required building absent;
   - **already built today** — the town built its one building today (`BUILDINGS_PER_DAY`), shown on every unbuilt card until the next day.
   The reference shows the two "cannot" reasons with one mark; we split them, as the user asked.
+- **A dwelling** bears one name through its stages, and under it everywhere (grid, card, requirements, the hint of the panorama, the message after building, the hiring window, the kingdom overview) stands the same line: «Существа 2 уровня · жилище» or «Существа 2 уровня · улучшение I». The card of an upgrade says what the stage allows and how many own stacks wait for it (`town-buildings.md`). The panorama draws the highest upgrade only.
 - **Building card**: tap a card (or long-press it) → the card with the picture, what the building gives (our text), each requirement with a met / not met mark (a tap on an unmet one jumps to its card), the cost per resource with what the kingdom has, and «Построить» (enabled only when available; otherwise the reason line) and «Отмена». Tap «Построить» = build: the card closes, the grid closes, and the panorama shows the new building appearing.
 - `portrait`: two cards per row, the grid scrolls; the building card is a full-screen sheet with the button fixed at the bottom. `compact-landscape`: three to four cards per row; the card is a full-screen panel.
 
 ### Recruit dialog (`RecruitDialog`)
 
 - The creature's picture and name, available count, cost of one creature (each resource), the amount with a slider and − / + buttons (one per tap, held to repeat) and «Макс» (all available or all the kingdom can pay), the total cost, the destination — the garrison or the visiting hero (only when a hero visits; the merge and free-slot rules of `creature-growth.md`) — and «Нанять» / «Закрыть».
-- Only the base creature of a tier is offered, also with the upgraded dwelling standing (`creature-growth-paths.md`).
+- Only the base creature of a tier is offered, whatever upgrades of the dwelling stand (`creature-growth-paths.md`). Under the creature the dwelling is named with its highest upgrade.
 - «Найм» on the town screen opens a list of the seven tiers (picture, available, cost), each row opening this dialog — the reference's fortification summary.
 - Map dwellings (stage 7) reuse the dialog with the visiting hero as the only destination.
 

@@ -1,4 +1,4 @@
-// The town panorama (PixiJS): a backdrop and every active building of the town
+// The town panorama (PixiJS): a backdrop and the buildings the town is seen by, each
 // at its place; a tap on a building reports its id, a long press (or a right
 // click) asks for its card, and the mouse over a building reports it (the screen
 // names it in its hint line; the panorama carries no labels). It knows no rules
@@ -7,7 +7,7 @@
 // panorama, buildings, their loops) is loaded when a town of that faction is
 // shown, never at app start, and unloaded with the scene.
 import { AnimatedSprite, Application, Assets, Container, FillGradient, Graphics, Rectangle, Sprite, type Spritesheet, type Texture } from "pixi.js";
-import { BUILDING_SPRITES, FACTION_COLORS, TOWN_ART, TOWN_PANORAMA_FRAME, TOWN_VIEW, type BuildingSprite } from "./sprites";
+import { BUILDING_SPRITES, FACTION_COLORS, TOWN_ART, TOWN_PANORAMA_FRAME, TOWN_VIEW } from "./sprites";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -113,21 +113,6 @@ interface TownAtlas {
   animations: Record<string, Texture[]>;
 }
 
-/**
- * Of the active buildings, the ones to draw: the highest built level of each chain. The levels of
- * a chain share their spot (x, and y one unit forward per level, so z / 10 is the chain's row).
- */
-function topOfChains(ids: string[], sprites: Record<string, BuildingSprite>): string[] {
-  const top = new Map<string, string>();
-  for (const id of ids) {
-    const s = sprites[id];
-    const key = s ? `${s.x}:${Math.floor(s.z / 10)}` : id;
-    const other = top.get(key);
-    if (!other || (sprites[other]?.z ?? 0) < (s?.z ?? 0)) top.set(key, id);
-  }
-  return [...top.values()];
-}
-
 export interface TownSceneCallbacks {
   /** A tap on a building. */
   onBuilding(building: string): void;
@@ -140,7 +125,7 @@ export interface TownSceneCallbacks {
 /** What the scene draws. */
 export interface TownSceneInput {
   faction: string;
-  /** The active buildings of the town (built and not replaced). */
+  /** The buildings to draw: of every chain its highest step (shownBuildings of the core). */
   buildings: string[];
   /** A building that was just built: it fades and rises into place. */
   appeared?: string | null;
@@ -268,7 +253,7 @@ export class TownScene {
     }
 
     const sprites = BUILDING_SPRITES[input.faction] ?? {};
-    for (const id of topOfChains(input.buildings, sprites)) {
+    for (const id of input.buildings) {
       const place = sprites[id];
       const texture = place && atlas ? atlas.textures[place.frame] : undefined;
       const node = new Container();

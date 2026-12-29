@@ -3,7 +3,7 @@
 // Each command is checked with the pure queries the rules use (canBuild, the stock and the army's room, the
 // tavern's place), and every payment keeps AI_GOLD_RESERVE gold. docs/mechanics/adventure-ai.md
 import { sameKind, type Command, type TownObject } from "../core";
-import { CREATURES, TOWN_BUILDINGS, type BuildingDef } from "../content";
+import { CREATURES, TOWN_BUILDINGS, dwellingStage, type BuildingDef } from "../content";
 import { AI_BUILD_ORDER, AI_GOLD_RESERVE, MAX_ARMY_SLOTS, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
 import { turnDays } from "../adventure";
 import { armyStrength, mostThatFits } from "../hero";
@@ -12,13 +12,13 @@ import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesO
 import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
 import { aiHeroesInSight } from "./regions";
 
-/** Whether the tree row is what the build step names (its kind, and its level, tier and upgrade when given). */
+/** Whether the tree row is what the build step names (its kind, and its level, tier and stage when given). */
 function matches(step: AiBuildStep, def: BuildingDef): boolean {
   return (
     def.kind === step.kind &&
     (step.level === undefined || def.level === step.level) &&
     (step.tier === undefined || def.tier === step.tier) &&
-    (step.upgraded === undefined || (def.upgraded ?? false) === step.upgraded)
+    (step.stage === undefined || dwellingStage(def) === step.stage)
   );
 }
 
@@ -29,7 +29,7 @@ function humanDwellingTier(ctx: AiContext): number {
     if (obj.kind !== "town" || obj.owner === null || !ctx.visible.has(obj.id) || !ctx.state.players.find((p) => p.id === obj.owner)?.isHuman) continue;
     for (const id of obj.built) {
       const def = buildingDef(obj, id);
-      if (def?.kind === "dwelling" && !def.upgraded && def.tier) best = Math.max(best, def.tier);
+      if (def?.kind === "dwelling" && dwellingStage(def) === 0 && def.tier) best = Math.max(best, def.tier);
     }
   }
   return best;

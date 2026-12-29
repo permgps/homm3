@@ -1291,20 +1291,20 @@ export const AI_GOAL_VALUES: Record<AiGoalKind, number> = {
 
 /**
  * One step of the computer's building order: the buildings of a town's tree with this kind and, when given, this
- * hall/fort/guild level, dwelling tier and upgrade flag (several rows of a kind without level or tier match in
+ * hall/fort/guild level, dwelling tier and stage of its upgrade (0 for the dwelling itself) (several rows of a kind without level or tier match in
  * tree order). Kinds and levels, never building ids, so a faction added as data is built the same way.
  */
 export interface AiBuildStep {
   kind: "hall" | "fort" | "tavern" | "marketplace" | "silo" | "blacksmith" | "mageGuild" | "dwelling" | "growth" | "special";
   level?: number;
   tier?: Tier;
-  upgraded?: boolean;
+  stage?: number;
 }
 
 const hall = (level: number): AiBuildStep => ({ kind: "hall", level });
 const fortStep = (level: number): AiBuildStep => ({ kind: "fort", level });
 const guild = (level: number): AiBuildStep => ({ kind: "mageGuild", level });
-const dwelling = (tier: Tier, upgraded = false): AiBuildStep => ({ kind: "dwelling", tier, upgraded });
+const dwelling = (tier: Tier, stage = 0): AiBuildStep => ({ kind: "dwelling", tier, stage });
 
 /**
  * The computer's building order, first to last: village hall, town hall, fort, dwellings 1–2, tavern, dwelling 3,
@@ -1326,22 +1326,22 @@ export const AI_BUILD_ORDER: readonly AiBuildStep[] = [
   dwelling(4),
   fortStep(2),
   hall(3),
-  dwelling(1, true),
-  dwelling(2, true),
+  dwelling(1, 1),
+  dwelling(2, 1),
   dwelling(5),
-  dwelling(3, true),
+  dwelling(3, 1),
   guild(2),
   { kind: "silo" },
   dwelling(6),
-  dwelling(4, true),
+  dwelling(4, 1),
   fortStep(3),
   { kind: "blacksmith" },
-  dwelling(5, true),
+  dwelling(5, 1),
   dwelling(7),
   guild(3),
-  dwelling(6, true),
+  dwelling(6, 1),
   hall(4),
-  dwelling(7, true),
+  dwelling(7, 1),
   guild(4),
   guild(5),
   { kind: "growth" },

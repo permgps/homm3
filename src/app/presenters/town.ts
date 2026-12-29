@@ -2,7 +2,7 @@
 // TOWN_HANDLERS (the compiler enforces it). The map, the panels and the town
 // screen re-render from the state after each command; the handlers also tell the open town screen to redraw.
 import { DAYS_PER_WEEK, hasLevelChoice, hasTavern, type TownEvent, type WarMachineId, type World } from "../../game";
-import { creatureName, errandText, t } from "../../i18n";
+import { buildingLine, buildingName, creatureName, errandText, t } from "../../i18n";
 import { audio } from "../audio";
 import { captivityMessage, type CaptivityEvent } from "../captivity/messages";
 import { isSilent } from "../captivity/news";
@@ -47,7 +47,7 @@ export const TOWN_HANDLERS: Handlers = {
     refreshTownScreen({ townId: e.townId, building: e.building });
     if (!town) return;
     audio.play("build");
-    toast(t.town.built(town.name, t.buildings[town.faction]?.[e.building]?.name ?? e.building), "town");
+    toast(t.town.built(town.name, buildingName(town.faction, e.building), buildingLine(town.faction, e.building)), "town");
   },
 
   // Growth comes with the new week: a line per own town.

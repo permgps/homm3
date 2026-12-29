@@ -1,7 +1,7 @@
 // A test faction for town tests: example creatures and a tree injected into the
 // content tables, removed again by the returned cleanup. Test-only.
 import type { Tier } from "../core";
-import { CREATURES, DIRECTIONS, FACTIONS, TOWN_BUILDINGS, type BuildingDef, type CreatureDef, type FactionLine } from "../content";
+import { CREATURES, DIRECTIONS, FACTIONS, TOWN_BUILDINGS, dwellingStage, type BuildingDef, type CreatureDef, type FactionLine } from "../content";
 
 /** Key of the injected test faction in FACTIONS and TOWN_BUILDINGS. */
 export const TEST_FACTION = "testFaction";
@@ -45,7 +45,7 @@ export const TEST_GROWTH: Record<1 | 2 | 3, { id: string; amount: number }> = {
  * Injects the test faction: 14 example creatures (stats copied from the first
  * creature of CREATURES, growth and cost from the tables above), a tree made of
  * the generic rows and dwellings of the first faction's tree with every dwelling
- * needing only `fort` (its upgrade also the basic dwelling), and the growth
+ * needing only `fort` (its upgrades as in that tree), and the growth
  * buildings of TEST_GROWTH. Returns the cleanup that removes all of it.
  */
 export function installTestFaction(): () => void {
@@ -75,9 +75,7 @@ export function installTestFaction(): () => void {
   const tree: Record<string, BuildingDef> = {};
   for (const [id, row] of Object.entries(TOWN_BUILDINGS[firstFaction])) {
     if (row.kind === "growth" || row.kind === "special") continue;
-    if (row.kind === "dwelling") {
-      tree[id] = { ...row, requires: row.upgraded ? [`dwelling${row.tier}`] : ["fort"] };
-    } else tree[id] = row;
+    tree[id] = row.kind === "dwelling" && dwellingStage(row) === 0 ? { ...row, requires: ["fort"] } : row;
   }
   for (const tier of [1, 2, 3] as const) {
     const { id, amount } = TEST_GROWTH[tier];

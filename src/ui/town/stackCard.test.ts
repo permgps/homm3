@@ -2,8 +2,8 @@
 // the windows and what they say. Rules: docs/mechanics/creature-growth-paths.md
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TOWN_BUILDINGS, createWorld, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createWorld, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { ORDER_HEROES, captivityWorld, placeHero } from "../../app/testWorld";
 
@@ -34,7 +34,8 @@ function start(army: ArmySlot[]): void {
   const world = captivityWorld();
   state = world.state;
   [town] = world.towns;
-  town.built.push("dwelling4", "dwelling4Upgrade1");
+  // A stack of the last stage is replenished where every stage of its line can be reached.
+  town.built.push("dwelling4", "dwelling4Upgrade1", "dwelling4Upgrade2", "dwelling4Upgrade3");
   town.available = [0, 0, 0, 30, 0, 0, 0];
   hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: town.x, y: town.y, army });
   town.visitingHeroId = hero.id;
@@ -103,12 +104,6 @@ describe("the advancement", () => {
 });
 
 describe("the replenishment", () => {
-  /** A stack of the last stage is replenished where every stage of its line can be reached: one building stands for all three. */
-  const upgrade = TOWN_BUILDINGS.order.dwelling4Upgrade1 as { effects: unknown[] };
-  const { effects } = upgrade;
-  beforeEach(() => void (upgrade.effects = [1, 2, 3].map((stage) => ({ kind: "advancement", tier: 4, stage }))));
-  afterEach(() => void (upgrade.effects = effects));
-
   it("offers the stock and every own base stack in the town, the most that may join and the level after", async () => {
     start([{ creature: LAST, count: 8, exp: 225, path: [FIRST, "masterCrossbowman"] }, { creature: "crossbowman", count: 3, exp: 20 }]);
     hero.level = 4;

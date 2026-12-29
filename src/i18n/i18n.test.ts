@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { ABILITIES, ARTIFACTS, CREATURES, ERRANDS, FACTIONS, HERO_CLASSES, MAP_OBJECTS, RANK_TITLES, TOWN_BUILDINGS, HERO_DEF_NAMES, HEROES, SKILLS, SLOT_IDS, SPELLS, WAR_MACHINES, isVisitableType, stageForms, type AbilityId, type ErrandDef, type RankTitleDef, type SkillId, type WarMachineId } from "../game";
 import { ru, type ErrandText } from "./ru";
-import { errandText } from ".";
+import { buildingDescription, buildingName, errandText } from ".";
 
 describe("i18n", () => {
   it("every map object has a Russian name and an effect description", () => {
@@ -43,8 +43,8 @@ describe("i18n", () => {
   it("every building of every faction's tree has a name and a description", () => {
     for (const [faction, tree] of Object.entries(TOWN_BUILDINGS)) {
       for (const id of Object.keys(tree)) {
-        expect(ru.buildings[faction]?.[id]?.name, `building ${faction} ${id}`).toBeTruthy();
-        expect(ru.buildings[faction]?.[id]?.description, `building ${faction} ${id}`).toBeTruthy();
+        expect(buildingName(faction, id), `building ${faction} ${id}`).toMatch(/^[А-ЯЁ]/);
+        expect(buildingDescription(faction, id), `building ${faction} ${id}`).toBeTruthy();
       }
     }
   });
@@ -133,8 +133,8 @@ function factionTexts(faction: string): void {
 
   it("every building of the faction's tree has a name and a description", () => {
     for (const id of Object.keys(TOWN_BUILDINGS[faction])) {
-      expect(ru.buildings[faction]?.[id]?.name, `building ${id}`).toBeTruthy();
-      expect(ru.buildings[faction]?.[id]?.description, `building ${id}`).toBeTruthy();
+      expect(buildingName(faction, id), `building ${id}`).toMatch(/^[А-ЯЁ]/);
+      expect(buildingDescription(faction, id), `building ${id}`).toBeTruthy();
     }
   });
 

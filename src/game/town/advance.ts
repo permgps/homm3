@@ -49,6 +49,25 @@ export function hasStageUpgrade(town: TownObject, tier: Tier, stage: number): bo
   return town.built.some((id) => buildingDef(town, id)?.effects.some((e) => e.kind === "advancement" && e.tier === tier && e.stage === stage) ?? false);
 }
 
+/**
+ * How many stacks wait for the upgrade of the town's dwelling: those of the town's owner of the line of the creature
+ * level, one stage below, at the stack level the stage asks, in the garrisons of all its towns and with its heroes on the
+ * map (captives and absent heroes are not there). Gold, Authority and buildings are not asked. 0 for a town of nobody. Pure.
+ */
+export function stacksWaiting(state: GameState, townId: number, tier: Tier, stage: number): number {
+  const town = getTown(state, townId);
+  const needed = STAGES[stage];
+  if (!town || town.owner === null || !needed) return 0;
+  const armies = [
+    ...state.objects.flatMap((o) => (o.kind === "town" && o.owner === town.owner ? [o.garrison] : [])),
+    ...state.heroes.flatMap((h) => (h.owner === town.owner ? [h.army] : [])),
+  ];
+  return armies.flat().filter((stack) => {
+    const def = CREATURES[stack.creature];
+    return def?.faction === town.faction && def.tier === tier && def.stage === stage - 1 && stackLevel(stack.exp) >= needed.level;
+  }).length;
+}
+
 /** Gold for one creature of the line to advance into the stage. Pure. */
 export function stagePrice(creature: string, stage: number): number {
   const base = CREATURES[CREATURES[creature]?.line];

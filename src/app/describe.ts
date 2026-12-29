@@ -8,6 +8,7 @@ import {
   HERO_DEF_NAMES,
   HEROES,
   RESOURCE_IDS,
+  STAGES,
   TOWN_BUILDINGS,
   WAR_MACHINES,
   findPath,
@@ -41,7 +42,7 @@ import {
   type WarMachineId,
   type World,
 } from "../game";
-import { creatureName, stackSizeWord, t } from "../i18n";
+import { buildingDescription, buildingLine, buildingName, creatureName, stackSizeWord, t } from "../i18n";
 import { levelLines, stackMark, withMark } from "./stackLevels";
 import { isTree } from "../render/sprites";
 
@@ -300,7 +301,7 @@ export function effectLine(effect: BuildingEffect, turnOf: number | null = null)
     case "dwelling":
       return e.dwelling(effect.tier);
     case "advancement":
-      return e.advancement(effect.tier, t.stages.signs[effect.stage] ?? "");
+      return e.advancement(STAGES[effect.stage].level, STAGES[effect.stage].levelLimit);
     case "defenderBonus":
       return e.defenderBonus;
     case "visitBonus":
@@ -326,8 +327,8 @@ export function effectLines(faction: string, building: string, turnOf: number | 
 
 /** Card of a building: name, description and what it does. */
 export function buildingCard(faction: string, building: string): CardText {
-  const text = t.buildings[faction]?.[building];
-  return { title: text?.name ?? building, text: text?.description, lines: effectLines(faction, building) };
+  const line = buildingLine(faction, building);
+  return { title: buildingName(faction, building), text: buildingDescription(faction, building), lines: [...(line ? [line] : []), ...effectLines(faction, building)] };
 }
 
 /** Card of a creature: name, its line where it is one of several variants of an upgrade, and its numbers; with a `stack` the card of that stack, which tells its level too. */

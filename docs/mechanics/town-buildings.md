@@ -1,6 +1,6 @@
 # Town buildings: the building tree, its costs and the one-building-a-day rule
 
-> Roadmap stage 3 · T-30 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
+> Roadmap stage 3 · T-30, T-188 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
 This brief fixes the building tree of a town: which generic buildings exist, what each costs and requires, how the dwellings of the seven tiers depend on each other and what they cost, what a growth building costs, which buildings a town starts with, and that a town builds at most one building a day. It is built in stage 3 (`content/buildings.ts` `TOWN_BUILDINGS`, `FactionDef.buildings` and `startingBuildings`, `town/buildings.ts` `canBuild` and `activeBuildings`, the command `build`); the special buildings `knightsCourt` and `springOfLuck` are added in stage 6, and their cost rule is recorded here now. Incomes and the fort chain's growth shares are in `town-hall-fort.md`; the growth formula is in `creature-growth.md`; the tavern, marketplace, mage guild, blacksmith and garrison rules have briefs of their own. A number from the reference game sits next to a link to its wiki page; a derived number links its inputs and states its derivation; a number the user fixed is marked `fixed by the user`, a number of our own `our value`, and a test input `example`.
 
@@ -49,6 +49,7 @@ Boundary: the generic buildings with their costs and requirements, the dependenc
 - **Generic buildings** 1:1 with their costs and requirements («Зависимости и стоимость общих построек — 1:1 с HoMM3 SoD», `fixed by the user` as the rule; the numbers are the wiki's).
 - **Dwelling requirements** 1:1 from the chosen tree, adjusted only where the tree names a building we do not have (see *What we change and why*).
 - **Dwelling costs** by the user's rule: each dwelling costs within ±10 % of the median cost of the reference dwellings of the same tier, basic and upgraded separately (`fixed by the user`: «жилищ — по стоимости жилищ того же уровня в HoMM3 (медиана ±10%)»). In stage 3 every dwelling costs exactly its median (`our value`: the centre of the band); stage 6 may move a cost inside the band.
+- **The dwelling and its first upgrade keep the reference shape**: the cost by the rule above and the requirements of the chosen tree. Only the dwelling hires; what the upgrades do is ours (*What we change and why*).
 - **Growth buildings** by the reference pattern: a growth building needs the basic dwelling of its tier and costs **1000** gold, the median of the eleven reference growth-building costs (derived: ten of the costs linked on [horde buildings](https://heroes.thelazy.net/index.php/Horde_building) are **1000**, one is **2000**, the median of the eleven is 1000). So `drillYard` (Order, tier-2 growth) needs `dwelling2`, and `sanctuaryOfGrowth` (Forest, tier-1 growth) needs `dwelling1`; both cost 1000 gold.
 - **Resource silo** `resourceSilo` in both trees at the reference silo cost and requirement; what it yields is the user's: wood and ore for `order` «Склад руды и дерева» (`fixed by the user`: +1 ore and +1 wood a day) and gems for `forest` «Склад самоцветов» (`fixed by the user`: +1 gem a day).
 - **One building per town per day**, cleared at the start of each new day (the first player's turn of the next day, when `endTurn` advances `state.day`).
@@ -57,6 +58,12 @@ Boundary: the generic buildings with their costs and requirements, the dependenc
 
 ## What we change and why
 
+- **Three upgrades of every dwelling instead of one, and none of them hires** (`fixed by the user`). In the reference game the one upgrade of a dwelling sells the better creature at once ([town](https://heroes.thelazy.net/index.php/Town)). Ours lets the stacks of its line advance into stage I, II or III ([creature-growth-paths](creature-growth-paths.md)). An upgrade changes neither the weekly growth nor the stock nor a price; the dwelling hires the base creature whatever stands on it.
+  - **Cost** (`fixed by the user`): upgrade I costs the reference median, as before; II costs it × 1.5 and III × 2.25, every resource rounded up by itself. The percents stand in `STAGES` (`dwellingCostPercent`), so a further stage is one row there.
+  - **Requirements** (`fixed by the user`): I needs the dwelling and what the chosen tree asks; II needs I and the `citadel`; III needs II and the `castle`. The fortress is what holds a town with grown troops, and the castle comes late, so the last stage does too.
+- **One place, one name** (`fixed by the user`). A dwelling bears one name of its own through all its stages, without a creature in it, and the stage is written after it: «Стрельбище», «Стрельбище · улучшение I». Under the name always stands the same line: «Существа 2 уровня · жилище» or «Существа 2 уровня · улучшение I». The names are ours: `order` Стрельбище, Казарма, Псарня, Стрелковая башня, Знамённый зал, Храм, Солнечный двор; `forest` Улей, Птичья вышка, Лёжка, Берлога, Каменный круг, Лунное урочище, Тихая заводь.
+- **The card of an upgrade counts who waits for it** (`fixed by the user`): the stacks of the town's owner that belong to the line, stand one stage below and have the level the stage asks, in the garrisons of all its towns and with its heroes on the map. Gold, Authority and buildings are not asked; captives and heroes away on an errand are not counted.
+- **The panorama shows one picture a dwelling**, that of its highest upgrade (`our value`); the same holds for the levels of the mage guild.
 - **`order`: the stable is dropped, so `dwelling6` needs `dwelling4`.** The reference tier-6 dwelling needs the stable ([manual](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_86)), which needs the tier-4 dwelling ([stable](https://heroes.thelazy.net/index.php/Stables)). The stable is not one of our buildings, so the requirement moves to what the stable itself required.
 - **`order`: the tier-3 growth building is replaced by `drillYard` at tier 2.** The reference knights' town boosts its tier-3 creatures ([griffin growth building](https://heroes.thelazy.net/index.php/Griffin_Bastion)); ours stands on tier 2 (`our value`). Cost and requirement follow the pattern above.
 - **`forest`: the two growth buildings (tiers 2 and 5) are replaced by `sanctuaryOfGrowth` at tier 1.** The user's list gives Forest one growth building for tier 1; the reference woodland town has two ([horde buildings](https://heroes.thelazy.net/index.php/Horde_building)).
@@ -85,6 +92,19 @@ newDay (each day start): clear every town's built-today mark            // BUILD
 
 activeBuildings(state, townId) = town.built without every id that is the `replaces` of another built id
 
+chain(building) = hall | fort | guild | dwelling of the tier | the building alone
+shownBuildings(state, townId) = of activeBuildings, the highest step of every chain
+
+upgrade s of the dwelling of a tier, s = 1 … last row of STAGES:             // id dwelling<tier>Upgrade<s>
+    cost[r]  = ceil(DWELLING_COST[tier].upgraded[r] * STAGES[s].dwellingCostPercent / 100)
+    requires = s = 1: the tree's extra requirements, dwelling<tier>
+               else:  dwelling<tier>Upgrade<s-1>, STAGES[s].requires
+    effects  = [advancement { tier, stage: s }]
+
+stacksWaiting(state, townId, tier, stage) = number of stacks of town.owner
+    in the garrisons of its towns and the armies of its heroes in state.heroes  // no captives, no absent heroes
+    whose creature is of town.faction and tier, of stage `stage - 1`, with stackLevel(exp) >= STAGES[stage].level
+
 dwellingCostBand(tier, upgraded, resource):
     m = DWELLING_COST_MEDIAN[tier][upgraded][resource]                   // table below, 0 when absent
     return [floor(m * 90 / 100), ceil(m * (100 + DWELLING_COST_TOLERANCE_PERCENT) / 100)]   // integer arithmetic
@@ -97,7 +117,7 @@ dwellingCostBand(tier, upgraded, resource):
 | `BUILDINGS_PER_DAY` | **1** | reference number ([manual, hall screen](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)) |
 | `DWELLING_COST_TOLERANCE_PERCENT` | 10 | `fixed by the user`; read by the balance test of the dwelling costs |
 
-The effect `advancement` of an upgraded dwelling opens the advancement of the stacks of its tier to stage I ([creature-growth-paths](creature-growth-paths.md)); nothing is hired from it.
+The effect `advancement { tier, stage }` of an upgrade of a dwelling lets the stacks of its tier advance into that stage ([creature-growth-paths](creature-growth-paths.md)); nothing is hired from it. The percents and requirements of upgrades II and III are fields of `STAGES` (`src/game/content/stages.ts`): `dwellingCostPercent` 100, 150, 225 and `requires` none, `citadel`, `castle`.
 
 Costs, requirements and effects are content rows of `TOWN_BUILDINGS`, not config keys. The prototype key `TOWN_INCOME` is superseded by the halls' `income` rows (`town-hall-fort.md`).
 
@@ -134,11 +154,27 @@ Inputs: the dwelling tables of the nine reference town kinds, reference-edition 
 [d8]: https://heroes.thelazy.net/index.php/Template:FortressBuildingsDwellings
 [d9]: https://heroes.thelazy.net/index.php/Template:ConfluxBuildingsDwellings
 
+### Upgrades of the dwellings
+
+The same in both trees; derived from the medians above by the percents of the stages, each resource rounded up. Upgrade I of `forest` tier 7 needs `mageGuild3` besides.
+
+| Tier | I (× 1) needs `dwelling<N>` | II (× 1.5) needs I and `citadel` | III (× 2.25) needs II and `castle` |
+|---|---|---|---|
+| 1 | 1000 gold, 5 wood | 1500 gold, 8 wood | 2250 gold, 12 wood |
+| 2 | 1000 gold, 5 wood | 1500 gold, 8 wood | 2250 gold, 12 wood |
+| 3 | 1500 gold, 1 ore, 1 mercury | 2250 gold, 2 ore, 2 mercury | 3375 gold, 3 ore, 3 mercury |
+| 4 | 2000 gold, 5 wood, 5 ore | 3000 gold, 8 wood, 8 ore | 4500 gold, 12 wood, 12 ore |
+| 5 | 2000 gold, 2 ore | 3000 gold, 3 ore | 4500 gold, 5 ore |
+| 6 | 3000 gold, 3 mercury, 2 sulfur, 2 gems | 4500 gold, 5 mercury, 3 sulfur, 3 gems | 6750 gold, 7 mercury, 5 sulfur, 5 gems |
+| 7 | 15000 gold, 5 wood, 10 ore | 22500 gold, 8 wood, 15 ore | 33750 gold, 12 wood, 23 ore |
+
+The rows `dwelling<N>Upgrade2` and `dwelling<N>Upgrade3` are generated from this rule and are not repeated in the two tree tables below.
+
 ### Generic rows (the same in both trees)
 
 Costs and requirements from the [halls table](https://heroes.thelazy.net/index.php/Template:Halls), the [fortifications table](https://heroes.thelazy.net/index.php/Template:Fortifications), the [common buildings table](https://heroes.thelazy.net/index.php/Template:BuildingsCommon), the [mage guild table](https://heroes.thelazy.net/index.php/Template:Mage_Guilds) and the pages of the [tavern](https://heroes.thelazy.net/index.php/Tavern), [marketplace](https://heroes.thelazy.net/index.php/Marketplace), [silo](https://heroes.thelazy.net/index.php/Resource_Silo) and [blacksmith](https://heroes.thelazy.net/index.php/Blacksmith); incomes from [halls](https://heroes.thelazy.net/index.php/Halls); growth shares and walls from [fortifications](https://heroes.thelazy.net/index.php/Fortifications) (shares `fixed by the user`). `villageHall` is in every town from the start and is never ordered. Requirement `villageHall` is implicit and listed only where it is the only one.
 
-| id | kind | level | tier | upgraded | cost | requires | replaces | effects |
+| id | kind | level | tier | stage | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
 | `villageHall` | hall | 1 | | | — | — | — | `income` [500](https://heroes.thelazy.net/index.php/Halls) |
 | `townHall` | hall | 2 | | | [2500](https://heroes.thelazy.net/index.php/Template:Halls) gold | `villageHall`, `tavern` | `villageHall` | `income` [1000](https://heroes.thelazy.net/index.php/Halls) |
@@ -163,22 +199,22 @@ Costs and requirements from the [halls table](https://heroes.thelazy.net/index.p
 
 Requirements from the manual's pages on that town ([dwellings 1–3](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_85), [dwellings 4–6](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_86), [dwelling 7](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_87), [own buildings](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_84)); costs: the tier's median (derived, *Dwelling cost medians*). The generic rows above complete the tree, with guild levels 1–4.
 
-| id | kind | level | tier | upgraded | cost | requires | replaces | effects |
+| id | kind | level | tier | stage | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
-| `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement` |
-| `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement` |
-| `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
-| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement` |
-| `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1`, `blacksmith` | — | `dwelling` |
-| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement` |
-| `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `mageGuild1`, `dwelling4` | — | `dwelling` |
-| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement` |
-| `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` (the reference stable's own requirement) | — | `dwelling` |
-| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement` |
-| `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
-| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `advancement` |
+| `dwelling1` | dwelling | | 1 | 0 | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | 1 | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement`, stage 1 |
+| `dwelling2` | dwelling | | 2 | 0 | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | 1 | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement`, stage 1 |
+| `dwelling3` | dwelling | | 3 | 0 | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | 1 | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement`, stage 1 |
+| `dwelling4` | dwelling | | 4 | 0 | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1`, `blacksmith` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | 1 | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement`, stage 1 |
+| `dwelling5` | dwelling | | 5 | 0 | 2500 gold, 10 ore (the tier's median, derived) | `mageGuild1`, `dwelling4` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | 1 | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement`, stage 1 |
+| `dwelling6` | dwelling | | 6 | 0 | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` (the reference stable's own requirement) | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | 1 | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement`, stage 1 |
+| `dwelling7` | dwelling | | 7 | 0 | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | 1 | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `advancement`, stage 1 |
 | `drillYard` | growth | | 2 | | 1000 gold (derived, growth-building pattern) | `dwelling2` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-2 base growth, rounded up; 4 at a base growth of 8, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 wood and 1 ore (`fixed by the user`) |
 | `knightsCourt` (stage 6) | special | | | | [500 gold, 5 wood](https://heroes.thelazy.net/index.php/Brotherhood_of_the_Sword) | `tavern` | — | `defenderBonus` +1 morale in a siege, `visitBonus` +1 attack once per hero (`fixed by the user`) |
@@ -189,22 +225,22 @@ Requirements from the manual's pages on that town ([dwellings 1–3](https://her
 
 Requirements from the manual's pages on that town ([dwellings 1–3](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_105), [dwellings 4–6](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_106), [dwelling 7](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_107), [own buildings](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_104)); costs: the tier's median (derived). The generic rows above complete the tree, with guild levels 1–5.
 
-| id | kind | level | tier | upgraded | cost | requires | replaces | effects |
+| id | kind | level | tier | stage | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
-| `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement` |
-| `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement` |
-| `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement` |
-| `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement` |
-| `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement` |
-| `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4`, `dwelling5` | — | `dwelling` |
-| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement` |
-| `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `mageGuild2`, `dwelling6` | — | `dwelling` |
-| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `advancement` |
+| `dwelling1` | dwelling | | 1 | 0 | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | 1 | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement`, stage 1 |
+| `dwelling2` | dwelling | | 2 | 0 | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | 1 | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement`, stage 1 |
+| `dwelling3` | dwelling | | 3 | 0 | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | 1 | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement`, stage 1 |
+| `dwelling4` | dwelling | | 4 | 0 | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | 1 | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement`, stage 1 |
+| `dwelling5` | dwelling | | 5 | 0 | 2500 gold, 10 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | 1 | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement`, stage 1 |
+| `dwelling6` | dwelling | | 6 | 0 | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4`, `dwelling5` | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | 1 | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement`, stage 1 |
+| `dwelling7` | dwelling | | 7 | 0 | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `mageGuild2`, `dwelling6` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | 1 | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `advancement`, stage 1 |
 | `sanctuaryOfGrowth` | growth | | 1 | | 1000 gold (derived, growth-building pattern) | `dwelling1` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-1 base growth, rounded up; 7 at a base growth of 14, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 gem (`fixed by the user`) |
 | `springOfLuck` (stage 6) | special | | | | [1500 gold, 10 crystal](https://heroes.thelazy.net/index.php/Fountain_of_Fortune) | `villageHall` | — | `defenderBonus` +1 luck in a siege, `visitBonus` +1 luck until the next battle (`fixed by the user`) |
@@ -218,7 +254,9 @@ For `src/game/town/buildings.test.ts` and the faction skeleton test (stage 3; th
 - **Dependency chain of every generic building, both factions** (expected `requires` lists, from *Generic rows*): `townHall` ← `villageHall`, `tavern`; `cityHall` ← `townHall`, `blacksmith`, `mageGuild1`, `marketplace`; `capitol` ← `cityHall`, `castle`; `fort` ← `villageHall`; `citadel` ← `fort`; `castle` ← `citadel`; `tavern`, `marketplace`, `blacksmith`, `mageGuild1` ← `villageHall`; `resourceSilo` ← `marketplace`; `mageGuild2` ← `mageGuild1`; `mageGuild3` ← `mageGuild2`; `mageGuild4` ← `mageGuild3`; `forest` only: `mageGuild5` ← `mageGuild4`. `order` has no `mageGuild5` row.
 - **Cost of every generic building, both factions** (reference numbers from the [halls table](https://heroes.thelazy.net/index.php/Template:Halls), [fortifications table](https://heroes.thelazy.net/index.php/Template:Fortifications), [common buildings table](https://heroes.thelazy.net/index.php/Template:BuildingsCommon) and [mage guild table](https://heroes.thelazy.net/index.php/Template:Mage_Guilds), as in *Generic rows*): `townHall` 2500 gold; `cityHall` 5000 gold; `capitol` 10000 gold; `fort` 5000 gold, 20 wood, 20 ore; `citadel` 2500 gold, 5 ore; `castle` 5000 gold, 10 wood, 10 ore; `tavern` 500 gold, 5 wood; `marketplace` 500 gold, 5 wood; `resourceSilo` 5000 gold, 5 ore; `blacksmith` 1000 gold, 5 wood; `mageGuild1` 2000 gold, 5 wood, 5 ore; `mageGuild2`…`mageGuild5` 1000 gold, 5 wood, 5 ore, 4 / 6 / 8 / 10 of each rare resource. Sum of the generic buildings except the guild: 37000 gold, 45 wood, 40 ore.
 - **Dwelling dependencies**, both trees, as the two tree tables; in particular `order` `dwelling3` needs `dwelling4` and `dwelling6` needs `dwelling4`; `forest` `dwelling7` needs `mageGuild2` and `dwelling7Upgrade1` needs `mageGuild3`; every `dwellingN` of tier ≥ 2 has at least one dwelling of a lower tier in its requirement closure; `dwelling1` needs `fort`.
-- **Dwelling costs inside the band**: for every dwelling row of both factions and every resource, the cost lies in the band of *Dwelling cost medians* (the 14 medians and bands are the test's table); a resource with median 0 costs 0. With the stage-3 rows every cost equals its median.
+- **Dwelling costs inside the band**: for the dwelling and its upgrade I of both factions and every resource, the cost lies in the band of *Dwelling cost medians* (the 14 medians and bands are the test's table); a resource with median 0 costs 0. With the stage-3 rows every cost equals its median.
+- **Upgrades** (`src/game/content/dwellings.test.ts`, `src/game/town/dwellingUpgrades.test.ts`): the prices and requirements of the table *Upgrades of the dwellings*, literally; with a fifth row of `STAGES` the test faction has the building of the fifth stage; growth, stock and price of hiring are the same with 0, 1, 2 and 3 upgrades; the count of waiting stacks takes garrisons and heroes on the map and leaves out another level, stage, line, owner, a captive and an absent hero.
+- **Words** (`src/i18n/dwellings.test.ts`, `src/ui/town/dwellingWords.test.ts`): the 14 names, the name and the line of a stage, the sentence of an upgrade; no «ярус» outside the mage guild; the hiring window offers the base creature at every stage.
 - **Growth buildings** (cost derived from [horde buildings](https://heroes.thelazy.net/index.php/Horde_building), see *What we adopt*): `drillYard` costs 1000 gold and needs `dwelling2`; `sanctuaryOfGrowth` costs 1000 gold and needs `dwelling1`.
 - **Starting buildings**: a new town of either faction has exactly `villageHall`, `fort`, `tavern`, `dwelling1` built.
 - **One per day**: with resources for both, `build tavern` succeeds and `build marketplace` in the same town on the same day is refused, state unchanged (`JSON.stringify` equal); after the day advances (`endTurn` through to the next day) `build marketplace` succeeds. A second town of the same player can still build on the day the first one built.

@@ -2,7 +2,7 @@
 // dwellings: made of these tables as they are at the call, so a stage or a direction a test adds to them is there too.
 // Injected into the content tables, removed again by the returned cleanup. Test-only.
 import type { Tier } from "../core";
-import { CREATURES, DIRECTIONS, FACTIONS, STAGES, TOWN_BUILDINGS, type AbilitySpec, type BuildingDef, type CreatureDef, type DirectionId, type FactionLine } from "../content";
+import { CREATURES, DIRECTIONS, FACTIONS, STAGES, TOWN_BUILDINGS, dwellingId, dwellings, type AbilitySpec, type BuildingDef, type CreatureDef, type DirectionId, type FactionLine } from "../content";
 
 /** Key of the faction in FACTIONS and TOWN_BUILDINGS. */
 export const STAGE_FACTION = "stageFaction";
@@ -15,7 +15,7 @@ export function stageCreature(tier: Tier, stage = 0, direction: DirectionId = DI
 }
 
 /** The building of an upgrade of a dwelling. */
-export const stageUpgrade = (tier: Tier, stage: number): string => `dwelling${tier}Upgrade${stage}`;
+export const stageUpgrade = dwellingId;
 
 /** What a stage of each direction brings, in turn; the retaliations of the second grow with the stage and meet on one path. */
 const TRAITS: AbilitySpec[][] = [
@@ -63,23 +63,9 @@ export function installStageFaction(): () => void {
 
   const tree: Record<string, BuildingDef> = {};
   for (const [id, row] of Object.entries(TOWN_BUILDINGS[firstFaction])) {
-    if (row.kind === "growth" || row.kind === "special" || (row.kind === "dwelling" && row.upgraded)) continue;
-    tree[id] = row.kind === "dwelling" ? { ...row, requires: ["fort"] } : row;
+    if (row.kind !== "growth" && row.kind !== "special" && row.kind !== "dwelling") tree[id] = row;
   }
-  for (const tier of TIERS) {
-    const { cost } = TOWN_BUILDINGS[firstFaction][stageUpgrade(tier, 1)];
-    for (const stage of later) {
-      const { dwellingCostPercent, requires } = STAGES[stage];
-      tree[stageUpgrade(tier, stage)] = {
-        kind: "dwelling",
-        tier,
-        upgraded: true,
-        cost: Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.ceil((amount * dwellingCostPercent) / 100)])),
-        requires: [stage === 1 ? `dwelling${tier}` : stageUpgrade(tier, stage - 1), ...(requires ? [requires] : [])],
-        effects: [{ kind: "advancement", tier, stage }],
-      };
-    }
-  }
+  Object.assign(tree, dwellings(Object.fromEntries(TIERS.map((tier) => [tier, ["fort"]])) as Record<Tier, string[]>));
   TOWN_BUILDINGS[STAGE_FACTION] = tree;
   FACTIONS[STAGE_FACTION] = {
     ...FACTIONS[firstFaction],

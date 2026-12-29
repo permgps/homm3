@@ -9,7 +9,7 @@ import { useState } from "react";
 import { controller } from "../../app/controller";
 import { phaseReason } from "../../app/lands/shell";
 import { canBuild, type GameState, type TownObject } from "../../game";
-import { t } from "../../i18n";
+import { buildingLine, buildingName, t } from "../../i18n";
 import { BUILDING_ICONS } from "../../render/sprites";
 import { PaintedImage } from "../PaintedImage";
 import { useLongPress } from "../hero/useLongPress";
@@ -51,11 +51,13 @@ function Cell({ game, town, id }: { game: GameState; town: TownObject; id: strin
   const label = stateLabel(game, state);
   const open = () => controller.town.openDialog("building", { building: id, fromGrid: true });
   const press = useLongPress(open, open);
-  const name = t.buildings[town.faction]?.[id]?.name ?? id;
+  const name = buildingName(town.faction, id);
+  const line = buildingLine(town.faction, id);
   return (
-    <button type="button" className={`slot ts-cell ts-cell-${state}`} data-building={id} data-state={state} aria-label={`${name}: ${label}`} {...press}>
+    <button type="button" className={`slot ts-cell ts-cell-${state}`} data-building={id} data-state={state} aria-label={`${line ? `${name}, ${line}` : name}: ${label}`} {...press}>
       {BUILDING_ICONS[town.faction]?.[id] ? <PaintedImage image={BUILDING_ICONS[town.faction][id]} size={40} /> : null}
       <span className="ts-cell-name">{name}</span>
+      {line ? <span className="ts-cell-line muted">{line}</span> : null}
       <span className="ts-badge" data-badge={state}>
         <span aria-hidden="true">{CELL_ICONS[state]}</span> {label}
       </span>

@@ -19,7 +19,7 @@ export function weekEffect(_state: GameState): WeekEffect | null {
   return null;
 }
 
-/** Whether a dwelling of the tier (basic or upgraded) stands in the town. */
+/** Whether a dwelling of the tier or an upgrade of it stands in the town. */
 function anyDwelling(town: TownObject, tier: Tier): boolean {
   return town.built.some((id) => buildingDef(town, id)?.effects.some((e) => (e.kind === "dwelling" || e.kind === "advancement") && e.tier === tier) ?? false);
 }

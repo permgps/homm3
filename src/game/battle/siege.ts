@@ -3,7 +3,7 @@
 // quake. The SiegeState lives in BattleState.siege for one battle.
 // docs/mechanics/siege.md#what-we-adopt
 import type { BattleState, BattleUnit, GameState, SiegeState, Side, WallSegmentId } from "../core";
-import { CREATURES, SIEGE_MISS_REDIRECT, SIEGE_RING, TOWN_BUILDINGS, WAR_MACHINES, stackAiValue, type SiegeLayoutDef } from "../content";
+import { CREATURES, SIEGE_MISS_REDIRECT, SIEGE_RING, TOWN_BUILDINGS, WAR_MACHINES, dwellingStage, stackAiValue, type SiegeLayoutDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import {
   CATAPULT_DAMAGE_PERCENT,
@@ -245,7 +245,7 @@ export function wallShotFactor(b: BattleState, attacker: BattleUnit, target: Bat
 
 /**
  * The town's structures for the tower's strength: each active building counts
- * once, except the fort chain, growth buildings, upgraded dwellings and the
+ * once, except the fort chain, growth buildings, upgrades of dwellings and the
  * hall and guild steps beyond the first (each chain counts once). Pure.
  */
 export function townStructures(state: GameState, townId: number | null): number {
@@ -255,7 +255,7 @@ export function townStructures(state: GameState, townId: number | null): number 
   let n = 0;
   for (const id of town.built) {
     const def = tree[id];
-    if (!def || def.kind === "fort" || def.kind === "growth" || (def.kind === "dwelling" && def.upgraded)) continue;
+    if (!def || def.kind === "fort" || def.kind === "growth" || dwellingStage(def) > 0) continue;
     if ((def.kind === "hall" || def.kind === "mageGuild") && (def.level ?? 1) > 1) continue;
     n++;
   }

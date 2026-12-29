@@ -3418,10 +3418,20 @@ label {
   cursor: pointer;
 }
 
+.ts-cell-name,
+.ts-cell-line {
+  text-wrap: balance;
+}
+
 .ts-cell-name {
   font-size: 14px;
   font-weight: 700;
   line-height: 1.15;
+}
+
+.ts-cell-line {
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 .ts-badge {
@@ -3511,6 +3521,25 @@ label {
   margin: 0;
   font-size: 16px;
   line-height: 1.35;
+}
+
+.ts-card-text p {
+  margin: 0;
+}
+
+.ts-card-text .ts-card-line {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+/* How many own stacks are ready for the upgrade of the card. */
+.ts-waiting {
+  color: var(--gold);
+}
+
+.ts-dwelling-line {
+  display: inline-block;
+  font-size: 14px;
 }
 
 /* Lists (recruit), market, tavern, guild, blacksmith, upgrade */

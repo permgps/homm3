@@ -7,6 +7,7 @@
 // in src/i18n/ru.ts (ru.buildings[faction][id]).
 import type { BonusSpec, ResourceId, Resources, Tier } from "../core";
 import type { FactionId } from "./factions";
+import { STAGES } from "./stages";
 
 /** A building id: a key of TOWN_BUILDINGS[faction]. */
 export type BuildingId = string;
@@ -26,7 +27,7 @@ export type BuildingEffect =
   /** A mage guild level; the town's guild level is its highest one. */
   | { kind: "guildLevel"; level: number }
   | { kind: "blacksmith" }
-  /** A dwelling of a tier: the basic creature, or the upgraded one. */
+  /** A dwelling of a tier: its base creature is hired. */
   | { kind: "dwelling"; tier: Tier }
   /** Lets the stacks of a tier advance into the stage (a key of STAGES). */
   | { kind: "advancement"; tier: Tier; stage: number }
@@ -45,8 +46,6 @@ export interface BuildingDef {
   level?: number;
   /** Creature tier of a dwelling or a growth building. */
   tier?: Tier;
-  /** An upgrade of a dwelling. */
-  upgraded?: boolean;
   cost: Partial<Resources>;
   /** Buildings that must stand in the town's built list first (a replaced chain step still counts). */
   requires: BuildingId[];
@@ -127,29 +126,42 @@ const DWELLING_COST: Record<Tier, { base: Partial<Resources>; upgraded: Partial<
 
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
+/** The id of a dwelling of the tier (`stage` 0) or of its upgrade that opens the stage. */
+export function dwellingId(tier: Tier, stage = 0): BuildingId {
+  return stage === 0 ? `dwelling${tier}` : `dwelling${tier}Upgrade${stage}`;
+}
+
+/** `percent` of a cost, every resource rounded up. */
+function costPercent(cost: Partial<Resources>, percent: number): Partial<Resources> {
+  return Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.ceil((amount * percent) / 100)]));
+}
+
 /**
- * The 14 dwellings of a tree. `requires[t]` lists the requirements of the basic
- * dwelling of tier t; `upgradeRequires[t]` the extra requirements of its
- * upgrade (which always needs the basic dwelling).
+ * The dwellings of a tree, each with an upgrade for every stage of STAGES: so many buildings as the table has rows.
+ * `requires[t]` lists the requirements of the dwelling of tier t; `upgradeRequires[t]` the extra requirements of its
+ * first upgrade. Every upgrade needs the one before it, the first the dwelling; the stage adds its own price and
+ * requirement. docs/mechanics/town-buildings.md#upgrades-of-the-dwellings
  */
-function dwellings(requires: Record<Tier, BuildingId[]>, upgradeRequires: Partial<Record<Tier, BuildingId[]>> = {}): Record<BuildingId, BuildingDef> {
+export function dwellings(requires: Record<Tier, BuildingId[]>, upgradeRequires: Partial<Record<Tier, BuildingId[]>> = {}): Record<BuildingId, BuildingDef> {
   const rows: Record<BuildingId, BuildingDef> = {};
   for (const tier of TIERS) {
-    rows[`dwelling${tier}`] = { kind: "dwelling", tier, upgraded: false, cost: DWELLING_COST[tier].base, requires: requires[tier], effects: [{ kind: "dwelling", tier }] };
-    rows[`dwelling${tier}Upgrade1`] = {
-      kind: "dwelling",
-      tier,
-      upgraded: true,
-      cost: DWELLING_COST[tier].upgraded,
-      requires: [...(upgradeRequires[tier] ?? []), `dwelling${tier}`],
-      effects: [{ kind: "advancement", tier, stage: 1 }],
-    };
+    rows[dwellingId(tier)] = { kind: "dwelling", tier, cost: DWELLING_COST[tier].base, requires: requires[tier], effects: [{ kind: "dwelling", tier }] };
+    for (let stage = 1; stage < STAGES.length; stage++) {
+      const { dwellingCostPercent, requires: building } = STAGES[stage];
+      rows[dwellingId(tier, stage)] = {
+        kind: "dwelling",
+        tier,
+        cost: costPercent(DWELLING_COST[tier].upgraded, dwellingCostPercent),
+        requires: [...(stage === 1 ? (upgradeRequires[tier] ?? []) : []), dwellingId(tier, stage - 1), ...(building ? [building] : [])],
+        effects: [{ kind: "advancement", tier, stage }],
+      };
+    }
   }
   return rows;
 }
 
 /**
- * Every faction's tree: the generic skeleton, 7 + 7 dwellings, the growth
+ * Every faction's tree: the generic skeleton, 7 dwellings with their upgrades, the growth
  * building(s) and the faction's special building. Growth buildings add half the basic growth of their
  * tier's basic creature, rounded up (docs/mechanics/creature-growth.md#what-we-adopt),
  * and cost 1000 gold, needing their basic dwelling
@@ -219,4 +231,27 @@ export const TOWN_BUILDINGS: Record<FactionId, Record<BuildingId, BuildingDef>> 
 export function isBuildingId(faction: string, id: string): boolean {
   const tree = TOWN_BUILDINGS[faction];
   return tree !== undefined && typeof id === "string" && Object.prototype.hasOwnProperty.call(tree, id);
+}
+
+/** The stage an upgrade of a dwelling opens; 0 for the dwelling itself and for every other building. */
+export function dwellingStage(def: BuildingDef): number {
+  return Math.max(0, ...def.effects.map((e) => (e.kind === "advancement" ? e.stage : 0)));
+}
+
+/**
+ * The chain a building belongs to (the halls, the forts, the guild levels, a tier's dwelling with its upgrades) and its
+ * step in it; a building outside any chain is a chain of its own.
+ */
+export function buildingChain(faction: string, id: BuildingId): { key: string; step: number } {
+  const def = TOWN_BUILDINGS[faction]?.[id];
+  switch (def?.kind) {
+    case "hall":
+    case "fort":
+    case "mageGuild":
+      return { key: def.kind, step: def.level ?? 0 };
+    case "dwelling":
+      return { key: `dwelling${def.tier}`, step: dwellingStage(def) };
+    default:
+      return { key: id, step: 0 };
+  }
 }
