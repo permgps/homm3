@@ -112,7 +112,7 @@ Boundary: we take the functions of the reference town screens as facts — a tow
 | `TownScene` panorama | our painted buildings of the town, each built building at its `TOWN_LAYOUT` place; unbuilt ones absent | tap a building: its function (hall → building screen, dwelling → recruit, market, tavern, guild, blacksmith; a building without a window → its information card); long-press: its information card |
 | Town header | name, faction, hall and fort level icons, daily income | ‹ › to switch; long-press income: its breakdown |
 | Growth strip | the seven tiers: creature picture, available now, weekly growth | tap a tier: the recruit dialog of that tier |
-| `GarrisonRows` | the garrison row (hero badge + 7 slots) and the visiting row (hero badge + 7 slots) | below |
+| `GarrisonRows` | the garrison row (hero badge + 7 slots) and the visiting row (hero badge + 7 slots), the mark «▲» on a stack ready to advance with a line naming them, the line «Власть» of each hero (`hero-meeting.md`) | below |
 | Quick buttons | «Строительство», «Найм», «Рынок», «Таверна», «Гильдия», «Кузница», «Разделить», «Закрыть» | tap; a button whose building is not built is shown disabled, and a tap on it opens a one-line reason and the way to build it |
 
 The quick buttons are the always-available path to every function, so nothing depends on finding a small building in the panorama.
@@ -167,16 +167,25 @@ One scrolling list under two headings; its rows come from `buildRows` (`src/app/
 ### Garrison rows (`GarrisonRows`)
 
 - Two rows, each a hero badge followed by 7 slots: the garrison row (the garrison hero's portrait or an empty badge) above the visiting row (the visiting hero's portrait or an empty badge).
-- **Stacks**: tap a stack (selected, highlighted), then tap a slot in either row — empty: move; same creature: merge; other creature: swap. A second tap on the selected stack, or a tap elsewhere, clears the selection. «Разделить» with a stack selected, then a tap on an empty slot or a same-creature stack: the existing split dialog (`hero-screen.md`). Long-press a stack: the stack card (9). A refused move (a hero's last stack, a full row) shakes the slot and shows one line why.
+- **Stacks**: tap a stack (selected, highlighted), then tap a slot in either row — empty: move; same creature: merge; other creature: swap. A second tap on the selected stack, or a tap elsewhere, clears the selection. «Разделить» with a stack selected, then a tap on an empty slot or a same-creature stack: the existing split dialog (`hero-screen.md`). Long-press a stack: the stack card. A refused move (a hero's last stack, a full row) shakes the slot and shows one line why.
 - **Those who stay** (`garrison.md`): while a hero leads the garrison and stacks did not fit into its army, a third row «Остаются в гарнизоне» stands between the two; its stacks go out to either hero by the same taps, and nothing is put in.
 - **Too heavy** (`creature-growth-paths.md`): a move that Authority does not take whole opens the choice of the number, set to the most that fits; when nothing fits, the reason alone is shown.
 - **Heroes**: tap a hero badge (selected), then tap the other row's badge — the empty garrison badge: the hero moves in; the empty visiting badge: moves out; the other hero: they swap. A second tap on a selected hero badge opens its hero screen; long-press does the same.
 - Sizes: slots and badges at least 44 × 44 px; on `portrait` each row scrolls sideways inside its own box when 8 cells do not fit the width.
 
-### Stack-upgrade card
+### The advancement window
 
-- The stack card of `hero-screen.md` (picture, name, count, the creature's numbers with bonuses), with «Распустить» (not for a hero's last stack) and, for a stack in this town's rows, two parts, «Развитие» and «Пополнение» (`creature-growth-paths.md`). «Развитие» compares the creatures of the next stage in a table, a tap on a column picks one; under it the price, the weight against the hero's Authority, and the reason when the button is off. «Пополнение» has the places recruits come from, the number (set to the most that may join), the price and the level after. A stack with nothing to follow says «Высшая ступень».
-- `portrait`: a bottom sheet that scrolls inside; elsewhere a small window.
+The window of a stack of a town (a second tap on the picked stack of a garrison row) and of an own hero's stack on the hero screen. `AdvanceWindow` draws the view model of `advanceModel` (`src/app/town/advanceModel.ts`), which asks the core for every price, weight and refusal. It replaces the comparison table of the earlier card (`our value`; `creature-growth-paths.md` holds the rules).
+
+- **The stack now** on the left: picture, name, the numbers, the names of its abilities, the gold in the treasury and the line «Власть X из Y» of its hero.
+- **A card per direction** on the right, «Натиск» and «Стойкость»: the look of the creature, its name, every number with ▲ or ▼ against the stack now, the new trait in one phrase, the price of the stack, the weight of the stack before and after, the Authority used after the step, and the button. The head of a card opens the creature's card (tap or long press).
+- **The same lines in every column**, so that numbers stand side by side. «Скорость» and «Ход» stand one under the other, and one line under the cards says what each is for.
+- **«Развить N из M»**: when Authority takes only a part, the button names it, and the price, the weight and the refusal are those of N. It splits N into a free place and advances that part; both are checked before the first, so nothing is left half done. With no free place the button is off and says why.
+- **Refusals** are words under the button: the building, the gold, Authority, the level, the phase of the turn.
+- **«Что ждёт дальше»**: for each direction, the creatures of the later stages and the trait of each.
+- **Two parts**: a stack that has advanced switches between «Развитие» and «Пополнение» in the same window.
+- **Buttons**: «Разделить», «Дерево линии» (`hero-screen.md`), «Закрыть».
+- **Layouts**: in `portrait` the two cards and their buttons are on the screen at once, down to 360 × 640; in the other layouts the body of the window scrolls inside when it is taller than the screen. Every target is at least 44 × 44 CSS px.
 
 ### Kingdom towns
 

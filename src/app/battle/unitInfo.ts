@@ -53,7 +53,7 @@ export function armyStackDialog(stack: ArmySlot): Dialog {
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
   lines.push(t.ui.battle.speedNote, "", ...levelLines(stack));
-  return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", buttons: [{ label: t.common.close, primary: true }] };
+  return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", line: stack, buttons: [{ label: t.common.close, primary: true }] };
 }
 
 /** The base numbers of a battle unit: its creature's, or its war machine's (a machine has no CREATURES row). */

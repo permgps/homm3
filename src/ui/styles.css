@@ -3866,102 +3866,6 @@ label {
   text-align: center;
 }
 
-/* The creature of a stack and those it may become side by side: a column each, headed by the creature. */
-.ts-cmp {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-.ts-cmp thead td {
-  width: 24%;
-}
-
-.ts-cmp th,
-.ts-cmp td {
-  padding: 2px 3px;
-  text-align: center;
-  vertical-align: top;
-  overflow-wrap: break-word;
-}
-
-.ts-cmp tbody th {
-  font-weight: 400;
-  color: var(--text-dim, inherit);
-  text-align: left;
-}
-
-.ts-cmp tbody tr {
-  border-top: 1px solid rgba(226, 199, 132, 0.25);
-}
-
-.ts-cmp .on {
-  background: rgba(226, 199, 132, 0.16);
-}
-
-/* What differs from the first column is heavier: a mark that needs no colour. */
-.ts-cmp td.differs {
-  font-weight: 700;
-}
-
-.ts-cmp th[data-creature] {
-  height: 1px;
-}
-
-.ts-cmp-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  min-height: var(--tap);
-  padding: 3px 1px;
-  font: inherit;
-  font-size: 13px;
-  color: inherit;
-  text-align: center;
-  background: none;
-  cursor: pointer;
-}
-
-.ts-cmp-head.fixed {
-  cursor: default;
-}
-
-.ts-cmp-head.on {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-}
-
-.ts-cmp-head.on b::before {
-  content: "✓ ";
-}
-
-.ts-cmp-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.15;
-}
-
-.ts-cmp-name .muted {
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.ts-cmp .ts-cost {
-  justify-content: center;
-}
-
-.ts-cmp-abilities span {
-  display: block;
-  font-size: 12px;
-}
-
 /* What stays in sight above the buttons: the price against the stock and the reason of a refusal. */
 .ts-note {
   display: flex;
@@ -4002,29 +3906,6 @@ label {
   text-shadow: 0 0 3px #000, 0 0 3px #000;
   background: linear-gradient(to bottom, transparent, rgba(20, 12, 6, 0.9) 85%);
   pointer-events: none;
-}
-
-/* A phone's columns are narrow: the frame of a head gives its width to the name. */
-.app[data-layout="portrait"] .ts-cmp-head,
-.app[data-layout="compact-landscape"] .ts-cmp-head {
-  border-width: 4px;
-  padding-inline: 0;
-  font-size: 12px;
-}
-
-/* A phone held sideways is wide and low: a smaller picture. */
-.app[data-layout="compact-landscape"] .ts-cmp-head {
-  gap: 0;
-  padding-block: 0;
-  line-height: 1.1;
-}
-
-.app[data-layout="compact-landscape"] .ts-cmp-head .painted-img {
-  zoom: 0.65;
-}
-
-.app[data-layout="compact-landscape"] .ts-choice .ts-dialog-title {
-  margin-bottom: 4px;
 }
 
 .ts-row-pics {
@@ -6911,11 +6792,458 @@ button.sv-main {
     font-size: 14px;
   }
 
-  .app[data-layout] .ts-cmp {
-    font-size: 12px;
+  .app[data-layout] .adv-grid {
+    font-size: 11px;
   }
+}
 
-  .app[data-layout] .ts-cmp-head {
-    font-size: 10px;
-  }
+/* The advancement window (src/ui/town/AdvanceWindow.tsx): the stack now and a card per direction, a column each; their
+   parts stand in the same rows, so the numbers of the three are read across. */
+.dialog.ts-upgrade-card.adv-window {
+  width: min(620px, 100%);
+}
+
+.adv-grid {
+  display: grid;
+  grid-template-rows: repeat(6, auto);
+  column-gap: 4px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.adv-col {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  row-gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.adv-card {
+  border: 1px solid rgba(226, 199, 132, 0.55);
+  border-radius: 6px;
+  background: rgba(226, 199, 132, 0.08);
+}
+
+.adv-col p,
+.adv-further p {
+  margin: 0;
+}
+
+.adv-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 2px 0;
+  border-width: 3px;
+  border-image-width: 3px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.adv-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.adv-name .muted {
+  font-size: 0.92em;
+}
+
+.adv-stats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adv-stats li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 3px;
+  border-bottom: 1px solid rgba(226, 199, 132, 0.2);
+}
+
+.adv-stats b i {
+  margin-left: 2px;
+  font-size: 0.75em;
+  font-style: normal;
+  color: var(--gold);
+}
+
+.adv-traits {
+  text-align: center;
+}
+
+.adv-cost,
+.adv-weight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.adv-cost {
+  flex-flow: row wrap;
+  justify-content: center;
+  align-content: center;
+  column-gap: 4px;
+}
+
+.adv-go {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.ts-dialog .adv-go .btn {
+  padding-inline: 2px;
+  font-size: 14px;
+}
+
+.adv-go .ts-reason {
+  margin: 0;
+  font-size: 12px;
+}
+
+.adv-part {
+  font-size: 12px;
+}
+
+.adv-last {
+  grid-row: span 6;
+  align-self: center;
+  text-align: center;
+}
+
+.adv-window [data-speed],
+.adv-window [data-level] {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.adv-roads {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.adv-roads > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.app:not([data-layout="desktop"]) .adv-window {
+  padding-inline: 4px;
+}
+
+/* The last stage has no cards: the stack keeps the width of one. */
+.adv-grid:not(:has(.adv-card)) {
+  max-width: 340px;
+  margin-inline: auto;
+}
+
+/* A phone held sideways is low: the head in a row, the numbers in two columns. */
+.app[data-layout="compact-landscape"] .adv-grid {
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.app[data-layout="compact-landscape"] .adv-col {
+  row-gap: 1px;
+  padding: 2px;
+}
+
+.app[data-layout="compact-landscape"] .adv-head {
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.app[data-layout="compact-landscape"] .adv-head .painted-img {
+  zoom: 0.75;
+}
+
+.app[data-layout="compact-landscape"] .adv-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  column-gap: 8px;
+}
+
+.app[data-layout="compact-landscape"] .adv-weight {
+  flex-flow: row wrap;
+  justify-content: center;
+  column-gap: 6px;
+}
+
+/* The title, the price and the margins give their height to the reason under a muted button. */
+.app[data-layout="compact-landscape"] .dialog.ts-upgrade-card.adv-window {
+  padding-block: 2px;
+}
+
+.app[data-layout="compact-landscape"] .adv-window .ts-dialog-title {
+  margin: -6px 0 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.app[data-layout="compact-landscape"] .adv-window .ts-dialog-buttons {
+  margin-top: 2px;
+}
+
+.app[data-layout="compact-landscape"] .adv-cost > * {
+  padding-block: 0;
+}
+
+.app[data-layout="compact-landscape"] .adv-cost .painted-img {
+  zoom: 0.7;
+}
+
+.app[data-layout="compact-landscape"] .adv-go .ts-reason,
+.app[data-layout="compact-landscape"] .adv-part {
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+/* The sign of a stack ready for its next stage, on its picture's upper right corner, and the line that names them. */
+.ready-mark {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  padding: 0 2px;
+  border-radius: 0 0 0 4px;
+  background: rgb(20 12 6 / 82%);
+  color: #7dff8a;
+  font: 700 12px/14px Georgia, serif;
+  pointer-events: none;
+}
+
+.hs-cell,
+.ts-slot,
+.kg-stack {
+  position: relative;
+}
+
+.ready-line {
+  display: block;
+  margin: 2px 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Authority: the line of a hero, and on each stack the picked one could change places with the weight after it. */
+.authority-line,
+.hs-authority {
+  margin: 3px 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.authority-line .over,
+.swap-weights .over {
+  color: #ff8d7a;
+}
+
+.swap-weights {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 2px;
+  background: rgb(20 12 6 / 82%);
+  color: #fff6dc;
+  font: 700 11px/12px "Helvetica Neue", Arial, sans-serif;
+  pointer-events: none;
+}
+
+/* The tree of a line (src/ui/LineTreeWindow.tsx), over every other window. */
+.lt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog.lt-window {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: calc(100dvh - max(16px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom)));
+  overflow: hidden;
+}
+
+.lt-title {
+  flex: none;
+  margin: -6px 0 6px;
+}
+
+.lt-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lt-window .dialog-buttons {
+  flex: none;
+  margin-top: 8px;
+}
+
+.lt-window .btn {
+  min-height: var(--tap);
+}
+
+.lt-roads {
+  display: flex;
+  gap: 6px;
+}
+
+.lt-road {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lt-road .hs-h {
+  margin: 4px 0 0;
+  text-align: center;
+}
+
+.lt-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border: 1px solid rgba(226, 199, 132, 0.3);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.lt-node.passed,
+.lt-node.current {
+  border: 2px solid var(--gold);
+  background: rgba(226, 199, 132, 0.2);
+}
+
+.lt-node.current {
+  border-style: double;
+  border-width: 4px;
+}
+
+.lt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lt-traits {
+  font-size: 12px;
+}
+
+.lt-state {
+  font-weight: 700;
+}
+
+/* A phone held upright: the picture over the words, the roads keep half the width each. */
+.app[data-layout="portrait"] .lt-road .lt-node {
+  flex-direction: column;
+  gap: 1px;
+  text-align: center;
+}
+
+/* A phone held sideways: a road per line, its stages across. */
+.app[data-layout="compact-landscape"] .lt-roads {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app[data-layout="compact-landscape"] .lt-road {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app[data-layout="compact-landscape"] .lt-road .hs-h {
+  grid-column: 1 / -1;
+}
+
+.app[data-layout="compact-landscape"] .lt-node {
+  font-size: 12px;
+  padding: 1px 3px;
+}
+
+/* A phone held upright: both cards and their buttons without a scroll, on 360 × 640 too. */
+.app[data-layout="portrait"] .adv-grid {
+  font-size: 11.5px;
+  line-height: 1.15;
+}
+
+.app[data-layout="portrait"] .adv-col {
+  row-gap: 2px;
+  padding: 2px;
+}
+
+.app[data-layout="portrait"] .adv-head {
+  padding: 0;
+  gap: 0;
+  line-height: 1.05;
+}
+
+.app[data-layout="portrait"] .adv-head .painted-img {
+  zoom: 0.72;
+}
+
+.app[data-layout="portrait"] .ts-dialog .adv-go .btn {
+  font-size: 13px;
+}
+
+.app[data-layout="portrait"] .adv-go .ts-reason,
+.app[data-layout="portrait"] .adv-part {
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.app[data-layout="portrait"] .adv-window .ts-dialog-title {
+  margin-bottom: 3px;
+}
+
+/* The buttons of the window in one row: the cards need the height. */
+.app[data-layout="portrait"] .adv-window .ts-dialog-buttons {
+  flex-flow: row nowrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.app[data-layout="portrait"] .adv-window .ts-dialog-buttons .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 2px;
+  font-size: 13px;
+}
+
+.app[data-layout="portrait"] .adv-window .ts-switch {
+  margin: 0 0 3px;
 }

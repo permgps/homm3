@@ -19,7 +19,7 @@ import { GarrisonRows } from "./GarrisonRows";
 import { MageGuildDialog } from "./MageGuildDialog";
 import { MarketDialog } from "./MarketDialog";
 import { RecruitDialog } from "./RecruitDialog";
-import { StackUpgradeCard } from "./StackUpgradeCard";
+import { AdvanceWindow } from "./AdvanceWindow";
 import { TavernDialog } from "./TavernDialog";
 import { TownModal } from "./shared";
 import { More } from "../More";
@@ -171,7 +171,7 @@ function TownScreenBody({ game, town }: { game: GameState; town: TownObject }) {
       {dialog === "guild" ? <MageGuildDialog town={town} /> : null}
       {dialog === "blacksmith" ? <BlacksmithDialog game={game} town={town} /> : null}
       {dialog === "stack" && arg?.ref && arg.slot !== undefined ? (
-        <StackUpgradeCard game={game} armyRef={arg.ref} slot={arg.slot} onClose={() => controller.town.closeDialog()} withSplit />
+        <AdvanceWindow game={game} armyRef={arg.ref} slot={arg.slot} onClose={() => controller.town.closeDialog()} withSplit />
       ) : null}
       {dialog === "army" ? (
         <TownModal title={s.army} className="ts-army-dialog" onClose={() => controller.town.closeDialog()} closeLabel={s.back}>

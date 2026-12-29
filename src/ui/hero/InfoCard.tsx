@@ -4,6 +4,7 @@
 // land there.
 import { useRef, type ReactNode } from "react";
 import { t } from "../../i18n";
+import { lineTree, openLineTree, type LineOf } from "../../app/lineTree";
 import { RankNames } from "./RankNames";
 import { More } from "../More";
 
@@ -20,6 +21,8 @@ export interface CardSpec {
   ranks?: readonly string[];
   text?: string;
   action?: { label: string; run: () => void };
+  /** The creature of the card: it gets the button of the tree of its line. */
+  line?: LineOf;
 }
 
 /** The finger that opened the card is still down; its release must not press a button under it. */
@@ -64,6 +67,11 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
                 onClose();
               }}>
               {card.action.label}
+            </button>
+          ) : null}
+          {card.line && lineTree(card.line) ? (
+            <button type="button" className="btn lt-open" onClick={() => settled() && openLineTree(card.line!)}>
+              {t.lineTree.open}
             </button>
           ) : null}
           <button type="button" className="btn" onClick={() => settled() && onClose()}>

@@ -752,11 +752,17 @@ export const ru = {
       choice: "В кого развить отряд",
       abilities: "Умения",
       cost: "Цена",
-      weight: (now: number, after: number) => `Вес: ${now} → ${after}`,
+      weight: (now: number, after: number) => `Вес отряда ${now} → ${after}`,
       go: "Развить",
-      goPart: (count: number) => `Развить ${count}`,
+      goPart: (count: number, all: number) => `Развить ${count} из ${all}`,
       partOnly: (count: number, all: number) => `Власти героя хватит на ${count} из ${all}: эта часть станет отдельным отрядом`,
-      partNoRoom: (count: number) => `Власти героя хватит только на ${count}, а отделить их некуда: все места в армии заняты`,
+      partNoRoom: (count: number, all: number) => `Власти героя хватит на ${count} из ${all}, но нет свободного места для части отряда`,
+      /** The gold the player has, beside the prices of the two cards. */
+      gold: (gold: number) => `В казне золота: ${gold}`,
+      noTrait: "Новой черты нет",
+      noAbilities: "Умений нет",
+      further: "Что ждёт дальше",
+      step: (sign: string, name: string) => `${sign}. ${name}`,
       split: "Разделить",
       close: "Закрыть",
       confirmTitle: "Развить отряд?",
@@ -2473,9 +2479,39 @@ export const ru = {
   /** The directions in which a stack advances, by id. */
   directions: { onslaught: "Натиск", fortitude: "Стойкость" } as Record<string, string>,
 
+  /** A stack with all the experience of its stage: the sign on its picture and the words under the row. */
+  ready: {
+    sign: "▲",
+    words: "можно развить",
+    list: (names: string) => `▲ можно развить: ${names}`,
+  },
+
+  /** The tree of a creature line, opened from the card of a stack. */
+  lineTree: {
+    open: "Дерево линии",
+    title: (base: string) => `Линия: ${base}`,
+    base: "База",
+    stage: (sign: string) => `Ступень ${sign}`,
+    passed: "✓ пройдено",
+    current: "● сейчас",
+    close: "Закрыть",
+  },
+
   /** Authority: the limit of the weight of the advanced stacks a hero leads (docs/mechanics/creature-growth-paths.md). */
   authority: {
-    taken: (weight: number, limit: number) => `Власть героя: занято ${weight} из ${limit}`,
+    line: (weight: number, limit: number) => `Власть ${weight} из ${limit}`,
+    /** A line of one hero where two stand on the screen. */
+    hero: (name: string, line: string) => `${name}: ${line}`,
+    afterAdvance: (weight: number, limit: number) => `Власть после развития: ${weight} из ${limit}`,
+    afterReplenish: (weight: number) => `после пополнения ${weight}`,
+    afterMove: (weight: number) => `после передачи ${weight}`,
+    afterJoin: (weight: number) => `после присоединения ${weight}`,
+    /** Beside a number that would pass the Authority: said, not only coloured. */
+    tooHeavy: "не поместится",
+    stackTakes: (weight: number) => `выбранный отряд занимает ${weight}`,
+    swapOne: "Число на отряде — Власть после обмена с ним",
+    swapTwo: (first: string, second: string) => `Числа на отряде — Власть после обмена с ним: ${first} · ${second}`,
+    join: (line: string, after: string) => ` ${line}, ${after}.`,
     partTitle: "Сколько передать",
     partGo: "Передать",
     partText: (most: number, all: number) => `Весь отряд не поместится во Власть героя: из ${all} можно передать не больше ${most}.`,

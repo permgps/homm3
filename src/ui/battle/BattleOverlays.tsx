@@ -9,6 +9,7 @@ import { hitRows } from "../../app/battle/forecast";
 import { fireInfo } from "../../app/battle/fire";
 import { reliefInfo } from "../../app/battle/relief";
 import { heroCardModel, unitCardModel } from "../../app/battle/unitInfo";
+import { lineTree, openLineTree } from "../../app/lineTree";
 import { useUI } from "../../app/store";
 import { exitCheck, surrenderCost, type BattleState, type GameState, type Hex, type Side } from "../../game";
 import { t } from "../../i18n";
@@ -119,6 +120,11 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
       <StrikeHits unitId={unitId} />
       {m.retaliation ? <div className="muted battle-card-retaliation">{m.retaliation}</div> : null}
       <div className="dialog-buttons">
+        {unit.machine === null && lineTree(unit) ? (
+          <button type="button" className="btn lt-open" onClick={() => openLineTree(unit)}>
+            {t.lineTree.open}
+          </button>
+        ) : null}
         <button className="btn primary" ref={focusStill} onClick={() => controller.closeBattleCard()}>
           {c.close}
         </button>

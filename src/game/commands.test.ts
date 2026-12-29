@@ -50,7 +50,7 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, placeHero, testCreature } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, placeHero, testCreature, installStageFaction, stageCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame(gameOptions(5));
@@ -287,6 +287,10 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
   cheatGrantExperience: () => {
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatGrantExperience", heroId: 12345, amount: 1000 }, reason: "invalid" };
+  },
+  cheatGrantStackExperience: () => {
+    const { state, heroId } = small(true);
+    return { world: createWorld(state), cmd: { type: "cheatGrantStackExperience", ref: { kind: "hero", heroId }, slot: 9, amount: 10 }, reason: "invalid" };
   },
   equipArtifact: () => {
     const { state, heroId } = small();
@@ -713,6 +717,49 @@ describe("cheats", () => {
   it("keeps the flag through a save", () => {
     const state = generateGame(gameOptions(3, { cheats: true }));
     expect(deserializeGame(serializeGame(state)).cheats).toBe(true);
+  });
+});
+
+describe("the cheat that gives a stack experience", () => {
+  const scene = () => {
+    const state = flatWorld(12, 12);
+    state.cheats = true;
+    const hero = addHero(state, { x: 5, y: 5, army: [{ creature: stageCreature(1, 1), count: 9 }, { creature: stageCreature(1), count: 5 }] });
+    const world = createWorld(state);
+    const give = (slot: number, amount: number) => dispatch(world, { type: "cheatGrantStackExperience", ref: { kind: "hero", heroId: hero.id }, slot, amount });
+    return { state, hero, give };
+  };
+
+  it("adds as a victory does, never above the limit of the stage", () => {
+    const cleanup = installStageFaction();
+    try {
+      const { hero, give } = scene();
+      expect(give(1, 12).ok).toBe(true);
+      expect(hero.army[1].exp).toBe(12);
+      give(1, 1000);
+      // The limit of stage 0, then of stage I.
+      expect(hero.army[1].exp).toBe(30);
+      give(0, 1000);
+      expect(hero.army[0].exp).toBe(80);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("serves only a game made with cheats and only a stack of the player", () => {
+    const cleanup = installStageFaction();
+    try {
+      const { state, hero, give } = scene();
+      const invalid = { ok: false, reason: "invalid" };
+      expect(give(0, 0)).toEqual(invalid);
+      hero.owner = 1;
+      expect(give(0, 5)).toEqual(invalid);
+      hero.owner = 0;
+      state.cheats = false;
+      expect(give(0, 5)).toEqual(invalid);
+    } finally {
+      cleanup();
+    }
   });
 });
 

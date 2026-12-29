@@ -23,6 +23,8 @@ import { LandsNews } from "./lands/LandsNews";
 import { ReturnNews } from "./errands/ReturnNews";
 import { focusStill } from "./focus";
 import { RankNames } from "./hero/RankNames";
+import { LineTreeWindow } from "./LineTreeWindow";
+import { openLineTree, lineTree } from "../app/lineTree";
 import { More } from "./More";
 import { UI_ICON_COLORS, cssColor } from "../render/sprites";
 
@@ -41,6 +43,7 @@ export function DialogView() {
       <CaptivityNews />
       <LandsNews />
       <EventDialog />
+      <LineTreeWindow />
     </>
   );
 }
@@ -77,6 +80,11 @@ function EventDialog() {
           </div>
         )}
         <div className="dialog-buttons">
+          {dialog.line && lineTree(dialog.line) ? (
+            <button type="button" className="btn lt-open" onClick={() => openLineTree(dialog.line!)}>
+              {t.lineTree.open}
+            </button>
+          ) : null}
           {dialog.buttons.map((b, i) => (
             <button key={i} className={`btn ${b.primary ? "primary" : ""}`} ref={b.primary ? focusStill : undefined} onClick={() => controller.closeDialog(b)}>
               {b.label}

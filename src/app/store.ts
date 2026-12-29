@@ -1,6 +1,7 @@
 // UI-facing view model. The authoritative game state lives in the controller's
 // World and is changed only by game commands; `version` is bumped after every
 // change so React re-renders. Nothing here is saved with the game.
+import type { LineOf } from "./lineTree";
 import { create } from "zustand";
 import type { BattleState, GameState, ResourceId } from "../game";
 import type { InputMode, Layout } from "./layout";
@@ -23,6 +24,8 @@ export interface Dialog {
   /** The hero's titles (RANK_TITLES keys), each shown with its icon above the text. */
   ranks?: readonly string[];
   buttons: DialogButton[];
+  /** The stack the window is about: it gets the button of the tree of its line. */
+  line?: LineOf;
 }
 
 /** The button a key presses: Enter the primary one, Escape the one marked for it, else the last (the way out). */

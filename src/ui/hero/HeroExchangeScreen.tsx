@@ -19,6 +19,7 @@ import {
   SLOT_KIND_OF,
   heroBonuses,
   total,
+  type AuthorityChange,
   type ArtifactLocation,
   type BonusType,
   type Command,
@@ -30,7 +31,11 @@ import {
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { artifactPic, classPic, creaturePic, heroPic, machinePic, markPic } from "../pictures";
-import { StackMark } from "../StackMark";
+import { ReadyLine, ReadyMark, StackMark } from "../StackMark";
+import { armyKey, pickForecast, withReady, type PickForecast } from "../../app/authorityView";
+import { lineTreeOpen } from "../../app/lineTree";
+import { authorityOf } from "../../app/town/stackModel";
+import { AuthorityLine, SwapLegend, SwapWeights } from "../Authority";
 import { stackCard } from "./ArmyRow";
 import { InfoCard, type CardSpec } from "./InfoCard";
 import { artifactCard, slotSprite } from "./PaperDoll";
@@ -74,7 +79,7 @@ function artifactCommand(pick: Extract<Pick, { kind: "artifact" }>, heroId: numb
   return null;
 }
 
-function StackCell({ hero, index, pick, onTap, onCard }: { hero: Hero; index: number; pick: Pick; onTap: (heroId: number, slot: number) => void; onCard: (c: CardSpec) => void }) {
+function StackCell({ hero, index, pick, onTap, onCard, swap }: { hero: Hero; index: number; pick: Pick; onTap: (heroId: number, slot: number) => void; onCard: (c: CardSpec) => void; swap?: AuthorityChange[] }) {
   const stack = hero.army[index];
   const selected = pick?.kind === "stack" && pick.heroId === hero.id && pick.slot === index;
   const press = useLongPress(
@@ -87,13 +92,15 @@ function StackCell({ hero, index, pick, onTap, onCard }: { hero: Hero; index: nu
       className={`slot hs-cell ${stack ? "full" : ""} ${selected ? "selected" : ""}`}
       data-army={index}
       aria-pressed={selected}
-      aria-label={stack ? stackLabel(stack) : t.hero.screen.armyEmpty}
+      aria-label={stack ? withReady(stackLabel(stack), stack) : t.hero.screen.armyEmpty}
       {...press}
     >
       {stack ? (
         <>
           <Picture image={creaturePic(stack.creature)} kind="small" />
           <StackMark mark={stackMark(stack)} />
+          <ReadyMark stack={stack} />
+          <SwapWeights changes={swap} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>
@@ -158,9 +165,10 @@ interface PanelProps {
   onItem: (heroId: number, at: ArtifactLocation) => void;
   onCard: (c: CardSpec) => void;
   onSplit: (heroId: number) => void;
+  forecast: PickForecast;
 }
 
-function HeroPanel({ game, hero, pick, gear, onStack, onItem, onCard, onSplit }: PanelProps) {
+function HeroPanel({ game, hero, pick, gear, onStack, onItem, onCard, onSplit, forecast }: PanelProps) {
   const x = t.exchange;
   const picked = pick?.kind === "stack" && pick.heroId === hero.id ? hero.army[pick.slot] : undefined;
   const canSplit = picked !== undefined && picked.count > 1 && hero.army.length < MAX_ARMY_SLOTS;
@@ -187,9 +195,11 @@ function HeroPanel({ game, hero, pick, gear, onStack, onItem, onCard, onSplit }:
       <h3 className="hs-h">{x.army}</h3>
       <div className="xs-army" role="list" aria-label={`${x.army}: ${hero.name}`}>
         {CELLS.map((i) => (
-          <StackCell key={i} hero={hero} index={i} pick={pick} onTap={onStack} onCard={onCard} />
+          <StackCell key={i} hero={hero} index={i} pick={pick} onTap={onStack} onCard={onCard} swap={forecast.swaps.get(`${armyKey({ kind: "hero", heroId: hero.id })}:${i}`)} />
         ))}
       </div>
+      <AuthorityLine name={null} authority={authorityOf(game, { kind: "hero", heroId: hero.id })!} after={forecast.transfer.get(hero.id)} />
+      <ReadyLine stacks={hero.army} />
       <div className="xs-actions">
         <button type="button" className="btn xs-split" disabled={!canSplit} onClick={() => onSplit(hero.id)}>
           {x.split}
@@ -252,7 +262,7 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The number choice over the screen closes first, by itself.
-      if (useUI.getState().dialog || partMoveOpen()) return;
+      if (useUI.getState().dialog || partMoveOpen() || lineTreeOpen()) return;
       e.stopImmediatePropagation();
       if (e.key !== "Escape") return;
       if (subOpen) {
@@ -298,6 +308,11 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
     if (cmd) void controller.runResult(cmd);
   };
 
+  const forecast = pickForecast(
+    game,
+    heroes.map((h) => ({ kind: "hero", heroId: h.id })),
+    pick?.kind === "stack" ? { ref: { kind: "hero", heroId: pick.heroId }, slot: pick.slot } : null,
+  );
   const splitting = splitHero === null ? undefined : byId(splitHero);
   const splitSlot = pick?.kind === "stack" && pick.heroId === splitHero ? pick.slot : -1;
   const splitStack = splitting?.army[splitSlot];
@@ -323,9 +338,10 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
           </nav>
         ) : null}
         <p className="hs-hint muted xs-hint">{pickText(game, pick)}</p>
+        {forecast.swaps.size > 0 ? <SwapLegend changes={[...forecast.swaps.values()][0]} heroes={heroes} /> : null}
         <div className="xs-body">
           {heroes.map((h, i) => (
-            <HeroPanel key={h.id} game={game} hero={h} pick={pick} gear={!portrait || active === i} onStack={onStack} onItem={onItem} onCard={setCard} onSplit={setSplitHero} />
+            <HeroPanel key={h.id} game={game} hero={h} pick={pick} gear={!portrait || active === i} onStack={onStack} onItem={onItem} onCard={setCard} onSplit={setSplitHero} forecast={forecast} />
           ))}
           <More />
         </div>

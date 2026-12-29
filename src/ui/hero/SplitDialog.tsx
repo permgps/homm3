@@ -19,9 +19,11 @@ interface SplitProps {
   note?: string;
   /** The words of the button; without them those of a split. */
   confirm?: string;
+  /** A line that follows the number chosen. */
+  live?: (count: number) => string;
 }
 
-export function SplitDialog({ stack, onConfirm, onCancel, most, initial = 1, title = t.hero.screen.splitDialog.title, note, confirm = t.hero.screen.splitDialog.confirm }: SplitProps) {
+export function SplitDialog({ stack, onConfirm, onCancel, most, initial = 1, title = t.hero.screen.splitDialog.title, note, confirm = t.hero.screen.splitDialog.confirm, live }: SplitProps) {
   const max = most ?? stack.count - 1;
   const [moved, setMoved] = useState(initial);
   const set = (n: number) => setMoved(Math.min(max, Math.max(1, n)));
@@ -37,6 +39,11 @@ export function SplitDialog({ stack, onConfirm, onCancel, most, initial = 1, tit
         {note ? (
           <p className="dialog-text" data-split="note">
             {note}
+          </p>
+        ) : null}
+        {live ? (
+          <p className="dialog-text" data-authority>
+            {live(moved)}
           </p>
         ) : null}
         <div className="hs-split-counts">

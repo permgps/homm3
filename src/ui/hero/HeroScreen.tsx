@@ -28,6 +28,7 @@ import {
   hasSpellBook,
   heroBonuses,
   maxMana,
+  stackWeight,
   total,
   type BonusType,
   type GameState,
@@ -40,7 +41,10 @@ import { creatureName, t } from "../../i18n";
 import { Icon } from "../Icon";
 import { PaintedImage, Picture, SkillPicture } from "../PaintedImage";
 import { artifactPic, classPic, heroPic, machinePic, markPic, usePictureSize } from "../pictures";
-import { StackUpgradeCard } from "../town/StackUpgradeCard";
+import { AdvanceWindow } from "../town/AdvanceWindow";
+import { lineTreeOpen } from "../../app/lineTree";
+import { authorityOf } from "../../app/town/stackModel";
+import { ReadyLine } from "../StackMark";
 import { ArmyRow } from "./ArmyRow";
 import { BondLine } from "./BondLine";
 import { InfoCard, type CardSpec } from "./InfoCard";
@@ -263,6 +267,8 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
   const [noSplit, noUpgrade] = [phaseReason(game, "splitArmyStack"), phaseReason(game, "advanceStack")];
   const canSplit = stack !== undefined && stack.count > 1 && !full && !noSplit;
   const canDismiss = canDismissHero(game, hero.id);
+  const authority = authorityOf(game, { kind: "hero", heroId: hero.id });
+  const weighs = picked?.kind === "stack" && picked.ref.heroId === hero.id && stack ? stackWeight(stack) : 0;
   const splitHint = full ? s.splitFull : s.splitHint;
   // The card of a stack is offered to a hero standing in a town of the player (its visiting or garrison hero).
   const inTown = controller.town.townOfHero({ kind: "hero", heroId: hero.id }) !== undefined;
@@ -270,6 +276,11 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
     <section className="hs-section hs-army-section" aria-label={s.army}>
       <h3 className="hs-h">{s.army}</h3>
       <ArmyRow hero={hero} onCard={onCard} readOnly={readOnly} />
+      <p className="hs-authority" data-authority>
+        {authority ? t.authority.line(authority.weight, authority.limit) : null}
+        {weighs > 0 ? `, ${t.authority.stackTakes(weighs)}` : ""}
+      </p>
+      <ReadyLine stacks={hero.army} className="hs-ready" />
       <div className="hs-actions" hidden={readOnly}>
         <div className="hs-action">
           <button type="button" className="btn hs-split-btn" disabled={!canSplit} onClick={onSplit}>
@@ -394,7 +405,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
   useEffect(() => {
     if (!subOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || partMoveOpen()) return;
+      if (e.key !== "Escape" || partMoveOpen() || lineTreeOpen()) return;
       e.stopImmediatePropagation();
       setCard(null);
       setSplitting(false);
@@ -480,7 +491,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
         />
       ) : null}
       {upgrading && hero.army[pickedSlot] ? (
-        <StackUpgradeCard game={game} armyRef={{ kind: "hero", heroId: hero.id }} slot={pickedSlot} onClose={() => setUpgrading(false)} withSplit={false} />
+        <AdvanceWindow game={game} armyRef={{ kind: "hero", heroId: hero.id }} slot={pickedSlot} onClose={() => setUpgrading(false)} withSplit={false} />
       ) : null}
       {dismissing ? (
         <div className="hs-modal-backdrop">

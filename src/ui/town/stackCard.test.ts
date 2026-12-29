@@ -19,7 +19,7 @@ const { recruitSources } = await import("../../app/town/stackModel");
 const { GarrisonRows } = await import("./GarrisonRows");
 const { PartMoveChoice } = await import("../hero/PartMoveDialog");
 const { RecruitDialog } = await import("./RecruitDialog");
-const { StackUpgradeCard } = await import("./StackUpgradeCard");
+const { AdvanceWindow } = await import("./AdvanceWindow");
 
 const FIRST = "siegeCrossbowman";
 const SECOND = "heavyCrossbowman";
@@ -46,8 +46,8 @@ function start(army: ArmySlot[]): void {
 }
 const mine = () => ({ kind: "hero" as const, heroId: hero.id });
 const inTown = () => ({ kind: "garrison" as const, townId: town.id });
-const card = (slot = 0, armyRef: ReturnType<typeof mine> | ReturnType<typeof inTown> = mine()) => html(createElement(StackUpgradeCard, { game: state, armyRef, slot, onClose: () => {}, withSplit: true }));
-const offered = (markup: string) => [...markup.matchAll(/data-stage-to="([^"]+)"/g)].map((m) => m[1]);
+const card = (slot = 0, armyRef: ReturnType<typeof mine> | ReturnType<typeof inTown> = mine()) => html(createElement(AdvanceWindow, { game: state, armyRef, slot, onClose: () => {}, withSplit: true }));
+const offered = (markup: string) => [...markup.matchAll(/data-to="([^"]+)"/g)].map((m) => m[1]);
 /** The opening tag of the button of the class. */
 const button = (markup: string, mark: string) => markup.match(/<button[^>]*>/g)!.find((tag) => tag.includes(mark));
 const reason = (markup: string) => /data-reason[^>]*>([^<]*)</.exec(markup)?.[1];
@@ -59,8 +59,10 @@ describe("the advancement", () => {
     expect(offered(markup)).toEqual([FIRST, SECOND]);
     for (const id of [FIRST, SECOND]) expect(markup).toContain(creatureName(id));
     // Four of the fourth level: 24 of the 107 of a hero of level 1.
-    expect(markup).toContain(`${t.town.advance.weight(0, 24)}. ${t.authority.taken(0, 107)}`);
-    expect(markup).toContain("есть 50000");
+    expect(markup).toContain(t.town.advance.weight(0, 24));
+    expect(markup).toContain(t.authority.line(0, 107));
+    expect(markup).toContain(t.authority.afterAdvance(24, 107));
+    expect(markup).toContain(t.town.advance.gold(50000));
     expect(button(markup, "ts-upgrade")).not.toContain("disabled");
     expect(reason(markup)).toBeUndefined();
   });
@@ -83,13 +85,14 @@ describe("the advancement", () => {
 
   it("advances the part that Authority allows as a stack of its own", async () => {
     start([{ creature: "crossbowman", count: 40, exp: 30 }]);
-    expect(card()).toContain(t.town.advance.goPart(17));
-    expect(reason(card())).toBe(t.town.advance.partOnly(17, 40));
+    expect(card()).toContain(t.town.advance.goPart(17, 40));
+    expect(card()).toContain(t.town.advance.partOnly(17, 40));
+    expect(reason(card())).toBeUndefined();
     expect(await controller.town.advanceStack(mine(), 0, 17, SECOND)).toBe(true);
     expect(hero.army).toEqual([{ creature: "crossbowman", count: 23, exp: 30 }, { creature: SECOND, count: 17, exp: 30 }]);
     // Seven places taken: no part can be split off.
     start([{ creature: "crossbowman", count: 40, exp: 30 }, ...Array.from({ length: 6 }, () => ({ creature: "militia", count: 1 }))]);
-    expect(reason(card())).toBe(t.town.advance.partNoRoom(17));
+    expect(reason(card())).toBe(t.town.advance.partNoRoom(17, 40));
     expect(button(card(), "ts-upgrade")).toContain("disabled");
   });
 
@@ -98,7 +101,7 @@ describe("the advancement", () => {
     // An advanced stack opens on its replenishment when nothing follows.
     expect(card()).toContain('data-part="replenish"');
     expect(card()).toContain('data-part-button="advance"');
-    expect(card(1)).not.toMatch(/data-part|data-stage-to|data-last-stage|ts-upgrade"/);
+    expect(card(1)).not.toMatch(/data-part|data-to=|data-last-stage|ts-upgrade"/);
     expect(button(card(1), "ts-split")).not.toContain("disabled");
   });
 });

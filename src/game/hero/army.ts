@@ -4,7 +4,7 @@
 // names an empty slot (the stack is appended). docs/mechanics/hero-screen.md#army-actions
 import { appendStack, joinStack, newStack, replaceStack, sameKind, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Refusal, type TownObject } from "../core";
 import { HERO_MEETING_DISTANCE, MAX_ARMY_SLOTS } from "../config";
-import { armyWith, fitsAuthority, mostThatFits } from "./authority";
+import { armyWeight, armyWith, fitsAuthority, heroAuthority, mostThatFits } from "./authority";
 import type { HeroEvent } from "./events";
 import { mergeLosses, type LevelLoss } from "./levelLosses";
 
@@ -118,6 +118,51 @@ function authorityRefusal({ source, target, moving, count, occupant }: Move, fro
   const part = newStack(moving.creature, count, moving.exp, moving.path);
   if (allows(target.hero, armyWith(target.army, part))) return null;
   return { ok: false, reason: "authority", most: mostThatFits(target.army, moving, target.hero!.level) };
+}
+
+/** What a move of stacks would mean for the Authority of one hero: the weight led now and after it. */
+export interface AuthorityChange {
+  heroId: number;
+  weight: number;
+  after: number;
+  limit: number;
+  fits: boolean;
+}
+
+/** The changes of the heroes among the armies, each given with what it would lead instead. */
+function changes(armies: [ArmyHolder, ArmySlot[]][]): AuthorityChange[] {
+  return armies.flatMap(([{ hero }, after]) =>
+    hero ? [{ heroId: hero.id, weight: armyWeight(hero.army), after: armyWeight(after), limit: heroAuthority(hero.level), fits: fitsAuthority(hero.army, after, hero.level) }] : [],
+  );
+}
+
+/**
+ * The Authority of the heroes of both armies once the whole stack goes over to the army `to` by a plain transfer, into a
+ * free place or its equal stack; places are not asked. The hero who gives comes first. Empty within one army and for an
+ * unknown army or stack. Pure.
+ */
+export function transferAuthority(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef): AuthorityChange[] {
+  const source = holderOf(state, from);
+  const target = holderOf(state, to);
+  const moving = source?.army[fromSlot];
+  if (!source || !target || !moving || source.army === target.army) return [];
+  return changes([
+    [source, source.army.filter((_, i) => i !== fromSlot)],
+    [target, armyWith(target.army, moving)],
+  ]);
+}
+
+/**
+ * The same once the two stacks change places; null when moving onto `toSlot` is no swap between two armies (an empty or a
+ * merging place, one army, or a move refused for another reason than Authority). Pure.
+ */
+export function swapAuthority(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): AuthorityChange[] | null {
+  const move = resolveMove(state, from, fromSlot, to, toSlot);
+  if (!move.ok || !move.occupant || sameKind(move.occupant, move.moving) || move.source.army === move.target.army) return null;
+  return changes([
+    [move.source, armyReplacing(move.source.army, fromSlot, move.occupant)],
+    [move.target, armyReplacing(move.target.army, toSlot, move.moving)],
+  ]);
 }
 
 /**

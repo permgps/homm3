@@ -11,7 +11,7 @@ import {
   finishBattle,
   findHero,
   grantExperience,
-  grantResources,
+  grantResources, grantStackExperience,
   letFlee,
   planRoute,
   quickBattle,
@@ -158,6 +158,7 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "cheatRevealMap") return done(revealMapCheat(state));
   if (cmd.type === "cheatEliminatePlayer") return outcome(eliminatePlayer(state, cmd.playerId));
   if (cmd.type === "cheatGrantResources") return grantResources(state, cmd.resources);
+  if (cmd.type === "cheatGrantStackExperience") return grantStackExperience(state, cmd.ref, cmd.slot, cmd.amount);
 
   // Town commands act in a town of the current player, and so does a stack command naming a garrison row.
   if ("townId" in cmd && cmd.townId !== undefined && getTown(state, cmd.townId)?.owner !== state.currentPlayer) return reject("invalid");

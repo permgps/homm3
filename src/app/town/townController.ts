@@ -13,6 +13,8 @@ import {
   type GameState,
   type ResourceId,
   type TownObject,
+  advanceCheck,
+  MAX_ARMY_SLOTS,
 } from "../../game";
 import { t } from "../../i18n";
 import { playTownMusic } from "../audio";
@@ -300,6 +302,12 @@ export class TownController {
     if (!town || !army[slot]) return false;
     let at = slot;
     if (count < army[slot].count) {
+      // Two commands: the second is asked before the first, so that a refused advancement leaves the stack whole.
+      const refusal = advanceCheck(this.host.state, town.id, ref, slot, count).find((o) => o.to === to)?.refusal;
+      if (refusal !== null || army.length >= MAX_ARMY_SLOTS) {
+        useTown.setState({ error: t.town.rejection[refusal ?? "invalid"] });
+        return false;
+      }
       at = army.length;
       if (!(await this.splitArmyStack(ref, slot, at, count))) return false;
     }

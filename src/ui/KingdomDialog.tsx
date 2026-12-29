@@ -32,7 +32,8 @@ import { BUILDING_ICONS, UI_ICON_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
 import { Icon } from "./Icon";
-import { StackMark } from "./StackMark";
+import { ReadyLine, ReadyMark, StackMark } from "./StackMark";
+import { withReady } from "../app/authorityView";
 import { useLongPress } from "./hero/useLongPress";
 import { HeldCard, LostCard } from "./captivity/CaptiveCards";
 import { GoalSummary } from "./challenge/GoalPanel";
@@ -85,15 +86,17 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
             key={i}
             type="button"
             className="slot army-slot kg-stack"
-            aria-label={stackLabel(s)}
+            aria-label={withReady(stackLabel(s), s)}
             onClick={() => controller.showArmyStack(hero.id, i)}
           >
             <PaintedImage image={creaturePic(s.creature)} size={30} />
             <StackMark mark={stackMark(s)} />
+            <ReadyMark stack={s} />
             <b>{s.count}</b>
           </button>
         ))}
       </div>
+      <ReadyLine stacks={hero.army} />
     </div>
   );
 }
@@ -245,12 +248,14 @@ export function KingdomTown({ game, town }: { game: GameState; town: TownObject 
       <div className="kg-garrison" data-role="garrison">
         <span className="muted">{people.garrison.length > 0 ? `${t.kingdom.garrison}:` : t.kingdom.garrisonEmpty}</span>
         {people.garrison.map((s, i) => (
-          <span key={i} className="slot army-slot kg-stack" role="img" aria-label={stackLabel(s)}>
+          <span key={i} className="slot army-slot kg-stack" role="img" aria-label={withReady(stackLabel(s), s)}>
             <PaintedImage image={creaturePic(s.creature)} size={30} />
             <StackMark mark={stackMark(s)} />
+            <ReadyMark stack={s} />
             <b>{s.count}</b>
           </span>
         ))}
+        <ReadyLine stacks={people.garrison} />
       </div>
     </div>
   );

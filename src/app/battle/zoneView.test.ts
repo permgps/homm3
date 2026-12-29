@@ -11,7 +11,7 @@ import { audio } from "../audio";
 import { creatureCard } from "../describe";
 import { useUI } from "../store";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, placeHero } from "../testWorld";
-import { stageRows } from "../town/stageModel";
+import { statLines } from "../town/advanceModel";
 import { battleUI, useBattleUI } from "./battleUI";
 import { BattleSession } from "./session";
 import { armyStackDialog, unitCardModel, unitLabel } from "./unitInfo";
@@ -187,7 +187,7 @@ describe("«Скорость» and «Ход»", () => {
     // Speed 9 is five steps, 14 is seven (the last entry of the table).
     expect([value("Скорость"), value("Ход")]).toEqual([t.battle.card.stat(14, 9), t.battle.card.stat(7, 5)]);
     expect(card.speedNote).toBe(NOTE);
-    expect(stageRows(["tWalker"]).filter((r) => r.key === "speed" || r.key === "steps").map((r) => [r.label, r.values])).toEqual([["Скорость", ["9"]], ["Ход", ["5"]]]);
+    expect(statLines("tWalker", "tWalker", ["tWalker"]).filter((r) => r.key === "speed" || r.key === "steps").map((r) => [r.label, r.value])).toEqual([["Скорость", "9"], ["Ход", "5"]]);
     expect(creatureCard("tWalker").rows).toEqual(expect.arrayContaining([{ label: "Скорость", value: "9" }, { label: "Ход", value: "5" }]));
     expect(creatureCard("tWalker").note).toBe(NOTE);
     expect(armyStackDialog({ creature: "tWalker", count: 3, exp: 0 }).text).toContain(`Скорость: 9   Ход: 5\n`);

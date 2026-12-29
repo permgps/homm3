@@ -66,7 +66,7 @@ const { BuildingCard } = await import("../town/BuildingCard");
 const { GarrisonRows } = await import("../town/GarrisonRows");
 const { MarketDialog } = await import("../town/MarketDialog");
 const { RecruitDialog } = await import("../town/RecruitDialog");
-const { StackUpgradeCard } = await import("../town/StackUpgradeCard");
+const { AdvanceWindow } = await import("../town/AdvanceWindow");
 const { RegionCard } = await import("./RegionCard");
 const { LandsScreen } = await import("./LandsScreen");
 const { MageGuildDialog } = await import("../town/MageGuildDialog");
@@ -135,7 +135,7 @@ function press(from: unknown, to: unknown): void {
 const campaign = () => {
   state.lands!.phase = "campaign";
 };
-const upgrade = () => html(createElement(StackUpgradeCard, { game: state, armyRef: { kind: "hero", heroId: hero.id }, slot: 0, onClose: () => {}, withSplit: true }));
+const upgrade = () => html(createElement(AdvanceWindow, { game: state, armyRef: { kind: "hero", heroId: hero.id }, slot: 0, onClose: () => {}, withSplit: true }));
 
 describe("the campaign tells before a press what it refuses", () => {
   const windows: [string, string, () => string][] = [

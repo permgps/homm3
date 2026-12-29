@@ -89,6 +89,7 @@ const TABLE: Record<CommandType, Row> = {
   endTurn: { phases: "both", cmd: () => ({ type: "endTurn" }) },
   cheatGrantResources: { phases: "both", cmd: () => ({ type: "cheatGrantResources", resources: { gold: 1 } }) },
   cheatGrantExperience: { phases: "both", cmd: () => ({ type: "cheatGrantExperience", heroId: hero.id, amount: 1 }) },
+  cheatGrantStackExperience: { phases: "both", cmd: () => ({ type: "cheatGrantStackExperience", ref: army(), slot: 0, amount: 1 }) },
   cheatEliminatePlayer: { phases: "both", cmd: () => ({ type: "cheatEliminatePlayer", playerId: FOE }) },
   battleAction: { phases: "battle", cmd: () => ({ type: "battleAction", action: { type: "defend" } }) },
   planRoute: { phases: "never", cmd: () => ({ type: "planRoute", heroId: hero.id, target: { x: hero.x, y: hero.y + 1 } }) },

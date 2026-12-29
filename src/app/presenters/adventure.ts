@@ -6,6 +6,10 @@ import {
   calendar,
   getObject,
   joiningPart,
+  armyWeight,
+  heroAuthority,
+  stackWeight,
+  weightAfter,
   hasTavern,
   type AdventureEvent,
   type BattleResult,
@@ -221,7 +225,11 @@ export const HANDLERS: Handlers = {
 
     // Of an advanced stack only as many join as the hero's Authority allows: said before the player decides.
     const joining = joiningPart(state, heroId, monsterId);
-    const part = joining && joining.leave > 0 ? t.authority.joinPart(joining.stack.count, joining.leave) : "";
+    let part = joining && joining.leave > 0 ? t.authority.joinPart(joining.stack.count, joining.leave) : "";
+    // An advanced pack weighs on Authority: the line of the armies, before the answer.
+    const hero = state.heroes.find((h) => h.id === heroId);
+    if (hero && joining && stackWeight(joining.stack) > 0)
+      part += t.authority.join(t.authority.line(armyWeight(hero.army), heroAuthority(hero.level)), t.authority.afterJoin(weightAfter(hero.army, joining.stack)));
 
     switch (e.reaction.kind) {
       case "join":

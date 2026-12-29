@@ -40,6 +40,7 @@ import {
   type Point,
   PLAYER_COLOR_IDS,
   type ResourceId,
+  type ArmyRef,
   type Resources,
   type Side,
   type StrikeType,
@@ -498,6 +499,11 @@ export class GameController implements PresenterHost {
   /** Debug cheat (dev builds only): a hero gains experience, with its level-ups (__game.giveExp(heroId, 3000)). */
   giveExp(heroId: number, amount: number): void {
     void this.run({ type: "cheatGrantExperience", heroId, amount });
+  }
+
+  /** Debug cheat (dev builds only): a stack gains experience as after a victory (__game.giveStackExp({ kind: "hero", heroId }, 0, 30)). */
+  giveStackExp(ref: ArmyRef, slot: number, amount: number): void {
+    void this.run({ type: "cheatGrantStackExperience", ref, slot, amount });
   }
 
   /** Debug cheat (dev builds only): the player is out of the game (__game.eliminate(playerId)). */

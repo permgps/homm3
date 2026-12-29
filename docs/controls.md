@@ -293,14 +293,21 @@ Two bonded heroes say a line each before a battle between them, and when they ar
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open the card | Click the picked stack again, in a row of the town | Tap the picked stack again |
-| Change between the two parts | «Развитие», «Пополнение» | The same buttons |
-| Choose the creature of the next stage | Click the head of its column; right click opens its card | Tap the head of its column; long-press opens its card |
-| Advance | «Развить», then confirm «Да»; with too little Authority the button names the part that goes | The same buttons |
+| Open the window | In a town, click the picked stack again; on the hero screen of a hero standing in your town, pick the stack and press «Развитие» | Tap the same places |
+| Change between the two parts (an advanced stack) | «Развитие», «Пополнение» | The same buttons |
+| Open the card of an offered creature | Click the head of its card | Tap or long-press the head |
+| Advance | «Развить» on the card of a direction, then confirm; with too little Authority «Развить N из M» sends that part into a free place | The same buttons |
 | Choose where recruits come from | Click the stock or a stack | Tap the stock or a stack |
 | Choose their number | Slider, − / + | Slider, − / + |
 | Replenish | «Пополнить» | «Пополнить» |
+| Open the tree of the line | «Дерево линии» in the window or on the card of any stack of a line (map, hero screen, kingdom overview, town, battle) | The same button; the card of a stack opens as usual: tap, or long-press where a tap picks the stack |
 | Close | «Закрыть» or `Esc` | «Закрыть» |
+
+A stack ready to advance carries «▲», and a line «▲ можно развить» names it in a town, on the hero screen, on the exchange screen and in the kingdom overview.
+
+## Authority
+
+The hero screen, the exchange screen, the rows of a town and the advancement window show «Власть X из Y». Pick a stack (click or tap): the line says what a transfer would leave, and each stack it could swap with carries the resulting weight («✕»: past the limit). Nothing has to be hovered or confirmed to see it.
 
 ## Spell book
 

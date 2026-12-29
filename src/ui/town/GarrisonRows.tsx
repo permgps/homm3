@@ -8,18 +8,20 @@ import { creatureCard } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { stackLabel, stackMark } from "../../app/stackLevels";
-import { stacksOf } from "../../app/town/stackModel";
-import { MAX_ARMY_SLOTS, garrisonHero, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
+import { MAX_ARMY_SLOTS, garrisonHero, visitingHero, type ArmyRef, type ArmySlot, type AuthorityChange, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { MAP_PAINTED_ATLAS, TOWN_ART } from "../../render/sprites";
 import { PaintedCover, PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, heroPic } from "../pictures";
-import { StackMark } from "../StackMark";
+import { ReadyLine, ReadyMark, StackMark } from "../StackMark";
+import { armyKey, pickForecast, withReady } from "../../app/authorityView";
+import { authorityOf, stacksOf } from "../../app/town/stackModel";
+import { AuthorityLine, SwapLegend, SwapWeights } from "../Authority";
 import { useLongPress } from "../hero/useLongPress";
 
 const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
 
-function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "rest" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean }) {
+function Slot({ row, index, stack, refTo, disabled, swap }: { row: "garrison" | "rest" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean; swap?: AuthorityChange[] }) {
   const selected = useTown((s) => s.selected);
   const picked = refTo !== null && selected !== null && selected.slot === index && (selected.ref.kind === "garrison" ? refTo.kind === "garrison" : refTo.kind === "hero" && selected.ref.heroId === refTo.heroId);
   const card = stack ? { ...creatureCard(stack.creature, stack), icon: <Picture image={creaturePic(stack.creature)} kind="large" /> } : null;
@@ -27,7 +29,7 @@ function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "rest"
     () => card && controller.town.openCard(card),
     () => refTo && void controller.town.selectSlot(refTo, index),
   );
-  const label = stack ? stackLabel(stack) : t.town.rows.emptySlot;
+  const label = stack ? withReady(stackLabel(stack), stack) : t.town.rows.emptySlot;
   return (
     <button type="button" className={`slot ts-slot ${stack ? "full" : ""} ${picked ? "selected" : ""}`} data-row={row} data-slot={index} data-creature={stack?.creature} data-count={stack?.count} aria-pressed={picked} aria-label={label} disabled={disabled} {...press}>
       {stack ? (
@@ -35,6 +37,8 @@ function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "rest"
           {/* Covers the inside of the slot's frame (an opaque square of the "small" size would spill out of it). */}
           <PaintedCover image={creaturePic(stack.creature)} />
           <StackMark mark={stackMark(stack)} />
+          <ReadyMark stack={stack} />
+          <SwapWeights changes={swap} />
           <b className="ts-slot-count">{stack.count}</b>
         </>
       ) : null}
@@ -79,13 +83,17 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
   // In the regions mode the rows give nothing away after the gathering: a tap tells about the stack.
   const refused = phaseReason(game, "moveStack");
   const pickedStack = selected ? stacksOf(game, selected.ref)[selected.slot] : undefined;
+  // The heroes of the two rows in their order: the lines of Authority and the numbers of a swap follow it.
+  const forecast = pickForecast(game, [garrisonRef, ...(visitorRef ? [visitorRef] : [])], refused ? null : selected);
+  const swapOf = (ref: ArmyRef | null, slot: number) => (ref ? forecast.swaps.get(`${armyKey(ref)}:${slot}`) : undefined);
+  const leaders = [inside, visitor].filter((h): h is Hero => h !== undefined);
   return (
     <section className="ts-rows" aria-label={`${r.garrison}, ${r.visiting}`}>
       <div className="ts-row-line" data-line="garrison">
         <Badge hero={inside} town={town} label={r.banner} />
         <div className="ts-slots" role="list" aria-label={r.garrison}>
           {CELLS.map((i) => (
-            <Slot key={i} row="garrison" index={i} stack={garrisonArmy[i]} refTo={garrisonRef} disabled={false} />
+            <Slot key={i} row="garrison" index={i} stack={garrisonArmy[i]} refTo={garrisonRef} disabled={false} swap={swapOf(garrisonRef, i)} />
           ))}
         </div>
       </div>
@@ -103,10 +111,15 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
         <Badge hero={visitor} town={null} label={r.noHero} />
         <div className="ts-slots" role="list" aria-label={r.visiting}>
           {CELLS.map((i) => (
-            <Slot key={i} row="visiting" index={i} stack={visitor?.army[i]} refTo={visitorRef} disabled={!visitor} />
+            <Slot key={i} row="visiting" index={i} stack={visitor?.army[i]} refTo={visitorRef} disabled={!visitor} swap={swapOf(visitorRef, i)} />
           ))}
         </div>
       </div>
+      {leaders.map((hero) => (
+        <AuthorityLine key={hero.id} name={leaders.length > 1 || !inside ? hero.name : null} authority={authorityOf(game, { kind: "hero", heroId: hero.id })!} after={forecast.transfer.get(hero.id)} />
+      ))}
+      {forecast.swaps.size > 0 ? <SwapLegend changes={[...forecast.swaps.values()][0]} heroes={leaders} /> : null}
+      <ReadyLine stacks={[...garrisonArmy, ...rest, ...(visitor?.army ?? [])]} className="ts-ready" />
       <p className="muted ts-rows-hint" data-hint>
         {refused ? [refused, ...(hint ? [hint] : [])].join(" · ") : (hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : rest.length > 0 ? r.restHint : r.pickHint))}
       </p>

@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { controller } from "../../app/controller";
 import { closePartMove, usePartMove, type PartMove } from "../../app/partMove";
+import { authorityOf, stacksOf } from "../../app/town/stackModel";
+import { newStack, weightAfter } from "../../game";
 import { t } from "../../i18n";
 import { SplitDialog } from "./SplitDialog";
 
@@ -24,6 +26,11 @@ export function PartMoveDialog() {
 
 export function PartMoveChoice({ ask }: { ask: PartMove }) {
   const { cmd, stack, most } = ask;
+  // The hero who receives: the line of the Authority before and after the number chosen.
+  const authority = authorityOf(controller.state, cmd.to);
+  const live = authority
+    ? (count: number) => `${t.authority.line(authority.weight, authority.limit)}, ${t.authority.afterMove(weightAfter(stacksOf(controller.state, cmd.to), newStack(stack.creature, count)))}`
+    : undefined;
   return (
     <SplitDialog
       stack={stack}
@@ -31,6 +38,7 @@ export function PartMoveChoice({ ask }: { ask: PartMove }) {
       note={t.authority.partText(most, stack.count)}
       confirm={t.authority.partGo}
       most={most}
+      live={live}
       initial={most}
       onCancel={closePartMove}
       onConfirm={(count) => {

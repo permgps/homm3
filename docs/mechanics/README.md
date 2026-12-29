@@ -130,7 +130,7 @@ The table lists every item of the roadmap, one row each:
 | T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md`, `creature-balance.md` | implemented | 98 creatures of 14 lines with two directions at three stages, the value of an inherited trait by duels, raising the fallen as an action, casts by the computer's creatures | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | three upgrades of every dwelling that open the stages of growth and hire nothing; one name through all stages; the count of waiting stacks | — | |
 | T-189 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | the building screen: a row per creature level with its four steps, the other buildings by groups, a state on every building, a count that jumps to what can be built | reference hall screen by function | |
-| T-190 | building in the town | `town-screen.md`, `town-buildings.md` | planned | | — | |
+| T-190 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | the advancement window with a card per direction, a part of a stack by Authority, the tree of a line, the marks of ready stacks, Authority before every confirmation | — | |
 | T-191 | creature models | `visual-study.md` | planned | | — | |
 | T-192 | creature models | `visual-study.md` | planned | | — | |
 | T-193 | creature models | `visual-study.md` | planned | | — | |

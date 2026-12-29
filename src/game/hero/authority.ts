@@ -26,6 +26,11 @@ export function heroAuthority(level: number): number {
   return AUTHORITY_BASE + AUTHORITY_PER_LEVEL * level + AUTHORITY_PER_LEVEL_SQUARED * level ** 2;
 }
 
+/** The weight of the army once the creatures of `added` stand in it, in place of those of `taken` when given. */
+export function weightAfter(army: readonly ArmySlot[], added: ArmySlot, taken?: ArmySlot): number {
+  return armyWeight(army) + stackWeight(added) - (taken ? stackWeight(taken) : 0);
+}
+
 /** Whether a hero of the level may lead the army `after` instead of `before`: it is within Authority or no heavier than before. */
 export function fitsAuthority(before: readonly ArmySlot[], after: readonly ArmySlot[], level: number): boolean {
   const weight = armyWeight(after);

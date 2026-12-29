@@ -2,6 +2,7 @@
 // right-click info). Reads the world, never changes it. Everything is told
 // from the human player's side (viewerId): another player's armies only
 // through the core's visibility queries (visibleArmy, visibleObjects).
+import type { LineOf } from "./lineTree";
 import {
   CREATURES,
   HERO_CLASSES,
@@ -269,6 +270,8 @@ export interface CardText {
   /** What the rows do not say by themselves. */
   note?: string;
   lines?: string[];
+  /** The creature the card is about: it gets the button of the tree of its line. */
+  line?: LineOf;
 }
 
 /** A cost as "Золото 2500, Руда 5" (resources it does not need are left out); "" for a free one. */
@@ -352,6 +355,7 @@ export function creatureCard(id: string, stack?: ArmySlot): CardText {
       : undefined,
     note: def ? b.speedNote : undefined,
     lines: stack && levelLines(stack),
+    line: { creature: id, path: stack?.path },
   };
 }
 

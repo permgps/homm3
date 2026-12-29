@@ -42,6 +42,7 @@ const COMMAND_PHASES: Record<CommandType, When> = {
   endTurn: "always",
   cheatGrantResources: "always",
   cheatGrantExperience: "always",
+  cheatGrantStackExperience: "always",
   cheatEliminatePlayer: "always",
   // Without a battle it is refused before this table is asked.
   battleAction: "always",

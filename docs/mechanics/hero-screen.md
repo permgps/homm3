@@ -112,6 +112,16 @@ Boundary: we take the functions of the reference hero screen as facts — which 
 - **Dismiss confirmation**: a small dialog that fits and scrolls inside on `portrait`.
 - **Combination information card**: a small dialog with the artifact's picture, name, description, its bonuses, its parts and the «Разобрать» button; it fits and scrolls inside on `portrait`.
 
+### The tree of a line
+
+- **What it shows** (`our value`): the base creature and, for each direction, the creatures of the stages, each with its picture, name and trait — seven for the present table. The way the stack went is marked «✓ пройдено», the creature it is now «● сейчас»: in words and by the frame, not by colour alone. `lineTree` (`src/app/lineTree.ts`) reads the stages and directions from their tables, so a further stage or direction is shown without a change.
+- **Where it opens**: the button «Дерево линии» on the card of a stack — on the hero screen, the map, the kingdom overview, the town and in battle — and in the advancement window (`town-screen.md`). A creature of no line has no button.
+- **Close**: «Закрыть» or `Esc`; it closes before what is under it.
+
+### Stacks ready to advance
+
+A stack that has all the experience of its stage, with another stage to follow, carries «▲» on its picture, and a line under the army names such stacks: «▲ можно развить: …». The same stands in the rows of a town, on the hero screen, on the exchange screen and in the kingdom overview (`our value`).
+
 ### Animation
 
 - None required by the reference. Ours: a highlight on the selected stack or artifact, a short slide of an artifact into its slot, and a brief glow when a combination assembles. Final animation work is stage 9.

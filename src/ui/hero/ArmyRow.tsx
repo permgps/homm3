@@ -8,7 +8,8 @@ import { CREATURES, MAX_ARMY_SLOTS, stepsOfSpeed, type ArmySlot, type Hero } fro
 import { creatureName, t } from "../../i18n";
 import { PaintedImage, Picture } from "../PaintedImage";
 import { creaturePic, usePictureSize } from "../pictures";
-import { StackMark } from "../StackMark";
+import { ReadyMark, StackMark } from "../StackMark";
+import { withReady } from "../../app/authorityView";
 import type { CardSpec } from "./InfoCard";
 import { useLongPress } from "./useLongPress";
 
@@ -34,6 +35,7 @@ export function stackCard(stack: ArmySlot): CardSpec {
       : undefined,
     note: def ? b.speedNote : undefined,
     lines: levelLines(stack),
+    line: stack,
   };
 }
 
@@ -50,13 +52,14 @@ function Cell({ hero, index, picked, onCard, readOnly }: { hero: Hero; index: nu
       className={`slot hs-cell ${stack ? "full" : ""} ${selected ? "selected" : ""}`}
       data-army={index}
       aria-pressed={selected}
-      aria-label={stack ? stackLabel(stack) : t.hero.screen.armyEmpty}
+      aria-label={stack ? withReady(stackLabel(stack), stack) : t.hero.screen.armyEmpty}
       {...press}
     >
       {stack ? (
         <>
           <PaintedImage image={creaturePic(stack.creature)} size={size} />
           <StackMark mark={stackMark(stack)} />
+          <ReadyMark stack={stack} />
           <span className="hs-cell-name">{creatureName(stack.creature)}</span>
           <b className="hs-cell-count">{stack.count}</b>
         </>

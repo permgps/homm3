@@ -165,6 +165,17 @@ The exchange screen's functions — both heroes' skills, armies, slots and backp
 - **Learned spells**: when Scholar taught spells at the meeting, a short line under the headers lists them per hero («Выучил: …»), and the spell book button of each panel opens that hero's book.
 - **Touch and safety**: every tap target is at least **44 × 44** CSS px; the screen keeps its content inside `env(safe-area-inset-*)`; no horizontal page scroll in any layout; hotkeys of the map are blocked while the screen is open, Escape closes it (with «Закрыть» as its touch path).
 
+### Authority
+
+The hero screen, the exchange screen, the rows of a town and the advancement window show «Власть X из Y» of the hero who leads the army, and what the action under way would make of it, before it is confirmed (`our value`; the rule is in [creature-growth-paths](creature-growth-paths.md)). «Власть» is never «Командование».
+
+- **A picked stack**: the line of each hero says what a plain transfer to the other army would leave («после передачи Z»); no confirming step is added.
+- **A swap**: every stack the picked one could change places with carries the weight that would result, as a small number — of the hero of this army, on the exchange screen of both, «180 · 95». The one past Authority has «✕» and the colour of refusal, and one line explains the numbers.
+- **A transfer that does not fit** says so in words with the number that fits and opens the choice of the number set to it; the line under the slider follows it. **A swap that does not fit** is refused.
+- **A pack that offers to join** names the same line with the weight after it joins.
+
+The numbers come from `transferAuthority`, `swapAuthority` and `weightAfter` of the core (`src/game/hero/`).
+
 ## Sources
 
 Study line of T-70: `Hero_meeting` / `Trade` screen. Both page names were opened and answer "not found"; the screen was found through the wiki search and the manual pages.
