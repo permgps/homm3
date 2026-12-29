@@ -375,7 +375,7 @@ describe("a region whose defending heroes have no stack", () => {
     it("as it comes about by commands: the last stack falls beside the garrison, a second hero takes the garrison inside", () => {
       const { outside } = unarmed();
       outside.army = structuredClone(WEAK);
-      target.garrison = [{ creature: "paladin", count: 30 }];
+      target.garrison = [{ creature: "templar", count: 30 }];
       const raider = addRegionHero(state, home, "garrison", { army: [{ creature: "slinger", count: 80 }] });
       const helper = addRegionHero(state, regionTown(state, 3, 2), "garrison", { army: [{ creature: "archer", count: 5 }] });
       // The way of the helper leads through its own regions.

@@ -1,91 +1,103 @@
-// The stack-upgrade card: the stack's creature and the upgraded one side by
-// side (a choice of the variant where there are several), the price, the
-// upgrade button (then a confirmation), and in the town's rows the split
-// button. The core's `upgradeCheck` decides what is allowed.
+// The card of a stack in a town. «Развитие»: the creatures of the next stage beside the present one, the price, the weight
+// against the hero's Authority, and the button that advances the stack or, when Authority allows only a part of it, splits
+// that part off and advances it. «Пополнение»: for an advanced stack (./ReplenishPart). The core's `advanceCheck` and
+// `replenishCheck` decide what is allowed.
 import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
-import { creatureCard } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
 import { levelLines } from "../../app/stackLevels";
-import { garrisonRow, MAX_ARMY_SLOTS, upgradeCheck, type ArmyRef, type ArmySlot, type GameState } from "../../game";
+import { authorityOf, stacksOf, townOfRef } from "../../app/town/stackModel";
+import { CREATURES, MAX_ARMY_SLOTS, advanceCheck, stackWeight, type ArmyRef, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
 import { creaturePic } from "../pictures";
 import { SplitDialog } from "../hero/SplitDialog";
+import { ReplenishNote, ReplenishPart, replenishNow, useReplenishing } from "./ReplenishPart";
+import { StageTable } from "./StageTable";
 import { CostChips, TownModal } from "./shared";
-import { VariantTable } from "./VariantTable";
 
-/** The stacks of an army reference. */
-function armyOf(game: GameState, ref: ArmyRef): ArmySlot[] {
-  if (ref.kind === "garrison") {
-    const town = game.objects.find((o) => o.id === ref.townId);
-    return town?.kind === "town" ? garrisonRow(game, town) : [];
-  }
-  return game.heroes.find((h) => h.id === ref.heroId)?.army ?? [];
-}
-
-function CreatureSide({ id, count, label }: { id: string; count: number; label: string }) {
-  const card = creatureCard(id);
-  return (
-    <div className="ts-up-side" data-creature={id}>
-      <span className="muted">{label}</span>
-      <Picture image={creaturePic(id)} kind="large" />
-      <b>{creatureName(id)}</b>
-      <span className="muted">{t.town.upgrade.count(count)}</span>
-      <span className="ts-up-stats">
-        {(card.rows ?? []).slice(0, 6).map((r) => (
-          <span key={r.label}>
-            {r.label}: <b>{r.value}</b>
-          </span>
-        ))}
-      </span>
-    </div>
-  );
-}
+type Part = "advance" | "replenish";
 
 export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { game: GameState; armyRef: ArmyRef; slot: number; onClose: () => void; withSplit: boolean }) {
-  const u = t.town.upgrade;
-  const [confirming, setConfirming] = useState(false);
+  const u = t.town.advance;
+  const [part, setPart] = useState<Part | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [splitting, setSplitting] = useState(false);
   useEffect(() => controller.town.clearError(), []);
-  const army = armyOf(game, armyRef);
+  const army = stacksOf(game, armyRef);
   const stack = army[slot];
+  const town = townOfRef(game, armyRef);
+  const replenishing = useReplenishing(game, town, armyRef, slot);
   if (!stack) return null;
-  // What the town can make of the stack, the player short of the price included.
-  const variants = upgradeCheck(game, armyRef, slot).filter((v) => v.refusal !== "rule");
-  const variant = variants.find((v) => v.to === picked) ?? variants[0];
-  const refused = phaseReason(game, "upgradeStack");
-  const canSplit = withSplit && phaseReason(game, "splitArmyStack") === null && stack.count > 1 && army.length < MAX_ARMY_SLOTS;
-  const reason = refused ? refused : !variant ? u.notHere : variant.refusal ? t.town.rejection[variant.refusal] : null;
-  const reasonLine = reason ? <p className="ts-reason" data-reason>{reason}</p> : null;
-  const costLine = variant ? (
-    <p className="ts-line" data-up-cost>
-      {u.cost}: <CostChips cost={variant.cost} have={game.players[game.currentPlayer].resources} />
-    </p>
-  ) : null;
-  // Several variants are compared in one table, the stack beside them; a single upgrade is shown as a pair.
-  const choice = variants.length > 1;
+
+  const def = CREATURES[stack.creature];
+  const whole = advanceCheck(game, town?.id ?? -1, armyRef, slot);
+  const chosen = whole.find((o) => o.to === picked) ?? whole[0];
+  // Authority allows a part only: the price and the weight are those of the part.
+  const partial = chosen?.refusal === "authority" && chosen.most > 0;
+  const count = partial ? chosen.most : stack.count;
+  const option = chosen && (partial ? advanceCheck(game, town?.id ?? -1, armyRef, slot, count).find((o) => o.to === chosen.to)! : chosen);
+  const advanced = def !== undefined && def.stage > 0;
+  const shown: Part = advanced ? (part ?? (option ? "advance" : "replenish")) : "advance";
+  const full = army.length >= MAX_ARMY_SLOTS;
+  const canSplit = withSplit && phaseReason(game, "splitArmyStack") === null && stack.count > 1 && !full && !(armyRef.kind === "garrison" && town?.garrisonHeroId != null);
+  const authority = authorityOf(game, armyRef);
+
+  // The phase of the turn takes nothing here: said in the words of the other windows.
+  let reason = phaseReason(game, shown === "replenish" ? "replenishStack" : "advanceStack");
+  if (reason) {
+    // Said before what the town or the stack would lack.
+  } else if (shown === "replenish") reason = replenishing.reason;
+  else if (partial) reason = full ? u.partNoRoom(count) : u.partOnly(count, stack.count);
+  else if (chosen?.refusal) reason = t.town.rejection[chosen.refusal];
+  const allowed = option !== undefined && option.refusal === null && !(partial && full);
+
+  const advance = () =>
+    void controller.town.advanceStack(armyRef, slot, count, option!.to).then((ok) => {
+      setConfirming(false);
+      if (ok) onClose();
+    });
+
   return (
     <>
       <TownModal
-        title={u.title}
-        className={`ts-upgrade-card${choice ? " ts-choice" : ""}`}
+        title={`${creatureName(stack.creature)}: ${stack.count}`}
+        className={`ts-upgrade-card${option && shown === "advance" ? " ts-choice" : ""}`}
         onClose={onClose}
         closeLabel={u.close}
         note={
-          choice ? (
-            <div className="ts-note">
-              {costLine}
-              {reasonLine}
-            </div>
-          ) : null
+          <div className="ts-note">
+            {shown === "replenish" ? <ReplenishNote stack={stack} game={game} state={replenishing} /> : null}
+            {shown === "advance" && option ? (
+              <>
+                <p className="ts-line" data-up-cost>
+                  {u.cost}: <CostChips cost={{ gold: option.cost }} have={game.players[game.currentPlayer].resources} />
+                </p>
+                <p className="ts-line" data-up-weight>
+                  {u.weight(stackWeight({ ...stack, count }), option.weight)}
+                  {authority ? `. ${t.authority.taken(authority.weight, authority.limit)}` : ""}
+                </p>
+              </>
+            ) : null}
+            {reason ? (
+              <p className="ts-reason" data-reason>
+                {reason}
+              </p>
+            ) : null}
+          </div>
         }
         footer={
           <>
-            <button type="button" className="btn primary ts-upgrade" disabled={refused !== null || !variant || variant.refusal !== null} onClick={() => setConfirming(true)}>
-              {u.go}
-            </button>
+            {shown === "replenish" ? (
+              <button type="button" className="btn primary ts-replenish" disabled={replenishing.count < 1 || replenishing.reason !== null} onClick={() => void replenishNow(armyRef, slot, replenishing).then((ok) => ok && onClose())}>
+                {t.town.replenish.go(replenishing.count)}
+              </button>
+            ) : option ? (
+              <button type="button" className="btn primary ts-upgrade" disabled={!allowed} onClick={() => setConfirming(true)}>
+                {partial ? u.goPart(count) : u.go}
+              </button>
+            ) : null}
             {withSplit ? (
               <button type="button" className="btn ts-split" disabled={!canSplit} onClick={() => setSplitting(true)}>
                 {u.split}
@@ -94,62 +106,42 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
           </>
         }
       >
-        {choice ? (
-          <VariantTable
-            attr="data-variant"
-            label={u.variant}
-            costLabel={t.town.compare.cost}
-            columns={[
-              { id: stack.creature, note: `${u.from}: ${stack.count}`, keepNote: true, cost: null },
-              ...variants.map((v) => ({ id: v.to, note: t.town.compare.variant, cost: v.cost, picked: v === variant, onPick: () => setPicked(v.to) })),
-            ]}
-          />
-        ) : (
-          <div className="ts-up-pair">
-            <CreatureSide id={stack.creature} count={stack.count} label={u.from} />
-            {variant ? (
-              <>
-                <span className="ts-up-arrow" aria-hidden="true">→</span>
-                <CreatureSide id={variant.to} count={stack.count} label={u.to} />
-              </>
-            ) : null}
+        {advanced ? (
+          <div className="ts-switch" role="group" aria-label={u.parts}>
+            {(["advance", "replenish"] as const).map((p) => (
+              <button key={p} type="button" className={`btn ${shown === p ? "on" : ""}`} aria-pressed={shown === p} data-part-button={p} onClick={() => setPart(p)}>
+                {p === "advance" ? u.title : t.town.replenish.title}
+              </button>
+            ))}
           </div>
-        )}
-        {variant && t.creatureNotes[variant.to] ? (
-          <p className="ts-line" data-note>
-            {t.creatureNotes[variant.to]}
-          </p>
         ) : null}
-        <p className="ts-line muted" data-speed>
-          {t.ui.battle.speedNote}
-        </p>
         <p className="ts-line" data-level>
           {levelLines(stack).join(". ")}
         </p>
-        {choice ? null : (
-          <div className="ts-up-sum">
-            {costLine}
-            {reasonLine}
+        {shown === "replenish" ? (
+          <ReplenishPart state={replenishing} />
+        ) : option ? (
+          <StageTable now={stack.creature} next={whole.map((o) => o.to)} picked={option.to} onPick={setPicked} />
+        ) : (
+          <div className="ts-up-side" data-creature={stack.creature}>
+            <Picture image={creaturePic(stack.creature)} kind="large" />
+            {def?.stage ? <b data-last-stage>{t.town.rejection.lastStage}</b> : null}
           </div>
         )}
+        {shown === "advance" ? (
+          <p className="ts-line muted" data-speed>
+            {t.ui.battle.speedNote}
+          </p>
+        ) : null}
       </TownModal>
-      {confirming && variant ? (
+      {confirming && option ? (
         <div className="ts-modal-backdrop ts-confirm-backdrop">
           <div className="dialog ts-confirm" role="dialog" aria-modal="true" aria-label={u.confirmTitle}>
             <h2 className="dialog-title ts-dialog-title">{u.confirmTitle}</h2>
-            <p className="dialog-text">{u.confirmText(creatureName(stack.creature), creatureName(variant.to), stack.count)}</p>
-            <CostChips cost={variant.cost} />
+            <p className="dialog-text">{u.confirmText(creatureName(stack.creature), creatureName(option.to), count)}</p>
+            <CostChips cost={{ gold: option.cost }} />
             <div className="dialog-buttons">
-              <button
-                type="button"
-                className="btn primary ts-confirm-yes"
-                onClick={() =>
-                  void controller.town.upgradeStack(armyRef, slot, stack.count, variant.to).then((ok) => {
-                    setConfirming(false);
-                    if (ok) onClose();
-                  })
-                }
-              >
+              <button type="button" className="btn primary ts-confirm-yes" onClick={advance}>
                 {u.yes}
               </button>
               <button type="button" className="btn ts-confirm-no" onClick={() => setConfirming(false)}>
@@ -163,9 +155,9 @@ export function StackUpgradeCard({ game, armyRef, slot, onClose, withSplit }: { 
         <SplitDialog
           stack={stack}
           onCancel={() => setSplitting(false)}
-          onConfirm={(count) => {
+          onConfirm={(n) => {
             setSplitting(false);
-            void controller.town.splitArmyStack(armyRef, slot, army.length, count).then((ok) => ok && onClose());
+            void controller.town.splitArmyStack(armyRef, slot, army.length, n).then((ok) => ok && onClose());
           }}
         />
       ) : null}

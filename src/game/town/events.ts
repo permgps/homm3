@@ -24,8 +24,10 @@ export type TownEvent =
   | { type: "townGrowth"; townId: number; added: number[] }
   /** Creatures were hired from the town's stock into the garrison or the visiting hero's army. */
   | { type: "creaturesRecruited"; townId: number; creature: string; count: number; to: "garrison" | "visiting"; cost: Partial<Resources> }
-  /** A stack became the variant `to` of its creature's upgrade, for `cost`. */
-  | { type: "stackUpgraded"; townId: number; ref: ArmyRef; slot: number; from: string; to: string; count: number; cost: Partial<Resources> }
+  /** A stack became the creature `to` of its next stage, for `cost`. */
+  | { type: "stackAdvanced"; townId: number; ref: ArmyRef; slot: number; from: string; to: string; count: number; cost: Partial<Resources> }
+  /** `count` base creatures joined the advanced stack, which stands in `slot` now and has the stack level `level`; `from`: the town's stock or another stack. */
+  | { type: "stackReplenished"; townId: number; ref: ArmyRef; slot: number; creature: string; count: number; from: "stock" | "stack"; level: number; cost: Partial<Resources> }
   /** A marketplace trade: the player paid `gave` of `give` and received `got` of `take`. */
   | { type: "resourcesTraded"; playerId: number; give: ResourceId; take: ResourceId; gave: number; got: number }
   /** A hero was hired in the town's tavern; it stands at the town's entrance as the visiting hero. */
@@ -34,8 +36,8 @@ export type TownEvent =
   | { type: "tavernRefreshed"; playerId: number }
   /** A war machine was bought at the town's blacksmith and put in the hero's slot of that machine. */
   | { type: "warMachineBought"; townId: number; heroId: number; machine: string; price: number }
-  /** The town's garrison hero and visiting hero changed places (either may be null). */
-  | { type: "townHeroesSwapped"; townId: number; garrisonHeroId: number | null; visitingHeroId: number | null }
+  /** The town's garrison hero and visiting hero changed places (either may be null). `stayed`: creatures of the garrison that did not fit into the army of a hero that went inside. */
+  | { type: "townHeroesSwapped"; townId: number; garrisonHeroId: number | null; visitingHeroId: number | null; stayed?: number }
   /** A guild level's spells were rolled (when it was built, or at game creation). */
   | { type: "guildSpellsRolled"; townId: number; level: number; spells: string[] }
   /** The hero bought a spell book in the town's guild. */
@@ -61,16 +63,17 @@ export type TownEvent =
   | { type: "heroSentOnErrand"; heroId: number; owner: number; townId: number; errand: string; step: number | null; returnDay: number }
   /**
    * The hero of player `owner` came back to the town `townId` (null when the outcome is noTown: it is in the pool);
-   * `reward` is what was really received, empty when nothing was.
+   * `reward` is what was really received, empty when nothing was; `stayed`: creatures of the garrison that did not fit into its army when it went inside.
    */
-  | { type: "heroReturned"; heroId: number; defId: string; owner: number; townId: number | null; errand: string; step: number | null; outcome: ErrandOutcome; reward: ErrandGain[] };
+  | { type: "heroReturned"; heroId: number; defId: string; owner: number; townId: number | null; errand: string; step: number | null; outcome: ErrandOutcome; reward: ErrandGain[]; stayed?: number };
 
 /** Every TownEvent type; the Record type makes the compiler demand new ones here. */
 export const TOWN_EVENT_TYPES: Record<TownEvent["type"], true> = {
   buildingBuilt: true,
   townGrowth: true,
   creaturesRecruited: true,
-  stackUpgraded: true,
+  stackAdvanced: true,
+  stackReplenished: true,
   resourcesTraded: true,
   heroHired: true,
   tavernRefreshed: true,

@@ -39,7 +39,7 @@ All of them are our own rule (`our value`).
 
 **The return.**
 
-- The gates are taken: into the garrison, when no hero is there and the stacks of both fit in 7 slots by the rule of [garrison](garrison.md). Neither: the hero waits and tries again on the next day. Nothing is rolled while it waits.
+- The gates are taken: into the garrison, when no hero is there. It takes the stacks that wait there by the rule of [garrison](garrison.md): as far as places and Authority reach; the rest stays in the garrison, and the window of the return says how many. Both places taken: the hero waits and tries again on the next day. Nothing is rolled while it waits.
 - Several heroes of one town on one day come in the order of their ids: the first at the gates, the second into the garrison, the third waits.
 - The town of departure was lost: the nearest own town in a straight line, a tie going to the smaller id. No own town: the hero goes to the pool with its skills and its army, no tavern place is touched, nothing is rolled, and the outcome is `noTown`.
 - A hero back on a day gets that day's spell points and movement like any other; a wound acts at once.
@@ -158,7 +158,7 @@ return, at a day start with day ≥ day of sending + days of the errand, heroes 
     after the escapes of the captives, before the new boards of a week, spell points, income and movement
     town = the town of departure, if still own; else the own town with the least (dx² + dy²), tie: the smaller id
     no town → the pool, `noTown`
-    gates free → visitor; else no garrison hero and the merged stacks ≤ MAX_ARMY_SLOTS → garrison hero; else wait
+    gates free → visitor; else no garrison hero → garrison hero, it takes what fits and the rest stays; else wait
 
 chance  = min(ERRAND_CHANCE_MAX, max(ERRAND_CHANCE_MIN, base + ERRAND_CHANCE_PER_LEVEL × (level − 1) + (fits ? ERRAND_CHANCE_FIT : 0)))
 success = roll × 100 < chance                       roll in [0, 1), the game's stored RNG
@@ -211,6 +211,8 @@ Chains: three steps, easy 2 days, medium 3, hard 5, each with the gold of its di
 An artifact is drawn with equal weight among those of the class a map may hold: no spell book, no combination ([map-artifacts](map-artifacts.md)).
 
 ## Tests
+
+`src/game/authorityPlaces.test.ts`: the hero back in a garrison whose stacks are too heavy for it.
 
 `src/game/town/errands.test.ts`: the board (distinct, equal weight, one chain step at most, the first place of the active chain, what is not drawn, the refresh and the heroes away, a player out of the game); every refusal of the sending with the state unchanged; what the hero takes along; the return at the gates, into the garrison, the wait without a roll, the lost town, the tie, no town; one message of a new board when a step succeeds on the first day of a week; the seven days of a player without a town, played through.
 

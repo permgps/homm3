@@ -323,7 +323,8 @@ export const ru = {
     built: (town: string, building: string) => `${town}: построено «${building}»`,
     grew: (town: string) => `${town}: в жилищах прибавилось существ`,
     recruited: (creature: string, count: number) => `${creature}: ${count} — в строю`,
-    upgraded: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
+    advanced: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
+    replenished: (creature: string, count: number, level: number) => `${creature}: пополнение ${count}, уровень отряда ${level}`,
     traded: (gave: number, give: string, got: number, take: string) => `Обмен на рынке: отдано ${gave} (${give}), получено ${got} (${take})`,
     heroHired: (hero: string, town: string) => `${hero} поступает на службу и ждёт приказов у ворот города ${town}`,
     tavernRefreshed: "В тавернах появились новые герои, готовые к найму",
@@ -360,6 +361,15 @@ export const ru = {
       regionFull: "В области нет места для героя",
       notNeighbour: "Эта область не граничит с областью героя",
       alreadyAttacked: "Герой уже нападал в этом ходу",
+      wrongTown: "Развить и пополнить отряд можно только в своём городе его фракции",
+      level: "Отряд ещё не дорос до следующей ступени",
+      building: "В городе не хватает улучшения жилища этого яруса",
+      gold: "Не хватает золота",
+      authority: "Власти героя не хватает на такую армию",
+      lastStage: "Высшая ступень",
+      noExperience: "У отряда мало опыта для такого пополнения",
+      noCreatures: "Столько новобранцев взять неоткуда",
+      garrisonRest: "Пока гарнизоном командует герой, отряды отсюда можно только забрать",
     } satisfies Record<Rejection, string>,
 
     /** The town screen: header, quick buttons, panorama. */
@@ -395,6 +405,9 @@ export const ru = {
       swapBlocked: "В городе нет героев",
       selected: (creature: string, count: number) => `Выбрано: ${creature}, ${count}. Коснитесь места назначения; ещё раз коснитесь отряда, чтобы открыть его карточку.`,
       pickHint: "Коснитесь отряда, затем места, куда его переставить",
+      /** What a hero who leads the garrison could not take. */
+      rest: "Остаются в гарнизоне",
+      restHint: "Герою в гарнизоне не хватило мест или Власти. Оставшихся можно забрать, когда освободится место",
       heroOpen: (name: string) => `Открыть героя: ${name}`,
       stackLabel: (creature: string, count: number) => `${creature}: ${count}`,
     },
@@ -434,7 +447,7 @@ export const ru = {
       tavern: "Найм героев",
       guildLevel: (level: number) => `Заклинания ${level}-го уровня`,
       blacksmith: "Продажа боевых машин",
-      dwelling: (tier: number, upgraded: boolean) => `Найм существ ${tier}-го яруса${upgraded ? " (улучшенных)" : ""}`,
+      dwelling: (tier: number) => `Найм существ ${tier}-го яруса`,
       advancement: (tier: number, sign: string) => `Развитие существ ${tier}-го уровня до ступени ${sign}`,
       defenderBonus: "Бонус защитникам при осаде",
       visitBonus: "Бонус герою, зашедшему в город",
@@ -461,7 +474,6 @@ export const ru = {
       minus: "Меньше",
       plus: "Больше",
       slider: "Сколько существ нанять",
-      form: "Вид существа",
       noDwellings: "В городе нет жилищ",
       growth: (n: number) => `Прирост в неделю: ${n}`,
       noRoom: "В армии нет места для нового отряда",
@@ -547,35 +559,42 @@ export const ru = {
       noSmith: "В городе нет кузницы",
     },
 
-    /** The table that sets the creatures of a tier side by side. */
-    compare: {
+    /** The card of a stack in a town: its advancement. */
+    advance: {
+      title: "Развитие",
+      open: "Развитие",
+      parts: "Что сделать с отрядом",
+      now: "Сейчас",
+      choice: "В кого развить отряд",
       abilities: "Умения",
       cost: "Цена",
-      costOne: "Цена за одного",
-      basic: "Базовый",
-      variant: "Вариант",
-    },
-
-    /** The stack-upgrade card. */
-    upgrade: {
-      title: "Улучшение отряда",
-      from: "Сейчас",
-      to: "Станет",
-      count: (n: number) => `Существ: ${n}`,
-      cost: "Цена",
-      free: "бесплатно",
-      go: "Улучшить",
+      weight: (now: number, after: number) => `Вес: ${now} → ${after}`,
+      go: "Развить",
+      goPart: (count: number) => `Развить ${count}`,
+      partOnly: (count: number, all: number) => `Власти героя хватит на ${count} из ${all}: эта часть станет отдельным отрядом`,
+      partNoRoom: (count: number) => `Власти героя хватит только на ${count}, а отделить их некуда: все места в армии заняты`,
       split: "Разделить",
       close: "Закрыть",
-      blocked: "Улучшить нельзя",
-      confirmTitle: "Улучшить отряд?",
-      /** The choice between the variants of the upgrade. */
-      variant: "В кого улучшить",
+      confirmTitle: "Развить отряд?",
+      confirmText: (from: string, to: string, count: number) => `${from} → ${to}: ${count}. Вернуть прежних существ будет нельзя.`,
       yes: "Да",
       no: "Нет",
-      confirmText: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
-      notHere: "Здесь улучшить нельзя: нет города, жилища или подходящего существа",
-      stats: "Сравнение",
+      notHere: "Развитие и пополнение возможны, когда герой стоит в своём городе",
+    },
+
+    /** The card of an advanced stack: its replenishment by base creatures of its line. */
+    replenish: {
+      title: "Пополнение",
+      from: "Откуда новобранцы",
+      stock: (count: number) => `Жилище: ${count}`,
+      stack: (where: string, count: number) => `${where}: ${count}`,
+      count: "Сколько принять",
+      most: (count: number) => `Отряд может принять: ${count}`,
+      level: (creature: string, count: number, now: number, after: number) => `${creature}: станет ${count}, уровень ${now} → ${after}`,
+      levelNow: (level: number) => `Уровень отряда: ${level}`,
+      noReserve: "У отряда нет запаса опыта: пополнить его можно после следующих побед",
+      cost: "Цена",
+      go: (count: number) => (count > 0 ? `Пополнить: ${count}` : "Пополнить"),
     },
 
     /** The town row of the kingdom overview and the town list. */
@@ -1852,8 +1871,8 @@ export const ru = {
     pay: (cost: number) => `Заплатить ${cost}`,
     decline: "Отказаться",
     letGo: "Отпустить",
-    neutralJoined: (creature: string, count: number, cost: number) =>
-      cost > 0 ? `${creature}: ${count} — наняты за ${cost} золота` : `${creature}: ${count} — в вашей армии`,
+    neutralJoined: (creature: string, count: number, cost: number, left: number) =>
+      (cost > 0 ? `${creature}: ${count} — наняты за ${cost} золота` : `${creature}: ${count} — в вашей армии`) + (left > 0 ? `, ушли: ${left}` : ""),
     neutralFled: "Отряд ушёл с дороги",
     /** Encounter dialog with the guard of a dwelling or an artifact. */
     guardTitle: "Стража",
@@ -2167,6 +2186,7 @@ export const ru = {
       noTown: "Своего города нет, вернуться было некуда. Герой ждёт, когда его снова наймут.",
       visiting: (town: string) => `Сейчас: у ворот города ${town}`,
       garrison: (town: string) => `Сейчас: в гарнизоне города ${town}`,
+      stayed: (count: number) => `Не поместились в армию и остались в гарнизоне: ${count}`,
     },
   },
 
@@ -2260,6 +2280,17 @@ export const ru = {
   stages: { signs: ["", "I", "II", "III"] } as { signs: string[] },
   /** The directions in which a stack advances, by id. */
   directions: { onslaught: "Натиск", fortitude: "Стойкость" } as Record<string, string>,
+
+  /** Authority: the limit of the weight of the advanced stacks a hero leads (docs/mechanics/creature-growth-paths.md). */
+  authority: {
+    taken: (weight: number, limit: number) => `Власть героя: занято ${weight} из ${limit}`,
+    partTitle: "Сколько передать",
+    partGo: "Передать",
+    partText: (most: number, all: number) => `Весь отряд не поместится во Власть героя: из ${all} можно передать не больше ${most}.`,
+    stayed: (town: string, count: number) => `${town}: ${count} остались в гарнизоне, герою не хватило мест или Власти`,
+    joinPart: (count: number, leave: number) => ` Власти героя хватит на ${count}, остальные уйдут: ${leave}.`,
+    restBeaten: (count: number) => `Вместе с городом пали и защитники, которым не нашлось места в бою: ${count}.`,
+  },
 
   /** The levels of stacks: the number stands on a stack's picture, these words on its card. */
   levels: {

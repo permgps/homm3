@@ -2,7 +2,7 @@
 // (so they can be logged, replayed, sent over the network or produced by an
 // AI in a worker), dispatch validates them against the current state, applies
 // them and returns events. The shell never mutates GameState directly.
-import { CHEAT_COMMAND_TYPES, type ArmyRef, type Command, type CommandOutcome, type Rejection } from "./core";
+import { CHEAT_COMMAND_TYPES, type ArmyRef, type Command, type CommandOutcome, type Refusal, type Rejection } from "./core";
 import {
   acceptJoin,
   castAdventureSpell,
@@ -25,7 +25,7 @@ import {
 } from "./adventure";
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { chooseRank, disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, pendingRank, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
-import { build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, sendOnErrand, swapTownHeroes, trade, upgradeStack } from "./town";
+import { advanceStack, build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, replenishStack, sendOnErrand, swapTownHeroes, trade } from "./town";
 import { attackRegion, beginCampaign, landsRefusal, moveHeroToRegion, settleRegion } from "./lands";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
@@ -38,11 +38,11 @@ import { AI_MAX_COMMANDS_PER_TURN } from "./config";
 // root's callers. CommandResult mentions GameEvent, so it stays at the root.
 export type { BattleAction, Command, CommandOutcome, CommandType, Rejection } from "./core";
 
-export type CommandResult = { ok: true; events: GameEvent[] } | { ok: false; reason: Rejection };
+export type CommandResult = { ok: true; events: GameEvent[] } | Refusal;
 
 const reject = (reason: Rejection): CommandResult => ({ ok: false, reason });
 const done = (events: GameEvent[]): CommandResult => ({ ok: true, events });
-const outcome = (o: CommandOutcome<GameEvent>): CommandResult => (o.ok ? done(o.events) : reject(o.reason));
+const outcome = (o: CommandOutcome<GameEvent>): CommandResult => (o.ok ? done(o.events) : o);
 
 /**
  * Runs a command. After an accepted one: the command count grows by one, the session rules run
@@ -74,8 +74,10 @@ function namedHeroes(cmd: Command): number[] {
       return [...ofRef(cmd.from), ...ofRef(cmd.to)];
     case "splitArmyStack":
       return ofRef(cmd.ref);
-    case "upgradeStack":
+    case "advanceStack":
       return ofRef(cmd.ref);
+    case "replenishStack":
+      return [...ofRef(cmd.ref), ...(cmd.source === "stock" ? [] : ofRef(cmd.source?.ref))];
     // A captive is no hero on the map: its commands validate it themselves (town/captivity.ts), and so does the
     // command that sends a hero away, whose reasons the screens show (town/errands.ts).
     case "ransomHero":
@@ -183,7 +185,7 @@ function execute(world: World, cmd: Command): CommandResult {
     case "transferArtifact":
       return outcome(transferArtifact(state, cmd.fromHeroId, cmd.toHeroId, cmd.from, cmd.to));
     case "moveStack":
-      return outcome(moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot));
+      return outcome(moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot, cmd.count));
     case "splitArmyStack":
       return outcome(splitArmyStack(state, cmd.ref, cmd.fromSlot, cmd.toSlot, cmd.count));
     case "dismissHero": {
@@ -195,8 +197,10 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(build(state, cmd.townId, cmd.building));
     case "recruit":
       return outcome(recruit(state, cmd));
-    case "upgradeStack":
-      return outcome(upgradeStack(state, cmd));
+    case "advanceStack":
+      return outcome(advanceStack(state, cmd));
+    case "replenishStack":
+      return outcome(replenishStack(state, cmd));
     case "trade":
       return outcome(trade(state, cmd));
     case "hireHero":

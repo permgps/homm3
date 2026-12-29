@@ -48,7 +48,8 @@ const monster = { kind: "monster" as const, id: 1 };
 const TABLE: Record<CommandType, Row> = {
   build: { phases: "gathering", cmd: () => ({ type: "build", townId: upper.id, building: "marketplace" }) },
   recruit: { phases: "gathering", cmd: () => ({ type: "recruit", townId: upper.id, creature: "slinger", count: 1, to: "garrison" }) },
-  upgradeStack: { phases: "gathering", cmd: () => ({ type: "upgradeStack", townId: lower.id, ref: garrison(), slot: 0, count: 4, to: "hurler" }) },
+  advanceStack: { phases: "gathering", cmd: () => ({ type: "advanceStack", townId: lower.id, ref: garrison(), slot: 0, to: "hurler" }) },
+  replenishStack: { phases: "gathering", cmd: () => ({ type: "replenishStack", townId: lower.id, ref: garrison(), slot: 1, count: 1, source: "stock" }) },
   trade: { phases: "gathering", cmd: () => ({ type: "trade", townId: lower.id, give: "wood", take: "gold", amount: 1 }) },
   hireHero: { phases: "gathering", cmd: () => ({ type: "hireHero", townId: lower.id, slot: 0 }) },
   buyWarMachine: { phases: "gathering", cmd: () => ({ type: "buyWarMachine", townId: upper.id, heroId: hero.id, machine: "ballista" }) },
@@ -131,7 +132,8 @@ function ready(): void {
   upper.built = ["villageHall", "tavern", "fort", "dwelling1", "blacksmith", "mageGuild1"];
   lower.built = ["villageHall", "tavern", "fort", "dwelling1", "dwelling1Upgrade1", "marketplace"];
   upper.available[0] = 10;
-  lower.garrison = [{ creature: "slinger", count: 4 }];
+  lower.available[0] = 10;
+  lower.garrison = [{ creature: "slinger", count: 4, exp: 30 }, { creature: "hurler", count: 4, exp: 60 }];
   hero.artifacts = { equipped: { neck: "dawnAmulet", torso: "stargazerRegalia" }, locked: ["head", "shoulders"], backpack: ["courierBoots"] };
   hero.army = [{ creature: "slinger", count: 9 }];
 }

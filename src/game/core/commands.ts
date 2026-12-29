@@ -58,6 +58,9 @@ export type BattleAction =
    */
   | { type: "catapultShot"; segment: WallSegmentId };
 
+/** Where the recruits of an advanced stack come from: the town's stock of their level, for the hiring price besides, or a base stack in the town. */
+export type RecruitSource = "stock" | { ref: ArmyRef; slot: number };
+
 export type Command =
   | { type: "planRoute"; heroId: number; target: Point }
   | { type: "moveStep"; heroId: number }
@@ -81,8 +84,8 @@ export type Command =
   | { type: "disassembleArtifact"; heroId: number; slot: SlotId }
   /** Gives an artifact to another own hero standing on an adjacent tile. */
   | { type: "transferArtifact"; fromHeroId: number; toHeroId: number; from: ArtifactLocation; to: ArtifactLocation }
-  /** Moves a stack to an army cell: an empty cell moves it, the same creature merges, another creature swaps. */
-  | { type: "moveStack"; from: ArmyRef; fromSlot: number; to: ArmyRef; toSlot: number }
+  /** Moves a stack to an army cell: an empty cell moves it, the same creature of the same path merges, another swaps. `count`: only so many of it, to another army, never a swap. */
+  | { type: "moveStack"; from: ArmyRef; fromSlot: number; to: ArmyRef; toSlot: number; count?: number }
   /** Splits `count` creatures off a stack into an empty cell of the same army. */
   | { type: "splitArmyStack"; ref: ArmyRef; fromSlot: number; toSlot: number; count: number }
   /** The hero leaves the player's service. */
@@ -95,10 +98,12 @@ export type Command =
   | { type: "letFlee"; heroId: number; monsterId: number }
   /** Orders a building in a town (a key of TOWN_BUILDINGS[town.faction]); at most one a day per town. */
   | { type: "build"; townId: number; building: string }
-  /** Hires `count` of `creature`, the basic or any upgraded one of a tier, from the tier's stock into the garrison or the visiting hero's army. */
+  /** Hires `count` of `creature`, the base one of a tier, from the tier's stock into the garrison or the visiting hero's army. */
   | { type: "recruit"; townId: number; creature: string; count: number; to: "garrison" | "visiting" }
-  /** Upgrades the stack in `slot` of a garrison or of a hero in the town to the variant `to` of its creature's upgrade, for the price difference. */
-  | { type: "upgradeStack"; townId: number; ref: ArmyRef; slot: number; count: number; to: string }
+  /** The whole stack in `slot` of the garrison or of a hero in the town becomes `to`, a creature of its next stage, for gold. */
+  | { type: "advanceStack"; townId: number; ref: ArmyRef; slot: number; to: string }
+  /** `count` base creatures of its line join the advanced stack in `slot`: from the town's stock, or from an own stack in the town. */
+  | { type: "replenishStack"; townId: number; ref: ArmyRef; slot: number; count: number; source: RecruitSource }
   /** Trades `amount` lots at the town's marketplace: gives `amount × rate.give` of `give`, gets `amount × rate.take` of `take`. */
   | { type: "trade"; townId: number; give: ResourceId; take: ResourceId; amount: number }
   /** Hires the hero offered in tavern place `slot`; it appears as the town's visiting hero. */
@@ -180,10 +185,31 @@ export type Rejection =
   /** Regions mode: the target does not border the hero's region. */
   | "notNeighbour"
   /** Regions mode: the hero has attacked this turn already. */
-  | "alreadyAttacked";
+  | "alreadyAttacked"
+  /** The stack is not in this town, or the town is not of its creature's faction or not the player's. */
+  | "wrongTown"
+  /** The stack has not reached the level of its next stage. */
+  | "level"
+  /** The town lacks an upgrade of the dwelling. */
+  | "building"
+  /** Not enough gold for the stages. */
+  | "gold"
+  /** The army would weigh more than the hero's Authority allows; `most` of the refusal, when given, is what it does allow. */
+  | "authority"
+  /** The stack has no further stage. */
+  | "lastStage"
+  /** The experience of the stack is too low for so many recruits. */
+  | "noExperience"
+  /** Not so many base creatures at hand. */
+  | "noCreatures"
+  /** Nothing enters the rest of a garrison while a hero leads it. */
+  | "garrisonRest";
+
+/** A refused command; `most`: how many creatures of the named stack would be accepted, 0 for none, absent where no part is offered. */
+export type Refusal = { ok: false; reason: Rejection; most?: number };
 
 /** What a module's command function returns: its events, or a refusal made before any change. */
-export type CommandOutcome<E> = { ok: true; events: E[] } | { ok: false; reason: Rejection };
+export type CommandOutcome<E> = { ok: true; events: E[] } | Refusal;
 
 /** Every command type; the Record type makes the compiler demand new ones here. */
 export const COMMAND_TYPES: Record<CommandType, true> = {
@@ -210,7 +236,8 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   letFlee: true,
   build: true,
   recruit: true,
-  upgradeStack: true,
+  advanceStack: true,
+  replenishStack: true,
   trade: true,
   hireHero: true,
   ransomHero: true,

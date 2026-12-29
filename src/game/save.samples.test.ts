@@ -107,12 +107,12 @@ describe("the upgrades of old armies", () => {
       { faction: "forest", base: "brownBear", first: "rogueBear", second: "stoneBear" },
     ]) {
       state.players[state.currentPlayer].resources.gold = 100_000;
-      Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "dwelling4Upgrade1"], garrison: [{ creature: base, count: 6 }, { creature: first, count: 6, exp: 30 }, { creature: base, count: 6 }] });
+      Object.assign(town, { faction, garrisonHeroId: null, built: ["villageHall", "fort", "dwelling4", "dwelling4Upgrade1"], garrison: [{ creature: base, count: 6, exp: 30 }, { creature: first, count: 6, exp: 30 }, { creature: base, count: 6, exp: 30 }] });
       const ref = { kind: "garrison" as const, townId: town.id };
-      const upgrade = (slot: number, to: string) => dispatch(world, { type: "upgradeStack", townId: town.id, ref, slot, count: 6, to });
+      const advance = (slot: number, to: string) => dispatch(world, { type: "advanceStack", townId: town.id, ref, slot, to });
       // What an old save calls upgraded is one of the variants for good.
-      expect(upgrade(1, second)).toEqual({ ok: false, reason: "rule" });
-      expect([upgrade(0, first).ok, upgrade(2, second).ok]).toEqual([true, true]);
+      expect(advance(1, second)).toEqual({ ok: false, reason: "lastStage" });
+      expect([advance(0, first).ok, advance(2, second).ok]).toEqual([true, true]);
       expect(town.garrison).toEqual([first, first, second].map((creature) => ({ creature, count: 6, exp: 30 })));
       expect(deserializeGame(serializeGame(state))).toEqual(state);
     }

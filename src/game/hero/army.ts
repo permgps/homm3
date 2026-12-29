@@ -2,8 +2,9 @@
 // a hero. An army is a hero's army or a town's garrison row: a dense list of
 // at most MAX_ARMY_SLOTS stacks; a target slot at or beyond the list's length
 // names an empty slot (the stack is appended). docs/mechanics/hero-screen.md#army-actions
-import { appendStack, joinStack, replaceStack, sameKind, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type TownObject } from "../core";
+import { appendStack, joinStack, newStack, replaceStack, sameKind, splitOff, type ArmyRef, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Refusal, type TownObject } from "../core";
 import { HERO_MEETING_DISTANCE, MAX_ARMY_SLOTS } from "../config";
+import { armyWith, fitsAuthority, mostThatFits } from "./authority";
 import type { HeroEvent } from "./events";
 import { mergeLosses, type LevelLoss } from "./levelLosses";
 
@@ -13,11 +14,12 @@ const refuse = (): Outcome => ({ ok: false, reason: "invalid" });
 
 const isIndex = (n: unknown, below: number): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < below;
 
-/** The army a reference names: its stacks, the hero who leads it (if any) and the town of a garrison row. */
+/** The army a reference names: its stacks, the hero who leads it (if any), the town of a garrison, and whether it is the rest of a garrison a hero leads. */
 interface ArmyHolder {
   army: ArmySlot[];
   hero: Hero | null;
   town: TownObject | null;
+  rest: boolean;
 }
 
 const townOf = (state: GameState, townId: number): TownObject | undefined => {
@@ -26,20 +28,19 @@ const townOf = (state: GameState, townId: number): TownObject | undefined => {
 };
 
 /**
- * Resolves a reference: a hero's army, or a town's garrison row — the garrison
- * hero's army when the town has one, else TownObject.garrison
- * (docs/mechanics/garrison.md#what-we-adopt). Undefined when it names nothing.
+ * Resolves a reference: a hero's army, or a town's garrison (TownObject.garrison). While a hero leads the garrison that is
+ * the rest which did not fit into its army; the army itself is named by the hero
+ * (docs/mechanics/creature-growth-paths.md#formula). Undefined when it names nothing.
  */
 function holderOf(state: GameState, ref: ArmyRef): ArmyHolder | undefined {
   if (ref?.kind === "hero") {
     const hero = state.heroes.find((h) => h.id === ref.heroId);
-    return hero && { army: hero.army, hero, town: null };
+    return hero && { army: hero.army, hero, town: null, rest: false };
   }
   if (ref?.kind === "garrison") {
     const town = townOf(state, ref.townId);
     if (!town || town.owner === null) return undefined;
-    const inside = town.garrisonHeroId === null ? undefined : state.heroes.find((h) => h.id === town.garrisonHeroId);
-    return inside ? { army: inside.army, hero: inside, town } : { army: town.garrison, hero: null, town };
+    return { army: town.garrison, hero: null, town, rest: town.garrisonHeroId !== null };
   }
   return undefined;
 }
@@ -75,14 +76,11 @@ function canExchange(state: GameState, a: ArmyHolder, b: ArmyHolder): boolean {
   return Math.max(Math.abs(ha.x - hb.x), Math.abs(ha.y - hb.y)) === HERO_MEETING_DISTANCE || sameTownHeroes(state, ha, hb);
 }
 
-/** The stacks a move is about, `occupant` being the one in the target cell; refused as moveStack says. Pure. */
-function resolveMove(
-  state: GameState,
-  from: ArmyRef,
-  fromSlot: number,
-  to: ArmyRef,
-  toSlot: number,
-): { ok: true; source: ArmySlot[]; target: ArmySlot[]; moving: ArmySlot; occupant: ArmySlot | undefined } | { ok: false; reason: "invalid" | "rule" } {
+/** A move that may be made: `moving` is the whole stack, `count` how many of it go, `occupant` the stack in the target cell. */
+type Move = { ok: true; source: ArmyHolder; target: ArmyHolder; moving: ArmySlot; count: number; occupant: ArmySlot | undefined };
+
+/** The stacks a move is about; refused as moveStack says, Authority apart. Pure. */
+function resolveMove(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number, part?: number): Move | Refusal {
   const source = holderOf(state, from);
   const target = holderOf(state, to);
   if (!source || !target || !canExchange(state, source, target)) return { ok: false, reason: "invalid" };
@@ -90,50 +88,84 @@ function resolveMove(
   const same = source.army === target.army;
   if (same && fromSlot === toSlot) return { ok: false, reason: "invalid" };
   const moving = source.army[fromSlot];
+  const count = part ?? moving.count;
+  if (!Number.isInteger(count) || count < 1 || count > moving.count) return { ok: false, reason: "invalid" };
   const occupant: ArmySlot | undefined = target.army[toSlot];
+  const swap = occupant !== undefined && !sameKind(occupant, moving);
+  if (count < moving.count && (same || swap)) return { ok: false, reason: "invalid" };
+  // Nothing enters the rest of a garrison, by a swap neither.
+  if (target.rest || (source.rest && swap)) return { ok: false, reason: "garrisonRest" };
   // A hero's last stack leaving for an empty or merging cell of another army would empty it; a swap does not.
-  if (!same && source.hero && source.army.length === 1 && (!occupant || sameKind(occupant, moving))) return { ok: false, reason: "rule" };
-  return { ok: true, source: source.army, target: target.army, moving, occupant };
+  if (!same && source.hero && source.army.length === 1 && !swap && count === moving.count) return { ok: false, reason: "rule" };
+  return { ok: true, source, target, moving, count, occupant };
+}
+
+/** The army with another stack in the place of the one in `slot`; the army itself is not changed. */
+function armyReplacing(army: readonly ArmySlot[], slot: number, stack: ArmySlot): ArmySlot[] {
+  const changed = [...army];
+  replaceStack(changed, slot, stack);
+  return changed;
+}
+
+/** Why Authority forbids the move: of a stack with the number it does allow, of a swap (asked of both heroes) without one. Null when it does not. */
+function authorityRefusal({ source, target, moving, count, occupant }: Move, fromSlot: number, toSlot: number): Refusal | null {
+  if (source.army === target.army) return null;
+  const allows = (hero: Hero | null, after: ArmySlot[]) => !hero || fitsAuthority(hero.army, after, hero.level);
+  if (occupant && !sameKind(occupant, moving)) {
+    const both = allows(target.hero, armyReplacing(target.army, toSlot, moving)) && allows(source.hero, armyReplacing(source.army, fromSlot, occupant));
+    return both ? null : { ok: false, reason: "authority" };
+  }
+  const part = newStack(moving.creature, count, moving.exp, moving.path);
+  if (allows(target.hero, armyWith(target.army, part))) return null;
+  return { ok: false, reason: "authority", most: mostThatFits(target.army, moving, target.hero!.level) };
 }
 
 /**
  * Moves the stack in `fromSlot` to `toSlot` of the target army: an empty slot
  * (at or beyond the army's length) appends it, the same creature of the same path merges (the experience becomes the average, core/army.ts), another
- * stack swaps. Either army may be a hero's or a town's garrison row: two
+ * stack swaps. `count` moves only so many of the stack, to an empty or merging slot of another army. Either army may be a hero's or a town's garrison: two
  * heroes must belong to one owner and be the same hero, stand on adjacent
- * tiles or be the garrison and visiting heroes of one town; a garrison row exchanges with itself and with its town's visiting or
- * garrison hero. Refused "invalid" for a bad reference, pairing or cell, and
- * "rule" when a hero would be left without a stack (a garrison row without a
- * hero may become empty). Emits stackMoved. Mutates after validating.
+ * tiles or be the garrison and visiting heroes of one town; a garrison exchanges with itself and with its town's visiting or
+ * garrison hero, and while a hero leads it, it only gives stacks away. Refused "invalid" for a bad reference, pairing, cell or count,
+ * "garrisonRest" for a stack that would enter the rest of a led garrison,
+ * "rule" when a hero would be left without a stack (a garrison without a
+ * hero may become empty) and "authority" when a hero's army would become too heavy, with the number that may go (none for a swap,
+ * which is asked of both heroes). Emits stackMoved. Mutates after validating.
  */
-export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): Outcome {
-  const move = resolveMove(state, from, fromSlot, to, toSlot);
+export function moveStack(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number, part?: number): Outcome {
+  const move = resolveMove(state, from, fromSlot, to, toSlot, part);
   if (!move.ok) return move;
-  const { source, target, moving, occupant } = move;
+  const heavy = authorityRefusal(move, fromSlot, toSlot);
+  if (heavy) return heavy;
+  const { moving, count, occupant } = move;
+  const [source, target] = [move.source.army, move.target.army];
 
-  if (!occupant) {
-    source.splice(fromSlot, 1);
-    appendStack(target, moving);
-  } else if (sameKind(occupant, moving)) {
-    joinStack(occupant, moving);
-    source.splice(fromSlot, 1);
-  } else {
+  if (occupant && !sameKind(occupant, moving)) {
     replaceStack(source, fromSlot, occupant);
     replaceStack(target, toSlot, moving);
+  } else {
+    const whole = count === moving.count;
+    const going = whole ? moving : splitOff(moving, count);
+    // Out of its army first: a stack that moves within a full one leaves its own place free.
+    if (whole) source.splice(fromSlot, 1);
+    if (occupant) joinStack(occupant, going);
+    else appendStack(target, going);
   }
   return { ok: true, events: [{ type: "stackMoved", from, fromSlot, to, toSlot }] };
 }
 
 /** What moving the stack would cost by a merge (mergeLosses); empty for a move without one and for a refused move. Pure. */
-export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number): LevelLoss[] {
-  const move = resolveMove(state, from, fromSlot, to, toSlot);
-  return move.ok && move.occupant && sameKind(move.occupant, move.moving) ? mergeLosses([move.occupant], [move.moving]) : [];
+export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef, toSlot: number, part?: number): LevelLoss[] {
+  const move = resolveMove(state, from, fromSlot, to, toSlot, part);
+  if (!move.ok || !move.occupant || !sameKind(move.occupant, move.moving) || authorityRefusal(move, fromSlot, toSlot)) return [];
+  const { creature, exp, path } = move.moving;
+  return mergeLosses([move.occupant], [newStack(creature, move.count, exp, path)]);
 }
 
 /**
  * Splits `count` creatures off the stack in `fromSlot` into an empty slot of the
  * same army (at or beyond its length; the new stack is appended) — a hero's
- * army or a town's garrison row. The source keeps at least one creature and
+ * army or a town's garrison ("garrisonRest" while a hero leads it). The source keeps at least one creature and
  * the army at most MAX_ARMY_SLOTS stacks. Emits stackSplit. Mutates after
  * validating. (The battle helper splitStack splits across hexes at deployment
  * and is unrelated.)
@@ -141,6 +173,7 @@ export function moveLosses(state: GameState, from: ArmyRef, fromSlot: number, to
 export function splitArmyStack(state: GameState, ref: ArmyRef, fromSlot: number, toSlot: number, count: number): Outcome {
   const holder = holderOf(state, ref);
   if (!holder || !isIndex(fromSlot, holder.army.length) || !isIndex(toSlot, MAX_ARMY_SLOTS)) return refuse();
+  if (holder.rest) return { ok: false, reason: "garrisonRest" };
   const army = holder.army;
   const stack = army[fromSlot];
   if (toSlot < army.length || army.length >= MAX_ARMY_SLOTS) return refuse();

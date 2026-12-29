@@ -1,8 +1,9 @@
 // The two heroes of a town: the garrison hero (inside, off the map) and the
 // visiting hero (at the entrance), and the command that exchanges them.
 // docs/mechanics/garrison.md#what-we-adopt
-import { addStack, type ArmySlot, type CommandOutcome, type GameState, type TownObject } from "../core";
+import type { ArmySlot, CommandOutcome, GameState, Hero, TownObject } from "../core";
 import { MAX_HEROES_PER_PLAYER } from "../config";
+import { leadArmy, takeStacks } from "../hero";
 import { getTown } from "./buildings";
 import { garrisonHero, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
@@ -31,24 +32,26 @@ export function visitingPlaceTaken(state: GameState, town: TownObject): boolean 
   return state.heroes.some((h) => h.x === town.x && h.y === town.y && h.id !== town.garrisonHeroId);
 }
 
+/** How many creatures the stacks hold. Pure. */
+const heads = (stacks: readonly ArmySlot[]): number => stacks.reduce((sum, s) => sum + s.count, 0);
+
 /**
- * The army after merging `incoming` into `army`: a stack of a creature already
- * there adds to it (their experience becomes the average, core/army.ts), another one is appended in order. Null when the result
- * needs more than MAX_ARMY_SLOTS stacks. Pure.
+ * The hero, which has left its former place, goes into the town's garrison and leads it: it takes the stacks there as far as its places and its
+ * Authority allow (takeStacks), the rest stays in TownObject.garrison. Returns how many creatures stay. Mutates.
  */
-export function joinedArmy(army: ArmySlot[], incoming: ArmySlot[]): ArmySlot[] | null {
-  const merged = army.map((s) => ({ ...s }));
-  for (const stack of incoming) {
-    if (!addStack(merged, stack)) return null;
-  }
-  return merged;
+export function enterGarrison(town: TownObject, hero: Hero): number {
+  const { army, left } = takeStacks(hero.army, town.garrison, hero.level);
+  leadArmy(hero, army);
+  town.garrison = left;
+  town.garrisonHeroId = hero.id;
+  return heads(left);
 }
 
 /**
  * Exchanges the town's garrison hero and visiting hero; either may be absent.
  * - visiting hero only: it moves into the garrison and takes the garrison's
- *   stacks into its army (same creatures merged, others appended); refused
- *   ("rule") when they do not fit in MAX_ARMY_SLOTS;
+ *   stacks into its army (equal ones merged, others appended) as far as its places and its Authority allow; the
+ *   rest stays in the garrison, `stayed` creatures;
  * - garrison hero only: it steps out to the entrance with its whole army;
  *   refused ("rule") when the owner already has MAX_HEROES_PER_PLAYER heroes on
  *   the map (not asked in the regions mode, where all of them count) or another hero stands on the entrance;
@@ -63,12 +66,10 @@ export function swapTownHeroes(state: GameState, cmd: { townId: number }): Comma
   const inside = garrisonHero(state, town);
   if (!visitor && !inside) return { ok: false, reason: "rule" };
 
+  let stayed = 0;
   if (visitor && !inside) {
-    const merged = joinedArmy(visitor.army, town.garrison);
-    if (!merged) return { ok: false, reason: "rule" };
-    visitor.army = merged;
     visitor.path = [];
-    town.garrison = [];
+    stayed = enterGarrison(town, visitor);
   } else if (inside && !visitor) {
     if (visitingPlaceTaken(state, town)) return { ok: false, reason: "rule" };
     // In the regions mode the garrison hero is counted already: stepping out adds nobody.
@@ -81,5 +82,5 @@ export function swapTownHeroes(state: GameState, cmd: { townId: number }): Comma
 
   town.garrisonHeroId = visitor?.id ?? null;
   town.visitingHeroId = inside?.id ?? null;
-  return { ok: true, events: [{ type: "townHeroesSwapped", townId: town.id, garrisonHeroId: town.garrisonHeroId, visitingHeroId: town.visitingHeroId }] };
+  return { ok: true, events: [{ type: "townHeroesSwapped", townId: town.id, garrisonHeroId: town.garrisonHeroId, visitingHeroId: town.visitingHeroId, ...(stayed > 0 && { stayed }) }] };
 }

@@ -2,16 +2,15 @@
 // recruit from the highest tier down, hand the garrison to the visiting hero, buy a spell book, hire a hero.
 // Each command is checked with the pure queries the rules use (canBuild, the stock and the army's room, the
 // tavern's place), and every payment keeps AI_GOLD_RESERVE gold. docs/mechanics/adventure-ai.md
-import type { Command, TownObject } from "../core";
+import { sameKind, type Command, type TownObject } from "../core";
 import { CREATURES, TOWN_BUILDINGS, type BuildingDef } from "../content";
 import { AI_BUILD_ORDER, AI_GOLD_RESERVE, MAX_ARMY_SLOTS, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
 import { turnDays } from "../adventure";
-import { armyStrength } from "../hero";
+import { armyStrength, mostThatFits } from "../hero";
 import { hasSpellBook } from "../magic";
 import { buildingDef, canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
 import { aiAffordableCount, aiArmyFits, aiCanPay, aiHireable, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
 import { aiHeroesInSight } from "./regions";
-import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and upgrade when given). */
 function matches(step: AiBuildStep, def: BuildingDef): boolean {
@@ -58,36 +57,36 @@ function buildCommand(ctx: AiContext, town: TownObject): Command | null {
 }
 
 /**
- * Recruiting, from the highest tier down: the tier's creature (with the upgraded dwelling the best variant for the
- * army of the town, the next one when that finds no room or no gold), as many as the stock and the reserve allow,
+ * Recruiting, from the highest tier down: the tier's base creature, as many as the stock and the reserve allow,
  * into the visiting hero's army when it has room, else the garrison.
  */
 function recruitCommand(ctx: AiContext, town: TownObject): Command | null {
   const visitor = visitingHero(ctx.state, town);
-  const army = aiTownArmy(ctx.state, town, visitor);
-  for (const { creatures, stock } of aiHireable(town)) {
-    for (const creature of aiRankVariants(army, creatures)) {
-      const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock);
-      if (count < 1) continue;
-      const to = visitor && aiArmyFits(visitor.army, creature) ? "visiting" : aiArmyFits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
-      if (to) return { type: "recruit", townId: town.id, creature, count, to };
-    }
+  for (const { creature, stock } of aiHireable(town)) {
+    const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock);
+    if (count < 1) continue;
+    const to = visitor && aiArmyFits(visitor.army, creature) ? "visiting" : aiArmyFits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
+    if (to) return { type: "recruit", townId: town.id, creature, count, to };
   }
   return null;
 }
 
 /**
  * The visiting hero takes the garrison's stacks (without a garrison hero) when the difficulty merges armies
- * and the town is not threatened: each stack merges into the same creature or takes a free slot.
+ * and the town is not threatened: each stack merges into one of its kind or takes a free slot, as many of it as the
+ * hero's Authority allows.
  */
 function pickUpCommand(ctx: AiContext, town: TownObject): Command | null {
   if (!ctx.level.mergesArmies || town.garrisonHeroId !== null || town.garrison.length === 0) return null;
   const hero = visitingHero(ctx.state, town);
   if (!hero || aiTownThreatened(ctx, town)) return null;
   for (let slot = 0; slot < town.garrison.length; slot++) {
-    const same = hero.army.findIndex((s) => s.creature === town.garrison[slot].creature);
+    const stack = town.garrison[slot];
+    const same = hero.army.findIndex((s) => sameKind(s, stack));
     const toSlot = same >= 0 ? same : hero.army.length < MAX_ARMY_SLOTS ? hero.army.length : -1;
-    if (toSlot >= 0) return { type: "moveStack", from: { kind: "garrison", townId: town.id }, fromSlot: slot, to: { kind: "hero", heroId: hero.id }, toSlot };
+    const count = mostThatFits(hero.army, stack, hero.level);
+    if (toSlot < 0 || count < 1) continue;
+    return { type: "moveStack", from: { kind: "garrison", townId: town.id }, fromSlot: slot, to: { kind: "hero", heroId: hero.id }, toSlot, ...(count < stack.count && { count }) };
   }
   return null;
 }

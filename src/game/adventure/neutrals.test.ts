@@ -109,6 +109,8 @@ describe("neutral reactions", () => {
   it("sympathy counts every variant of an upgrade as the stack's own kind", () => {
     for (const [kind, creature] of [["stoneBear", "rogueBear"], ["stoneBear", "brownBear"], ["rogueBear", "stoneBear"]]) {
       const { state, hero, monster } = scene(1);
+      // Authority for sixty bears of stage I and the pack.
+      hero.level = 20;
       monster.creature = creature;
       hero.army = [{ creature: "militia", count: 10 }];
       const strangers = predictNeutralReaction(state, hero.id, monster.id);

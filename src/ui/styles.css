@@ -2944,6 +2944,15 @@ label {
   place-items: end center;
 }
 
+/* With a line of explanation it is wider on a phone held sideways, so that its buttons stay in sight. */
+.app[data-layout="compact-landscape"] .dialog.hs-split.noted {
+  width: min(640px, 100%);
+}
+
+.app[data-layout="compact-landscape"] .hs-split.noted .hs-split-counts {
+  margin: 0;
+}
+
 .app[data-layout="portrait"] .dialog.hs-split {
   width: 100%;
 }
@@ -3181,6 +3190,15 @@ label {
   display: flex;
   gap: 4px;
   flex: none;
+}
+
+/* What a garrison hero could not take: a row between the two, named where they have a portrait. */
+.ts-rest-label {
+  flex: none;
+  width: 54px;
+  font-size: 11px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .ts-slot {
@@ -3542,8 +3560,7 @@ label {
   cursor: pointer;
 }
 
-.ts-creature-stats,
-.ts-up-stats {
+.ts-creature-stats {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
@@ -3639,13 +3656,6 @@ label {
   min-height: 64px;
 }
 
-.ts-up-pair {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
 .ts-up-side {
   display: flex;
   flex-direction: column;
@@ -3656,12 +3666,7 @@ label {
   text-align: center;
 }
 
-.ts-up-arrow {
-  font-size: 28px;
-  color: var(--gold);
-}
-
-/* The creatures of a tier side by side: a column each, headed by the creature. */
+/* The creature of a stack and those it may become side by side: a column each, headed by the creature. */
 .ts-cmp {
   width: 100%;
   table-layout: fixed;
@@ -3799,22 +3804,6 @@ label {
   pointer-events: none;
 }
 
-/* A phone held sideways: the price of a single upgrade and the reason of a refusal stay in sight while the card scrolls. */
-.app[data-layout="compact-landscape"] .ts-up-sum {
-  position: sticky;
-  bottom: 0;
-  background: #2a1a0f;
-}
-
-.ts-up-sum:empty {
-  display: none;
-}
-
-/* The sign that the card goes on stands above that price, which stays readable. */
-.app[data-layout="compact-landscape"] [data-more]:has(.ts-up-sum:not(:empty)) > .ts-more {
-  bottom: 25px;
-}
-
 /* A phone's columns are narrow: the frame of a head gives its width to the name. */
 .app[data-layout="portrait"] .ts-cmp-head,
 .app[data-layout="compact-landscape"] .ts-cmp-head {
@@ -3823,8 +3812,7 @@ label {
   font-size: 12px;
 }
 
-/* A phone held sideways is wide and low: a smaller picture without the line under the name, and the hire window in
-   two columns. */
+/* A phone held sideways is wide and low: a smaller picture. */
 .app[data-layout="compact-landscape"] .ts-cmp-head {
   gap: 0;
   padding-block: 0;
@@ -3835,41 +3823,10 @@ label {
   zoom: 0.65;
 }
 
-.app[data-layout="compact-landscape"] .ts-cmp-name .muted:not(.keep) {
-  display: none;
-}
-
 .app[data-layout="compact-landscape"] .ts-choice .ts-dialog-title {
   margin-bottom: 4px;
 }
 
-.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-recruit-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 14px;
-  align-items: start;
-}
-
-/* In the narrow second column the slider takes a line of its own, under the buttons. */
-.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount {
-  flex-wrap: wrap;
-}
-
-.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount .btn {
-  min-width: var(--tap);
-  padding-inline: 2px;
-}
-
-.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount-value {
-  margin-left: auto;
-}
-
-.app[data-layout="compact-landscape"] .ts-recruit-dialog.ts-choice .ts-amount .hs-slider {
-  order: 1;
-  flex-basis: 100%;
-}
-
-/* A row of two variants: the names under each other; held upright the stock stands under them. */
 .ts-row-pics {
   display: flex;
   gap: 4px;
@@ -3880,25 +3837,9 @@ label {
   flex: none;
 }
 
-.app[data-layout="portrait"] .ts-row-variants {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "pics main"
-    "pics side";
-  row-gap: 0;
-}
-
-.app[data-layout="portrait"] .ts-row-variants .ts-row-pics {
-  grid-area: pics;
-}
-
-.app[data-layout="portrait"] .ts-row-variants .ts-row-main {
-  grid-area: main;
-}
-
-.app[data-layout="portrait"] .ts-row-variants .ts-row-side {
-  grid-area: side;
+/* The recruits on a phone held sideways: the headings give way, so that the number stays in sight. */
+.app[data-layout="compact-landscape"] [data-part="replenish"] .hs-h {
+  display: none;
 }
 
 .ts-confirm {

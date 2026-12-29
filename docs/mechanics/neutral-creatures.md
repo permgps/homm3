@@ -52,7 +52,8 @@ Boundary: the dispositions with their mood ranges, the charisma formula with its
 - **Dispositions** `compliant`, `friendly`, `aggressive`, `hostile`, `savage` with the mood ranges above (`NEUTRAL_DISPOSITIONS` in `core/types.ts`, `NEUTRAL_MOOD_RANGE`). A stack nothing else decides is `aggressive`, the reference default (`DEFAULT_NEUTRAL_DISPOSITION`; the test fixture `addMonster` uses it).
 - **Reaction** by the decision rule, with every mood of the range equally likely: the chance of a reaction is the share of mood values that give it. A `neverFlees` stack fights where it would run away.
 - **Army strength** Σ aiValue × count, times H for a leading hero, rounded down — the one estimate of the core (`armyStrength`), also for the threat and the adventure AI.
-- **Joining price** = count × gold cost of the creature (`NEUTRAL_JOIN_GOLD_SHARE` = 1, the whole price); diplomacy does not change it.
+- **A part joins** ([creature-growth-paths](creature-growth-paths.md), from 2026-12-29): a pack of stage I or later weighs, and as many join as the hero's Authority allows; the rest leave, and the offer names both numbers. When not one may join, there is no offer and the pack fights. A base pack weighs nothing and joins whole.
+- **Joining price** = the number that joins × gold cost of the creature (`NEUTRAL_JOIN_GOLD_SHARE` = 1, the whole price); diplomacy does not change it.
 - **Growth** of 10 % a week from week 2, rounded down, capped at 9999, none for a stack marked `noGrowth`.
 - **The encounter** offers what the reaction allows: join — accept or turn down; join for gold — pay or turn down; flee — let go or fight; fight — fight. Turning an offer down leads to a battle; leaving needs no decision.
 
@@ -139,7 +140,8 @@ The answer (`acceptJoin`, `declineJoin`, `letFlee`) needs the hero where it met 
 ### Join price
 
 ```
-cost = floor(monster.count × CREATURES[monster.creature].cost.gold × NEUTRAL_JOIN_GOLD_SHARE (1))
+joins = the most of monster.count that the hero's Authority allows; 0 → fight in place of join and joinForGold
+cost = floor(joins × CREATURES[monster.creature].cost.gold × NEUTRAL_JOIN_GOLD_SHARE (1))
 ```
 
 ### Threat
@@ -247,7 +249,7 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 - **Sympathy:** 60 bandits against 10 bandits (k = 6, St 10, Sy 2), aggressive → join **0.3**, joinForGold **0.2**, flee **0.5**.
 - **Same hero, same day** reuses the stored reaction without a draw (`rngState` unchanged); another hero or the next day draws again; every drawn reaction is one of the predicted ones; prediction and threat leave the state unchanged.
 - **Met beyond a mine** (`src/game/monsters.test.ts`): a stack two tiles from the hero with a mine that is not the player's own between them can be answered; without such a mine it is refused (`invalid`).
-- **Commands:** a free join merges into a stack of the same creature or takes the next cell; a paid join charges the price; paying without the gold is refused (`resources`) and a full army without that creature is refused (`rule`), both leaving the state unchanged; a command the stored reaction does not allow, or one for another hero, is refused (`invalid`); letting a stack flee removes it without a battle; the hero may walk away after an encounter.
+- **Commands:** a free join merges into a stack of the same creature or takes the next cell; a paid join charges the price; paying without the gold is refused (`resources`) and a full army without that creature is refused (`rule`), both leaving the state unchanged; a command the stored reaction does not allow, or one for another hero, is refused (`invalid`); letting a stack flee removes it without a battle; the hero may walk away after an encounter; a pack too heavy for the hero joins in part, at the price of that part, and fights when nobody may join (`src/game/authorityPlaces.test.ts`).
 - **Battles:** a battle runs with no stored reaction and with today's reaction of the same hero; it is refused while the stack holds today's reaction of another hero; starting it clears the stored reaction.
 - **Weekly growth:** 20 → **22** at the start of week 2; 5 → **5**; a `noGrowth` stack of 20 stays **20**.
 - **Threat:** 1 militia against 102 (ratio ≈ 0.0098) → **0**; equal armies (ratio 1) → **3**; 10 bandits against 1 militia (ratio ≈ 14.5) → **5**.

@@ -19,6 +19,7 @@ export const LANDS_HANDLERS: Handlers = {
     const town = state.objects.find((o) => o.kind === "town" && o.id === e.regionId);
     if (!hero || town?.kind !== "town" || !isHuman(state, hero.owner)) return;
     toast(t.lands.moved(hero.name, town.name), "hero", hero.defId);
+    if (e.stayed) toast(t.authority.stayed(town.name, e.stayed), "town");
   },
 
   // The event names no player: it is of the one whose turn it is.

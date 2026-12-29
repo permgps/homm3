@@ -55,6 +55,7 @@ Boundary: the meeting of two own heroes from adjacent tiles, the free trade of s
 ## What we change and why
 
 - **The meeting costs nothing and works with 0 points** (`our value`): no page read gives a cost; a meeting moves no one, and charging a step would forbid trading at the end of a day for no rule-based reason.
+- **Authority** ([creature-growth-paths](creature-growth-paths.md), from 2026-12-29): a stack goes to the other hero only as far as its Authority allows; refused whole, the screen offers the greatest number that fits, and a swap is asked of both heroes and is whole or refused.
 - **No allied one-way trade**: the game has no alliances (as `artifacts.md` already states).
 - **No exchange screen inside a town**: the later edition's town button is not adopted; in a town the two heroes use `garrison.md`'s rows (swap the heroes, trade stacks with the garrison).
 - **Whose Scholar level counts** — the higher of the two (above, *Edge cases*): the pages read do not say; this reading follows from one skilled hero being enough.

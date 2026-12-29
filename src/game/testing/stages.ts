@@ -76,7 +76,7 @@ export function installStageFaction(): () => void {
         upgraded: true,
         cost: Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.ceil((amount * dwellingCostPercent) / 100)])),
         requires: [stage === 1 ? `dwelling${tier}` : stageUpgrade(tier, stage - 1), ...(requires ? [requires] : [])],
-        effects: [...(stage === 1 ? [{ kind: "dwelling" as const, tier, upgraded: true }] : []), { kind: "advancement", tier, stage }],
+        effects: [{ kind: "advancement", tier, stage }],
       };
     }
   }

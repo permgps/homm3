@@ -1,6 +1,6 @@
 // What a merge costs a stack: an increase of its level or the readiness for its next stage.
 // docs/mechanics/creature-growth-paths.md#formula
-import { addStack, sameKind, stackLevel, type ArmySlot } from "../core";
+import { addStack, appendStack, sameKind, stackLevel, type ArmySlot } from "../core";
 import { stackReady } from "../content";
 import { increasesReached } from "../bonus";
 
@@ -33,4 +33,14 @@ export function mergeLosses(army: readonly ArmySlot[], incoming: readonly ArmySl
     }))
     .filter(({ loss, increases }) => increases > 0 || loss.readiness)
     .map(({ loss }) => loss);
+}
+
+/**
+ * Creatures given as a reward, without a question to the player: into a free place of their own when a merge would cost a
+ * stack an increase or the readiness, else into the stack of their kind or a free place. False and no change when there is
+ * no place. Mutates the army.
+ */
+export function giveStack(army: ArmySlot[], stack: ArmySlot): boolean {
+  if (mergeLosses(army, [stack]).length > 0 && appendStack(army, stack)) return true;
+  return addStack(army, stack);
 }

@@ -207,7 +207,7 @@ export function sendConfirm(state: GameState, playerId: number, townId: number, 
   if (!card || !choice || !offer || !town) return null;
   const title = errandText(offer.errand, offer.step)?.title ?? card.title;
   const text = x.confirm(choice.name, title, card.days, choice.chance);
-  return { title: x.confirmTitle, text: choice.inGarrison ? `${text}\n${x.confirmGarrison(town.name)}` : text };
+  return { title: x.confirmTitle, text: choice.inGarrison && town.garrison.length === 0 ? `${text}\n${x.confirmGarrison(town.name)}` : text };
 }
 
 // ---------------------------------------------------------------------------

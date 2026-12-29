@@ -1,6 +1,6 @@
 // Errands: the board of a player, sending a hero away and what happens when it comes back — the outcome, its reward
 // and the wound. A hero away is in GameState.absences and nowhere else. docs/mechanics/errands.md
-import { addStack, newStack, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Point, type Rejection, type TownObject } from "../core";
+import { newStack, rollState, type Absence, type BonusSpec, type Command, type CommandOutcome, type ErrandOffer, type GameState, type Hero, type Player, type Point, type Rejection, type TownObject } from "../core";
 import { CREATURES, ERRANDS, FACTIONS, errandDef, errandStep, goalParts, randomArtifacts, type ErrandReward } from "../content";
 import {
   DAYS_PER_WEEK,
@@ -17,12 +17,12 @@ import {
   WOUND_DAYS,
   WOUND_MOVEMENT_PERCENT,
 } from "../config";
-import { addEffect, addExperience, addPrimary, assembleCompleted, giveArtifact, hasPendingChoice, type HeroEvent } from "../hero";
+import { addEffect, addExperience, addPrimary, assembleCompleted, giveArtifact, giveStack, hasPendingChoice, type HeroEvent } from "../hero";
 import { getTown } from "./buildings";
 import { leaveMap, nearestRegion, nearestTown, saveToPool } from "./captivity";
 import { garrisonRow } from "./defense";
 import type { ErrandGain, ErrandOutcome, TownEvent } from "./events";
-import { heroesOnMap, joinedArmy, visitingPlaceTaken } from "./garrison";
+import { enterGarrison, heroesOnMap, visitingPlaceTaken } from "./garrison";
 import { hasTavern, offerFreeHero } from "./tavern";
 
 /** The command that sends a hero away: errandRefusal alone checks it. */
@@ -171,7 +171,7 @@ export function sendOnErrand(state: GameState, playerId: number, cmd: ErrandComm
 /** Creatures for the hero: its army, else the garrison of the town, else their hiring price in gold. Mutates. */
 function giveCreatures(state: GameState, player: Player, hero: Hero, town: TownObject, creature: string, count: number): ErrandGain {
   for (const [army, to] of [[hero.army, "army"], [garrisonRow(state, town), "garrison"]] as const) {
-    if (!addStack(army, newStack(creature, count))) continue;
+    if (!giveStack(army, newStack(creature, count))) continue;
     return { kind: "creatures", creature, count, to };
   }
   return giveGold(player, count * (CREATURES[creature].cost.gold ?? 0));
@@ -216,24 +216,18 @@ function giveReward(state: GameState, player: Player, hero: Hero, town: TownObje
 // ---------------------------------------------------------------------------
 // The return
 
-/** The hero steps out at the town's gates, or into its garrison when they are taken; false when neither has room. Mutates. */
-function arrive(state: GameState, absence: Absence, town: TownObject): boolean {
+/** The hero steps out at the town's gates, or into its garrison when they are taken: how many creatures of the garrison did not fit into its army; null when a hero stands in both places. Mutates. */
+function arrive(state: GameState, absence: Absence, town: TownObject): number | null {
   const { hero } = absence;
-  const inside = visitingPlaceTaken(state, town);
-  if (inside) {
-    const army = town.garrisonHeroId === null ? joinedArmy(hero.army, town.garrison) : null;
-    if (!army) return false;
-    hero.army = army;
-    town.garrison = [];
-    town.garrisonHeroId = hero.id;
-  } else {
-    town.visitingHeroId = hero.id;
-  }
+  let stayed = 0;
+  if (!visitingPlaceTaken(state, town)) town.visitingHeroId = hero.id;
+  else if (town.garrisonHeroId === null) stayed = enterGarrison(town, hero);
+  else return null;
   hero.x = town.x;
   hero.y = town.y;
   state.absences = state.absences.filter((a) => a !== absence);
   state.heroes.push(hero);
-  return true;
+  return stayed;
 }
 
 /** Where a hero comes home when its town is lost: the player's nearest town, in the regions mode by the number of roads, the smaller id on a tie. */
@@ -245,7 +239,8 @@ function homeInstead(state: GameState, playerId: number, left: TownObject | unde
 function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[] {
   const { hero, owner, errand, step } = absence;
   const player = playerOf(state, owner)!;
-  const back = (townId: number | null, outcome: ErrandOutcome, reward: ErrandGain[]): TownEvent => ({ type: "heroReturned", heroId: hero.id, defId: hero.defId, owner, townId, errand, step, outcome, reward });
+  let kept = 0;
+  const back = (townId: number | null, outcome: ErrandOutcome, reward: ErrandGain[]): TownEvent => ({ type: "heroReturned", heroId: hero.id, defId: hero.defId, owner, townId, errand, step, outcome, reward, ...(kept > 0 && { stayed: kept }) });
 
   const left = getTown(state, absence.townId);
   const town = left?.owner === owner ? left : homeInstead(state, owner, left, hero);
@@ -254,7 +249,9 @@ function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[]
     saveToPool(state, hero);
     return [back(null, "noTown", [])];
   }
-  if (!arrive(state, absence, town)) return [];
+  const stayed = arrive(state, absence, town);
+  if (stayed === null) return [];
+  kept = stayed;
 
   const task = errandStep(errand, step);
   if (!task || rollState(state) * 100 >= errandChance(hero, errand, step)) {
@@ -276,7 +273,7 @@ function comeHome(state: GameState, absence: Absence): (TownEvent | HeroEvent)[]
 
 /**
  * The errands' step of a day start, after the captives' escapes: the heroes whose day of return has come, in the order
- * of their ids. A hero for whom there is no room in its town waits and tries again the next day; its outcome is
+ * of their ids. A hero whose town has a hero at the gates and another inside waits and tries again the next day; its outcome is
  * rolled only when it is back. Emits heroReturned, then what followed from the reward. Mutates.
  */
 export function errandsDayStart(state: GameState): (TownEvent | HeroEvent)[] {

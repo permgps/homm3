@@ -5,6 +5,7 @@ import {
   MINE_INCOME,
   calendar,
   getObject,
+  joiningPart,
   hasTavern,
   type AdventureEvent,
   type BattleResult,
@@ -133,7 +134,7 @@ export const HANDLERS: Handlers = {
     await ask({
       title: e.name,
       // Of a day; in the regions mode of a turn.
-      text: (state.lands ? t.lands.captured : t.events.townCaptured)(town?.kind === "town" ? shownTownIncome(state, town).gold : 0),
+      text: (state.lands ? t.lands.captured : t.events.townCaptured)(town?.kind === "town" ? shownTownIncome(state, town).gold : 0) + (e.unplaced ? `\n${t.authority.restBeaten(e.unplaced)}` : ""),
       icon: "town",
       buttons: [{ label: t.common.great, primary: true }],
     });
@@ -218,11 +219,15 @@ export const HANDLERS: Handlers = {
       await host.fight(heroId, target, false);
     };
 
+    // Of an advanced stack only as many join as the hero's Authority allows: said before the player decides.
+    const joining = joiningPart(state, heroId, monsterId);
+    const part = joining && joining.leave > 0 ? t.authority.joinPart(joining.stack.count, joining.leave) : "";
+
     switch (e.reaction.kind) {
       case "join":
         await ask({
           title: t.events.joinTitle,
-          text: t.events.joinText(name, size, m.count),
+          text: t.events.joinText(name, size, m.count) + part,
           icon: "hero",
           buttons: [
             { label: t.events.accept, primary: true, action: choose(() => host.run({ type: "acceptJoin", heroId, monsterId, pay: false })) },
@@ -235,7 +240,7 @@ export const HANDLERS: Handlers = {
         const cost = e.reaction.cost;
         const gold = state.players[state.currentPlayer].resources.gold;
         const affordable = gold >= cost;
-        const text = t.events.joinForGoldText(name, size, m.count, cost);
+        const text = t.events.joinForGoldText(name, size, m.count, cost) + part;
         await ask({
           title: t.events.joinForGoldTitle,
           text: affordable ? text : `${text}\n${t.events.notEnoughGold(gold)}`,
@@ -279,7 +284,7 @@ export const HANDLERS: Handlers = {
 
   neutralJoined: (e) => {
     audio.play(e.cost > 0 ? "coins" : "confirm");
-    toast(t.events.neutralJoined(creatureName(e.creature), e.count, e.cost), "hero");
+    toast(t.events.neutralJoined(creatureName(e.creature), e.count, e.cost, e.left ?? 0), "hero");
   },
 
   neutralFled: () => {

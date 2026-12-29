@@ -17,6 +17,7 @@ import { dialogPicture } from "./dialogPictures";
 import { heroPic } from "./pictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
+import { PartMoveDialog } from "./hero/PartMoveDialog";
 import { CaptivityNews } from "./captivity/CaptivityNews";
 import { LandsNews } from "./lands/LandsNews";
 import { ReturnNews } from "./errands/ReturnNews";
@@ -34,6 +35,7 @@ export function DialogView() {
   return (
     <>
       <HeroExchangeScreen />
+      <PartMoveDialog />
       <VisitChoiceDialog />
       <ReturnNews />
       <CaptivityNews />

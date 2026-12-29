@@ -188,9 +188,10 @@ describe("the question before a merge that costs an increase or the readiness", 
     await controller.town.recruit("slinger", 2, "visiting");
     expect(dialog()).toBeNull();
     expect(slings(hero.army)).toEqual([slingers(12, 22)]);
-    await controller.run({ type: "recruit", townId: town.id, creature: "hurler", count: 3, to: "visiting" });
+    await controller.run({ type: "recruit", townId: town.id, creature: "shieldbearer", count: 3, to: "visiting" });
     expect(dialog()).toBeNull();
-    expect(hero.army).toHaveLength(3);
+    expect(hero.army).toHaveLength(2);
+    expect(dialog()).toBeNull();
   });
 });
 

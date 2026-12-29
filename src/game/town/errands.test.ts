@@ -375,34 +375,45 @@ describe("the return from an errand", () => {
     expect([towns[0].visitingHeroId, towns[0].garrisonHeroId]).toEqual([null, hero.id]);
   });
 
-  const waits: [string, (state: GameState, town: TownObject) => void][] = [
-    ["both places taken", (state, town) => void inGarrison(state, town, O3)],
-    ["the garrison's stacks do not fit the army", (_state, town) => (town.garrison = stacks(KINDS.slice(0, 7)))],
-  ];
-  for (const [what, fill] of waits) {
-    it(`${what}: the hero waits, nothing is rolled, and it tries again the next day`, () => {
-      const { state, towns, hero } = atGates();
-      sendAway(state, hero, towns[0], "clearRoad");
-      const guest = placeHero(state, { defId: O2, owner: 0, x: 4, y: 4 });
-      towns[0].visitingHeroId = guest.id;
-      fill(state, towns[0]);
-      startNewDay(state);
-      const rng = state.rngState;
-      for (let day = 2; day <= 4; day++) {
-        expect(returnOf(startNewDay(state), hero.id)).toBeUndefined();
-        expect(state.rngState).toBe(rng);
-        expect(state.absences).toMatchObject([{ returnDay: 2, townId: towns[0].id }]);
-        expect(heroPlaces(state, O1)).toEqual(["absences:0"]);
-      }
-      // The gates are free again: the hero is back the next morning.
-      guest.x = 6;
-      towns[0].visitingHeroId = null;
-      const back = returnOf(startNewDay(state), hero.id);
-      expect(state.day).toBe(5);
-      expect(back).toMatchObject({ townId: towns[0].id });
-      expect(towns[0].visitingHeroId).toBe(hero.id);
-    });
-  }
+  it("both places taken: the hero waits, nothing is rolled, and it tries again the next day", () => {
+    const { state, towns, hero } = atGates();
+    sendAway(state, hero, towns[0], "clearRoad");
+    const guest = placeHero(state, { defId: O2, owner: 0, x: 4, y: 4 });
+    towns[0].visitingHeroId = guest.id;
+    inGarrison(state, towns[0], O3);
+    startNewDay(state);
+    const rng = state.rngState;
+    for (let day = 2; day <= 4; day++) {
+      expect(returnOf(startNewDay(state), hero.id)).toBeUndefined();
+      expect(state.rngState).toBe(rng);
+      expect(state.absences).toMatchObject([{ returnDay: 2, townId: towns[0].id }]);
+      expect(heroPlaces(state, O1)).toEqual(["absences:0"]);
+    }
+    // The gates are free again: the hero is back the next morning.
+    guest.x = 6;
+    towns[0].visitingHeroId = null;
+    const back = returnOf(startNewDay(state), hero.id);
+    expect(state.day).toBe(5);
+    expect(back).toMatchObject({ townId: towns[0].id });
+    expect(towns[0].visitingHeroId).toBe(hero.id);
+  });
+
+  it("the garrison's stacks do not fit the army: the hero is back at once, the rest stays and the event names the number", () => {
+    const { state, towns, hero } = atGates();
+    sendAway(state, hero, towns[0], "clearRoad");
+    towns[0].visitingHeroId = placeHero(state, { defId: O2, owner: 0, x: 4, y: 4 }).id;
+    const garrison = stacks(KINDS.slice(0, 7));
+    towns[0].garrison = structuredClone(garrison);
+    const own = hero.army.length;
+    const total = (army: ArmySlot[]) => army.reduce((sum, s) => sum + s.count, 0);
+    const before = total(hero.army) + total(garrison);
+    const back = comeBack(state, hero.id, "nothing").find((e) => e.type === "heroReturned");
+    expect(towns[0].garrisonHeroId).toBe(hero.id);
+    const now = state.heroes.find((h) => h.id === hero.id)!;
+    expect([now.army.length, towns[0].garrison.length > 0, own > 0]).toEqual([7, true, true]);
+    expect(back).toMatchObject({ stayed: total(towns[0].garrison) });
+    expect(total(now.army) + total(towns[0].garrison)).toBe(before);
+  });
 
   it("the town of departure lost: the nearest own town in a straight line, the smaller id on a tie", () => {
     const { state, towns, hero } = atGates();

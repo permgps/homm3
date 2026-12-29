@@ -128,7 +128,7 @@ The quick buttons are the always-available path to every function, so nothing de
 ### Recruit dialog (`RecruitDialog`)
 
 - The creature's picture and name, available count, cost of one creature (each resource), the amount with a slider and − / + buttons (one per tap, held to repeat) and «Макс» (all available or all the kingdom can pay), the total cost, the destination — the garrison or the visiting hero (only when a hero visits; the merge and free-slot rules of `creature-growth.md`) — and «Нанять» / «Закрыть».
-- A tier whose upgraded dwelling is built offers both forms in the same dialog, with one shared stock (`creature-growth.md`): a two-choice switch at the top.
+- Only the base creature of a tier is offered, also with the upgraded dwelling standing (`creature-growth-paths.md`).
 - «Найм» on the town screen opens a list of the seven tiers (picture, available, cost), each row opening this dialog — the reference's fortification summary.
 - Map dwellings (stage 7) reuse the dialog with the visiting hero as the only destination.
 
@@ -156,12 +156,14 @@ The quick buttons are the always-available path to every function, so nothing de
 
 - Two rows, each a hero badge followed by 7 slots: the garrison row (the garrison hero's portrait or an empty badge) above the visiting row (the visiting hero's portrait or an empty badge).
 - **Stacks**: tap a stack (selected, highlighted), then tap a slot in either row — empty: move; same creature: merge; other creature: swap. A second tap on the selected stack, or a tap elsewhere, clears the selection. «Разделить» with a stack selected, then a tap on an empty slot or a same-creature stack: the existing split dialog (`hero-screen.md`). Long-press a stack: the stack card (9). A refused move (a hero's last stack, a full row) shakes the slot and shows one line why.
+- **Those who stay** (`garrison.md`): while a hero leads the garrison and stacks did not fit into its army, a third row «Остаются в гарнизоне» stands between the two; its stacks go out to either hero by the same taps, and nothing is put in.
+- **Too heavy** (`creature-growth-paths.md`): a move that Authority does not take whole opens the choice of the number, set to the most that fits; when nothing fits, the reason alone is shown.
 - **Heroes**: tap a hero badge (selected), then tap the other row's badge — the empty garrison badge: the hero moves in; the empty visiting badge: moves out; the other hero: they swap. A second tap on a selected hero badge opens its hero screen; long-press does the same.
 - Sizes: slots and badges at least 44 × 44 px; on `portrait` each row scrolls sideways inside its own box when 8 cells do not fit the width.
 
 ### Stack-upgrade card
 
-- The stack card of `hero-screen.md` (picture, name, count, the creature's numbers with bonuses), with «Распустить» (not for a hero's last stack) and, for a stack in this town's rows, «Улучшить». «Улучшить» is enabled when `upgradeCheck` allows it, else disabled with its reason (no upgraded dwelling, another faction, already upgraded, resources). A tap on «Улучшить» shows the target creature and the total cost (`upgrade.md`) with «Подтвердить» and «Отмена» — the second tap confirms.
+- The stack card of `hero-screen.md` (picture, name, count, the creature's numbers with bonuses), with «Распустить» (not for a hero's last stack) and, for a stack in this town's rows, two parts, «Развитие» and «Пополнение» (`creature-growth-paths.md`). «Развитие» compares the creatures of the next stage in a table, a tap on a column picks one; under it the price, the weight against the hero's Authority, and the reason when the button is off. «Пополнение» has the places recruits come from, the number (set to the most that may join), the price and the level after. A stack with nothing to follow says «Высшая ступень».
 - `portrait`: a bottom sheet that scrolls inside; elsewhere a small window.
 
 ### Kingdom towns

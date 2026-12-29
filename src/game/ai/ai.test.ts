@@ -144,6 +144,17 @@ describe("adventure AI", () => {
     expect(decide(state)).toEqual({ type: "recruit", townId: town.id, creature: FACTIONS[FACTION].creatures[1].base, count: 2, to: "visiting" });
   });
 
+  it("hires the base creature alone where the upgrade of the dwelling stands", () => {
+    // brief: docs/mechanics/creature-growth-paths.md
+    const state = aiState();
+    state.players[0].resources = resources(100000, 100);
+    const town = addTown(state, FACTION, ["villageHall", "fort", "dwelling1", "dwelling1Upgrade1"], { x: 10, y: 10, owner: 0 });
+    town.builtToday = true;
+    const { base } = FACTIONS[FACTION].creatures[1];
+    expect(CREATURES[base].stage).toBe(0);
+    expect(decide(state)).toMatchObject({ type: "recruit", creature: base, count: town.available[0] });
+  });
+
   it("chooses the level-up skill that comes first in its priority list", () => {
     // brief: docs/mechanics/adventure-ai.md#skills-and-spells
     const state = aiState();

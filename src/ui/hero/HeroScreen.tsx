@@ -12,6 +12,7 @@ import { heroScreenView, type AbsentHero } from "../../app/errands/models";
 import { useHeroUI } from "../../app/hero/heroController";
 import { warMachineCard } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
+import { partMoveOpen } from "../../app/partMove";
 import { useUI } from "../../app/store";
 import {
   LEVEL_EXP,
@@ -259,11 +260,11 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
   const pickedSlot = picked?.kind === "stack" && picked.ref.heroId === hero.id ? picked.slot : 0;
   const stack = hero.army[pickedSlot];
   const full = hero.army.length >= MAX_ARMY_SLOTS;
-  const [noSplit, noUpgrade] = [phaseReason(game, "splitArmyStack"), phaseReason(game, "upgradeStack")];
+  const [noSplit, noUpgrade] = [phaseReason(game, "splitArmyStack"), phaseReason(game, "advanceStack")];
   const canSplit = stack !== undefined && stack.count > 1 && !full && !noSplit;
   const canDismiss = canDismissHero(game, hero.id);
   const splitHint = full ? s.splitFull : s.splitHint;
-  // «Улучшить» is offered to a hero standing in a town of the player (its visiting or garrison hero).
+  // The card of a stack is offered to a hero standing in a town of the player (its visiting or garrison hero).
   const inTown = controller.town.townOfHero({ kind: "hero", heroId: hero.id }) !== undefined;
   return (
     <section className="hs-section hs-army-section" aria-label={s.army}>
@@ -278,9 +279,9 @@ function Army({ game, hero, readOnly, onCard, onSplit, onDismiss, onUpgrade }: {
         </div>
         <div className="hs-action">
           <button type="button" className="btn hs-upgrade-btn" disabled={!inTown || stack === undefined || noUpgrade !== null} onClick={onUpgrade}>
-            {t.town.upgrade.go}
+            {t.town.advance.open}
           </button>
-          {inTown || noUpgrade ? null : <span className="muted hs-hint-line">{t.town.upgrade.notHere}</span>}
+          {inTown || noUpgrade ? null : <span className="muted hs-hint-line">{t.town.advance.notHere}</span>}
         </div>
         <div className="hs-action">
           <button type="button" className="btn hs-dismiss-btn" disabled={!canDismiss} onClick={onDismiss}>
@@ -393,7 +394,7 @@ function HeroScreenBody({ game, hero, away }: { game: GameState; hero: Hero; awa
   useEffect(() => {
     if (!subOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || partMoveOpen()) return;
       e.stopImmediatePropagation();
       setCard(null);
       setSplitting(false);

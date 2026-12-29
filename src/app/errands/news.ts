@@ -54,7 +54,7 @@ export function collectReturns(state: GameState, events: readonly GameEvent[], m
       text: e.outcome === "noTown" || e.townId === null ? x.noTown : (text?.[e.outcome] ?? ""),
       reward: gainsText(e.reward),
       wound: e.outcome === "wound" ? t.errands.woundNote(-WOUND_MOVEMENT_PERCENT, WOUND_DAYS) : null,
-      where: e.townId === null ? null : standsAt(state, e.heroId, e.townId),
+      where: e.townId === null ? null : standsAt(state, e.heroId, e.townId) + (e.stayed ? `. ${t.errands.returns.stayed(e.stayed)}` : ""),
     });
   }
   if (rows.length === 0) return;

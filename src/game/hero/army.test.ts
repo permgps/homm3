@@ -156,19 +156,31 @@ describe("garrison row", () => {
     expectRefused(state, () => moveStack(state, g, 0, ref(b), 1));
   });
 
-  it("uses the garrison hero's army as the garrison row", () => {
+  it("while a hero leads the garrison its own stacks only go out, to a hero in the town", () => {
     const { state, a, b, g, town } = townWorld();
     if (town.kind !== "town") return;
-    town.garrison = [];
-    town.visitingHeroId = null;
-    town.garrisonHeroId = a.id;
-    b.x = a.x;
-    b.y = a.y;
-    town.visitingHeroId = b.id;
-    expect(moveStack(state, ref(b), 0, g, 3).ok).toBe(false); // b's only stack
-    expect(moveStack(state, g, 2, ref(b), 0).ok).toBe(true); // a's bandits swap with b's militia
-    expect(a.army.map((s) => s.creature)).toEqual(["militia", "archer", "militia"]);
-    expect(b.army).toEqual([{ creature: "bandit", count: 4 }]);
+    Object.assign(town, { garrisonHeroId: a.id, visitingHeroId: b.id, garrison: [{ creature: "cultist", count: 5 }, { creature: "bandit", count: 2 }] });
+    Object.assign(b, { x: a.x, y: a.y, army: [{ creature: "militia", count: 3 }, { creature: "bandit", count: 1 }] });
+    const refusedMoves: [ArmyRef, number, ArmyRef, number][] = [
+      [ref(a), 0, g, 2], // a free place
+      [ref(b), 1, g, 1], // an equal stack
+      [g, 0, ref(a), 0], // a swap out
+      [g, 0, g, 1], // within the rest
+    ];
+    for (const [from, fromSlot, to, toSlot] of refusedMoves) {
+      expectRefused(state, () => moveStack(state, from, fromSlot, to, toSlot));
+      expect(moveStack(state, from, fromSlot, to, toSlot)).toEqual({ ok: false, reason: "garrisonRest" });
+    }
+    expect(splitArmyStack(state, g, 0, 2, 1)).toEqual({ ok: false, reason: "garrisonRest" });
+    expect(moveStack(state, g, 0, ref(b), 2, 2).ok).toBe(true);
+    expect(town.garrison).toEqual([{ creature: "cultist", count: 3 }, { creature: "bandit", count: 2 }]);
+    expect(moveStack(state, g, 1, ref(b), 1).ok).toBe(true);
+    expect(moveStack(state, g, 0, ref(a), 3).ok).toBe(true);
+    expect(town.garrison).toEqual([]);
+    expect(b.army).toEqual([{ creature: "militia", count: 3 }, { creature: "bandit", count: 3 }, { creature: "cultist", count: 2 }]);
+    // The garrison hero's army is named by the hero: a's militia swap with b's cultists.
+    expect(moveStack(state, ref(a), 0, ref(b), 2).ok).toBe(true);
+    expect(a.army[0]).toEqual({ creature: "cultist", count: 2 });
   });
 });
 

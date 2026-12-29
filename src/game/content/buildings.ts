@@ -27,7 +27,7 @@ export type BuildingEffect =
   | { kind: "guildLevel"; level: number }
   | { kind: "blacksmith" }
   /** A dwelling of a tier: the basic creature, or the upgraded one. */
-  | { kind: "dwelling"; tier: Tier; upgraded: boolean }
+  | { kind: "dwelling"; tier: Tier }
   /** Lets the stacks of a tier advance into the stage (a key of STAGES). */
   | { kind: "advancement"; tier: Tier; stage: number }
   /** A bonus for the town's defenders in a siege. */
@@ -45,7 +45,7 @@ export interface BuildingDef {
   level?: number;
   /** Creature tier of a dwelling or a growth building. */
   tier?: Tier;
-  /** A dwelling of the upgraded creature. */
+  /** An upgrade of a dwelling. */
   upgraded?: boolean;
   cost: Partial<Resources>;
   /** Buildings that must stand in the town's built list first (a replaced chain step still counts). */
@@ -135,14 +135,14 @@ const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 function dwellings(requires: Record<Tier, BuildingId[]>, upgradeRequires: Partial<Record<Tier, BuildingId[]>> = {}): Record<BuildingId, BuildingDef> {
   const rows: Record<BuildingId, BuildingDef> = {};
   for (const tier of TIERS) {
-    rows[`dwelling${tier}`] = { kind: "dwelling", tier, upgraded: false, cost: DWELLING_COST[tier].base, requires: requires[tier], effects: [{ kind: "dwelling", tier, upgraded: false }] };
+    rows[`dwelling${tier}`] = { kind: "dwelling", tier, upgraded: false, cost: DWELLING_COST[tier].base, requires: requires[tier], effects: [{ kind: "dwelling", tier }] };
     rows[`dwelling${tier}Upgrade1`] = {
       kind: "dwelling",
       tier,
       upgraded: true,
       cost: DWELLING_COST[tier].upgraded,
       requires: [...(upgradeRequires[tier] ?? []), `dwelling${tier}`],
-      effects: [{ kind: "dwelling", tier, upgraded: true }],
+      effects: [{ kind: "advancement", tier, stage: 1 }],
     };
   }
   return rows;

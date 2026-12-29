@@ -6,7 +6,7 @@
 import { create } from "zustand";
 import {
   HERO_HIRE_COST,
-  garrisonRow,
+  type RecruitSource,
   type ArmyRef,
   type Command,
   type CommandResult,
@@ -22,6 +22,7 @@ import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
 import { phaseReason } from "../lands/shell";
 import { useUI } from "../store";
+import { stacksOf, townOfRef } from "./stackModel";
 import { askMerge } from "../stackLevels";
 
 export type TownDialog = "grid" | "building" | "recruit" | "market" | "tavern" | "guild" | "blacksmith" | "stack" | "army";
@@ -99,16 +100,6 @@ export class TownController {
     const id = useTown.getState().townId;
     const obj = id === null ? undefined : this.host.state.objects.find((o) => o.id === id);
     return obj?.kind === "town" ? obj : undefined;
-  }
-
-  /** The stacks of a row: the garrison's (its hero's army when one leads it) or a hero's army. */
-  private army(ref: ArmyRef) {
-    const { state } = this.host;
-    if (ref.kind === "garrison") {
-      const town = state.objects.find((o) => o.id === ref.townId);
-      return town?.kind === "town" ? garrisonRow(state, town) : [];
-    }
-    return state.heroes.find((h) => h.id === ref.heroId)?.army ?? [];
   }
 
   // ---------------------------------------------------------------------------
@@ -302,20 +293,28 @@ export class TownController {
     return this.send({ type: "splitArmyStack", ref, fromSlot, toSlot, count });
   }
 
-  /** Upgrades the stack to the variant `to`. */
-  upgradeStack(ref: ArmyRef, slot: number, count: number, to: string): Promise<boolean> {
+  /** `count` creatures of the stack become `to`: the whole stack, or a part of it that is split off first. */
+  async advanceStack(ref: ArmyRef, slot: number, count: number, to: string): Promise<boolean> {
     const town = this.townObject ?? this.townOfHero(ref);
-    return town ? this.send({ type: "upgradeStack", townId: town.id, ref, slot, count, to }) : Promise.resolve(false);
+    const army = stacksOf(this.host.state, ref);
+    if (!town || !army[slot]) return false;
+    let at = slot;
+    if (count < army[slot].count) {
+      at = army.length;
+      if (!(await this.splitArmyStack(ref, slot, at, count))) return false;
+    }
+    return this.send({ type: "advanceStack", townId: town.id, ref, slot: at, to });
   }
 
-  /** The town a hero stands in as its visiting or garrison hero (the hero screen's upgrade card). */
+  /** `count` base creatures of its line join the advanced stack. */
+  replenishStack(ref: ArmyRef, slot: number, count: number, source: RecruitSource): Promise<boolean> {
+    const town = this.townObject ?? this.townOfHero(ref);
+    return town ? this.send({ type: "replenishStack", townId: town.id, ref, slot, count, source }) : Promise.resolve(false);
+  }
+
+  /** The town a hero stands in as its visiting or garrison hero (the hero screen's card of a stack). */
   townOfHero(ref: ArmyRef): TownObject | undefined {
-    const { state } = this.host;
-    if (ref.kind === "garrison") {
-      const obj = state.objects.find((o) => o.id === ref.townId);
-      return obj?.kind === "town" ? obj : undefined;
-    }
-    return state.objects.find((o): o is TownObject => o.kind === "town" && (o.visitingHeroId === ref.heroId || o.garrisonHeroId === ref.heroId));
+    return townOfRef(this.host.state, ref);
   }
 
   // ---------------------------------------------------------------------------
@@ -330,7 +329,7 @@ export class TownController {
    */
   async selectSlot(ref: ArmyRef, slot: number): Promise<void> {
     const { selected, dialog } = useTown.getState();
-    const army = this.army(ref);
+    const army = stacksOf(this.host.state, ref);
     if (!selected && phaseReason(this.host.state, "moveStack") !== null) {
       if (slot < army.length) this.openDialog("stack", { ref, slot, fromArmy: dialog === "army" });
       return;

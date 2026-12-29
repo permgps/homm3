@@ -1,18 +1,18 @@
-// The experience of stacks in the town: hires, upgrades, heroes entering the garrison, errands. brief: docs/mechanics/creature-growth-paths.md
+// The experience of stacks in the town: hires, heroes entering the garrison, errands. brief: docs/mechanics/creature-growth-paths.md
 import { describe, expect, it } from "vitest";
 import type { ArmySlot, GameState, Hero, TownObject } from "../core";
 import { FOREST_HEROES, ORDER_HEROES, captivityWorld, comeBack, placeHero, sendAway } from "../testing";
-import { hireHero, joinedArmy, recruit, swapTownHeroes, townDefenders, upgradeStack } from ".";
+import { hireHero, recruit, swapTownHeroes, townDefenders } from ".";
 
 /** The first two creatures of the order: what its dwellings and its errands give. */
 const slingers = (count: number, exp?: number): ArmySlot => ({ creature: "slinger", count, ...(exp === undefined ? {} : { exp }) });
 const bearers = (count: number, exp?: number): ArmySlot => ({ ...slingers(count, exp), creature: "shieldbearer" });
 
-/** The town of player 0 with the first dwelling and its upgrade, and a hero of its at the gates. */
+/** The town of player 0 with the first dwelling, and a hero of its at the gates. */
 function atGates(army: ArmySlot[]): { state: GameState; town: TownObject; hero: Hero } {
   const { state, towns } = captivityWorld();
   const [town] = towns;
-  town.built.push("dwelling1", "dwelling1Upgrade1");
+  town.built.push("dwelling1");
   town.available[0] = 100;
   const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: town.x, y: town.y, army });
   town.visitingHeroId = hero.id;
@@ -33,17 +33,6 @@ describe("hiring", () => {
   });
 });
 
-describe("hiring creatures of stage I", () => {
-  it("they come with the least experience of their stage, and thin that of a stack above it", () => {
-    const { state, town, hero } = atGates([]);
-    hero.army = [{ creature: "hurler", count: 10, exp: 80 }];
-    const hire = (to: "garrison" | "visiting") => expect(recruit(state, { type: "recruit", townId: town.id, creature: "hurler", count: 10, to })).toMatchObject({ ok: true });
-    hire("visiting");
-    hire("garrison");
-    expect([hero.army, town.garrison]).toStrictEqual([[{ creature: "hurler", count: 20, exp: 55 }], [{ creature: "hurler", count: 10, exp: 30 }]]);
-  });
-});
-
 describe("the garrison", () => {
   it("a hero entering takes its stacks: each merge is an average, a new stack keeps its own", () => {
     const { state, town, hero } = atGates([slingers(10, 80), bearers(4)]);
@@ -51,15 +40,6 @@ describe("the garrison", () => {
     expect(swapTownHeroes(state, { townId: town.id })).toMatchObject({ ok: true });
     expect(hero.army).toStrictEqual([slingers(20, 40), bearers(8, 30), { creature: "bandit", count: 2, exp: 33 }]);
     expect(town.garrison).toEqual([]);
-  });
-
-  it("joinedArmy changes neither army and refuses an eighth stack", () => {
-    const army = [slingers(10, 80)];
-    const incoming = [slingers(10)];
-    expect(joinedArmy(army, incoming)).toStrictEqual([slingers(20, 40)]);
-    expect([army, incoming]).toStrictEqual([[slingers(10, 80)], [slingers(10)]]);
-    const kinds = ["archer", "bandit", "cultist", "sentinel", "marauder", "warden", "swordsman"];
-    expect(joinedArmy(army, kinds.map((creature) => ({ creature, count: 1 })))).toBeNull();
   });
 
   it("defends with its experience", () => {
@@ -71,24 +51,26 @@ describe("the garrison", () => {
   });
 });
 
-describe("an upgrade", () => {
-  it("brings the least experience of stage I and no path", () => {
-    const { state, town, hero } = atGates([slingers(10, 80)]);
-    const r = upgradeStack(state, { type: "upgradeStack", townId: town.id, ref: { kind: "hero", heroId: hero.id }, slot: 0, count: 10, to: "hurler" });
-    expect(r).toMatchObject({ ok: true });
-    expect(hero.army).toStrictEqual([{ creature: "hurler", count: 10, exp: 30 }]);
-  });
-});
-
 describe("errands", () => {
-  it("the army goes and comes back with its experience; creatures of the reward are recruits", () => {
+  it("the army goes and comes back with its experience; creatures of the reward take a place of their own rather than cost a stack its increase", () => {
     const { state, town, hero } = atGates([slingers(10, 80), bearers(10, 80)]);
     sendAway(state, hero, town, "drillRecruits");
     const events = comeBack(state, hero.id, "success");
     const reward = events.flatMap((e) => (e.type === "heroReturned" ? e.reward : [])).find((g) => g.kind === "creatures")!;
-    const [grown, other] = reward.creature === "slinger" ? [0, 1] : [1, 0];
-    expect(hero.army[grown]).toStrictEqual({ creature: reward.creature, count: 10 + reward.count, exp: Math.floor(800 / (10 + reward.count)) });
-    expect(hero.army[other]).toMatchObject({ count: 10, exp: 80 });
+    expect(hero.army).toStrictEqual([slingers(10, 80), bearers(10, 80), { creature: reward.creature, count: reward.count }]);
+  });
+
+  it("creatures of the reward merge when nothing is lost by it, and when no place is free", () => {
+    const others = ["archer", "bandit", "cultist", "sentinel", "marauder"].map((creature) => ({ creature, count: 1 }));
+    for (const army of [[slingers(10, 6), bearers(10, 6)], [slingers(10, 80), bearers(10, 80), ...others]]) {
+      const { state, town, hero } = atGates(army);
+      sendAway(state, hero, town, "drillRecruits");
+      const events = comeBack(state, hero.id, "success");
+      const reward = events.flatMap((e) => (e.type === "heroReturned" ? e.reward : [])).find((g) => g.kind === "creatures")!;
+      const exp = (army[0] as ArmySlot).exp!;
+      expect(hero.army).toHaveLength(army.length);
+      expect(hero.army.find((s) => s.creature === reward.creature)).toStrictEqual({ creature: reward.creature, count: 10 + reward.count, exp: Math.floor((10 * exp) / (10 + reward.count)) });
+    }
   });
 
   it("a hero back into the garrison joins its stacks as an average", () => {

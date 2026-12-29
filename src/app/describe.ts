@@ -298,7 +298,7 @@ export function effectLine(effect: BuildingEffect, turnOf: number | null = null)
     case "blacksmith":
       return e.blacksmith;
     case "dwelling":
-      return e.dwelling(effect.tier, effect.upgraded);
+      return e.dwelling(effect.tier);
     case "advancement":
       return e.advancement(effect.tier, t.stages.signs[effect.stage] ?? "");
     case "defenderBonus":

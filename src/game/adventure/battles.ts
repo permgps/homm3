@@ -386,12 +386,16 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
 
   // The beaten side leaves the map (a hero that retreated or surrendered: to its tavern); a wandering stack that won keeps its survivors.
   const defeated = beaten && b.sides[loser].exit === null ? beaten : undefined;
+  const ledGarrison = defeated !== undefined && town?.garrisonHeroId === defeated.id;
   if (defeated) events.push(...beatHero(state, defeated, victor, b.sides[winner].owner, target));
   else if (beaten) events.push(...exitHero(state, b, loser, beaten));
   if (monster?.kind === "monster") {
     if (winner === 0) removeObject(state, monster.id);
     else monster.count = b.units.filter((u) => u.side === 1).reduce((s, u) => s + u.count, 0);
   }
+  // With the hero that led the garrison the whole rest of it is lost, also what found no place in the battle (docs/mechanics/creature-growth-paths.md#formula).
+  const unplaced = defeated && ledGarrison && town ? town.garrison.reduce((sum, s) => sum + s.count, 0) : 0;
+  if (town && unplaced > 0) town.garrison = [];
   // A town whose last defenders fell goes to the attacker (docs/mechanics/battle-heroes.md#what-we-adopt), whose
   // hero gains EXP_FOR_CAPTURED_TOWN on top of the battle's experience (docs/mechanics/siege.md#what-we-adopt).
   let captureExp = 0;
@@ -400,7 +404,7 @@ export function finishBattle(state: GameState, b: BattleState): FinishEvent[] {
     town.owner = attacker.owner;
     town.garrison = [];
     captureExp = EXP_FOR_CAPTURED_TOWN;
-    events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name }, ...captivesOfTakenTown(state, town.id));
+    events.push({ type: "townCaptured", heroId: attacker.id, objectId: town.id, name: town.name, ...(unplaced > 0 && { unplaced }) }, ...captivesOfTakenTown(state, town.id));
   }
   // The battle was where the defender stood: its hero, or the town.
   if (defeated) events.push(...holdBeaten(state, defeated, victor, b.sides[winner].owner, { at: town ?? heroes[1] ?? defeated, townId: b.sides[1].townId }));

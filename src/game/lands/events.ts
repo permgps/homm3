@@ -4,7 +4,7 @@
  */
 export type LandsEvent =
   /** The hero stands in another own region now, at its gates or leading its garrison. */
-  | { type: "heroMovedToRegion"; heroId: number; regionId: number }
+  | { type: "heroMovedToRegion"; heroId: number; regionId: number; stayed?: number }
   /** The gathering of the present player is over; `turn` is the number of the turn. */
   | { type: "campaignBegun"; turn: number }
   /** The region is the player's now and the hero stands in it, after a won battle (townCaptured comes before it) or without one. */

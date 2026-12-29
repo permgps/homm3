@@ -438,7 +438,7 @@ describe("each smaller rule of the mode in the shell has its test", () => {
       { type: "equipArtifact", heroId: hero.id, from: { backpack: 0 }, to: "head" },
       { type: "unequipArtifact", heroId: hero.id, slot: "head" },
       { type: "disassembleArtifact", heroId: hero.id, slot: "head" },
-      { type: "upgradeStack", townId: placeOf(hero).id, ref, slot: 0, count: 5, to: "militiaVeteran" },
+      { type: "advanceStack", townId: placeOf(hero).id, ref, slot: 0, to: "militiaVeteran" },
     ];
     for (const cmd of asked) {
       toasts.length = 0;

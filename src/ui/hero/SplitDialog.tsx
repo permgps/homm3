@@ -6,19 +6,39 @@ import { type ArmySlot } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { More } from "../More";
 
-export function SplitDialog({ stack, onConfirm, onCancel }: { stack: ArmySlot; onConfirm: (count: number) => void; onCancel: () => void }) {
-  const max = stack.count - 1;
-  const [moved, setMoved] = useState(1);
+interface SplitProps {
+  stack: ArmySlot;
+  onConfirm: (count: number) => void;
+  onCancel: () => void;
+  /** The most creatures that may go; without it all but one. */
+  most?: number;
+  /** The number chosen at first. */
+  initial?: number;
+  title?: string;
+  /** A line under the title: why the number is limited. */
+  note?: string;
+  /** The words of the button; without them those of a split. */
+  confirm?: string;
+}
+
+export function SplitDialog({ stack, onConfirm, onCancel, most, initial = 1, title = t.hero.screen.splitDialog.title, note, confirm = t.hero.screen.splitDialog.confirm }: SplitProps) {
+  const max = most ?? stack.count - 1;
+  const [moved, setMoved] = useState(initial);
   const set = (n: number) => setMoved(Math.min(max, Math.max(1, n)));
   const s = t.hero.screen.splitDialog;
   return (
     <div className="hs-modal-backdrop hs-sheet-backdrop">
-      <div className="dialog hs-split" role="dialog" aria-modal="true" aria-label={s.title}>
+      <div className={`dialog hs-split${note ? " noted" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="dialog-title">
           <span>
-            {s.title}: {creatureName(stack.creature)}
+            {title}: {creatureName(stack.creature)}
           </span>
         </div>
+        {note ? (
+          <p className="dialog-text" data-split="note">
+            {note}
+          </p>
+        ) : null}
         <div className="hs-split-counts">
           <div>
             <span className="muted">{s.stay}</span>
@@ -56,7 +76,7 @@ export function SplitDialog({ stack, onConfirm, onCancel }: { stack: ArmySlot; o
         </div>
         <div className="dialog-buttons">
           <button type="button" className="btn primary" onClick={() => onConfirm(moved)}>
-            {s.confirm}
+            {confirm}
           </button>
           <button type="button" className="btn" onClick={onCancel}>
             {s.cancel}

@@ -2,7 +2,7 @@
 
 > Roadmap stage 2 (code in stage 3) · T-23 · Rules studied: the reference edition; later-edition differences are recorded, not adopted · Research date: 2026-12-07
 
-> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** `CreatureDef.upgradeOf` and `upgraded` are gone: a creature has a line, a stage and a direction, and an upgrade is the step from stage 0 to stage I. The upgraded stack begins with the least experience of that stage, whatever it had. Place, price and refusals below are in force until stacks advance by their level.
+> **Replaced by [creature-growth-paths](creature-growth-paths.md).** A stack is no longer upgraded for the price difference: it advances by its level, for a share of the base creature's price. The command `upgradeStack` is gone; this brief stays as the record of the reference rule and of what was built first.
 
 This brief fixes how a stack of creatures is upgraded to the upgraded creature of the same dwelling: what it costs, where and for whom it is allowed, and what is refused. It is built in stage 3, after the town model: `town/upgrade.ts`, the command `upgradeStack`, the town event `stackUpgraded`, `upgrade.test.ts` and the «Улучшить» action; the creature field `CreatureDef.upgradeOf` already exists (stage 2). Every number from the reference game sits next to a link to its wiki page. A rule fixed by the user is marked `fixed by the user`, a rule of our own `our value`, and a test input `example`.
 

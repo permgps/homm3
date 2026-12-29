@@ -24,7 +24,7 @@ import {
   type TownObject,
   type VisitableObject,
 } from "../core";
-import { CREATURES, FACTIONS, RESOURCE_IDS, mapObjectDef, spellDef, stageForms } from "../content";
+import { CREATURES, RESOURCE_IDS, mapObjectDef, spellDef } from "../content";
 import {
   AI_ATTACK_RATIO,
   AI_CAPTIVE_TOWN_VALUE,
@@ -47,7 +47,7 @@ import { CELL_BLOCKED, CELL_FREE, CELL_MONSTER, CELL_VISIT, isExplored, mineGuar
 import { heroBonuses, total } from "../bonus";
 import { armyStrength, maxMana } from "../hero";
 import { hasSpellBook, learnableSpellLevel } from "../magic";
-import { garrisonRow, hasDwelling, hasMageGuild, hasTavern, heroesOnMap, isGarrisonHero, isWounded, townDefenders, visitingPlaceTaken } from "../town";
+import { garrisonRow, hasMageGuild, hasTavern, heroesOnMap, hiredCreature, isGarrisonHero, isWounded, townDefenders, visitingPlaceTaken } from "../town";
 import {
   findPath,
   guardBlocks,
@@ -64,7 +64,6 @@ import {
   type MovementModes,
 } from "../adventure";
 import { aiKnownRegions, aiRegionThreatened } from "./regions";
-import { aiRankVariants, aiTownArmy } from "./variants";
 
 /** Everything one decision reads, gathered once per call; the caches only avoid recomputing pure values. */
 export interface AiContext {
@@ -163,7 +162,8 @@ export function aiTownDefence(ctx: AiContext, town: TownObject): number {
 
 /** What holds an own town without any visiting hero: its garrison row (with the garrison hero, when there is one). */
 export function aiGarrisonStrength(ctx: AiContext, town: TownObject): number {
-  return armyStrength(ctx.state, garrisonRow(ctx.state, town), town.garrisonHeroId);
+  const rest = town.garrisonHeroId === null ? 0 : armyStrength(ctx.state, town.garrison, null);
+  return armyStrength(ctx.state, garrisonRow(ctx.state, town), town.garrisonHeroId) + rest;
 }
 
 /** Whether the hero may fight the wandering stack: own strength ≥ AI_NEUTRAL_RATIO × the stack's. */
@@ -218,9 +218,9 @@ export function aiAffordableCount(ctx: AiContext, cost: Partial<Resources>, cap:
   return Math.max(0, n);
 }
 
-/** Whether `army` can take a stack of `creature`: a stack of it to merge into, or a free slot. */
-export function aiArmyFits(army: readonly ArmySlot[], creature: string): boolean {
-  return stackFits(army, { creature });
+/** Whether `army` can take a stack of `creature` with the path: a stack of its kind to merge into, or a free slot. */
+export function aiArmyFits(army: readonly ArmySlot[], creature: string, path?: string[]): boolean {
+  return stackFits(army, { creature, path });
 }
 
 // ---------------------------------------------------------------------------
@@ -385,32 +385,20 @@ export function aiGuardedTown(ctx: AiContext, hero: Hero): TownObject | undefine
   return aiOwnTowns(ctx).find((t) => t.x === hero.x && t.y === hero.y && aiTownThreatened(ctx, t));
 }
 
-/**
- * What the town can hire now, from the highest tier down: per tier with a built dwelling and stock, every creature of
- * stage I when the upgraded dwelling stands, else the basic creature alone. aiRankVariants orders the variants.
- */
-export function aiHireable(town: TownObject): { creatures: string[]; stock: number }[] {
-  const out: { creatures: string[]; stock: number }[] = [];
+/** What the town can hire now, from the highest tier down: the base creature of every tier with a built dwelling and stock. */
+export function aiHireable(town: TownObject): { creature: string; stock: number }[] {
+  const out: { creature: string; stock: number }[] = [];
   for (let tier = 7; tier >= 1; tier--) {
-    const t = tier as Tier;
     const stock = town.available[tier - 1] ?? 0;
-    const line = FACTIONS[town.faction]?.creatures[t];
-    if (stock <= 0 || !line) continue;
-    const upgraded = hasDwelling(town, t, true);
-    if (!upgraded && !hasDwelling(town, t, false)) continue;
-    const creatures = (stageForms(line, upgraded ? 1 : 0)).filter((id) => CREATURES[id]);
-    if (creatures.length > 0) out.push({ creatures, stock });
+    const creature = hiredCreature(town, tier as Tier);
+    if (stock > 0 && creature !== null) out.push({ creature, stock });
   }
   return out;
 }
 
 /** Whether the hero has a reason to go to the own town to recruit: creatures for hire, half of them payable, room. */
 function recruitDraws(ctx: AiContext, hero: Hero, town: TownObject): boolean {
-  const army = aiTownArmy(ctx.state, town, hero);
-  const hire = aiHireable(town).flatMap(({ creatures, stock }) => {
-    const creature = aiRankVariants(army, creatures).find((id) => aiArmyFits(hero.army, id));
-    return creature === undefined ? [] : [{ creature, stock }];
-  });
+  const hire = aiHireable(town).filter(({ creature }) => aiArmyFits(hero.army, creature));
   if (hire.length === 0) return false;
   const half: Partial<Resources> = {};
   for (const h of hire) {
@@ -466,7 +454,7 @@ function visitGives(ctx: AiContext, hero: Hero, obj: VisitableObject): boolean {
 
 /** Whether the stack will surely join the hero (a sure join, or a sure offer for gold the player keeps the reserve after). */
 function joinsSurely(ctx: AiContext, hero: Hero, monster: MonsterObject): boolean {
-  if (!ctx.level.acceptsJoiners || !aiArmyFits(hero.army, monster.creature)) return false;
+  if (!ctx.level.acceptsJoiners || !aiArmyFits(hero.army, monster.creature, monster.path)) return false;
   return predictNeutralReaction(ctx.state, hero.id, monster.id).every(
     (o) => o.reaction.kind === "join" || (o.reaction.kind === "joinForGold" && aiCanPay(ctx, { gold: o.reaction.cost })),
   );

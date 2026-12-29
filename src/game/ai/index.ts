@@ -18,7 +18,6 @@ export * from "./lands";
 export * from "./ranks";
 export * from "./regions";
 export * from "./town";
-export * from "./variants";
 
 /**
  * The next command of computer player `playerId`, or null when it has nothing more to do this turn (the

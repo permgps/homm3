@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { abilityNames, variantRows } from "./variantModel";
+import { abilityNames, stageRows } from "./stageModel";
 
-const byKey = (ids: string[]) => Object.fromEntries(variantRows(ids).map((r) => [r.key, r.values]));
+const byKey = (ids: string[]) => Object.fromEntries(stageRows(ids).map((r) => [r.key, r.values]));
 
-describe("the comparison of variants", () => {
+describe("the comparison of stages", () => {
   it("gives the characteristics of each creature in the order asked, and marks what differs from the first", () => {
     const rows = byKey(["crossbowman", "heavyCrossbowman", "siegeCrossbowman"]);
     expect([rows.attack[2], rows.defense[2], rows.damage[2], rows.health[2], rows.speed[2], rows.shots[2]]).toEqual(["13", "9", "6–9", "32", "5", "14"]);
-    expect(variantRows(["siegeCrossbowman", "siegeCrossbowman"]).every((r) => r.differs.every((d) => !d))).toBe(true);
-    expect(variantRows(["templar", "oathkeeper"]).find((r) => r.key === "health")!.differs).toEqual([false, true]);
+    expect(stageRows(["siegeCrossbowman", "siegeCrossbowman"]).every((r) => r.differs.every((d) => !d))).toBe(true);
+    expect(stageRows(["templar", "oathkeeper"]).find((r) => r.key === "health")!.differs).toEqual([false, true]);
   });
 
   it("has no row of shots where nobody shoots", () => {

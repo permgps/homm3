@@ -15,7 +15,7 @@ import { chooseAction, createBattle, damageRange, reachable, strikeTerms } from 
 import { generateGame } from "../mapgen";
 import { challengeProgress, checkSession } from "../session";
 import { battleOf, captivityWorld, comeBack, flatWorld, gameOptions, placeHero, returnOf } from "../testing";
-import { errandChance, recruit, refreshErrands, sendOnErrand, upgradeCheck, upgradeStack } from "../town";
+import { advanceCheck, advanceStack, errandChance, refreshErrands, replenishStack, sendOnErrand } from "../town";
 import { createWorld } from "../world";
 
 /** Every non-test rule file under src/game/ outside content/ and testing/, as raw text (path relative to this folder). */
@@ -216,7 +216,7 @@ describe("a new entry is data only", () => {
 });
 
 describe("a variant of an upgrade added as data alone", () => {
-  it("is hired, upgraded into, strengthened by the specialist and chosen by the computer player by the rules as they are", () => {
+  it("is advanced into, replenished and strengthened by the specialist by the rules as they are; the computer player hires the base creature", () => {
     const creatures = content.CREATURES as Record<string, CreatureDef>;
     const { state, towns } = captivityWorld();
     const [town] = towns;
@@ -233,14 +233,14 @@ describe("a variant of an upgrade added as data alone", () => {
     try {
       town.built.push("dwelling1", "dwelling1Upgrade1");
       town.available = [20, 0, 0, 0, 0, 0, 0];
-      const hero = placeHero(state, { defId: specialist, owner: 0, x: town.x, y: town.y, army: [{ creature: line.base, count: 5 }] });
+      const hero = placeHero(state, { defId: specialist, owner: 0, x: town.x, y: town.y, army: [{ creature: line.base, count: 5, exp: 60 }] });
       town.visitingHeroId = hero.id;
       const ref = { kind: "hero" as const, heroId: hero.id };
-      expect(upgradeCheck(state, ref, 0).map((o) => o.to)).toEqual(forms());
+      expect(advanceCheck(state, town.id, ref, 0).map((o) => o.to)).toEqual(forms());
       expect(forms().slice().sort()).toEqual([first, "fixtureVariant"].sort());
-      expect(upgradeStack(state, { type: "upgradeStack", townId: town.id, ref, slot: 0, count: 5, to: "fixtureVariant" }).ok).toBe(true);
-      expect(recruit(state, { type: "recruit", townId: town.id, creature: "fixtureVariant", count: 3, to: "visiting" }).ok).toBe(true);
-      expect(hero.army).toEqual([{ creature: "fixtureVariant", count: 8, exp: 30 }]);
+      expect(advanceStack(state, { type: "advanceStack", townId: town.id, ref, slot: 0, to: "fixtureVariant" }).ok).toBe(true);
+      expect(replenishStack(state, { type: "replenishStack", townId: town.id, ref, slot: 0, count: 3, source: "stock" }).ok).toBe(true);
+      expect(hero.army).toEqual([{ creature: "fixtureVariant", count: 8, exp: 37 }]);
       expect(town.available[0]).toBe(17);
       const b = battleOf([{ side: 0, creature: "fixtureVariant", count: 8, x: 1, y: 5 }]);
       const speed = () => total(unitBonuses(state, b, 1), "speed");
@@ -250,7 +250,7 @@ describe("a variant of an upgrade added as data alone", () => {
 
       state.players[0].isHuman = false;
       town.builtToday = true;
-      expect(nextAiCommand(createWorld(state), 0)).toMatchObject({ type: "recruit", creature: "fixtureVariant", count: 17 });
+      expect(nextAiCommand(createWorld(state), 0)).toMatchObject({ type: "recruit", creature: line.base, count: 17 });
     } finally {
       line.stages[0] = own;
       content.HEROES[specialist].specialty = specialty;

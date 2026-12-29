@@ -31,12 +31,12 @@ export type AdventureEvent =
   | { type: "chest"; heroId: number; objectId: number; gold: number; exp: number }
   | { type: "mineCaptured"; heroId: number; objectId: number; resource: ResourceId }
   | { type: "mineVisited"; heroId: number; objectId: number; resource: ResourceId }
-  | { type: "townCaptured"; heroId: number; objectId: number; name: string }
+  | { type: "townCaptured"; heroId: number; objectId: number; name: string; unplaced?: number }
   | { type: "townVisited"; heroId: number; objectId: number; name: string }
   /** The hero came at a wandering stack (`reaction`: what it does, drawn once per hero and day), an enemy hero or a defended enemy town (`reaction` null). */
   | { type: "encounter"; heroId: number; target: BattleTarget; reaction: NeutralReaction | null }
   /** A wandering stack joined the hero's army, for `cost` gold (0 for a free join). */
-  | { type: "neutralJoined"; heroId: number; monsterId: number; creature: string; count: number; cost: number }
+  | { type: "neutralJoined"; heroId: number; monsterId: number; creature: string; count: number; cost: number; left?: number }
   /** The hero let a fleeing wandering stack go; it left the map. */
   | { type: "neutralFled"; heroId: number; monsterId: number }
   /** The attacking hero `heroId` started a battle against `target`. */

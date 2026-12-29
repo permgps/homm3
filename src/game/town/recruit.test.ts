@@ -79,19 +79,15 @@ describe("recruit", () => {
     expect(town.garrison).toEqual([]);
   });
 
-  it("one stock for both forms of a tier", () => {
-    // brief: docs/mechanics/creature-growth.md#tests (one stock for both forms)
+  it("the upgraded dwelling hires the base creature alone, from the one stock of the tier", () => {
+    // brief: docs/mechanics/creature-growth-paths.md (hiring)
     const { state, town } = testTown(["dwelling1", "dwelling1Upgrade1"]);
     expect(town.available[0]).toBe(14);
-    expect(recruit(state, cmd(town.id, 1, 4, { upgraded: true })).ok).toBe(true);
-    expect(recruit(state, cmd(town.id, 1, 10)).ok).toBe(true);
+    expectRefused(state, cmd(town.id, 1, 4, { upgraded: true }), "rule");
+    expect(recruit(state, cmd(town.id, 1, 14)).ok).toBe(true);
     expect(town.available[0]).toBe(0);
-    expect(town.garrison).toEqual([
-      { creature: testCreature(1, true), count: 4, exp: 30 },
-      { creature: testCreature(1), count: 10 },
-    ]);
+    expect(town.garrison).toEqual([{ creature: testCreature(1), count: 14 }]);
     expectRefused(state, cmd(town.id, 1, 1), "rule");
-    expectRefused(state, cmd(town.id, 1, 1, { upgraded: true }), "rule");
   });
 
   it("refuses more than the stock, too little gold, a full destination, a missing upgraded dwelling, an absent visiting hero, count 0", () => {

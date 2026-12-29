@@ -33,7 +33,7 @@ All of them are our own rule (`our value`).
 
 - The way goes through own regions only; one that borders the region across a closed border, or through a neutral region, has no way (`noWay`).
 - The region the hero already stands in is no target (`rule`). To step from the gates into the garrison there is the exchange of the town's heroes.
-- A hero that comes while another stands at the gates goes inside, and the garrison's stacks join its army; when a hero leads the garrison already or the stacks do not fit into seven places, the move is refused (`regionFull`) and nothing changes.
+- A hero that comes while another stands at the gates goes inside, and the garrison's stacks join its army as far as places and Authority reach, the rest stays in the garrison ([garrison](garrison.md)); when a hero leads the garrison already, the move is refused (`regionFull`) and nothing changes.
 - A garrison hero leaves with its army while another hero stands at the gates; that one does not hold it in.
 - Coming to a region is a visit of the own town, at the gates or inside: visit bonuses, spell points in full and new spells where there is a guild. As moves are free, one guild refreshes every hero that can reach it during the gathering.
 - A hero that waits for a choice (a level, a title) does not move, and the turn does not end; `beginCampaign` and the commands for other heroes stay allowed.
@@ -99,7 +99,7 @@ Boundary: the turn of two phases, the attack on a neighbour and every number are
 
 | Commands | Gathering | Campaign |
 |---|---|---|
-| build, hire creatures and heroes, upgrade, trade, war machines, spell book, errands, ransom and service of captives, stacks, artifacts, the exchange of a town's heroes, `moveHeroToRegion`, `beginCampaign` | allowed | `wrongPhase` |
+| build, hire creatures and heroes, advance and replenish a stack, trade, war machines, spell book, errands, ransom and service of captives, stacks, artifacts, the exchange of a town's heroes, `moveHeroToRegion`, `beginCampaign` | allowed | `wrongPhase` |
 | `attackRegion` | `wrongPhase` | allowed |
 | choices of a level or a title, release of a captive, its ransom allowed or forbidden, dismissal, end of the turn, debug commands but the revealing of the map | allowed | allowed |
 | battle actions | in a battle only | in a battle only |
@@ -117,7 +117,7 @@ In an ordinary game the three commands of this mode are refused with `rule`.
 
 ### The computer player
 
-It plays with the functions an ordinary game gives it and with the same conditions: titles and levels first, then ransom and service, then towns (building, hiring, variants, a spell book), then errands. New are only four steps, in this order, and what they read is `regionView` alone.
+It plays with the functions an ordinary game gives it and with the same conditions: titles and levels first, then ransom and service, then towns (building, hiring, advancing stacks, a spell book), then errands. New are only four steps, in this order, and what they read is `regionView` alone.
 
 1. **Fetching.** Where the difficulty merges armies, its strongest hero goes for the stacks of an own garrison that find room in its army, if no enemy hero would threaten that region left empty.
 2. **A region under threat** gets the strongest hero that may leave its own: an enemy hero seen in a neighbouring region is at least `AI_ATTACK_RATIO` times as strong as the region's defenders. A hero may leave when its region is not under threat without it.
@@ -177,7 +177,7 @@ newLandsGame:  a service map of 5 × 5 tiles a cell, the town in the middle of i
 moveHeroToRegion:  unknown region or hero                                 invalid
                    not one's own region, or the hero is there             rule
                    no chain of own regions from here to there             noWay
-                   gates taken, and a garrison hero or no room            regionFull
+                   gates taken, and a garrison hero                       regionFull
 
 endTurn:   phase = gathering, attacked = []
            after the last player:  turn += 1;  startNewDay(state, 7);  countChallengeDay;

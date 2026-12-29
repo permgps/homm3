@@ -1,7 +1,8 @@
 // Towns: the building tree and the build command, income, weekly growth,
-// recruitment, stack upgrades, visit bonuses and the defenders, and the town
+// recruitment, the advancement and replenishment of stacks, visit bonuses and the defenders, and the town
 // services: marketplace, tavern, mage guild, blacksmith and the garrison and
 // visiting heroes. Commands here are reached through game/commands.ts.
+export * from "./advance";
 export * from "./blacksmith";
 export * from "./buildings";
 export * from "./captivity";
@@ -14,6 +15,6 @@ export * from "./guild";
 export * from "./income";
 export * from "./market";
 export * from "./recruit";
+export * from "./replenish";
 export * from "./tavern";
-export * from "./upgrade";
 export * from "./visit";

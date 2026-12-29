@@ -4,7 +4,7 @@
 import { appendStack, newStack, rollState, type ArmySlot, type CommandOutcome, type GameState, type Hero, type Player, type Rejection, type Rng, type TavernMark } from "../core";
 import { FACTIONS, HEROES, isWarMachineId } from "../content";
 import { DAYS_PER_WEEK, HERO_ARMY_STACK_CHANCE_PERCENT, HERO_HIRE_COST, MAX_HEROES_PER_PLAYER, TAVERN_REFILL_ARMY_COUNT, TAVERN_SLOTS, WAR_MACHINE_SPECIALIST_START_PERCENT } from "../config";
-import { createHero, heroMovementPoints, maxMana } from "../hero";
+import { createHero, heroMovementPoints, leadArmy, maxMana } from "../hero";
 import { activeBuildings, buildingDef, getTown } from "./buildings";
 import type { TownEvent } from "./events";
 import { heroesOnMap, visitingPlaceTaken } from "./garrison";
@@ -215,6 +215,8 @@ export function hireHero(state: GameState, cmd: { townId: number; slot: 0 | 1 })
     hero.y = town.y;
     hero.path = [];
     delete hero.asleep;
+    // It comes with the army it left with and gets nothing more: within its Authority, or no heavier than it was.
+    leadArmy(hero, hero.army);
   } else {
     const def = HEROES[defId];
     const refill = player.tavernRefill[cmd.slot] === true;

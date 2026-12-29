@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { controller, useExchangeUI } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
+import { partMoveOpen } from "../../app/partMove";
 import { useUI } from "../../app/store";
 import { stackLabel, stackMark } from "../../app/stackLevels";
 import {
@@ -250,7 +251,8 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
   // The screen is modal: no map hotkey acts while it is open; Esc closes the card or dialog, then the screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (useUI.getState().dialog) return;
+      // The number choice over the screen closes first, by itself.
+      if (useUI.getState().dialog || partMoveOpen()) return;
       e.stopImmediatePropagation();
       if (e.key !== "Escape") return;
       if (subOpen) {

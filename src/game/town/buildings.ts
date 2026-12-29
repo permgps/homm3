@@ -115,7 +115,7 @@ export function build(state: GameState, townId: number, building: string): Comma
   town.built.push(building);
   town.builtToday = true;
   for (const effect of def.effects) {
-    if (effect.kind === "dwelling" && !effect.upgraded) town.available[effect.tier - 1] += basicGrowth(town.faction, effect.tier);
+    if (effect.kind === "dwelling") town.available[effect.tier - 1] += basicGrowth(town.faction, effect.tier);
   }
   openGuildLevels(town);
   const events: (TownEvent | MagicEvent)[] = [{ type: "buildingBuilt", townId, building }];

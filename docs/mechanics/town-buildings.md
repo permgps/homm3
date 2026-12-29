@@ -97,6 +97,8 @@ dwellingCostBand(tier, upgraded, resource):
 | `BUILDINGS_PER_DAY` | **1** | reference number ([manual, hall screen](https://heroes.thelazy.net/index.php/Restoration_of_Erathia_Manual_Page_50)) |
 | `DWELLING_COST_TOLERANCE_PERCENT` | 10 | `fixed by the user`; read by the balance test of the dwelling costs |
 
+The effect `advancement` of an upgraded dwelling opens the advancement of the stacks of its tier to stage I ([creature-growth-paths](creature-growth-paths.md)); nothing is hired from it.
+
 Costs, requirements and effects are content rows of `TOWN_BUILDINGS`, not config keys. The prototype key `TOWN_INCOME` is superseded by the halls' `income` rows (`town-hall-fort.md`).
 
 ## Content tables
@@ -164,19 +166,19 @@ Requirements from the manual's pages on that town ([dwellings 1–3](https://her
 | id | kind | level | tier | upgraded | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
 | `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement` |
 | `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement` |
 | `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
-| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement` |
 | `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1`, `blacksmith` | — | `dwelling` |
-| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement` |
 | `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `mageGuild1`, `dwelling4` | — | `dwelling` |
-| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement` |
 | `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` (the reference stable's own requirement) | — | `dwelling` |
-| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement` |
 | `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
-| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `dwelling7` | — | `advancement` |
 | `drillYard` | growth | | 2 | | 1000 gold (derived, growth-building pattern) | `dwelling2` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-2 base growth, rounded up; 4 at a base growth of 8, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 wood and 1 ore (`fixed by the user`) |
 | `knightsCourt` (stage 6) | special | | | | [500 gold, 5 wood](https://heroes.thelazy.net/index.php/Brotherhood_of_the_Sword) | `tavern` | — | `defenderBonus` +1 morale in a siege, `visitBonus` +1 attack once per hero (`fixed by the user`) |
@@ -190,19 +192,19 @@ Requirements from the manual's pages on that town ([dwellings 1–3](https://her
 | id | kind | level | tier | upgraded | cost | requires | replaces | effects |
 |---|---|---|---|---|---|---|---|---|
 | `dwelling1` | dwelling | | 1 | false | 400 gold, 5 wood, 5 ore (the tier's median, derived) | `fort` | — | `dwelling` |
-| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `dwelling` |
+| `dwelling1Upgrade1` | dwelling | | 1 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling1` | — | `advancement` |
 | `dwelling2` | dwelling | | 2 | false | 1000 gold, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `dwelling` |
+| `dwelling2Upgrade1` | dwelling | | 2 | true | 1000 gold, 5 wood (the tier's median, derived) | `dwelling2` | — | `advancement` |
 | `dwelling3` | dwelling | | 3 | false | 1500 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling1` | — | `dwelling` |
-| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `dwelling` |
+| `dwelling3Upgrade1` | dwelling | | 3 | true | 1500 gold, 1 ore, 1 mercury (the tier's median, derived) | `dwelling3` | — | `advancement` |
 | `dwelling4` | dwelling | | 4 | false | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `dwelling` |
+| `dwelling4Upgrade1` | dwelling | | 4 | true | 2000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4` | — | `advancement` |
 | `dwelling5` | dwelling | | 5 | false | 2500 gold, 10 ore (the tier's median, derived) | `dwelling3` | — | `dwelling` |
-| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `dwelling` |
+| `dwelling5Upgrade1` | dwelling | | 5 | true | 2000 gold, 2 ore (the tier's median, derived) | `dwelling5` | — | `advancement` |
 | `dwelling6` | dwelling | | 6 | false | 4000 gold, 5 wood, 5 ore (the tier's median, derived) | `dwelling4`, `dwelling5` | — | `dwelling` |
-| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `dwelling` |
+| `dwelling6Upgrade1` | dwelling | | 6 | true | 3000 gold, 3 mercury, 2 sulfur, 2 gems (the tier's median, derived) | `dwelling6` | — | `advancement` |
 | `dwelling7` | dwelling | | 7 | false | 10000 gold, 10 wood, 10 ore (the tier's median, derived) | `mageGuild2`, `dwelling6` | — | `dwelling` |
-| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `dwelling` |
+| `dwelling7Upgrade1` | dwelling | | 7 | true | 15000 gold, 5 wood, 10 ore (the tier's median, derived) | `mageGuild3`, `dwelling7` | — | `advancement` |
 | `sanctuaryOfGrowth` | growth | | 1 | | 1000 gold (derived, growth-building pattern) | `dwelling1` | — | `growthFlat` by the rule of `creature-growth.md` (half the tier-1 base growth, rounded up; 7 at a base growth of 14, `example`) |
 | `resourceSilo` | silo | | | | as the generic row | `marketplace` | — | `resourcePerDay` 1 gem (`fixed by the user`) |
 | `springOfLuck` (stage 6) | special | | | | [1500 gold, 10 crystal](https://heroes.thelazy.net/index.php/Fountain_of_Fortune) | `villageHall` | — | `defenderBonus` +1 luck in a siege, `visitBonus` +1 luck until the next battle (`fixed by the user`) |

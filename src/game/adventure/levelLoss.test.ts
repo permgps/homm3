@@ -19,7 +19,8 @@ beforeEach(() => {
   state = world.state;
   [town] = world.towns;
   town.built.push("dwelling1", "dwelling1Upgrade1");
-  town.available[0] = 100;
+  town.built.push("dwelling2");
+  town.available = [100, 100, 0, 0, 0, 0, 0];
   hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: town.x, y: town.y, army: [slingers(10, 30), bearers(5)] });
   town.visitingHeroId = hero.id;
 });
@@ -31,7 +32,7 @@ const run = (cmd: Command): boolean => {
     case "recruitAtDwelling":
       return recruitAtDwelling(state, cmd.heroId, cmd.objectId, cmd.count).ok;
     case "moveStack":
-      return moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot).ok;
+      return moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot, cmd.count).ok;
     case "swapTownHeroes":
       return swapTownHeroes(state, cmd).ok;
     case "acceptJoin":
@@ -58,10 +59,10 @@ describe("levelLosses", () => {
     expect(foretold({ type: "recruit", townId: town.id, creature: "slinger", count: 1, to: "garrison" }, () => town.garrison)).toEqual({ losses: [loss(5, 3, false)], now: 3 });
   });
 
-  it("a hire that keeps the increase, of another creature or of the upgraded form costs nothing", () => {
+  it("a hire that keeps the increase, or of another creature costs nothing", () => {
     hero.army = [slingers(10, 29), bearers(5)];
     expect(foretold({ type: "recruit", townId: town.id, creature: "slinger", count: 2, to: "visiting" })).toEqual({ losses: [], now: 8 });
-    expect(foretold({ type: "recruit", townId: town.id, creature: "hurler", count: 20, to: "visiting" })).toEqual({ losses: [], now: 8 });
+    expect(foretold({ type: "recruit", townId: town.id, creature: "shieldbearer", count: 20, to: "visiting" })).toEqual({ losses: [], now: 8 });
   });
 
   it("a hire at a map dwelling", () => {
@@ -105,6 +106,20 @@ describe("levelLosses", () => {
     const monster = addMonster(state, { x: hero.x + 1, y: hero.y, creature: "slinger", count: 10 });
     monster.pendingReaction = { heroId: hero.id, day: state.day, reaction: { kind: "join" } };
     expect(foretold({ type: "acceptJoin", heroId: hero.id, monsterId: monster.id, pay: false })).toEqual({ losses: [loss(10, 5)], now: 5 });
+  });
+
+  it("what Authority keeps out costs nothing, and only the part that comes in counts", () => {
+    // Level 1: Authority 107, a creature of the first level and stage I weighs 1.
+    const grown = (count: number, exp: number): ArmySlot => ({ creature: "hurler", count, exp });
+    hero.army = [grown(100, 80)];
+    town.garrison = [grown(50, 30)];
+    const garrison = { kind: "garrison" as const, townId: town.id };
+    expect(levelLosses(state, { type: "moveStack", from: garrison, fromSlot: 0, to: here(), toSlot: 0 })).toEqual([]);
+    // Seven come in: (100 × 80 + 7 × 30) ÷ 107 = 76
+    expect(levelLosses(state, { type: "swapTownHeroes", townId: town.id })).toEqual([{ creature: "hurler", from: 20, to: stackLevel(76), readiness: true }]);
+    hero.army = [grown(10, 80)];
+    const before = levelLosses(state, { type: "moveStack", from: garrison, fromSlot: 0, to: here(), toSlot: 0, count: 10 });
+    expect(before[0]).toMatchObject({ creature: "hurler", from: stackLevel(80), to: stackLevel(55) });
   });
 
   it("commands that merge nothing, and references to nothing", () => {

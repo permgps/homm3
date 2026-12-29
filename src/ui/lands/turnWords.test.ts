@@ -103,7 +103,7 @@ beforeEach(() => {
   town = state.objects.find((o): o is TownObject => o.kind === "town" && o.visitingHeroId === hero.id)!;
   town.built = [...new Set([...town.built, "tavern", "fort", "marketplace", "blacksmith", "dwelling1", "dwelling1Upgrade1"])];
   town.available = [20, 0, 0, 0, 0, 0, 0];
-  hero.army = [{ creature: "slinger", count: 9 }];
+  hero.army = [{ creature: "slinger", count: 9, exp: 30 }];
   second = createHero({ id: state.nextId++, defId: "orderChaplainCrane", owner: 0, at: { x: town.x, y: town.y }, army: [{ creature: "militia", count: 5 }] });
   state.heroes.push(second);
   town.garrisonHeroId = second.id;
@@ -142,7 +142,7 @@ describe("the campaign tells before a press what it refuses", () => {
     ["a building", "ts-build", () => html(createElement(BuildingCard, { game: state, town, building: "townHall" }))],
     ["the hire of creatures", "ts-hire", () => html(createElement(RecruitDialog, { game: state, town, tier: 1 }))],
     ["a war machine", "ts-buy", () => html(createElement(BlacksmithDialog, { game: state, town }))],
-    ["the upgrade of a stack", "ts-upgrade", upgrade],
+    ["the advancement of a stack", "ts-upgrade", upgrade],
     ["the split of a stack", "ts-split", upgrade],
     ["the change of the heroes' places", "ts-swap", () => html(createElement(GarrisonRows, { game: state, town }))],
     ["the exchange from the town", 'data-act="exchange"', () => html(createElement(GarrisonRows, { game: state, town }))],

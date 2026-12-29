@@ -16,20 +16,18 @@ import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
 import { stackLabel, stackMark } from "../app/stackLevels";
 import {
-  FACTIONS,
   RESOURCE_IDS,
   activeBuildings,
-  hasDwelling,
+  hiredCreature,
   maxMana,
   regionOfHero,
-  stageForms,
   type GameState,
   type Hero,
   type Resources,
   type Tier,
   type TownObject,
 } from "../game";
-import { creatureNames, t } from "../i18n";
+import { creatureName, t } from "../i18n";
 import { BUILDING_ICONS, UI_ICON_COLORS, cssColor } from "../render/sprites";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
 import { classPic, creaturePic, heroPic, townPic } from "./pictures";
@@ -44,17 +42,13 @@ type Tab = "heroes" | "towns" | "income";
 const TABS: Tab[] = ["heroes", "towns", "income"];
 const TIERS: Tier[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** What the town has in stock for hire, one line per tier: every variant of the upgrade where its dwelling is built, else the basic creature. */
-function forHire(town: TownObject): { creatures: string[]; count: number }[] {
-  const out: { creatures: string[]; count: number }[] = [];
-  for (const tier of TIERS) {
-    const line = FACTIONS[town.faction]?.creatures[tier];
+/** What the town has in stock for hire, one line per tier: the base creature of every dwelling built. */
+function forHire(town: TownObject): { creature: string; count: number }[] {
+  return TIERS.flatMap((tier) => {
+    const creature = hiredCreature(town, tier);
     const count = town.available[tier - 1] ?? 0;
-    if (!line || count <= 0) continue;
-    if (hasDwelling(town, tier, true)) out.push({ creatures: stageForms(line, 1), count });
-    else if (hasDwelling(town, tier, false)) out.push({ creatures: [line.base], count });
-  }
-  return out;
+    return creature !== null && count > 0 ? [{ creature, count }] : [];
+  });
 }
 
 /** One hero of the overview: the row selects it and shows it on the map; its army stacks open their cards. */
@@ -237,7 +231,7 @@ function KingdomTown({ game, town }: { game: GameState; town: TownObject }) {
           </span>
           <span className="muted">
             {t.kingdom.recruit}:{" "}
-            {hire.length > 0 ? hire.map((h) => `${creatureNames(h.creatures)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
+            {hire.length > 0 ? hire.map((h) => `${creatureName(h.creature)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
           </span>
           <span className="muted">
             {game.lands ? (town.builtToday ? t.lands.builtThisTurn : t.lands.notBuiltThisTurn) : town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {(game.lands ? t.lands.goldPerTurn : t.kingdom.incomePerDay)(shownTownIncome(game, town).gold)}

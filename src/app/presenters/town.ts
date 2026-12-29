@@ -63,10 +63,16 @@ export const TOWN_HANDLERS: Handlers = {
     toast(t.town.recruited(creatureName(e.creature), e.count), "town");
   },
 
-  stackUpgraded: (e) => {
+  stackAdvanced: (e) => {
     refreshTownScreen();
     audio.play("magic");
-    toast(t.town.upgraded(creatureName(e.from), creatureName(e.to), e.count), "town");
+    toast(t.town.advanced(creatureName(e.from), creatureName(e.to), e.count), "town");
+  },
+
+  stackReplenished: (e) => {
+    refreshTownScreen();
+    audio.play("recruit");
+    toast(t.town.replenished(creatureName(e.creature), e.count, e.level), "town");
   },
 
   resourcesTraded: (e) => {
@@ -106,6 +112,7 @@ export const TOWN_HANDLERS: Handlers = {
     if (!town) return;
     audio.play("click");
     toast(t.town.heroesSwapped(town.name), "town");
+    if (e.stayed) toast(t.authority.stayed(town.name, e.stayed), "town");
   },
 
   // The guild shelves re-render from the state; a roll needs no line.

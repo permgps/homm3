@@ -8,7 +8,7 @@ import { AI_GOLD_RESERVE, AI_SKILL_PRIORITY, DWELLING_FREE_TIER } from "../confi
 import { CELL_VISIT, metStack } from "../world";
 import { pendingRank } from "../hero";
 import { isGarrisonHero } from "../town";
-import { crossable, guardBlocks, isDefended, stepCost, threatLevel, visitRefused } from "../adventure";
+import { crossable, guardBlocks, isDefended, predictNeutralReaction, stepCost, threatLevel, visitRefused } from "../adventure";
 import {
   aiAffordableCount,
   aiArmyFits,
@@ -82,9 +82,10 @@ function visitCommand(ctx: AiContext, hero: Hero): Command | null {
  * fight it. Null: the hero leaves it.
  */
 function reactionCommand(ctx: AiContext, hero: Hero, monster: MonsterObject): Command | null {
-  const reaction = monster.pendingReaction!.reaction;
+  // The stored answer as it stands with the hero's army of now: an offer its Authority leaves nobody of is none.
+  const [{ reaction }] = predictNeutralReaction(ctx.state, hero.id, monster.id);
   const fight: Command = { type: "startBattle", heroId: hero.id, target: { kind: "monster", id: monster.id } };
-  const joins = ctx.level.acceptsJoiners && aiArmyFits(hero.army, monster.creature);
+  const joins = ctx.level.acceptsJoiners && aiArmyFits(hero.army, monster.creature, monster.path);
   switch (reaction.kind) {
     case "join":
       if (joins) return { type: "acceptJoin", heroId: hero.id, monsterId: monster.id, pay: false };

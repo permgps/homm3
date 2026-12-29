@@ -73,7 +73,7 @@ Once a day (or once every `buildEveryDays` days of `AI_DIFFICULTY`) per town, th
 
 ### Recruiting
 
-In each own town, from the highest tier down, every creature available that the kingdom can pay while keeping `AI_GOLD_RESERVE` gold, into the visiting hero's army if one stands there with room, else into the garrison. Where the upgrade has several variants, it hires the one [upgrade-variants](upgrade-variants.md) names: the stronger, unless the other brings a role the army lacks. A hero in a town takes the garrison's stacks when its army has room and the town is not threatened (`moveStack`), and only when `mergesArmies` allows.
+In each own town, from the highest tier down, every creature available that the kingdom can pay while keeping `AI_GOLD_RESERVE` gold, into the visiting hero's army if one stands there with room, else into the garrison. Only base creatures are hired ([creature-growth-paths](creature-growth-paths.md)). A hero in a town takes the garrison's stacks when its army has room and the town is not threatened (`moveStack`), as many as its Authority allows, and only when `mergesArmies` allows.
 
 ### Hiring
 

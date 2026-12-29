@@ -21,7 +21,7 @@ export function weekEffect(_state: GameState): WeekEffect | null {
 
 /** Whether a dwelling of the tier (basic or upgraded) stands in the town. */
 function anyDwelling(town: TownObject, tier: Tier): boolean {
-  return town.built.some((id) => buildingDef(town, id)?.effects.some((e) => e.kind === "dwelling" && e.tier === tier) ?? false);
+  return town.built.some((id) => buildingDef(town, id)?.effects.some((e) => (e.kind === "dwelling" || e.kind === "advancement") && e.tier === tier) ?? false);
 }
 
 /**
@@ -78,7 +78,7 @@ export function initialStock(faction: string, built: string[]): number[] {
   if (!FACTIONS[faction]) return stock;
   for (const id of built) {
     for (const effect of buildingDef({ faction }, id)?.effects ?? []) {
-      if (effect.kind === "dwelling" && !effect.upgraded) stock[effect.tier - 1] += basicGrowth(faction, effect.tier);
+      if (effect.kind === "dwelling") stock[effect.tier - 1] += basicGrowth(faction, effect.tier);
     }
   }
   return stock;

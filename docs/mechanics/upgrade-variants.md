@@ -2,7 +2,7 @@
 
 > T-134, T-135 · Rules studied: the reference edition · Research date: 2026-12-24
 
-> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The variants of an upgrade are the two directions of stage I, onslaught and fortitude, offered in this order; `FACTIONS[faction].creatures[tier]` is `{ base, stages }`. The numbers of the creatures, the hire from one dwelling with one stock and the choice of the computer player below are in force.
+> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The variants of an upgrade are the two directions of stage I, onslaught and fortitude, offered in this order; `FACTIONS[faction].creatures[tier]` is `{ base, stages }`. Only base creatures are hired, by the computer player too: the hire of variants from one dwelling and the choice of the computer player below are gone. The numbers of the creatures are in force.
 
 This brief fixes the second variant of an upgrade: how it is hired and upgraded into, the four creatures that have one, and how the computer player chooses. The rule of the upgrade itself stays in [upgrade](upgrade.md), the method of the numbers in [creature-balance](creature-balance.md). A number of our own is marked `our value`.
 
@@ -114,8 +114,7 @@ An empty army lacks nothing. The factor counts once, however many lacking roles 
 
 ## config.ts keys
 
-- `AI_LACKING_ROLE_FACTOR = 1.15`
-- `AI_ROLE_MIN_SHARE = 0.25`
+None any more: `AI_LACKING_ROLE_FACTOR = 1.15` and `AI_ROLE_MIN_SHARE = 0.25` went with the choice of a variant.
 
 ## Content tables
 

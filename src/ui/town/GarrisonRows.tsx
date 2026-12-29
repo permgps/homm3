@@ -1,13 +1,15 @@
 // The two rows of a town: the garrison (its hero's portrait, or the town's
 // banner) and the visiting hero, seven stack slots each. Tap a stack to pick
 // it, tap a slot of either row to move it there (empty: move, same creature:
-// merge, another: swap); a second tap on the picked stack opens its card.
+// merge, another: swap); a second tap on the picked stack opens its card. What a
+// garrison hero could not take is a row of its own between them.
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
 import { phaseReason } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { stackLabel, stackMark } from "../../app/stackLevels";
-import { MAX_ARMY_SLOTS, garrisonHero, garrisonRow, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
+import { stacksOf } from "../../app/town/stackModel";
+import { MAX_ARMY_SLOTS, garrisonHero, visitingHero, type ArmyRef, type ArmySlot, type GameState, type Hero, type TownObject } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { MAP_PAINTED_ATLAS, TOWN_ART } from "../../render/sprites";
 import { PaintedCover, PaintedImage, Picture } from "../PaintedImage";
@@ -17,7 +19,7 @@ import { useLongPress } from "../hero/useLongPress";
 
 const CELLS = Array.from({ length: MAX_ARMY_SLOTS }, (_, i) => i);
 
-function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean }) {
+function Slot({ row, index, stack, refTo, disabled }: { row: "garrison" | "rest" | "visiting"; index: number; stack: ArmySlot | undefined; refTo: ArmyRef | null; disabled: boolean }) {
   const selected = useTown((s) => s.selected);
   const picked = refTo !== null && selected !== null && selected.slot === index && (selected.ref.kind === "garrison" ? refTo.kind === "garrison" : refTo.kind === "hero" && selected.ref.heroId === refTo.heroId);
   const card = stack ? { ...creatureCard(stack.creature, stack), icon: <Picture image={creaturePic(stack.creature)} kind="large" /> } : null;
@@ -68,12 +70,15 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
   const error = useTown((s) => s.error);
   const inside = garrisonHero(game, town);
   const visitor = visitingHero(game, town);
-  const garrisonArmy = garrisonRow(game, town);
-  const garrisonRef: ArmyRef = { kind: "garrison", townId: town.id };
+  const garrisonArmy = inside?.army ?? town.garrison;
+  const townRef: ArmyRef = { kind: "garrison", townId: town.id };
+  // The army of the hero who leads the garrison is named by the hero; the town's own reference then means what stayed.
+  const garrisonRef: ArmyRef = inside ? { kind: "hero", heroId: inside.id } : townRef;
+  const rest = inside ? town.garrison : [];
   const visitorRef: ArmyRef | null = visitor ? { kind: "hero", heroId: visitor.id } : null;
   // In the regions mode the rows give nothing away after the gathering: a tap tells about the stack.
   const refused = phaseReason(game, "moveStack");
-  const pickedStack = selected ? (selected.ref.kind === "garrison" ? garrisonArmy : visitor?.army ?? [])[selected.slot] : undefined;
+  const pickedStack = selected ? stacksOf(game, selected.ref)[selected.slot] : undefined;
   return (
     <section className="ts-rows" aria-label={`${r.garrison}, ${r.visiting}`}>
       <div className="ts-row-line" data-line="garrison">
@@ -84,6 +89,16 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
           ))}
         </div>
       </div>
+      {rest.length > 0 ? (
+        <div className="ts-row-line ts-rest" data-line="rest">
+          <span className="ts-rest-label">{r.rest}</span>
+          <div className="ts-slots" role="list" aria-label={r.rest}>
+            {rest.map((stack, i) => (
+              <Slot key={i} row="rest" index={i} stack={stack} refTo={townRef} disabled={false} />
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="ts-row-line" data-line="visiting">
         <Badge hero={visitor} town={null} label={r.noHero} />
         <div className="ts-slots" role="list" aria-label={r.visiting}>
@@ -93,7 +108,7 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
         </div>
       </div>
       <p className="muted ts-rows-hint" data-hint>
-        {refused ? [refused, ...(hint ? [hint] : [])].join(" · ") : (hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : r.pickHint))}
+        {refused ? [refused, ...(hint ? [hint] : [])].join(" · ") : (hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : rest.length > 0 ? r.restHint : r.pickHint))}
       </p>
       {error && dialog === null ? (
         <p className="ts-reason" role="alert" data-reason>

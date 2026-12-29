@@ -1,9 +1,9 @@
-// What the hire window and the upgrade card compare when a tier has several upgrades: the characteristics and the
-// abilities of each creature side by side. docs/mechanics/upgrade-variants.md.
+// What the card of a stack compares when it may advance: the characteristics and the abilities of the creature and of
+// those it may become, side by side. docs/mechanics/creature-growth-paths.md.
 import { CREATURES, stepsOfSpeed } from "../../game";
 import { t } from "../../i18n";
 
-export interface VariantRow {
+export interface StageRow {
   key: "attack" | "defense" | "damage" | "health" | "speed" | "steps" | "shots";
   label: string;
   /** One value per creature, in the order asked. */
@@ -13,10 +13,10 @@ export interface VariantRow {
 }
 
 /** The characteristics of the creatures side by side; «Выстрелы» only where one of them shoots. */
-export function variantRows(ids: string[]): VariantRow[] {
+export function stageRows(ids: string[]): StageRow[] {
   const b = t.ui.battle;
   const defs = ids.map((id) => CREATURES[id]);
-  const row = (key: VariantRow["key"], label: string, value: (d: (typeof defs)[number]) => string): VariantRow => {
+  const row = (key: StageRow["key"], label: string, value: (d: (typeof defs)[number]) => string): StageRow => {
     const values = defs.map(value);
     return { key, label, values, differs: values.map((v) => v !== values[0]) };
   };

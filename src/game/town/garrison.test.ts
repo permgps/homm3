@@ -191,13 +191,25 @@ describe("swapTownHeroes", () => {
     expect(hireHero(state, { townId: town.id, slot: 0 }).ok).toBe(true);
   });
 
-  it("refuses the move into the garrison when the armies do not fit in seven slots", () => {
+  it("a hero takes what fits in seven slots, the rest stays in the garrison and the event names it", () => {
     // brief: docs/mechanics/garrison.md#tests (5 + 3 different stacks)
-    const { state, town } = rows(
+    const { state, town, visitor } = rows(
       stacks(["militia", 1], ["archer", 1], ["bandit", 1], ["cultist", 1], ["sentinel", 1]),
-      stacks(["marauder", 1], ["warden", 1], ["swordsman", 1]),
+      stacks(["marauder", 1], ["warden", 1], ["swordsman", 4], ["militia", 2]),
     );
-    expectRefused(state, () => swapTownHeroes(state, { townId: town.id }), "rule");
+    expect(swapTownHeroes(state, { townId: town.id })).toEqual({
+      ok: true,
+      events: [{ type: "townHeroesSwapped", townId: town.id, garrisonHeroId: visitor.id, visitingHeroId: null, stayed: 4 }],
+    });
+    expect(visitor.army).toEqual(stacks(["militia", 3], ["archer", 1], ["bandit", 1], ["cultist", 1], ["sentinel", 1], ["marauder", 1], ["warden", 1]));
+    expect(town.garrison).toEqual(stacks(["swordsman", 4]));
+    // Seven stacks of the hero leave no place in a battle to the rest; with one place free it fights beside the hero.
+    expect(townDefenders(state, town.id)).toEqual({ heroId: visitor.id, army: [] });
+    visitor.army.pop();
+    expect(townDefenders(state, town.id)).toEqual({ heroId: visitor.id, army: stacks(["swordsman", 4]) });
+    // The hero leaves with its army, the rest stays where it is.
+    expect(swapTownHeroes(state, { townId: town.id }).ok).toBe(true);
+    expect([town.garrisonHeroId, town.garrison, visitor.army.length]).toEqual([null, stacks(["swordsman", 4]), 6]);
   });
 
   it("brings the garrison hero out with its whole army; refused at 8 heroes on the map, allowed at 7", () => {

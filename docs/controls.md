@@ -230,7 +230,6 @@ Also used by external dwellings on the map: stepping on a captured dwelling open
 |--------|--------------------|-------|
 | Open | «Найм», or a dwelling building | «Найм» |
 | Choose a creature and an amount | Click a creature; slider, − / + and «Макс» | Tap a creature; slider, − / + and «Макс» |
-| Choose between the basic creature and the variants of an upgrade | Click the head of a column of the table; right click opens the card of the creature | Tap the head of a column; long-press opens the card |
 | Choose who gets them | «В гарнизон» or «Герою» (the visiting hero) | The same buttons |
 | Hire | «Нанять» | «Нанять» |
 | Close | `Esc` (a card first) or «Назад» | «Назад» |
@@ -282,17 +281,23 @@ Two bonded heroes say a line each before a battle between them, and when they ar
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Move a stack | Click the stack, then a slot of either row (empty: move, same creature: merge, other: swap) | Tap the stack, then the destination slot |
+| Take a stack too heavy for the hero | The same clicks open «Сколько передать»: slider, − / + set to the most that fits, then «Передать» or «Отмена» (`Esc`) | The same taps; slider, − / + and «Передать» |
+| Fetch those who stayed («Остаются в гарнизоне», the row between the two) | Click the stack, then a slot of either hero; nothing is put into this row | Tap the stack, then a slot of either hero |
 | Swap the garrison hero and the visiting hero | «Поменять героев» | «Поменять героев» |
 | Open a hero's screen | Click the hero portrait | Tap the hero portrait |
 | Split a stack | Click the picked stack again, «Разделить» | Tap the picked stack again, «Разделить» |
 
-## Stack upgrade
+## Advancement and replenishment of a stack
 
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
-| Open | Click the picked stack again for its card with «Улучшить» | Tap the picked stack again for the card |
-| Choose a variant, where there are two | Click the head of its column; the table gives its price and numbers | Tap the head of its column |
-| Upgrade | «Улучшить», then confirm «Да» (the price is the cost difference) | «Улучшить» asks to confirm |
+| Open the card | Click the picked stack again, in a row of the town | Tap the picked stack again |
+| Change between the two parts | «Развитие», «Пополнение» | The same buttons |
+| Choose the creature of the next stage | Click the head of its column; right click opens its card | Tap the head of its column; long-press opens its card |
+| Advance | «Развить», then confirm «Да»; with too little Authority the button names the part that goes | The same buttons |
+| Choose where recruits come from | Click the stock or a stack | Tap the stock or a stack |
+| Choose their number | Slider, − / + | Slider, − / + |
+| Replenish | «Пополнить» | «Пополнить» |
 | Close | «Закрыть» or `Esc` | «Закрыть» |
 
 ## Spell book

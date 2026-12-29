@@ -1,8 +1,8 @@
 // The turn of the regions mode: which command belongs to which phase, a hero's way between own regions, the end of the
 // gathering. The end of the turn and the week are the session's (session/turns.ts), run with seven days.
 // docs/mechanics/war-of-lands.md#what-we-adopt
-import { regionOf, roadsFrom, type ArmySlot, type CommandOutcome, type CommandType, type GameState, type Hero, type Rejection, type TownObject } from "../core";
-import { getTown, joinedArmy, visitingPlaceTaken, type TownEvent } from "../town";
+import { regionOf, roadsFrom, type CommandOutcome, type CommandType, type GameState, type Hero, type Rejection, type TownObject } from "../core";
+import { enterGarrison, getTown, visitingPlaceTaken, type TownEvent } from "../town";
 import type { HeroEvent } from "../hero";
 import type { MagicEvent } from "../magic";
 import { enterTown } from "../adventure";
@@ -15,7 +15,8 @@ type When = "gathering" | "campaign" | "always" | "never";
 const COMMAND_PHASES: Record<CommandType, When> = {
   build: "gathering",
   recruit: "gathering",
-  upgradeStack: "gathering",
+  advanceStack: "gathering",
+  replenishStack: "gathering",
   trade: "gathering",
   hireHero: "gathering",
   buyWarMachine: "gathering",
@@ -74,11 +75,10 @@ export function landsRefusal(state: GameState, type: CommandType): Rejection | n
   return when === "always" || when === state.lands.phase ? null : "wrongPhase";
 }
 
-/** Where a hero that comes to the region would stand: at the gates while they are free, else inside with the garrison's stacks in its army; null without room. */
-function placeFor(state: GameState, hero: Hero, town: TownObject): { inside: boolean; army: ArmySlot[] } | null {
-  if (!visitingPlaceTaken(state, town)) return { inside: false, army: hero.army };
-  const army = town.garrisonHeroId === null ? joinedArmy(hero.army, town.garrison) : null;
-  return army && { inside: true, army };
+/** Where a hero that comes to the region would stand: at the gates while they are free, else inside; null when a hero stands in both places. */
+function placeFor(state: GameState, town: TownObject): "gates" | "inside" | null {
+  if (!visitingPlaceTaken(state, town)) return "gates";
+  return town.garrisonHeroId === null ? "inside" : null;
 }
 
 /** The town of the region whose gates or garrison the hero holds. Pure. */
@@ -97,8 +97,7 @@ export function leaveRegion(state: GameState, hero: Hero): void {
 /**
  * Why the hero may not go to the region, or null when moveHeroToRegion would be accepted (the phase and the hero's
  * owner are checked by dispatch). "invalid": no such hero or region; "rule": the region is not its player's, or the
- * hero is there already; "noWay": no chain of its player's regions leads there; "regionFull": two heroes stand there,
- * or one does and the garrison's stacks do not fit into the coming army. Pure.
+ * hero is there already; "noWay": no chain of its player's regions leads there; "regionFull": two heroes stand there. Pure.
  */
 export function regionMoveRefusal(state: GameState, heroId: number, regionId: number): Rejection | null {
   const hero = state.heroes.find((h) => h.id === heroId);
@@ -108,12 +107,12 @@ export function regionMoveRefusal(state: GameState, heroId: number, regionId: nu
   if (town.owner !== hero.owner || town.id === from.id) return "rule";
   const own = (id: number) => getTown(state, id)?.owner === hero.owner;
   if (!roadsFrom(state.lands.regions, from.id, own).has(town.id)) return "noWay";
-  return placeFor(state, hero, town) ? null : "regionFull";
+  return placeFor(state, town) ? null : "regionFull";
 }
 
 /**
  * Moves the hero, visiting or garrison, to another own region with its whole army, at any distance: to the visiting
- * place, else to the garrison place, taking the garrison's stacks as swapTownHeroes does. It then has what a visit of
+ * place, else to the garrison place, taking the garrison's stacks as swapTownHeroes does (`stayed`: how many creatures did not fit). It then has what a visit of
  * the own town gives. Emits heroMovedToRegion. Mutates after validating.
  */
 export function moveHeroToRegion(state: GameState, cmd: { heroId: number; regionId: number }): CommandOutcome<LandsEvent | TownEvent | HeroEvent | MagicEvent> {
@@ -121,16 +120,14 @@ export function moveHeroToRegion(state: GameState, cmd: { heroId: number; region
   if (refusal !== null) return { ok: false, reason: refusal };
   const hero = state.heroes.find((h) => h.id === cmd.heroId)!;
   const town = getTown(state, cmd.regionId)!;
-  const place = placeFor(state, hero, town)!;
+  const place = placeFor(state, town);
   leaveRegion(state, hero);
-  hero.army = place.army;
   hero.x = town.x;
   hero.y = town.y;
-  if (place.inside) {
-    town.garrison = [];
-    town.garrisonHeroId = hero.id;
-  } else town.visitingHeroId = hero.id;
-  return { ok: true, events: [{ type: "heroMovedToRegion", heroId: hero.id, regionId: town.id }, ...enterTown(state, hero, town)] };
+  let stayed = 0;
+  if (place === "inside") stayed = enterGarrison(town, hero);
+  else town.visitingHeroId = hero.id;
+  return { ok: true, events: [{ type: "heroMovedToRegion", heroId: hero.id, regionId: town.id, ...(stayed > 0 && { stayed }) }, ...enterTown(state, hero, town)] };
 }
 
 /** Ends the gathering of the present player: its commands are refused until its next turn. Emits campaignBegun. Mutates. */

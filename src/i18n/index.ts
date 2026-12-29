@@ -12,11 +12,6 @@ export function creatureName(id: string): string {
   return t.creatures[id] ?? id;
 }
 
-/** The names of the creatures a choice is made between, in one line. */
-export function creatureNames(ids: readonly string[]): string {
-  return ids.map(creatureName).join(" / ");
-}
-
 /** The texts of an errand (`step` null) or of a chain's step (0-based), with its title; undefined for an id without texts. */
 export function errandText(errand: string, step: number | null): (ErrandStepText & { title: string }) | undefined {
   const entry: ErrandText | undefined = (t.errands.entries as Record<string, ErrandText>)[errand];

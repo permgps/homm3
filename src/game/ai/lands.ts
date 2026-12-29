@@ -2,6 +2,7 @@
 // errands), then its heroes go where they are needed; in the campaign they attack. Every step is decided anew from the
 // state, so nothing has to be kept for a save. Pure. docs/mechanics/war-of-lands.md#the-computer-player
 import { roadsFrom, type Command, type Hero, type TownObject } from "../core";
+import { mostThatFits } from "../hero";
 import { regionMoveRefusal, regionOfHero } from "../lands";
 import { aiCaptivityCommand } from "./captivity";
 import { aiErrandCommand } from "./errands";
@@ -44,7 +45,8 @@ function collectCommand(ctx: AiContext): Command | null {
   if (!ctx.level.mergesArmies) return null;
   const [hero] = byStrength(ctx);
   if (!hero) return null;
-  const town = aiOwnTowns(ctx).find((t) => t.garrison.some((s) => aiArmyFits(hero.army, s.creature)) && !aiRegionThreatened(ctx, t.id, hero, true) && canGo(ctx, hero, t));
+  // The rest of a garrison another hero leads is left alone: what stays there found no room with that hero.
+  const town = aiOwnTowns(ctx).find((t) => t.garrisonHeroId === null && t.garrison.some((s) => aiArmyFits(hero.army, s.creature, s.path) && mostThatFits(hero.army, s, hero.level) > 0) && !aiRegionThreatened(ctx, t.id, hero, true) && canGo(ctx, hero, t));
   return town ? go(hero, town) : null;
 }
 

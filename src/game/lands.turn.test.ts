@@ -174,13 +174,15 @@ describe("a hero's way between own regions", () => {
     refused(move(hero, cut), "noWay");
   });
 
-  it("regionFull: two heroes stand there, or the garrison's stacks do not fit", () => {
+  it("regionFull: two heroes stand there; what does not fit of a garrison stays and the event names the number", () => {
     addRegionHero(state, lower, "visiting");
     lower.garrison = ["slinger", "shieldbearer", "wolfhound", "crossbowman"].map((creature) => ({ creature, count: 1 }));
     hero.army = ["hornetSwarm", "falconer", "boar", "brownBear"].map((creature) => ({ creature, count: 1 }));
-    refused(move(hero, lower), "regionFull");
-    addRegionHero(state, lower, "garrison");
-    refused(move(hero, lower), "regionFull");
+    const events = play(move(hero, lower));
+    expect(events[0]).toEqual({ type: "heroMovedToRegion", heroId: hero.id, regionId: lower.id, stayed: 1 });
+    expect([lower.garrisonHeroId, hero.army.length, lower.garrison]).toEqual([hero.id, 7, [{ creature: "crossbowman", count: 1 }]]);
+    const third = addRegionHero(state, upper, "visiting");
+    refused(move(third, lower), "regionFull");
   });
 
   it("a full region without a way to it: noWay is said first", () => {
