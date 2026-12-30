@@ -20,12 +20,17 @@ import { onUnitDamaged, onUnitKilled } from "./spells";
 
 const FIRE_KIND = "breathFire";
 
-/** What an element does besides its damage: a harmful bonus on each stack that lives, or fire on every hex of the line. */
-const LEAVES: Record<string, { bonus?: Omit<Bonus, "source">; burns?: true }> = {
-  acid: { bonus: { type: "defense", value: -BREATH_ACID_DEFENSE, mode: "add", duration: { kind: "rounds", rounds: BREATH_ACID_ROUNDS } } },
-  ice: { bonus: { type: "speed", value: -BREATH_ICE_SPEED_PERCENT, mode: "percent", duration: { kind: "untilOwnTurnEnd" } } },
-  fire: { burns: true },
-};
+/** The harmful bonus on each stack that lives through a breath that leaves one; null for a breath that burns the ground. */
+function harm(element: string): Omit<Bonus, "source"> | null {
+  switch (BREATH_ELEMENTS[element]?.leaves) {
+    case "defense":
+      return { type: "defense", value: -BREATH_ACID_DEFENSE, mode: "add", duration: { kind: "rounds", rounds: BREATH_ACID_ROUNDS } };
+    case "speed":
+      return { type: "speed", value: -BREATH_ICE_SPEED_PERCENT, mode: "percent", duration: { kind: "untilOwnTurnEnd" } };
+    default:
+      return null;
+  }
+}
 
 function listed(unit: BattleUnit, id: AbilityId, key: string): string[] {
   const def = stackDef(unit.creature, unit.path);
@@ -62,17 +67,17 @@ export function wound(state: GameState, b: BattleState, unit: BattleUnit, damage
 
 /** The harmful bonus of the element on a stack that lived through the breath; a second one renews it. */
 export function leaveEffect(unit: BattleUnit, element: string, events: BattleEvent[]): void {
-  const bonus = LEAVES[element]?.bonus;
+  const bonus = harm(element);
   if (!bonus) return;
   const source: BonusSource = { kind: "breath", id: element };
   unit.effects = unit.effects.filter((e) => e.source.kind !== source.kind || e.source.id !== source.id);
-  unit.effects.push({ ...bonus, duration: { ...bonus.duration }, source });
+  unit.effects.push({ ...bonus, source });
   events.push({ type: "breathEffect", unitId: unit.id, element });
 }
 
 /** Sets every hex of the line on fire, when the element burns; the breather's own older fire on such a hex gives way. */
 export function kindle(b: BattleState, breather: BattleUnit, element: string, line: readonly number[], events: BattleEvent[]): void {
-  if (!LEAVES[element]?.burns) return;
+  if (BREATH_ELEMENTS[element]?.leaves !== "fire") return;
   const { minDamage, maxDamage } = CREATURES[breather.creature];
   const damage = Math.max(1, Math.floor((((breather.count * (minDamage + maxDamage)) / 2) * BREATH_FIRE_PERCENT) / 100 + EPSILON));
   b.spellObstacles = b.spellObstacles.filter((o) => o.obstacle !== FIRE_KIND || o.unitId !== breather.id || !line.includes(o.hex));

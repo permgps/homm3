@@ -1,7 +1,7 @@
 // Balance conditions of docs/mechanics/creature-balance.md over every creature,
 // and the config's balance numbers recomputed from the reference rows.
 import { describe, expect, it } from "vitest";
-import { CREATURES, DIRECTIONS, FACTIONS, TRAIT_VALUE_PERCENT, linePaths, stackAbilities, stackAiValue, type CreatureDef } from ".";
+import { CREATURES, DIRECTIONS, FACTIONS, TRAIT_VALUE_PERCENT, VALUE_BY_BATTLES, linePaths, stackAbilities, stackAiValue, type CreatureDef } from ".";
 import { ABILITY_IDS, STRONG_ABILITIES, hasAbility } from "./abilities";
 import {
   COST_PER_AI_VALUE,
@@ -14,7 +14,6 @@ import {
   STAGE_VALUE_TOLERANCE,
   STAT_TOLERANCE,
   TIER_GROWTH,
-  VALUE_BY_BATTLES,
 } from "../config";
 import { stageForms } from "../content";
 import {

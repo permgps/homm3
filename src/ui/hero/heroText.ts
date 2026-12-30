@@ -43,6 +43,8 @@ export function sourceName(source: BonusSource): string {
       return t.artifacts[source.id]?.name ?? source.id;
     case "rank":
       return rankName(source.id);
+    case "level":
+      return s.levelSource(source.id);
     default:
       return s.sourceKinds[source.kind];
   }

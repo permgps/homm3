@@ -179,7 +179,7 @@ A dialog opens for every pending level; it cannot be closed without a choice and
 
 ## Merging stacks of different levels
 
-A hire, a move, an exchange, a stack that joins or a hero's entry into the garrison may merge stacks so that one loses an increase of its level or is no longer ready for its next stage: experience is shared by all creatures of the new stack. Such an action first opens the window «Отряд потеряет уровни» with «уровень 10 → 5» for every stack that loses. «Объединить» (`Enter`) goes on; «Отмена» (`Esc`) leaves everything as it was. A level that costs neither is not asked about. The window works by click and by tap.
+A hire, a move, an exchange, a stack that joins or a hero's entry into the garrison may merge stacks so that one loses an increase of its level or is no longer ready for its next stage: experience is shared by all creatures of the new stack. Such an action first opens the window «Отряд потеряет опыт» with «отряд, ур. 10 → 5» for every stack that loses. «Объединить» (`Enter`) goes on; «Отмена» (`Esc`) leaves everything as it was. A level that costs neither is not asked about. The window works by click and by tap.
 
 ## Hero exchange
 

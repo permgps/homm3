@@ -627,22 +627,6 @@ export const STAGE_VALUE_RATIOS: readonly number[] = [1.25, 1.2];
 export const STAGE_VALUE_TOLERANCE = 0.1;
 /** How far the AI values of the two directions of one stage may lie apart. docs/mechanics/creature-balance.md#corridors-of-the-stages-ii-and-iii */
 export const DIRECTION_VALUE_TOLERANCE = 0.08;
-/**
- * The creatures whose value the battles set and not the value method alone: `factor` times what the method gives, and why. Every
- * other creature is worth what the method says. docs/mechanics/creature-balance.md#creatures-valued-by-battles
- */
-export const VALUE_BY_BATTLES: Readonly<Record<string, { factor: number; reason: string }>> = {
-  unbreakable: { factor: 0.86, reason: "at the value of the method it loses to the two strikes of duellist, which meet its one: its health is weighed too high for a creature this small" },
-  giantLion: { factor: 0.89, reason: "stands alone or in twos in an army, runs ahead and is struck first; its aura takes nothing from a lone enemy" },
-  guardianLion: { factor: 1.46, reason: "stands alone or in twos in an army, where the health it gets back every turn is a fifth of the whole stack" },
-  fireManeLion: { factor: 0.9, reason: "stands alone or in twos in an army, runs ahead and is struck first" },
-  stoneManeLion: { factor: 1.3, reason: "stands alone or in twos in an army, where a lone creature of this health outlasts what the method expects of it" },
-  skyLion: { factor: 0.93, reason: "stands alone or in twos in an army, runs ahead and is struck first" },
-  bulwarkLion: { factor: 1.42, reason: "stands alone or in twos in an army, where a lone creature of this health outlasts what the method expects of it" },
-  moonWerewolf: { factor: 1.19, reason: "the life it drains gives back its fallen, which the method does not weigh" },
-  eternitySerpent: { factor: 1.32, reason: "stands alone or in twos in an army, where the health it gets back every turn is a fifth of the whole stack" },
-};
-
 /** Median attack and hp of the tier's creatures that neither fly, shoot nor avoid retaliation. docs/mechanics/creature-balance.md#pure-fighter-medians */
 export const PURE_FIGHTER_MEDIANS: Record<Tier, { attack: number; hp: number }> = {
   1: { attack: 4, hp: 6 },
@@ -703,6 +687,8 @@ export { MAX_ARMY_SLOTS } from "./core";
 
 // --- Levels of stacks (docs/mechanics/creature-growth-paths.md#configts-keys) ------
 
+/** The experience of every level, by the three stretches of the way: core/army.ts needs it, and core may not read it from here. */
+export { LEVEL_STEPS } from "./core";
 /** What a stack gains when it reaches a level, for as long as it has it; the increases add up. */
 export const LEVEL_INCREASES: readonly ({ level: number } & Partial<Record<"attack" | "defense" | "morale", number>>)[] = [
   { level: 5, attack: 1, defense: 1 },
@@ -955,6 +941,8 @@ export const GUARD_MIN_TOTAL = 2000; // brief: docs/mechanics/map-artifacts.md#c
 export const GUARD_MIN_AVERAGE_COUNT = 4; // brief: docs/mechanics/map-artifacts.md#configts-keys
 /** A guard creature's average count must be below this. */
 export const GUARD_MAX_AVERAGE_COUNT = 100; // brief: docs/mechanics/map-artifacts.md#configts-keys
+/** The highest stage of a guard's creature unless a rule allows more: all the generator draws. */
+export const GUARD_MAX_STAGE = 1; // brief: docs/mechanics/map-generator.md#configts-keys
 /** From this average count on, a guard's count is spread. */
 export const GUARD_SPREAD_FROM = 4; // brief: docs/mechanics/map-artifacts.md#configts-keys
 /** The spread's two draws each go from 0 to the average divided by this. */
@@ -1025,6 +1013,10 @@ export const MAP_DENSITY: Record<MapDensity, { treasure: number; weeklyPacks: Re
 };
 /** The density of a game whose setup or save names none. */
 export const DEFAULT_MAP_DENSITY: MapDensity = "normal"; // brief: docs/mechanics/map-generator.md#density-of-the-map
+/** A thing added to a dense map takes the best of this many random places; with more of them the map becomes an even grid. Our value. */
+export const DENSITY_PLACES_TRIED = 4; // brief: docs/mechanics/map-generator.md#density-of-the-map
+/** Tiles kept free of added things around the map's edge. Our value. */
+export const DENSITY_EDGE = 2; // brief: docs/mechanics/map-generator.md#density-of-the-map
 /** A treasure group's object is worth between the group's total divided by this and the total. */
 export const GROUP_VALUE_DIVISOR = 4; // brief: docs/mechanics/map-generator.md#configts-keys
 /** The home mines: every town, a player's or a neutral one, has one of each near its gate. */

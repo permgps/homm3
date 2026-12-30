@@ -151,7 +151,7 @@ Example: a breath of length 4 on the path and one with 3 uses now give a breath 
 
 **The computer player** reads the levels through the strength of an army and hires base creatures. It develops its stacks with the same commands: it keeps recruits out of a stack close to its next stage, builds the upgrade such a stack needs, leads the hero home, chooses the direction by the army, gives the advanced stacks to its strongest hero as far as Authority goes and replenishes them ([adventure-ai](adventure-ai.md#growth-of-stacks)). It keeps to Authority also when it takes over a garrison and when a pack joins.
 
-**What the player sees.** On every picture of a stack stand the number of its level and the sign of its stage, I, II or III; a base creature has no sign. On the battlefield they have a dark plate of their own above the number of creatures. The card of a stack names the level, the stage with its direction, what the level gives and how many points are missing for the next one, or that the stack is ready. Before a merge that costs an increase or the readiness the player is asked and may decline. The window of a won battle names the stacks with a new level and says «Отряд готов к развитию» of those at their limit.
+**What the player sees.** On every picture of a stack stand the number of its level and the sign of its stage, I, II or III; a base creature has no sign. On the battlefield they have a dark plate of their own above the number of creatures. The card of a stack names the level, the stage with its direction, what the level gives and how many points are missing for the next one, or that the stack is ready. In the texts the level of a stack is «отряд, ур. 12», a change of it «отряд, ур. 9 → 3», and that of creatures, their place in the town, «существа 3 уровня»: the two are never written alike. Two sentences of the town keep words of their own, which name the stacks: «для отрядов 10 уровня» under the steps of a dwelling and «Отряды этой линии могут развиться на 10 уровне и расти до 20» on the card of its upgrade. Before a merge that costs an increase or the readiness the player is asked and may decline. The window of a won battle names the stacks with a new level and says «Отряд готов к развитию» of those at their limit.
 
 ### The bench
 
@@ -379,16 +379,15 @@ A duel of equal value takes at least fifty creatures a side, an army of the benc
 
 ## config.ts keys
 
+- `LEVEL_STEPS`: up to level 10 a stack needs 30 points of experience, to 20 80, to 30 150 (written in `src/game/core/army.ts`, which may not read `config.ts`; `config.ts` passes it on, as it does `MAX_ARMY_SLOTS`)
 - `LEVEL_INCREASES`: levels 5, 15 and 25 with attack 1 and defense 1, level 30 with morale 1
 - `INCREASE_STRENGTH_PERCENT = 5`
 - `AUTHORITY_WEIGHT_BY_TIER = { 1: 1, 2: 2, 3: 3, 4: 6, 5: 8, 6: 17, 7: 50 }`
 - `AUTHORITY_BASE = 60`, `AUTHORITY_PER_LEVEL = 45`, `AUTHORITY_PER_LEVEL_SQUARED = 2`
 - `VETERAN_EXP_WIN = 20`, `VETERAN_EXP_HARD_WIN = 40` (10 and 20 before), `VETERAN_MIN_ENEMY_PERCENT = 25`, as before
-- `STAGE_VALUE_RATIOS`, `STAGE_VALUE_TOLERANCE`, `DIRECTION_VALUE_TOLERANCE`, `VALUE_BY_BATTLES` of [creature-balance](creature-balance.md)
+- `STAGE_VALUE_RATIOS`, `STAGE_VALUE_TOLERANCE`, `DIRECTION_VALUE_TOLERANCE` of [creature-balance](creature-balance.md)
 - `CHARGE_BONUS_PERCENT_PER_HEX = 6` (*The charge*), `AI_CREATURE_BUFF_VALUE_PERCENT` of [battle-ai](battle-ai.md)
 - `LATE_STAGE_WEEK` of [neutral-creatures](neutral-creatures.md)
-
-The steps of the levels stand in `src/game/core/army.ts`, which may not read `config.ts`.
 
 ## Pictures
 

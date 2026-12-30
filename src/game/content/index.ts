@@ -8,6 +8,7 @@ export * from "./breathElements";
 export * from "./buildings";
 export * from "./challenges";
 export * from "./creatures";
+export * from "./creatureValues";
 export * from "./errands";
 export * from "./factions";
 export * from "./heroBonds";

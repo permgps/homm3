@@ -116,13 +116,13 @@ The factor per point of attack and the caps are those of [core-numbers](core-num
 
 ## Content tables
 
-`BREATH_ELEMENTS` (`src/game/content/breathElements.ts`): what makes a creature immune or vulnerable.
+`BREATH_ELEMENTS` (`src/game/content/breathElements.ts`): what makes a creature immune or vulnerable, and what the breath leaves behind (its numbers are the keys above).
 
-| Element | School | Spells |
-|---|---|---|
-| `fire` | `fire` | `fireball`, `fireBlast` |
-| `ice` | — | `iceBolt`, `frostRing` |
-| `acid` | — | — |
+| Element | School | Spells | Leaves |
+|---|---|---|---|
+| `fire` | `fire` | `fireball`, `fireBlast` | `fire`: burning ground |
+| `ice` | — | `iceBolt`, `frostRing` | `speed`: slower |
+| `acid` | — | — | `defense`: less defense |
 
 Ability `lineBreath` with `element`, `length`, `percent`, `uses` (`ABILITIES`). Who has it (`our value`):
 

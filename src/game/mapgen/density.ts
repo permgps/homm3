@@ -2,19 +2,15 @@
 // up to the chosen one by a stream of its own. Towns, mines, roads, ground, woods and the promised objects stay as they
 // are at every level. docs/mechanics/map-generator.md#density-of-the-map
 import { DIRS8, createRng, inBounds, shuffle, tileIndex, type GameState, type MapDensity, type Point, type Rng } from "../core";
-import { MAP_DENSITY, ZONE_TILES_PER_TREASURE_GROUP } from "../config";
+import { DENSITY_EDGE, DENSITY_PLACES_TRIED, MAP_DENSITY, ZONE_TILES_PER_TREASURE_GROUP } from "../config";
 import { footprint, tilesApart, townGates } from "../world";
 import { candidates, drawTreasure, type Placement, type TreasureGroup } from "./objects";
 import { Builder } from "./scenery";
 
 /** Mixed into the seed: the stream of the density is not the map's. */
 const DENSITY_STREAM = 0x6d2b79f5;
-/** An added thing takes the best of this many random places; with more of them a dense map becomes an even grid. */
-const PLACES_TRIED = 4;
 /** The tiles right around a square of nine, from its middle. */
 const RING_OF_NINE: readonly Point[] = Array.from({ length: 25 }, (_, i) => ({ x: (i % 5) - 2, y: Math.floor(i / 5) - 2 })).filter((d) => Math.max(Math.abs(d.x), Math.abs(d.y)) === 2);
-/** Tiles kept free of added things around the map's edge. */
-const EDGE = 2;
 
 /** Treasure groups of a zone with this much land, at `factor` times the number of the map drawn first. */
 const groupsOf = (land: number, factor: number): number => Math.round((land / ZONE_TILES_PER_TREASURE_GROUP) * factor);
@@ -110,14 +106,14 @@ class Filler extends Builder {
     if (!this.isOpen(i) || this.quiet[i]) return false;
     const { width, height } = this.map;
     const p = { x: i % width, y: Math.floor(i / width) };
-    if (p.x < EDGE || p.y < EDGE || p.x >= width - EDGE || p.y >= height - EDGE) return false;
+    if (p.x < DENSITY_EDGE || p.y < DENSITY_EDGE || p.x >= width - DENSITY_EDGE || p.y >= height - DENSITY_EDGE) return false;
     if (!this.around(p).every((n) => this.things[n] === 0) || !this.closesNothing(p, 0, this.walk)) return false;
     return guarded ? this.guardPlaces(p).length > 0 : this.closesNothing(p, 0, this.free);
   }
 
   /** A place for a thing in the zone, with room for its guard when it is to have one; null in a full zone. */
   findPlace(zone: number, guarded: boolean): Point | null {
-    return this.farthest(zone, this.tilesOf(zone).filter((i) => this.fits(i, guarded)), PLACES_TRIED);
+    return this.farthest(zone, this.tilesOf(zone).filter((i) => this.fits(i, guarded)), DENSITY_PLACES_TRIED);
   }
 
   override findBeside(target: Point): Point | null {

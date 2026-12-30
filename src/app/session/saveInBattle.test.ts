@@ -478,7 +478,7 @@ describe("what follows a loaded battle", () => {
     expect([me.level >= 5, me.ranks.length > 0, JSON.stringify(me.artifacts).includes("starRobe")]).toEqual([true, true, true]);
     expect(me.army.some((s) => (s.exp ?? 0) >= 30)).toBe(true);
     expect(end.captives.map((c) => c.hero.defId)).toEqual([foe.defId]);
-    expect(after.find((l) => l.startsWith(`window: ${t.battle.victoryTitle}`))).toContain("Новые уровни: ");
+    expect(after.find((l) => l.startsWith(`window: ${t.battle.victoryTitle}`))).toMatch(/Выросли: [^\n]+\s— отряд, ур\.\s\d/);
     expect(after).toContain(`level of ${hero.id}`);
   }, TIMEOUT);
 

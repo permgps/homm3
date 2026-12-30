@@ -10,7 +10,7 @@ export const MAX_ARMY_SLOTS = 7; // brief: docs/mechanics/hero-screen.md#parts
  * The way through the stack levels: up to level `to` a stack goes in equal steps, rounded up, until it has the
  * experience `exp`. The first level is 1 with no experience; the last row holds the highest level.
  */
-const LEVEL_STEPS = [
+export const LEVEL_STEPS = [
   { to: 10, exp: 30 },
   { to: 20, exp: 80 },
   { to: 30, exp: 150 },

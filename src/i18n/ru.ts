@@ -502,7 +502,7 @@ export const ru = {
     grew: (town: string) => `${town}: в жилищах прибавилось существ`,
     recruited: (creature: string, count: number) => `${creature}: ${count} — в строю`,
     advanced: (from: string, to: string, count: number) => `${from} → ${to}: ${count}`,
-    replenished: (creature: string, count: number, level: number) => `${creature}: пополнение ${count}, уровень отряда ${level}`,
+    replenished: (creature: string, count: number, level: number) => `${creature}: пополнение ${count}. Отряд, ур.\u00a0${level}`,
     traded: (gave: number, give: string, got: number, take: string) => `Обмен на рынке: отдано ${gave} (${give}), получено ${got} (${take})`,
     heroHired: (hero: string, town: string) => `${hero} поступает на службу и ждёт приказов у ворот города ${town}`,
     tavernRefreshed: "В тавернах появились новые герои, готовые к найму",
@@ -803,8 +803,8 @@ export const ru = {
       stack: (where: string, count: number) => `${where}: ${count}`,
       count: "Сколько принять",
       most: (count: number) => `Отряд может принять: ${count}`,
-      level: (creature: string, count: number, now: number, after: number) => `${creature}: станет ${count}, уровень ${now} → ${after}`,
-      levelNow: (level: number) => `Уровень отряда: ${level}`,
+      level: (creature: string, count: number, now: number, after: number) => `${creature}: станет ${count}. Отряд, ур.\u00a0${now} → ${after}`,
+      levelNow: (level: number) => `Отряд, ур.\u00a0${level}`,
       noReserve: "У отряда нет запаса опыта: пополнить его можно после следующих побед",
       cost: "Цена",
       go: (count: number) => (count > 0 ? `Пополнить: ${count}` : "Пополнить"),
@@ -1032,11 +1032,12 @@ export const ru = {
         captivity: "Милость к пленнику",
         errand: "Рана",
         rank: "Звание",
-        level: "Уровень отряда",
         bond: "Связи",
         banner: "Знамя",
         breath: "Дыхание врага",
-      } satisfies Record<BonusSource["kind"], string>,
+      } satisfies Record<Exclude<BonusSource["kind"], "level">, string>,
+      /** The same for what a stack has from its level. */
+      levelSource: (level: string) => `Отряд, ур.\u00a0${level}`,
       bonusTypes: {
         attack: "Атака",
         defense: "Защита",
@@ -2554,26 +2555,30 @@ export const ru = {
     restBeaten: (count: number) => `Вместе с городом пали и защитники, которым не нашлось места в бою: ${count}.`,
   },
 
-  /** The levels of stacks: the number stands on a stack's picture, these words on its card. */
+  /**
+   * The levels of stacks: the number stands on a stack's picture, these words on its card. The level of a stack is always
+   * «отряд, ур. N», the number on the line of its «ур.», that of creatures «существа N уровня»;
+   * the two sentences that differ are named in stackLevels.test.ts.
+   */
   levels: {
-    /** The level and the sign of the stage read aloud after a stack's name and number. */
-    aloud: (level: number, sign: string) => `уровень ${level}${sign && `, ступень ${sign}`}`,
+    /** The level and the sign of the stage in words after a stack's name and number: read aloud, and in a list of stacks. */
+    marked: (stack: string, level: number, sign: string) => `${stack}\u00a0— отряд, ур.\u00a0${level}${sign && `, ступень ${sign}`}`,
     stage: (sign: string, direction: string) => `, ступень ${sign}${direction && ` «${direction}»`}`,
-    level: (level: number, stage: string, gives: string) => `Уровень ${level}${stage}: ${gives}`,
-    none: (first: number) => `прибавок нет, первая на уровне ${first}`,
+    level: (level: number, stage: string, gives: string) => `Отряд, ур.\u00a0${level}${stage}: ${gives}`,
+    none: (first: number) => `прибавок нет, первая с ур.\u00a0${first}`,
     bonuses: { attack: "атака", defense: "защита", morale: "боевой дух" },
-    next: (exp: number, level: number, left: number) => `Опыт ${exp}, до уровня ${level} ещё ${left}`,
+    next: (exp: number, level: number, left: number) => `Опыт ${exp}, до ур.\u00a0${level} ещё ${left}`,
     atLimit: (exp: number) => `Опыт ${exp}, больше ступень не вмещает: отряд готов к развитию`,
     full: (exp: number) => `Опыт ${exp}, больше отряд не наберёт`,
-    reserve: (exp: number, limit: number) => `Опыт ${exp} из ${limit}, уровень высший`,
+    reserve: (exp: number, limit: number) => `Опыт ${exp} из ${limit}, выше отряд не растёт`,
     // Before a merge that costs a stack an increase or the readiness for its next stage.
-    askTitle: "Отряд потеряет уровни",
-    loss: (creature: string, from: number, to: number, readiness: boolean) => `${creature}: уровень ${from} → ${to}${readiness ? ", к развитию больше не готов" : ""}`,
+    askTitle: "Отряд потеряет опыт",
+    loss: (creature: string, from: number, to: number, readiness: boolean) => `${creature}: отряд, ур.\u00a0${from} → ${to}${readiness ? ", к развитию больше не готов" : ""}`,
     askText: "Опыт разделится на всех бойцов отряда. Объединить?",
     merge: "Объединить",
     /** The lines of the result window: the stacks with a new level, and those that wait for their next stage. */
-    risen: (stacks: string) => `Новые уровни: ${stacks}.`,
-    risenStack: (creature: string, level: number) => `${creature} — ${level}`,
+    risen: (stacks: string) => `Выросли: ${stacks}.`,
+    risenStack: (creature: string, level: number) => `${creature}\u00a0— отряд, ур.\u00a0${level}`,
     ready: (stacks: string) => `Отряд готов к развитию: ${stacks}.`,
   },
 

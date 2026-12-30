@@ -270,9 +270,8 @@ Every creature of ours follows these steps: the eight prototype creatures in sta
 | `STAGE_VALUE_TOLERANCE` | `0.10` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
 | `DIRECTION_VALUE_TOLERANCE` | `0.08` — `fixed by the user` | *Formula → Corridors of the stages II and III* |
 | `FACTION_STRENGTH_TOLERANCE` | `0.10` — `fixed by the user` | *What we change and why* |
-| `VALUE_BY_BATTLES` | factor and reason of nine creatures — `our value` | *Formula → Creatures valued by battles* |
 
-Outside `config.ts`: `REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]` and the reference rows go to `src/game/testing/referenceCreatures.ts`, `weightedValue` with the coefficients of *Formula* goes to `src/game/testing/balanceMethod.ts`, and `STRONG_ABILITIES` goes to `src/game/content/abilities.ts`.
+Outside `config.ts`: `REFERENCE_FACTION_TOWNS = [1, 2, 3, 4, 5, 6, 7, 8]` and the reference rows go to `src/game/testing/referenceCreatures.ts`, `weightedValue` with the coefficients of *Formula* goes to `src/game/testing/balanceMethod.ts`, `VALUE_BY_BATTLES`, the factors and reasons of *Formula → Creatures valued by battles*, stands in `src/game/content/creatureValues.ts`, and `STRONG_ABILITIES` goes to `src/game/content/abilities.ts`.
 
 ## Content tables
 

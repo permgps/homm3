@@ -28,27 +28,27 @@ const hurlers = (count: number, exp: number): ArmySlot => ({ creature: "hurler",
 
 describe("the words of a stack", () => {
   it("the level, what it gives and the points to the next one", () => {
-    expect(levelLines(slingers(1))).toEqual(["Уровень 1: прибавок нет, первая на уровне 5", "Опыт 0, до уровня 2 ещё 4"]);
-    expect(levelLines(slingers(1, 13))).toEqual(["Уровень 4: прибавок нет, первая на уровне 5", "Опыт 13, до уровня 5 ещё 1"]);
-    expect(levelLines(slingers(1, 14))).toEqual(["Уровень 5: атака +1, защита +1", "Опыт 14, до уровня 6 ещё 3"]);
-    expect(levelLines(hurlers(1, 55))).toEqual(["Уровень 15, ступень I «Натиск»: атака +2, защита +2", "Опыт 55, до уровня 16 ещё 5"]);
+    expect(levelLines(slingers(1))).toEqual(["Отряд, ур.\u00a01: прибавок нет, первая с ур.\u00a05", "Опыт 0, до ур.\u00a02 ещё 4"]);
+    expect(levelLines(slingers(1, 13))).toEqual(["Отряд, ур.\u00a04: прибавок нет, первая с ур.\u00a05", "Опыт 13, до ур.\u00a05 ещё 1"]);
+    expect(levelLines(slingers(1, 14))).toEqual(["Отряд, ур.\u00a05: атака +1, защита +1", "Опыт 14, до ур.\u00a06 ещё 3"]);
+    expect(levelLines(hurlers(1, 55))).toEqual(["Отряд, ур.\u00a015, ступень I «Натиск»: атака +2, защита +2", "Опыт 55, до ур.\u00a016 ещё 5"]);
   });
 
   it("at the limit of its stage a stack is ready, one of no faction can gain no more", () => {
     expect(levelLines(slingers(1, 30))[1]).toBe("Опыт 30, больше ступень не вмещает: отряд готов к развитию");
-    expect(levelLines(hurlers(1, 80))).toEqual(["Уровень 20, ступень I «Натиск»: атака +2, защита +2", "Опыт 80, больше ступень не вмещает: отряд готов к развитию"]);
-    expect(levelLines({ creature: "militia", exp: 30 })).toEqual(["Уровень 10: атака +1, защита +1", "Опыт 30, больше отряд не наберёт"]);
+    expect(levelLines(hurlers(1, 80))).toEqual(["Отряд, ур.\u00a020, ступень I «Натиск»: атака +2, защита +2", "Опыт 80, больше ступень не вмещает: отряд готов к развитию"]);
+    expect(levelLines({ creature: "militia", exp: 30 })).toEqual(["Отряд, ур.\u00a010: атака +1, защита +1", "Опыт 30, больше отряд не наберёт"]);
   });
 
   it("a stack that knows no morale is not told of the morale of level 30", () => {
-    for (const creature of ["boneWarrior", "sentinel"]) expect(levelLines({ creature, exp: 150 })[0]).toBe("Уровень 30: атака +3, защита +3");
-    expect(levelLines({ creature: "militia", exp: 150 })[0]).toBe("Уровень 30: атака +3, защита +3, боевой дух +1");
+    for (const creature of ["boneWarrior", "sentinel"]) expect(levelLines({ creature, exp: 150 })[0]).toBe("Отряд, ур.\u00a030: атака +3, защита +3");
+    expect(levelLines({ creature: "militia", exp: 150 })[0]).toBe("Отряд, ур.\u00a030: атака +3, защита +3, боевой дух +1");
   });
 
   it("the mark on the picture is the number and the sign, read aloud with the name and the number", () => {
     const stacks = [slingers(12), slingers(12, 30), hurlers(12, 30), hurlers(12, 80)];
     expect(stacks.map(stackMark)).toEqual([{ level: 1, sign: "" }, { level: 10, sign: "" }, { level: 10, sign: "I" }, { level: 20, sign: "I" }]);
-    expect(stacks.map(stackLabel)).toEqual(["Пращник: 12, уровень 1", "Пращник: 12, уровень 10", "Метатель: 12, уровень 10, ступень I", "Метатель: 12, уровень 20, ступень I"]);
+    expect(stacks.map(stackLabel)).toEqual(["Пращник: 12\u00a0— отряд, ур.\u00a01", "Пращник: 12\u00a0— отряд, ур.\u00a010", "Метатель: 12\u00a0— отряд, ур.\u00a010, ступень I", "Метатель: 12\u00a0— отряд, ур.\u00a020, ступень I"]);
   });
 
   it("another stage and another direction are a sign and a name: no word is built for a number of them", () => {
@@ -57,7 +57,7 @@ describe("the words of a stack", () => {
     t.directions.swiftness = "Быстрота";
     try {
       expect(stackMark({ creature: "testFifth", exp: 150 })).toEqual({ level: 30, sign: "IV" });
-      expect(levelLines({ creature: "testFifth", exp: 150 }, false)).toEqual(["Уровень 30, ступень IV «Быстрота»: атака +3, защита +3, боевой дух +1"]);
+      expect(levelLines({ creature: "testFifth", exp: 150 }, false)).toEqual(["Отряд, ур.\u00a030, ступень IV «Быстрота»: атака +3, защита +3, боевой дух +1"]);
     } finally {
       delete CREATURES.testFifth;
       delete t.directions.swiftness;
@@ -77,7 +77,7 @@ describe("the words of a stack", () => {
     const { state } = captivityWorld();
     const hero = placeHero(state, { defId: ORDER_HEROES[0], owner: 0, x: 5, y: 5, army: [hurlers(12, 80), bearers(3)] });
     const text = heroInfoText(createWorld(state), 0, hero.id);
-    expect(text).toContain("Метатель: 12, уровень 20, ступень I\nЩитоносец: 3, уровень 1");
+    expect(text).toContain("Метатель: 12\u00a0— отряд, ур.\u00a020, ступень I\nЩитоносец: 3\u00a0— отряд, ур.\u00a01");
   });
 
   it("the battle card and the badge: an army's stack, a neutral one and a copy; no mark for a machine and a summoned stack", () => {
@@ -132,7 +132,7 @@ describe("the question before a merge that costs an increase or the readiness", 
     const before = JSON.stringify(state);
     void act();
     await settle();
-    expect(dialog()).toMatchObject({ title: "Отряд потеряет уровни", buttons: [{ label: "Объединить", primary: true }, { label: "Отмена" }] });
+    expect(dialog()).toMatchObject({ title: "Отряд потеряет опыт", buttons: [{ label: "Объединить", primary: true }, { label: "Отмена" }] });
     expect(dialog()!.text).toContain(shown);
     expect(JSON.stringify(state)).toBe(before);
     await press(1);
@@ -146,21 +146,21 @@ describe("the question before a merge that costs an increase or the readiness", 
   }
 
   it("a hire in the town", async () => {
-    await declineThenAccept(() => controller.town.recruit("slinger", 10, "visiting"), "Пращник: уровень 10 → 5, к развитию больше не готов", () => slings(hero.army), [slingers(20, 15)]);
+    await declineThenAccept(() => controller.town.recruit("slinger", 10, "visiting"), "Пращник: отряд, ур.\u00a010 → 5, к развитию больше не готов", () => slings(hero.army), [slingers(20, 15)]);
   });
 
   it("a hire at a map dwelling", async () => {
     state.objects.push({ id: 900, kind: "dwelling", x: hero.x, y: hero.y, creature: "slinger", owner: 0, available: 40 });
     useTown.setState({ dwellingId: 900 });
-    await declineThenAccept(() => controller.town.recruitAtDwelling(40), "Пращник: уровень 10 → 2, к развитию больше не готов", () => slings(hero.army), [slingers(50, 6)]);
+    await declineThenAccept(() => controller.town.recruitAtDwelling(40), "Пращник: отряд, ур.\u00a010 → 2, к развитию больше не готов", () => slings(hero.army), [slingers(50, 6)]);
   });
 
   it("a transfer between the rows of the town, and a hero's entry into the garrison", async () => {
     town.garrison = [slingers(10)];
     const move = () => controller.town.moveStack({ kind: "hero", heroId: hero.id }, 0, { kind: "garrison", townId: town.id }, 0);
-    await declineThenAccept(move, "Пращник: уровень 10 → 5, к развитию больше не готов", () => slings(town.garrison), [slingers(20, 15)]);
+    await declineThenAccept(move, "Пращник: отряд, ур.\u00a010 → 5, к развитию больше не готов", () => slings(town.garrison), [slingers(20, 15)]);
     hero.army.push(slingers(30));
-    await declineThenAccept(() => controller.town.swapTownHeroes(), "Пращник: уровень 5 → 2", () => slings(hero.army), [slingers(50, 6)]);
+    await declineThenAccept(() => controller.town.swapTownHeroes(), "Пращник: отряд, ур.\u00a05 → 2", () => slings(hero.army), [slingers(50, 6)]);
   });
 
   it("a move inside the hero's army on its screen", async () => {
@@ -170,17 +170,17 @@ describe("the question before a merge that costs an increase or the readiness", 
       await controller.hero.tapStack(ref, 0);
       await controller.hero.tapStack(ref, 1);
     };
-    await declineThenAccept(act, "Пращник: уровень 8 → 4", () => hero.army, [slingers(20, 13)]);
+    await declineThenAccept(act, "Пращник: отряд, ур.\u00a08 → 4", () => hero.army, [slingers(20, 13)]);
   });
 
   it("an exchange between two heroes and a stack that joins go the same way (the controller's run)", async () => {
     const other = placeHero(state, { defId: ORDER_HEROES[1], owner: 0, x: hero.x + 1, y: hero.y, army: [slingers(10)] });
     controller.setWorld(createWorld(state));
     const exchange: Command = { type: "moveStack", from: { kind: "hero", heroId: hero.id }, fromSlot: 0, to: { kind: "hero", heroId: other.id }, toSlot: 0 };
-    await declineThenAccept(() => controller.run(exchange), "Пращник: уровень 10 → 5, к развитию больше не готов", () => other.army, [slingers(20, 15)]);
+    await declineThenAccept(() => controller.run(exchange), "Пращник: отряд, ур.\u00a010 → 5, к развитию больше не готов", () => other.army, [slingers(20, 15)]);
     const monster = { id: 901, kind: "monster" as const, x: hero.x + 1, y: hero.y + 1, creature: "slinger", count: 20, pendingReaction: { heroId: other.id, day: state.day, reaction: { kind: "join" as const } } };
     state.objects.push(monster as never);
-    await declineThenAccept(() => controller.run({ type: "acceptJoin", heroId: other.id, monsterId: 901, pay: false }), "Пращник: уровень 5 → 3", () => other.army, [slingers(40, 7)]);
+    await declineThenAccept(() => controller.run({ type: "acceptJoin", heroId: other.id, monsterId: 901, pay: false }), "Пращник: отряд, ур.\u00a05 → 3", () => other.army, [slingers(40, 7)]);
   });
 
   it("a merge that keeps every increase is done at once", async () => {
@@ -202,7 +202,7 @@ describe("the window with the result of a battle", () => {
     { creature: "slinger", before: 8, gained: 10, now: 10, ready: true },
     { creature: "shieldbearer", before: 1, gained: 4, now: 4, ready: false },
   ];
-  const told = "Новые уровни: Пращник — 10, Щитоносец — 4.\nОтряд готов к развитию: Пращник.";
+  const told = "Выросли: Пращник\u00a0— отряд, ур.\u00a010; Щитоносец\u00a0— отряд, ур.\u00a04.\nОтряд готов к развитию: Пращник.";
 
   it("names the stacks with a higher level than before the battle and those that are ready", () => {
     expect(leveledLine([event(0, stacks)], 0)).toBe(told);

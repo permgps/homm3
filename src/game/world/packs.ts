@@ -7,6 +7,7 @@ import { CREATURES, FACTIONS, stackAiValue, stageForms } from "../content";
 import {
   GENERATED_DISPOSITION_WEIGHTS,
   GUARD_MAX_AVERAGE_COUNT,
+  GUARD_MAX_STAGE,
   GUARD_MIN_AVERAGE_COUNT,
   GUARD_MIN_TOTAL,
   GUARD_PROTECTION,
@@ -29,9 +30,6 @@ export const ALL_TIERS: readonly Tier[] = [1, 2, 3, 4, 5, 6, 7];
 export function creatureStage(id: string): number {
   return CREATURES[id]?.stage ?? 0;
 }
-
-/** The highest stage of a guard nothing else allows more: all the generator draws. */
-const GUARD_MAX_STAGE = 1;
 
 /**
  * The creatures a guard of this tier may be: every creature of the tier up to stage `maxStage` that is not summoned

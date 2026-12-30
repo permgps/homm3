@@ -196,6 +196,9 @@ road kind of a road tile = cobblestone within TOWN_ROAD_RADIUS of a town, else g
 | `HOME_MINE_GUARD_TIERS` | `[1, 2]` | `our value` |
 | `ZONE_TILES_PER_TREASURE_GROUP` | 64 | `our value` |
 | `MAP_DENSITY`, `DEFAULT_MAP_DENSITY` | the table of *Density of the map*; `normal` | `our value` |
+| `DENSITY_PLACES_TRIED` | 4: an added thing takes the best of so many random places; with more of them a dense map becomes an even grid | `our value` |
+| `DENSITY_EDGE` | 2 (tiles kept free of added things around the edge) | `our value` |
+| `GUARD_MAX_STAGE` | 1 (the highest stage of a guard's creature) | `our value` |
 | `GROUP_VALUE_DIVISOR` | 4 | [template editor](https://heroes.thelazy.net/index.php/Template_Editor): an object between total ÷ 4 and the total |
 | `HOME_MINES` | `["wood", "ore"]` (at every town) | [random map](https://heroes.thelazy.net/index.php/Random_Map) for a player's first town; every town is `our value` |
 | `HOME_MINE_DISTANCE` | `[4, 6]` (tiles from the town) | `our value` |

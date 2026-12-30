@@ -38,9 +38,9 @@ export function unitMark(unit: BattleUnit): StackMark | null {
   return unit.machine !== null || (unit.summoned && unit.cloneOf === undefined) ? null : stackMark(unit);
 }
 
-/** A label with the mark in words after it, for a reader of the screen. */
+/** The name and the number of a stack with its mark in words after them. */
 export function withMark(label: string, mark: StackMark | null): string {
-  return mark ? `${label}, ${t.levels.aloud(mark.level, mark.sign)}` : label;
+  return mark ? t.levels.marked(label, mark.level, mark.sign) : label;
 }
 
 /** What a stack's slot is called: its name, number, level and stage. */
@@ -100,7 +100,7 @@ export function leveledLine(events: readonly GameEvent[], me: number): string {
   const risen = stacks.filter((s) => s.now > s.before);
   const ready = stacks.filter((s) => s.ready);
   return [
-    ...(risen.length > 0 ? [t.levels.risen(risen.map((s) => t.levels.risenStack(creatureName(s.creature), s.now)).join(", "))] : []),
+    ...(risen.length > 0 ? [t.levels.risen(risen.map((s) => t.levels.risenStack(creatureName(s.creature), s.now)).join("; "))] : []),
     ...(ready.length > 0 ? [t.levels.ready(ready.map((s) => creatureName(s.creature)).join(", "))] : []),
   ].join("\n");
 }
