@@ -2,6 +2,14 @@
 // aimed strike, after which the former one returns. Pure numbers; the scene puts the field where it says.
 // docs/mechanics/battle-interface.md#aiming-a-strike
 
+/** The part of the screen nothing lies over. */
+export interface FreePart {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /** How the field is fitted: desktop (centred, full margin), compact (thin margin), portrait (thin, at the top). */
 export type BattleFit = "desktop" | "compact" | "portrait";
 
@@ -38,6 +46,11 @@ export class FieldView {
   /** The view before the field came closer by itself: its zoom and the field point in the middle of the screen. */
   private home: { zoom: number; x: number; y: number } | null = null;
 
+  /** While the field stands under an aim: its edges stop at those of the free part, so that no row is left under a bar. */
+  private free: FreePart | null = null;
+  /** How many times the player has moved the field. */
+  moves = 0;
+
   constructor(private readonly field: FieldSize) {}
 
   /** Fits the field into the screen. A view that was zoomed in keeps its zoom and the field point in the middle (a resize or a rotation). */
@@ -47,6 +60,7 @@ export class FieldView {
     this.screen = { width, height };
     this.fit = { scale: Math.min(width / (this.field.width - trim * 2), height / (this.field.height - trim * 2), MAX_FIT), trim, top: fit === "portrait" };
     this.glide = null;
+    this.free = null;
     this.place = zoom > 1 ? this.around(middle, zoom) : this.clamp({ x: 0, y: 0, scale: this.fit.scale });
   }
 
@@ -71,23 +85,29 @@ export class FieldView {
 
   /**
    * The nearest view that keeps the field on the screen: along an axis where the trimmed field is longer than the
-   * screen its edges stay outside the screen; where it is shorter, it is placed as the fitted view places it.
+   * screen its edges stay outside the screen; where it is shorter, it is placed as the fitted view places it. With a
+   * `free` part the same holds for that part instead of the screen; there a shorter field may also stand anywhere in it
+   * (`loose`), to make room for a window beside what is aimed at.
    */
-  clamp({ x, y, scale: asked }: FieldPlace): FieldPlace {
+  clamp({ x, y, scale: asked }: FieldPlace, free: FreePart | null = this.free, loose = free !== null): FieldPlace {
     const { trim, top } = this.fit;
     const scale = Math.max(this.fit.scale, Math.min(this.maxScale, asked));
-    const axis = (at: number, length: number, screen: number, start: boolean): number => {
+    const { left, top: upper, right, bottom } = free ?? { left: 0, top: 0, right: this.screen.width, bottom: this.screen.height };
+    const axis = (at: number, length: number, from: number, to: number, start: boolean): number => {
       const size = (length - trim * 2) * scale;
-      const placed = size <= screen ? (start ? 0 : (screen - size) / 2) : Math.min(0, Math.max(screen - size, at + trim * scale));
+      const fitted = size <= to - from;
+      const asks = at + trim * scale;
+      const placed = !fitted ? Math.min(from, Math.max(to - size, asks)) : loose ? Math.max(from, Math.min(to - size, asks)) : start ? from : (from + to - size) / 2;
       return placed - trim * scale;
     };
-    return { scale, x: axis(x, this.field.width, this.screen.width, false), y: axis(y, this.field.height, this.screen.height, top) };
+    return { scale, x: axis(x, this.field.width, left, right, false), y: axis(y, this.field.height, upper, bottom, top) };
   }
 
   /** The player moves the field: it stops gliding, and the view the player leaves stays after the aim. */
   private take(): void {
     this.glide = null;
     this.home = null;
+    this.moves++;
   }
 
   /**
@@ -124,18 +144,21 @@ export class FieldView {
     this.place = this.around(point, this.zoom);
   }
 
-  /** The field comes closer by itself; `release` takes it back. */
-  focus(place: FieldPlace): void {
+  /** The field comes closer by itself, within the free part of the screen; `release` takes it back. */
+  focus(place: FieldPlace, free: FreePart | null = null): void {
     this.home ??= { zoom: this.zoom, ...this.middle(this.glide?.to ?? this.place) };
+    this.free = free;
     this.glide = { from: this.place, to: this.clamp(place), t: 0 };
   }
 
-  /** Back to the view before `focus`, unless the player has moved the field since. */
+  /** Back to the view before `focus`; a view the player has moved since stays, and only comes back onto the whole screen. */
   release(): void {
-    if (!this.home) return;
-    const { zoom, ...point } = this.home;
+    const { home } = this;
+    if (!home && !this.free) return;
     this.home = null;
-    this.glide = { from: this.place, to: zoom > 1 ? this.around(point, zoom) : this.clamp({ x: 0, y: 0, scale: this.fit.scale }), t: 0 };
+    this.free = null;
+    const now = this.glide?.to ?? this.place;
+    this.glide = { from: this.place, to: !home ? this.clamp(now) : home.zoom > 1 ? this.around(home, home.zoom) : this.clamp({ x: 0, y: 0, scale: this.fit.scale }), t: 0 };
   }
 
   /** A frame of the glide; true while the view changes. */

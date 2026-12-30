@@ -45,7 +45,7 @@ import { drawBattleRelief } from "./battleRelief";
 import { BattleAim, type AimView } from "./battle/battleAim";
 import { BattleFigure, SHADOW_ALPHA, type FigureAction } from "./battle/battleFigure";
 import { BattleZones, type ZoneMarks } from "./battle/battleZones";
-import { FieldView, type BattleFit, type FieldPlace } from "./battle/fieldView";
+import { FieldView, type BattleFit, type FieldPlace, type FreePart } from "./battle/fieldView";
 import { playBreath } from "./effects/breathJets";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
 import type { GroundTextures } from "./TerrainLayer";
@@ -395,14 +395,19 @@ export class BattleScene {
     return this.view.place;
   }
 
-  /** The nearest place the field may take. */
-  clampField(place: FieldPlace): FieldPlace {
-    return this.view.clamp(place);
+  /** The nearest place the field may take with its edges at those of the free part of the screen; `loose`: a short field anywhere in it. */
+  clampField(place: FieldPlace, free: FreePart, loose: boolean): FieldPlace {
+    return this.view.clamp(place, free, loose);
   }
 
-  /** Moves the field smoothly to a place, until `releaseField`. */
-  focusField(place: FieldPlace): void {
-    this.view.focus(place);
+  /** Moves the field smoothly to a place in the free part of the screen, until `releaseField`. */
+  focusField(place: FieldPlace, free: FreePart): void {
+    this.view.focus(place, free);
+  }
+
+  /** How many times the player has moved the field. */
+  get fieldMoves(): number {
+    return this.view.moves;
   }
 
   /** The view before `focusField` returns, unless the player has moved the field. */

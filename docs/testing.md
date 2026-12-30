@@ -102,6 +102,7 @@ For automated checks use Playwright: desktop Chromium, and the iPhone 15 device 
 - Every tap target is at least 44×44 CSS px.
 - Every action works without hover and without a keyboard: map (tap = select/plan/go, long-press = info, drag, pinch), drawer, kingdom, settings (save, load, new map), end turn, battle (tap to aim, tap again to act, long-press = stack card, wait/defend/auto/log).
 - No information only in `title` tooltips.
+- While a strike or a breath is aimed, the target, the shown place, every marker and the line lie under no window (the forecast, the status line of two lines, the row «Чем бить», the hint to turn the phone), and a tap on any marker moves the figure: aim at the lowest and the highest rows and at a large stack, on 360×640 too.
 - Dialogs fit the screen and scroll inside.
 - Desktop look and hotkeys are unchanged.
 - The console is clean.

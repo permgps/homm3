@@ -2,6 +2,7 @@
 // state into what the field, the status line and the forecast window show. The session asks it first and sends the action.
 import {
   hexIndex,
+  hexStep,
   movePath,
   occupiedHexes,
   stacksOnLine,
@@ -207,14 +208,15 @@ export class StrikeAim {
     const type = strikeType(this.aim, ctx);
     const target = this.target();
     if (goesByLine(type)) return this.publishLine(ctx, type);
-    const places = target && choosesPlace(type) ? ctx.places(type, target.id).flatMap((p) => [...p.covers]) : [];
+    const places = target && choosesPlace(type) ? ctx.places(type, target.id).map((p) => p.covers) : [];
     battleUI.setAim({
       options: ctx.options,
       type,
       targetId: this.aim.targetId,
       aimed: this.aim.place !== null,
       touch: this.byTouch,
-      clash: target ? [...occupiedHexes(target), ...places] : [],
+      clash: target ? [...occupiedHexes(target), ...places.flat()] : [],
+      marks: places,
       shooter: target && !choosesPlace(type) ? occupiedHexes(ctx.unit) : [],
     });
   }
@@ -230,6 +232,8 @@ export class StrikeAim {
       aimed: line !== null,
       touch: this.byTouch,
       clash: line ? [...occupiedHexes(ctx.unit), ...ctx.lines().flatMap((l) => [...l.covers]), ...line.hexes] : [],
+      // On a hex an enemy stands on the marker is at the far edge.
+      marks: line ? ctx.lines().map((l) => (this.foeOn(l.hexes[0]) ? [l.hexes[0], hexStep(l.hexes[0], l.place.direction)] : [l.hexes[0]])) : [],
       shooter: hit.flatMap((u) => occupiedHexes(u)),
     });
   }

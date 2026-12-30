@@ -129,7 +129,12 @@ export class BattleSession implements BattlePlaybackHost {
   async run(opening?: GameEvent[]): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
     battleUI.reset();
-    battleUI.setField((hex) => this.scene.hexSpot(hex), { now: () => this.scene.fieldPlace(), clamp: (place) => this.scene.clampField(place), focus: (place) => this.scene.focusField(place) });
+    battleUI.setField((hex) => this.scene.hexSpot(hex), {
+      now: () => this.scene.fieldPlace(),
+      clamp: (place, free, loose) => this.scene.clampField(place, free, loose),
+      focus: (place, free) => this.scene.focusField(place, free),
+      moves: () => this.scene.fieldMoves,
+    });
     const first = opening ?? openingEvents(this.b);
     // The round line comes first (a round-1 volley is part of that round), unless the opening reports the round's start.
     if (this.b.phase === "fight" && !first.some((e) => e.type === "roundStarted")) this.write(t.battle.round(this.b.round), true);
@@ -427,6 +432,9 @@ export class BattleSession implements BattlePlaybackHost {
       this.taps.clear();
     }
     this.scene.setSpellPreview(preview);
+    if (!preview && useBattleUI.getState().spell.length > 0) this.scene.releaseField();
+    const reached = this.b.units.filter((u) => preview?.affected.includes(u.id)).flatMap((u) => occupiedHexes(u));
+    battleUI.setSpell(preview?.hex ? [preview.hex, ...reached] : []);
   }
 
   /** A panel button: wait, defend, the auto toggle, the handing over of the banner («Передать знамя»), the end of the tactics phase («Тактика: начать бой»), or a confirmed exit («Бежать», «Сдаться»). */

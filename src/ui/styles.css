@@ -1793,6 +1793,7 @@ label {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: max-content;
   max-width: calc(100% - 20px);
   padding: 4px 4px 4px 12px;
   background: rgba(26, 16, 9, 0.92);
@@ -1801,9 +1802,12 @@ label {
   font-size: 14px;
   transform: translateX(-50%);
   z-index: 3;
+  /* A touch beside the cross is meant for the field. */
+  pointer-events: none;
 }
 
 .rotate-hint .btn {
+  pointer-events: auto;
   flex: none;
   width: var(--tap);
   height: var(--tap);
@@ -1814,9 +1818,10 @@ label {
 }
 
 /* The forecast of an aimed strike: a line per cause that changes the damage. It is moved over the field from this corner
-   (src/app/battle/forecastPlace.ts) to the place that covers least of the aimed stack and the stacks beside it: at the
-   bottom or at the top, in the middle or at a side. Of equal places it takes the middle at the bottom, or at the top
-   when the aim is low; on an upright phone, with free room under the field, the bottom also for a low aim. */
+   (src/app/battle/forecastPlace.ts) to a place that covers nothing aimed at and as little as can be of the stacks beside
+   it: at the bottom or at the top, in the middle or at a side, else wherever there is room. Of equal places it takes the
+   middle at the bottom, or at the top when the aim is low; on an upright phone, with free room under the field, the
+   bottom also for a low aim. */
 .strike-forecast {
   grid-area: map;
   place-self: start;
@@ -1999,7 +2004,7 @@ label {
 }
 
 .app[data-layout="portrait"]:has(> .strike-types) .rotate-hint {
-  bottom: calc(var(--types-h) + var(--status-h) + 10px);
+  bottom: calc(var(--types-h) + var(--status-h) + 2px);
 }
 
 [data-layout="compact-landscape"] .strike-types {

@@ -27,6 +27,7 @@ import { t } from "../i18n";
 import { PaintedImage } from "./PaintedImage";
 import { Ranges } from "./Ranges";
 import { heroPic, unitPic } from "./pictures";
+import { AimFrame } from "./battle/AimFrame";
 import { BannerButton, BannerChoice } from "./battle/BannerButton";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
 import { StrikeForecast } from "./battle/StrikeForecast";
@@ -289,6 +290,7 @@ export function BattlePanel() {
         <More />
       </aside>
       <StrikeForecast />
+      <AimFrame />
       <BattleOverlays side={v.side} />
     </>
   );
@@ -477,6 +479,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
       </BattleSheet>
       {portrait ? <StrikeTypes /> : null}
       <StrikeForecast />
+      <AimFrame />
       <BattleOverlays side={v.side} />
     </>
   );
@@ -509,10 +512,18 @@ export function BattleLogSheet() {
   );
 }
 
-/** Portrait battle: suggests turning the phone; dismissed for the rest of the session. */
+/** Something is aimed at on the field, or is to be: a strike, the directions of a breath, a spell, the place of a stack, who gets the banner. */
+function useAiming(): boolean {
+  const strike = useBattleUI((s) => (s.aim !== null && (s.aim.aimed || s.aim.type === "lineBreath")) || s.passing || s.tacticsUnit !== null);
+  const spell = useMagicUI((s) => s.targeting?.kind === "battle");
+  return strike || spell;
+}
+
+/** Portrait battle: suggests turning the phone; gives way to an aim, and dismissed it is gone for the rest of the session. */
 export function RotateHint() {
   const show = useUI((s) => s.battle !== null && s.layout === "portrait" && !s.rotateHintDismissed);
-  if (!show) return null;
+  const aiming = useAiming();
+  if (!show || aiming) return null;
   return (
     <div className="rotate-hint" role="note">
       <span>{t.ui.battle.rotateHint}</span>

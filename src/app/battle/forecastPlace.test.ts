@@ -1,6 +1,6 @@
 // The place of the forecast window: a field of 500 × 300 px, a window of 160 × 80 px.
 import { describe, expect, it } from "vitest";
-import { placeForecast, type Box, type ForecastSurroundings } from "./forecastPlace";
+import { freeBox, hasRoom, placeForecast, type Box, type ForecastSurroundings } from "./forecastPlace";
 
 const FIELD: Box = { left: 0, top: 50, right: 500, bottom: 350 };
 const bar = (top: number, bottom: number): Box => ({ left: 0, top, right: 500, bottom });
@@ -46,5 +46,39 @@ describe("the place of the forecast window", () => {
     const small: Box = { left: 0, top: 0, right: 300, bottom: 160 };
     const at = place({ field: small, line: { left: 0, top: 0, right: 300, bottom: 60 }, others: [{ left: 50, top: 12, right: 250, bottom: 130 }], prefer: "top" });
     expect(at.y).toBe(68);
+  });
+
+  it("finds the one place left when each of the usual ones would cover something aimed at", () => {
+    // The spots fill the bottom row and the corners of the top one: only between the middle and the left is there room.
+    const spot = (x: number, y: number) => ({ x, y, r: 20 });
+    const target = [spot(40, 80), spot(330, 80), spot(460, 80)];
+    const places = [60, 160, 260, 360, 460].map((x) => spot(x, 310));
+    const { x, y } = place({ target, places, size: { width: 160, height: 190 } });
+    expect(x).toBeGreaterThanOrEqual(57);
+    expect(x + 160).toBeLessThanOrEqual(313);
+    expect(y).toBeGreaterThanOrEqual(58);
+    expect(y + 190).toBeLessThanOrEqual(290);
+  });
+
+  it("with no free place at all covers a place, never the target or a marker", () => {
+    const narrow: Box = { left: 0, top: 0, right: 176, bottom: 200 };
+    const at = (more: Partial<ForecastSurroundings>) => place({ field: narrow, line: null, ...more }).y;
+    const [high, low] = [{ x: 88, y: 50, r: 30 }, { x: 88, y: 150, r: 20 }];
+    // Upper and lower half are taken; the smaller cover of the two would be the lower one.
+    expect(at({ places: [high], target: [low] })).toBeLessThan(50);
+    expect(at({ places: [high, low], marks: [{ x: 88, y: 170, r: 10 }] })).toBeLessThan(80);
+  });
+});
+
+describe("the free part of the field", () => {
+  it("lies between the bars, and a window has room in it or not", () => {
+    const free = freeBox(FIELD, [bar(50, 90), bar(310, 350)]);
+    expect(free).toEqual({ left: 0, top: 90, right: 500, bottom: 310 });
+    const size = { width: 400, height: 100 };
+    expect(hasRoom(free, size, [])).toBe(true);
+    expect(hasRoom(free, size, [{ left: 200, top: 210, right: 300, bottom: 300 }])).toBe(true);
+    expect(hasRoom(free, size, [{ left: 200, top: 180, right: 300, bottom: 220 }])).toBe(false);
+    expect(hasRoom(free, { width: 100, height: 210 }, [])).toBe(false);
+    expect(hasRoom(free, { width: 0, height: 0 }, [free])).toBe(true);
   });
 });

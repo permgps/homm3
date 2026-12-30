@@ -2,7 +2,7 @@
 // Oracle: docs/mechanics/battle-interface.md#aiming-a-strike (Small field).
 import { describe, expect, it } from "vitest";
 import { FieldView } from "../../render/battle/fieldView";
-import { frameClash, type ClashFrame } from "./aimFrame";
+import { clashIsClear, frameClash, type ClashFrame } from "./aimFrame";
 import type { HexSpot } from "./forecastPlace";
 
 const HEX = 50;
@@ -67,6 +67,64 @@ describe("frameClash", () => {
     expect(x(far, 700)).toBeLessThan(380);
   });
 
+  /** The phone with the free part of the screen given to the view, as the battle does it. */
+  const lifted = (view: FieldView, clash: [number, number][], more: Partial<ClashFrame> = {}) => {
+    const to = frameClash(frame(view, clash, { clamp: (p, free, loose) => view.clamp(p, free, loose), ...more }));
+    if (to) view.focus(to, to.free);
+    settle(view);
+    return frame(view, clash, more);
+  };
+  const bottom = (view: FieldView, points: [number, number][]) => Math.max(...spots(view, points).map((s) => s.y + s.r));
+  const LAST: [number, number][] = [[400, 570], [350, 570], [450, 570]];
+
+  it("lifts the last row of the field over a bar at the bottom, also one of two lines", () => {
+    for (const top of [560, 520]) {
+      const view = phone();
+      const bars = [{ left: 0, top, right: 400, bottom: 600 }];
+      // On the screen alone the row would end at 599 px at best.
+      const seen = lifted(view, LAST, { bars, screen: { width: 400, height: 600 } });
+      expect(view.place.scale * HEX).toBeGreaterThanOrEqual(44);
+      expect(bottom(view, LAST)).toBeLessThanOrEqual(top + 0.5);
+      expect(clashIsClear(seen)).toBe(true);
+    }
+  });
+
+  it("draws the hexes smaller than 44 px only when a long window leaves no room beside them", () => {
+    const short = phone();
+    lifted(short, RING, { window: { width: 384, height: 200 } });
+    expect(short.place.scale * HEX).toBeGreaterThanOrEqual(44);
+    const long = phone();
+    const seen = lifted(long, RING, { window: { width: 384, height: 330 } });
+    expect(long.place.scale * HEX).toBeLessThan(44);
+    expect(clashIsClear(seen)).toBe(true);
+    // The best there is: it is not moved again.
+    expect(frameClash({ ...seen, clamp: (p, free, loose) => long.clamp(p, free, loose) })).toBeNull();
+  });
+
+  it("keeps room for a line that may grow and a longer window where there is enough, and does without it where not", () => {
+    const grown = { bars: [{ left: 0, top: 540, right: 400, bottom: 600 }], window: { width: 200, height: 100 } };
+    const view = phone();
+    lifted(view, LAST, { spare: grown });
+    expect(bottom(view, LAST)).toBeLessThanOrEqual(540.5);
+    const tight = phone();
+    const seen = lifted(tight, LAST, { spare: { ...grown, window: { width: 384, height: 520 } } });
+    expect(clashIsClear(seen)).toBe(true);
+    expect(tight.place.scale * HEX).toBeGreaterThanOrEqual(44);
+  });
+
+  it("without coming closer only moves the field as far as something is covered", () => {
+    const view = phone();
+    view.zoomAt(1.6, 200, 0);
+    const scale = view.place.scale;
+    expect(frameClash(frame(view, [[400, 100]], { nearer: false, window: { width: 0, height: 0 } }))).toBeNull();
+    view.panBy(0, -9999);
+    const none = { nearer: false, window: { width: 0, height: 0 }, bars: [{ left: 0, top: 440, right: 400, bottom: 600 }] };
+    expect(clashIsClear(frame(view, LAST, none))).toBe(false);
+    lifted(view, LAST, none);
+    expect(view.place.scale).toBeCloseTo(scale, 6);
+    expect(bottom(view, LAST)).toBeLessThanOrEqual(440.5);
+  });
+
   it("nothing to show: nothing to do", () => {
     expect(frameClash(frame(phone(), []))).toBeNull();
   });
@@ -114,6 +172,22 @@ describe("the view of the field", () => {
       settle(view);
       expect(view.place).toEqual(mine);
     }
+  });
+
+  it("under an aim the player's drag ends at the free part, and after it the field comes back onto the whole screen", () => {
+    const view = phone();
+    view.focus({ x: -200, y: -100, scale: 1.1 }, { left: 0, top: 0, right: 400, bottom: 500 });
+    settle(view);
+    const before = view.moves;
+    view.panBy(-30, -9999);
+    expect(view.moves).toBe(before + 1);
+    expect(view.place.y + 600 * 1.1).toBeCloseTo(500, 6);
+    const { x } = view.place;
+    view.release();
+    settle(view);
+    expect(view.place.x).toBeCloseTo(x, 6);
+    expect(view.place.y + 600 * 1.1).toBeCloseTo(600, 6);
+    expect(view.place.scale).toBe(1.1);
   });
 
   it("keeps its zoom when the phone is turned, and never leaves the screen or passes a hex of 60 px", () => {

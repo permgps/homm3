@@ -460,11 +460,11 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
 | Save the game | «Сохранить» in the «…» sheet, on your move (on a tablet the button stands in the panel) |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
-| A small field comes closer | While you aim, the field enlarges by itself until the enemy and the places around it are large enough to tap, and returns after the strike or «Отмена», unless you have moved it meanwhile |
+| A small field comes closer | While you aim, the field enlarges by itself until the enemy and the places around it are large enough to tap, and returns after the strike or «Отмена», unless you have moved it meanwhile. No window lies over the enemy, the figure or the markers, in the last row of the field too |
 | Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
 | Move the zoomed field | Drag with one finger (two fingers also drag while pinching). A pinch or drag never moves, attacks or casts |
 
-On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed), and the field can be zoomed so every hex is a comfortable touch target. The battle starts with the whole field in view; the zoom stays through the turns. The same zoom works on a tablet. With a mouse the field always fits the window.
+On a phone held upright the battlefield is small; the game suggests turning the phone (the hint can be dismissed, and gives way while you aim), and the field can be zoomed so every hex is a comfortable touch target. The battle starts with the whole field in view; the zoom stays through the turns. The same zoom works on a tablet. With a mouse the field always fits the window.
 
 ## Right-hand panel buttons
 
