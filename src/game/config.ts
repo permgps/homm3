@@ -900,11 +900,11 @@ export const AI_COVER_VALUE_PERCENT = 30; // docs/mechanics/battle-ai.md#zones
 export const AI_GUARD_RADIUS = 3; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
 /** A closed way to the shooters, and every longer one, counts so many turns. */
 export const AI_GUARD_CLOSED_TURNS = 9; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
+/** So many rounds the guards also close the free hexes beside the shooters; then they change places only for more turns. */
+export const AI_GUARD_FORMING_ROUNDS = 2; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
 /** An enemy that can be at a shooter within so many turns comes, whatever its side does. */
 export const AI_GUARD_NEAR_TURNS = 1; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
-/** While nobody comes, the guard goes on only when the own shots take more than so many percent of what the enemy's take. */
-export const AI_GUARD_SHOTS_PERCENT = 150; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
-/** After this round of a battle nobody guards any more. */
+/** A battle not decided after this round is one where both sides only wait: nobody guards any more. */
 export const AI_GUARD_LAST_ROUND = 30; // docs/mechanics/battle-ai.md#tactics-of-auto-battle
 /** A stack hunts the enemy's shooters when it flies or makes at least so many steps … */
 export const AI_HUNT_STEPS = 5; // docs/mechanics/battle-ai.md#tactics-of-auto-battle

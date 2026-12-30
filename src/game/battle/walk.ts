@@ -61,19 +61,30 @@ export interface Walker {
   tail: number[] | null;
   flying: boolean;
   steps: number;
+  /** Work space of `countTurns`: a formation asks for thousands of counts of one walker. */
+  work: { near: Int16Array; stands: Uint8Array; held: Uint8Array; start: Uint8Array; togo: Int16Array; bucket: Int16Array; filled: Int16Array };
 }
+
+/** No hex has more neighbours. */
+const SIDES = 6;
 
 export function walkerOf(state: GameState, b: BattleState, unit: BattleUnit, cost = enterCosts(b, unit)): Walker {
   const heads: Hex[] = Array.from({ length: b.width * b.height }, (_, i) => ({ x: i % b.width, y: Math.floor(i / b.width) }));
   const def = stackDef(unit.creature, unit.path);
+  const size = heads.length;
+  const near = heads.map((h) => hexNeighbors(b, h).map((n) => hexIndex(b, n.x, n.y)));
+  const steps = battleSteps(state, b, unit);
+  const flat = new Int16Array(size * SIDES).fill(-1);
+  for (const [i, list] of near.entries()) flat.set(list, i * SIDES);
   return {
-    hexes: heads.length,
-    near: heads.map((h) => hexNeighbors(b, h).map((n) => hexIndex(b, n.x, n.y))),
+    hexes: size,
+    near,
     price: heads.map(cost),
     closed: heads.map((_, i) => b.obstacles.includes(i) || siegeBlocks(b, i, unit)),
     tail: unit.size === 1 ? null : heads.map((h) => footprintAt(unit, h)[1]).map((t) => (inField(b, t.x, t.y) ? hexIndex(b, t.x, t.y) : -1)),
     flying: !!def && hasAbility(def, "flying"),
-    steps: battleSteps(state, b, unit),
+    steps,
+    work: { near: flat, stands: new Uint8Array(size), held: new Uint8Array(size), start: new Uint8Array(size), togo: new Int16Array(size), bucket: new Int16Array(size * (steps + 1)), filled: new Int16Array(steps + 1) },
   };
 }
 
@@ -123,47 +134,58 @@ export interface WalkField {
  * (they move): 0 beside a goal, Infinity without a way. The zones of the enemies where they stand now count: a turn ends
  * where it enters one, and from inside one it is a single step. Searched backward from the goals, one turn after the
  * other: every hex from which one turn leads to a hex of the turn before. `starts` are the hexes where units stand now;
- * with `only` the count ends when all of them are known.
+ * with `only` the count ends when all of them are known, or when one of them needs fewer turns than `least`.
  */
-export function countTurns(w: Walker, field: WalkField, starts: readonly number[], only = false): number[] {
-  const { near, price, tail, flying, steps } = w;
+export function countTurns(w: Walker, field: WalkField, starts: readonly number[], only = false, least = 0): ArrayLike<number> {
+  const { hexes, price, closed, tail, flying, steps } = w;
+  const { near, stands, held, start, togo, bucket, filled } = w.work;
   const { walls, zone, beside } = field;
-  const stands = standsAt(w, walls);
-  const held = new Array<boolean>(w.hexes);
-  const turns = new Array<number>(w.hexes).fill(Infinity);
+  const turns = new Float64Array(hexes).fill(Infinity);
+  start.fill(0);
+  for (const i of starts) start[i] = 1;
   let ends: number[] = [];
   let unknown = 0;
-  for (let i = 0; i < w.hexes; i++) {
+  for (let i = 0; i < hexes; i++) {
     const t = tail ? tail[i] : i;
-    held[i] = !!zone[i] || !!zone[t];
+    stands[i] = t >= 0 && !closed[i] && !closed[t] && !walls?.[i] && !walls?.[t] ? 1 : 0;
+    held[i] = zone[i] || zone[t] ? 1 : 0;
     if (!beside[i] && !beside[t]) continue;
     turns[i] = 0;
-    if (stands[i] || starts.includes(i)) ends.push(i);
+    if (stands[i] || start[i]) ends.push(i);
   }
   if (only) for (const i of starts) if (turns[i] === Infinity) unknown++;
-  // The points of a turn's way from a hex to its end, the price of that hex itself not among them.
-  const togo = new Array<number>(w.hexes);
+  // The points of a turn's way from a hex to its end, the price of that hex itself not among them: `togo`, and the hexes
+  // by their points in `bucket`. A hex stands in a bucket once at the most, for its points only fall.
   for (let turn = 1; steps > 0 && ends.length > 0 && !(only && unknown === 0); turn++) {
     const next: number[] = [];
-    togo.fill(Infinity);
-    for (const i of ends) togo[i] = 0;
-    const byPoints: number[][] = [ends];
+    togo.fill(NO_WAY);
+    filled.fill(0);
+    for (const i of ends) {
+      togo[i] = 0;
+      bucket[filled[0]++] = i;
+    }
     for (let points = 0; points <= steps; points++) {
-      for (const i of byPoints[points] ?? []) {
+      // On foot a hex between start and end is one the unit can stand on outside every zone; in the air it is any hex.
+      const isEnd = points === 0;
+      for (let k = 0; k < filled[points]; k++) {
+        const i = bucket[points * hexes + k];
         if (togo[i] !== points) continue;
-        // On foot a hex between start and end is one the unit can stand on outside every zone; in the air it is any hex.
-        const isEnd = points === 0;
         if (!isEnd && !flying && (held[i] || !stands[i])) continue;
         const all = points + price[i];
-        for (const from of near[i]) {
+        for (let n = i * SIDES; n < (i + 1) * SIDES; n++) {
+          const from = near[n];
+          if (from < 0) break;
           if (turns[from] === Infinity && (isEnd || (!held[from] && all <= steps))) {
             turns[from] = turn;
             if (stands[from]) next.push(from);
-            if (only && starts.includes(from)) unknown--;
+            if (only && start[from]) {
+              if (turn < least) return turns;
+              unknown--;
+            }
           }
           if (all > steps || all >= togo[from]) continue;
           togo[from] = all;
-          (byPoints[all] ??= []).push(from);
+          bucket[all * hexes + filled[all]++] = from;
         }
       }
     }
@@ -172,8 +194,11 @@ export function countTurns(w: Walker, field: WalkField, starts: readonly number[
   return turns;
 }
 
+/** More points than any way of one turn has. */
+const NO_WAY = 0x7fff;
+
 /** The turns of `countTurns` toward the goals, the zones of the enemies where they stand now counted. */
-function turnsToGoals(state: GameState, b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, goals: Goal[]): number[] {
+function turnsToGoals(state: GameState, b: BattleState, unit: BattleUnit, cost: (h: Hex) => number, goals: Goal[]): ArrayLike<number> {
   const mark = (at: Iterable<number>): boolean[] => {
     const out = new Array<boolean>(b.width * b.height).fill(false);
     for (const i of at) out[i] = true;

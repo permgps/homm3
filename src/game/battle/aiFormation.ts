@@ -1,7 +1,7 @@
 // The guard of the shooters: where the stacks that do not shoot stand so that the enemy needs the most turns to get at a
 // shooter, counted with the walk of the battle AI itself. docs/mechanics/battle-ai.md#tactics-of-auto-battle
-import type { BattleState, BattleUnit, GameState, Hex } from "../core";
-import { AI_GUARD_CLOSED_TURNS, AI_GUARD_RADIUS } from "../config";
+import type { BattleState, BattleUnit, GameState, Hex, Side } from "../core";
+import { AI_GUARD_CLOSED_TURNS, AI_GUARD_FORMING_ROUNDS, AI_GUARD_RADIUS } from "../config";
 import { aiValueOf } from "./aiScore";
 import { insideWalls, onGate } from "./aiSiege";
 import { hexAt } from "./aiZones";
@@ -44,8 +44,17 @@ type Places = ReadonlyMap<number, Hex>;
 
 const standingNow = (guard: Guard): Places => new Map(guard.guards.map((u) => [u.id, { x: u.x, y: u.y }]));
 
-/** Rates formations of one moment of a battle: what does not depend on where the guards stand is worked out once. */
-export function guardRater(state: GameState, b: BattleState, guard: Guard): (places?: Places) => GuardWorth {
+/**
+ * Rates formations of one moment of a battle: what does not depend on where the guards stand is worked out once, and a
+ * formation asked for again is remembered, whichever of its stacks stands where. Null: an enemy needs fewer turns than
+ * `least`, so the formation is worse than one whose nearest enemy needs as many.
+ */
+export interface Rater {
+  (places?: Places): GuardWorth;
+  (places: Places, least: number): GuardWorth | null;
+}
+
+export function guardRater(state: GameState, b: BattleState, guard: Guard): Rater {
   const size = b.width * b.height;
   const index = (h: Hex) => hexIndex(b, h.x, h.y);
   const near = (hexes: Hex[]) => hexes.flatMap((h) => hexNeighbors(b, h)).map(index);
@@ -67,32 +76,42 @@ export function guardRater(state: GameState, b: BattleState, guard: Guard): (pla
     kinds.set(key, kind);
   }
   // Every hex of a guard on each of its heads, worked out when it is first asked for.
-  const known = new Map<string, { own: number[]; zone: number[] }>();
+  const known = new Map<string, { own: number[]; zone: number[]; key: string }>();
   const cover = (u: BattleUnit, head: Hex) => {
     const key = `${u.id} ${index(head)}`;
     let c = known.get(key);
     if (!c) {
       const hexes = hexesAt(u.size, u.facing, head);
-      known.set(key, (c = { own: hexes.map(index), zone: holdsZone(b, u) ? near(hexes) : [] }));
+      const own = hexes.map(index);
+      const held = holdsZone(b, u) ? near(hexes) : [];
+      known.set(key, (c = { own, zone: held, key: `${own}${held.length > 0 ? "z" : ""}` }));
     }
     return c;
   };
-  return (places = standingNow(guard)) => {
+  const rated = new Map<string, GuardWorth>();
+  const rate = (places: Places = standingNow(guard), least = 0): GuardWorth | null => {
+    const covers = guard.guards.flatMap((u) => (places.has(u.id) ? [cover(u, places.get(u.id)!)] : []));
+    const key = covers.map((c) => c.key).sort().join(" ");
+    const before = rated.get(key);
+    if (before) return before;
     const [w, z] = [walls.slice(), zone.slice()];
-    for (const u of guard.guards) {
-      const at = places.get(u.id);
-      if (!at) continue;
-      const c = cover(u, at);
+    for (const c of covers) {
       for (const i of c.own) w[i] = 1;
       for (const i of c.zone) z[i] = 1;
     }
     const turns: number[] = [];
     for (const { walker, starts } of kinds.values()) {
-      const count = countTurns(walker, { walls: w, zone: z, beside }, starts, true);
-      for (const i of starts) turns.push(Math.min(AI_GUARD_CLOSED_TURNS, count[i]));
+      const count = countTurns(walker, { walls: w, zone: z, beside }, starts, true, least);
+      for (const i of starts) {
+        if (count[i] < least) return null;
+        turns.push(Math.min(AI_GUARD_CLOSED_TURNS, count[i]));
+      }
     }
-    return { turns: turns.sort((p, q) => p - q), open: free.filter((i) => !w[i]).length };
+    const worth = { turns: turns.sort((p, q) => p - q), open: free.filter((i) => !w[i]).length };
+    rated.set(key, worth);
+    return worth;
   };
+  return rate as Rater;
 }
 
 /** Whether a stack with its head on the hex stands around the shooters, and for a town's defender behind its walls. */
@@ -101,6 +120,12 @@ export function besideShooters(b: BattleState, guard: Guard, unit: BattleUnit, h
   const hexes = hexesAt(unit.size, unit.facing, head);
   return guard.shooters.some((s) => occupiedHexes(s).some((h) => hexes.some((own) => hexDistance(own, h) <= AI_GUARD_RADIUS)));
 }
+
+/** Whether the hex lies in the columns in which the stacks of the side begin a battle: the edge one, and the one before it for the head of two hexes. */
+export const inOwnColumns = (b: BattleState, side: Side, head: Hex): boolean => (side === 0 ? head.x : b.width - 1 - head.x) <= 1;
+
+/** Whether a guard may end its turn with its head on the hex: around the shooters, or in the columns its side began in. */
+export const mayEnd = (b: BattleState, guard: Guard, unit: BattleUnit, head: Hex): boolean => besideShooters(b, guard, unit, head) || (!guard.walled && inOwnColumns(b, unit.side, head));
 
 /** The hexes around the shooters that are free of everything but other guards, for a stack of the unit's size; its own one always. */
 function room(b: BattleState, guard: Guard, unit: BattleUnit): Hex[] {
@@ -144,7 +169,8 @@ function inTime(state: GameState, b: BattleState, guard: Guard, unit: BattleUnit
 
 /**
  * The hex of `reach` to which the guard walks this turn on its way to its place: the one with the fewest points left, the
- * guards that stand in their places already in the way; its own hex when none is nearer.
+ * guards that stand in their places already in the way; its own hex when none is nearer. Outside the ring around the
+ * shooters it ends its turn only in the columns its side began in, so whoever stands before them has charged.
  */
 export function wayToPlace(state: GameState, b: BattleState, guard: Guard, unit: BattleUnit, places: Places, reach: ReadonlyMap<number, number>): Hex {
   const place = places.get(unit.id)!;
@@ -156,7 +182,10 @@ export function wayToPlace(state: GameState, b: BattleState, guard: Guard, unit:
   // Shut in by its own side: it comes as near as it can.
   if (left[here] === Infinity) left = wayPoints(walker, to, new Uint8Array(walker.hexes), true);
   let best = here;
-  for (const i of reach.keys()) if (left[i] < left[best] || (left[i] === left[best] && best !== here && i < best)) best = i;
+  const ends = [...reach.keys()].filter((i) => mayEnd(b, guard, unit, hexAt(b, i)));
+  // A stack far out comes back at once in round 1, or stays there: from round 2 on it counts as charging, unless the enemy
+  // never shot. Then it comes back by any hex.
+  for (const i of mayEnd(b, guard, unit, unit) || b.round <= 1 || ends.some((k) => left[k] < left[here]) ? ends : reach.keys()) if (left[i] < left[best] || (left[i] === left[best] && best !== here && i < best)) best = i;
   return hexAt(b, best);
 }
 
@@ -193,7 +222,8 @@ export function guardPlaces(state: GameState, b: BattleState, guard: Guard, rate
     let best: { hex: Hex; worth: GuardWorth; way: number } | null = had && from ? { hex: from, worth: had, way: -1 } : null;
     for (const hex of rooms.get(unit.id)!) {
       if (covers(unit, hex).some((i) => others.has(i)) || !taker(places, unit, hex)) continue;
-      const worth = rate(new Map(places).set(unit.id, hex));
+      const worth = rate(new Map(places).set(unit.id, hex), best?.worth.turns[0] ?? 0);
+      if (!worth) continue;
       const way = hexDistance(unit, hex);
       const order = best ? compareWorth(worth, best.worth) || best.way - way || compareStanding(standing(b, hex, false), standing(b, best.hex, false)) : 1;
       if (order > 0) best = { hex, worth, way };
@@ -219,7 +249,9 @@ export function guardPlaces(state: GameState, b: BattleState, guard: Guard, rate
   for (const u of units) worth = settle(fresh, u, null);
   const found = [improve(new Map(now), present), improve(fresh, worth)].filter((f) => f.places.size === units.length);
   const top = found.reduce((m, f) => (compareWorth(f.worth, m.worth) > 0 ? f : m));
-  const places = compareWorth(top.worth, present) > 0 ? top.places : new Map(now);
+  // Once formed, the stacks change places only for more turns: fewer free hexes alone would keep them moving about.
+  const formed = !among && b.round > AI_GUARD_FORMING_ROUNDS;
+  const places = (formed ? compareTurns : compareWorth)(top.worth, present) > 0 ? top.places : new Map(now);
   if (among) return places;
   // Two stacks of one size whose ways cross change places.
   for (const u of units) {

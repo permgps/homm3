@@ -116,22 +116,23 @@ What the player chooses for the stacks that the computer moves for him (T-54, wi
 - **Whose tactic.** A tactic is a preference of the player and no part of the game: it is an argument of `chooseAction` and `autoResolve`, and the commands of a battle fought at once carry it. Neither the state of the game nor a save knows it. Only the human's side has one: computer players, wandering stacks and the bench of balance pass none and play as before.
 - **`rush`** is the play of the sections above, unchanged.
 - **`guard`**, the default. While the side has a shooter with shots, its other stacks are *guards*. They stand around the shooters, at most `AI_GUARD_RADIUS` hexes from one, where the enemy needs the most turns to get at a shooter.
-  - *The count.* For every enemy stack that has to come near (it does not shoot, or has no shots left): the turns until it stands beside a shooter, by the walk of *Zones*: its steps, its size, relief, obstacles and walls, the stops in the zones of the stacks as the formation would stand, a flyer over all of it. The stacks of the formation are walls; the enemy's own stacks are not, they move. A way that is closed counts `AI_GUARD_CLOSED_TURNS`.
+  - *The count.* For every enemy stack that has to come near (it does not shoot, or has no shots left; when the enemy has only shooters, for them): the turns until it stands beside a shooter, by the walk of *Zones*: its steps, its size, relief, obstacles and walls, the stops in the zones of the stacks as the formation would stand, a flyer over all of it. The stacks of the formation are walls; the enemy's own stacks are not, they move. A way that is closed counts `AI_GUARD_CLOSED_TURNS`.
   - *Which formation is better.* The one whose nearest enemy needs more turns; of equal ones the one whose next enemy does, and so on; then the one that leaves fewer free hexes beside the shooters; then the one with the shorter ways to it, then the better ground.
   - *How it is found.* The guards take places one after another, the most valuable first, each the best beside those placed; then each looks for a better one while one is found. The same search goes from where they stand, and the better result counts. On small fields it gives the same turns as trying every placement (*Tests*, 15).
   - *In time.* A guard is given only a place it can reach before the first enemy could be at a shooter. A guard for which no place helps comes to the shooters all the same.
-  - *No wandering.* Where the stacks stand already no worse than the best formation found, nobody moves. In its place a guard waits, and having waited it defends.
+  - *No wandering.* Where the stacks stand already no worse than the best formation found, nobody moves. After `AI_GUARD_FORMING_ROUNDS` rounds they change places only for more turns, not for fewer free hexes alone. In its place a guard waits, and having waited it defends.
+  - *The way.* Outside the ring of `AI_GUARD_RADIUS` hexes around the shooters a guard ends its turn only in the columns its side began in (the edge one, and the one before it for the head of two hexes). So whoever stands before them has charged (*The charge is not called back*). A stack put far out before the battle comes back in round 1 if one turn is enough for it, else it stays where it was put.
   - *Strikes.* A guard strikes from its place, or from another place around the shooters from which the enemies need no fewer turns, when the strike has a score above 0. It leaves alone an enemy that would live to strike back and that the shots due before that enemy's turn should kill. On its way to its place it strikes only from hexes that are no detour.
 - **Shooters under `guard`** shoot and do not walk to a blow. With an enemy beside it a shooter chooses between a strike and a step back as in *Zones*. A shot beyond `LONG_SHOT_DISTANCE` is halved, so a shooter waits when an enemy still to act this round comes near enough for a better shot and cannot strike the shooter by then.
-- **When the guard ends.** From that moment the side plays as in `rush`:
-  1. no shooter of its own has shots left;
-  2. there is nobody to guard against: every enemy stack left shoots;
-  3. nobody comes, and the exchange of shots is being lost: the enemies hold back behind their own shooters or behind their walls, none is within `AI_GUARD_NEAR_TURNS` turns of a shooter, and what the own shots and ballista take in a round is worth no more than `AI_GUARD_SHOTS_PERCENT` % of what the enemy's shots, ballista and towers take. Shots that take nothing on either side are a lost exchange too, so two sides that only wait do not wait for ever. When most of the guards have crossed the middle of the field after that, they do not turn back while nobody comes;
-  4. round `AI_GUARD_LAST_ROUND` is over.
-- **`hunt`**: stacks that fly or make at least `AI_HUNT_STEPS` steps, and that can be at an enemy shooter with shots within `AI_HUNT_TURNS` turns, go for the enemy's shooters: the best strike at one of them, else the way to the nearest. The others guard. Without enemy shooters it is `guard`, and it ends with the guard. The defenders of a town do not hunt.
+- **When the guard ends.** In three cases and in no other. From that moment the side plays as in `rush`:
+  1. no shooter of its own has shots left (a side without shooters plays as in `rush` from the start);
+  2. nobody comes nearer **and** the exchange of shots is being lost: what the enemy's shots, ballista and towers take in a round is worth more than what the own shots and ballista take. Equal shots are not lost, and there is no margin;
+  3. both sides only wait: nobody comes nearer and the own shots take nothing (a spell forbids them), or `AI_GUARD_LAST_ROUND` rounds have not decided the battle. Whoever has not come by then does not come. This end holds for good, so there is always an end.
+- **Who comes nearer** is asked of every enemy stack that does not shoot. It comes when it is within `AI_GUARD_NEAR_TURNS` turns of a shooter, or when it has a way and the computer's own play for it, its waiting over, is a move that ends nearer: fewer turns or fewer hexes. It does not come when it stands to cover its shooters, keeps behind its walls, has no steps or no way, loses its turns to a spell, or is busy with a stack that has gone out. One stack that comes is enough for the guard to stay. The state of a battle holds no past moves; the play of the next one is what can be read off it, and it is already there in round 1.
+- **The charge is not called back.** Nothing is stored, so whoever has gone over to the charge is known by its hex: from round 2 on, a stack that stands neither around the shooters nor in the columns its side began in. It plays as in `rush` for the rest of the battle, whatever becomes of the shots and of the enemy, and closes no way in the count; the others guard or charge by the ends above. No guard ever ends its turn on such a hex, so no stack goes to and fro between the two. Three things follow. A step of the charge that ends inside the ring can still be taken back: it is no farther than the ring. A stack that the player led out by hand, or put out too far to come back in round 1, goes on where he sent it. In a battle whose enemy never had a shooter, a ballista or walls, and comes, the guard cannot have ended: there a stack that stands out comes back, by any hex.
+- **`hunt`**: stacks that fly or make at least `AI_HUNT_STEPS` steps, and that can be at an enemy shooter with shots within `AI_HUNT_TURNS` turns, go for the enemy's shooters: the best strike at one of them, else the way to the nearest. With an enemy beside it and no shooter in reach, a hunter strikes whom it can: round a shooter that steps back in a crowd it would step to and fro. They do so with or without own shooters, and also after the guard has ended. The others do as in `guard`. Without enemy shooters it is `guard`; a hunter whose prey has fallen is a stack that has charged. The defenders of a town do not hunt.
 - **Special stacks and places.**
-  - A side without shooters plays as in `rush` from the start.
-  - Attacking a town: the defenders do not come out, so the exchange of shots decides (point 3), the towers counted.
+  - Attacking a town: the defenders do not come out, so the exchange of shots decides (point 2), the towers counted.
   - Defending a town: places and strikes only inside the walls and on the gate, as in *Siege play*; standing walls are walls in the count.
   - The tactics phase: the shooters take their relief as before, then the guards are put, one after another, where the count grows.
   - Summoned stacks and copies guard like the others. A subjugated enemy stack plays as in `rush` and is neither shooter nor guard; a stack of ours that the enemy subjugated plays for the enemy without a tactic. A shooter without shots is a guard.
@@ -144,46 +145,36 @@ What the player chooses for the stacks that the computer moves for him (T-54, wi
 
 | Meeting | Tactic | Battles won, % | Own losses, % | Rounds |
 |---|---|---|---|---|
-| drawn armies in the field | `guard` | 51 / 50 | 80.8 / 80.5 | 9.6 / 9.3 |
-|  | `hunt` | 50 / 50 | 81.3 / 81.7 | 9.7 / 9.3 |
+| drawn armies in the field | `guard` | 52 / 54 | 79.9 / 77.1 | 10.2 / 9.5 |
+|  | `hunt` | 49 / 50 | 81.1 / 78.4 | 9.9 / 9.2 |
 |  | `rush` | 46 / 50 | 82.5 / 82.8 | 9.1 / 9.4 |
-| the same, attacking a town | `guard` | 15 / 22 | 95.9 / 93.8 | 12.6 / 12.5 |
-|  | `hunt` | 15 / 24 | 95.9 / 93.7 | 12.8 / 12.6 |
+| the same, attacking a town | `guard` | 14 / 21 | 95.6 / 94.2 | 12.6 / 12.5 |
+|  | `hunt` | 16 / 15 | 95.1 / 95.8 | 12.0 / 12.3 |
 |  | `rush` | 15 / 21 | 95.6 / 94.0 | 12.4 / 12.2 |
-| the same, defending a town | `guard` | 84 / 78 | 60.2 / 60.7 | 11.9 / 11.0 |
-|  | `hunt` | 84 / 78 | 60.2 / 60.7 | 11.9 / 11.0 |
+| the same, defending a town | `guard` | 88 / 81 | 58.7 / 61.2 | 12.0 / 11.5 |
+|  | `hunt` | 88 / 81 | 58.7 / 61.2 | 12.0 / 11.5 |
 |  | `rush` | 85 / 79 | 66.0 / 66.9 | 12.4 / 12.2 |
-| half shooters against melee stacks | `guard` | 85 / 90 | 51.9 / 49.4 | 7.1 / 7.0 |
-|  | `hunt` | 85 / 90 | 51.9 / 49.4 | 7.1 / 7.0 |
+| half shooters against melee stacks | `guard` | 84 / 93 | 51.9 / 46.1 | 7.0 / 6.7 |
+|  | `hunt` | 84 / 93 | 51.9 / 46.1 | 7.0 / 6.7 |
 |  | `rush` | 67 / 72 | 70.9 / 68.0 | 8.2 / 7.9 |
-| half shooters against their like | `guard` | 43 / 48 | 84.2 / 81.8 | 9.9 / 9.8 |
-|  | `hunt` | 44 / 50 | 83.6 / 82.0 | 10.0 / 9.8 |
+| half shooters against their like | `guard` | 46 / 40 | 85.1 / 87.3 | 9.8 / 9.8 |
+|  | `hunt` | 47 / 46 | 85.6 / 87.7 | 10.2 / 10.5 |
 |  | `rush` | 48 / 52 | 81.6 / 80.6 | 9.7 / 9.6 |
-| half shooters against a weaker pack without shots | `guard` | 100 / 100 | 8.1 / 7.2 | 4.3 / 4.2 |
-|  | `hunt` | 100 / 100 | 8.1 / 7.2 | 4.3 / 4.2 |
+| half shooters against a weaker pack without shots | `guard` | 100 / 100 | 6.9 / 6.1 | 4.2 / 4.1 |
+|  | `hunt` | 100 / 100 | 6.9 / 6.1 | 4.2 / 4.1 |
 |  | `rush` | 100 / 100 | 9.7 / 9.2 | 3.2 / 3.2 |
-| the same, a pack that shoots | `guard` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
-|  | `hunt` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
+| the same, a pack that shoots | `guard` | 100 / 100 | 16.0 / 16.0 | 6.5 / 6.3 |
+|  | `hunt` | 100 / 100 | 13.1 / 12.9 | 5.3 / 5.1 |
 |  | `rush` | 100 / 100 | 11.3 / 10.9 | 3.8 / 3.8 |
 
 What it says:
 
-- **Where the enemy has to come, `guard` is better**: half shooters against melee stacks win 85 / 90 battles of 100 instead of 67 / 72 and lose about a quarter less; against a weaker pack the losses fall by a sixth to a fifth.
-- **Where the enemy shoots as well, `guard` is no better and wins a little less**: half shooters against their like win 43 / 48 instead of 48 / 52. While the guards stand by the shooters, the enemy's shots go on. This is why the guard ends unless the own shots are clearly worth more.
-- In the other meetings the numbers of wins differ by at most five of 100 between `guard` and `rush`, which is inside the noise of 100 battles.
-- `hunt` differs from `guard` only where the enemy shoots, and not by more than the noise.
-- A decision of the side with `guard` takes 3.7 ms on average and 68 ms at most on a desktop, one without a tactic 0.3 and 3.7 ms.
-
-Trials of the keys, seed 1, 200 battles a meeting, `guard` (won, % and lost, %):
-
-| Trial | Field | Defending a town | Against melee | Against their like | Pack, lost |
-|---|---|---|---|---|---|
-| radius 2, the guard goes on while the own shots are worth more at all | 52.5, 79.4 | 78, 64.6 | 88, 54.6 | 44, 87.1 | 7.8 |
-| radius 2, `AI_GUARD_SHOTS_PERCENT` 150 | 53, 78.9 | 79.5, 64.1 | 88, 54.6 | 44, 84.6 | 7.8 |
-| radius 2, 200 | 53, 79.2 | 79.5, 64.7 | 88, 54.6 | 45.5, 83.1 | 7.8 |
-| radius 2, over whenever nobody comes | 48.5, 81.3 | 77.5, 67.6 | 88, 54.6 | 48.5, 81.5 | 7.8 |
-| radius 2, `AI_GUARD_NEAR_TURNS` 0 | 53.5, 79.1 | 79, 64.3 | 88, 54.6 | 45, 86.8 | 7.8 |
-| **radius 3, 150** (adopted) | 55, 77.8 | 83.5, 60.8 | 87.5, 50.9 | 44, 84.4 | 7.7 |
+- **Where the enemy has to come, `guard` is better**: half shooters against melee stacks win 84 / 93 battles of 100 instead of 67 / 72 and lose about 20 points less of the army; against a weaker pack the losses fall by about a third.
+- **Where the enemy shoots as well as they do, `guard` and `hunt` win fewer battles than `rush`**: half shooters against their like win 46 / 40 with `guard` and 47 / 46 with `hunt` instead of 48 / 52, and lose 3 to 7 points more of the army. The guards hold their places as long as an enemy walks in or the own shots are worth no less, and the enemy's shots go on meanwhile. Against a weak pack that shoots every battle is won, but the losses are 16 % with `guard` and 13 % with `hunt` instead of 11 %.
+- **Attacking a town** `hunt` won 15 of 100 on seed 2 where `rush` won 21; on seed 1 the two are equal. `guard` is level with `rush`.
+- **Defending a town** `guard` wins as often as `rush` (88 / 81 against 85 / 79) and loses 6 to 7 points less.
+- With 100 battles a meeting, a difference of a few battles is noise; the armies half of shooters lie apart in the same direction on both seeds.
+- A decision of the side with `guard` takes 2.1 ms on average and 24 ms at most on a desktop, one without a tactic 0.3 and 7 ms. In Chromium with the processor slowed four times, twelve to fourteen stacks on the field: 17 and 62 ms.
 
 ### Siege play
 
@@ -264,7 +255,7 @@ All `our value`, listed with their reasons under *What we change and why*; `conf
 - `AI_SUMMON_VALUE_PERCENT = 100`
 - `AI_WOUND_VALUE_PERCENT = 25`
 - `AI_COVER_VALUE_PERCENT = 30` (*Zones*; 15 and 45 give the same battles)
-- `AI_GUARD_RADIUS = 3`, `AI_GUARD_CLOSED_TURNS = 9`, `AI_GUARD_NEAR_TURNS = 1`, `AI_GUARD_SHOTS_PERCENT = 150`, `AI_GUARD_LAST_ROUND = 30`, `AI_HUNT_STEPS = 5`, `AI_HUNT_TURNS = 2` (*Tactics of auto-battle*; the trials are in *Bench of the tactics*)
+- `AI_GUARD_RADIUS = 3`, `AI_GUARD_CLOSED_TURNS = 9`, `AI_GUARD_FORMING_ROUNDS = 2`, `AI_GUARD_NEAR_TURNS = 1`, `AI_GUARD_LAST_ROUND = 30`, `AI_HUNT_STEPS = 5`, `AI_HUNT_TURNS = 2` (*Tactics of auto-battle*)
 - `AI_BANNER_VALUE = 250` (its reason and its trials are in [battle-banner](battle-banner.md))
 
 ## Content tables
@@ -289,7 +280,7 @@ In `src/game/battle/ai.test.ts` (the user's acceptance: the AI's decisions in ty
 12. **Zones** (`src/game/battle/ai.zones.test.ts`): the walk around a zone and out of one; a stack that covers its shooter, stays in its place, and does not where nothing can be closed; the shooter that steps back and the one that strikes; a side without shots goes forward, the defenders of a siege nobody can win go out; the ballista and a subjugated stack; the placement before the shooters.
 13. **Breath along a line** (`src/game/battle/ai.breath.test.ts`): the worth with enemies, own stacks, the immune and the bearer; a breath on two enemies in a line, a blow when it is worth more, none for nothing and none without a breath left; a place off the shared line for a strike, a cover, a step back and a walk.
 14. **Casts of creatures** (`src/game/battle/creatureCasts.test.ts`): the fallen raised when they are worth more than a strike, nobody raised when nobody fell; a strong friend blessed once and not twice; a shot when it is worth more; no cast without a cast left.
-15. **Tactics of auto-battle** (`src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts`): on small fields the formation has the turns of the best of all placements around the shooters, counted by the rules of movement, for a walker, a flyer, two of them, obstacles and a guard of two hexes; enemies that die on their way cost nothing under `guard` and creatures under `rush`; every way in which the guard ends; the hunt; a siege from both sides, the tactics phase, summoned and subjugated stacks, machines. The commands (`src/game/tactics.commands.test.ts`): a tactic that does not exist is refused, `rush` is the battle without a tactic, a computer player's side is not moved by one.
+15. **Tactics of auto-battle** (`src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts`, `src/game/battle/aiTactics.battles.test.ts`): on small fields the formation has the turns of the best of all placements around the shooters, counted by the rules of movement, for a walker, a flyer, two of them, obstacles and a guard of two hexes; enemies that die on their way cost nothing under `guard` and creatures under `rush`; nobody charges in round 1 while enemies walk in, whichever side shoots better; each of the three ends, and the cases beside them that are none; an enemy of shooters only; a stack that has charged is not called back; the hunt with own shooters, without them and after the guard; whole drawn battles with every pair of tactics end, and no stack goes to and fro; a siege from both sides, the tactics phase, summoned and subjugated stacks, machines. The commands (`src/game/tactics.commands.test.ts`): a tactic that does not exist is refused, `rush` is the battle without a tactic, a computer player's side is not moved by one.
 
 ## Sources
 

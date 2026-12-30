@@ -207,7 +207,7 @@ function tacticsAction(state: GameState, b: BattleState, tactic: BattleTactic | 
     if (place && (place.hex.x !== unit.x || place.hex.y !== unit.y)) return move(place.hex);
   }
   if (side === null) return { type: "endTactics" };
-  return (tactic && tactic !== "rush" ? tacticPlacement(state, b, side, tactic) : screenMove(state, b, side, shooters)) ?? { type: "endTactics" };
+  return (tactic && tactic !== "rush" ? tacticPlacement(state, b, side, tactic, creatureAction) : screenMove(state, b, side, shooters)) ?? { type: "endTactics" };
 }
 
 /**
@@ -234,7 +234,7 @@ export function chooseAction(state: GameState, b: BattleState, tactic?: BattleTa
   const cast = bestSpell(state, b, side);
   if (cast) return cast;
   if (unit.machine !== null) return machineAction(state, b, unit);
-  return (tactic && tacticAction(state, b, unit, tactic)) ?? creatureAction(state, b, unit);
+  return (tactic && tacticAction(state, b, unit, tactic, creatureAction)) ?? creatureAction(state, b, unit);
 }
 
 /** The side whose move it is: the one that places its stacks, or the one the acting stack fights for now. */

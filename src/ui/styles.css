@@ -4672,7 +4672,8 @@ button.unit-card {
   grid-column: 1 / -1;
 }
 
-/* Side by side where the screen is low, so that the sheet still ends with its closing button in view. */
+/* Side by side where the screen is low, so that the sheet still ends with its closing button in view. Between the banner
+   and «Сдаться» stands the hidden «Бежать» of a lower screen. */
 [data-layout="compact-landscape"] .battle-sheet-buttons {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
@@ -4686,7 +4687,7 @@ button.unit-card {
 }
 
 [data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass,
-[data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass + .exit-action {
+[data-layout="compact-landscape"] .battle-sheet-buttons .banner-pass ~ .exit-action {
   grid-column: span 3;
 }
 

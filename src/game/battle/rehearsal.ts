@@ -30,6 +30,8 @@ interface Roll {
   lo: number;
   hi: number;
   given: number;
+  /** The least it could deal had the attacker 0, 1, 2… health less, up to one for each of the others hit before. */
+  weaker: number[];
 }
 
 /** A trial of a double strike whose blows are given by amount. */
@@ -151,7 +153,7 @@ function between(state: GameState, b: BattleState, attacker: BattleUnit, targetI
   const fallen = (unit: BattleUnit, damage: number): number => (damage < unit.hp ? 0 : 1 + Math.floor((damage - unit.hp) / stat(state, b, unit, "hp")));
 
   const others = new Set(events.flatMap((e) => (e.type === "strike" && !e.retaliation && e.targetId !== targetId ? [e.targetId] : [])));
-  const search = (burnt && (twice || others.size > 0)) || (twice && targetBurnt) ? new Search(state, b, attacker, target, strike) : null;
+  const search = (burnt && (twice || others.size > 0)) || (twice && targetBurnt) ? new Search(state, b, attacker, target, twice, strike) : null;
   if (burnt || drunk) {
     const answer = spanOf(sums(attacker.id, true));
     if (burnt && search?.mayBurnDown()) [answer.min, answer.killsMin] = [0, 0];
@@ -160,8 +162,9 @@ function between(state: GameState, b: BattleState, attacker: BattleUnit, targetI
     const [least, most] = burnt && drunk ? [answered[0] - 1, answered[1] + 1] : answered;
     if (answer.max > 0) out.set(attacker.id, { ...answer, killsMin: Math.min(answer.killsMin, Math.floor(answer.min / hp), least), killsMax: Math.max(answer.killsMax, Math.min(most, Math.ceil(answer.max / hp))) });
   }
-  if (!twice) return out;
-  if (search || targetDrunk) {
+  // One blow each: the ends tell it all, unless a second of the others is hit after the first has burnt the attacker.
+  if (!twice && others.size < 2) return out;
+  if (twice && (search || targetDrunk)) {
     const own = spanOf(sums(targetId, false));
     const found = { ...own };
     if (search) [own.min, own.max] = search.main(own);
@@ -217,6 +220,7 @@ class Search {
     private readonly b: BattleState,
     private readonly attacker: BattleUnit,
     private readonly target: BattleUnit,
+    private readonly twice: boolean,
     private readonly strike: (copy: BattleState) => BattleEvent[],
   ) {
     const { first, others } = this.trial({ first: 0, others: "least", bearerFalls: false, answer: "least", second: "least", more: 0 });
@@ -265,8 +269,14 @@ class Search {
     const down = (a: number, z: number) =>
       Math.max(
         ...this.bearers.map((f) => {
-          const rolls = first(a, z, { others: "most", bearerFalls: f, answer: "most", second: "most", more: 0 });
-          const lo = rolls.length === 0 ? 0 : Math.min(...rolls.map((r) => r.lo));
+          const plan: Omit<Plan, "first"> = { others: "most", bearerFalls: f, answer: "most", second: "most", more: 0 };
+          // Those hit before it were left alive: the ones a stronger blow kills burn the attacker by one health more at the most, each.
+          const los = [a, z].flatMap((at) => {
+            const { others } = this.trial({ ...plan, first: at });
+            const k = others.findIndex((r) => r.target.id === id);
+            return k < 0 ? [] : [others[k].weaker[this.killable(others.slice(0, k))]];
+          });
+          const lo = los.length === 0 ? 0 : Math.min(...los);
           return -Math.min(reborn ? Infinity : Math.max(lo, health), lo + (lo < health || reborn ? this.worst(a, z, f, hit) : 0));
         }),
       );
@@ -303,7 +313,7 @@ class Search {
     const more = Math.max(0, late.healed - t.healed) + (this.onOthers(t, blow) ? Math.max(0, t.burnt - this.trial({ ...this.opposite(a, z, bearerFalls, "most")[0], second: "least" }).burnt) : 0);
     const r = blow(more > 0 ? this.trial({ ...plan, more }) : t);
     // It may have fallen in the trial and not with what it drinks elsewhere in the stretch.
-    return r ? r.hi : more > 0 ? t.first.hi : 0;
+    return r ? r.hi : more > 0 && this.twice ? t.first.hi : 0;
   }
 
   /** The least second blow after a first one from `a` to `z`; 0 when there may be none. */
@@ -311,9 +321,14 @@ class Search {
     const [plan, early] = this.opposite(a, z, bearerFalls, "most");
     const t = this.trial(plan);
     // The others that a stronger blow would kill burn it by one health more at the most, each.
-    const kills = t.others.filter((r) => r.hi >= stackHealth(this.state, this.b, r.target)).length;
+    const kills = this.killable(t.others);
     const less = Math.max(0, t.healed - early.healed) + (this.onOthers(t, blow) ? Math.max(0, this.trial({ ...this.opposite(z, a, bearerFalls, "least")[0], second: "most" }).burnt - t.burnt) : 0) + kills;
     return blow(less > 0 ? this.trial({ ...plan, more: -less }) : t)?.lo ?? 0;
+  }
+
+  /** How many of the stacks a blow at its greatest kills. */
+  private killable(rolls: Roll[]): number {
+    return rolls.filter((r) => r.hi >= stackHealth(this.state, this.b, r.target)).length;
   }
 
   /** Is the blow asked for one on the others? The second blow on the target comes before it, and burns the attacker once more. */
@@ -354,7 +369,10 @@ class Search {
         return second || plan.others === "least" ? lo : Math.max(lo, Math.min(hi, stackHealth(state, copy, on) - 1));
       };
       const given = amount();
-      rolls.push({ roll: { target: { ...on }, health: stackHealth(state, copy, by), lo, hi, given }, own, main });
+      const [health, hp] = [stackHealth(state, copy, by), stat(state, copy, by, "hp")];
+      const before = own && !main && !second ? rolls.filter((r) => r.own && !r.main).length : 0;
+      const weaker = Array.from({ length: before + 1 }, (_, less) => (less === 0 ? lo : less >= health ? 0 : of(Math.ceil((health - less) / hp))[0]));
+      rolls.push({ roll: { target: { ...on }, health, lo, hi, given, weaker }, own, main });
       return given;
     });
     events.push(...this.strike(copy));

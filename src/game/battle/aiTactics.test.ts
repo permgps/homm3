@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { applyAction, autoResolve, buildSiege, chooseAction, hexDistance, isLegal, type BattleAction } from ".";
 import { CREATURES, SIEGE_LAYOUTS, type CreatureDef } from "../content";
-import { MAX_BATTLE_ROUNDS } from "../config";
+import { AI_GUARD_RADIUS, MAX_BATTLE_ROUNDS } from "../config";
 import type { BattleState, BattleTactic, BattleUnit, GameState } from "../core";
 import { battleOf, flatWorld } from "../testing";
 
@@ -93,6 +93,13 @@ describe("the guard", () => {
     expect(decide("guard", beside(1)).type).toBe("attack");
   });
 
+  it("strikes an enemy it does not reach from its hex, from another place that guards the shooter as well", () => {
+    // The guard stands behind the archer in the corner; the enemy before it is two hexes away.
+    const action = decide("guard", [own(creature("tGuard"), 0, 1), own(archer({ minDamage: 0, maxDamage: 0 }), 0, 0, 1), foe(creature("tComer", { hp: 10 }), 2, 1, 5)]);
+    expect(action).toMatchObject({ type: "attack", targetId: 3 });
+    if (action.type === "attack") expect(hexDistance(action.from, { x: 0, y: 0 })).toBeLessThanOrEqual(AI_GUARD_RADIUS);
+  });
+
   it("closes the way of a flyer too: both hexes beside a shooter in the corner", () => {
     const f = field([own(creature("tGuard"), 2, 2), own("tGuard", 0, 3), own(archer({ minDamage: 0, maxDamage: 0 }), 0, 0, 1), foe(flyer(), 14, 5)]);
     play(f, "guard", (b) => b.round > 1);
@@ -113,34 +120,108 @@ describe("the guard", () => {
   });
 });
 
-describe("when the guard is over the side plays as all forward", () => {
-  const same = (units: Spec[], change?: (b: BattleState) => void) => expect(decide("guard", units, change)).toEqual(decide("rush", units, change));
-  const differs = (units: Spec[], change?: (b: BattleState) => void) => expect(decide("guard", units, change)).not.toEqual(decide("rush", units, change));
-  const guarded = (): Spec[] => [own(creature("tGuard"), 5, 7), own(archer(), 0, 0), foe(creature("tComer"), 13, 5)];
+/** The first unit has waited already: its waiting is the same under every tactic and hides what it is going to do. */
+const waited = (change: (b: BattleState) => void = () => {}) => (b: BattleState) => ((b.units[0].waited = true), change(b));
+const same = (units: Spec[], change?: (b: BattleState) => void) => expect(decide("guard", units, waited(change))).toEqual(decide("rush", units, waited(change)));
+/** The first unit, a guard beside or near the shooters, stays with them where all forward leaves. */
+function guards(units: Spec[], change?: (b: BattleState) => void): void {
+  const action = decide("guard", units, waited(change));
+  expect(action).not.toEqual(decide("rush", units, waited(change)));
+  const { b } = field(units, change);
+  if (action.type === "move") expect(Math.min(...b.units.filter((u) => u.side === 0 && u.shots > 0).map((s) => hexDistance(action.to, s)))).toBeLessThanOrEqual(AI_GUARD_RADIUS);
+  else expect(passive(action)).toBe(true);
+}
 
-  it("no shooters, or none with shots left", () => {
+describe("while the enemy walks in nobody charges, whoever shoots better", () => {
+  /** Archers on both sides, each shot worth 10 a creature, and stacks of the enemy that need two turns to be at ours. */
+  const mixed = (mine: number, theirs: number): Spec[] => [own(creature("tGuard"), 1, 1), own("tGuard", 1, 9), own(archer(), 0, 0, mine), own("tArcher", 0, 10, mine), foe("tArcher", 14, 0, theirs), foe("tArcher", 14, 10, theirs), foe(creature("tComer"), 9, 3), foe("tComer", 9, 7)];
+  /** The hexes on which the own stacks that do not shoot end the turns of round 1. */
+  const firstRound = (tactic: BattleTactic, units: Spec[]): number[] => {
+    const f = field(units);
+    f.b.queue.sort((p, q) => p - q);
+    const away: number[] = [];
+    play(f, tactic, (b) => b.round > 1);
+    const shooters = f.b.units.filter((u) => u.side === 0 && u.shots > 0);
+    for (const u of f.b.units.filter((v) => v.side === 0 && v.shots === 0)) away.push(Math.min(...shooters.map((s) => hexDistance(u, s))));
+    return away;
+  };
+
+  it.each([[10, 10], [12, 10], [14, 10], [15, 10], [10, 14], [30, 10]])("own archers %i, the enemy's %i: all stay in round 1", (mine, theirs) => {
+    guards(mixed(mine, theirs));
+    for (const away of firstRound("guard", mixed(mine, theirs))) expect(away).toBeLessThanOrEqual(AI_GUARD_RADIUS);
+    expect(Math.max(...firstRound("rush", mixed(mine, theirs)))).toBeGreaterThan(AI_GUARD_RADIUS);
+  });
+
+  it("the same for the side on the right", () => {
+    const units: Spec[] = [foe(creature("tGuard"), 13, 1), foe(archer(), 14, 0, 14), own("tArcher", 0, 0, 10), own(creature("tComer"), 5, 3)];
+    const action = decide("guard", units, waited());
+    expect(action).not.toEqual(decide("rush", units, waited()));
+    if (action.type === "move") expect(hexDistance(action.to, { x: 14, y: 0 })).toBeLessThanOrEqual(AI_GUARD_RADIUS);
+    else expect(passive(action)).toBe(true);
+  });
+
+  it("a stack put far out before the battle comes back in round 1", () => {
+    const units = [own(creature("tGuard"), 6, 1), ...mixed(14, 10).slice(1)];
+    const action = decide("guard", units);
+    expect(action.type).toBe("move");
+    if (action.type === "move") expect(action.to.x).toBeLessThan(6);
+  });
+});
+
+describe("when the guard is over the side plays as all forward", () => {
+  const guarded = (): Spec[] => [own(creature("tGuard"), 2, 3), own(archer(), 0, 0), foe(creature("tComer"), 13, 5)];
+  const shooting = (mine: number, theirs: number, ...more: Spec[]): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0, mine), foe("tArcher", 14, 0, theirs), ...more];
+
+  it("end 1: no shooters, or none with shots left", () => {
     same([own(creature("tGuard"), 1, 0), foe(creature("tComer"), 13, 5)]);
-    differs(guarded());
+    guards(guarded());
     same(guarded(), (b) => (b.units[1].shots = 0));
   });
 
-  it("the enemy's shooters win the exchange and nobody comes near; with the better shots the guard stays", () => {
-    const shooting = (mine: number, theirs: number): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0, mine), foe("tArcher", 14, 0, theirs), foe(creature("tComer"), 14, 5)];
+  it("end 2: nobody comes and the enemy's shots are worth more; with equal shots or better ones the guard stays", () => {
+    same(shooting(10, 11));
     same(shooting(10, 30));
-    differs(shooting(30, 10));
+    guards(shooting(10, 10));
+    guards(shooting(11, 10));
+    guards(shooting(30, 10));
   });
 
-  it("an enemy beside the shooters is not left for an exchange of shots that is being lost", () => {
-    differs([own(creature("tGuard"), 1, 0), own(archer(), 0, 0, 10), foe("tArcher", 14, 0, 30), foe(creature("tComer"), 3, 3)]);
+  it("end 2: a stack that cannot walk does not come, nor one that stays to cover its shooters", () => {
+    same(shooting(10, 30, foe(creature("tSitter", { speed: 0 }), 13, 5)));
+    // The great stack could strike the enemy's archers next turn: the stack before them keeps its place.
+    const covering = (tail: Spec[]): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0, 10), own(creature("tNear", { speed: 7 }), 9, 0, 100), foe("tArcher", 14, 0, 30), ...tail];
+    same(covering([foe(creature("tCover"), 13, 0)]));
+    guards(covering([foe("tCover", 13, 0), foe(creature("tComer"), 8, 6)]));
   });
 
-  it("the guard lasted too long", () => {
-    differs(guarded(), (b) => (b.round = 30));
-    same(guarded(), (b) => (b.round = 31));
+  it("no end: the exchange is lost, but a stack of the enemy walks in, or stands near the shooters", () => {
+    guards(shooting(10, 30, foe(creature("tComer"), 14, 5)));
+    expect(decide("guard", shooting(10, 30, foe(creature("tComer"), 3, 3)))).not.toEqual(decide("rush", shooting(10, 30, foe("tComer", 3, 3))));
   });
 
-  it("most of the guards are far out already and nobody comes", () => {
-    same([own(creature("tGuard"), 9, 5), own(archer(), 0, 0, 30), foe("tArcher", 14, 0, 10), foe(creature("tComer"), 14, 5)]);
+  it("an enemy of shooters only is shot from the guard as long as the own shots are worth no less", () => {
+    const only = (mine: number): Spec[] => [own(creature("tGuard"), 1, 2), own(archer(), 0, 0, mine), foe("tArcher", 14, 2, 10), foe("tArcher", 14, 8, 10)];
+    guards(only(40));
+    same(only(10));
+    const f = field(only(60));
+    play(f, "guard", (b) => b.units.every((u) => u.side === 0 || u.count === 0), () => expect(hexDistance(f.b.units[0], f.b.units[1])).toBeLessThanOrEqual(3));
+    expect(f.b.winner).toBe(0);
+  });
+
+  it("end 3: both sides only wait: no shot takes anything and nobody comes", () => {
+    const idle = (speed: number): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0), foe(creature("tSitter", { speed }), 13, 5)];
+    const forgetful = (b: BattleState) =>
+      void (b.units[1].effects = [{ type: "control", subtype: "forgetful", value: 0, mode: "add", source: { kind: "spell", id: "forgetfulness" }, duration: { kind: "rounds", rounds: 3 } }]);
+    same(idle(0), forgetful);
+    guards(idle(5), forgetful);
+    guards(idle(0));
+  });
+
+  it("end 3: thirty rounds have decided nothing", () => {
+    for (const units of [shooting(30, 10), guarded()]) {
+      guards(units, (b) => (b.round = 30));
+      same(units, (b) => (b.round = 31));
+    }
   });
 
   it("a battle in which nobody can hurt the other ends by the rounds, not before", () => {
@@ -158,8 +239,52 @@ describe("when the guard is over the side plays as all forward", () => {
   });
 });
 
+describe("whoever went over to the charge goes on with it", () => {
+  /** A stack on its way to the enemy's archers; `mine` and `theirs` archers shoot. */
+  const out = (x: number, mine: number, theirs: number): Spec[] => [own(creature("tGuard"), x, 5), own(archer(), 0, 0, mine), foe("tArcher", 14, 8, theirs), foe(creature("tComer"), 14, 2)];
+  const later = (b: BattleState) => (b.round = 2);
+
+  it("a stack neither around the shooters nor in the columns the side began in is not called back when the exchange turns or the enemy comes", () => {
+    for (const x of [2, 4, 7, 9]) for (const [mine, theirs] of [[10, 30], [30, 10]]) same(out(x, mine, theirs), later);
+    for (const x of [0, 1]) guards(out(x, 30, 10), later);
+  });
+
+  it("nor when the enemy's shooters have fallen", () => {
+    same(out(7, 30, 10), (b) => (later(b), (b.units[2].count = 0)));
+  });
+
+  it("an enemy that never shot is no reason to have charged: the stack comes to the shooters", () => {
+    const action = decide("guard", [own(creature("tGuard"), 7, 5), own(archer(), 0, 0), foe(creature("tComer"), 14, 2)], later);
+    expect(action.type).toBe("move");
+    if (action.type === "move") expect(action.to.x).toBeLessThan(7);
+  });
+
+  it("in whole battles whose exchange turns to and fro no stack out in front plays by the guard", () => {
+    let seen = 0;
+    for (const [mine, theirs] of [[10, 10], [12, 13], [20, 24], [9, 15]]) {
+      const f = field([own(creature("tGuard"), 0, 3), own("tGuard", 0, 6), own(archer(), 0, 0, mine), own("tArcher", 0, 10, mine), foe("tArcher", 14, 0, theirs), foe("tArcher", 14, 10, theirs), foe(creature("tComer"), 14, 5, 4)]);
+      play(f, "guard", () => false, (unit, action) => {
+        const near = f.b.units.some((u) => u.side === 0 && u.count > 0 && u.shots > 0 && hexDistance(u, unit) <= AI_GUARD_RADIUS);
+        if (unit.side !== 0 || unit.shots > 0 || f.b.round < 2 || unit.x <= 1 || near) return;
+        seen++;
+        expect(action).toEqual(chooseAction(f.state, f.b, "rush"));
+      });
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+});
+
 describe("the hunt", () => {
   const units = (): Spec[] => [own(flyer(), 3, 2), own(archer(), 0, 0, 30), foe("tArcher", 13, 2, 10), foe(creature("tNear"), 7, 2, 5)];
+  /** An enemy archer and a dearer stack beside it, both within reach. */
+  const dear = (...more: Spec[]): Spec[] => [own(flyer(), 9, 2), ...more, foe(archer(), 13, 2, 10), foe(creature("tDear", { aiValue: 900 }), 13, 3, 10)];
+  const strikesArcher = (list: Spec[]) => {
+    const { b } = field(list);
+    const target = b.units.find((u) => u.side === 1 && u.shots > 0)!.id;
+    expect(decide("hunt", list)).toMatchObject({ type: "attack", targetId: target });
+    // All forward goes for the dearer stack: the choice is the hunt's.
+    expect(decide("rush", list)).not.toMatchObject({ targetId: target });
+  };
 
   it("a fast stack goes for the enemy's shooters past a nearer enemy; under guard it stays", () => {
     const hunt = decide("hunt", units());
@@ -171,14 +296,43 @@ describe("the hunt", () => {
     else expect(passive(guard)).toBe(true);
   });
 
-  it("strikes a shooter it can reach, not the dearer stack beside it", () => {
-    expect(decide("hunt", [own(flyer(), 7, 2), own(archer(), 0, 0, 30), foe("tArcher", 13, 2, 10), foe(creature("tDear", { aiValue: 900 }), 13, 3, 10)])).toMatchObject({ type: "attack", targetId: 3 });
+  it("strikes a shooter it can reach, not the dearer stack beside it", () => strikesArcher(dear(own(archer(), 0, 0, 30))));
+
+  it("held by an enemy beside it, with no shooter in reach, it strikes instead of circling", () => {
+    const held: Spec[] = [own(creature("tRunner", { speed: 9 }), 5, 5), foe(creature("tHolder", { hp: 30 }), 4, 5, 5), foe(archer(), 11, 5, 10)];
+    expect(decide("hunt", held)).toMatchObject({ type: "attack", targetId: 2 });
+  });
+
+  it("a fast stack on foot does so too, a slow one does not", () => {
+    const beside = (speed: number): Spec[] => [own(creature("tRunner", { speed }), 10, 2), own(archer(), 0, 0, 30), foe("tArcher", 13, 2, 10), foe(creature("tDear", { aiValue: 900 }), 13, 3, 10)];
+    expect(decide("hunt", beside(9))).toMatchObject({ type: "attack", targetId: 3 });
+    expect(decide("hunt", beside(4))).toEqual(decide("guard", beside(4)));
+  });
+
+  it("does so without own shooters, and with shooters that have no shots left", () => {
+    strikesArcher(dear());
+    strikesArcher(dear(own(creature("tGuard"), 0, 5)));
+  });
+
+  it("does so when the guard is over: the exchange of shots is being lost and nobody comes", () => {
+    const lost = (): Spec[] => [own(flyer(), 9, 2), own(archer(), 0, 0, 1), foe("tArcher", 13, 2, 30), foe(creature("tDear", { aiValue: 900, speed: 0 }), 13, 3, 10)];
+    strikesArcher(lost());
+    // The others charge.
+    const slow = (): Spec[] => [own(creature("tGuard"), 1, 0), ...lost()];
+    expect(decide("hunt", slow())).toEqual(decide("rush", slow()));
+  });
+
+  it("without own shooters the slow stacks play as all forward", () => {
+    const slow = (): Spec[] => [own(creature("tGuard"), 1, 1), own(flyer(), 7, 2), foe(archer(), 13, 2, 10), foe(creature("tComer"), 13, 5)];
+    expect(decide("hunt", slow())).toEqual(decide("rush", slow()));
   });
 
   it("a slow stack guards the own shooters, and with no shooter of the enemy all do", () => {
     const slow = (prey: Spec[]): Spec[] => [own(creature("tGuard"), 1, 1), own(archer(), 0, 0, 30), ...prey, foe(creature("tComer"), 13, 5)];
+    guards(slow([foe("tArcher", 13, 2, 5)]));
     expect(decide("hunt", slow([foe("tArcher", 13, 2, 5)]))).toEqual(decide("guard", slow([foe("tArcher", 13, 2, 5)])));
     const none = (): Spec[] => [own(flyer(), 1, 1), own(archer(), 0, 0, 30), foe(creature("tComer"), 13, 5)];
+    guards(none());
     expect(decide("hunt", none())).toEqual(decide("guard", none()));
   });
 });
@@ -210,6 +364,16 @@ describe("special stacks and places", () => {
     else expect(passive(guarding)).toBe(true);
     b.units[1].shots = 0;
     expect(chooseAction(state, b, "guard")).toEqual(chooseAction(state, b, "rush"));
+  });
+
+  it("besiegers whose exchange of shots with the walls is lost storm; defenders in the same case keep inside", () => {
+    const { state, b } = besieged([own(creature("tGuard"), 1, 4), own(archer(), 0, 5, 1), foe(creature("tInside"), 13, 5), foe("tArcher", 14, 5, 30)], 1);
+    b.units[0].waited = true;
+    expect(chooseAction(state, b, "guard")).toEqual(chooseAction(state, b, "rush"));
+    const inside = besieged([own(archer(), 0, 5, 30), foe(creature("tInside"), 13, 5), foe("tArcher", 14, 5, 1)], 2);
+    const action = chooseAction(inside.state, inside.b, "guard");
+    if (action.type === "move") expect(action.to.x).toBeGreaterThan(9);
+    else expect(passive(action)).toBe(true);
   });
 
   it("a summoned stack guards like any other, a subjugated one plays as all forward", () => {

@@ -574,6 +574,54 @@ describe("a forecast against every result of the strike", () => {
     expect(wide / all).toBeLessThan(loose);
     expect(exact / spans).toBeGreaterThan(0.75);
   }, 120_000);
+
+  it("another stack that throws damage back and falls costs the attacker one creature more before the next blow", () => {
+    // 20 with a top creature of 8 health; the boars before the target's other neighbour have 500 health together. A blow of
+    // 499 on them burns 99 and leaves 18, one of 500 kills them, burns 100 and leaves 17: 357 and 357 on the last stack.
+    const state = flatWorld(8, 8);
+    const b = battleOf([
+      { side: 0, creature: "lineMarshal", count: 20, x: 5, y: 5 },
+      { side: 1, creature: "swordsman", count: 500, x: 6, y: 5 },
+      { side: 1, creature: "bristleback", count: 15, x: 6, y: 4 },
+      { side: 1, creature: "swordsman", count: 200, x: 6, y: 6 },
+    ]);
+    b.terrain = "sand";
+    state.battle = b;
+    const me = b.units[0];
+    Object.assign(me, { hp: 8, path: ["commander"] });
+    b.units[1].retaliationsLeft = 0;
+    b.units[2].hp = 24;
+    const copy: Rehearsal = Object.assign(structuredClone(b), { dealt: (lo: number, hi: number, _: BattleUnit, target: BattleUnit) => (target.id === 3 ? Math.min(hi, 500) : lo) });
+    const events: BattleEvent[] = [];
+    performStrike(state, copy, copy.units[0], { type: "attack", targetId: 2, from: { x: 5, y: 5 } }, events);
+    const real = blows(events).filter((e) => e.targetId === 4);
+    const [damage, killed] = [real.reduce((n, e) => n + e.damage, 0), real.reduce((n, e) => n + e.killed, 0)];
+    expect(real.map((e) => e.damage)).toEqual([357, 357]);
+    const hit = strikePreview(state, b, me, { type: "melee", targetId: 2, place: from(5, 5) })!.hits.find((h) => h.unitId === 4)!;
+    expect(hit.min).toBe(damage);
+    expect(hit.killsMin).toBeLessThanOrEqual(killed);
+  });
+
+  it("a strike along an arc with two other stacks in it: no result lies outside", () => {
+    let results = 0;
+    for (let seed = 1; seed <= 90; seed++) {
+      const rng = createRng(seed);
+      const int = (from: number, to: number) => from + Math.floor(rng() * (to - from + 1));
+      const f = field([5, 5], [[6, 5], [6, 4], [6, 6]], { me: { hp: int(2, 5), minDamage: int(1, 3), abilities: [{ id: "frontArcAttack" }, ...(int(1, 4) > 1 ? [{ id: "doubleStrike" as const }] : [])] }, foe: { hp: int(2, 9), abilities: [{ id: "damageReflect", params: { percent: [20, 25, 30, 50][int(0, 3)] } }] }, count: int(2, 4), foeCount: int(1, 3) });
+      table.tMe.maxDamage = table.tMe.minDamage + 1;
+      f.b.units.forEach((u) => (u.hp = int(1, table[u.creature].hp)));
+      f.foes[0].retaliationsLeft = 0;
+      const p = strikePreview(f.state, f.b, f.me, { type: "melee", targetId: 2, place: from(5, 5) })!;
+      const real = everyResult(f, [2, 3, 4]);
+      results += real.results;
+      for (const id of [3, 4]) {
+        const [min, max, killsMin, killsMax] = real.spans[id];
+        const [a, z, ka, kz] = spanOf(p.hits.find((h) => h.unitId === id) ?? null);
+        if (a > min || z < max || ka > killsMin || kz < killsMax) expect.fail(`seed ${seed}: ${JSON.stringify([table.tMe, table.tFoe].map(({ hp, minDamage, maxDamage, abilities }) => ({ hp, minDamage, maxDamage, abilities })))} ${JSON.stringify(f.b.units.map((u) => [u.count, u.hp]))}: ${id} foretold ${[a, z, ka, kz]}, happens ${real.spans[id]}`);
+      }
+    }
+    expect(results).toBeGreaterThan(20_000);
+  }, 120_000);
 });
 
 describe("what the enemy has hidden stays hidden", () => {
