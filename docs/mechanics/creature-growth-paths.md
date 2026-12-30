@@ -83,7 +83,7 @@ Boundary: that a creature has a basic and an upgraded form, that each form has c
 | merging | the average weighted by numbers, rounded down | as before |
 | directions | **two**: onslaught and fortitude | the user's choice: to strike or to hold |
 
-**Three creatures of stage I got their trait** when the lines were written down: `hurler` shoots without a distance penalty, `ironclad` takes no charge bonus, `warhound` strikes without retaliation. The first two add nothing to the value method. The third adds to it ([creature-balance](creature-balance.md)), so `warhound` pays with one point of attack and in gold: attack 8 for 9, AI value 447 for 365, fight value 356 for 299, price 330 for 270. The strength of the order's stage I stays within `FACTION_STRENGTH_TOLERANCE` in every combination.
+**Three creatures of stage I got their trait** when the lines were written down: `hurler` shoots without a distance penalty, `ironclad` takes no charge bonus, `warhound` strikes without retaliation. The first two add nothing to the value method. The third adds to it ([creature-balance](creature-balance.md)), so `warhound` is worth more and costs more than a hound without it: attack 9, AI value 438, fight value 348, price 325 gold, against 8, 406, 365 and 300 of the `watchdog`, the other creature of its stage. The strength of the order's stage I stays within `FACTION_STRENGTH_TOLERANCE` in every combination.
 
 **The ceiling of the damage** stays at **70** % for everything added to a strike at once: the three increases of level 30 give the +3 attack the third star gave (`src/game/testing/damageBonus.test.ts`).
 
@@ -301,7 +301,7 @@ The limits and what they say:
 - **Onslaught against fortitude, neither above 60 %**: holds at every stage; onslaught wins 40.58 to 44.33 %, before 24 to 39 %. The armies follow the creatures of level 7, which stand alone or in twos there; their values are set by these battles ([creature-balance](creature-balance.md#creatures-valued-by-battles)).
 - **No battle ended by the round cap**: holds for base armies only. Between armies of the stages 2 to 13 of 1200 reach round 100, where onslaught meets fortitude 1 to 73 ([battle-zones](battle-zones.md#the-limits-on-the-finished-version)).
 - **Melee stacks against half shooters, neither above 65 %**: broken, half shooters win 68.50 / 71.00 % (77.50 / 78.00 % before the creatures of the stages). Nothing was tuned for it. Options: a dearer price or value of the creatures that shoot in the value method (all their numbers anew); fewer shots a battle (the player feels it in every battle); accept up to 75 %.
-- **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: 28.13 % when the creatures of the stages came (30.00 % before them), 8.13 % now (*Pace and balance of growth*).
+- **Games without a winner by day 112**, 160 games, seed 1, at most 17.5 %: 28.13 % when the creatures of the stages came (30.00 % before them), 5.63 % now (*Pace and balance of growth*).
 
 ### Pace and balance of growth
 
@@ -318,7 +318,7 @@ The limits and what they say:
 | Order wins at the stages 0, I, II, III (*The bench with the stages*) | 45–65 % | — | 59.08, 60.58, 56.00, 50.75 % | the same | yes |
 | onslaught against fortitude at the stages I, II, III | neither above 60 % | — | 41.67, 41.33, 44.33 % | the same | yes |
 
-"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The first advancement comes on day 5 / 5, stage III before day 28 in 0.63 / 1.25 % of the games, 7.50 / 5.00 % are without a winner, and there are 2.05 / 1.99 battles with neutrals a week. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map). All limits together, measured on the finished version: [battle-zones](battle-zones.md#the-limits-on-the-finished-version).
+"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met (figures of before the correction below): stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The first advancement comes on day 5 / 5, stage III before day 28 in 0.63 / 1.25 % of the games, 7.50 / 5.00 % are without a winner, and there are 2.05 / 1.99 battles with neutrals a week. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map). All limits together, measured on the finished version: [battle-zones](battle-zones.md#the-limits-on-the-finished-version).
 
 **After the correction of 2026-12-30** no number was changed, only what the computer player does: it builds a second upgrade when the town that has the first is out of the hero's reach, hires recruits into a free place beside a close stack, in a town and at a map dwelling, replenishes every stack of a kind, keeps no gold for a stack that cannot get to its upgrade, and in the regions mode leaves no region empty for a stage and does not go inside to a garrison whose recruits would thin out a close stack ([adventure-ai](adventure-ai.md#growth-of-stacks)). Default density, 160 games:
 

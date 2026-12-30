@@ -216,13 +216,13 @@ Edition difference: none in the rules; the artifact that blocks it differs ([mir
 
 | School level | Mana | Target | Effect | Duration | Source |
 |---|---|---|---|---|---|
-| none | 15 | allyToHex | teleport(crossMoat no, crossWalls no) | instant | [teleport](https://heroes.thelazy.net/index.php/Teleport) 15/12/6/3, not over walls or moats; none = basic ([spell](https://heroes.thelazy.net/index.php/Spell)) |
+| none | 15 | allyToHex | teleport(crossMoat no, crossWalls no) | instant | [teleport](https://heroes.thelazy.net/index.php/Teleport) 15/12/6/3, there not over walls or moats; none = basic ([spell](https://heroes.thelazy.net/index.php/Spell)) |
 | basic | 12 | allyToHex | teleport(crossMoat no, crossWalls no) | instant | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
 | advanced | 6 | allyToHex | teleport(crossMoat yes, crossWalls no) | instant | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
 | expert | 3 | allyToHex | teleport(crossMoat yes, crossWalls yes) | instant | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
 
 - Immunities: `spellImmunity` with `maxLevel` ≥ 3; war machines (stopped part of `battle-spells.md`) ([teleport](https://heroes.thelazy.net/index.php/Teleport)).
-- Edge cases: the costs are the one exception to `[full, reduced, reduced, reduced]` ([teleport](https://heroes.thelazy.net/index.php/Teleport), [list of spells](https://heroes.thelazy.net/index.php/List_of_spells)); the target hex must be free and inside the field, and for a two-hex stack both its hexes, the tail on the side away from where the stack looks now, whichever side it fights for (`our value`); no hex of it lands in a standing wall or in a gate closed to it (`our value`); it frees the stack from `binding` ([teleport](https://heroes.thelazy.net/index.php/Teleport)); in a field battle there is no moat or wall, so every level reaches every free hex; the moat and walls are stage 5 (`SiegeState`); the move does not trigger mines, pits or a wall of fire on the way, only on the hex it lands on (`our value`).
+- Edge cases: the costs are the one exception to `[full, reduced, reduced, reduced]` ([teleport](https://heroes.thelazy.net/index.php/Teleport), [list of spells](https://heroes.thelazy.net/index.php/List_of_spells)); the target hex must be free and inside the field, and for a two-hex stack both its hexes, the tail on the side away from where the stack looks now, whichever side it fights for (`our value`); no hex of it lands in a standing wall or in a gate closed to it (`our value`); it frees the stack from `binding` ([teleport](https://heroes.thelazy.net/index.php/Teleport)); every level reaches every free hex, in a siege too: what stands between is not asked, so a stack may be set down on the other side of a standing wall at any level, and a defender in its own intact gate (`our value`; the reference ties the crossing of moat and walls to the level of the school, and the parameters `crossMoat` and `crossWalls` keep that in the table, but no rule reads them; our towns have no moat); the move does not trigger mines, pits or a wall of fire on the way, only on the hex it lands on (`our value`).
 
 Edition difference: none in the rules (the later edition adds a creature that casts it, [teleport](https://heroes.thelazy.net/index.php/Teleport)).
 
@@ -290,7 +290,7 @@ Edition difference: the later edition lifts the one-kind-per-battle limit ([summ
 - **What a dispel leaves** (generic): the `dispel` kind gains `keep?: string[]`, the effect sources it does not remove (spell ids or ability ids). `dispel` keeps `disruptingRay`, `acidBreath`, `poison`; `cure` keeps `disruptingRay`, `acidBreath`, `binding`; `antiMagic` (`battle-spells-earth.md`) keeps what `dispel` keeps (`our value`: its page names no exception). Pages: [dispel](https://heroes.thelazy.net/index.php/Dispel), [cure](https://heroes.thelazy.net/index.php/Cure).
 - **New effect kind `removeObstacle`** (generic; no existing kind removes an obstacle): `{ kind: "removeObstacle"; kinds: ("natural" | "fire" | "force" | "quicksand" | "mine")[]; all?: boolean }` — without `all`, the obstacle on the chosen hex goes if its kind is listed; with `all`, every spell obstacle of a listed kind on the field goes. Used by `removeObstacle` and expert `dispel`.
 - **New target kinds** (generic): `{ kind: "existingObstacle" }` — a hex holding an obstacle the caster's side can see; `{ kind: "allyToHex" }` — an own unit, then a free hex; the `area` kind gains `excludeCenter?: boolean` (the cold ring). The filter `notUndead` of `battle-spells-earth.md` serves the blessing too.
-- **New effect parameters**: `control` mode `forgetful` gains `shootPercent?` and `meleePercent?`; `teleport` gains `crossMoat` and `crossWalls` (stage 5 reads them; in a field battle they change nothing); `clone` gains `maxTier`, `durationBase` and `durationPerPower`; `heal` restores the top creature only.
+- **New effect parameters**: `control` mode `forgetful` gains `shootPercent?` and `meleePercent?`; `teleport` gains `crossMoat` and `crossWalls` (kept in the table, read by no rule); `clone` gains `maxTier`, `durationBase` and `durationPerPower`; `heal` restores the top creature only.
 - **Placement of the copy and the move** (`our value`): the pages do not place the copy or say what a teleported stack meets on its way; the copy goes next to the original, looks as its side does at the start and never stands in a wall; the move touches only its landing hexes.
 - **New bonus types** used here from `battle-spells.md` → *Bonus types proposed by the spell briefs*: `spellSchoolProtectionPercent` (subtype `water`), `damageRoll` (subtype `max`).
 
@@ -309,8 +309,8 @@ removeObstacle: all ? remove every spell obstacle whose kind is in e.kinds
                     : remove the obstacle on the target hex if its kind is in e.kinds
 control  (forgetfulness): while active, a shot deals damage × shootPercent / 100 (0: no shot allowed),
          a melee strike or retaliation deals damage × meleePercent / 100; floored once in the damage formula
-teleport (teleport): unit moves to the free target hex; siege: refuse a path across the moat unless e.crossMoat,
-         across the wall unless e.crossWalls (stage 5); removes binding
+teleport (teleport): unit moves to the free target hex, whatever stands between; siege: refuse when a hex of it lies in a
+         standing wall, or in the intact gate unless it is of the defending side; removes binding
 clone    (clone): target.tier ≤ e.maxTier and no living copy of it; new unit (clone: true, summoned: true),
          same creature, count = target.count, full health, nearest free hex; lifetime rounds(effect, caster);
          removed when damaged, when the original dies, when its rounds end, at battleEnd
@@ -393,9 +393,9 @@ Caster spell power **5** (`example`), no other modifier; expected values are lit
 | `mirth` | advanced | morale **+2**, **5** rounds | +2; 1 × 5 | [mirth](https://heroes.thelazy.net/index.php/Mirth); power 5 `example` |
 | `mirth` | expert | morale **+2** on every own stack, **5** rounds | +2; 1 × 5 | [mirth](https://heroes.thelazy.net/index.php/Mirth); power 5 `example` |
 | `teleport` | none | costs **15**; the own stack stands on the chosen free hex | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
-| `teleport` | basic | costs **12**; moved; in a siege, a hex across the moat refused | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
-| `teleport` | advanced | costs **6**; moved across the moat, not across the wall | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
-| `teleport` | expert | costs **3**; moved to any free hex | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
+| `teleport` | basic | costs **12**; moved | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
+| `teleport` | advanced | costs **6**; moved | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
+| `teleport` | expert | costs **3**; moved. In a siege, the same at every level: a hex behind the wall is allowed, one in a standing wall refused, one in the intact gate refused for a besieger | — | [teleport](https://heroes.thelazy.net/index.php/Teleport) |
 | `clone` | none | a copy of an own tier-5 stack (`example`) for **5** rounds; a tier-6 stack refused | 5; 1 × 5 | [clone](https://heroes.thelazy.net/index.php/Clone); power 5, tiers `example` |
 | `clone` | basic | copy of tier ≤ **5**, **5** rounds | 5; 1 × 5 | [clone](https://heroes.thelazy.net/index.php/Clone); power 5 `example` |
 | `clone` | advanced | copy of tier ≤ **6**, **5** rounds | 6; 1 × 5 | [clone](https://heroes.thelazy.net/index.php/Clone); power 5 `example` |

@@ -83,7 +83,7 @@ At 5 hexes half shooters win 65.50 / 70.00 %, at 6 hexes 79.00 / 78.00 %.
 
 ### The limits on the finished version
 
-Everything together, measured again on 2026-12-30: 1200 battles, 200 meetings of equal armies and 160 whole games on S at the default density, seeds 1 / 2. The figures of whole games are judged by seed 1, all others by both. A limit that is not met stands as not met, also where the user has accepted the figure.
+Everything together, seeds 1 / 2: 1200 battles, 200 meetings of equal armies and 160 whole games on S at the default density. The battles and the games of seed 1 were measured again on 2026-12-31, the games of seed 2 on 2026-12-30, after the last change of what the computer player does on the map ([creature-growth-paths](creature-growth-paths.md#pace-and-balance-of-growth)). The figures of whole games are judged by seed 1, all others by both. A limit that is not met stands as not met, also where the user has accepted the figure.
 
 | Figure | Limit | Seeds 1 / 2 | Met | Decision of the user |
 |---|---|---|---|---|
@@ -100,12 +100,12 @@ Everything together, measured again on 2026-12-30: 1200 battles, 200 meetings of
 | Onslaught wins against fortitude, stage I | 40–60 % | 41.67 / 41.58 | yes | — |
 | the same, stage II | 40–60 % | 41.33 / 40.58 | yes | — |
 | the same, stage III | 40–60 % | 44.33 / 43.75 | yes | — |
-| Battles with neutrals per player and week, days 14 to 56 | 1.8–2.5 | 2.05 / 1.99 | yes | — |
-| Games without a winner by day 112 | up to 17.5 % | 7.50 / 5.00 | yes | — |
-| First advancement of the winner, median | day 14–28 | day 5 / 5 | **no** | the lower end is dropped: not later than day 28, which holds |
-| The winner has stage II at the end | at least 30 % | 22.97 / 26.32 | **no** | accepted with the denser map |
-| Stage III before day 28 | up to 5 % of games | 0.63 / 1.25 | yes | — |
-| The winner of the first battle of heroes wins the game | up to 67.14 % | 76.19 / 75.00 | **no** | accepted with the denser map |
+| Battles with neutrals per player and week, days 14 to 56 | 1.8–2.5 | 2.01 / 1.99 | yes | — |
+| Games without a winner by day 112 | up to 17.5 % | 5.63 / 5.63 | yes | — |
+| First advancement of the winner, median | day 14–28 | day 4 / 4 | **no** | the lower end is dropped: not later than day 28, which holds |
+| The winner has stage II at the end | at least 30 % | 27.81 / 23.84 | **no** | accepted with the denser map |
+| Stage III before day 28 | up to 5 % of games | 0 / 0.63 | yes | — |
+| The winner of the first battle of heroes wins the game | up to 67.14 % | 74.32 / 73.51 | **no** | accepted with the denser map |
 | Battles ended by the round cap | 0 | base armies 0 / 0 | yes for base armies, **no** for the stages | none |
 
 **Battles without an end.** Of 1200 battles 7 / 5, 10 / 13 and 2 / 4 reach the cap of 100 rounds between armies of the stages I, II and III, and 48 / 73, 61 / 71 and 1 / 4 where onslaught meets fortitude: up to one in sixteen. At the cap the defender wins. The first fourteen of such battles with seed 1 at stage I were looked at: each has in one of its armies a single creature of level 6 or 7 that regenerates, which is the likely cause; the course of these battles was not followed.

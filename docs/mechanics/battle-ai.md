@@ -177,7 +177,7 @@ What it says:
 - **Against a weak pack that shoots** every battle is won, but the losses are 16 % with `guard` and 13 % with `hunt` instead of 11 %.
 - **Attacking a town** `hunt` wins a little less often than `rush` (13 / 19 against 15 / 21), `guard` a little more often (16 / 26).
 - **Drawn armies in the field**: `guard` and `rush` are level (48 / 50 against 46 / 50); the guard loses up to half a point more. `hunt` wins 44 on seed 1 and loses 1.7 points more than `rush`.
-- Against the rule before the watch `guard` wins 14 battles of 200 fewer against its like; in all meetings together 952 of 1400 instead of 973, `rush` 935. Its share of the army lost is 52.5 % instead of 50.7 %, that of `rush` 54.1 %.
+- Against the rule before the watch `guard` wins 15 battles of 200 fewer with half shooters against their like; in all meetings together 952 of 1400 instead of 973, `rush` 935. Its share of the army lost is 52.5 % instead of 50.7 %, that of `rush` 54.1 %.
 - With 100 battles a meeting, a difference of a few battles is noise; the armies half of shooters lie apart in the same direction on both seeds.
 - A decision of the side with `guard` takes 3.2 ms on average and 31 ms at most on a desktop (before the second and the third search 2.6 and 16 on the same positions), one without a tactic 0.3 and 3 ms. In Chromium with the processor slowed four times, twelve to fourteen stacks on the field: 14 and 82 ms.
 

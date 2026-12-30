@@ -273,7 +273,7 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 | the gold mine's guard 4500, and a computer hero leaves a threatened town for a sure victory of the same day | 3.13 % | 1.01 |
 | **as built**: the computer develops its stacks, 16 new stacks a week and 80 on the map, 20 and 40 points of experience a battle | **8.13 %** | **2.17** |
 
-"As built" is the map of before the setting of density. The default density of today has the same packs and twice the treasure groups: 7.50 % without a winner and 2.05 battles, both within the limits ([map-generator](map-generator.md#density-of-the-map)).
+"As built" is the map of before the setting of density. The default density of today has the same packs and twice the treasure groups: 5.63 % without a winner and 2.01 battles, both within the limits ([map-generator](map-generator.md#density-of-the-map), [battle-zones](battle-zones.md#the-limits-on-the-finished-version)).
 
 Two things kept games open. A mine is not taken past its guard, and the guard of the gold mine, 11750, was too strong for weeks: before, a computer hero walked past it and owned the mine on day 7 in three games of four; with the rule nobody owned it on day 14, and the early gold that decides many games was gone. And the strongest hero of each side stood at a town that a rival could reach within a day, even when the rival's last town lay open beside it. The first is answered by the smaller guard ([map-generator](map-generator.md#what-we-change-and-why)), the second by the rule of [adventure-ai](adventure-ai.md#leaving-a-town-for-a-victory).
 

@@ -190,6 +190,7 @@ Two own heroes standing next to each other: select one, click or tap the other (
 | Move a stack or artifact | Click it, then a place at either hero (army cell, equipment slot, «В рюкзак») | Tap a stack or artifact, then a place at either hero |
 | Split a stack | «Разделить» for the picked stack | «Разделить» for the picked stack |
 | Card | Right-click or hold | Long-press |
+| Give away a hero's last stack | The last stack of a hero does not go whole: «Последний отряд героя: хотя бы одно существо должно остаться с ним» comes as a short message. «Разделить» it first and give a part, or swap it | The same |
 | Switch whose equipment shows | Both heroes are visible | In portrait the hero names switch it |
 | Close | `Esc` (a card or split dialog first) or «Закрыть» | «Закрыть» |
 
@@ -198,6 +199,8 @@ Two own heroes standing next to each other: select one, click or tap the other (
 Entering a monster's zone of control or attacking it opens a choice: «В бой» (Fight), «Быстрый бой» (Quick battle: AI plays both sides, no battle screen), or «Отступить» (Retreat). A stack that wants to join offers «Принять» (Accept) or «Отказаться» (Decline), or for gold «Заплатить N» (Pay N) or «Отказаться»; one that leaves offers «Отпустить» (Let go) or «В бой». The dialog's primary button answers on `Enter`, and its last button on `Esc`; by touch every answer is a button. Stepping onto a guarded mine opens the same choice with its guard.
 
 The card of a wandering stack (right-click, or hold the button or a finger ~0.5 s) shows its size, the threat to the selected hero and whether a victory brings the hero's stacks experience. The card of a mine that is not yours says when it is guarded.
+
+At the start of a week a window says that new monsters have come to the map; «Продолжить», `Enter` or `Esc` closes it.
 
 ## Visit choice
 
@@ -288,6 +291,7 @@ Two bonded heroes say a line each before a battle between them, and when they ar
 | Move a stack | Click the stack, then a slot of either row (empty: move, same creature: merge, other: swap) | Tap the stack, then the destination slot |
 | Take a stack too heavy for the hero | The same clicks open «Сколько передать»: slider, − / + set to the most that fits, then «Передать» or «Отмена» (`Esc`) | The same taps; slider, − / + and «Передать» |
 | Fetch those who stayed («Остаются в гарнизоне», the row between the two) | Click the stack, then a slot of either hero; nothing is put into this row | Tap the stack, then a slot of either hero |
+| Give away a hero's last stack | The last stack of a hero does not go whole: «Последний отряд героя: хотя бы одно существо должно остаться с ним» stands under the rows. «Разделить» it first and give a part, or swap it | The same |
 | Swap the garrison hero and the visiting hero | «Поменять героев» | «Поменять героев» |
 | Open a hero's screen | Click the hero portrait | Tap the hero portrait |
 | Split a stack | Click the picked stack again, «Разделить» | Tap the picked stack again, «Разделить» |
@@ -298,10 +302,11 @@ Two bonded heroes say a line each before a battle between them, and when they ar
 |--------|--------------------|-------|
 | Open the window | In a town, click the picked stack again; on the hero screen of a hero standing in your town, pick the stack and press «Развитие» | Tap the same places |
 | Change between the two parts (an advanced stack) | «Развитие», «Пополнение» | The same buttons |
+| Read what a direction gives | Each card names the creature, its numbers with ▲ or ▼, the new trait, the price in gold and the weight of the stack before and after; a button that is off says why | The same cards |
 | Open the card of an offered creature | Click the head of its card | Tap or long-press the head |
 | Advance | «Развить» on the card of a direction, then confirm; with too little Authority «Развить N из M» sends that part into a free place | The same buttons |
 | Choose where recruits come from | Click the stock or a stack | Tap the stock or a stack |
-| Choose their number | Slider, − / + | Slider, − / + |
+| Choose their number | Slider, − / +; the new level and the price of that number stand beside «Пополнить» | Slider, − / +; the same |
 | Replenish | «Пополнить» | «Пополнить» |
 | Open the tree of the line | «Дерево линии» in the window or on the card of any stack of a line (map, hero screen, kingdom overview, town, battle) | The same button; the card of a stack opens as usual: tap, or long-press where a tap picks the stack |
 | Close | «Закрыть» or `Esc` | «Закрыть» |
@@ -373,23 +378,26 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 |--------|-------|
 | Move / shoot | Left-click |
 | Strike from a chosen side | Point at the enemy: a half-transparent figure shows where the stack will stand, an arrow whom it strikes. Move the pointer round inside the enemy to change the side, then click once |
-| Choose what to strike with | «Чем бить» in the panel (a stack with more than one type), or `1`, `2`, `3` in the order of the buttons. A type that cannot be used says why |
+| Choose what to strike with | «Чем бить» in the panel (a stack with more than one type), or `1`, `2`, `3` in the order of the buttons. The usual type is a shot when the stack can shoot; «Ближний бой» may be chosen all the same. The chosen type holds until the stack has acted or its turn has ended. A type that cannot be used says why («враг рядом», «нет выстрелов», «нет выдохов», «нет чар»), and the button tells how many shots, breaths or spells are left |
 | Breathe along a line | «Дыхание» in the row «Чем бить»: the line follows the pointer round the stack, with the damage over everyone on it, own stacks too. Click once to breathe; on a grey line there is no enemy and a click does nothing |
 | What burning ground does | Point at the hex: the status line tells the damage; right-click it for when it goes out |
 | Go back to the usual type | `Esc` (a second press opens the system options) |
 | The way of a move | Point at a hex the stack can reach: dots show the way, and the enemy stack whose zone ends the move there is outlined and named in the status line |
-| Unit info, and where an enemy can get | Right-click; an enemy's card also marks with diamonds the hexes it could reach, until the next click; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
+| Unit info, and where an enemy can get | Right-click; an enemy's card also marks with diamonds the hexes it could reach, until the next click. The card tells «Скорость», the place in the order of turns, and «Ход», the hexes of one turn, and what is left of a breath; for a stack on relief it also says what the hex does to it, for the bearer of the banner what the banner gives |
 | What a forest, hill or swamp hex does | Right-click the hex |
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
-| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. A change acts from the next decision, also while «Автобой» is on. Opened while the last blow is shown, the options stay over the battle, and the window of the result comes when they are closed; quick battles follow the same choice |
+| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. It is one choice for all your stacks: a change acts on every one of them from the next decision, also while «Автобой» is on, and stays for the battles after it. «Охранять стрелков» is in force until you choose another. Under «Охранять стрелков» the stacks that are out come back to the shooters; pressing the lit tactic again begins it anew. Opened while the last blow is shown, the options stay over the battle, and the window of the result comes when they are closed; quick battles follow the same choice |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
 | The level of a stack | The number above its count, with the sign of its stage. On a small field, as on a phone, one low plate shows the count alone with a gold tick for each stage; the level is then in the turn queue, and on the field again when you zoom in. Its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |
 | Hand the banner over | «Передать знамя» (before the first action of your side and while you place your stacks), then click an own stack |
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |
 | Save the game | `S` on your move, or `Esc` and «Сохранить» in the system options |
+| While the last blow of a battle is shown | Nothing can be ordered any more: a click on the field and the buttons and keys of the battle do nothing, and a save answers that the battle is over. The options, the log and the cards of heroes and of stacks (right-click) still open. The window of the result comes by itself after the blow, or when the options are closed |
+
+A battle opens behind «Готовим поле боя…» until the figures of its creatures are there. A figure that cannot be loaded is replaced by another one, and a short message names it.
 
 The status line previews damage and expected kills; the right panel shows the log and turn queue. While a strike is aimed, a window over the field tells the damage and the losses, the enemy's answer, what changes the damage, everyone else it hits (own stacks with «!», a colour of their own and the word «Свои») and how many other enemies hold the place in their zone («рядом ещё N врага»). An enemy that cannot be struck says why in the status line: «не дойти», «держит зона врага», «место занято». When other own stacks around the target make a strike stronger, the window says so («Окружение +N%»), and the field outlines the helping stacks while it is aimed; after the strike its log line ends with «(окружение +N%)». The same window names the relief that changes the strike or the shot, with its percent. The banner has a line there too («Знамя +N%»). The flag stands beside the stack that carries it, the dashed outline shows how far it reaches. While the outline is shown, pointing at an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed. The marked hexes of a move already count the price of a swamp. The hatched area inside a saw-toothed line is the zone of the enemy, and a hex with two bars is one where a move ends because of it. A stack that begins its turn in a zone has one hex; the status line says so once, and the stacks that hold it are outlined.
 
@@ -444,11 +452,11 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Action | Touch |
 |--------|-------|
 | Move | Tap a hex to see the way, tap it again to go |
-| Strike | Tap an enemy to aim: the figure of the stack shows where it will stand, an arrow whom it strikes. Tap the enemy again, or «Ударить» («Выстрелить»), to strike |
+| Strike | Tap an enemy to aim: the figure of the stack shows where it will stand, an arrow whom it strikes. The first tap takes the place with the best strike. Tap the enemy again, or «Ударить» («Выстрелить»), to strike |
 | Strike from another side | While an enemy is aimed at, tap one of the round markers beside it: the figure moves there. A marker never strikes |
 | First the place, then the enemy | Tap a hex beside an enemy, then the enemy: the aim starts from that hex, for a shooter as a melee strike |
-| Leave the aim | «Отмена», or a tap elsewhere on the field. A tap on another enemy aims at it |
-| Choose what to strike with | The row «Чем бить»: above the bottom panel on a phone held upright, in the panel otherwise |
+| Leave the aim | «Отмена», or a tap elsewhere on the field. A tap on another enemy aims at it. A window over the battle, «Автобой», a spell and the choice of a stack for the banner put the aim down too; a card does not |
+| Choose what to strike with | The row «Чем бить»: above the bottom panel on a phone held upright, in the panel otherwise. The usual type, how long a chosen one holds, what is left and the reasons are the same as with a mouse |
 | Breathe along a line | «Дыхание» in that row: round markers appear around the stack, grey ones where no enemy is on the line. Tap a marker or an enemy to choose the direction, then the enemy again or «Выдохнуть». A marker never breathes; «Отмена» or a tap elsewhere takes the direction back |
 | What burning ground does | Tap the hex: the status line tells the damage; hold it for when it goes out |
 | The way of a move | The first tap on a hex shows the way and the enemy whose zone ends the move there; the second tap goes |
@@ -457,10 +465,11 @@ In an attack on a town with a fort the walls, gate and tower stand on the field.
 | Hand the banner over | «Передать знамя» in the «…» sheet, then one tap on an own stack; «Оставить как есть» leaves it. The button is there only while the banner may be handed over |
 | What the dashed outline gives | The first tap on an own stack or a hex inside it adds «Зона знамени: +1 к атаке и защите» to the status line, also while a spell is aimed |
 | What a forest, hill or swamp hex does | Long-press the hex; on a hex with a unit its card has a line about it |
-| Unit info, and where an enemy can get | Long-press a unit; an enemy's card also marks with diamonds the hexes it could reach, and they stay on the field after the card is closed until the next tap. Or tap the active-unit line or a unit in the turn queue |
-| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet); «Тактика автобоя» stands beside «Автобой» |
+| Unit info, and where an enemy can get | Long-press a unit; an enemy's card also marks with diamonds the hexes it could reach, and they stay on the field after the card is closed until the next tap. The card tells «Скорость» and «Ход» as with a mouse. Or tap the active-unit line or a unit in the turn queue |
+| Wait / defend / auto-battle | «Ждать» / «Защита» / «Автобой» buttons (on a phone held upright they are in the «…» sheet); «Тактика автобоя» stands beside «Автобой» and acts on all your stacks at once, as with a mouse |
 | Battle log | «Журнал» (Log) opens the full log (in the «…» sheet) |
 | Save the game | «Сохранить» in the «…» sheet, on your move (on a tablet the button stands in the panel) |
+| While the last blow of a battle is shown | Nothing can be ordered any more: a tap on the field and the buttons of the battle do nothing, and a save answers that the battle is over. «Журнал», the options and the cards of heroes and of stacks (long press) still open. The window of the result comes by itself after the blow, or when the options are closed |
 | Hero card | Tap or long-press a hero beside the field, or «Герой» in the «…» sheet (on a tablet the panel's hero row) |
 | A small field comes closer | While you aim, the field enlarges by itself until the enemy and the places around it are large enough to tap, and returns after the strike or «Отмена», unless you have moved it meanwhile. No window lies over the enemy, the figure or the markers, in the last row of the field too |
 | Zoom the field | Pinch with two fingers: the field enlarges around the fingers until a hex is about 60 px wide; pinch closed to return to the whole field |
