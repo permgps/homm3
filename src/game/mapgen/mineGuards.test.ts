@@ -86,6 +86,10 @@ describe("200 maps of S, M and L", () => {
           const seen = walked(state, towns[0], zone);
           expect(towns.filter((g) => !seen[tileIndex(state.map, g.x, g.y)]), `${label}: towns cut off by ${guard.x},${guard.y}`).toEqual([]);
         }
+      // Nor do they close it together, a hero passing by all of them.
+      const guards = packs(state).filter((p) => mines(state).some((m) => far(p, m) === 1));
+      const seen = walked(state, towns[0], new Set(guards.flatMap((p) => around(state, p))));
+      expect(towns.filter((g) => !seen[tileIndex(state.map, g.x, g.y)]), `${label}: towns cut off by the guards together`).toEqual([]);
     }
   });
 
@@ -148,6 +152,98 @@ describe("a mine and its guard", () => {
       const average = Math.floor(total / def.aiValue + 0.5);
       expect(Math.abs(guard.count - average)).toBeLessThanOrEqual(Math.floor(average / 4));
       expect([guard.disposition, guard.neverFlees]).toEqual(["savage", true]);
+    }
+  });
+
+  it("the levels of a guard hold at every week of a very long game, and so does its total", () => {
+    // A home mine: levels 1 and 2; an intermediate one: 2 to 5; the centre: 4 to 7. 900 × 1.1^34 = 22992.9 at the start of
+    // week 35 takes a hundred of the strongest creature of levels 1 and 2, worth 225, and more; 900 × 1.1^59 = 249121.
+    const levels = { 900: [1, 2], 2000: [2, 5], 2500: [2, 5], 4500: [4, 7] };
+    for (const [guardTotal, [least, most]] of Object.entries(levels))
+      for (let week = 2; week <= 160; week++) {
+        const { state, mine } = mineWorld(Number(guardTotal));
+        weekStart(state, week);
+        const [guard, ...more] = beside(state, mine);
+        expect(more).toEqual([]);
+        const where = `${guardTotal}, week ${week}: ${guard.count} ${guard.creature}`;
+        expect(CREATURES[guard.creature].tier, where).toBeGreaterThanOrEqual(least);
+        expect(CREATURES[guard.creature].tier, where).toBeLessThanOrEqual(most);
+        expect(guard.count, where).toBeLessThanOrEqual(9999);
+        expect([guard.disposition, guard.neverFlees]).toEqual(["savage", true]);
+      }
+    for (const [week, total] of [[34, 20902.6], [35, 22992.9], [60, 249121]] as const) {
+      const { state, mine } = mineWorld();
+      weekStart(state, week);
+      const [guard] = beside(state, mine);
+      const { aiValue } = CREATURES[guard.creature];
+      expect(Math.abs(guard.count * aiValue - total), `week ${week}: ${guard.count} ${guard.creature}`).toBeLessThanOrEqual(total * 0.25 + aiValue);
+    }
+  });
+
+  it("does not come back beside a mine that has an owner: where no other tile fits, not at all", () => {
+    const { state, mine } = mineWorld();
+    // The other mine is two tiles east; the tiles between the two are the only free ones beside the first.
+    const other: MineObject = { id: state.nextId++, kind: "mine", x: 12, y: 10, resource: "wood", owner: 0 };
+    state.objects.push(other);
+    const rocks = DIRS8.filter((d) => d.x < 1).map((d) => ({ id: state.nextId++, kind: "obstacle" as const, x: 10 + d.x, y: 10 + d.y, sprites: ["boulder"] }));
+    state.objects.push(...rocks);
+    state.heroes = [];
+    for (const owner of [0, 1]) {
+      other.owner = owner;
+      for (let week = 2; week < 12; week++) weekStart(state, week);
+      expect(beside(state, mine), `player ${owner}`).toEqual([]);
+      expect(beside(state, other), `player ${owner}`).toEqual([]);
+    }
+
+    // One tile away from the owned mine is enough, whatever else it costs.
+    state.objects = state.objects.filter((o) => o.id !== rocks.find((r) => r.x === 9 && r.y === 10)!.id);
+    weekStart(state, 12);
+    expect(beside(state, mine).map((p) => [p.x, p.y])).toEqual([[9, 10]]);
+
+    // Nobody's again, the other mine is no hindrance, and one stack holds both.
+    state.objects = state.objects.filter((o) => o.kind !== "monster");
+    state.objects.push({ id: state.nextId++, kind: "obstacle", x: 9, y: 10, sprites: ["boulder"] });
+    other.owner = null;
+    weekStart(state, 13);
+    expect(beside(state, mine)).toHaveLength(1);
+    expect(beside(state, other)).toHaveLength(1);
+  });
+
+  it("comes back where only bushes grow, and not on top of one", () => {
+    const { state, mine } = mineWorld();
+    for (const d of DIRS8) state.objects.push({ id: state.nextId++, kind: "decor", x: 10 + d.x, y: 10 + d.y, sprite: "bush" });
+    weekStart(state, 2);
+    const guards = beside(state, mine);
+    expect(guards).toHaveLength(1);
+    const bushes = state.objects.filter((o) => o.kind === "decor");
+    expect(bushes.filter((b) => far(b, guards[0]) === 0)).toEqual([]);
+    expect(bushes).toHaveLength(7);
+  });
+
+  it("on generated maps, half of the mines owned: at every bare mine a place for a first guard or none, never beside an owned one or on a bush", { timeout: 120_000 }, () => {
+    for (const opts of MAPS.filter((_, i) => i % 10 === 0)) {
+      const start = generateGame(opts);
+      start.objects = start.objects.filter((o) => o.kind !== "monster" || !mines(start).some((m) => far(m, o) === 1));
+      mines(start).forEach((m, i) => (m.owner = i % 2 ? 0 : null));
+      for (const week of [2, 40]) {
+        const state = structuredClone(start);
+        const old = new Set(packs(state).map((p) => p.id));
+        weekStart(state, week);
+        const label = `${opts.size}/seed ${opts.seed}/week ${week}`;
+        const guards = packs(state).filter((p) => !old.has(p.id) && p.neverFlees);
+        expect(guards.length, label).toBeGreaterThan(0);
+        const towns = gates(state);
+        for (const guard of guards) {
+          const at = `${label}: ${guard.x},${guard.y}`;
+          const held = mines(state).filter((m) => far(m, guard) === 1);
+          expect(held.length, at).toBeGreaterThan(0);
+          expect(held.filter((m) => m.owner !== null), at).toEqual([]);
+          expect(state.objects.filter((o) => o.id !== guard.id && o.kind !== "obstacle" && far(o, guard) === 0).map((o) => o.kind), at).toEqual([]);
+          if (held.some((m) => m.guardTotal === 900) && held.length === 1) expect(CREATURES[guard.creature].tier, at).toBeLessThanOrEqual(2);
+          const seen = walked(state, towns[0], new Set(around(state, guard)));
+          expect(towns.filter((g) => !seen[tileIndex(state.map, g.x, g.y)]), at).toEqual([]);
+        }
+      }
     }
   });
 

@@ -13,6 +13,7 @@ import {
   GUARD_PROTECTION_INDEX,
   GUARD_SPREAD_DIVISOR,
   GUARD_SPREAD_FROM,
+  NEUTRAL_MAX_COUNT,
   ZONE_MONSTER_STRENGTH,
 } from "../config";
 
@@ -91,10 +92,24 @@ export function guardArmy(rng: Rng, total: number, tiers: readonly Tier[], maxSt
     return [newStack(strongest.id, count)];
   }
   const creature = weightedPick(rng, candidates);
-  const avg = averageCount(total, creature);
-  if (avg < GUARD_SPREAD_FROM) return [newStack(creature, avg)];
-  const quarter = Math.floor(avg / GUARD_SPREAD_DIVISOR);
-  return [newStack(creature, avg + randInt(rng, 0, quarter) - randInt(rng, 0, quarter))];
+  return [spreadStack(rng, creature, averageCount(total, creature))];
+}
+
+/** A stack of about `average` creatures: the average spread by the reference rule, never above what a neutral stack grows to. */
+function spreadStack(rng: Rng, creature: string, average: number): ArmySlot {
+  if (average < GUARD_SPREAD_FROM) return newStack(creature, average);
+  const quarter = Math.floor(average / GUARD_SPREAD_DIVISOR);
+  return newStack(creature, Math.min(NEUTRAL_MAX_COUNT, average + randInt(rng, 0, quarter) - randInt(rng, 0, quarter)));
+}
+
+/**
+ * The guard for a total that no creature of these tiers holds with fewer than GUARD_MAX_AVERAGE_COUNT any more: the
+ * strongest of them, as many as the total takes, up to NEUTRAL_MAX_COUNT. Null while guardArmy finds one of the tiers.
+ */
+export function outgrownGuard(rng: Rng, total: number, tiers: readonly Tier[]): ArmySlot | null {
+  const strongest = tiers.flatMap((t) => guardPool(t)).reduce((a, b) => (CREATURES[b.id].aiValue > CREATURES[a.id].aiValue ? b : a)).id;
+  if (averageCount(total, strongest) < GUARD_MAX_AVERAGE_COUNT) return null;
+  return spreadStack(rng, strongest, averageCount(total, strongest));
 }
 
 /**

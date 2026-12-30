@@ -3,7 +3,7 @@
 import { DIRS8, inBounds, tileIndex, type GameState, type Hero, type MapSize, type MineObject, type MonsterObject, type Point, type ResourceId, type Rng } from "../core";
 import { CENTRE_ZONE_MINES, FAR_FROM_TOWN, HOME_MINES, HOME_MINE_GUARD_TIERS, MINE_GUARD_TOTAL, MINE_VALUE, ZONE_GUARD_TIERS } from "../config";
 import { CELL_BLOCKED, CELL_FREE, CELL_VISIT, type Occupancy } from "./occupancy";
-import { guardArmy, guardTotal, zoneProtectionIndex } from "./packs";
+import { guardArmy, guardTotal, outgrownGuard, zoneProtectionIndex } from "./packs";
 
 type MineZone = keyof typeof MINE_GUARD_TOTAL;
 
@@ -41,11 +41,12 @@ export const GUARDS_A_MINE = { disposition: "savage", neverFlees: true } as cons
 /**
  * The guard of a mine with this guard total, `raised` to what it has grown to since the start: a home mine's (a total
  * not above the least one of a start zone) of the levels HOME_MINE_GUARD_TIERS, another's of the levels of the zone
- * its total belongs to.
+ * its total belongs to. The levels hold however much the total has grown: past a hundred of their strongest creature
+ * the guard is more of these.
  */
 export function mineGuardStack(rng: Rng, total: number, raised = total): Omit<MonsterObject, "id" | "x" | "y"> {
   const tiers = total <= MINE_GUARD_TOTAL.start ? HOME_MINE_GUARD_TIERS : ZONE_GUARD_TIERS[total >= MINE_GUARD_TOTAL.centre ? "centre" : "intermediate"];
-  const [drawn] = guardArmy(rng, raised, tiers);
+  const drawn = outgrownGuard(rng, raised, tiers) ?? guardArmy(rng, raised, tiers)[0];
   return { kind: "monster", creature: drawn.creature, count: drawn.count, ...GUARDS_A_MINE, pendingReaction: null };
 }
 
@@ -98,15 +99,23 @@ export function townsStayJoined(state: GameState, occ: Occupancy, mine: Point): 
   };
 }
 
+/** Takes the bush off the tile a guard is to stand on, when one grows there. Mutates. */
+export function clearDecor(state: GameState, at: Point): void {
+  state.objects = state.objects.filter((o) => o.kind !== "decor" || o.x !== at.x || o.y !== at.y);
+}
+
 /**
- * The tiles a guard of the mine may stand on: free, beside its entrance, to be walked to from a town, and neither on
- * nor beside the only way between a town and the rest of the map (townsStayJoined). Of these the ones that are beside
- * no other mine, when there are any, and hold the fewest road tiles, in a fixed order.
+ * The tiles a guard of the mine may stand on: free, beside its entrance, beside no mine that has an owner, to be walked
+ * to from a town, and neither on nor beside the only way between a town and the rest of the map (townsStayJoined). Of
+ * these the ones that are beside no other mine, when there are any, and hold the fewest road tiles, in a fixed order.
+ * A bush is no hindrance: whoever puts the guard there takes it off (clearDecor).
  */
 export function mineGuardSpots(state: GameState, occ: Occupancy, mine: Point): Point[] {
   const { map } = state;
+  const others = state.objects.filter((o): o is MineObject => o.kind === "mine" && (o.x !== mine.x || o.y !== mine.y));
+  const owned = others.filter((o) => o.owner !== null);
   const free = DIRS8.map((d) => ({ x: mine.x + d.x, y: mine.y + d.y })).filter((p) => {
-    if (!inBounds(map, p.x, p.y)) return false;
+    if (!inBounds(map, p.x, p.y) || owned.some((o) => tilesApart(o, p) === 1)) return false;
     const i = tileIndex(map, p.x, p.y);
     return occ.cell[i] === CELL_FREE && occ.heroAt[i] === -1;
   });
@@ -116,7 +125,6 @@ export function mineGuardSpots(state: GameState, occ: Occupancy, mine: Point): P
   const joined = townsStayJoined(state, occ, mine);
   const fit = free.filter((p) => (!land || land[tileIndex(map, p.x, p.y)] === 1) && joined(p));
   // Beside another mine it would guard both, and that one would have two; then the roads count.
-  const others = state.objects.filter((o) => o.kind === "mine" && (o.x !== mine.x || o.y !== mine.y));
   const cost = (p: Point): number => (others.some((o) => tilesApart(o, p) === 1) ? 100 : 0) + zoneOf(state, p).filter((i) => map.tiles[i].road !== null).length;
   const least = Math.min(...fit.map(cost));
   return fit.filter((p) => cost(p) === least);

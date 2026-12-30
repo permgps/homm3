@@ -1,7 +1,7 @@
 // New wandering stacks at a week's start: how many, where, how strong, of what, and the same for the same game.
 // Oracle: docs/mechanics/neutral-creatures.md#new-packs.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DIRS8, inBounds, tileIndex, type GameState, type MapSize, type MonsterObject, type Point } from "../core";
+import { DIRS8, inBounds, tileIndex, type GameState, type MapSize, type MineObject, type MonsterObject, type Point } from "../core";
 import { CREATURES, FACTIONS, TERRAIN, linePaths, stackAiValue } from "../content";
 import { newLandsGame } from "../lands";
 import { generateGame } from "../mapgen";
@@ -120,38 +120,52 @@ describe("the number of new stacks", () => {
 
 describe("the place of a new stack", () => {
   it("free reachable land, 4 tiles from towns and from each other, not beside a hero, an object or another stack; nobody is shut in", () => {
+    let guards = 0;
     for (const size of SIZES)
       for (let seed = 1; seed <= 6; seed++) {
         const state = generateGame(gameOptions(seed, { size }));
         const label = `${size}/${seed}`;
+        // A third of the mines has an owner and a third has lost its guard: land beside a mine is free there, and guards come back.
+        const mines = state.objects.filter((o): o is MineObject => o.kind === "mine");
+        mines.forEach((m, i) => (m.owner = i % 3 === 0 ? 0 : null));
+        state.objects = state.objects.filter((o) => o.kind !== "monster" || !mines.some((m, i) => i % 3 !== 2 && far(m, o) === 1));
+        const bare = mines.filter((m) => m.owner === null && !packs(state).some((p) => far(m, p) === 1));
         const before = structuredClone(state);
         const starts = [...state.heroes, ...state.objects.flatMap((o) => (o.kind === "town" ? [{ x: o.x, y: o.y + 1 }] : []))];
-        const { fresh } = weekStart(state, 2);
-        expect(fresh.length, label).toBeGreaterThan(0);
-        const guarded = new Set(packs(state).filter((p) => state.objects.some((o) => o.kind === "mine" && far(o, p) === 1)).map((p) => p.id));
-        const roaming = fresh.filter((p) => !guarded.has(p.id));
+        const { fresh, events } = weekStart(state, 2);
+        // A guard always fights, a new stack is hostile and may flee; the event of the week counts the new stacks alone.
+        const guarding = fresh.filter((p) => p.neverFlees);
+        const roaming = fresh.filter((p) => !p.neverFlees);
+        expect(events.filter((e) => e.type === "packsAppeared"), label).toEqual([{ type: "packsAppeared", count: roaming.length }]);
+        expect(roaming.length, label).toBeGreaterThan(0);
+        expect(guarding.length, label).toBeLessThanOrEqual(bare.length);
+        for (const p of guarding) expect(bare.some((m) => far(m, p) === 1), `${label}: a guard at ${p.x},${p.y}`).toBe(true);
+        guards += guarding.length;
         for (const p of roaming) {
           const i = tileIndex(state.map, p.x, p.y);
           expect(TERRAIN[state.map.tiles[i].terrain].passable, label).toBe(true);
           expect(toTown(state, p), label).toBeGreaterThanOrEqual(4);
+          for (const mine of mines) expect(far(p, mine), `${label}: a new stack beside the mine at ${mine.x},${mine.y}`).toBeGreaterThan(1);
           for (const other of roaming) if (other !== p) expect(far(p, other), label).toBeGreaterThanOrEqual(4);
           for (const hero of state.heroes) expect(far(p, hero), label).toBeGreaterThan(1);
-          for (const o of state.objects) {
-            if (o.id === p.id) continue;
-            // Woods and rocks may stand beside it (a stack may hold a passage), nothing stands on its tile.
-            const tiles = o.kind === "decor" ? [{ x: o.x, y: o.y }] : [...footprint(o).blocked, { x: o.x, y: o.y }];
+          // Woods and rocks may stand beside it (a stack may hold a passage), nothing stands on its tile.
+          const crowding = state.objects.filter((o) => {
+            if (o.id === p.id) return false;
             const least = o.kind === "obstacle" || o.kind === "decor" ? 1 : 2;
-            for (const at of tiles) expect(far(p, at), `${label}: ${o.kind} at ${at.x},${at.y}`).toBeGreaterThanOrEqual(least);
-          }
+            const tiles = o.kind === "decor" ? [{ x: o.x, y: o.y }] : [...footprint(o).blocked, { x: o.x, y: o.y }];
+            return tiles.some((at) => far(p, at) < least);
+          });
+          expect(crowding.map((o) => `${o.kind} at ${o.x},${o.y}`), `${label}: ${p.x},${p.y}`).toEqual([]);
         }
         // Every way that was there is there still, through battles at most, and every new stack can be come to.
         for (const from of starts) {
           const now = walked(state, from);
           const then = walked(before, from);
           expect(now.every((v, i) => v === then[i]), label).toBe(true);
-          for (const p of fresh) expect(now[tileIndex(state.map, p.x, p.y)], `${label}: ${p.x},${p.y}`).toBe(1);
+          expect(fresh.filter((p) => !now[tileIndex(state.map, p.x, p.y)]).map((p) => `${p.x},${p.y}`), label).toEqual([]);
         }
       }
+    expect(guards).toBeGreaterThan(20);
   });
 
   it("not beside a mine a player owns, and not on land nobody can walk to", () => {

@@ -15,7 +15,7 @@ import {
   WEEKLY_PACK_WEEK_FACTOR,
 } from "../config";
 import { STAGES } from "../content";
-import { ALL_TIERS, CELL_FREE, countOnPath, drawDisposition, drawPath, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
+import { ALL_TIERS, CELL_FREE, clearDecor, countOnPath, drawDisposition, drawPath, guardArmy, mineGuard, mineGuardSpots, mineGuardStack, openLand, refreshWorld, tilesApart, tilesToTown, townGates, type World } from "../world";
 import type { AdventureEvent } from "./events";
 
 const weeksPassed = (state: GameState): number => Math.floor(state.day / DAYS_PER_WEEK);
@@ -35,8 +35,8 @@ function place(state: GameState, world: World, at: Point, stack: Omit<MonsterObj
 
 /**
  * Every mine without an owner and without a guard gets one again, of its guard total raised by the weekly growth since
- * the start, on a tile that fits a first guard; while heroes hold all of these, not this week. A mine that keeps no
- * total never does. Mutates.
+ * the start, on a tile that fits a first guard and beside no mine that has an owner; while heroes hold all of these or
+ * there is none, not this week. A bush on the tile goes. A mine that keeps no total never gets one. Mutates.
  */
 export function renewMineGuards(state: GameState, world: World): AdventureEvent[] {
   if (state.lands) return [];
@@ -47,7 +47,9 @@ export function renewMineGuards(state: GameState, world: World): AdventureEvent[
     const spots = mineGuardSpots(state, world.occ, mine);
     if (spots.length === 0) continue;
     const raised = mine.guardTotal * (1 + NEUTRAL_WEEKLY_GROWTH) ** weeksPassed(state);
-    place(state, world, pick(rng, spots), mineGuardStack(rng, mine.guardTotal, raised));
+    const at = pick(rng, spots);
+    clearDecor(state, at);
+    place(state, world, at, mineGuardStack(rng, mine.guardTotal, raised));
     renewed = true;
   }
   return renewed ? [{ type: "objectsChanged" }] : [];

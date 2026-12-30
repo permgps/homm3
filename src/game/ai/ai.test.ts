@@ -95,16 +95,48 @@ describe("adventure AI", () => {
       expect(decide(state)).toEqual(route(hero.id, 13, 9));
     });
 
-    it("leaves the stack for a capture three days away and for a threatened town", () => {
+    /** The arena on a map 40 tiles wide, the stack beside the hero and the hero nearly tired: 25 tiles east is the fourth day. */
+    function wideArena() {
       const { state, hero, pack } = arena(6);
-      state.objects.find((o) => o.id === pack.id)!.x = 8;
-      expect(decide(state)).toEqual(route(hero.id, 8, 9));
-      // 1000 points a day, 100 a step, 141 diagonally: 25 tiles to the mine are the fourth day.
       const wide = flatWorld(40, 20);
-      const far = { ...state, map: wide.map, players: state.players.map((p) => ({ ...p, explored: wide.players[0].explored.map(() => 1) })) };
-      far.objects.push({ id: far.nextId++, kind: "mine", x: 9 + 25, y: 9, resource: "ore", owner: null });
+      state.map = wide.map;
+      for (const p of state.players) p.explored = wide.players[0].explored.map(() => 1);
+      state.objects.find((o) => o.id === pack.id)!.x = 8;
+      // 1000 points a day, 100 a step.
       hero.mp = 200;
-      expect(decide(far)).toEqual(route(hero.id, 34, 9));
+      return { state, hero, stack: route(hero.id, 8, 9) };
+    }
+
+    it("leaves the stack for a capture three days away: a mine, a dwelling, a town", () => {
+      // 400, 350 and 800 ÷ 4 are 100, 87.5 and 200, the stack that teaches is 80 today.
+      const far = { x: 34, y: 9 };
+      const captures: Record<string, (state: GameState) => unknown> = {
+        mine: (state) => state.objects.push({ id: state.nextId++, kind: "mine", ...far, resource: "ore", owner: null }),
+        dwelling: (state) => state.objects.push({ id: state.nextId++, kind: "dwelling", ...far, creature: "militia", owner: null, available: 0 }),
+        town: (state) => addTown(state, FACTION, [], { ...far, owner: 1 }),
+      };
+      for (const [name, put] of Object.entries(captures)) {
+        const { state, hero, stack } = wideArena();
+        expect(decide(state), name).toEqual(stack);
+        put(state);
+        expect(decide(state), name).toEqual(route(hero.id, far.x, far.y));
+      }
+    });
+
+    it("leaves the stack for a threatened town three days away, and stays with it while the town can hold", () => {
+      // Defending is 1000 ÷ 4 = 250. The rival, 60 militia, is 7 tiles from the gate and a day's walk from nothing else.
+      const { state, hero, stack } = wideArena();
+      const town = addTown(state, FACTION, [], { x: 34, y: 9, owner: 0 });
+      town.builtToday = true;
+      const rival = addHero(state, { x: 34, y: 16, owner: 1, army: [{ creature: "militia", count: 60 }] });
+      Object.assign(rival, { primary: { attack: 0, defense: 0, power: 1, knowledge: 1 }, skills: [], maxMp: 1000, mp: 1000 });
+      town.garrison = [{ creature: "militia", count: 200 }];
+      expect(decide(state)).toEqual(stack);
+      town.garrison = [{ creature: "militia", count: 5 }];
+      expect(decide(state)).toEqual(route(hero.id, 34, 9));
+      // The threat is the rival's walk: from beyond a day of the gate it is none.
+      rival.maxMp = 300;
+      expect(decide(state)).toEqual(stack);
     });
   });
 

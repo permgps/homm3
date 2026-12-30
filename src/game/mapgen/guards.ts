@@ -1,7 +1,7 @@
 // The guards a generated map places: a wandering stack on a tile of the builder. What the stack is made of is
 // world/packs.ts, shared with the stacks that appear later (docs/mechanics/map-generator.md#formula).
 import { pick, type ArmySlot, type GameState, type MineObject, type MonsterObject, type ObstacleObject, type Point, type Rng } from "../core";
-import { GUARDS_A_MINE, buildOccupancy, drawDisposition, mineGuardSpots, mineGuardStack, tilesApart, townsStayJoined } from "../world";
+import { GUARDS_A_MINE, buildOccupancy, clearDecor, drawDisposition, mineGuardSpots, mineGuardStack, tilesApart, townsStayJoined } from "../world";
 import type { Builder } from "./scenery";
 
 export { guardArmy, guardPool, guardTotal, weightedPick, zoneProtectionIndex, type PoolEntry } from "../world";
@@ -33,9 +33,6 @@ export function placeMineGuards(state: GameState, rng: Rng): void {
   /** The map as it is without this stack, to ask where a guard may stand. */
   const without = (guard?: MonsterObject): GameState => (guard ? { ...state, objects: state.objects.filter((o) => o !== guard) } : state);
   const spotsOf = (mine: MineObject, guard?: MonsterObject): Point[] => mineGuardSpots(without(guard), buildOccupancy(without(guard)), mine);
-  const clearDecor = (at: Point) => {
-    state.objects = state.objects.filter((o) => o.kind !== "decor" || o.x !== at.x || o.y !== at.y);
-  };
   for (const mine of mines) {
     const beside = state.objects.filter((o): o is MonsterObject => o.kind === "monster" && tilesApart(o, mine) === 1);
     for (const guard of beside) {
@@ -44,7 +41,7 @@ export function placeMineGuards(state: GameState, rng: Rng): void {
       const spots = spotsOf(mine, guard);
       if (spots.length === 0) continue;
       Object.assign(guard, pick(rng, spots));
-      clearDecor(guard);
+      clearDecor(state, guard);
     }
     if (beside.length > 0) continue;
     let spots = spotsOf(mine);
@@ -55,7 +52,7 @@ export function placeMineGuards(state: GameState, rng: Rng): void {
     }
     if (spots.length === 0) continue;
     const at = pick(rng, spots);
-    clearDecor(at);
+    clearDecor(state, at);
     state.objects.push({ ...mineGuardStack(rng, mine.guardTotal!), id: state.nextId++, ...at });
   }
 }
