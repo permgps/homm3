@@ -21,11 +21,14 @@
 //
 // The picture is compressed at the highest quality of QUALITIES that keeps the
 // atlas (pictures and json) within its limit; the pack fails when none does.
+// The atlas is written and checked in the hidden folder .<id>.tmp of the output
+// folder and replaces the present one only when it is sound: a pack that fails
+// leaves the present atlas as it was.
 //
 // Usage: node scripts/pack-creature.mjs <id> <frames folder> [--map] [--out <folder>]
 //        node scripts/pack-creature.mjs --check <atlas.json>…   (checks written atlases)
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { MAX_PAGE, PAD, pack, trim } from "./paint/atlas.mjs";
 import { pngRGBA } from "./paint/lib.mjs";
@@ -198,6 +201,15 @@ function writePage(dir, file, frames, animations, meta, quality) {
   writeFileSync(join(dir, `${file}.json`), JSON.stringify(json));
 }
 
+/** Moves the pages `files` from the folder `from` into `dir` and removes the pages the atlas no longer has. */
+function replaceAtlas(id, files, from, dir) {
+  for (const f of files) for (const ext of ["webp", "json"]) renameSync(join(from, `${f}.${ext}`), join(dir, `${f}.${ext}`));
+  for (const old of readdirSync(dir)) {
+    const extra = old.startsWith(`${id}-`) && /^-\d+\.(json|webp)$/.test(old.slice(id.length));
+    if (extra && !files.includes(old.slice(0, old.lastIndexOf(".")))) rmSync(join(dir, old));
+  }
+}
+
 function packCreature(id, folder, map, root) {
   const sheetFile = join(folder, "sheet.json");
   if (!existsSync(sheetFile)) throw new Error(`pack-creature: no sheet.json in ${folder}`);
@@ -208,29 +220,36 @@ function packCreature(id, folder, map, root) {
   const pages = paginate(frames);
   const files = pages.map((_, k) => (k ? `${id}-${k}` : id));
   const only = (table) => Object.fromEntries(Object.entries(table ?? {}).filter(([a]) => actions.includes(a)));
-  const file = join(dir, `${id}.json`);
-  for (const old of readdirSync(dir)) if (old.startsWith(`${id}-`) && /^-\d+\.(json|webp)$/.test(old.slice(id.length))) rmSync(join(dir, old));
   const limit = map ? MAP_LIMIT_KB : LIMIT_KB[frames[0].out];
-  for (const quality of QUALITIES) {
-    pages.forEach((page, k) => {
-      const meta = { scale: map ? "1" : "2" };
-      if (k === 0) {
-        if (!map) meta.marks = only(sheet.marks);
-        meta.fps = only(sheet.fps);
-        if (!map) meta.stride = sheet.stride;
-        if (pages.length > 1) meta.related_multi_packs = files.slice(1).map((f) => `${f}.json`);
-      }
-      const held = new Set(page.map((f) => f.name));
-      writePage(dir, files[k], page, Object.fromEntries(Object.entries(animations).filter(([, n]) => n.every((x) => held.has(x)))), meta, quality);
-    });
-    const kb = weightOf(file) / 1024;
-    if (kb > limit) continue;
-    const problems = atlasProblems(file, map);
-    if (problems.length) throw new Error(`pack-creature: ${id}: ${problems.join("; ")}`);
-    console.log(`${file}: ${frames.length} frames, ${pages.length} page(s), quality ${quality}, ${kb.toFixed(0)} KB of ${limit}`);
-    return;
+  const temp = join(dir, `.${id}.tmp`);
+  const file = join(temp, `${id}.json`);
+  rmSync(temp, { recursive: true, force: true }); // left by a pack that was killed
+  mkdirSync(temp);
+  try {
+    for (const quality of QUALITIES) {
+      pages.forEach((page, k) => {
+        const meta = { scale: map ? "1" : "2" };
+        if (k === 0) {
+          if (!map) meta.marks = only(sheet.marks);
+          meta.fps = only(sheet.fps);
+          if (!map) meta.stride = sheet.stride;
+          if (pages.length > 1) meta.related_multi_packs = files.slice(1).map((f) => `${f}.json`);
+        }
+        const held = new Set(page.map((f) => f.name));
+        writePage(temp, files[k], page, Object.fromEntries(Object.entries(animations).filter(([, n]) => n.every((x) => held.has(x)))), meta, quality);
+      });
+      const kb = weightOf(file) / 1024;
+      if (kb > limit) continue;
+      const problems = atlasProblems(file, map);
+      if (problems.length) throw new Error(`pack-creature: ${id}: ${problems.join("; ")}`);
+      replaceAtlas(id, files, temp, dir);
+      console.log(`${join(dir, `${id}.json`)}: ${frames.length} frames, ${pages.length} page(s), quality ${quality}, ${kb.toFixed(0)} KB of ${limit}`);
+      return;
+    }
+    throw new Error(`pack-creature: ${id} does not fit ${limit} KB at quality ${QUALITIES.at(-1)}`);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
   }
-  throw new Error(`pack-creature: ${id} does not fit ${limit} KB at quality ${QUALITIES.at(-1)}`);
 }
 
 const args = process.argv.slice(2);
