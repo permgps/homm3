@@ -9,7 +9,8 @@ const MOVE_PX = 10;
  * Handlers for an element with two meanings: a tap or click, and a long press
  * (an information card). A long press also answers a right click, so the mouse
  * reaches the same card; after a long press the click that follows it is
- * swallowed.
+ * swallowed. A right click has no click after it, so there is nothing to
+ * swallow and it opens the card every time.
  *
  * A pointer click counts only when its press began on this element: a tap
  * that opens a screen (a map tap, say) is followed by the browser's
@@ -30,8 +31,11 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
 
   return {
     onPointerDown: (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
       fired.current = false;
+      if (e.pointerType === "mouse" && e.button !== 0) {
+        pressed.current = false;
+        return;
+      }
       pressed.current = true;
       start.current = { x: e.clientX, y: e.clientY };
       clear();
@@ -55,7 +59,8 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
       e.preventDefault();
       if (fired.current) return;
       clear();
-      fired.current = true;
+      // Only a press that began here (a finger, Ctrl and the main button) may still end in a click.
+      fired.current = pressed.current;
       onHold();
     },
     onClick: (e: MouseEvent) => {
@@ -63,7 +68,7 @@ export function useLongPress(onHold: () => void, onTap?: () => void) {
       pressed.current = false;
       if (fired.current) {
         fired.current = false;
-        return;
+        if (e.detail !== 0) return;
       }
       // A pointer click without a press on this element is a ghost of a tap elsewhere.
       if (e.detail !== 0 && !ownPress) return;

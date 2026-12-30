@@ -1,9 +1,11 @@
 import { useEffect } from "react";
-import { controller } from "../app/controller";
+import { controller, useExchangeUI } from "../app/controller";
 import { useBattleUI } from "../app/battle/battleUI";
 import { closeNews, openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { guardGhostClicks } from "../app/ghostClick";
 import { useReturnNews } from "../app/errands/news";
+import { lineTreeOpen } from "../app/lineTree";
+import { partMoveOpen } from "../app/partMove";
 import { useHeroUI } from "../app/hero/heroController";
 import { useMagicUI } from "../app/magic/magicController";
 import { useTown } from "../app/town/townController";
@@ -39,6 +41,17 @@ import { useLayoutWatcher } from "./useLayoutWatcher";
 import { useWalkStop } from "./useWalkStop";
 
 /**
+ * Whether a key belongs to a window and must not reach the keys of the map, of a battle or of the screen below: the tree
+ * of a line and the choice of a part lie over any screen, and the exchange screen has no other key than Escape. They
+ * answer Escape themselves, before this is asked; a question over the exchange screen gets its Enter and Escape below.
+ */
+function keyIsTaken(e: KeyboardEvent): boolean {
+  if (lineTreeOpen() || partMoveOpen()) return true;
+  if (useExchangeUI.getState().pair === null) return false;
+  return !(useUI.getState().dialog && (e.key === "Enter" || e.key === "Escape"));
+}
+
+/**
  * The app by screen: the main menu, the new-game setup, the game (map, panels, battle, the game's screens and
  * dialogs) and the end-of-game summary over the finished game. The settings window, the kingdom overview, the
  * toasts and the event dialogs are mounted on every screen.
@@ -54,6 +67,15 @@ export function App() {
   useLayoutWatcher();
   useWalkStop();
   useEffect(() => guardGhostClicks(window), []);
+  useEffect(() => {
+    // On the document: after the windows and their buttons have had the key, before the listeners of the window object (the
+    // hotkeys below, the arrows of the map).
+    const shut = (e: KeyboardEvent) => {
+      if (keyIsTaken(e)) e.stopPropagation();
+    };
+    document.addEventListener("keydown", shut);
+    return () => document.removeEventListener("keydown", shut);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // The level-up dialog waits for a choice by tap or click: no hotkey acts while it is open.

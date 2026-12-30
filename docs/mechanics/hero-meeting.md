@@ -164,7 +164,7 @@ The exchange screen's functions — both heroes' skills, armies, slots and backp
 - **Split**: select a stack of at least 2, tap «Разделить», tap an empty slot or the same creature in either army: the hero screen's split dialog opens — both counts, a slider, − and + buttons (one creature per tap), «Половина» and «Макс.» (all but one), confirm and cancel; a bottom sheet on `portrait`.
 - **Information**: a long-press on any stack, artifact, skill or primary skill opens the same information cards as on the hero screen; nothing is shown only on hover or in a `title`.
 - **Learned spells**: when Scholar taught spells at the meeting, a short line under the headers lists them per hero («Выучил: …»), and the spell book button of each panel opens that hero's book.
-- **Touch and safety**: every tap target is at least **44 × 44** CSS px; the screen keeps its content inside `env(safe-area-inset-*)`; no horizontal page scroll in any layout; hotkeys of the map are blocked while the screen is open, Escape closes it (with «Закрыть» as its touch path).
+- **Touch and safety**: every tap target is at least **44 × 44** CSS px; the screen keeps its content inside `env(safe-area-inset-*)`; no horizontal page scroll in any layout; every key of the map, the arrows too, is blocked while the screen is open, whatever lies over it — a card, the split, the tree of a line, the choice of a part or a question; Escape closes the topmost window only, then the screen (with «Закрыть» as its touch path).
 
 ### Authority
 

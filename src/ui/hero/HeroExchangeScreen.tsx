@@ -258,13 +258,12 @@ function ExchangeBody({ game, a, b, portrait }: { game: GameState; a: Hero; b: H
   const [active, setActive] = useState(0);
   const subOpen = card !== null || splitHero !== null;
 
-  // The screen is modal: no map hotkey acts while it is open; Esc closes the card or dialog, then the screen.
+  // Esc closes the card or dialog, then the screen; a window over the screen closes first, by itself. Every other key is
+  // kept from the map in one place (App.tsx, keyIsTaken).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // The number choice over the screen closes first, by itself.
-      if (useUI.getState().dialog || partMoveOpen() || lineTreeOpen()) return;
+      if (e.key !== "Escape" || useUI.getState().dialog || partMoveOpen() || lineTreeOpen()) return;
       e.stopImmediatePropagation();
-      if (e.key !== "Escape") return;
       if (subOpen) {
         setCard(null);
         setSplitHero(null);
