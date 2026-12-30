@@ -90,10 +90,24 @@ describe("a fallen stack", () => {
     f.scene.destroy();
   });
 
-  it("risen within the action in which it fell, it stands when the next blow comes", async () => {
+  it("named in a blow, as the one who strikes or is struck, it goes on lying", async () => {
+    const f = await field();
+    await fell(f, f.foe);
+    const seen = new Set<boolean>();
+    await f.play(f.scene.animateStrike(f.foe.id, f.bow, false, 5, 1), () => seen.add(stands(f, f.foe.id)));
+    expect(f.numbers()).toContain("−5  (−1)");
+    await f.play(f.scene.animateStrike(f.bow.id, f.foe, false, 7, 0), () => seen.add(stands(f, f.foe.id)));
+    expect(f.numbers()).toContain("−7");
+    expect([...seen]).toEqual([false]);
+    expect(bodies(f)).toHaveLength(1);
+    f.scene.destroy();
+  });
+
+  it("raised within the action in which it fell, it stands when the next blow comes", async () => {
     const f = await field();
     await fell(f, f.foe);
     f.foe.count = 3;
+    await f.play(f.scene.rise(f.foe.id, 3));
     const seen = new Set<string | null>();
     await f.play(f.scene.animateStrike(f.bow.id, f.foe, false, 5, 1), () => stands(f, f.foe.id) && seen.add(f.view(f.foe.id).figure.action));
     expect([...seen]).toContain("hit");

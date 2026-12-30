@@ -146,6 +146,9 @@ export class BattleSession implements BattlePlaybackHost {
     const first = opening ?? openingEvents(this.b);
     // The round line comes first (a round-1 volley is part of that round), unless the opening reports the round's start.
     if (this.b.phase === "fight" && !first.some((e) => e.type === "roundStarted")) this.write(t.battle.round(this.b.round), true);
+    // The volley of the opening was shot before the field was drawn: whom it has killed stands until its arrow comes.
+    for (const e of first)
+      if (e.type === "unitDied") await this.scene.rise(e.unitId, first.reduce((n, x) => n + (x.type === "towerShot" && x.targetId === e.unitId ? x.killed : 0), 0));
     await this.play(first);
     while (this.b.winner === null) {
       const tactics = this.b.phase === "tactics";
@@ -647,6 +650,10 @@ export class BattleSession implements BattlePlaybackHost {
 
   animateDeath(unitId: number): Promise<void> {
     return this.scene.animateDeath(unitId);
+  }
+
+  animateRise(unitId: number, count: number): Promise<void> {
+    return this.scene.rise(unitId, count);
   }
 
   animateSpell(spellId: string, targets: Hex[], casterId: number | null, cues: StrikeCues): Promise<void> {

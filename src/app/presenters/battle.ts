@@ -21,6 +21,8 @@ export interface BattlePlaybackHost {
   /** The unit appears in the middle of the battle. */
   animateSummon(unitId: number): Promise<void>;
   animateDeath(unitId: number): Promise<void>;
+  /** `count` creatures of the unit come back; a fallen one gets up from its body. Only this makes a fallen unit stand. */
+  animateRise(unitId: number, count: number): Promise<void>;
   /** The unit breathes the element along the hexes (field indices, from it outward); resolves when the breath has reached them. */
   animateBreath(unitId: number, element: string, hexes: number[], cues: StrikeCues): Promise<void>;
   /** The particle-and-flash effect of a spell over the given hexes, cast by the unit `casterId` (null: a hero); resolves when what it did may be shown. */
@@ -167,7 +169,9 @@ export const BATTLE_HANDLERS: { [K in BattleEvent["type"]]: BattleHandler<K> } =
     host.write(t.battle.log.abilityTriggered(who, ability, whom));
   },
 
-  unitHealed: (e, host) => {
+  // Every way back, by a spell, a creature or an ability, comes here with its risen creatures.
+  unitHealed: async (e, host) => {
+    if (e.resurrected > 0) await host.animateRise(e.unitId, e.resurrected);
     audio.play("pickup", 0.4);
     host.pulse(e.unitId, 0x8fdc8f, t.battle.healBadge(e.hp));
     host.write(t.battle.log.healed(unitName(getUnit(host.battle, e.unitId)), e.hp, e.resurrected));

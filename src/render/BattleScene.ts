@@ -117,6 +117,8 @@ interface UnitView {
   root: Container;
   badge: BattleBadge;
   figure: BattleFigure;
+  /** The creatures left as far as the action has been played; a wiped-out stack shows no number. */
+  count: number;
   /** The way the stack stands on its hexes as far as the action has been played; the state already has the end of it. */
   facing: Side;
   /** Settles when the body is built. */
@@ -298,11 +300,16 @@ export class BattleScene {
     if (!fell) await this.dress(body, u);
   }
 
-  /** The view of a stack that strikes or is struck; one that has fallen and risen within the same action gets up from its body first. */
-  private async standing(unitId: number): Promise<UnitView | undefined> {
-    const risen = this.fallen.spotOf(unitId) && this.battle.units.find((u) => u.id === unitId);
-    if (risen) await this.addUnit(risen).dressed;
-    return this.views.get(unitId);
+  /**
+   * `count` creatures of a stack rise: a fallen one gets up from its body and stands. While an action is played nothing
+   * else makes a body stand, a strike of the fallen stack neither.
+   */
+  async rise(unitId: number, count: number): Promise<void> {
+    const v = this.views.get(unitId);
+    if (v) return void (v.count += count);
+    await this.quiet();
+    const u = this.battle.units.find((x) => x.id === unitId);
+    if (u && !this.destroyed) await this.addUnit(u, { count }).dressed;
   }
 
   /** Resolves once `cond` holds (checked every tick) or the scene is torn down. */
@@ -568,7 +575,7 @@ export class BattleScene {
     return new BattleFigure(u.facing === 1 ? 1 : -1, Math.floor(hash2(u.id, u.side, 0) * 6), this.anims, () => this.speed);
   }
 
-  private addUnit(u: BattleUnit, patience?: number): UnitView {
+  private addUnit(u: BattleUnit, { count = u.count, patience }: { count?: number; patience?: number } = {}): UnitView {
     this.fallen.raise(u.id);
     const root = new Container();
     const color = SIDE_COLORS[u.side];
@@ -590,6 +597,7 @@ export class BattleScene {
       root,
       badge,
       figure,
+      count,
       facing: u.facing,
       dressed: Promise.resolve(),
     };
@@ -603,7 +611,10 @@ export class BattleScene {
   }
 
   private refreshBadge(u: BattleUnit): void {
-    this.views.get(u.id)?.badge.show({ count: u.count, side: u.side, mark: this.markOf(u), spell: u.effects.some((e) => e.source.kind === "spell") });
+    const v = this.views.get(u.id);
+    if (!v) return;
+    v.badge.visible = v.count > 0;
+    v.badge.show({ count: v.count, side: u.side, mark: this.markOf(u), spell: u.effects.some((e) => e.source.kind === "spell") });
   }
 
   /** The badges keep a readable size on the screen whatever the scale of the field (battleBadge.ts). */
@@ -637,18 +648,21 @@ export class BattleScene {
     v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
-  /** Puts every unit where the state says, the fallen lying (no animation); draws units that joined (summoned) and the spell obstacles. */
+  /**
+   * Puts every unit where the state says, the fallen lying (no animation); draws units that joined (summoned) and the
+   * spell obstacles. The end of the battle takes back those raised for it only: they stay as the player saw them.
+   */
   sync(b: BattleState): void {
     this.battle = b;
     for (const u of b.units) {
       if (u.count <= 0) {
-        if (this.dropView(u.id)) void this.layDown(u);
+        if (b.winner === null && this.dropView(u.id)) void this.layDown(u);
         continue;
       }
-      if (!this.views.has(u.id)) this.addUnit(u);
+      const v = this.views.get(u.id) ?? this.addUnit(u);
+      if (b.winner === null || u.lowestCount === undefined) v.count = u.count;
       this.place(u);
       this.refreshBadge(u);
-      const v = this.views.get(u.id)!;
       if (v.figure.guarding !== u.defending) {
         v.figure.guarding = u.defending;
         this.rest(v);
@@ -1104,19 +1118,23 @@ export class BattleScene {
   async animateSummon(unitId: number): Promise<void> {
     await this.quiet();
     const u = this.battle.units.find((x) => x.id === unitId);
-    if (u && !this.views.has(unitId)) await this.addUnit(u, SUMMON_WAIT_MS).dressed;
+    if (u && !this.views.has(unitId) && !this.fallen.spotOf(unitId)) await this.addUnit(u, { patience: SUMMON_WAIT_MS }).dressed;
   }
 
   /**
    * The attack (melee) or the shot with its projectile along an arc, then the
    * target's hit: flash, floating numbers, new count; then both stand idle.
    * The cues come at the marked frame of the atlas (a shot: the release there, the hit where it lands), without a mark at the start.
+   * An attacker that has fallen in the middle of its own blow strikes the others lying: only what the blow does is shown.
    */
   async animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number, cues: StrikeCues = {}): Promise<void> {
     await this.quiet();
-    const a = await this.standing(attackerId);
-    const v = await this.standing(target.id);
-    if (!a || !v) return cues.hit?.();
+    const a = this.views.get(attackerId);
+    const v = this.views.get(target.id);
+    if (!a || !v) {
+      cues.hit?.();
+      return this.showBlow(target, damage, killed);
+    }
     const from = { x: a.root.x, y: a.root.y - 22 };
     const to = { x: v.root.x, y: v.root.y - 22 };
     if (to.x !== a.root.x) a.figure.turn(to.x < a.root.x ? -1 : 1);
@@ -1151,19 +1169,26 @@ export class BattleScene {
     }
     if (marked) cues.hit?.();
 
-    const hit = this.flinch(target.id);
-    this.floatText(to.x, to.y - 14, killed > 0 ? `−${damage}  (−${killed})` : `−${damage}`, 0xffd0c0);
-    this.refreshBadge(target);
-    await Promise.all([strike, hit, this.tween(200, () => {})]);
+    await Promise.all([strike, this.showBlow(target, damage, killed)]);
     if (anim) this.rest(a);
   }
 
+  /** What a blow does: the target recoils, the damage rises over it (over its body, when it lies), its badge says how many are left. */
+  private async showBlow(target: BattleUnit, damage: number, killed: number): Promise<void> {
+    const v = this.views.get(target.id);
+    const at = v?.root ?? this.fallen.spotOf(target.id);
+    if (!at) return;
+    this.floatText(at.x, at.y - 36, killed > 0 ? `−${damage}  (−${killed})` : `−${damage}`, 0xffd0c0);
+    if (v) v.count = Math.max(0, v.count - killed);
+    this.refreshBadge(target);
+    await Promise.all([this.flinch(target.id, !!v && v.count > 0), this.tween(200, () => {})]);
+  }
+
   /** A stack is hit: it recoils (its own animation unless it fell), flashes and shakes, and goes back to its stance. */
-  async flinch(unitId: number): Promise<void> {
+  async flinch(unitId: number, lives = (this.battle.units.find((u) => u.id === unitId)?.count ?? 0) > 0): Promise<void> {
     const v = this.views.get(unitId);
     if (!v) return;
     const { figure } = v;
-    const lives = (this.battle.units.find((u) => u.id === unitId)?.count ?? 0) > 0;
     figure.tint = 0xff8080;
     void this.tween(260, (t) => {
       if (figure.body.destroyed) return;
@@ -1181,6 +1206,8 @@ export class BattleScene {
     const v = this.views.get(unitId);
     if (!v) return;
     const { figure, unit } = v;
+    v.count = 0;
+    this.refreshBadge(unit);
     figure.turn(unit.facing === 1 ? 1 : -1);
     await figure.play("death");
     const lies = leavesBody(unit) && figure.frames("death") !== null;
