@@ -121,8 +121,8 @@ The quick buttons are the always-available path to every function, so nothing de
 
 - **`desktop`**: one screen over the map. The panorama across the top, about the upper 55–60 % of the window; under it a band with the town header and growth strip on the left, the two garrison rows in the middle, and the quick buttons in a column at the right. The construction grid and the dialogs open as windows over the town screen.
 - **`compact-landscape`**: full screen. The panorama is scaled to the screen's height and fills the left part; a side column on the right holds the town header (name, ‹ ›, income) and the quick buttons, with an «Армия» button that opens the garrison rows; the column scrolls inside if it is taller than the screen. The construction grid, every dialog and the garrison rows open full screen with «Назад» at the top.
-- **`portrait`**: full screen, one vertical scroll. A reduced panorama strip at the top (about a quarter of the height, still tappable: the same tap and long-press as on the full panorama); under it the town header; then the two garrison rows, each a horizontally scrollable row of the hero badge and 7 slots; then the quick buttons as a two-column grid; the growth strip as a list of seven rows (picture, available, growth, tap → recruit). The construction grid and the dialogs open full screen; small confirmations open as bottom sheets.
-- **Safe areas** and size: the full-screen forms keep their content inside `env(safe-area-inset-*)`; no horizontal scroll of the page in any layout (only the garrison rows scroll sideways on `portrait`, inside their own box); every part taller than its box scrolls inside it.
+- **`portrait`**: full screen, one vertical scroll. A reduced panorama strip at the top (about a quarter of the height, still tappable: the same tap and long-press as on the full panorama); under it the town header; then the two garrison rows, each the hero badge and beside it its 7 slots, four over three; then the quick buttons as a two-column grid; the growth strip as a list of seven rows (picture, available, growth, tap → recruit). The construction grid and the dialogs open full screen; small confirmations open as bottom sheets.
+- **Safe areas** and size: the full-screen forms keep their content inside `env(safe-area-inset-*)`; no horizontal scroll of the page in any layout; every part taller than its box scrolls inside it.
 
 ### Building screen and building card (`BuildScreen`, `BuildingCard`)
 
@@ -171,7 +171,7 @@ One scrolling list under two headings; its rows come from `buildRows` (`src/app/
 - **Those who stay** (`garrison.md`): while a hero leads the garrison and stacks did not fit into its army, a third row «Остаются в гарнизоне» stands between the two; its stacks go out to either hero by the same taps, and nothing is put in.
 - **Too heavy** (`creature-growth-paths.md`): a move that Authority does not take whole opens the choice of the number, set to the most that fits; when nothing fits, the reason alone is shown.
 - **Heroes**: tap a hero badge (selected), then tap the other row's badge — the empty garrison badge: the hero moves in; the empty visiting badge: moves out; the other hero: they swap. A second tap on a selected hero badge opens its hero screen; long-press does the same.
-- Sizes: slots and badges at least 44 × 44 px; on `portrait` each row scrolls sideways inside its own box when 8 cells do not fit the width.
+- Sizes: slots and badges at least 44 × 44 px; on `portrait` the seven slots of a row stand four and three beside the badge, so that every slot is on the screen and nothing scrolls sideways.
 
 ### The advancement window
 

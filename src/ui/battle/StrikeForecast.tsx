@@ -9,6 +9,7 @@ import { placeForecast, type Box, type HexSpot } from "../../app/battle/forecast
 import { useBattleUI } from "../../app/battle/battleUI";
 import { useUI } from "../../app/store";
 import { t } from "../../i18n";
+import { Ranges } from "../Ranges";
 
 /** A target in this many bottom rows of the field moves the window to the top, off the stacks around it. */
 const BOTTOM_ROWS = 3;
@@ -109,7 +110,7 @@ function ForecastWindow({ forecast, battle }: { forecast: Forecast; battle: Batt
       {forecastRows(forecast, layout === "compact-landscape").map((row, i) => (
         <div key={i} className={`forecast-${row.kind}`}>
           {row.kind === "own" ? <b className="own-mark">!</b> : null}
-          {row.text}
+          <Ranges text={row.text} />
         </div>
       ))}
     </div>

@@ -12,6 +12,7 @@ import { authorityOf, stacksOf, townOfRef } from "../../app/town/stackModel";
 import { CREATURES, MAX_ARMY_SLOTS, type ArmyRef, type GameState } from "../../game";
 import { creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
+import { Ranges } from "../Ranges";
 import { creaturePic } from "../pictures";
 import { SplitDialog } from "../hero/SplitDialog";
 import { useLongPress } from "../hero/useLongPress";
@@ -45,7 +46,7 @@ function Stats({ stats }: { stats: StatLine[] }) {
         <li key={s.key} data-stat={s.key} className={s.change ?? undefined}>
           <span>{s.label}</span>
           <b>
-            {s.value}
+            <Ranges text={String(s.value)} />
             {s.change ? <i aria-hidden="true">{CHANGE_SIGNS[s.change]}</i> : null}
           </b>
         </li>

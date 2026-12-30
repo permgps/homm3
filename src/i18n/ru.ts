@@ -101,6 +101,29 @@ const resources: Record<ResourceId, string> = {
   mercury: "Ртуть",
 };
 
+/**
+ * A stack or a war machine as the battle log names it: «отряд «Вепрь»», «машину «Баллиста»». The names of creatures are of
+ * every gender and number, so a verb agrees with the word before the name, never with the name.
+ */
+const FIGHTER = {
+  stack: { who: "отряд", whom: "отряд", ofWhom: "отряда", toWhom: "отряду", withWhom: "отрядом" },
+  machine: { who: "машина", whom: "машину", ofWhom: "машины", toWhom: "машине", withWhom: "машиной" },
+} as const;
+
+const isMachine = (name: string): boolean => Object.values(ru.warMachines).some((m) => m.name === name);
+
+function fighter(name: string, form: keyof typeof FIGHTER.stack = "who"): string {
+  return `${FIGHTER[isMachine(name) ? "machine" : "stack"][form]} «${name}»`;
+}
+
+/** The same at the beginning of a line. */
+function Fighter(name: string): string {
+  const text = fighter(name);
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+const killedPart = (killed: number): string => (killed ? `, погибло ${killed}` : "");
+
 export const ru = {
   terrain: {
     grass: "Луга",
@@ -1994,6 +2017,8 @@ export const ru = {
     legacy: "Старое сохранение",
     empty: "Пусто",
     mapSize: (size: string) => `Карта: ${size.toLowerCase()}`,
+    /** Added to the date of a save made in the middle of a battle. */
+    inBattle: "идёт бой",
     savedAt: (when: string) => `Сохранено: ${when}`,
     save: "Сохранить",
     load: "Загрузить",
@@ -2602,54 +2627,54 @@ export const ru = {
       heroCast: (hero: string, spell: string, affected: number) =>
         affected > 0 ? `${hero} читает «${spell}» — чары настигают отряды: ${affected}.` : `${hero} читает «${spell}».`,
       creatureCast: (who: string, spell: string, affected: number) =>
-        affected > 0 ? `${who} творят «${spell}» — чары настигают отряды: ${affected}.` : `${who} творят «${spell}».`,
-      spellResisted: (who: string) => `${who} стряхивают чары: заклинание прошло мимо.`,
+        affected > 0 ? `${Fighter(who)} творит «${spell}» — чары настигают отряды: ${affected}.` : `${Fighter(who)} творит «${spell}».`,
+      spellResisted: (who: string) => `${Fighter(who)} стряхивает чары: заклинание прошло мимо.`,
       effectApplied: (who: string, rounds: number | null) =>
-        rounds === null ? `${who} попадают под чары до самого конца боя.` : `${who} попадают под чары на ${rounds} р.`,
-      effectExpired: (who: string, spell: string) => `${who}: чары «${spell}» рассеялись.`,
+        rounds === null ? `${Fighter(who)} попадает под чары до самого конца боя.` : `${Fighter(who)} попадает под чары на ${rounds} р.`,
+      effectExpired: (who: string, spell: string) => `${Fighter(who)}: чары «${spell}» рассеялись.`,
       // A breath along a line: who breathed what, then a line for every stack on it.
-      breathed: (who: string, element: string) => `${who} выдыхают ${element} вдоль линии.`,
-      breathHit: (element: string, whom: string, damage: number, killed: number) => `Дыхание (${element}) задевает отряд «${whom}»: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`,
-      breathImmune: (element: string, whom: string) => `Дыхание (${element}) не берёт отряд «${whom}».`,
-      breathEffect: { ice: (who: string) => `${who} скованы холодом: до конца своего хода они медленнее.`, acid: (who: string) => `Кислота разъедает доспехи: ${who} теряют часть защиты.` } as Record<string, (who: string) => string>,
-      breathEffectEnded: { ice: (who: string) => `${who}: холод отступил.`, acid: (who: string) => `${who}: кислота больше не действует.` } as Record<string, (who: string) => string>,
-      burned: (who: string, damage: number, killed: number) => `${who} обжигаются на горящей земле: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`,
-      unitSummoned: (who: string, count: number) => `Зов героя услышан: на поле выходят ${who} (${count}).`,
-      unitResurrected: (who: string, count: number) => `${who} поднимаются вновь: в строй вернулось ${count}.`,
+      breathed: (who: string, element: string) => `${Fighter(who)} выдыхает ${element} вдоль линии.`,
+      breathHit: (element: string, whom: string, damage: number, killed: number) => `Дыхание (${element}) задевает ${fighter(whom, "whom")}: урон ${damage}${killedPart(killed)}.`,
+      breathImmune: (element: string, whom: string) => `Дыхание (${element}) не берёт ${fighter(whom, "whom")}.`,
+      breathEffect: { ice: (who: string) => `${Fighter(who)} скован${isMachine(who) ? "а" : ""} холодом и до конца своего хода ходит медленнее.`, acid: (who: string) => `Кислота разъедает доспехи: ${fighter(who)} теряет часть защиты.` } as Record<string, (who: string) => string>,
+      breathEffectEnded: { ice: (who: string) => `${Fighter(who)}: холод отступил.`, acid: (who: string) => `${Fighter(who)}: кислота больше не действует.` } as Record<string, (who: string) => string>,
+      burned: (who: string, damage: number, killed: number) => `${Fighter(who)} обжигается на горящей земле: урон ${damage}${killedPart(killed)}.`,
+      unitSummoned: (who: string, count: number) => `Зов героя услышан: на поле выходит ${fighter(who)} (${count}).`,
+      unitResurrected: (who: string, count: number) => `${Fighter(who)} поднимается вновь: в строй вернулось ${count}.`,
       obstacleCreated: (obstacle: string) => `Поле боя меняется: появляется ${obstacle}.`,
       obstacleRemoved: (obstacle: string) => `С поля боя исчезает ${obstacle}.`,
       /** A creature ability changed the fight: the ability's name from ru.abilities, and the unit it acted on, if any. */
       abilityTriggered: (who: string, ability: string, whom: string | null) =>
-        whom ? `${who} пускают в ход «${ability}» против: ${whom}.` : `${who} пускают в ход «${ability}».`,
+        whom ? `${Fighter(who)} пускает в ход «${ability}» против ${fighter(whom, "ofWhom")}.` : `${Fighter(who)} пускает в ход «${ability}».`,
       healed: (who: string, hp: number, raised: number) =>
-        raised > 0 ? `${who} залечивают раны (+${hp} здоровья), снова в строю: ${raised}.` : `${who} залечивают раны (+${hp} здоровья).`,
-      moraleGood: (who: string) => `${who} рвутся в бой и действуют ещё раз.`,
-      moraleBad: (who: string) => `${who} растеряны и упускают свой ход.`,
-      luckGood: (who: string) => `${who} бьют на редкость метко: урон вырос.`,
-      luckBad: (who: string) => `${who} промахиваются с досады: урон упал.`,
+        raised > 0 ? `${Fighter(who)} залечивает раны (+${hp} здоровья), снова в строю: ${raised}.` : `${Fighter(who)} залечивает раны (+${hp} здоровья).`,
+      moraleGood: (who: string) => `${Fighter(who)} рвётся в бой и действует ещё раз.`,
+      moraleBad: (who: string) => `${Fighter(who)} в растерянности и упускает свой ход.`,
+      luckGood: (who: string) => `${Fighter(who)} бьёт на редкость метко: урон вырос.`,
+      luckBad: (who: string) => `${Fighter(who)} бьёт неудачно: урон упал.`,
       partDestroyed: (part: string) => `Обломки осыпаются: ${part} разрушена до основания.`,
       /** A spell shook the fortification (the quake): the parts it damaged, comma-separated. */
       wallsShaken: (parts: string) => `Земля содрогается, по кладке бегут трещины: ${parts}.`,
       gateDestroyed: "Створки ворот разбиты в щепки: путь в город открыт.",
       tacticsStarted: (columns: number) => `Полоса расстановки до первого раунда: ${columns} кол. от края поля.`,
       tacticsEnded: "Войска расставлены, начинается бой.",
-      bannerPassed: (hero: string, who: string) => `Знамя героя ${hero} переходит к отряду «${who}».`,
+      bannerPassed: (hero: string, who: string) => `Герой ${hero} передаёт знамя ${fighter(who, "toWhom")}.`,
       /** `own` and `enemy`: the change of morale for the side of the banner and for the other one. */
       bannerFallen: (hero: string, who: string, own: number, enemy: number) =>
-        `Знамя героя ${hero} пало вместе с отрядом «${who}»! Боевой дух до конца боя: у его войска ${own > 0 ? "+" : "−"}${Math.abs(own)}, у противника ${enemy > 0 ? "+" : "−"}${Math.abs(enemy)}.`,
+        `Герой ${hero} теряет знамя: оно пало вместе с ${fighter(who, "withWhom")}! Боевой дух до конца боя: у его войска ${own > 0 ? "+" : "−"}${Math.abs(own)}, у противника ${enemy > 0 ? "+" : "−"}${Math.abs(enemy)}.`,
       // Leaving a battle (side 0 attacks, side 1 defends).
       heroRetreated: (side: 0 | 1) =>
         side === 0 ? "Герой нападающих спасается бегством, его войско остаётся на поле." : "Герой обороняющихся спасается бегством, его войско остаётся на поле.",
       heroSurrendered: (side: 0 | 1, cost: number) =>
         `${side === 0 ? "Герой нападающих" : "Герой обороняющихся"} откупается: ${cost} зол. уходят противнику, армия уводится с поля.`,
       // War machines and the siege.
-      tentHealed: (who: string, hp: number) => `Лекари перевязывают раненых: ${who} получают +${hp} здоровья.`,
+      tentHealed: (who: string, hp: number) => `Лекари перевязывают раненых: ${fighter(who)} получает +${hp} здоровья.`,
       catapultFired: (aim: string, hit: boolean, struck: string, damage: number) => {
         const where = hit ? `камень попадает в цель (${aim})` : `камень летит мимо цели (${aim}) и бьёт: ${struck}`;
         return damage > 0 ? `Катапульта: ${where}, урон кладке ${damage}.` : `Катапульта: ${where}, кладка выдерживает.`;
       },
       towerShot: (whom: string, damage: number, killed: number) =>
-        `Стрелы с городской башни ранят отряд «${whom}»: урон ${damage}${killed ? `, погибло ${killed}` : ""}.`,
+        `Стрелы с городской башни ранят ${fighter(whom, "whom")}: урон ${damage}${killedPart(killed)}.`,
     },
     /** Names of the parts of a town's fortification a catapult can aim at. */
     siegeParts: {
@@ -2663,19 +2688,18 @@ export const ru = {
       lowerTower: "нижняя башня",
     } as Record<string, string>,
     strike: (who: string, verb: "retaliate" | "shoot" | "attack", whom: string, damage: number, killed: number, surround = 0) => {
-      const v = verb === "retaliate" ? "отвечают" : verb === "shoot" ? "стреляют в" : "атакуют";
-      const target = verb === "retaliate" ? "" : ` ${whom}`;
+      const act = verb === "retaliate" ? "отвечает" : `${verb === "shoot" ? "стреляет в" : "атакует"} ${fighter(whom, "whom")}`;
       const helped = surround > 0 ? ` (окружение +${surround}%)` : "";
-      return `${who} ${v}${target}: урон ${damage}${killed ? `, погибло ${killed}` : ""}${helped}.`;
+      return `${Fighter(who)} ${act}: урон ${damage}${killedPart(killed)}${helped}.`;
     },
-    died: (who: string) => `${who} уничтожены.`,
+    died: (who: string) => `${Fighter(who)} уничтожен${isMachine(who) ? "а" : ""}.`,
     healBadge: (hp: number) => `+${hp}`,
     moraleGoodBadge: "Порыв",
     moraleBadBadge: "Растерян",
     luckGoodBadge: "Удача",
     luckBadBadge: "Неудача",
-    waits: (who: string) => `${who} выжидают.`,
-    defends: (who: string) => `${who} занимают оборону.`,
+    waits: (who: string) => `${Fighter(who)} выжидает.`,
+    defends: (who: string) => `${Fighter(who)} занимает оборону.`,
     waitBadge: "Ждёт",
     defendBadge: "Защита",
     // The battle panel's spell buttons («Колдовать»).
@@ -2902,6 +2926,8 @@ export const ru = {
       shots: (left: number, max: number) => `Стрелы: ${left} / ${max}`,
       canRetaliate: "Может ответить на удар в этом раунде",
       retaliated: "Ответный удар уже использован",
+      /** The dot stays with the name before it: no line begins with one. */
+      traits: (heading: string, names: readonly string[]) => `${heading}: ${names.join("\u00a0· ")}`,
     },
   },
 

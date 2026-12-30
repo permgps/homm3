@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { TOWN_BUILDINGS, createBattle, type ArmySlot } from "../game";
 import { t } from "../i18n";
-import { unitCardModel } from "./battle/unitInfo";
+import { armyStackDialog, unitCardModel } from "./battle/unitInfo";
 import { buildingCard, creatureCard, effectLines, traitNames } from "./describe";
 import { ORDER_HEROES, captivityWorld, placeHero } from "./testWorld";
 
@@ -37,6 +37,13 @@ describe("the traits on the card of a creature", () => {
   it("a creature for hire has its own, one shown in advancement those of the way that leads to it", () => {
     expect(creatureCard("slinger").traits).toEqual(["Стрельба"]);
     expect(creatureCard("fireHurler", undefined, grown.path)).toMatchObject({ traits: traitNames("fireHurler", grown.path), line: { creature: "fireHurler", path: grown.path }, lines: undefined });
+  });
+
+  it("stand in the window of a stack of the hero panel and of the kingdom overview", () => {
+    for (const stack of [grown, base]) {
+      const line = armyStackDialog(stack).text.split("\n").find((l) => l.startsWith(`${t.battle.card.abilities}: `));
+      expect(line?.slice(t.battle.card.abilities.length + 2).split("\u00a0· ")).toEqual(traitNames(stack.creature, stack.path));
+    }
   });
 
   it("are the words of the battle card", () => {

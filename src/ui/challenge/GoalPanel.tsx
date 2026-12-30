@@ -1,5 +1,5 @@
-// The goal of the game on the map (docs/mechanics/challenges.md): on a computer a panel in the map's corner, on a
-// phone a panel that its button there pulls out. The kingdom overview shows the same in a line of its own.
+// The goal of the game on the map (docs/mechanics/challenges.md): on a computer and a tablet a panel in the map's corner
+// that a press opens to its rule, on a phone a panel that its button there pulls out. The kingdom overview shows the same in a line of its own.
 import { useState } from "react";
 import { goalModel, type GoalModel } from "../../app/challenge/models";
 import { useUI } from "../../app/store";
@@ -40,20 +40,20 @@ export function GoalPanel() {
   const [open, setOpen] = useState(false);
   const goal = game ? goalModel(game) : null;
   if (!goal) return null;
-  if (!compact) {
-    return (
-      <aside className="goal-panel" aria-label={t.challenges.panelTitle} title={goal.rule}>
-        <b className="goal-name">{goal.name}</b>
-        <GoalLines goal={goal} />
-      </aside>
-    );
-  }
   return (
     <>
       {open ? <div className="goal-backdrop" onClick={() => setOpen(false)} /> : null}
-      <button type="button" className="btn goal-button" aria-expanded={open} aria-label={t.challenges.panelTitle} onClick={() => setOpen((v) => !v)}>
-        {t.challenges.panelButton}
-      </button>
+      {compact ? (
+        <button type="button" className="btn goal-button" aria-expanded={open} aria-label={t.challenges.panelTitle} onClick={() => setOpen((v) => !v)}>
+          {t.challenges.panelButton}
+        </button>
+      ) : open ? null : (
+        // The panel itself is pressed, by a finger as by a mouse: the rule opens in its place.
+        <button type="button" className="goal-panel" aria-expanded={false} onClick={() => setOpen(true)}>
+          <b className="goal-name">{goal.name}</b>
+          <GoalLines goal={goal} />
+        </button>
+      )}
       {open ? (
         <aside className="goal-panel pulled" role="dialog" aria-label={t.challenges.panelTitle}>
           <div className="goal-text">

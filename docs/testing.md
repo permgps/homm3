@@ -33,6 +33,9 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/app/battle/breath.test.ts` | Aiming a breath by mouse and by touch, the forecast, the log and the card |
 | `src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts` | The tactics of the auto-battle: the best formation around the shooters, when the guard holds, strikes and ends, the hunt for shooters |
 | `src/game/tactics.commands.test.ts` | The tactic of a quick battle and of a quick attack on a region; an unknown one is refused |
+| `src/render/battleBadge.test.ts` | The badge of a stack on the field: the least size of its number, both plates or the low one by the scale, the stage as ticks |
+| `src/i18n/battleLog.test.ts` | The lines of the battle log for every creature and war machine: the verb agrees with «отряд» or «машина» |
+| `src/ui/Ranges.test.ts` | A range of numbers in a text is one piece that no line breaks |
 | `src/render/figureLoader.test.ts` | Loading and unloading of the atlases of figures, their order of stand-ins |
 | `src/render/battle/battleFigure.test.ts` | Sound and damage at the marked frame at any speed, the held defence, the walk by the ground, a figure that does not come |
 | `src/render/battle/creatureFigures.test.ts` | Every creature has a figure, a portrait and a stance of its own |

@@ -25,6 +25,7 @@ import {
 } from "../game";
 import { t } from "../i18n";
 import { PaintedImage } from "./PaintedImage";
+import { Ranges } from "./Ranges";
 import { heroPic, unitPic } from "./pictures";
 import { BannerButton, BannerChoice } from "./battle/BannerButton";
 import { BattleOverlays, BattleSheet } from "./battle/BattleOverlays";
@@ -262,7 +263,7 @@ export function BattlePanel() {
             {t.ui.battle.defend}
           </button>
           <button className={`btn ${touch ? "" : "wide"} ${auto ? "primary" : ""}`} disabled={battle.winner !== null || tactics} onClick={() => controller.battleCommand("auto")} title="A">
-            {touch ? null : <Icon name="battle" size={16} color={cssColor(UI_ICON_COLORS.onLight)} />}
+            {touch ? null : <Icon name="battle" size={16} color={cssColor(UI_ICON_COLORS.bright)} />}
             {auto ? t.ui.battle.autoOn : t.ui.battle.auto}
           </button>
           {touch ? <SaveButton /> : null}
@@ -308,7 +309,7 @@ function UnitCard({ unit }: { unit: BattleUnit }) {
         <dd>{def}</dd>
         <dt>{t.ui.battle.damage}</dt>
         <dd>
-          {d.minDamage}–{d.maxDamage}
+          <Ranges text={`${d.minDamage}–${d.maxDamage}`} />
         </dd>
         <dt>{t.ui.battle.health}</dt>
         <dd>

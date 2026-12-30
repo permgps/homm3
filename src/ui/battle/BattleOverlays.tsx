@@ -16,6 +16,7 @@ import { t } from "../../i18n";
 import { STRIKE_GLYPHS, battleReliefImage } from "../../render/sprites";
 import { focusStill } from "../focus";
 import { PaintedImage, Picture } from "../PaintedImage";
+import { Ranges } from "../Ranges";
 import { RankNames } from "../hero/RankNames";
 import { bannerPic, classPic, heroPic, spellPic, unitPic } from "../pictures";
 import { More } from "../More";
@@ -80,7 +81,9 @@ function UnitCardWindow({ game, battle, unitId }: { game: GameState; battle: Bat
         {m.stats.map((s) => (
           <div key={s.label} className={s.wide ? "stat-row wide" : "stat-row"}>
             <dt>{s.label}</dt>
-            <dd>{s.value}</dd>
+            <dd>
+              <Ranges text={String(s.value)} />
+            </dd>
           </div>
         ))}
         {m.morale !== null ? (
@@ -150,7 +153,7 @@ function StrikeHits({ unitId }: { unitId: number }) {
       {hitRows(forecast.hits, false, forecast.type).map((row, i) => (
         <div key={i} className={`battle-card-hit forecast-${row.kind}`}>
           {row.kind === "own" ? <b className="own-mark">!</b> : null}
-          {row.text}
+          <Ranges text={row.text} />
         </div>
       ))}
     </>

@@ -28,6 +28,7 @@ import {
 } from "../../game";
 import { buildingLine, buildingName, creatureName, t } from "../../i18n";
 import { Picture } from "../PaintedImage";
+import { Ranges } from "../Ranges";
 import { creaturePic } from "../pictures";
 import { InfoCard } from "../hero/InfoCard";
 import { useLongPress } from "../hero/useLongPress";
@@ -132,7 +133,7 @@ function RecruitTier({ game, town, tier, id }: { game: GameState; town: TownObje
             <span className="ts-creature-stats">
               {(card.rows ?? []).map((row) => (
                 <span key={row.label}>
-                  {row.label}: <b>{row.value}</b>
+                  {row.label}: <b><Ranges text={row.value} /></b>
                 </span>
               ))}
             </span>
@@ -208,7 +209,7 @@ function RecruitDwelling({ game, dwelling }: { game: GameState; dwelling: Dwelli
         <span className="ts-creature-stats">
           {(card.rows ?? []).map((row) => (
             <span key={row.label}>
-              {row.label}: <b>{row.value}</b>
+              {row.label}: <b><Ranges text={row.value} /></b>
             </span>
           ))}
         </span>

@@ -133,6 +133,16 @@ label {
   white-space: nowrap;
 }
 
+/* On a large touched screen every entry of the bar is a full target, and the bar as much higher. */
+.app[data-layout="desktop"][data-input="touch"] {
+  --bar-h: calc(var(--tap) + 10px);
+}
+
+.app[data-layout="desktop"][data-input="touch"] .resource {
+  height: var(--tap);
+  cursor: pointer;
+}
+
 .icon {
   display: inline-block;
   flex: none;
@@ -297,6 +307,38 @@ label {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   font-size: 15px;
   animation: toast-in 0.18s ease-out;
+}
+
+/* Upright the notices of a week stand four together: low, over the whole width beside the button of the goal. */
+.app[data-layout="portrait"] .map-area .toasts {
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  gap: 3px;
+  transform: none;
+}
+
+.app[data-layout="portrait"] .map-area:has(.goal-button) .toasts {
+  left: calc(max(8px, var(--safe-left)) + 68px);
+}
+
+.app[data-layout="portrait"] .map-area .toast {
+  padding: 3px 9px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+/* On a tablet the map is narrower: the notices stand at its right edge, clear of the panel of the goal. */
+.app[data-layout="desktop"][data-input="touch"] .map-area:has(.goal-panel) .toasts {
+  right: 8px;
+  left: calc(8px + 250px + 8px);
+  align-items: flex-end;
+  transform: none;
+}
+
+/* A range of numbers is never broken after its dash. */
+.range {
+  white-space: nowrap;
 }
 
 @keyframes toast-in {
@@ -2283,12 +2325,12 @@ label {
   background: #24160d url("/assets/ui/painted/wood.webp") 0 0 / 128px 128px;
 }
 
-/* A card of the hero screen with more text than a phone held sideways takes: the text scrolls above its button. */
-[data-layout="compact-landscape"] .dialog.hs-card {
+/* A card or a window with more text than a phone takes: the text scrolls above its button. */
+.app:not([data-layout="desktop"]) .dialog:is(.hs-card, .event) {
   padding-bottom: 0;
 }
 
-[data-layout="compact-landscape"] .dialog.hs-card > .dialog-buttons {
+.app:not([data-layout="desktop"]) .dialog:is(.hs-card, .event) > .dialog-buttons {
   position: sticky;
   bottom: 0;
   margin-top: 8px;
@@ -2347,11 +2389,8 @@ label {
 }
 
 .hs-name {
-  font: 700 22px "Alegreya SC", serif;
+  font: 700 22px/1.1 "Alegreya SC", serif;
   color: var(--gold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hs-class {
@@ -2642,6 +2681,7 @@ label {
 
 .hs-slot {
   min-height: 60px;
+  padding-inline: 0;
 }
 
 .hs-slot.machine {
@@ -2649,12 +2689,10 @@ label {
   opacity: 0.6;
 }
 
+/* A name is whole: it takes as many lines as it has words, and a cell is as wide as the longest word of all. */
 .hs-slot-name {
   max-width: 100%;
   font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hs-slot-sub {
@@ -2683,7 +2721,7 @@ label {
 
 .hs-backpack {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(83px, 1fr));
   gap: 5px;
   min-height: 64px;
   max-height: 200px;
@@ -2710,21 +2748,20 @@ label {
 /* Army row. */
 .hs-army {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* 100 px: the longest word of a creature's name and the frame of the cell. */
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 6px;
 }
 
 .hs-cell {
   min-height: 78px;
+  padding-inline: 0;
   gap: 2px;
 }
 
 .hs-cell-name {
   max-width: 100%;
   font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .hs-cell-count {
@@ -2948,24 +2985,21 @@ label {
 /* Landscape: the doll and the backpack side by side. */
 .app[data-layout="compact-landscape"] .hs[data-tab="artifacts"] .hs-pane-artifacts {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 10px;
 }
 
-.app[data-layout="compact-landscape"] .hs-army-section .hs-army {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+/* As many columns as take the longest word of an artifact's name. */
+.app[data-layout="compact-landscape"] .hs-doll {
+  grid-template-columns: repeat(auto-fill, minmax(83px, 1fr));
 }
 
 .app[data-layout="compact-landscape"] .hs-backpack {
   max-height: 150px;
 }
 
-/* Portrait: the doll has four columns and the army wraps to two lines (4 + 3); the split dialog is a bottom sheet. */
+/* Portrait: the doll has four columns; the split dialog is a bottom sheet. */
 .app[data-layout="portrait"] .hs-doll {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.app[data-layout="portrait"] .hs-army {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
@@ -3221,6 +3255,13 @@ label {
   flex: none;
 }
 
+/* Upright the seven places stand four and three beside the portrait: all of them are on the screen. */
+.app[data-layout="portrait"] .ts-slots {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(var(--tap), 1fr));
+}
+
 /* What a garrison hero could not take: a row between the two, named where they have a portrait. */
 .ts-rest-label {
   flex: none;
@@ -3247,6 +3288,10 @@ label {
 .app:not([data-layout="desktop"]) .ts-slot {
   width: 48px;
   height: 52px;
+}
+
+.app[data-layout="portrait"] .ts-slot {
+  width: auto;
 }
 
 .ts-slot:disabled {
@@ -3986,8 +4031,8 @@ label {
   align-self: stretch;
   gap: 1px;
   min-width: 0;
-  margin: -9px;
-  padding: 9px;
+  margin: -9px -7px;
+  padding: 9px 7px;
   overflow: hidden;
   border: 0;
   font: inherit;
@@ -4549,9 +4594,8 @@ button.unit-card {
 }
 
 .battle-hero span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  line-height: 1.15;
 }
 
 .battle-hero.side-1 {
@@ -4904,8 +4948,8 @@ button.unit-card {
 
 .xs-army {
   display: grid;
-  grid-template-columns: repeat(7, minmax(var(--tap), 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 3px;
 }
 
 .xs-army .hs-cell {
@@ -4928,20 +4972,12 @@ button.unit-card {
 .xs-doll,
 .xs-pack {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(83px, 1fr));
   gap: 4px;
 }
 
 .xs-item {
   min-height: 56px;
-}
-
-.xs-item .hs-slot-name {
-  max-width: 100%;
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .xs-pack-empty {
@@ -4971,15 +5007,8 @@ button.unit-card {
   gap: 8px;
 }
 
-/* A phone: where a panel is too narrow for seven cells of 44 px, they stand four and three. */
 .app:not([data-layout="desktop"]) .xs-panel {
   container-type: inline-size;
-}
-
-@container (max-width: 331px) {
-  .xs-army {
-    grid-template-columns: repeat(4, minmax(var(--tap), 1fr));
-  }
 }
 
 /* The smallest phone held sideways, with a notch: the number of a skill needs the room more than its picture. */
@@ -5714,6 +5743,14 @@ button.unit-card {
   font-size: 14px;
 }
 
+button.goal-panel {
+  min-height: var(--tap);
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .goal-name {
   color: var(--gold);
   font: 700 15px "Alegreya SC", serif;
@@ -5748,6 +5785,11 @@ button.unit-card {
   max-width: min(300px, calc(100% - 16px));
   max-height: calc(100% - var(--tap) - var(--status-h) - 22px);
   font-size: 15px;
+}
+
+/* Opened in the place of the panel that was pressed. */
+.app[data-layout="desktop"] .goal-panel.pulled {
+  top: 8px;
 }
 
 /* A phone held sideways: beside the button, so that it has the whole height of the map. */
@@ -6077,6 +6119,10 @@ button.sv-main {
 
 .sv-detail {
   font-size: 14px;
+}
+
+.sv-battle {
+  color: var(--gold);
 }
 
 .sv-bad {

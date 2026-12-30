@@ -26,7 +26,6 @@ import {
   suppliedByCart,
   total,
   unitBonuses,
-  stackAbilities,
   type ArmySlot,
   type BattleState,
   type BattleUnit,
@@ -35,6 +34,7 @@ import {
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
+import { traitNames } from "../describe";
 import { levelLines, unitMark } from "../stackLevels";
 import { fireUnder } from "./fire";
 import { reliefInfo } from "./relief";
@@ -52,7 +52,10 @@ export function armyStackDialog(stack: ArmySlot): Dialog {
     s.health(d.hp, d.hp),
   ];
   if (d.shots > 0) lines.push(s.shots(d.shots, d.shots));
-  lines.push(t.ui.battle.speedNote, "", ...levelLines(stack));
+  lines.push(t.ui.battle.speedNote, "");
+  const traits = traitNames(creature, stack.path);
+  if (traits.length > 0) lines.push(s.traits(t.battle.card.abilities, traits), "");
+  lines.push(...levelLines(stack));
   return { title: creatureName(creature), text: lines.join("\n"), icon: "battle", line: stack, buttons: [{ label: t.common.close, primary: true }] };
 }
 
@@ -181,7 +184,7 @@ export function unitCardModel(game: GameState, battle: BattleState, unit: Battle
     machine = { acts: c.machineActs[unit.machine] ?? "", control: machineControlled(game, battle, unit) && hero ? c.controlledBy(hero.name) : c.selfControlled };
   }
   const ground = reliefInfo(battle, unit);
-  const abilities = unit.machine === null ? stackAbilities(unit.creature, unit.path).map((a) => (t.abilities as Record<string, { name: string } | undefined>)[a.id]?.name ?? a.id) : [];
+  const abilities = unit.machine === null ? traitNames(unit.creature, unit.path) : [];
   return {
     unitId: unit.id,
     side: ownerSide(unit),

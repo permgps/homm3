@@ -7,6 +7,7 @@ import { t } from "../../i18n";
 import { lineTree, openLineTree, type LineOf } from "../../app/lineTree";
 import { RankNames } from "./RankNames";
 import { More } from "../More";
+import { Ranges } from "../Ranges";
 
 export interface CardSpec {
   title: string;
@@ -44,13 +45,19 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
           {card.icon}
           <span>{card.title}</span>
         </div>
-        {card.text ? <p className="hs-card-text">{card.text}</p> : null}
+        {card.text ? (
+          <p className="hs-card-text">
+            <Ranges text={card.text} />
+          </p>
+        ) : null}
         {card.rows ? (
           <ul className={`hs-card-rows ${card.numbers ? "numbers" : ""}`}>
             {card.rows.map((r, i) => (
               <li key={i}>
                 <span>{r.label}</span>
-                <b>{r.value}</b>
+                <b>
+                  <Ranges text={r.value} />
+                </b>
               </li>
             ))}
           </ul>
@@ -66,7 +73,9 @@ export function InfoCard({ card, onClose }: { card: CardSpec; onClose: () => voi
         {card.lines ? (
           <ul className="hs-card-lines">
             {card.lines.map((l, i) => (
-              <li key={i}>{l}</li>
+              <li key={i}>
+                <Ranges text={l} />
+              </li>
             ))}
           </ul>
         ) : null}

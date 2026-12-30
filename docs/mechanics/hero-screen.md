@@ -91,7 +91,8 @@ Boundary: we take the functions of the reference hero screen as facts — which 
 
 - **`desktop`**: one window over the map. Left column: `HeroHeader`, `PrimaryStats`, `ExperienceMana`, `MoraleLuck`, `Specialty`, `SecondarySkills` (two rows of four). Right column: `PaperDoll` with the `Backpack` strip under it. `ArmyRow` across the bottom, with «Разделить», «Уволить» and «Закрыть» at its right end.
 - **`compact-landscape`**: full screen with three tabs at the top — «Герой» (header, primary stats, experience and mana, morale and luck, specialty, secondary skills), «Артефакты» (paper doll and backpack side by side), «Армия» (army row, larger slots, split). The header line with name, level and «Закрыть» stays above the tabs.
-- **`portrait`**: full screen, the same three tabs at the top, each tab a vertical scroll; the paper doll above the backpack; the army row wraps to two lines (4 + 3) if 7 slots of 44 px do not fit the width.
+- **`portrait`**: full screen, the same three tabs at the top, each tab a vertical scroll; the paper doll above the backpack; the army row wraps when its 7 cells do not fit the width; the name of the hero takes two lines where it must.
+- **Names are whole** in every layout: a creature, an artifact and an empty place are named in full, in as many lines as needed. A cell of the army is at least 100 px wide, so that the longest word of a name fits, and on a phone held sideways the doll has as many columns of 83 px as fit.
 - Safe areas: the full-screen forms keep their content inside `env(safe-area-inset-*)`. No horizontal scroll in any layout.
 
 ### Touch rules for every action

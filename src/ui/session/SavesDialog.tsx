@@ -1,12 +1,12 @@
 // The saves window: five slots, the day-start autosave and the saves of the time before slots, in save or load
 // mode (docs/mechanics/session-screens.md#our-design). Rendered by SettingsDialog, which is mounted on every
 // screen, so it opens from the main menu and from the game. Rows and buttons are tap targets of 44 px.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { controller } from "../../app/controller";
 import { showDialog } from "../../app/feedback";
 import { swallowPresses } from "../../app/ghostClick";
 import { sessionController, useSaves } from "../../app/session/sessionController";
-import type { SaveSlotInfo } from "../../app/saves";
+import { shellSaves, type SaveSlotInfo } from "../../app/saves";
 import { useUI } from "../../app/store";
 import { calendar } from "../../game";
 import { t } from "../../i18n";
@@ -61,7 +61,25 @@ function askRemove(row: SaveSlotInfo): void {
   askConfirm(t.saves.removeTitle, t.saves.removeText(rowName(row.slot)), t.saves.remove, () => void sessionController.removeSlot(row.slot));
 }
 
-function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
+/** The slots whose game was saved in the middle of a battle: the list does not tell it, the saved game does. */
+function useBattleSaves(rows: readonly SaveSlotInfo[], open: boolean): ReadonlySet<string> {
+  const [slots, setSlots] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    const store = shellSaves();
+    const inBattle = async ({ slot }: SaveSlotInfo) => ((await store.load(slot)).state.battle !== null ? [slot] : []);
+    void Promise.all(rows.filter((r) => r.status === "ok").map((r) => inBattle(r).catch(() => []))).then((found) => {
+      if (current) setSlots(new Set(found.flat()));
+    });
+    return () => {
+      current = false;
+    };
+  }, [rows, open]);
+  return slots;
+}
+
+function SaveRow({ row, mode, battle }: { row: SaveSlotInfo; mode: "save" | "load"; battle: boolean }) {
   const name = rowName(row.slot);
   const writable = mode === "save" && row.slot !== "auto" && row.status !== "incompatible" && !row.slot.startsWith("legacy:");
   const loadable = mode === "load" && row.status === "ok";
@@ -70,7 +88,10 @@ function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
     row.status === "ok" ? (
       <>
         <b>{name}</b>
-        <span className="sv-detail">{dateText(row)}</span>
+        <span className="sv-detail">
+          {dateText(row)}
+          {battle ? <b className="sv-battle">{` · ${t.saves.inBattle}`}</b> : null}
+        </span>
         <span className="sv-detail">
           {/* The regions mode has no size of a map: its name stands in the place of it. */}
           {row.mode === "lands" ? t.lands.name : t.saves.mapSize(t.setup.sizes[row.size ?? "M"] ?? "")}
@@ -142,6 +163,7 @@ export function SavesDialog() {
   const open = useSaves((s) => s.open);
   const mode = useSaves((s) => s.mode);
   const rows = useSaves((s) => s.rows);
+  const battles = useBattleSaves(rows, open);
 
   const pressedOutside = useRef(false);
 
@@ -180,7 +202,7 @@ export function SavesDialog() {
         </div>
         <div className="sv-list">
           {rows.map((row) => (
-            <SaveRow key={row.slot} row={row} mode={mode} />
+            <SaveRow key={row.slot} row={row} mode={mode} battle={battles.has(row.slot)} />
           ))}
           <More />
         </div>

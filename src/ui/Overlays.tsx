@@ -13,6 +13,7 @@ import { RESOURCE_IDS, type ResourceId } from "../game";
 import { t } from "../i18n";
 import { Icon } from "./Icon";
 import { PaintedImage, Picture, ResourceIcon } from "./PaintedImage";
+import { Ranges } from "./Ranges";
 import { dialogPicture } from "./dialogPictures";
 import { heroPic } from "./pictures";
 import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
@@ -62,13 +63,15 @@ function EventDialog() {
   const ranked = !!dialog.ranks?.length;
   return (
     <div className="dialog-backdrop">
-      <div className={`dialog ${ranked ? "ranked" : ""}`} role="dialog" aria-label={dialog.title}>
+      <div className={`dialog event ${ranked ? "ranked" : ""}`} role="dialog" aria-label={dialog.title}>
         <div className="dialog-title">
           {picture ? <Picture image={picture.image} kind={picture.kind} /> : dialog.icon && <DialogIcon name={dialog.icon} size={28} color="#e9c46a" />}
           <span>{dialog.title}</span>
         </div>
         {dialog.ranks ? <RankNames ranks={dialog.ranks} size={36} gives /> : null}
-        <div className="dialog-text">{dialog.text}</div>
+        <div className="dialog-text">
+          <Ranges text={dialog.text} />
+        </div>
         {dialog.rewards && (
           <div className="rewards">
             {dialog.rewards.map((r, i) => (
@@ -152,5 +155,5 @@ export function StatusBar() {
   // The zone of the banner is added to what the line says, a spell says much, and a phone is narrow (the shots left stand
   // at the end of an aimed shot): then it may take more than one line, to be read whole.
   const whole = walking === null && (aiming || phoneBattle || status.includes(t.battle.banner.zoneName));
-  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}${whole && low ? " top" : ""}`}>{walking ?? (status || " ")}</div>;
+  return <div className={`status-bar${whole ? " whole" : ""}${aiming ? " aiming" : ""}${whole && low ? " top" : ""}`}><Ranges text={walking ?? (status || " ")} /></div>;
 }
