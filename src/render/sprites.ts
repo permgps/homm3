@@ -737,7 +737,7 @@ export const STAND_IN_SCALES: Record<string, number> = {
   brownBear: 1.26,
   druid: 1.04,
   werewolf: 1.04,
-  emeraldSerpent: 1.25,
+  emeraldSerpent: 0.96,
 };
 
 /** Banner color of each faction (town screen, faction badges). */
