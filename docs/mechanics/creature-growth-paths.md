@@ -29,7 +29,7 @@ All of them are our own rule (`our value`).
 - **Summoned stacks and war machines** have no level. A copy has the experience and the path of its original, gains nothing and vanishes with it.
 - **Creatures without morale** (undead, fearless, also by a trait of the path) get nothing from the morale of level 30 ([morale-luck](morale-luck.md)).
 - **A wandering stack, a guard and the garrison of a town of nobody** store no experience. In battle, and when they join, their creatures have the least experience of their stage: stage I fights at level 10, stage II at 20, stage III at 30. The strength the player is told of and the experience for a win count it too.
-- **A pack of a later stage** gets its path when it appears: one direction for every stage from I to the one before its own, drawn from the game's stream after every other draw of the week start. While the lines have no stage II nothing is drawn.
+- **A pack of a later stage** gets its path when it appears: one direction for every stage from I to the one before its own, drawn from the game's stream after every other draw of the week start.
 - **Merging** needs the same creature reached by the same path; two stacks of one creature with different paths take two slots and swap places instead.
 - **A split** gives both parts the experience and the path.
 - **A lost level that costs nothing** is not asked about: the question comes when an increase or the readiness is lost.
@@ -152,7 +152,9 @@ Example: a breath of length 4 on the path and one with 3 uses now give a breath 
 
 **What the player sees.** On every picture of a stack stand the number of its level and the sign of its stage, I, II or III; a base creature has no sign. On the battlefield they have a dark plate of their own above the number of creatures. The card of a stack names the level, the stage with its direction, what the level gives and how many points are missing for the next one, or that the stack is ready. Before a merge that costs an increase or the readiness the player is asked and may decline. The window of a won battle names the stacks with a new level and says «Отряд готов к развитию» of those at their limit.
 
-**The bench.** `npm run sim -- battles --levels` gives both heroes their titles and the stacks the levels of their stage in turn: the one it is entered with, those of the increases on its way and its limit, for a base creature 1, 5 and 10.
+### The bench
+
+`npm run sim -- battles --levels` gives both heroes their titles and the stacks the levels of their stage in turn: the one it is entered with, those of the increases on its way and its limit, for a base creature 1, 5 and 10.
 
 ## What a trait of the path is worth
 
@@ -296,6 +298,7 @@ The limits and what they say:
 - **53–63 % in all battles and 55–68 % in the field**, the limits since the breath along a line: hold for base armies and for stage I.
 - **60–73 % in the field**, the older limit of the zones: broken for base armies with seed 1 (58.83). It was set before the serpents breathed.
 - **Onslaught against fortitude, neither above 60 %**: holds at every stage; onslaught wins 40.58 to 44.33 %, before 24 to 39 %. The armies follow the creatures of level 7, which stand alone or in twos there; their values are set by these battles ([creature-balance](creature-balance.md#creatures-valued-by-battles)).
+- **No battle ended by the round cap**: holds for base armies only. Between armies of the stages 2 to 13 of 1200 reach round 100, where onslaught meets fortitude 1 to 73 ([battle-zones](battle-zones.md#the-limits-on-the-finished-version)).
 - **Melee stacks against half shooters, neither above 65 %**: broken, half shooters win 68.50 / 71.00 % (77.50 / 78.00 % before the creatures of the stages). Nothing was tuned for it. Options: a dearer price or value of the creatures that shoot in the value method (all their numbers anew); fewer shots a battle (the player feels it in every battle); accept up to 75 %.
 - **Games without a winner by day 112**, 160 games, seed 1, at most 21.25 %: 28.13 % when the creatures of the stages came (30.00 % before them), 8.13 % now (*Pace and balance of growth*).
 
@@ -314,7 +317,7 @@ The limits and what they say:
 | Order wins at the stages 0, I, II, III (*The bench with the stages*) | 45–65 % | — | 59.08, 60.58, 56.00, 50.75 % | the same | yes |
 | onslaught against fortitude at the stages I, II, III | neither above 60 % | — | 41.67, 41.33, 44.33 % | the same | yes |
 
-"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map).
+"Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The first advancement comes on day 5 / 5, stage III before day 28 in 0.63 / 1.25 % of the games, 7.50 / 5.00 % are without a winner, and there are 2.05 / 1.99 battles with neutrals a week. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map). All limits together, measured on the finished version: [battle-zones](battle-zones.md#the-limits-on-the-finished-version).
 
 What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
 

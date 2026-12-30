@@ -41,6 +41,20 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/render/battle/creatureFigures.test.ts` | Every creature has a figure, a portrait and a stance of its own |
 | `src/render/map/stances.test.ts` | The packs of the map: only the stances in use are loaded, the stand-in, its change without a jump, the unloading |
 | `src/render/sprites.test.ts`, `src/render/assets.test.ts` | Every name of the display table is in its atlas; sizes of files, of a battle and of all figures |
+| `src/game/battle/steps.test.ts`, `src/game/battle/zones.test.ts`, `src/game/battle/ai.zones.test.ts` | How far a stack goes by its speed, what stops it, and how the computer walks and covers its shooters |
+| `src/game/battle/strikes.test.ts` | The queries of a strike (kinds, places, forecast) against the rules and the real strikes, on generated fields; the way of a move |
+| `src/app/battle/zoneView.test.ts`, `src/render/battle/battleZones.test.ts` | The marks of zones, of a way and of an enemy's reach, by pointer and by touch |
+| `src/render/battle/aimLabels.test.ts` | The damage written over several stacks: labels that would cover each other are stacked |
+| `src/game/content/stages.test.ts`, `src/game/core/army.test.ts` | The stages, directions and lines of creatures; levels, their limits, merging and splitting |
+| `src/game/town/advance.test.ts`, `src/game/town/replenish.test.ts`, `src/game/town/dwellingUpgrades.test.ts` | Advancement and replenishment of a stack, the three upgrades of a dwelling |
+| `src/game/hero/authority.test.ts`, `src/game/hero/authorityForecast.test.ts`, `src/game/authorityGuard.test.ts`, `src/game/authorityPlaces.test.ts` | The weight of advanced stacks against the Authority of a hero, what a move would leave, every place where a stack comes to a hero |
+| `src/app/town/advanceModel.test.ts`, `src/ui/town/stackCard.test.ts` | The advancement window: numbers, prices and refusals in words, a part of a stack |
+| `src/app/town/buildRows.test.ts` | The rows of the building screen and the state of every building |
+| `src/app/lineTree.test.ts`, `src/app/stackLevels.test.ts`, `src/ui/hero/stackCard.test.ts` | The tree of a line, the words of levels and stages, the traits on a stack's card |
+| `src/game/ai/growth.test.ts`, `src/game/ai/sally.test.ts`, `src/game/lands.growth.test.ts` | The computer gathers experience, advances and replenishes stacks, on the map and in the regions; when a hero leaves a threatened town for a sure victory |
+| `src/game/mapgen/mineGuards.test.ts`, `src/game/adventure/weeklyPacks.test.ts`, `src/game/monsters.test.ts` | Guards of mines, new stacks every week and their limits |
+| `src/app/presenters/newWeek.test.ts`, `src/app/presenters/joinAuthority.test.ts` | The window of a new week, the cards of a pack and of a guarded mine, the offer of a pack that joins only in part |
+| `src/game/save.samples.test.ts` | Recorded saves of versions 10 and 11 are loaded and played on |
 | `src/app/battle/touch.test.ts` | Battle tap-to-preview / tap-to-confirm of moves, casts, the tent, the catapult and the placement of stacks: the same hex acts, everything else previews |
 
 If `architecture.test.ts` fails, fix the import or move the text to `src/i18n`; change the test only together with `docs/architecture.md`.

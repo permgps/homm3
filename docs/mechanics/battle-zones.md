@@ -1,6 +1,6 @@
 # Steps and zones of control: how far a stack goes in a battle turn, and what stops it
 
-> T-160, T-161, T-162, T-163, T-164 (T-199, the final acceptance, comes later) · Rules studied: the reference edition · Research date: 2026-12-28
+> T-160, T-161, T-162, T-163, T-164, T-199 (*The limits on the finished version*) · Rules studied: the reference edition · Research date: 2026-12-28
 
 This brief fixes two rules of movement in battle: the length of a move is read from the speed by a table, and the hexes beside an enemy stack end a move. It gives the table and the zone (`src/game/battle/steps.ts`, `zones.ts`), their place in the one search of reachable hexes (`rules.ts`, `reachable`), and the figures of the balance bench. How the computer player uses them is in [battle-ai](battle-ai.md) (*Zones*). A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`.
 
@@ -41,11 +41,14 @@ The pages read name no difference in the length of a move or in what stops it. A
 
 ## What we change and why
 
+### Our design
+
 - **The length of a move is a table of the speed** (`our value`). Reason: with a hex a point most stacks strike on the first or second turn, and where a stack stands says little. The table keeps the order of the creatures and shortens the fast ones most, so that the way to the enemy takes two or three turns.
 - **Zones of control** (`our value`, a departure from the reference, which has none). Reason: a line of stacks protects what is behind it, and a place on the field is worth something.
 - **One step from inside a zone, wherever it leads** (`our value`). Reason: a stack in contact can turn to a neighbour or step out, but cannot walk away; nobody is locked in, so no stack is lost without a move.
 - **Nothing is stored** (`our value`): a zone is read off the field at the moment of the move, so a save needs no field for it.
 - **A shot loses half beyond 4 hexes, not 10** (`our value`, chosen by the owner on 2026-12-28). Reason: stacks are longer under fire now, and with a longer full shot an army of melee stacks alone loses to a mixed one of the same strength; see *Bench*.
+- **What a query tells its asker** (`our value`): the way of a move ends where a zone cuts it, and the stacks that hold that zone are named; hidden obstacles of the enemy are not told, since whoever shows the way would show them too (`movePath.ts`).
 
 ### Bench
 
@@ -77,6 +80,37 @@ Whole games (`npm run sim -- games`, 160, seed 1): 12.50 % are without a winner 
 | 3. Full shots to 8 hexes, as before the decision | 84.50 / 90.50 | 73.50 / 73.17 | 64.42 / 62.92 | 32.09 / 33.74 | The Order is above its limit in the field by half a point. An army of melee stacks alone loses to a mixed one of the same strength, so shooters are a must until their cost or the abilities of melee stacks change. |
 
 At 5 hexes half shooters win 65.50 / 70.00 %, at 6 hexes 79.00 / 78.00 %.
+
+### The limits on the finished version
+
+Everything together, measured again on 2026-12-30: 1200 battles, 200 meetings of equal armies and 160 whole games on S at the default density, seeds 1 / 2. The figures of whole games are judged by seed 1, all others by both. A limit that is not met stands as not met, also where the user has accepted the figure.
+
+| Figure | Limit | Seeds 1 / 2 | Met | Decision of the user |
+|---|---|---|---|---|
+| Order wins, all battles | 55–66 % (zones), 53–63 % (breath) | 59.08 / 58.92 | yes, both | — |
+| Order wins, field | 60–73 % (zones) | 58.83 / 60.17 | **no**, seed 1 | none; the limit was set before the serpents breathed |
+| Order wins, field | 55–68 % (breath) | 58.83 / 60.17 | yes | — |
+| Median of rounds, field / siege | up to 9 / up to 14 | 9 / 9 and 12 / 12 | yes | — |
+| Damage done by shots, field | up to 38 % | 24.80 / 25.73 | yes | — |
+| Half shooters win against melee only | neither above 65 % | 68.50 / 71.00 | **no** | none |
+| Order wins at stage 0 | 45–65 % | 59.08 / 58.92 | yes | — |
+| Order wins at stage I | 45–65 % | 60.58 / 57.17 | yes | — |
+| Order wins at stage II | 45–65 % | 56.00 / 53.42 | yes | — |
+| Order wins at stage III | 45–65 % | 50.75 / 48.67 | yes | — |
+| Onslaught wins against fortitude, stage I | 40–60 % | 41.67 / 41.58 | yes | — |
+| the same, stage II | 40–60 % | 41.33 / 40.58 | yes | — |
+| the same, stage III | 40–60 % | 44.33 / 43.75 | yes | — |
+| Battles with neutrals per player and week, days 14 to 56 | 1.8–2.5 | 2.05 / 1.99 | yes | — |
+| Games without a winner by day 112 | up to 17.5 % | 7.50 / 5.00 | yes | — |
+| First advancement of the winner, median | day 14–28 | day 5 / 5 | **no** | the lower end is dropped: not later than day 28, which holds |
+| The winner has stage II at the end | at least 30 % | 22.97 / 26.32 | **no** | accepted with the denser map |
+| Stage III before day 28 | up to 5 % of games | 0.63 / 1.25 | yes | — |
+| The winner of the first battle of heroes wins the game | up to 67.14 % | 76.19 / 75.00 | **no** | accepted with the denser map |
+| Battles ended by the round cap | 0 | base armies 0 / 0 | yes for base armies, **no** for the stages | none |
+
+**Battles without an end.** Of 1200 battles 7 / 5, 10 / 13 and 2 / 4 reach the cap of 100 rounds between armies of the stages I, II and III, and 48 / 73, 61 / 71 and 1 / 4 where onslaught meets fortitude: up to one in sixteen. At the cap the defender wins. The first fourteen of such battles with seed 1 at stage I were looked at: each has in one of its armies a single creature of level 6 or 7 that regenerates, which is the likely cause; the course of these battles was not followed.
+
+**Options where nothing is decided.** *Half shooters*: a dearer price or value of the creatures that shoot (all their numbers anew); fewer shots a battle; accept up to 75 %. *Order in the field*: hold only the later limit of 55–68 %; or raise Order a little, which moves all battles towards their 63 %. *Battles without an end*: find what stalls them; let the cap come earlier; accept them.
 
 ### Showing zones
 
@@ -131,15 +165,15 @@ A tower rates a stack by the same steps: within steps + 1 of a defender it is th
 
 ## Content tables
 
-None is changed. The steps of the present creatures without bonuses:
+None is changed. The steps of the 111 creatures of today without bonuses:
 
 | Steps | Order | Forest | Neutral and summoned |
 |---|---|---|---|
 | 3 | slinger, shieldbearer | — | militia, archer, sentinel, boneWarrior, earthSpirit |
-| 4 | hurler, ironclad, crossbowman, heavyCrossbowman, siegeCrossbowman, standardBearer, templar | falconer, masterFalconer, boar, brownBear, rogueBear, stoneBear, druid, archdruid, thornDruid | swordsman, bandit, cultist, warden, fireSpirit, waterSpirit |
-| 5 | wolfhound, guardCaptain, paladin, oathkeeper, sunLion | hornetSwarm, royalSwarm, tusker, werewolf | marauder, airSpirit |
-| 6 | warhound, giantLion | packLeader, emeraldSerpent | — |
-| 7 | — | ancientSerpent | — |
+| 4 | hurler, shieldSlinger, watchSlinger, spearman, ironclad, halberdier, lineGuard, duellist, unbreakable, crossbowman, siegeCrossbowman, heavyCrossbowman, masterCrossbowman, dawnCrossbowman, standardBearer, vanguardBearer, commander, templar | falconer, masterFalconer, forestFalconer, boar, brownBear, rogueBear, stoneBear, caveBear, sleepingMountain, druid, thornDruid, archdruid, thunderDruid, groveKeeper | swordsman, bandit, cultist, warden, fireSpirit, waterSpirit |
+| 5 | accurateHurler, fireHurler, slingerForeman, wolfhound, watchdog, paviseBearer, shooterCaptain, guardCaptain, bannerKeeper, lineMarshal, dawnVoice, paladin, oathkeeper, dawnKnight, faithShield, punishingKnight, lightbearer, sunLion | hornetSwarm, poisonSwarm, royalSwarm, bloodSwarm, denseSwarm, stormSwarm, eternalSwarm, eagler, watchFalconer, hawkMaster, birdLord, tusker, bristleback, ironBoar, seasonedBoar, giantBoar, indomitableBoar, ancientBear, mossBear, stormDruid, forestSpeaker, werewolf, moonWerewolf | marauder, airSpirit |
+| 6 | warhound, dawnHound, chainDog, sunHound, houndLeader, giantLion, guardianLion, fireManeLion, stoneManeLion, skyLion, bulwarkLion | packLeader, greyHunter, oldWerewolf, werewolfPrince, cursedLeader, emeraldSerpent, fangedSerpent, stormSerpent, progenitorSerpent | — |
+| 7 | — | ancientSerpent, scalySerpent, eternitySerpent | — |
 
 ## Tests
 
@@ -147,7 +181,7 @@ None is changed. The steps of the present creatures without bonuses:
 
 1. Every boundary of the table, on foot and in the air, and a speed beyond it; speed 0 does not move.
 2. Speed 6 with +3, +5, −1, −3: 5, 6, 4, 3 steps. A swamp for two points; a point too few still makes one step.
-3. The steps of the 45 present creatures; the order of turns and the hero's movement on fixed cases as before the rule; the tower's target.
+3. The steps of the 45 creatures that were there when the rule came; the order of turns and the hero's movement on fixed cases as before the rule; the tower's target.
 
 `src/game/battle/zones.test.ts`:
 

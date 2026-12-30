@@ -44,7 +44,7 @@ The reference game groups specialties into five kinds — secondary skill, spell
 - **Steps, not a slope.** "Per step of n levels" counts whole steps: floor(L / n). The level-60 comparison is chosen because 60 is the first level at which every creature specialist has just gained a step ([creature specialties compared](https://heroes.thelazy.net/index.php/Comparison_of_Creature_Specialties)), and the doubling levels of tier-2 and tier-3 creatures (**40** and **60**; [hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)) fit floor(L / n) × 5 % = 100 %.
 - **A conflicting number.** The same page puts the doubling of a tier-1 creature at level **21**, while 20 steps of 5 % already double it at level 20 ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)). We follow the formula that matches the tier-2, tier-3 and level-60 numbers (floor(L / n)); a tier-1 creature doubles at level 20.
 - **Rounding up** applies to the stat bonus of creature and war-machine specialties (0.5 → 1) ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)). Derived from rounding up: a step that gives less than 1 point still gives 1, and zero steps give 0.
-- **Every upgrade included.** A creature specialty covers the base creature and every variant of its upgrade (`CreatureDef.upgradeOf`), each with its own base stats. The reference game has one upgrade and covers it ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)); that a second variant is strengthened like the first is `our value` (`upgrade-variants.md`).
+- **Every upgrade included.** A creature specialty covers the base creature and every creature of its line (`CreatureDef.line`), each with its own base stats. The reference game has one upgrade and covers it ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)); that a second variant is strengthened like the first is `our value` (`upgrade-variants.md`).
 - **Starting army.** Specialists in tier-1 or tier-2 creatures start with three stacks of them, tier-3 specialists with one stack in place of the tier-2 one ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)). Hero creation and starting armies are content (stage 6, T-62).
 - **No resource of the top dwelling.** No resource specialist produces the resource its own town's tier-7 creature needs ([hero specialty](https://heroes.thelazy.net/index.php/Hero_specialty)). A design note for T-62.
 - **Skill specialty without the skill** gives nothing until the skill is learned (A = 0).
@@ -83,7 +83,7 @@ The conversion of `specialtyBonuses(hero)` at hero level L. Every bonus has sour
 
 ```
 creature c:      steps = floor(L / tier(c))
-                 for x in [c] + (every variant of the upgrade of c, upgrade-variants.md):
+                 for x in [c] + (every other creature of the line of c, creature-growth-paths.md):
                    a = ceil(attack(x)  × SPECIALTY_CREATURE_PERCENT_PER_STEP × steps / 100)
                    d = ceil(defense(x) × SPECIALTY_CREATURE_PERCENT_PER_STEP × steps / 100)
                    { type: attack,  value: a, limiter: { side: own, creature: x } }   if a > 0

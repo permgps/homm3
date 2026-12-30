@@ -23,7 +23,7 @@ The art is our own, apart from some interface icons: part of it is rendered by o
 | `public/icons/` | App icons for the installable web app (own, `npm run paint:icon`) |
 | `public/manifest.webmanifest` | Web app manifest: name, fullscreen display, colors, icons |
 | `public/assets/ui/cursor-*.png` | Map and battle cursors, 32 px (own painted pictures; hot spots in `src/app/cursors.ts`) |
-| `public/assets/sfx/`, `public/assets/music/` | Sounds and music (CC0) |
+| `public/assets/sfx/`, `public/sounds/`, `public/assets/music/` | Sounds (those of the breath and of burning ground in `public/sounds/`) and music (CC0) |
 
 ## Painting scripts
 

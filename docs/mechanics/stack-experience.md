@@ -1,8 +1,8 @@
-# Stack experience: a stack that wins battles becomes a veteran
+# Stack experience: a stack that wins battles grows
 
 > T-122, T-123 · Rules studied: the reference edition · Research date: 2026-12-23
 
-> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The stars, their thresholds and bonuses, the keys `VETERAN_RANKS`, `VETERAN_BONUSES` and `VETERAN_STRENGTH_PERCENT`, the event `stacksRanked`, the bench option `--ranks` and "no upper limit" are gone: a stack has levels 1 to 30, and its stage limits its experience. An upgrade gives the least experience of stage I and does not keep the old one. In force are the gain for a won battle (`VETERAN_EXP_WIN`, `VETERAN_EXP_HARD_WIN`, `VETERAN_MIN_ENEMY_PERCENT`), who gains, the weighted average of a merge and the one place that makes stacks. The figures of the benches below were measured with the stars.
+> **Replaced in part by [creature-growth-paths](creature-growth-paths.md).** The stars, their thresholds and bonuses, the keys `VETERAN_RANKS`, `VETERAN_BONUSES` and `VETERAN_STRENGTH_PERCENT`, the event `stacksRanked`, the bench option `--ranks` and "no upper limit" are gone: a stack has levels 1 to 30, and its stage limits its experience. An upgrade gives the least experience of stage I and does not keep the old one. In force are the gain for a won battle (`VETERAN_EXP_WIN`, `VETERAN_EXP_HARD_WIN`, `VETERAN_MIN_ENEMY_PERCENT`), who gains, the weighted average of a merge and the one place that makes stacks. The figures of the benches below were measured with the stars. Where the text below speaks of ranks and stars, it tells what was built first; what a player sees today is under *What the player sees*.
 
 This brief fixes the experience of a stack: what it is gained for, the three veteran ranks and what they give, what becomes of the experience when stacks are merged, split, upgraded or lost, and what a player sees of it. It gives the one place where stacks are created and merged (`src/game/core/army.ts`), the gain (`src/game/adventure/veterans.ts`, called by `finishBattle`) and the display. A number from the reference game sits next to a link to its wiki page; a number of our own is marked `our value`.
 
@@ -38,10 +38,9 @@ All of them are our own rule (`our value`).
 - **Moving a stack to an empty slot or swapping two stacks** changes no experience.
 - **After a surrender** the hero keeps its army and the army its experience, also in the pool and when it is hired again. After a retreat or a defeat there is no army; the one creature the hero returns with is a recruit.
 - **An army away on an errand** keeps its experience. A hero that comes back while the gates are taken goes into the garrison, and creatures of a reward join the army, without a question: nobody acts at that moment.
-- **A disguised army** shows no stars: what is seen is not its creatures.
-- **Speed on the map** is read from the creatures alone ([core-numbers](core-numbers.md)); the speed of ★★★ acts in battle.
-- **Creatures without morale** (undead, fearless, war machines) get nothing from the morale of a rank ([morale-luck](morale-luck.md)).
-- **No upper limit**: experience goes on growing after ★★★, so an old stack bears more recruits.
+- **A disguised army** shows the least level of the creature it seems to be, not its own.
+- **Creatures without morale** (undead, fearless, war machines) get nothing from the morale of level 30 ([morale-luck](morale-luck.md)).
+- **An upper limit** is set by the stage of the creature; what is won beyond it is lost ([creature-growth-paths](creature-growth-paths.md)). At first there was none.
 - **Saves.** A version 10 save has no such field anywhere, which means 0; nothing is filled in.
 
 ## Reference edition vs later edition
@@ -121,17 +120,15 @@ Example: 10 creatures with 80 and 10 recruits are 20 creatures with 40: ★★ b
 
 **One place.** `src/game/core/army.ts` alone creates stacks and merges them: hiring in a town and at a map dwelling, moving and exchanging, a hero's entry into a garrison, joining neutrals, necromancy, the reward of an errand. A stack that is rebuilt from another one takes its experience along: the deployment of a battle and its result, a split, the creation of a hero, the view of another player's army, the battle AI's estimate for a retreat. `src/game/core/armyGuard.test.ts` reads the sources and names every place that changes a number, pushes a stack or writes one down without its experience; the changes of numbers inside a battle are its named exceptions.
 
-**The computer player** goes on hiring into its stacks: numbers outweigh the 5 % of a rank. It reads the stars of an army it sees through the same estimate as everything else, so a veteran army is attacked later and retreats later.
+**The computer player** goes on hiring into its stacks: numbers outweigh the 5 % of an increase; how it gathers experience and advances its stacks is in [creature-growth-paths](creature-growth-paths.md) and [adventure-ai](adventure-ai.md). It reads the levels of an army it sees through the same estimate as everything else, so an experienced army is attacked later and retreats later.
 
 **What the player sees.**
 
-- One to three stars on the picture of the stack wherever a stack is shown: hero army, garrison, exchange, battle, kingdom overview, and in the lists of another player's hero. In a battle they stand over the number on the badge and in the queue of turns.
-- **The badge on the battlefield** never shows its number smaller than 11 screen pixels: on the field of a phone it is enlarged against the field. Its digits are all of one height, and the numbers are drawn above the figures and above the stars of the next row, so that 1 to 9 can be told apart at the scale the field opens with.
-- The card of a stack names the rank, what it gives and how many points are missing for the next one.
-- Before an action of the player that lowers a rank — a hire in a town or at a map dwelling, a transfer, an exchange, a join, a hero's entry into the garrison — «★★ → ★» is shown and the action asks for a confirmation; it can be declined.
-- The window with the result of a battle names the stacks that have a higher rank than before it, after the gain and the raised creatures.
-
-The event `stacksRanked` carries both: for every stack that the gain took to a higher rank the rank before, the rank reached by the gain and the rank after the raised creatures joined.
+- The level and the sign of the stage (I, II, III) on the picture of the stack wherever a stack is shown: hero army, garrison, exchange, battle, kingdom overview, and in the lists of another player's hero. In a battle they stand on a dark plate over the number of the badge and in the queue of turns.
+- **The badge on the battlefield** never shows its number smaller than 11 screen pixels: on the field of a phone it is enlarged against the field. Its digits are all of one height, and the numbers are drawn above the figures and above the levels of the next row, so that 1 to 9 can be told apart at the scale the field opens with. Two plates of a readable size would hide a figure there: a badge enlarged by more than a fifth is one low plate with the number at the feet, and of the level it keeps the stage only, a golden tick on the upper edge of the plate for each. Level and sign are then in the queue and on the card, and on the field again when it is zoomed in.
+- The card of a stack names the level, its increases and how much experience is missing for the next level.
+- Before an action of the player that costs an increase or the readiness for the next stage — a hire in a town or at a map dwelling, a transfer, an exchange, a join, a hero's entry into the garrison — the loss is named and the action asks for a confirmation; it can be declined.
+- The window with the result of a battle names the stacks that have a higher level than before it, after the gain and the raised creatures.
 
 ## config.ts keys
 

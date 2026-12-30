@@ -75,6 +75,15 @@ Boundary: the generic buildings with their costs and requirements, the dependenc
 - **The band is applied per resource with whole-number bounds** (`our value`): for a median `m` of a resource the allowed costs are `floor(m × 90 / 100)` … `ceil(m × 110 / 100)`, computed in integers; a resource whose median is 0 must cost 0. The user's rule names one band for a cost made of several resources; checking each resource separately is the only reading that keeps every resource near the reference.
 - **Rare resources of special buildings stay 1:1** (`springOfLuck` costs crystal although the Forest silo yields gems): stage 6 may revisit it with the faction's creature costs.
 
+### The advancement window
+
+What the player sees when a stack is developed (`our value`; `src/app/town/advanceModel.ts`):
+
+- **The stack now**, with its characteristics, and beside it one card for each direction: the name, the characteristics with a sign where one goes up or down, the trait in one phrase, the price, the weight of the stack before and after, and what the hero's army then weighs.
+- **What waits further on each road**: the creatures of the later stages with their traits.
+- **When Authority allows only a part of the stack**, the button offers that part, which is split off first; without a free slot it is refused.
+- **A muted button says why.** Whether it is allowed, the price and the weights are answers of the core (`advanceCheck`, `weightAfter`); the window decides nothing.
+
 No part of this brief was stopped. The study line's page `Town_screen` does not exist on the wiki (HTTP 404); the hall screen rules were read from the manual page linked above.
 
 ## Formula

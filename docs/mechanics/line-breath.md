@@ -82,7 +82,7 @@ A turn ends in one place, `nextTurn` (`src/game/battle/rules.ts`), after its las
 
 The six lines and the forecast of a breath over a crowded field take about 1.5 ms (median of 40, a desktop, one core), the slowest 6 ms, so they are counted anew on every change of the aim.
 
-Both limits are met with the starting numbers, so `percent` and `uses` of the serpents were not touched. The gain goes to «Лесной союз», whose seventh tier breathes; the spirits are neutral and take no part in these battles.
+Both limits are met with the starting numbers, and still are on the finished version ([battle-zones](battle-zones.md#the-limits-on-the-finished-version)), so `percent` and `uses` of the serpents were not touched. The gain goes to «Лесной союз», whose seventh tier breathes; the spirits are neutral and take no part in these battles.
 
 ## Formula
 
@@ -128,13 +128,22 @@ Ability `lineBreath` with `element`, `length`, `percent`, `uses` (`ABILITIES`). 
 
 | Creature | Element | Length | Damage | Uses |
 |---|---|---|---|---|
-| `emeraldSerpent`, `ancientSerpent` | acid | 3 | 75 % | 2 |
+| `emeraldSerpent`, `ancientSerpent`, `fangedSerpent`, `scalySerpent`, `eternitySerpent` | acid | 3 | 75 % | 2 |
+| `stormSerpent` | acid | 4 | 75 % | 2 |
+| `progenitorSerpent` | acid | 3 | 75 % | 3 |
+| `fireManeLion` | fire | 3 | 75 % | 2 |
 | `fireSpirit` | fire | 2 | 75 % | 2 |
 | `waterSpirit` | ice | 3 | 60 % | 2 |
 
-The AI value of these creatures is not changed ([creature-balance](creature-balance.md)); whether the breath makes a stack clearly stronger than its value is measured by duels together with the growth of stacks.
+The breath is a trait of `stormSerpent`, `progenitorSerpent` and `fireManeLion`: a stack that goes on keeps it. The AI value of the base creatures is not changed ([creature-balance](creature-balance.md)); how breathing stacks fare against others of equal value is measured by duels ([creature-growth-paths](creature-growth-paths.md#breathing-stacks)).
 
 ## Tests
+
+### Coverage
+
+The aim of a breath in `src/app/battle/aim.test.ts` is tried on one position. The breather stands in the corner (0, 0): the lines 0, 1 and 3 have enemies on them, the line 2 has none, the lines 4 and 5 leave the field at once and are no lines at all. The first enemy is on the lines 0 and 1, the second on 1, the third on 3. The mouse turns the line whatever it is over; a line without an enemy can be looked at, and a click on it does nothing; a marker chooses the direction and never confirms.
+
+### By file
 
 `src/game/battle/lineBreath.test.ts`:
 

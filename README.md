@@ -17,11 +17,12 @@ Requires Node.js and npm. Asset painting scripts, except the one for the app ico
 
 ## Key Features
 
-- **Procedural adventure map** — seeded maps of three sizes (36, 72 and 108 tiles a side) for 2–4 players with 9 terrains, roads, forests, multi-tile relief, towns, mines, treasure, dwellings and guarded objects.
-- **Two factions and their towns** — building trees, weekly growth, recruitment, two variants of some upgrades, market, tavern, mage guild, smith and garrison.
+- **Procedural adventure map** — seeded maps of three sizes (36, 72 and 108 tiles a side) for 2–4 players with 9 terrains, roads, forests, multi-tile relief, towns, guarded mines, treasure and dwellings; how much is met is a setting, and new wandering stacks come every week.
+- **Two factions and their towns** — building trees, weekly growth, recruitment, three upgrades of every dwelling, market, tavern, mage guild, smith and garrison.
+- **Stacks that grow** — battles bring a stack levels from 1 to 30; in town it advances through three stages, each in one of two directions, and is replenished with recruits; a hero's Authority limits what it may lead.
 - **Heroes** — four classes, 16 heroes with specialties, skills, titles, artifacts, bonds between heroes, captivity and ransom, errands from the tavern.
 - **Movement** — movement points, terrain costs, roads, 8-direction A* pathing, multi-day route preview, monster zones of control.
-- **Hex tactical battle** — speed-ordered turns, morale and luck, creature abilities, surround, relief of the field, the hero's banner, veteran stacks, war machines, sieges, retreat and surrender, auto and quick battle.
+- **Hex tactical battle** — speed-ordered turns, zones of control, a choice of the place and the kind of a strike with its forecast, breath along a line, morale and luck, creature abilities, surround, relief of the field, the hero's banner, war machines, sieges, retreat and surrender, auto and quick battle with a choice of tactics.
 - **Magic** — 67 spells of four schools, for the battle and for the map.
 - **Computer opponents** — one to three of them on five difficulty levels, acting through the same commands as the player; their turns are computed in a Web Worker.
 - **Goals and modes** — five challenges with an optional time limit, a score and medals; a trial mode of regions instead of a walked map.

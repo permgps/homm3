@@ -32,6 +32,8 @@ Hotkeys use physical keys, so they work in any keyboard layout (Russian included
 | `A` | Battle | Toggle auto-battle | «Автобой» |
 | `C` | Battle | Open the spell book | «Колдовать» |
 | `R` | Battle | Retreat, with a confirmation | «Бежать» |
+| `1`, `2`, `3`, … | Battle, for a stack with more than one kind of strike | Choose what to strike with, in the order of the buttons | The row «Чем бить» |
+| `Esc` | Battle, no window open | Takes back one thing a press: an aim made by touch, the chosen kind of strike, then opens the system options | «Отмена»; the row «Чем бить»; «…» |
 
 ## Main menu
 
@@ -101,7 +103,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
 | Save in the middle of a battle | On your move, the placing of stacks included: `S`, `Esc` and «Сохранить» in the system options, or by touch «Сохранить» in the «…» sheet (on a tablet in the panel). The window lies over the battle; a spell, a strike or a stack for the banner that was being chosen is put down. While a blow is played, the enemy acts or «Автобой» is on, a short message says when saving is possible. The loaded game opens the same battle at the same move |
 | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
-| Delete a save | «Удалить», confirm; a version 10 save loads like a present one; a save of versions 1–9 is marked incompatible and offers only «Удалить» |
+| Delete a save | «Удалить», confirm; a save of version 10 or 11 loads like a present one; a save of versions 1–9 is marked incompatible and offers only «Удалить» |
 
 ## Errands
 
@@ -119,7 +121,7 @@ After «Конец хода» the computer players move one after another. A ban
 
 | Action | Input |
 |--------|-------|
-| See the goal, the progress and the days left | Computer: the panel in the map's upper left corner. Phone: the button «Цель» in that corner pulls the panel out; a press on the button again, on «Закрыть» or outside closes it. The count and the days come first, the rule after them |
+| See the goal, the progress and the days left | Computer and tablet: the panel in the map's upper left corner; click or tap it and the rule of the goal opens in its place. Phone: the button «Цель» in that corner pulls the panel out; a press on the button again closes it. «Закрыть» or a press outside closes it everywhere. The count and the days come first, the rule after them |
 | The same in the overview | It stands above the tabs of the kingdom overview |
 | Days are running out | A window at the start of the day 14, 7 and 1 days before the limit; «Понятно», `Enter` or `Esc` closes it |
 
@@ -383,7 +385,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Toggle auto-battle | `A` — same as «Автобой» |
 | Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. A change acts from the next decision, also while «Автобой» is on; quick battles follow the same choice |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
-| The level of a stack | The number above its count, with the sign of its stage; its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
+| The level of a stack | The number above its count, with the sign of its stage. On a small field, as on a phone, one low plate shows the count alone with a gold tick for each stage; the level is then in the turn queue, and on the field again when you zoom in. Its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |
 | Hand the banner over | «Передать знамя» (before the first action of your side and while you place your stacks), then click an own stack |
 | Leave the choice of the stack for the banner | «Оставить как есть» or `Esc` |

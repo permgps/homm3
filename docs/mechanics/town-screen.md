@@ -92,7 +92,7 @@ Study line of T-38: the reference town and hall screens by function. Pages and p
 - https://heroes.thelazy.net/index.php/Blacksmith and https://heroes.thelazy.net/index.php/War_Machine_Factory — what the blacksmith and the machine-selling location offer.
 - Two building pictures of the wiki's town pages (a knights' town silo and a woodland town guild, `*_large.gif`), opened only to see whether the town view's buildings are animated: both are single still frames.
 
-The pictures were looked at in the session's scratchpad and deleted; none is stored in the repository.
+The pictures were deleted after the study; none is stored in the repository.
 
 ## Our design
 

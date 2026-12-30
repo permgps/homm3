@@ -85,8 +85,8 @@ The table lists every item of the roadmap, one row each:
 | T-118 | errands: screens | `errands.md`, `kingdom-overview.md` | implemented | the errands of the tavern, the absent hero in the list and the overview, the window of returns | — | |
 | T-120 | rank titles: rule | `rank-titles.md` | implemented | our own rule, a departure from the levels of a hero; sixteen titles of our own; the numbers checked by the balance bench | `Hero`, `Experience` | |
 | T-121 | rank titles: screen and computer player | `rank-titles.md` | implemented | the second step of the level-up window, the hero screen and the cards of another player's hero; a weight for every title | — | |
-| T-122 | veterans: rule | `stack-experience.md` | implemented | our own rule, a departure from armies whose creatures are all alike; the share of games won after the first battle checked by the balance bench | `Experience`, `Necromancy` | |
-| T-123 | veterans: display | `stack-experience.md` | implemented | stars on every picture of a stack, its card, the question before a merge that costs a rank, the result window | — | |
+| T-122 | experience of stacks: rule | `stack-experience.md` | implemented | our own rule, a departure from armies whose creatures are all alike; in force are the gain, the average of a merge and the one place that makes stacks, the ranks are replaced by the levels of `creature-growth-paths.md` | `Experience`, `Necromancy` | |
+| T-123 | experience of stacks: display | `stack-experience.md` | implemented | level and sign of the stage on every picture of a stack, its card, the question before a merge that costs an increase, the result window; the stars of the first version are gone | — | |
 | T-124 | bonds of heroes | `hero-bonds.md` | implemented | our own rule, a departure from heroes without ties; ten pairs, their effects, scenes and the line of the hero screen | `Hero`, `Scholar`, `Luck` | |
 | T-125 | challenges: goals | `challenges.md` | implemented | five goals for the human, a time limit, the hunted ruler, the parts of the combination on the map; the reference has such goals on drawn maps only | `Victory_and_Loss_Conditions`, `Artifact`, `Random_Map` | |
 | T-126 | challenges: score and screens | `victory-loss.md`, `challenges.md` | implemented | the reference's score without the Grail, three medals of ours, best results on the device; the choice of goal and limit, the goal panel, warnings, the summary | `Score` | |
@@ -94,8 +94,8 @@ The table lists every item of the roadmap, one row each:
 | T-131 | banner: display and computer player | `battle-banner.md` | implemented | the flag, the outline of the radius, the line of the forecast, the fall; the computer hands the banner over and values the enemy bearer | — | |
 | T-132 | relief: rule | `battle-relief.md` | implemented | our own rule, a departure from a field whose free hexes are all alike; the numbers checked by the balance bench | `Combat`, `Damage`, `Native_terrain`, `Terrain` | |
 | T-133 | relief: display and computer player | `battle-relief.md`, `battle-ai.md` | implemented | painted hexes, the window of a hex, the line of the forecast; shooters placed on relief, ties and the way around a swamp | — | |
-| T-134 | upgrade fork: data | `upgrade-variants.md` | implemented | a second variant of the upgrade for four creatures, a departure from one upgrade per creature; one stock, no change between variants; the computer hires by strength and by the roles its army lacks | `List_of_creatures`, `Town` | |
-| T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | implemented | a figure and a portrait of its own for each variant; the hire window and the card of an upgrade set the variants side by side in numbers | `List_of_creatures`, `Town` | |
+| T-134 | upgrade fork: data | `upgrade-variants.md` | implemented | the first form of the choice, four creatures with a second upgrade; replaced by the directions of `creature-growth-paths.md` | `List_of_creatures`, `Town` | |
+| T-135 | upgrade fork: pictures and screens | `upgrade-variants.md` | implemented | as T-134; the comparison in numbers went on into the advancement window | `List_of_creatures`, `Town` | |
 | T-140 | regions: model | `war-of-lands.md` | implemented | a mode of our own, a departure from a walked map: twelve regions from the seed, each an ordinary town; a graph equal to its half turn | `Town`, `Mine` | |
 | T-141 | regions: turn | `war-of-lands.md` | implemented | a turn is a week with a gathering and a campaign; the attack of the campaign is T-142 | `Hero`, `Victory_and_Loss_Conditions` | |
 | T-142 | regions: battle and capture | `war-of-lands.md` | implemented | the ordinary battle for a town on the land of its region; the victor comes in, a departure from a hero that stays before the gates | `Town`, `Combat` | |
@@ -104,28 +104,28 @@ The table lists every item of the roadmap, one row each:
 | T-145 | regions: game and saves | `war-of-lands.md` | implemented | the mode on the new-game screen, saves of both phases and of a battle, news and summary | — | |
 | T-160 | steps by speed | `battle-zones.md` | implemented | a departure from hexes equal to the speed; a table; the order of turns and the hero's day keep the speed | `Speed`, `Combat` | |
 | T-161 | zones of control | `battle-zones.md` | implemented | our own rule, a departure from a field where a stack walks past its enemies | `Combat`, `Flying`, `Quicksand`, `Teleport` | |
-| T-162 | showing zones, the way of a move and «Ход» | `battle-zones.md` | implemented | | — | |
+| T-162 | showing zones, the way of a move and «Ход» | `battle-zones.md` | implemented | hatched zones, hexes where a move ends, the way, an enemy's reach, both numbers on the cards | — | |
 | T-163 | steps and zones: computer player | `battle-zones.md`, `battle-ai.md` | implemented | the walk with its stops, cover, the step back, no stalemate, the placement | — | |
-| T-164 | steps and zones: balance | `battle-zones.md` | implemented | checked by the balance bench; two limits are not met and wait for a decision, with options in the brief | — | |
-| T-165 | queries of a strike: types, places, forecast | `battle-interface.md` | implemented | | — | |
-| T-166 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
-| T-167 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
-| T-168 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
-| T-169 | aiming a strike: place, side and type | `battle-interface.md` | implemented | | — | |
-| T-170 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-171 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-172 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-173 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-174 | breath along a line | `line-breath.md` | implemented | | — | |
-| T-175 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
-| T-176 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
-| T-177 | monsters on the map | `map-generator.md`, `neutral-creatures.md` | implemented | | — | |
-| T-180 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | our own rule, a departure from two forms of a creature that never grow: levels 1 to 30, limits of the stages, lines, paths, traits, the carrying over of older saves | — | |
-| T-181 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | advancing in an own town by level, dwelling upgrade and gold; two directions at every stage; only base creatures are hired | — | |
-| T-182 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | base creatures join an advanced stack while its average experience stays above the least of the stage | — | |
-| T-183 | growth of stacks: stages and directions | `creature-growth-paths.md` | implemented | the weight of advanced stacks against the Authority of a hero; what does not fit stays in the garrison | — | |
-| T-184 | growth of stacks: stages and directions | `creature-growth-paths.md`, `adventure-ai.md` | implemented | the computer player gathers experience in separate stacks, builds the upgrade a stack needs, leads heroes home to advance, spreads and replenishes advanced stacks; also in the regions mode | — | |
-| T-185 | growth of stacks: stages and directions | `creature-growth-paths.md`, `neutral-creatures.md` | implemented | the pace and the balance of growth checked by the balance bench; the limits that are not met are accepted by the user with their figures | — | |
+| T-164 | steps and zones: balance | `battle-zones.md` | implemented | checked by the balance bench; full shots reach 4 hexes by the decision of the user | — | |
+| T-165 | queries of a strike: types, places, forecast | `battle-interface.md` | implemented | what a stack can strike with, from where and with what result, asked of the core without changing the state | — | |
+| T-166 | aiming a strike: mouse | `battle-interface.md` | implemented | the side of the pointer chooses the place; one click strikes | — | |
+| T-167 | aiming a strike: touch | `battle-interface.md` | implemented | the first touch aims, markers choose the place, the second touch strikes; a small field comes closer | — | |
+| T-168 | aiming a strike: kind of strike | `battle-interface.md` | implemented | the row «Чем бить» with a reason on every kind that is refused | — | |
+| T-169 | aiming a strike: display | `battle-interface.md` | implemented | the ghost, the arrow, everyone hit, the forecast window clear of all that is aimed at | — | |
+| T-170 | breath along a line: rule | `line-breath.md` | implemented | our own rule, a departure from a breath that goes with every blow | — | |
+| T-171 | breath along a line: elements | `line-breath.md` | implemented | acid, cold and burning ground, and what removes them | — | |
+| T-172 | breath along a line: aiming | `line-breath.md` | implemented | by its direction alone, by pointer or marker | — | |
+| T-173 | breath along a line: computer player, picture, sound | `line-breath.md` | implemented | rated as a blow; stacks do not stand in one line before a breather | — | |
+| T-174 | breath along a line: balance | `line-breath.md` | implemented | checked by the balance bench and by duels | — | |
+| T-175 | monsters on the map: guards of mines | `map-generator.md`, `neutral-creatures.md` | implemented | every mine has a guard; it comes back to a mine of nobody | — | |
+| T-176 | monsters on the map: new stacks every week | `map-generator.md`, `neutral-creatures.md` | implemented | a fixed number a week with a limit for the map, stronger with time and distance | — | |
+| T-177 | monsters on the map: display and price of battles | `map-generator.md`, `neutral-creatures.md` | implemented | checked by the balance bench; how much is met on the map is a setting | — | |
+| T-180 | growth of stacks: levels | `creature-growth-paths.md` | implemented | our own rule, a departure from two forms of a creature that never grow: levels 1 to 30, limits of the stages, lines, paths, traits, the carrying over of older saves | — | |
+| T-181 | growth of stacks: advancement | `creature-growth-paths.md` | implemented | advancing in an own town by level, dwelling upgrade and gold; two directions at every stage; only base creatures are hired | — | |
+| T-182 | growth of stacks: replenishment | `creature-growth-paths.md` | implemented | base creatures join an advanced stack while its average experience stays above the least of the stage | — | |
+| T-183 | growth of stacks: Authority | `creature-growth-paths.md` | implemented | the weight of advanced stacks against the Authority of a hero; what does not fit stays in the garrison | — | |
+| T-184 | growth of stacks: computer player | `creature-growth-paths.md`, `adventure-ai.md` | implemented | the computer player gathers experience in separate stacks, builds the upgrade a stack needs, leads heroes home to advance, spreads and replenishes advanced stacks; also in the regions mode | — | |
+| T-185 | growth of stacks: pace and balance | `creature-growth-paths.md`, `neutral-creatures.md` | implemented | the pace and the balance of growth checked by the balance bench; the limits that are not met are accepted by the user with their figures | — | |
 | T-186 | growth of stacks: creatures of the stages | `creature-growth-paths.md` | implemented | the lines, stages, directions and traits of the present creatures as data | — | |
 | T-187 | growth of stacks: creatures of the stages | `creature-growth-paths.md`, `creature-balance.md` | implemented | 98 creatures of 14 lines with two directions at three stages, the value of an inherited trait by duels, raising the fallen as an action, casts by the computer's creatures | — | |
 | T-188 | building in the town | `town-screen.md`, `town-buildings.md` | implemented | three upgrades of every dwelling that open the stages of growth and hire nothing; one name through all stages; the count of waiting stacks | — | |
@@ -138,4 +138,4 @@ The table lists every item of the roadmap, one row each:
 | T-195 | creature models | `visual-study.md` | implemented | movements with marked frames, the walk by the ground covered, loading by the participants of a battle | — | |
 | T-196 | creature models | `visual-study.md` | implemented | small stances for the map, loaded for the packs that stand on it | — | |
 | T-197 | creature models | `visual-study.md` | implemented | a portrait of its own for every creature; the former figures are gone; limits of size held by a test | — | |
-| T-199 | battle and growth: final acceptance | `battle-zones.md` | planned | | — | |
+| T-199 | battle and growth: final acceptance | `battle-zones.md` | implemented | all limits of balance measured on the finished version, met and not met | — | |
