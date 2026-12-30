@@ -27,6 +27,8 @@ export class BattleFigure {
   action: FigureAction | null = null;
   /** The stack defends: at rest it holds the last frame of its defence. */
   guarding = false;
+  /** The stack has fallen: the figure holds the last frame of its death. */
+  private lying = false;
   private worn: Figure | null = null;
   private shadow: Sprite | null = null;
   private token: Graphics | null = null;
@@ -53,6 +55,7 @@ export class BattleFigure {
     this.anim = this.shadow = this.token = null;
     this.worn = figure;
     if (!figure) {
+      if (this.lying) return;
       this.token = pawn(color);
       this.body.addChild(this.token);
       return;
@@ -66,7 +69,8 @@ export class BattleFigure {
     this.anim = new AnimatedSprite({ textures: this.frames("idle")!, autoUpdate: false, updateAnchor: true });
     this.body.addChild(this.anim);
     this.playing.add(this.anim);
-    if (walking) void this.play("move", true);
+    if (this.lying) this.lie();
+    else if (walking) void this.play("move", true);
     else this.rest();
   }
 
@@ -133,6 +137,20 @@ export class BattleFigure {
   defend(): void {
     this.guarding = true;
     if (this.frames("defend")) void this.play("defend");
+  }
+
+  /** The figure stays lying in the last frame of its death and costs no step of its own any more; one without that movement is not seen. */
+  lie(): void {
+    this.lying = true;
+    this.finish();
+    const frames = this.frames("death");
+    this.body.visible = frames !== null;
+    if (!this.anim || !frames) return;
+    this.anim.textures = frames;
+    this.anim.loop = false;
+    this.anim.gotoAndStop(frames.length - 1);
+    this.action = "death";
+    this.playing.delete(this.anim);
   }
 
   /** Turns to a side; a playing loop goes on from the same frame. */

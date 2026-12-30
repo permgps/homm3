@@ -45,6 +45,7 @@ import { drawBattleRelief } from "./battleRelief";
 import { BattleAim, type AimView } from "./battle/battleAim";
 import { BattleFigure, SHADOW_ALPHA, type FigureAction } from "./battle/battleFigure";
 import { BattleZones, type ZoneMarks } from "./battle/battleZones";
+import { FallenBodies, leavesBody, onStones } from "./battle/fallen";
 import { FieldView, type BattleFit, type FieldPlace, type FreePart } from "./battle/fieldView";
 import { playBreath } from "./effects/breathJets";
 import { playSpellEffect, type EffectId } from "./effects/spellEffects";
@@ -111,6 +112,7 @@ export interface StrikeCues {
 
 interface UnitView {
   id: number;
+  unit: BattleUnit;
   side: Side;
   root: Container;
   badge: BattleBadge;
@@ -148,6 +150,7 @@ export class BattleScene {
   private unitLayer = new Container({ sortableChildren: true });
   private badges = new BadgeLayers();
   private banners = new BattleBanners(BattleScene.center, R);
+  private fallen = new FallenBodies();
   private zones = new BattleZones(BattleScene.center, R);
   /** The aimed strike; the figure of its ghost is the stack's own, turned as it will stand. */
   private aimed = new BattleAim(BattleScene.center, R, (unitId, look) => {
@@ -195,6 +198,7 @@ export class BattleScene {
       this.groundLayer,
       this.reliefLayer,
       this.gridG,
+      this.fallen.ground,
       this.obstacleG,
       this.zones.ground,
       this.zoneG,
@@ -206,6 +210,7 @@ export class BattleScene {
       this.zones.marks,
       this.obstacleLayer,
       this.siegeLayer,
+      this.fallen.stones,
       this.targetLayer,
       this.heroLayer,
       this.unitLayer,
@@ -223,6 +228,7 @@ export class BattleScene {
     this.drawSpellObstacles();
     this.drawSiege();
     for (const u of battle.units) if (u.count > 0) this.addUnit(u);
+    const bodies = battle.units.filter((u) => u.count <= 0).map((u) => this.layDown(u));
     // One lookup for the 3D-painted pieces (machines, fire, projectiles, heroes) and the painted stills (siege, obstacles).
     const field = Promise.all([this.lease.load(BATTLEFIELD_ATLAS), this.lease.load(BATTLE_PAINTED_ATLAS)]).then(([figures, stills]) => {
       if (this.destroyed || !figures) return;
@@ -241,7 +247,7 @@ export class BattleScene {
       : null;
     this.banners.sync(BattleScene.bearers(battle));
     const banner = battle.sides.some((s) => s.banner) ? this.lease.load(BATTLE_BANNER_ATLAS).then((art) => (art && !this.destroyed ? this.banners.dress(art.textures) : undefined)) : null;
-    this.ready = Promise.all([field, relief, banner, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
+    this.ready = Promise.all([field, relief, banner, ...bodies, ...[...this.views.values()].map((v) => v.dressed)]).then(() => undefined);
     // Dev builds only: the leak check of the spell effects reads the effects layer from outside.
     if (import.meta.env.DEV) (globalThis as { __battleScene?: { fxCount(): number } }).__battleScene = { fxCount: () => countObjects(this.fxLayer) };
   }
@@ -250,15 +256,15 @@ export class BattleScene {
   // Painted art
 
   /**
-   * Builds a view's body with the best figure that loads: its own, that of the base of its line, else a
+   * Dresses the figure of a stack with the best figure that loads: its own, that of the base of its line, else a
    * token. `patience`: after so long what is in memory already stands in, until the figure comes.
    */
-  private async dress(v: UnitView, u: BattleUnit, patience?: number): Promise<void> {
+  private async dress(body: BattleFigure, u: BattleUnit, patience?: number): Promise<void> {
     const list = u.machine ? [MACHINE_ANIMATIONS[u.machine as WarMachineId]] : creatureFigures(u.creature);
     const color = SIDE_COLORS[u.side];
     const loading = loadFigure(this.lease, list).then((figure) => {
       if (this.destroyed) return;
-      v.figure.wear(figure, color);
+      body.wear(figure, color);
       const name = u.machine ?? u.creature;
       if (figure?.art === list[0] || this.standIns.has(name)) return;
       this.standIns.add(name);
@@ -268,16 +274,35 @@ export class BattleScene {
     let worn = false;
     void loading.then(() => (worn = true));
     await Promise.race([loading, this.tween(patience * this.speed, () => {})]);
-    if (!worn && !this.destroyed) v.figure.wear(readyFigure(this.lease, list), color);
+    if (!worn && !this.destroyed) body.wear(readyFigure(this.lease, list), color);
   }
 
-  /** Removes a unit's view and its animation. */
-  private dropView(id: number): void {
+  /** Removes a unit's view and its animation; false: it has none. */
+  private dropView(id: number): boolean {
     const v = this.views.get(id);
-    if (!v) return;
+    if (!v) return false;
     v.figure.drop();
     v.root.destroy({ children: true });
-    this.views.delete(id);
+    return this.views.delete(id);
+  }
+
+  /**
+   * A fallen stack lies on its hexes: in the figure it fell in, or, in a battle that was loaded or when its own had
+   * not come yet, in one that is dressed for it.
+   */
+  private async layDown(u: BattleUnit, fell?: BattleFigure): Promise<void> {
+    if (!leavesBody(u) || this.fallen.spotOf(u.id)) return;
+    const body = fell ?? this.figureOf(u);
+    const hexes = occupiedHexes(u);
+    this.fallen.lay(u.id, body, this.footOf(u), onStones(this.battle.siege, hexes, this.battle.width));
+    if (!fell) await this.dress(body, u);
+  }
+
+  /** The view of a stack that strikes or is struck; one that has fallen and risen within the same action gets up from its body first. */
+  private async standing(unitId: number): Promise<UnitView | undefined> {
+    const risen = this.fallen.spotOf(unitId) && this.battle.units.find((u) => u.id === unitId);
+    if (risen) await this.addUnit(risen).dressed;
+    return this.views.get(unitId);
   }
 
   /** Resolves once `cond` holds (checked every tick) or the scene is torn down. */
@@ -539,10 +564,15 @@ export class BattleScene {
   // ---------------------------------------------------------------------------
   // Units
 
+  private figureOf(u: BattleUnit): BattleFigure {
+    return new BattleFigure(u.facing === 1 ? 1 : -1, Math.floor(hash2(u.id, u.side, 0) * 6), this.anims, () => this.speed);
+  }
+
   private addUnit(u: BattleUnit, patience?: number): UnitView {
+    this.fallen.raise(u.id);
     const root = new Container();
     const color = SIDE_COLORS[u.side];
-    const figure = new BattleFigure(u.facing === 1 ? 1 : -1, Math.floor(hash2(u.id, u.side, 0) * 6), this.anims, () => this.speed);
+    const figure = this.figureOf(u);
     figure.guarding = u.defending;
 
     const base = new Graphics().ellipse(0, 0, R * 0.62, R * 0.3).fill({ color: 0x000000, alpha: 0.3 });
@@ -555,6 +585,7 @@ export class BattleScene {
     root.addChild(badge);
     const view: UnitView = {
       id: u.id,
+      unit: u,
       side: u.side,
       root,
       badge,
@@ -563,7 +594,7 @@ export class BattleScene {
       dressed: Promise.resolve(),
     };
     // The body is built once its atlas has loaded.
-    view.dressed = this.dress(view, u, patience);
+    view.dressed = this.dress(figure, u, patience);
     this.views.set(u.id, view);
     this.refreshBadge(u);
     this.place(u);
@@ -583,13 +614,20 @@ export class BattleScene {
     this.aimed.rescale(this.field.scale.x);
   }
 
+  /** The point its figure stands or lies on: the middle of all the hexes a unit occupies, a little toward the viewer. */
+  private footOf(u: BattleUnit): { x: number; y: number } {
+    const c = BattleScene.centerOf(occupiedHexes(u));
+    return { x: c.x, y: c.y + R * 0.35 };
+  }
+
   /** Puts a unit over all the hexes it occupies; its count badge sits on the side it looks toward. */
   private place(u: BattleUnit): void {
     const v = this.views.get(u.id);
     if (!v) return;
-    const c = BattleScene.centerOf(occupiedHexes(u));
-    v.root.position.set(c.x, c.y + R * 0.35);
-    v.root.zIndex = c.y + 1;
+    const foot = this.footOf(u);
+    v.unit = u;
+    v.root.position.set(foot.x, foot.y);
+    v.root.zIndex = foot.y - R * 0.35 + 1;
     this.stand(v, u);
   }
 
@@ -599,12 +637,12 @@ export class BattleScene {
     v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
-  /** Puts every unit where the state says (no animation); draws units that joined (summoned) and the spell obstacles. */
+  /** Puts every unit where the state says, the fallen lying (no animation); draws units that joined (summoned) and the spell obstacles. */
   sync(b: BattleState): void {
     this.battle = b;
     for (const u of b.units) {
       if (u.count <= 0) {
-        this.dropView(u.id);
+        if (this.dropView(u.id)) void this.layDown(u);
         continue;
       }
       if (!this.views.has(u.id)) this.addUnit(u);
@@ -1076,8 +1114,8 @@ export class BattleScene {
    */
   async animateStrike(attackerId: number, target: BattleUnit, ranged: boolean, damage: number, killed: number, cues: StrikeCues = {}): Promise<void> {
     await this.quiet();
-    const a = this.views.get(attackerId);
-    const v = this.views.get(target.id);
+    const a = await this.standing(attackerId);
+    const v = await this.standing(target.id);
     if (!a || !v) return cues.hit?.();
     const from = { x: a.root.x, y: a.root.y - 22 };
     const to = { x: v.root.x, y: v.root.y - 22 };
@@ -1137,18 +1175,23 @@ export class BattleScene {
     if (figure.action === "hit") this.rest(v);
   }
 
-  /** The death animation (the figure ends on the ground), then it fades out. */
+  /** The death animation; the figure stays lying where it fell. One that has no such movement, and one that leaves no body, fades out. */
   async animateDeath(unitId: number): Promise<void> {
     await this.ready;
     const v = this.views.get(unitId);
     if (!v) return;
-    const { figure } = v;
+    const { figure, unit } = v;
+    figure.turn(unit.facing === 1 ? 1 : -1);
     await figure.play("death");
-    await this.tween(350, (t) => {
-      v.root.alpha = 1 - t;
-      if (!figure.anim) figure.body.rotation = (figure.body.scale.x < 0 ? -1 : 1) * t * 1.2;
-    });
-    if (this.views.get(unitId) === v) this.dropView(unitId);
+    const lies = leavesBody(unit) && figure.frames("death") !== null;
+    if (!lies)
+      await this.tween(350, (t) => {
+        v.root.alpha = 1 - t;
+        if (!figure.anim) figure.body.rotation = (figure.body.scale.x < 0 ? -1 : 1) * t * 1.2;
+      });
+    if (this.views.get(unitId) !== v) return;
+    void this.layDown(unit, lies ? figure : undefined);
+    this.dropView(unitId);
   }
 
   /**
@@ -1210,8 +1253,8 @@ export class BattleScene {
   }
 
   pulse(unitId: number, color: number, text: string): void {
-    const v = this.views.get(unitId);
-    if (v) this.floatText(v.root.x, v.root.y - 50, text, color);
+    const at = this.views.get(unitId)?.root ?? this.fallen.spotOf(unitId);
+    if (at) this.floatText(at.x, at.y - 50, text, color);
   }
 
   private floatText(x: number, y: number, text: string, color: number): void {

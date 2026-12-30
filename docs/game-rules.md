@@ -170,6 +170,8 @@ A hero's skills and artifacts reach its stacks through bonuses; a hero casts, ma
 
 The tactic is one setting for all stacks of the player. Chosen in the middle of a battle it is the same setting: it acts for all of them at once from the next decision, and stays for the battles after it. When `guard` is chosen, every stack that does not shoot comes back to the shooters, wherever it stands. A tactic chosen again, the same one too, begins anew, and so it does when auto-battle is switched on or the battle is loaded.
 
+A stack that has lost its last creature stays lying where it fell until the battle is over. The body is only seen: its hexes are empty for every rule, so a stack may walk over it and stand on it. It goes when the stack is raised; a war machine, a copy and a sacrificed stack leave none ([visual-study](mechanics/visual-study.md#the-bodies-of-the-fallen)).
+
 A battle is decided by its last blow, or by the end of its last round. While the screen still shows that blow no order is taken: no move or strike, no spell, no wait or defence, no auto-battle, banner, retreat or surrender, and the game is neither saved nor loaded. What only tells something can still be opened. Then the window of the result comes once, when the blow has ended and the options are closed.
 
 Briefs: [battle-heroes](mechanics/battle-heroes.md), [battle-ai](mechanics/battle-ai.md).

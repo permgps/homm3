@@ -106,7 +106,7 @@ Stopped: upgraded buildings replacing their predecessors in the town view — th
 | `shoot` | shooters | 6 | no; a projectile frame `<id>_missile` (one frame, turned by the renderer) |
 | `hit` | every creature | 4 | no |
 | `defend` | every creature | 4 | no; holds the last frame while defending |
-| `death` | every creature | 6 | no; the last frame stays on the field as the corpse (drawn under living stacks, never blocking) |
+| `death` | every creature | 6 | no; the last frame stays on the field as the body of the stack ([below](#the-bodies-of-the-fallen)); a war machine fades out |
 | `cast` | casters | 6 | no |
 | `walk` | heroes on the map, per direction | 8 | yes, while moving |
 | `flag` | owner flags of heroes, mines, dwellings, lighthouses, shipyards | 4 | yes; painted neutral and tinted with `PLAYER_COLORS` |
@@ -177,6 +177,19 @@ The atlas of a creature says in its `meta` how it is played; the keys are the sh
 - **A step over several hexes on foot** (the way back after a strike, a stack placed before the battle or carried by a spell) takes the time of walking as many hexes, and the frame follows the ground.
 - **Which hexes a moving stack is drawn on.** The rules finish an action before it is played, so the state already has the facing of its end. A stack of two hexes walks with the facing it had and turns round, on the same two hexes, when the melee blow comes; the way back after it is drawn with the new facing.
 - **Defence.** The order to defend plays `defend`, and its last frame is held until the next turn of the stack begins; after a blow or an answer the figure goes back to that frame. A figure without `defend` stands in its stance.
+
+### The bodies of the fallen
+
+`our value`: the pages opened do not tell how the reference game draws a body.
+
+- **What lies.** A stack that has lost its last creature stays lying in the last frame of its `death`, from the end of that movement to the end of the battle, whatever killed it: on the hexes it stood on, looking as it fell, without its ring, its badge and its place in the queue. The window of the result opens over it.
+- **What does not.** A war machine and a figure without a `death` fade out. A copy vanishes and a sacrificed stack leaves (`noCorpse`): no body, since nothing raises them. A figure that had not come before its stack died is laid down when it comes.
+- **What it lies on.** Above the ground, the relief and the grid; under every marker, way, ghost, badge, effect and living figure, and under the fire and the other obstacles a spell laid. In a gate or on the rubble of a wall it lies on the stones. A body is drawn a little darker (`BODY_TINT`), so that a glance tells it from a living stack. Its shadow is that of its stance, as during the whole movement.
+- **Which lies above.** The nearer row above the farther one; of two on the same row, two on one hex among them, the one that fell later.
+- **It is a picture only.** For the rules its hexes are empty: a stack walks over them and stands on them, a pointer and a finger find nothing there but the hex.
+- **Rising.** A stack that is raised, by a spell, by a creature or by itself, gets up from its body: the body goes and the figure stands.
+- **A saved battle.** The state keeps a fallen stack with a count of 0, its place and its facing, and the bodies are laid down from it. It does not keep who fell first: after a load the bodies on one row lie in the order of the units.
+- **Cost.** A body is two still pictures (the figure and its shadow) of an atlas the battle holds already; it takes no step of the animations.
 
 ### Loading per screen (`our value`)
 
