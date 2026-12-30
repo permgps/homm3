@@ -4,10 +4,11 @@
 import type { Command, Hero, TownObject } from "../core";
 import { CREATURES, FACTIONS, errandStep, type ErrandReward, type ErrandStep } from "../content";
 import { GOLD_VALUES, MAX_HEROES_PER_PLAYER } from "../config";
+import { regionMoveRefusal } from "../lands";
 import { errandChance, errandRefusal, garrisonHero, heroesOnMap, visitingHero, visitingPlaceTaken, type ErrandCommand } from "../town";
 import { aiHeroGoals, aiHeroStrength, aiIdle, aiMaySend, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
 import { aiGrowthWalk } from "./growthWalk";
-import { aiMayGo, aiRegionTarget } from "./regions";
+import { aiRegionTarget } from "./regions";
 
 /** What one reward of the table is worth to the player in gold (GOLD_VALUES); of several creature tiers, their mean. */
 function rewardValue(ctx: AiContext, reward: ErrandReward): number {
@@ -60,7 +61,7 @@ function stepOutCommand(ctx: AiContext, town: TownObject): Command | null {
 /** Whether the hero has nothing better to do: in the regions mode, no region to attack from anywhere it could go. */
 function idle(ctx: AiContext, hero: Hero, town: TownObject): boolean {
   if (!ctx.state.lands) return aiIdle(aiHeroGoals(ctx, hero));
-  const stands = [town, ...aiOwnTowns(ctx).filter((t) => aiMayGo(ctx, hero, t))];
+  const stands = [town, ...aiOwnTowns(ctx).filter((t) => regionMoveRefusal(ctx.state, hero.id, t.id) === null)];
   return aiRegionTarget(ctx, aiHeroStrength(ctx, hero), stands.map((t) => t.id)) === null;
 }
 

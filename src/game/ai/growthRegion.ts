@@ -10,8 +10,8 @@ import { aiMayLeave } from "./upgrades";
 
 /**
  * The first own region in id order in which a stack of the hero can advance when it goes there now; the towns have done their
- * business, so what can be built stands or can be ordered. Null too when the hero would leave its region without defence and
- * has no stack to leave behind. Always null on the open map.
+ * business, so what can be built stands or can be ordered. Null too when the hero would leave its region without defence.
+ * Always null on the open map.
  */
 export function aiGrowthRegion(ctx: AiContext, hero: Hero): TownObject | null {
   if (!ctx.state.lands) return null;

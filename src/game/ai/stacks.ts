@@ -33,10 +33,13 @@ export function aiPlaceFor(army: readonly ArmySlot[], stack: ArmySlot): number |
   return army.length < MAX_ARMY_SLOTS ? army.length : null;
 }
 
-/** Whether a close stack, of the army or of the garrison, would lose experience when a hero of the level goes in to lead that garrison. */
-export function aiEntryThinsOut(army: readonly ArmySlot[], garrison: readonly ArmySlot[], level: number): boolean {
+/**
+ * Whether a close stack, of the army or of the garrison, would lose experience when a hero of the level goes in to lead that
+ * garrison; with `baseOnly` only stacks of base creatures are asked about, the ones recruits can join.
+ */
+export function aiEntryThinsOut(army: readonly ArmySlot[], garrison: readonly ArmySlot[], level: number, baseOnly = false): boolean {
   const { army: after, taken } = takeStacks(army, garrison, level);
-  const loses = (s: ArmySlot, into: ArmySlot): boolean => aiClose(s) && (into.exp ?? 0) < (s.exp ?? 0);
+  const loses = (s: ArmySlot, into: ArmySlot): boolean => aiClose(s) && !(baseOnly && CREATURES[s.creature].stage > 0) && (into.exp ?? 0) < (s.exp ?? 0);
   return army.some((s, i) => loses(s, after[i])) || taken.some((s) => loses(s, after.find((a) => sameKind(a, s))!));
 }
 

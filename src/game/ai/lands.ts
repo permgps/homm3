@@ -9,9 +9,8 @@ import { aiHeroStrength, aiOwnTowns, type AiContext } from "./goals";
 import { aiShareFor } from "./growth";
 import { aiGrowthRegion } from "./growthRegion";
 import { aiPendingCommand } from "./hero";
-import { aiIsBorder, aiMayGo, aiNeighbours, aiRegionLeftOpen, aiRegionTarget, aiRegionThreatened } from "./regions";
+import { aiIsBorder, aiMayGo, aiNeighbours, aiRegionTarget, aiRegionThreatened } from "./regions";
 import { aiTownCommand } from "./town";
-import { aiGuardFor } from "./upgrades";
 
 /** The player's heroes in id order. */
 const ownHeroes = (ctx: AiContext): Hero[] => ctx.state.heroes.filter((h) => h.owner === ctx.playerId).sort((a, b) => a.id - b.id);
@@ -37,17 +36,11 @@ function reinforceCommand(ctx: AiContext): Command | null {
   return null;
 }
 
-/**
- * The first hero with a stack that can advance in another own region goes there (aiGrowthRegion); from a region it would leave
- * without defence only after it has left a stack there as the garrison. collectCommand fetches it again.
- */
+/** The first hero with a stack that can advance in another own region goes there (aiGrowthRegion). */
 function growthCommand(ctx: AiContext): Command | null {
   for (const hero of byStrength(ctx)) {
     const town = aiGrowthRegion(ctx, hero);
-    if (!town) continue;
-    const here = regionOfHero(ctx.state, hero.id)!;
-    if (!aiRegionLeftOpen(ctx, here.id, hero)) return go(hero, town);
-    return { type: "moveStack", from: { kind: "hero", heroId: hero.id }, fromSlot: aiGuardFor(ctx, hero, here)!, to: { kind: "garrison", townId: here.id }, toSlot: 0 };
+    if (town) return go(hero, town);
   }
   return null;
 }
@@ -71,7 +64,7 @@ function borderCommand(ctx: AiContext): Command | null {
   for (const hero of ownHeroes(ctx)) {
     const here = regionOfHero(ctx.state, hero.id);
     if (!here || !free(ctx, hero)) continue;
-    const stands = [here, ...aiOwnTowns(ctx).filter((t) => aiMayGo(ctx, hero, t))];
+    const stands = [here, ...aiOwnTowns(ctx).filter((t) => aiMayGo(ctx, hero, t, "recruits"))];
     const target = aiRegionTarget(ctx, aiHeroStrength(ctx, hero), stands.map((t) => t.id));
     const fits = stands.filter((t) => (target ? aiNeighbours(ctx, t.id).includes(target.regionId) : aiIsBorder(ctx, t)));
     if (fits.length === 0 || fits[0] === here) continue;

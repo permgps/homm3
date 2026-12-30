@@ -72,20 +72,9 @@ function townOf({ ref, hero }: OwnArmy, towns: readonly TownObject[]): TownObjec
   return towns.find((t) => t.garrisonHeroId === hero.id) ?? towns.find((t) => at(hero, t)) ?? towns.find((t) => goesTo(hero, t));
 }
 
-/**
- * In the regions mode: the slot of the least stack that the hero at the gates can leave as the garrison of a region where
- * nobody else stays, so that the region is not without defence; never one close to its next stage. Null when there is none.
- */
-export function aiGuardFor(ctx: AiContext, hero: Hero, here: TownObject): number | null {
-  if (here.visitingHeroId !== hero.id || here.garrisonHeroId !== null || here.garrison.length > 0 || hero.army.length < 2) return null;
-  const slots = hero.army.map((_, slot) => slot).filter((slot) => !aiClose(hero.army[slot]) && !aiRegionLeftOpen(ctx, here.id, hero, hero.army[slot]));
-  return slots.sort((a, b) => worth(hero.army[a]) - worth(hero.army[b]) || a - b)[0] ?? null;
-}
-
-/** Whether the hero may leave the own town or region it is in for a stage: that is not without defence then, or the hero can leave a garrison. */
+/** Whether the hero may leave the own town or region it is in for a stage: that is not without defence then. */
 export function aiMayLeave(ctx: AiContext, hero: Hero, here: TownObject): boolean {
-  if (!ctx.state.lands) return !aiLeftOpen(ctx, here, AI_LEAVE_DAYS);
-  return !aiRegionLeftOpen(ctx, here.id, hero) || aiGuardFor(ctx, hero, here) !== null;
+  return ctx.state.lands ? !aiRegionLeftOpen(ctx, here.id, hero) : !aiLeftOpen(ctx, here, AI_LEAVE_DAYS);
 }
 
 /**

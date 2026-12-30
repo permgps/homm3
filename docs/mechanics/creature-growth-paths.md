@@ -320,7 +320,7 @@ The limits and what they say:
 
 "Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The first advancement comes on day 5 / 5, stage III before day 28 in 0.63 / 1.25 % of the games, 7.50 / 5.00 % are without a winner, and there are 2.05 / 1.99 battles with neutrals a week. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map). All limits together, measured on the finished version: [battle-zones](battle-zones.md#the-limits-on-the-finished-version).
 
-**After the correction of 2026-12-30** no number was changed, only what the computer player does: it builds a second upgrade when the town that has the first is out of the hero's reach, hires recruits into a free place beside a close stack, in a town and at a map dwelling, replenishes every stack of a kind, keeps no gold for a stack that cannot get to its upgrade, and in the regions mode leaves no region empty for a stage and does not go inside to a garrison that would thin out a close stack ([adventure-ai](adventure-ai.md#growth-of-stacks)). Default density, 160 games:
+**After the correction of 2026-12-30** no number was changed, only what the computer player does: it builds a second upgrade when the town that has the first is out of the hero's reach, hires recruits into a free place beside a close stack, in a town and at a map dwelling, replenishes every stack of a kind, keeps no gold for a stack that cannot get to its upgrade, and in the regions mode leaves no region empty for a stage and does not go inside to a garrison whose recruits would thin out a close stack ([adventure-ai](adventure-ai.md#growth-of-stacks)). Default density, 160 games:
 
 | Figure | Limit | Before the correction, seeds 1 / 2 | After it, 1 / 2 | Met by seed 1 |
 |---|---|---|---|---|
@@ -333,6 +333,17 @@ The limits and what they say:
 | Order wins the whole game | no limit | 68.92 / 71.05 % | 75.50 / 70.86 % | — |
 
 The figures of `battles --stage` are the same to the last battle, for the battles did not change. Of the 160 games 146 / 139 end on another day or with another winner, 46 / 55 of them with another winner, with one where there was none, or with none. All differences are within the noise of one run: stage II rises with one seed and falls with the other (over both seeds 74 of 300 won games before, 78 of 302 after), and the Order wins 210 of 300 before, 221 of 302 after.
+
+**A hero leaves no stack behind** (2026-12-30, the regions mode only). With the correction above a hero alone in its region could leave a stack as the garrison to be free for a stage; one with a full army could take the stack back and leave it again until the turn was broken off. Now it stays ([adventure-ai](adventure-ai.md#growth-of-stacks)). The games of the open map are the same to the last command, so the table above holds. The regions, 160 games, difficulty 1, up to turn 40; there are no limits for them:
+
+| Figure | With a stack left behind, seeds 1 / 2 | Now, 1 / 2 |
+|---|---|---|
+| battles with garrisons of regions of nobody a game | 7.09 / 7.12 | 7.04 / 7.22 |
+| games without a winner by turn 40 | 0 / 3.13 % | 2.50 / 2.50 % |
+| the winner of the first battle of heroes wins the game | 80.00 / 78.71 % | 78.85 / 80.77 % |
+| the winner has stage II at the end | 1.88 / 1.29 % | 3.21 / 2.56 % |
+| the winner has stage III at the end | 0 / 0 % | 0 / 0 % |
+| stacks advanced | 875 / 808 | 835 / 826 |
 
 What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
 

@@ -3,7 +3,7 @@
 // not its own: humanDwellingTier (./upgrades) reads the owner and the buildings of the towns in AiContext.visible, which in
 // this mode are the regions of aiKnownRegions, so it too knows no more than the view shows. Pure.
 // docs/mechanics/war-of-lands.md#the-computer-player
-import { newStack, type ArmySlot, type GameState, type Hero, type TownObject } from "../core";
+import { newStack, type GameState, type Hero, type TownObject } from "../core";
 import { RESOURCE_IDS } from "../content";
 import { AI_ATTACK_RATIO, GOLD_VALUES } from "../config";
 import { armyStrength } from "../hero";
@@ -60,13 +60,13 @@ export function aiRegionThreatened(ctx: AiContext, regionId: number, leaving?: H
 
 /**
  * Whether the own region stands without defence once `leaving` is gone: no garrison and no other hero in it, or a hero of
- * another player seen beside it is stronger than what stays; with `guard`: that stack stays there as well.
+ * another player seen beside it is stronger than what stays.
  */
-export function aiRegionLeftOpen(ctx: AiContext, regionId: number, leaving: Hero, guard?: ArmySlot): boolean {
+export function aiRegionLeftOpen(ctx: AiContext, regionId: number, leaving: Hero): boolean {
   const { known } = sight(ctx, regionId);
   if (!known) return false;
-  if (!guard && known.garrison.length === 0 && known.heroes.every((h) => h.heroId === leaving.id)) return true;
-  return strongestBeside(ctx, regionId) > defence(ctx, known, leaving.id) + (guard ? armyStrength(ctx.state, [guard], null) : 0);
+  if (known.garrison.length === 0 && known.heroes.every((h) => h.heroId === leaving.id)) return true;
+  return strongestBeside(ctx, regionId) > defence(ctx, known, leaving.id);
 }
 
 /** Heroes on the map as far as the player knows: its own and those it sees. */
@@ -113,10 +113,12 @@ export function aiRegionTarget(ctx: AiContext, strength: number, from: readonly 
 /**
  * Whether the hero may go to the own region on business of its own: the rules allow it, and no stack close to its next stage is
  * thinned out by it. With the gates taken a hero goes inside, where the garrison's stacks join the first of their kind.
+ * For a stage or to fetch a garrison it thins out no close stack at all; with `by` "recruits", for its place on the border,
+ * none by base creatures: those may be the hired of the region.
  */
-export function aiMayGo(ctx: AiContext, hero: Hero, town: TownObject): boolean {
+export function aiMayGo(ctx: AiContext, hero: Hero, town: TownObject, by: "any" | "recruits" = "any"): boolean {
   if (regionMoveRefusal(ctx.state, hero.id, town.id) !== null) return false;
-  return !visitingPlaceTaken(ctx.state, town) || !aiEntryThinsOut(hero.army, town.garrison, hero.level);
+  return !visitingPlaceTaken(ctx.state, town) || !aiEntryThinsOut(hero.army, town.garrison, hero.level, by === "recruits");
 }
 
 /** Whether the region borders one that is not the player's. */
