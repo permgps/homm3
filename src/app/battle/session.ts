@@ -50,7 +50,7 @@ import { machineTargets, partName, siegePartAt, siegePoints } from "./siegeParts
 import { sayBattle } from "./statusLine";
 import { StrikeAim, type AimShown } from "./strikeAim";
 import { TapConfirm, type TapKind } from "./touch";
-import { unitLabel } from "./unitInfo";
+import { strikeRefusal, unitLabel } from "./unitInfo";
 import { TurnMarks, moveAim } from "./zoneView";
 
 export interface BattleHooks {
@@ -340,8 +340,8 @@ export class BattleSession implements BattlePlaybackHost {
     if (!this.pending) return false;
     if (useBattleUI.getState().passing) this.choosePassing(false);
     const closed = this.strikes.options.find((o) => o.type === type)?.refusal;
-    if (closed) {
-      sayBattle(t.battle.strikeTypes.refusal[closed], null);
+    if (type && closed) {
+      sayBattle(t.battle.aim.refused(t.battle.strikeTypes.name[type], strikeRefusal(type, closed)), null);
       this.refuse();
       return false;
     }
@@ -588,7 +588,10 @@ export class BattleSession implements BattlePlaybackHost {
       await BATTLE_HANDLERS[e.type](e as never, this);
     }
     this.scene.sync(this.b);
-    if (events.some((e) => e.type === "turnStarted")) this.marks.newTurn();
+    if (events.some((e) => e.type === "turnStarted")) {
+      this.marks.newTurn();
+      this.strikes.newTurn();
+    }
     if (this.lastHit && this.pending) this.onHover(this.lastHit);
   }
 

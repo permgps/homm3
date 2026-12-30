@@ -183,10 +183,12 @@ function aimAt(aim: AimState, targetId: number, ctx: AimContext): AimState {
 
 function chooseType(aim: AimState, type: AimedStrike | null, ctx: AimContext): AimState {
   if (type !== null && !ctx.open(type)) return aim;
-  const next = { ...aim, type };
+  const chosen = { ...aim, type };
+  // A type that does not choose a side is a newer word than the hex touched before the target.
+  const next = strikeType(chosen, ctx) === "melee" ? chosen : { ...chosen, from: null };
   if (strikeType(next, ctx) === strikeType(aim, ctx)) return next;
   if (aim.targetId === null) return { ...next, place: null };
-  return aimAt(choosesPlace(strikeType(next, ctx)) ? next : { ...next, from: null }, aim.targetId, ctx);
+  return aimAt(next, aim.targetId, ctx);
 }
 
 /** The aim after an input, and the strike to make when the input was its confirmation. */

@@ -2044,6 +2044,16 @@ label {
   display: none;
 }
 
+/* The longest reason takes two lines: it stands in the place of the sign. */
+[data-layout="compact-landscape"] .strike-type[data-refusal="noTarget"] > .strike-glyph {
+  display: none;
+}
+
+/* While a stack is chosen for the banner its line and its way out stand in the place of the commands. */
+[data-layout="compact-landscape"] .battle-compact:has(.banner-choice) > .bar-slot {
+  display: none;
+}
+
 /* A strike aimed by a finger: the button that makes it and the way out, always in these places. */
 .aim-buttons {
   display: grid;
@@ -4879,6 +4889,42 @@ button.unit-card {
 
 .battle-sheet-buttons .exit-action {
   grid-column: 1 / -1;
+}
+
+/* «Бежать» of the sheet: only where the column has no room for it. */
+.exit-action.low-only {
+  display: none;
+}
+
+/* A phone on its side lower than the column needs: a smaller title, and «Бежать» goes from the column into the sheet. */
+@media (max-height: 392px) {
+  [data-layout="compact-landscape"] .battle-compact-head .panel-title {
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  [data-layout="compact-landscape"] .battle-bar.bar-column {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap);
+  }
+
+  [data-layout="compact-landscape"] .bar-column > .exit-action {
+    display: none;
+  }
+
+  [data-layout="compact-landscape"] .battle-sheet-buttons > .exit-action {
+    display: flex;
+    grid-column: span 3;
+  }
+
+  /* The banner fills the row «Сохранить» begins, so that the sheet is no higher with it. */
+  [data-layout="compact-landscape"] .battle-sheet-buttons > .banner-pass {
+    order: 1;
+    grid-column: span 4;
+  }
+
+  [data-layout="compact-landscape"] .battle-sheet-buttons > .sheet-hero {
+    order: 2;
+  }
 }
 
 /* Portrait: cards, confirmations and the sheet fill the screen inside the safe area. */

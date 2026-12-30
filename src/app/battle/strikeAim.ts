@@ -28,7 +28,7 @@ import { NO_AIM, aimReduce, aimedStrike, choosesPlace, chosenLine, goesByLine, s
 import { aimContext, bodyAt, hexPoint, type BattleAim } from "./aimContext";
 import { battleUI, useBattleUI } from "./battleUI";
 import { damageLabels, ownNames, strikeForecast, type StrikeForecast } from "./forecast";
-import { unitLabel } from "./unitInfo";
+import { strikeRefusal, unitLabel } from "./unitInfo";
 
 /** What an aimed strike shows; without `view` the enemy cannot be struck and the status line says why. */
 export interface AimShown {
@@ -57,7 +57,6 @@ export class StrikeAim {
   private static listening: StrikeAim | null = null;
   private aim: AimState = NO_AIM;
   private battle: BattleAim | null = null;
-  private unitId = -1;
   /** The target was aimed at by a finger. */
   private byTouch = false;
   /** The mouse has left the field for a card over it: the aim goes when the card is closed. */
@@ -93,8 +92,6 @@ export class StrikeAim {
 
   /** The player's stack is to act (null: somebody else is, or it is no time for strikes). */
   begin(unit: BattleUnit | null): void {
-    if (unit && unit.id !== this.unitId) this.aim = NO_AIM;
-    this.unitId = unit?.id ?? this.unitId;
     const battle = unit && aimContext(this.game(), this.b, unit);
     this.battle = battle && battle.options.length > 0 ? battle : null;
     this.last = null;
@@ -106,6 +103,11 @@ export class StrikeAim {
     this.put({ kind: KEEPS_TURN.includes(action.type) ? "drop" : "endTurn" });
     this.battle = null;
     this.publish();
+  }
+
+  /** A turn has begun: the type chosen in the one before is over, whoever played it and however it ended (auto-battle, a turn lost). */
+  newTurn(): void {
+    this.aim = NO_AIM;
   }
 
   /** The types of the acting stack; none while it cannot strike. */
@@ -309,6 +311,6 @@ export class StrikeAim {
     const type = strikeType(this.aim, ctx);
     const refusal = ctx.refusal(type, foe.id) ?? "tooFar";
     const closed = ctx.options.find((o) => o.type === type)?.refusal;
-    return refusal === "typeRefused" && closed ? t.battle.strikeTypes.refusal[closed] : t.battle.aim.refusal[refusal];
+    return refusal === "typeRefused" && closed ? strikeRefusal(type, closed) : t.battle.aim.refusal[refusal];
   }
 }

@@ -3,6 +3,7 @@
 import { controller } from "../../app/controller";
 import { useBattleUI } from "../../app/battle/battleUI";
 import { ownNames } from "../../app/battle/forecast";
+import { strikeRefusal } from "../../app/battle/unitInfo";
 import type { StrikeOption, StrikeType } from "../../game";
 import { t } from "../../i18n";
 import { STRIKE_GLYPHS } from "../../render/sprites";
@@ -22,6 +23,7 @@ function TypeButton({ option, pressed, hotkey }: { option: StrikeOption; pressed
     <button
       className={`btn strike-type ${pressed ? "primary on" : ""}`}
       data-type={type}
+      data-refusal={refusal ?? undefined}
       aria-pressed={type === "creatureCast" ? undefined : pressed}
       aria-disabled={refusal !== null}
       onClick={() => controller.battlePickType(type)}
@@ -32,7 +34,7 @@ function TypeButton({ option, pressed, hotkey }: { option: StrikeOption; pressed
           {words.name[type]}
           {left !== null ? <b className="strike-left"> {left}</b> : null}
         </span>
-        {refusal ? <span className="strike-reason">{words.refusal[refusal]}</span> : null}
+        {refusal ? <span className="strike-reason">{strikeRefusal(type, refusal)}</span> : null}
       </span>
       {hotkey ? <kbd className="strike-key">{hotkey}</kbd> : null}
     </button>

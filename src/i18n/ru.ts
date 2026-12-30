@@ -2855,7 +2855,7 @@ export const ru = {
     strikeTypes: {
       title: "Чем бить",
       name: { melee: "Ближний бой", shoot: "Выстрел", lineBreath: "Дыхание", creatureCast: "Колдовать" },
-      refusal: { enemyNear: "враг рядом", noShots: "нет выстрелов", noUses: "больше нельзя", noTarget: "не до кого достать", controlled: "под чужой властью" },
+      refusal: { enemyNear: "враг рядом", noShots: "нет выстрелов", noUses: { lineBreath: "нет выдохов", creatureCast: "нет чар" }, noTarget: "не до кого достать", controlled: "под чужой властью" },
     },
     /** An aimed strike: its buttons under a finger, and why a target cannot be struck. */
     aim: {

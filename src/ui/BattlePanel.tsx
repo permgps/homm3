@@ -8,15 +8,17 @@ import { unitMark, withMark } from "../app/stackLevels";
 import {
   DEFEND_BONUS,
   activeUnit,
+  battleSteps,
   exitCheck,
   hasSpellBook,
   manaCost,
   sideController,
   spellDef,
-  stepsOfSpeed,
   surrenderCost,
   tacticsSide,
+  total,
   turnOrder,
+  unitBonuses,
   type BattleState,
   type BattleUnit,
   type ExitRefusal,
@@ -228,7 +230,7 @@ export function BattlePanel() {
         <div className="panel">
           <div className="panel-title">{tactics ? t.battle.tacticsTitle : t.ui.battle.title(battle.round)}</div>
           <HeroRow v={v} />
-          {active ? <UnitCard unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
+          {active ? <UnitCard game={game} battle={battle} unit={active} /> : tactics ? null : <div className="muted">{t.ui.battle.over}</div>}
           <StrikeTypes keys={!touch} />
           <AimButtons />
         </div>
@@ -296,7 +298,7 @@ export function BattlePanel() {
   );
 }
 
-function UnitCard({ unit }: { unit: BattleUnit }) {
+function UnitCard({ game, battle, unit }: { game: GameState; battle: BattleState; unit: BattleUnit }) {
   const d = unitBase(unit);
   const def = unit.defending ? `${d.defense}+${Math.floor(d.defense * DEFEND_BONUS + 1e-9)}` : d.defense;
   return (
@@ -320,9 +322,9 @@ function UnitCard({ unit }: { unit: BattleUnit }) {
         {unit.machine === null ? (
           <>
             <dt>{t.ui.battle.speed}</dt>
-            <dd>{d.speed}</dd>
+            <dd>{total(unitBonuses(game, battle, unit.id), "speed")}</dd>
             <dt>{t.ui.battle.steps}</dt>
-            <dd>{stepsOfSpeed(d.speed)}</dd>
+            <dd>{battleSteps(game, battle, unit)}</dd>
           </>
         ) : null}
         {d.shots > 0 && unit.machine === null ? (
@@ -372,7 +374,7 @@ function EnemyHeroCardButton({ v }: { v: BattleView }) {
 /**
  * Phones: a slim panel — the active stack in one line (tap for its card), the
  * turn queue as a strip of icons and the command buttons. compact-landscape:
- * a column on the right (cast, wait, defend, retreat, more);
+ * a column on the right (cast, wait, defend, retreat, more; on a low screen retreat is in the more sheet);
  * portrait: a bar under the field (cast, retreat, surrender, more), the row «Чем бить» over it.
  * The rest is in the more sheet (t.battle.more).
  */
@@ -414,6 +416,8 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         {active ? (
           <button
             className={`unit-line side-${active.side}`}
+            // Two lines (a long name) are no higher than one: the column of a phone on its side has no room to spare.
+            style={portrait ? undefined : { paddingBlock: 1 }}
             onClick={() => controller.showBattleUnit(active.id)}
             aria-label={t.ui.battle.unitCard(unitLabel(active), active.count)}
           >
@@ -469,6 +473,7 @@ function CompactBattlePanel({ v }: { v: BattleView }) {
         <BannerButton game={game} battle={battle} auto={auto} />
         {portrait ? waitButton : null}
         {portrait ? defendButton : null}
+        {portrait ? null : <RetreatButton v={v} className="low-only" />}
         {portrait ? null : <SurrenderButton v={v} />}
         {autoButton}
         <TacticButton />

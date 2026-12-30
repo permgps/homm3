@@ -184,6 +184,18 @@ describe("the type", () => {
     expect(run(SHOOTER, [type("melee"), tap(1), marker(12), type("melee")]).aim.place).toEqual(at(12));
   });
 
+  it("a shot chosen after a touch of a move hex forgets the hex; «Ближний бой» keeps it", () => {
+    // Pressed for the first time, pressed again, and brought back by `Esc`.
+    for (const word of [[type("shoot")], [type("melee"), type("shoot")], [type("melee"), type(null)]]) {
+      const { aim } = run(SHOOTER, [hex(12), ...word]);
+      expect(aim.from).toBeNull();
+      expect(strikeType(run(SHOOTER, [tap(1)], aim).aim, SHOOTER)).toBe("shoot");
+    }
+    expect(run(SHOOTER, [hex(12), type("melee"), tap(1)]).aim).toEqual({ type: "melee", targetId: 1, place: at(12), from: { x: 12, y: 5 } });
+    // A hex touched after the button is the newer word.
+    expect(run(SHOOTER, [type("shoot"), hex(12), tap(1)]).aim.type).toBe("melee");
+  });
+
   it("is kept through a drop and a cancel and goes with the turn", () => {
     const aimed = run(SHOOTER, [hex(12), type("melee"), tap(1)]).aim;
     for (const kind of ["drop", "cancel"] as const) expect(aimReduce(aimed, { kind }, SHOOTER)).toEqual({ aim: { ...NO_AIM, type: "melee" }, act: null });

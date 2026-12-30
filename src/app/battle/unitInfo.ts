@@ -31,6 +31,8 @@ import {
   type BattleUnit,
   type GameState,
   type Side,
+  type StrikeRefusal,
+  type StrikeType,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
 import type { Dialog } from "../store";
@@ -38,6 +40,13 @@ import { traitNames } from "../describe";
 import { levelLines, unitMark } from "../stackLevels";
 import { fireUnder } from "./fire";
 import { reliefInfo } from "./relief";
+
+/** Why a type of strike cannot be used now, in words; what a type of its own supply has run out of is named by the type. */
+export function strikeRefusal(type: StrikeType, refusal: StrikeRefusal): string {
+  const words = t.battle.strikeTypes.refusal;
+  if (refusal !== "noUses") return words[refusal];
+  return type === "creatureCast" ? words.noUses.creatureCast : words.noUses.lineBreath;
+}
 
 /** Info card of a stack in a hero's army (outside battle): full health and ammunition. */
 export function armyStackDialog(stack: ArmySlot): Dialog {
