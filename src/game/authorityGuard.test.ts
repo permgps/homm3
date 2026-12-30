@@ -19,10 +19,18 @@ const PUTTERS = "addStack|appendStack|replaceStack|joinStack|giveStack";
 const PUT = new RegExp(`\\b(?:${PUTTERS})\\b`, "g");
 /** `hero.army = …`, `hero["army"] = …`, `Object.assign(hero, { army })`, a hero copied with another army. */
 const GIVEN = /\.army\s*=(?![=>])|\bObject\.assign\s*\([^;]*\barmy\b|\{\s*\.\.\.[^{}]*\barmy\s*[:,}]/g;
-/** `hero["army"] = …`: looked for with the strings in place. */
-const INDEXED = /\[\s*["'`]army["'`]\s*\]\s*=(?![=>])/g;
+/** `hero["army"] = …`, `stack["creature"] = …`, `Reflect.set(stack, "creature", …)`: looked for with the strings in place. */
+const INDEXED = /\[\s*["'`](?:army|creature)["'`]\s*\]\s*(?:\?\?|\|\||&&)?=(?![=>])|\bReflect\.set\s*\([^;"'`]*["'`](?:army|creature)["'`]/g;
 /** `army.push(stack)`, `army.splice(0, 0, stack)`, `army[2] = stack`, `army[2].count += 5`: the array written by hand. */
 const WRITTEN = /\b\w*[aA]rmy\??\.(?:(?:push|unshift|fill|copyWithin)\s*\(|splice\s*\([^(),]*,[^(),]*,)|\b\w*[aA]rmy\s*\[[^\]\n]*\]!?\s*=(?![=>])|\b\w*[aA]rmy\s*\[[^\]\n]*\]!?\.count\s*(?:[+*]?=(?![=>])|\+\+)/g;
+/** `stack.creature = …`, `[stack.creature, stack.exp] = …`: a stack that becomes another creature where it stands, under any name. */
+const TURNED = /\.creature\s*(?:\?\?|\|\||&&)?=(?![=>])|(?<![\w)\]!.]\s*)\[[^;[\]{}]*\.creature\b[^;[\]{}]*\]\s*=(?![=>])/g;
+/** `Object.assign(stack, { creature })`, and with anything that is no literal, whose keys the text does not show. */
+const ASSIGNED = /\bObject\.assign\s*\((?:[^;{]*\{(?:[^;{}]*,)?\s*creature\s*[:,}]|\s*[\w.!?]*[sS]tack\b!?\s*,\s*(?!\{))/g;
+/** Text of one level of an object literal: what stands in brackets inside it is passed over whole. */
+const LEVEL = String.raw`(?:[^()[\]{};]|\((?:[^()]|\([^()]*\))*\)|\[[^[\]]*\]|\{[^{}]*\})*`;
+/** `{ ...stack, creature }`: a copy that is another creature. */
+const COPIED = new RegExp(String.raw`\{${LEVEL}\.\.\.${LEVEL},\s*creature\s*[:,}]`, "g");
 /** A new hero with an army that is not empty. */
 const CREATED = /\bcreateHero\s*\((?!\s*spec\b)/g;
 
@@ -32,7 +40,7 @@ function findings(source: string): string[] {
   const code = text.replace(/\b(?:import|export)\s*\{[^}]*\}\s*from\b/g, (all) => (new RegExp(`\\b(?:${PUTTERS})\\s+as\\b`).test(all) ? all : all.replace(/[^\n]/g, " ")));
   const at = new Set<number>();
   for (const m of source.matchAll(INDEXED)) at.add(m.index);
-  for (const pattern of [PUT, GIVEN, WRITTEN, CREATED])
+  for (const pattern of [PUT, GIVEN, WRITTEN, TURNED, ASSIGNED, COPIED, CREATED])
     for (const m of code.matchAll(pattern)) {
       // Its own declaration.
       if (/\bfunction\s+$/.test(code.slice(0, m.index))) continue;
@@ -67,7 +75,10 @@ const PLACES: Record<string, Record<string, string>> = {
   "hero/necromancy.ts": { "addStack(hero.army, newStack(creature, count))": "raised creatures: of no faction" },
   "lands/setup.ts": { "return createHero(": "a starting hero: base creatures" },
   "mapgen/generate.ts": { "return createHero(": "a starting hero: base creatures" },
-  "save.ts": { "=> ({ ...hero, army: hero.army.map(settleStack)": "the army of an older save, as it is" },
+  "save.ts": {
+    "=> ({ ...hero, army: hero.army.map(settleStack)": "the army of an older save, as it is",
+    "return { ...stack, creature, ...(CREATURES[creature]": "a stack of an older save: the same creature, its experience set within its stage",
+  },
   "sim.ts": {
     "const hero = createHero(": "the bench: an empty army",
     "replaceStack(army, i, newStack(": "the bench: armies of experiments, no game",
@@ -128,6 +139,52 @@ describe("the guard of Authority", () => {
       expect(findings(`/* a comment */ const a = 1;\n${line}\n`), line).toHaveLength(1);
       for (const [path, text] of SOURCES) expect(findings(`${text}\n${line}\n`).filter((l) => l === line && known(path, l).length === 0).length, `${path}: ${line}`).toBe(1);
     }
+  });
+
+  it("the scan finds a stack turned into a heavier creature in place", () => {
+    const planted = [
+      'hero.army[0].creature = "paladin";',
+      "hero.army[slot]!.creature = to;",
+      "stack.creature = option.to;",
+      "for (const s of hero.army) s.creature = stageForm(s.creature);",
+      "stack.creature ??= to;",
+      'stack["creature"] = to;',
+      "[stack.creature, stack.exp] = [to, 30];",
+      'Object.assign(stack, { creature: "paladin" });',
+      "Object.assign(hero.army.find(sameOf(stack))!, { exp: 30, creature });",
+      "Object.assign(stack, heavier);",
+      'Reflect.set(stack, "creature", to);',
+      'const grown = { ...stack, creature: "paladin" };',
+      "army = army.map((s) => ({ ...s, exp: 30, creature }));",
+      "return { ...stack, ...(exp > 0 && { exp }), creature: to };",
+      "const heavier = {\n  ...stack,\n  creature: to,\n};",
+    ];
+    for (const line of planted) {
+      expect(findings(`/* a comment */ const a = 1;\n${line}\n`), line).toHaveLength(1);
+      for (const [path, text] of SOURCES) expect(findings(`${text}\n${line}\n`).filter((l) => known(path, l).length === 0), `${path}: ${line}`).toHaveLength(1);
+    }
+  });
+
+  it("reading a creature, making a stack and naming a creature in an event are no change of a stack", () => {
+    const innocent = [
+      'if (stack.creature === "paladin" || a.creature !== b.creature) return stack.creature;',
+      "const creature = stack.creature;",
+      "const { creature, count } = stack;",
+      "const grown = newStack(to, stack.count, stack.exp, [...path, stack.creature]);",
+      "seen[stack.creature] = true;",
+      "const total = { ...seen, [stack.creature]: 1 };",
+      "const f = (creature: string = stack.creature) => creature;",
+      "const g = stacks.map((s) => ({ ...freshStack(s.creature, s.count, s.path), slot }));",
+      "const unit = { id: Math.max(0, ...units.map((u) => u.id)) + 1, creature, x, y };",
+      "const seen = { path: [...path], creature, count };",
+      "const cost = priceOf(...args, creature, count);",
+      "Object.assign(unit, supplyOf(creature, path));",
+      "Object.assign(unit, { x, y, facing });",
+      'events.push({ type: "creaturesRecruited", creature, count });',
+      "all.push(...stacks.map(({ creature, count }) => ({ creature, count })));",
+      "// stack.creature = to;",
+    ];
+    for (const line of innocent) expect(findings(line), line).toEqual([]);
   });
 
   it("reading an army, imports, comments and the gate itself are no bypass", () => {

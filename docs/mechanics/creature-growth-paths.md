@@ -46,6 +46,7 @@ All of them are our own rule (`our value`).
 - **No reserve of experience.** A stack that has just advanced stands on the least experience of its stage and takes no recruit without experience until it has won again.
 - **An army above its Authority** (an old save) loses nothing. What makes it heavier is refused until its weight falls; a stack that weighs nothing may always join.
 - **A swap of two stacks** is checked for both heroes and is whole or refused.
+- **The last stack of a hero** never goes whole to another army. When the hero it goes to may lead a part of it, the refusal is that of Authority and names the greatest part: of 15 paladins a hero of level 1 takes 6, and 9 stay. When no part may go, or the whole would fit, the refusal is that of the last stack and names no number.
 - **An advanced pack that joins** joins as far as Authority allows; the rest leave, and offer, price and message name the number that joins. When not one fits, no offer is made: the pack fights, as after an offer that was declined. A pack that finds no place in the army is offered as before, and the acceptance is refused.
 - **Creatures given as a reward** take a free place of their own when a merge would cost a stack an increase or the readiness, and merge only when no place is free. Raised creatures are no reward: they join their stack as said above.
 - **Saves of version 11.** A creature that was upgraded is of stage I of its direction: experience below 30 becomes 30, above 80 becomes 80. A base creature, one of no faction too, keeps at most 30. This holds for heroes, captives, heroes away on an errand and those saved in the pool, garrisons and every stack of a battle in progress, also of no player. The stacks on the map and the guards keep their shape. `upgradedDwelling<N>` is `dwelling<N>Upgrade1` now. A line about new stars that the player had not read yet is dropped; the other news stay.
@@ -466,7 +467,7 @@ The column % is `TRAIT_VALUE_PERCENT`. The characteristics are in `src/game/cont
 - `src/game/adventure/weeklyPacks.test.ts`: packs of the stages II and III, where and when they appear, and their path.
 - `src/game/town/advance.test.ts`: every condition and refusal, the prices, the eight paths of a line, two stacks of one line with different paths, a fifth stage and a third direction.
 - `src/game/town/replenish.test.ts`: the boundary of 16, the price, both sources, the limit by Authority, the rest.
-- `src/game/hero/authority.test.ts`: the formula and the taking of stacks. `src/game/authorityPlaces.test.ts`: every place of the check, the number of creatures before and after. `src/game/authorityGuard.test.ts`: no other place of the core gives a hero a stack.
+- `src/game/hero/authority.test.ts`: the formula and the taking of stacks. `src/game/authorityPlaces.test.ts`: every place of the check, the number of creatures before and after. `src/game/authorityGuard.test.ts`: no other place of the core gives a hero a stack or turns one into another creature where it stands. `src/game/hero/army.test.ts`, `src/game/commands.test.ts`: the last stack of a hero that fits only in part.
 - `src/game/save.samples.test.ts`: every recorded save keeps every stack, plays on and saves again.
 - `src/app/stackLevels.test.ts`: the words, the question, the window of results; `src/render/battleBadge.test.ts`: the size on a small field.
 

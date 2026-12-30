@@ -93,6 +93,42 @@ describe("moveStack", () => {
     expect(b.army).toEqual([{ creature: "archer", count: 6 }]);
   });
 
+  // Authority of level 1 is 107; a paladin is of the sixth level and stage I and weighs 17, a hurler 1.
+  it("a last stack that fits only in part is refused with the number that fits, and that number goes", () => {
+    const { state, a, b } = world();
+    a.army = [{ creature: "paladin", count: 15, exp: 40 }];
+    for (const count of [undefined, 15]) {
+      expectRefused(state, () => moveStack(state, ref(a), 0, ref(b), 1, count));
+      expect(moveStack(state, ref(a), 0, ref(b), 1, count)).toEqual({ ok: false, reason: "authority", most: 6 });
+    }
+    expect(moveStack(state, ref(a), 0, ref(b), 1, 6).ok).toBe(true);
+    expect([a.army, b.army]).toEqual([[{ creature: "paladin", count: 9, exp: 40 }], [{ creature: "militia", count: 3 }, { creature: "paladin", count: 6, exp: 40 }]]);
+    // Into its equal stack: 5 of the 107 are free beside 102.
+    a.army = [{ creature: "hurler", count: 30, exp: 30 }];
+    b.army = [{ creature: "paladin", count: 6, exp: 40 }];
+    b.army.push({ creature: "hurler", count: 2, exp: 30 });
+    expect(moveStack(state, ref(a), 0, ref(b), 1)).toEqual({ ok: false, reason: "authority", most: 3 });
+    expect(moveStack(state, ref(a), 0, ref(b), 1, 3).ok).toBe(true);
+    expect([a.army[0].count, b.army[1].count]).toEqual([27, 5]);
+  });
+
+  it("a last stack of which no part may go, or which fits whole, is refused by the rule of the last stack", () => {
+    const { state, a, b } = world();
+    // Not one paladin fits beside six.
+    a.army = [{ creature: "paladin", count: 15, exp: 40 }];
+    b.army = [{ creature: "paladin", count: 6, exp: 40 }];
+    expect(moveStack(state, ref(a), 0, ref(b), 1)).toEqual({ ok: false, reason: "rule" });
+    expect(moveStack(state, ref(a), 0, ref(b), 0)).toEqual({ ok: false, reason: "rule" });
+    // All of them fit; so does a single creature, and one that is too heavy has no part.
+    b.army = [{ creature: "militia", count: 3 }];
+    for (const count of [6, 1]) {
+      a.army = [{ creature: "paladin", count, exp: 40 }];
+      expect(moveStack(state, ref(a), 0, ref(b), 1)).toEqual({ ok: false, reason: "rule" });
+    }
+    b.army = [{ creature: "paladin", count: 6, exp: 40 }];
+    expect(moveStack(state, ref(a), 0, ref(b), 1)).toEqual({ ok: false, reason: "rule" });
+  });
+
   it("swaps instead of appending when the target army is full", () => {
     const { state, a, b } = world();
     a.army = ["militia", "archer", "bandit", "cultist", "sentinel", "marauder", "warden"].map((creature) => ({ creature, count: 2 }));

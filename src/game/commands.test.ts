@@ -50,7 +50,7 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, placeHero, testCreature, installStageFaction, stageCreature } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, openLands, placeHero, addRegionHero, regionTown, testCreature, installStageFaction, stageCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame(gameOptions(5));
@@ -661,6 +661,38 @@ const enemyHex = (world: World) => {
   const u = world.state.battle!.units.find((x) => x.side === 1 && x.count > 0)!;
   return { x: u.x, y: u.y };
 };
+
+describe("a hero's last stack too heavy for the hero it goes to", () => {
+  // Authority of level 1 is 107, a paladin weighs 17.
+  const paladins = (count: number) => [{ creature: "paladin", count, exp: 30 }];
+  const militia = [{ creature: "militia", count: 5 }];
+
+  function meeting(): { state: GameState; giver: Hero; taker: Hero } {
+    const state = flatWorld(16, 16);
+    return { state, giver: addHero(state, { x: 3, y: 8, army: paladins(15) }), taker: addHero(state, { x: 4, y: 8, army: militia }) };
+  }
+  function region(): { state: GameState; giver: Hero; taker: Hero } {
+    const state = openLands();
+    const town = regionTown(state, 0, 0);
+    const giver = addRegionHero(state, town, "garrison", { army: paladins(15) });
+    return { state, giver, taker: addRegionHero(state, town, "visiting", { army: militia }) };
+  }
+
+  for (const [place, make] of [["two heroes who meet", meeting], ["the heroes of a region", region]] as const) {
+    it(`${place}: refused whole with the number that fits, which goes`, () => {
+      const { state, giver, taker } = make();
+      const world = createWorld(state);
+      const cmd: Command = { type: "moveStack", from: { kind: "hero", heroId: giver.id }, fromSlot: 0, to: { kind: "hero", heroId: taker.id }, toSlot: 1 };
+      const before = JSON.stringify(state);
+      expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "authority", most: 6 });
+      expect(JSON.stringify(state)).toBe(before);
+      expect(dispatch(world, { ...cmd, count: 6 })).toMatchObject({ ok: true });
+      expect([giver.army, taker.army]).toEqual([paladins(9), [...militia, ...paladins(6)]]);
+      // Nothing more fits: the giver keeps its last stack.
+      expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "rule" });
+    });
+  }
+});
 
 describe("unknown ids", () => {
   it("has a case for every command with a content-id field", () => {
