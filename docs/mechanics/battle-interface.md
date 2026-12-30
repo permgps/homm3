@@ -89,10 +89,12 @@ What a stack can strike with, from where, and what comes of it are questions to 
 - **`strikePreview`** tells what comes of a strike, or null when it is not legal: the target, the answer, everyone else hit with the side they fight for now, the named causes, the helpers and the holders of zones at the place. The ranges cover the whole action, both blows or shots together.
     - It tries the strike on copies of the battle with the rules of the strike itself (`rehearsal.ts`). Every blow is tried at its least and at its greatest, and at the last amount that leaves the target alive and the first that kills it, because a second blow and the answer depend on that.
     - Luck and what abilities do by chance are left out; what is certain is in.
-    - When the target throws back a part of the damage and the attacker strikes twice, the greatest sum may lie between the ends. Then 24 steps of the first blow are tried, and the bound may be off by less than one step.
+    - Whether a second blow can follow is asked of the stack, not of the first blow at its least: a weak first blow leaves many to answer, and they may kill the attacker where a strong one would not.
+    - When health is thrown back and the attacker strikes twice, the least and the greatest sum may lie between the ends of the first blow. Then its range is halved where a better sum may still be, at most 40 times; what is left open is told by its bound. So no result lies outside the range, and the damage is hardly ever wider than what can happen.
+    - Losses are told a little wider, by a creature or so, when the health of a stack shifts between two blows (thrown back damage, drained life, rising again).
     - A mine or quicksand that the enemy has hidden is left out, so the forecast does not betray it; a trap the side can see counts.
 - A cast has a record for `strikeOptions` alone. Its spell and target go on being checked by `castRefusal`.
-- **Tests**: `src/game/battle/strikes.test.ts` makes 240 fields (field and siege, large and small stacks, zones, relief, a ballista) and compares every hex with `isLegal`, and the forecast with the events of real strikes.
+- **Tests**: `src/game/battle/strikes.test.ts` makes 240 fields (field and siege, large and small stacks, zones, relief, a ballista) and compares every hex with `isLegal`, and the forecast with the events of real strikes. For 520 fields of small stacks every amount of every blow is played: double strikes and strikes along an arc, with thrown back damage, drained life, rising again and a banner. No result lies outside the forecast.
 
 ### Aiming a strike
 

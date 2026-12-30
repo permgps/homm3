@@ -255,6 +255,8 @@ export interface StrikeMods {
   double?: boolean;
   /** A blow at an extra target (breath, all around), which does not turn to the attacker as the main one does. */
   secondary?: boolean;
+  /** How many creatures strike, for a forecast; without it, all of the stack. */
+  strikers?: number;
 }
 
 /** A named cause of a changed damage, with its whole percent; the forecast of a strike shows a line for each. */
@@ -385,7 +387,7 @@ export function damageRange(
   // The relief under the attacker and under the target (docs/mechanics/battle-relief.md#formula).
   for (const t of named) if (t.kind === "relief") mult *= 1 + t.percent / 100;
   mult *= control.factor * (mods.factor ?? 1);
-  return damageBounds(ab, attacker.count, [minDamage, maxDamage], mult);
+  return damageBounds(ab, mods.strikers ?? attacker.count, [minDamage, maxDamage], mult);
 }
 
 /** How many creatures `damage` would kill in `target`. */
@@ -599,8 +601,9 @@ function strike(
   const deathBlow = !secondary && rollDeathBlow(b, attacker, target, events);
   const double = attacker.machine === "ballista" && rollArtilleryDouble(state, b, attacker);
   const surround = surroundCount(b, attacker, target, ranged, retaliation);
-  const [lo, hi] = damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double, secondary });
-  const damage = rollDamage(b, lo, hi, attacker, target);
+  const range = (strikers?: number) => damageRange(state, b, attacker, target, ranged, lucky, { retaliation, deathBlow, charge, factor, double, secondary, strikers });
+  const [lo, hi] = range();
+  const damage = rollDamage(b, lo, hi, attacker, target, range);
   // A copy vanishes at the first damage (./spells).
   if (target.cloneOf !== undefined) {
     events.push({ type: "strike", attackerId: attacker.id, targetId: target.id, damage, killed: target.count, ranged, retaliation, surround });

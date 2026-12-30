@@ -284,28 +284,72 @@ describe("version 11 samples", () => {
     expect(renamed).toBeGreaterThan(0);
   });
 
-  it("field-battle: every breather has its full supply, and the battle is played to its end", () => {
+  /** The recorded field battle: the serpent (unit 5) at (13, 4) is to act, four werewolves (unit 8) stand at (12, 3), in its direction 2. */
+  const breathing = () => {
     const world = createWorld(load("field-battle"));
     const battle = world.state.battle!;
+    const [serpent, wolves] = [5, 8].map((id) => battle.units.find((u) => u.id === id)!);
+    const breathe = () => {
+      const done = dispatch(world, { type: "battleAction", action: { type: "breathe", direction: 2 } });
+      if (!done.ok) return expect.fail(`the breath is refused: ${done.reason}`);
+      return done.events;
+    };
+    return { world, battle, serpent, wolves, breathe };
+  };
+  /** The computer plays on until `stop`, or to the end of the battle. */
+  const playOn = (world: World, stop: () => boolean = () => false) => {
+    for (let i = 0; world.state.battle && !stop() && i < 2_000; i++) expect(dispatch(world, { type: "battleAction", action: chooseAction(world.state, world.state.battle) }).ok).toBe(true);
+  };
+
+  it("field-battle: every breather has its full supply, and the battle is played to its end", () => {
+    const { world, battle, serpent, wolves, breathe } = breathing();
     const breathers = battle.units.filter((u) => breathOf(u.creature));
-    expect(breathers.map((u) => [u.creature, "breathsLeft" in u, breathsLeft(u)])).toEqual([["ancientSerpent", false, 2]]);
-    let breaths = 0;
-    while (world.state.battle) {
-      const action = chooseAction(world.state, battle);
-      if (action.type === "breathe") breaths++;
-      expect(dispatch(world, { type: "battleAction", action }).ok).toBe(true);
+    // The save says nothing of a supply, which is the full one: two breaths.
+    expect(breathers.map((u) => [u.id, u.creature, "breathsLeft" in u, breathsLeft(u)])).toEqual([[5, "ancientSerpent", false, 2]]);
+    expect([battle.activeId, wolves.creature, wolves.count]).toEqual([5, "werewolf", 4]);
+
+    // Both are breathed by command, each hits the werewolves and takes one of the supply.
+    for (const left of [1, 0]) {
+      playOn(world, () => battle.activeId === 5);
+      expect(battle.activeId, `the serpent is to act with ${left + 1} left`).toBe(5);
+      const health = (wolves.count - 1) * CREATURES.werewolf.hp + wolves.hp;
+      const events = breathe();
+      const hits = events.flatMap((e) => (e.type === "breathHit" ? [e] : []));
+      expect(hits.map((e) => [e.attackerId, e.targetId, e.element, e.immune])).toEqual([[5, 8, "acid", false]]);
+      expect(hits[0].damage).toBeGreaterThan(0);
+      // The second may kill them all, with more damage than they have health.
+      if (left === 1) expect(health - ((wolves.count - 1) * CREATURES.werewolf.hp + wolves.hp)).toBe(hits[0].damage);
+      expect([serpent.breathsLeft, breathsLeft(serpent)]).toEqual([left, left]);
     }
+    playOn(world);
+    expect(world.state.battle).toBeNull();
     expect(battle.winner).not.toBeNull();
-    expect(breathsLeft(breathers[0])).toBe(2 - breaths);
+    expect(breathsLeft(serpent)).toBe(0);
   });
 
   it("a battle of version 11 with acid, cold and fire in it is saved and loaded as it is", () => {
-    const state = load("field-battle");
-    const serpent = state.battle!.units.find((u) => u.creature === "ancientSerpent")!;
-    Object.assign(serpent, { breathsLeft: 1, burnt: true });
-    serpent.effects.push({ type: "speed", value: -25, mode: "percent", source: { kind: "breath", id: "ice" }, duration: { kind: "untilOwnTurnEnd" } });
-    state.battle!.spellObstacles.push({ hex: 20, obstacle: "breathFire", side: 0, roundsLeft: 2, element: "fire", unitId: serpent.id, damage: 40, revealed: true });
-    expect(deserializeGame(serializeGame(state))).toEqual(state);
+    const { world, serpent, wolves, breathe } = breathing();
+    // The acid of a real breath; the cold and the fire of other breathers are put beside it.
+    breathe();
+    wolves.burnt = true;
+    wolves.effects.push({ type: "speed", value: -25, mode: "percent", source: { kind: "breath", id: "ice" }, duration: { kind: "untilOwnTurnEnd" } });
+    world.state.battle!.spellObstacles.push({ hex: 20, obstacle: "breathFire", side: 0, roundsLeft: 2, element: "fire", unitId: serpent.id, damage: 40, revealed: true });
+
+    const again = createWorld(deserializeGame(serializeGame(world.state)));
+    const loaded = again.state.battle!;
+    // By what it must hold, field by field, and not only by the likeness of the two.
+    const [snake, pack] = [5, 8].map((id) => loaded.units.find((u) => u.id === id)!);
+    expect([snake.breathsLeft, pack.burnt]).toEqual([1, true]);
+    expect(pack.effects.filter((e) => e.source.kind === "breath")).toEqual([
+      { type: "defense", value: -3, mode: "add", source: { kind: "breath", id: "acid" }, duration: { kind: "rounds", rounds: 2 } },
+      { type: "speed", value: -25, mode: "percent", source: { kind: "breath", id: "ice" }, duration: { kind: "untilOwnTurnEnd" } },
+    ]);
+    expect(loaded.spellObstacles).toEqual([{ hex: 20, obstacle: "breathFire", side: 0, roundsLeft: 2, element: "fire", unitId: 5, damage: 40, revealed: true }]);
+    expect(again.state).toEqual(world.state);
+    // And the loaded battle goes on as the one that was never saved.
+    playOn(world);
+    playOn(again);
+    expect(again.state).toEqual(world.state);
   });
 
   for (const { name, text } of games) {

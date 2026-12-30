@@ -25,6 +25,8 @@ import {
 import { CREATURES, SIEGE_LAYOUTS, type CreatureDef } from "../content";
 import { createRng, hexesAdjacent, hexesAt, occupiedHexes, type BattleState, type BattleUnit, type Bonus, type GameState, type Hex, type Side, type SpellObstacle } from "../core";
 import { battleOf, flatWorld } from "../testing";
+import type { Rehearsal } from "./rng";
+import { performStrike } from "./strikes";
 
 const table = CREATURES as Record<string, CreatureDef>;
 /** Speed 9 is five steps; attack and defense are even, so a stack of 10 deals 200–400. */
@@ -447,16 +449,21 @@ describe("strikePreview", () => {
     expect(p.target).toMatchObject({ min: 300, max: 299 + 400, killsMin: 10, killsMax: 10 });
   });
 
+  it("the least first blow may cost the attacker its second one: the answer of many kills it, that of few does not", () => {
+    // 10 with 8 health against 10 with 40. A first blow of 200 leaves five, which answer for 100–200 and kill all; one of
+    // 399 leaves one, which kills two or more of the ten with 20–40: eight strike again for up to 320.
+    const f = field([5, 5], [[6, 5]], { me: { abilities: [{ id: "doubleStrike" }], hp: 8 }, foe: { hp: 40 } });
+    const p = preview(f, from(5, 5))!;
+    expect(p.target).toMatchObject({ min: 200, max: 399 + 320, killsMin: 5, killsMax: 10 });
+    expect(p.retaliation).toMatchObject({ min: 0, max: 200, killsMin: 0, killsMax: 10 });
+  });
+
   it("a double strike at a stack that throws damage back: a stronger first blow costs the second", () => {
-    // A fifth of 200–400 burns 40–80, and 10 with 8 health have 80: a first blow of 400 leaves nobody for the second, one of 399 leaves one.
+    // A fifth of 200–400 burns 40–80, and 10 with 8 health have 80. Every 40 more dealt costs one creature and
+    // its 40 of the second blow, so the greatest sum lies just before such a step: 239 burn 47 and leave five, 200 more.
     const f = field([5, 5], [[6, 5]], { me: { abilities: [{ id: "doubleStrike" }], hp: 8 }, foe: { abilities: [{ id: "damageReflect", params: { percent: 20 } }] } });
     f.foes[0].retaliationsLeft = 0;
-    const p = preview(f, from(5, 5))!;
-    const sums = Array.from({ length: 3000 }, (_, roll) => strikeOn(f.state, f.b, { type: "attack", targetId: 2, from: { x: 5, y: 5 } }, roll * 7919 + 13).reduce((n, e) => n + e.damage, 0));
-    const part = Math.ceil(200 / 24);
-    expect(Math.max(...sums)).toBeGreaterThan(400);
-    expect(Math.max(...sums)).toBeLessThanOrEqual(p.target.max + part);
-    expect(Math.min(...sums)).toBeGreaterThanOrEqual(p.target.min - part);
+    expect(preview(f, from(5, 5))!.target).toMatchObject({ min: 200 + 100, max: 239 + 200 });
   });
 
   it("everyone hit besides, with the side it fights for now: a friend behind the target too", () => {
@@ -482,6 +489,91 @@ describe("strikePreview", () => {
     expect(preview(f, from(7, 6))!.zoneOwners).toEqual([2, 3]);
     expect(preview(f, from(6, 5))!.zoneOwners).toEqual([2]);
   });
+});
+
+describe("a forecast against every result of the strike", () => {
+  /** The least and the greatest sum of damage and of losses. */
+  type Span = [damageMin: number, damageMax: number, killsMin: number, killsMax: number];
+  const spanOf = (h: { min: number; max: number; killsMin: number; killsMax: number } | null): Span => (h ? [h.min, h.max, h.killsMin, h.killsMax] : [0, 0, 0, 0]);
+
+  /** What the strike comes to over every whole amount of every blow, by the rules of the strike and with no chance come true. */
+  function everyResult({ state, b, me }: Field, targets: number[]): { spans: Record<string, Span>; results: number } {
+    const spans: Record<string, Span> = {};
+    const add = (key: string, damage: number, killed: number) => {
+      const s = (spans[key] ??= [damage, damage, killed, killed]);
+      spans[key] = [Math.min(s[0], damage), Math.max(s[1], damage), Math.min(s[2], killed), Math.max(s[3], killed)];
+    };
+    let script: number[] = [];
+    let results = 0;
+    for (let again = true; again; results++) {
+      const ways: number[] = [];
+      const dealt = (lo: number, hi: number): number => lo + (script[ways.push(hi - lo + 1) - 1] ?? 0);
+      const copy: Rehearsal = Object.assign(structuredClone(b), { dealt });
+      const events: BattleEvent[] = [];
+      performStrike(state, copy, copy.units.find((u) => u.id === me.id)!, { type: "attack", targetId: 2, from: { x: me.x, y: me.y } }, events);
+      const struck = blows(events);
+      const sum = (list: Strike[]): [number, number] => [list.reduce((n, e) => n + e.damage, 0), list.reduce((n, e) => n + e.killed, 0)];
+      for (const id of targets) add(`${id}`, ...sum(struck.filter((e) => !e.retaliation && e.targetId === id)));
+      add("answer", ...sum(struck.filter((e) => e.retaliation)));
+      let k = ways.length - 1;
+      while (k >= 0 && (script[k] ?? 0) + 1 >= ways[k]) k--;
+      again = k >= 0;
+      script = Array.from({ length: k + 1 }, (_, i) => (script[i] ?? 0) + (i === k ? 1 : 0));
+    }
+    return { spans, results };
+  }
+
+  /** Small stacks of small numbers, so that every result can be tried: a creature more or less changes everything. */
+  function duel(seed: number, neighbour: boolean): { f: Field; name: string } {
+    const rng = createRng(seed);
+    const int = (from: number, to: number) => from + Math.floor(rng() * (to - from + 1));
+    const some = (percent: number) => int(1, 100) <= percent;
+    const widest = neighbour ? 1 : 3;
+    const stats = (): Partial<CreatureDef> => {
+      const minDamage = int(1, 4);
+      return { hp: int(2, 14), minDamage, maxDamage: minDamage + int(1, widest) };
+    };
+    const reflect = { id: "damageReflect" as const, params: { percent: [20, 25, 30, 50][int(0, 3)] } };
+    // No creature both drinks and sweeps.
+    const mine = [...(!neighbour || some(75) ? [{ id: "doubleStrike" as const }] : []), ...(!neighbour && some(25) ? [{ id: "lifeDrain" as const }] : []), ...(some(20) ? [reflect] : []), ...(neighbour ? [{ id: "frontArcAttack" as const }] : [])];
+    const theirs = [...(some(55) ? [reflect] : []), ...(some(25) ? [{ id: "lifeDrain" as const }] : []), ...(some(15) ? [{ id: "rebirth" as const, params: { percent: 50 } }] : [])];
+    const most = neighbour ? 3 : 7;
+    const f = field([5, 5], neighbour ? [[6, 5], [6, 4]] : [[6, 5]], { me: { ...stats(), abilities: mine }, foe: { ...stats(), abilities: theirs }, count: int(2, most), foeCount: int(2, most) });
+    f.b.units.forEach((u) => {
+      u.initialCount = u.count + int(0, 2);
+      u.hp = int(1, table[u.creature].hp);
+    });
+    if (some(20)) f.foes[0].retaliationsLeft = 0;
+    if (neighbour && some(40)) f.b.sides[1].banner = { unitId: 3, fallen: false, passable: false };
+    return { f, name: `seed ${seed}: ${JSON.stringify([table.tMe, table.tFoe].map(({ hp, minDamage, maxDamage, abilities }) => ({ hp, minDamage, maxDamage, abilities })))} ${JSON.stringify(f.b.units.map((u) => [u.count, u.hp]))}` };
+  }
+
+  it.each([
+    { what: "a double strike one against one", neighbour: false, seeds: 260, loose: 0.02 },
+    { what: "a strike along an arc with another stack in it", neighbour: true, seeds: 260, loose: 0.05 },
+  ])("$what: no result lies outside, and hardly more is foretold than can happen", ({ neighbour, seeds, loose }) => {
+    let [results, wide, all, exact, spans] = [0, 0, 0, 0, 0];
+    for (let seed = 1; seed <= seeds; seed++) {
+      const { f, name } = duel(seed, neighbour);
+      const p = strikePreview(f.state, f.b, f.me, { type: "melee", targetId: 2, place: from(5, 5) })!;
+      const real = everyResult(f, neighbour ? [2, 3] : [2]);
+      results += real.results;
+      const foretold: Record<string, Span> = { "2": spanOf(p.target), answer: spanOf(p.retaliation), ...(neighbour ? { "3": spanOf(p.hits[0] ?? null) } : {}) };
+      for (const [who, [min, max, killsMin, killsMax]] of Object.entries(real.spans)) {
+        const [a, z, ka, kz] = foretold[who];
+        if (a > min || z < max || ka > killsMin || kz < killsMax) expect.fail(`${name}: ${who} foretold ${foretold[who]}, happens ${real.spans[who]}`);
+        // The losses are off by a creature or so, and seldom; the damage is as good as exact.
+        if (killsMin - ka > 3 || kz - killsMax > 3) expect.fail(`${name}: losses of ${who} foretold ${foretold[who]}, happen ${real.spans[who]}`);
+        exact += ka === killsMin && kz === killsMax ? 1 : 0;
+        spans++;
+        wide += min - a + (z - max);
+        all += max - min;
+      }
+    }
+    expect(results).toBeGreaterThan(20_000);
+    expect(wide / all).toBeLessThan(loose);
+    expect(exact / spans).toBeGreaterThan(0.75);
+  }, 120_000);
 });
 
 describe("what the enemy has hidden stays hidden", () => {

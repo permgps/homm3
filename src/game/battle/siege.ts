@@ -202,7 +202,7 @@ export function autoCatapultTarget(state: GameState, b: BattleState, side: Side)
 // The wall on the field
 
 /** Does a standing wall part block `unit` (any unit when absent) on field hex `i`: a segment with hit points, or the intact gate for everyone but the defenders? */
-export function siegeBlocks(b: BattleState, i: number, unit?: BattleUnit): boolean {
+export function siegeBlocks(b: BattleState, i: number, unit?: Pick<BattleUnit, "side" | "effects">): boolean {
   const siege = b.siege;
   if (!siege) return false;
   if (siege.walls.some((w) => w.hp > 0 && w.hexes.includes(i))) return true;

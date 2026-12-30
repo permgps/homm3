@@ -23,7 +23,7 @@ import {
 import { CREATURES, HERO_DEF_NAMES, HEROES, SIEGE_LAYOUTS, SPELLS, type AbilitySpec, type CreatureDef, type SpellDef } from "../content";
 import { total, unitBonuses } from "../bonus";
 import { manaCost } from "../magic";
-import type { BattleAction, BattleState, BattleUnit, GameState, Hero, Hex, School, Side } from "../core";
+import { hexDistance, occupiedHexes, type BattleAction, type BattleState, type BattleUnit, type GameState, type Hero, type Hex, type School, type Side } from "../core";
 import { addHero, battleOf, flatWorld, rngStateFor } from "../testing";
 
 type Level = 0 | 1 | 2 | 3;
@@ -1024,6 +1024,90 @@ describe("rules", () => {
 
 // ---------------------------------------------------------------------------
 // Summon
+
+describe("the room for a stack that a spell puts on the field", () => {
+  // Oracle: docs/mechanics/two-hex-creatures.md#formula — the tail lies on the side the head looks away from: looking right
+  // (facing 1) at x - 1, looking left (facing 0) at x + 1. The field is 15 hexes wide.
+  const places = (u: BattleUnit) => occupiedHexes(u).map((h) => `${h.x},${h.y}`);
+  /** The mover on `side` looking toward `facing`, and an enemy of it far away. */
+  const mover = (side: Side, facing: 0 | 1, size: 1 | 2 = 2, others: UnitSpec[] = []) => {
+    const own = creature("tLong", [], { size });
+    const s = setup([unit(side, own, 4, 6, 5), unit(0, creature("tOne"), 1, 0, 0), unit(1, creature("tFoe"), 1, 14, 10), ...others], { spells: ["teleport", "clone", "summonAirSpirit"], level: 3, school: "water" });
+    s.b.units[0].facing = facing;
+    s.b.sides[1].heroId = s.b.sides[side].heroId ?? s.hero.id;
+    if (side === 1) s.b.sides[0].heroId = null;
+    return { ...s, me: s.b.units[0] };
+  };
+
+  it.each([
+    // As its side looks at the start, and turned round by a strike.
+    { side: 0 as const, facing: 1 as const, left: "illegal", right: null },
+    { side: 0 as const, facing: 0 as const, left: null, right: "illegal" },
+    { side: 1 as const, facing: 0 as const, left: null, right: "illegal" },
+    { side: 1 as const, facing: 1 as const, left: "illegal", right: null },
+  ])("teleport of a large stack of side $side looking toward $facing: its tail must be on the field and on a free hex", ({ side, facing, left, right }) => {
+    const s = mover(side, facing, 2, [unit(0, creature("tBlock"), 1, 10, 3)]);
+    // The head in the first and in the last column: the tail lies beside it on the field, or beyond the edge.
+    expect([refused(s, "teleport", at(s.me), { x: 0, y: 8 }), refused(s, "teleport", at(s.me), { x: 14, y: 8 })]).toEqual([left, right]);
+    // A stack stands at (10, 3): with the head at (9, 3) the tail of one looking left lies on it, at (11, 3) of one looking right.
+    expect([refused(s, "teleport", at(s.me), { x: 9, y: 3 }), refused(s, "teleport", at(s.me), { x: 11, y: 3 })]).toEqual(facing === 0 ? ["illegal", null] : [null, "illegal"]);
+    const to = facing === 0 ? { x: 0, y: 8 } : { x: 14, y: 8 };
+    cast(s, "teleport", at(s.me), to);
+    expect([s.me.facing, places(s.me)]).toEqual([facing, facing === 0 ? ["0,8", "1,8"] : ["14,8", "13,8"]]);
+  });
+
+  it("a copy of a stack that has turned looks as its side does and stands on free hexes", () => {
+    const s = mover(0, 0);
+    // The turned original stands on (6, 5) and (7, 5). The copy looks right: with its head at (5, 4), beside the
+    // original, its tail is at (4, 4), and an obstacle there leaves the next place, the head at (6, 4) with the tail at (5, 4).
+    s.b.obstacles = [4 * 15 + 4];
+    cast(s, "clone", at(s.me));
+    const copy = s.b.units.find((u) => u.cloneOf === s.me.id)!;
+    expect([copy.facing, places(copy)]).toEqual([1, ["6,4", "5,4"]]);
+  });
+
+  it("a large summoned stack stands in the first column of its side with its whole body on the field", () => {
+    for (const side of [0, 1] as const) {
+      const s = mover(side, 1);
+      const [spirit, { size }] = ["airSpirit", CREATURES.airSpirit];
+      try {
+        CREATURES[spirit].size = 2;
+        cast(s, "summonAirSpirit", null);
+      } finally {
+        CREATURES[spirit].size = size;
+      }
+      const summoned = s.b.units.find((u) => u.summoned)!;
+      expect(places(summoned)).toEqual(side === 0 ? ["1,5", "0,5"] : ["13,5", "14,5"]);
+    }
+  });
+
+  it("in a siege nobody is put into a standing wall; into the gate only a defender, into a breach everybody", () => {
+    const siege = (side: Side) => {
+      const s = mover(side, side === 0 ? 1 : 0, 1);
+      s.b.siege = buildSiege(SIEGE_LAYOUTS.standard, 3);
+      s.b.obstacles = [...(SIEGE_LAYOUTS.standard.fixed ?? [])];
+      return s;
+    };
+    // The segment of row 3 and the gate of row 5 stand in column 9.
+    const [wall, gate] = [{ x: 9, y: 3 }, { x: 9, y: 5 }];
+    for (const side of [0, 1] as const) {
+      const s = siege(side);
+      expect([refused(s, "teleport", at(s.me), wall), refused(s, "teleport", at(s.me), gate)]).toEqual(["illegal", side === 0 ? "illegal" : null]);
+      for (const w of s.b.siege!.walls) w.hp = 0;
+      s.b.siege!.gate.hp = 0;
+      expect([refused(s, "teleport", at(s.me), wall), refused(s, "teleport", at(s.me), gate)]).toEqual([null, null]);
+    }
+    // A copy beside the wall: the hexes around the defender at (10, 3) are the wall (9, 3), the wall piece (10, 2) and the
+    // other four, taken here; the next ones lie two hexes away.
+    const s = siege(1);
+    Object.assign(s.me, { x: 10, y: 3 });
+    s.b.obstacles.push(2 * 15 + 11, 3 * 15 + 11, 4 * 15 + 10, 4 * 15 + 11);
+    cast(s, "clone", at(s.me));
+    const copy = s.b.units.find((u) => u.cloneOf === s.me.id)!;
+    expect(at(copy)).not.toEqual(wall);
+    expect(hexDistance(copy, s.me)).toBe(2);
+  });
+});
 
 describe("summon", () => {
   it("each summon spell creates one stack of its school's summon-only creature of the brief's size at each school level", () => {

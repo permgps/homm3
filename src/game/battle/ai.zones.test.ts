@@ -45,17 +45,17 @@ const wall = (x: number, but: number[]): number[] => Array.from({ length: 11 }, 
 
 describe("the walk to a far enemy", () => {
   it("goes round an enemy whose zone would hold it, when that takes fewer turns", () => {
-    // From (3, 5) to a hex at (13, 5) with an enemy at (7, 5) on the straight way, which is itself no goal here.
-    const { state, b } = field([own(creature("tWalker", { speed: 7 }), 3, 5), foe(creature("tHolder"), 7, 5)]);
+    // From (3, 5) to a hex at (13, 5) with an enemy at (7, 5) on the straight way, which is itself no goal here. Above it
+    // the way is closed, so it passes below. Five steps a turn lead to (6, 5) or (7, 6), in the zone, or to (7, 7), outside
+    // it: all are seven hexes from the goal, and (7, 7) has the highest index. From the zone a single step would follow.
+    const { state, b } = field([own(creature("tWalker", { speed: 7 }), 3, 5), foe(creature("tHolder"), 7, 5)], (x) => (x.obstacles = [4, 5, 6, 7, 8].map((column) => 4 * 15 + column)));
     const goal = [{ x: 13, y: 5 }];
     const walk = () => stepToward(state, b, b.units[0], reachable(state, b, b.units[0]), goal)!;
-    // Five steps a turn: a turn that ends in the zone is followed by a single step, so it ends outside.
-    const there = walk();
-    expect(zoneOwners(b, b.units[0], there)).toEqual([]);
-    // The same walk with the stack blinded goes straight on.
+    expect([{ x: 6, y: 5 }, { x: 7, y: 6 }, { x: 7, y: 7 }].map((h) => [hexDistance(h, goal[0]), zoneOwners(b, b.units[0], h).length])).toEqual([[7, 1], [7, 1], [7, 0]]);
+    expect(walk()).toEqual({ x: 7, y: 7 });
+    // The same walk with the stack blinded holds to the straight way.
     b.units[1].effects = [{ type: "control", subtype: "blind", value: 0, mode: "add", source: { kind: "spell", id: "blind" }, duration: { kind: "rounds", rounds: 3 } }];
-    const free = walk();
-    expect(hexDistance(free, goal[0])).toBeLessThan(hexDistance(there, goal[0]));
+    expect(walk()).toEqual({ x: 8, y: 6 });
   });
 
   it("a stack that stands in the way is no wall: it may move before the walker comes", () => {
@@ -202,6 +202,30 @@ describe("the automatic ballista", () => {
     const action = chooseAction(state, b);
     expect(action.type).toBe("defend");
     expect(isLegal(state, b, action)).toBe(true);
+  });
+
+  it("spares its own subjugated stack that fights against it now, and plays its turns by itself to the end of the battle", () => {
+    // No hero leads the engine, so the core plays its turn within that of another stack; the dear one is worth the most.
+    const { state, b } = field([own(creature("tCrew", { speed: 9 }), 0, 0, 40), own(creature("tEngine"), 0, 3, 1), foe(creature("tDear", { aiValue: 900, hp: 400 }), 13, 5), own(creature("tLost", { aiValue: 900 }), 13, 8)], (x) => {
+      Object.assign(x.units[1], { machine: "ballista", creature: "ballista", shots: 24 });
+      const under = (side: 0 | 1): Partial<BattleState["units"][number]> => ({ side: side === 0 ? 1 : 0, effects: [{ type: "control", subtype: "hypnotize", value: side, mode: "add", source: { kind: "spell", id: "hypnotize" }, duration: { kind: "rounds", rounds: 3 } }] });
+      Object.assign(x.units[2], under(1));
+      Object.assign(x.units[3], under(0));
+    });
+    const events: ReturnType<typeof applyAction> = [];
+    while (b.winner === null && b.round < MAX_BATTLE_ROUNDS) {
+      const action = chooseAction(state, b);
+      expect(isLegal(state, b, action), JSON.stringify(action)).toBe(true);
+      const done = applyAction(state, b, action);
+      expect(done.length).toBeGreaterThan(0);
+      events.push(...done);
+    }
+    expect(b.winner).toBe(0);
+    const round = events.findIndex((e) => e.type === "roundStarted");
+    const shots = events.flatMap((e, i) => (e.type === "strike" && e.attackerId === 2 ? [[i < round, e.targetId]] : []));
+    // Nobody to shoot at while both are subjugated; afterwards the enemy alone.
+    expect(shots.filter(([early]) => early)).toEqual([]);
+    expect(new Set(shots.map(([, target]) => target))).toEqual(new Set([3]));
   });
 });
 

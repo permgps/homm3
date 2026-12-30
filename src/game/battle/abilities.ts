@@ -21,7 +21,7 @@ import { castOnHit } from "./spells";
 // ---------------------------------------------------------------------------
 // Reading abilities
 
-function has(unit: BattleUnit, id: AbilityId): boolean {
+export function has(unit: BattleUnit, id: AbilityId): boolean {
   const def = stackDef(unit.creature, unit.path);
   return !!def && hasAbility(def, id);
 }

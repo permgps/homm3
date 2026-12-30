@@ -6,7 +6,7 @@ import type { BattleAction, BattleState, BattleUnit, GameState, Hex, Side } from
 import { castsOf, isBound, isShooter, reviveTargets, revivesLeft } from "./abilities";
 import type { BattleEvent } from "./events";
 import { BREATH_DIRECTIONS, breathDamage, breathLine, breathOf, breathe, breathsLeft, stacksOnLine } from "./lineBreath";
-import { rehearse } from "./rehearsal";
+import { rehearse, type Span } from "./rehearsal";
 import { attackFrom, attackHexes, bannerPercent, getUnit, rangedAttack, reachWith, reachable, shotRefusal, strikeTerms, type StrikeTerm } from "./rules";
 import { castRefusal, creatureCastAims } from "./spells";
 import { surroundingUnits } from "./surround";
@@ -297,11 +297,12 @@ type Blow = Pick<Extract<BattleEvent, { type: "strike" }>, "targetId" | "damage"
 
 const blowsOf = (events: BattleEvent[]): Blow[] => events.flatMap((e) => (e.type === "strike" || e.type === "breathHit" ? [{ targetId: e.targetId, damage: e.damage, killed: e.killed, retaliation: e.type === "strike" && e.retaliation }] : []));
 
-/** What the blows on one stack come to over the outcomes. */
-function hitOf(unit: BattleUnit, outcomes: Blow[][]): StrikeHit {
+/** What the blows on one stack come to over the outcomes, and `between` them where that is more. */
+function hitOf(unit: BattleUnit, outcomes: Blow[][], between?: Span): StrikeHit {
   const sums = outcomes.map((blows) => ({ damage: blows.reduce((n, e) => n + e.damage, 0), killed: blows.reduce((n, e) => n + e.killed, 0) }));
   const [damage, killed] = [sums.map((s) => s.damage), sums.map((s) => s.killed)];
-  return { unitId: unit.id, side: unit.side, min: Math.min(...damage), max: Math.max(...damage), killsMin: Math.min(...killed), killsMax: Math.max(...killed) };
+  const [low, high] = [between ?? { min: Infinity, killsMin: Infinity }, between ?? { max: 0, killsMax: 0 }];
+  return { unitId: unit.id, side: unit.side, min: Math.min(low.min, ...damage), max: Math.max(high.max, ...damage), killsMin: Math.min(low.killsMin, ...killed), killsMax: Math.max(high.killsMax, ...killed) };
 }
 
 /**
@@ -315,13 +316,14 @@ export function strikePreview(state: GameState, b: BattleState, unit: BattleUnit
   const target = getUnit(b, choice.targetId);
   const from = aim.standsAt(unit, choice.place);
   const s = striker(state, b, unit);
-  const outcomes = rehearse(state, seenBy(unit.side, b), unit.id, target.id, (copy) => {
+  const tried = rehearse(state, seenBy(unit.side, b), unit.id, target.id, (copy) => {
     const events: BattleEvent[] = [];
     aim.strike(state, copy, getUnit(copy, unit.id), choice, events);
     return events;
-  }).map(blowsOf);
-  const on = (u: BattleUnit): StrikeHit => hitOf(u, outcomes.map((blows) => blows.filter((e) => !e.retaliation && e.targetId === u.id)));
-  const answer = hitOf(unit, outcomes.map((blows) => blows.filter((e) => e.retaliation)));
+  });
+  const outcomes = tried.outcomes.map(blowsOf);
+  const on = (u: BattleUnit): StrikeHit => hitOf(u, outcomes.map((blows) => blows.filter((e) => !e.retaliation && e.targetId === u.id)), tried.between.get(u.id));
+  const answer = hitOf(unit, outcomes.map((blows) => blows.filter((e) => e.retaliation)), tried.between.get(unit.id));
   const others = new Set(outcomes.flat().flatMap((e) => (e.retaliation || e.targetId === target.id ? [] : [e.targetId])));
   return {
     target: on(target),

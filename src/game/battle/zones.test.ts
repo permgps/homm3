@@ -232,18 +232,31 @@ describe("zone of control: strikes and turns", () => {
   });
 
   it("a berserk stack walks by the same rules and is stopped by those it does not fight beside now", () => {
-    // Its own fellow at (3, 7) stops nobody; the enemy at (7, 5) is nearest and struck from the edge of its zone.
-    const state = flatWorld(8, 8);
-    const [own, foe] = [creature("tMover", { speed: 9 }), creature("tHolder")];
-    const b = battleOf([
-      { side: 1, creature: foe, count: 10, x: 7, y: 5 },
-      { side: 0, creature: own, count: 10, x: 3, y: 5 },
-    ]);
-    b.terrain = "sand";
-    b.units[1].effects = [control("berserk")];
-    const events = applyAction(state, b, { type: "defend" });
-    expect(events.some((e) => e.type === "strike" && e.attackerId === 2 && e.targetId === 1)).toBe(true);
-    expect([b.units[1].x, b.units[1].y]).toEqual([6, 5]);
+    // The nearest is its own fellow at (5, 5), two hexes away behind an obstacle. Row 4 is closed, so the one way leads
+    // below, by (3, 6), (3, 7), (4, 7) to (5, 6): four of its five steps, past the third stack at (5, 8), whose zone holds
+    // (4, 7). An enemy there ends the walk, and the berserk stack strikes that one.
+    const struck = (guardFightsBeside: boolean) => {
+      const state = flatWorld(8, 8);
+      const [own, foe] = [creature("tMover", { speed: 9 }), creature("tHolder")];
+      const b = battleOf(
+        [
+          { side: 1, creature: foe, count: 10, x: 5, y: 8 },
+          { side: 0, creature: own, count: 10, x: 3, y: 5 },
+          { side: 0, creature: own, count: 10, x: 5, y: 5 },
+          { side: 1, creature: foe, count: 10, x: 14, y: 0 },
+        ],
+        { obstacles: [...Array.from({ length: 15 }, (_, x) => 4 * 15 + x), 5 * 15 + 4, 6 * 15 + 4] },
+      );
+      b.terrain = "sand";
+      b.units[1].effects = [control("berserk")];
+      if (guardFightsBeside) Object.assign(b.units[0], { side: 0, effects: [control("hypnotize", 1)] });
+      const events = applyAction(state, b, { type: "defend" });
+      const [blow] = events.flatMap((e) => (e.type === "strike" && e.attackerId === 2 && !e.retaliation ? [e.targetId] : []));
+      return [blow, b.units[1].x, b.units[1].y];
+    };
+    expect(struck(false)).toEqual([1, 4, 7]);
+    // Subjugated, the same stack fights beside it now and holds no zone against it: the way to the fellow is open.
+    expect(struck(true)).toEqual([3, 5, 6]);
   });
 
   it("a teleport does not notice zones, from inside one and into another", () => {

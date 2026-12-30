@@ -9,8 +9,11 @@ import { rngStep } from "../core";
  * stored.
  */
 export interface Rehearsal extends BattleState {
-  dealt: (lo: number, hi: number, attacker: BattleUnit, target: BattleUnit) => number;
+  dealt: (lo: number, hi: number, attacker: BattleUnit, target: BattleUnit, by: DamageBy) => number;
 }
+
+/** The bounds of the same blow dealt by another number of creatures of the attacker. */
+export type DamageBy = (count: number) => [number, number];
 
 const isRehearsal = (b: BattleState): b is Rehearsal => "dealt" in b;
 
@@ -30,7 +33,7 @@ export function roll(b: BattleState, chance: number): boolean {
   return chance > 0 && random(b) < chance;
 }
 
-/** The damage of one blow: a whole number from `lo` to `hi`, each equally likely. */
-export function rollDamage(b: BattleState, lo: number, hi: number, attacker: BattleUnit, target: BattleUnit): number {
-  return isRehearsal(b) ? b.dealt(lo, hi, attacker, target) : lo + Math.floor(random(b) * (hi - lo + 1));
+/** The damage of one blow: a whole number from `lo` to `hi`, each equally likely. Only a rehearsal asks for `by`. */
+export function rollDamage(b: BattleState, lo: number, hi: number, attacker: BattleUnit, target: BattleUnit, by: DamageBy = () => [lo, hi]): number {
+  return isRehearsal(b) ? b.dealt(lo, hi, attacker, target, by) : lo + Math.floor(random(b) * (hi - lo + 1));
 }

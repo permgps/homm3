@@ -54,7 +54,7 @@ import type { BattleEvent } from "./events";
 import { hexDistance, hexGeometry, hexIndex, hexesAt, inField, occupiedHexes } from "./hex";
 import { supplyOf } from "./lineBreath";
 import { random } from "./rng";
-import { quake, quakeAllowed } from "./siege";
+import { quake, quakeAllowed, siegeBlocks } from "./siege";
 
 type Level = 0 | 1 | 2 | 3;
 type CastAction = Extract<BattleAction, { type: "cast" }>;
@@ -165,18 +165,25 @@ function unitOn(b: BattleState, h: Hex): BattleUnit | undefined {
   return b.units.find((u) => u.count > 0 && occupiedHexes(u).some((o) => o.x === h.x && o.y === h.y));
 }
 
-/** Inside the field, no natural obstacle, no blocking spell obstacle and no living unit other than `self`. */
-function hexFree(b: BattleState, h: Hex, self?: BattleUnit): boolean {
+/** What a place must have room for: how much a stack takes and which way it looks; its side and effects say whose gate it may stand in. */
+type Body = Pick<BattleUnit, "size" | "facing" | "side" | "effects">;
+
+/** The way the stacks of a side look when they come to the field. */
+const facingOf = (side: Side): 0 | 1 => (side === 0 ? 1 : 0);
+
+/** Inside the field, no natural obstacle, no blocking spell obstacle, no standing wall part and no living unit other than `self`. */
+function hexFree(b: BattleState, h: Hex, body: Body, self?: BattleUnit): boolean {
   if (!inField(b, h.x, h.y)) return false;
   const i = hexIndex(b, h.x, h.y);
   if (b.obstacles.includes(i) || b.spellObstacles.some((o) => o.hex === i && obstacleRule(o.obstacle)?.blocks)) return false;
+  if (siegeBlocks(b, i, body)) return false;
   const u = unitOn(b, h);
   return !u || u === self;
 }
 
-/** A unit of `creature` on `side` fits with its head on `head`. */
-function fitsAt(b: BattleState, size: 1 | 2, side: Side, head: Hex, self?: BattleUnit): boolean {
-  return hexesAt(size, side === 0 ? 1 : 0, head).every((h) => hexFree(b, h, self));
+/** The body fits with its head on `head`, looking the way it looks; `self` is the unit that leaves its present place for it. */
+function fitsAt(b: BattleState, body: Body, head: Hex, self?: BattleUnit): boolean {
+  return hexesAt(body.size, body.facing, head).every((h) => hexFree(b, h, body, self));
 }
 
 /** Free hexes of the field for a random obstacle: no unit, natural obstacle or spell obstacle. */
@@ -213,7 +220,7 @@ function controls(unit: BattleUnit): ActiveControl[] {
 const isSideSwitch = (e: Bonus): boolean => e.type === "control" && isControlMode(e.subtype) && CONTROL_RULES[e.subtype].switchesSide;
 
 /** The side the unit belongs to (a hypnotized unit fights for the other side but still belongs to its own). */
-export function ownerSide(unit: BattleUnit): Side {
+export function ownerSide(unit: Pick<BattleUnit, "side" | "effects">): Side {
   const sw = unit.effects.find(isSideSwitch);
   return sw ? (sw.value as Side) : unit.side;
 }
@@ -396,17 +403,19 @@ function summonHead(b: BattleState, side: Side, creature: string): Hex | null {
   const x = size === 2 ? edge + (side === 0 ? 1 : -1) : edge;
   const middle = Math.floor((b.height - 1) / 2);
   const rows = Array.from({ length: b.height }, (_, y) => y).sort((p, q) => Math.abs(p - middle) - Math.abs(q - middle) || p - q);
-  for (const y of rows) if (fitsAt(b, size, side, { x, y })) return { x, y };
+  const body: Body = { size, facing: facingOf(side), side, effects: [] };
+  for (const y of rows) if (fitsAt(b, body, { x, y })) return { x, y };
   return null;
 }
 
-/** The free head hex nearest to `unit` where a stack of its kind fits (ties: the lower hex index). */
+/** The free head hex nearest to `unit` where a new stack of its kind fits, looking as its side does (ties: the lower hex index). */
 function nearestFreeHead(b: BattleState, unit: BattleUnit): Hex | null {
   let best: Hex | null = null;
   let bestDistance = Infinity;
+  const body: Body = { size: unit.size, facing: facingOf(unit.side), side: unit.side, effects: [] };
   for (let y = 0; y < b.height; y++) {
     for (let x = 0; x < b.width; x++) {
-      if (!fitsAt(b, unit.size, unit.side, { x, y })) continue;
+      if (!fitsAt(b, body, { x, y })) continue;
       const d = hexDistance(unit, { x, y });
       if (d < bestDistance) {
         bestDistance = d;
@@ -430,7 +439,7 @@ function addUnit(state: GameState, b: BattleState, side: Side, creature: string,
     x: head.x,
     y: head.y,
     size: def.size,
-    facing: side === 0 ? 1 : 0,
+    facing: facingOf(side),
     shots: def.shots,
     retaliationsLeft: retaliationsOf(creature, original?.path),
     castsLeft: 0,
@@ -650,7 +659,7 @@ const EFFECTS: { [K in SpellEffectSpec["kind"]]: EffectRule<K> } = {
     refuse: (c) => {
       const u = c.affected[0];
       const to = c.action.to;
-      return !u || !to || !fitsAt(c.b, u.size, u.side, to, u);
+      return !u || !to || !fitsAt(c.b, u, to, u);
     },
     unit: (c, u, _e, _v, _index, events) => {
       const to = c.action.to;
