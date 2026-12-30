@@ -455,6 +455,8 @@ export class BattleSession implements BattlePlaybackHost {
 
   /** A panel button: wait, defend, the auto toggle, the handing over of the banner («Передать знамя»), the end of the tactics phase («Тактика: начать бой»), or a confirmed exit («Бежать», «Сдаться»). */
   command(kind: "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender" | "passBanner"): void {
+    // The last blow is still shown: nothing is left to order.
+    if (this.b.winner !== null) return;
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
@@ -478,7 +480,8 @@ export class BattleSession implements BattlePlaybackHost {
     this.strikes.drop();
     this.aim(null, null);
     this.taps.clear();
-    const machine = this.b.phase === "fight" ? machineTargets(game(), this.b, activeUnit(this.b)) : [];
+    // The last blow may still be shown: nobody acts in a battle that is over.
+    const machine = this.b.winner === null && this.b.phase === "fight" ? machineTargets(game(), this.b, activeUnit(this.b)) : [];
     this.scene.markTargets(on ? targets.flatMap((u) => occupiedHexes(u)).map((hex) => ({ hex })) : machine);
     sayBattle(on ? (useUI.getState().inputMode === "touch" ? t.battle.banner.choose : t.battle.banner.chooseMouse) : "", null);
   }

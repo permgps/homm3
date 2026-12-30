@@ -104,6 +104,18 @@ export const useExchangeUI = create<{ pair: [number, number] | null }>(() => ({ 
 /** The battle panel's commands besides spells (an exit is sent after its confirmation). */
 export type BattleCommandKind = "wait" | "defend" | "auto" | "endTactics" | "retreat" | "surrender" | "passBanner";
 
+/** Resolves when the options window is closed; at once when it is not open. */
+function optionsClosed(): Promise<void> {
+  if (!useUI.getState().settingsOpen) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = useUI.subscribe((now) => {
+      if (now.settingsOpen) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
 export class GameController implements PresenterHost {
   world!: World;
   private renderer: MapRenderer | null = null;
@@ -1024,6 +1036,8 @@ export class GameController implements PresenterHost {
     // A finished battle plays no turn: its result and what follows are the command's own adventure events.
     const events = ended ? (opening ?? []).filter((e) => !isBattleEvent(e)) : played;
     this.magic.reset();
+    // Options opened while the last blow was shown stand over the battle: the result comes when they are closed.
+    await optionsClosed();
 
     // The result dialog is shown over the battlefield; the rest after returning to the map.
     const split = events.findIndex((e) => e.type === "battleFinished") + 1;
@@ -1144,8 +1158,9 @@ export class GameController implements PresenterHost {
 
   /** Hero card of a battle side (a tap on the hero figure, the hero row, the «…» sheet). */
   showBattleHero(side: Side): void {
-    const battle = this.state.battle;
-    if (!battle || battle.sides[side].heroId === null) return;
+    // The battle on the screen: the state holds it no more while its last blow is shown.
+    const battle = useUI.getState().battle;
+    if (!battle || !this.state.heroes.some((h) => h.id === battle.sides[side].heroId)) return;
     audio.play("open", 0.4);
     battleUI.openHero(side);
   }

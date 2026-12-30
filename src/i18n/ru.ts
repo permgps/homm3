@@ -1210,6 +1210,9 @@ export const ru = {
     label: "Звания",
   },
 
+  /** The letters a word is divided into syllables by: the vowels, and those no syllable begins with. */
+  syllables: { vowels: "аеёиоуыэюя", neverFirst: "йьъ" },
+
   /** Secondary skills: a name and what each level (basic, advanced, expert) does, as short labels. */
   skills: {
     pathfinding: {
@@ -2005,6 +2008,8 @@ export const ru = {
     /** A save asked for in a battle when it is not the player's move. */
     held: {
       battlePlays: "Сохранить можно, когда настанет ваш ход",
+      /** The battle is over, and its last blow is still being shown. */
+      battleOver: "Бой окончен: сохранить можно, когда закроете его итог",
       autoBattle: "Сначала выключите автобой и дождитесь своего хода",
     },
     /** A save asked for outside a game (the main menu). */

@@ -101,7 +101,7 @@ After «Конец хода» the computer players move one after another. A ban
 | Action | Input |
 |--------|-------|
 | Save into a slot (`S`, system options «Сохранить») | Click or tap a slot row or its «Сохранить», confirm; a filled slot asks before it is replaced; the autosave row cannot be saved into; `Esc` or «Закрыть» closes |
-| Save in the middle of a battle | On your move, the placing of stacks included: `S`, `Esc` and «Сохранить» in the system options, or by touch «Сохранить» in the «…» sheet (on a tablet in the panel). The window lies over the battle; a spell, a strike or a stack for the banner that was being chosen is put down. While a blow is played, the enemy acts or «Автобой» is on, a short message says when saving is possible. The loaded game opens the same battle at the same move |
+| Save in the middle of a battle | On your move, the placing of stacks included: `S`, `Esc` and «Сохранить» in the system options, or by touch «Сохранить» in the «…» sheet (on a tablet in the panel). The window lies over the battle; a spell, a strike or a stack for the banner that was being chosen is put down. While a blow is played, the enemy acts or «Автобой» is on, a short message says when saving is possible; after the last blow that is when the window of the result has been closed. The loaded game opens the same battle at the same move |
 | Load a game (`L`, system options «Загрузить», main menu «Загрузить») | Click or tap an «Автосохранение» or slot row, or its «Загрузить»; with a game on the screen it asks to confirm |
 | Delete a save | «Удалить», confirm; a save of version 10 or 11 loads like a present one; a save of versions 1–9 is marked incompatible and offers only «Удалить» |
 
@@ -383,7 +383,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
-| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. A change acts from the next decision, also while «Автобой» is on; quick battles follow the same choice |
+| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. A change acts from the next decision, also while «Автобой» is on. Opened while the last blow is shown, the options stay over the battle, and the window of the result comes when they are closed; quick battles follow the same choice |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
 | The level of a stack | The number above its count, with the sign of its stage. On a small field, as on a phone, one low plate shows the count alone with a gold tick for each stage; the level is then in the turn queue, and on the field again when you zoom in. Its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |

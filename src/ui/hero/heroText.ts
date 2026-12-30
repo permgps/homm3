@@ -16,6 +16,23 @@ export function plain(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+const SHY = "\u00ad";
+const { vowels, neverFirst } = t.syllables;
+/** A vowel before one consonant and a vowel, or a vowel with a consonant before one to three more and a vowel. */
+const SYLLABLE_END = new RegExp(`[${vowels}](?:(?=[^${vowels}${neverFirst}][${vowels}])|[^${vowels}](?=[^${vowels}${neverFirst}]{1,3}[${vowels}]))`, "gi");
+
+/**
+ * The words with the places where a narrow cell may break them, with a hyphen: at the end of a syllable, with three
+ * letters or more on each side. Browsers do not know the syllables everywhere, and without such a place a long word
+ * leaves its cell or is torn between any two letters.
+ */
+export function breakable(words: string): string {
+  return words.replace(/\p{L}+/gu, (word) => {
+    const places = new Set([...word.matchAll(SYLLABLE_END)].map((m) => m.index + m[0].length));
+    return [...word].map((letter, i) => (i >= 3 && word.length - i >= 3 && places.has(i) ? SHY + letter : letter)).join("");
+  });
+}
+
 /** The name of what a bonus comes from. */
 export function sourceName(source: BonusSource): string {
   const s = t.hero.screen;

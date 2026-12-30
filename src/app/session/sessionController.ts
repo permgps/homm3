@@ -25,14 +25,15 @@ export interface SavesViewState {
 
 export const useSaves = create<SavesViewState>()(() => ({ open: false, mode: "load", rows: [] }));
 
-/** Why the game cannot be saved now: no game on the screen, a computer player's turn on the map, or a battle that is not at the player's move. */
-export type SaveHold = "notInGame" | "opponentTurn" | "autoBattle" | "battlePlays";
+/** Why the game cannot be saved now: no game on the screen, a computer player's turn on the map, or a battle that is not at the player's move, or whose last blow is still shown. */
+export type SaveHold = "notInGame" | "opponentTurn" | "autoBattle" | "battlePlays" | "battleOver";
 
 const HOLD_TEXT: Record<SaveHold, string> = {
   notInGame: t.saves.notInGame,
   opponentTurn: t.saves.busy,
   autoBattle: t.saves.held.autoBattle,
   battlePlays: t.saves.held.battlePlays,
+  battleOver: t.saves.held.battleOver,
 };
 
 /** What the session needs from the game controller. */
@@ -185,7 +186,7 @@ class SessionController {
    * Why the game cannot be saved now, or null when it can: the one place that decides it for the key, the buttons and
    * the window. In a battle only the player's own move will do (the tactics phase included): while a blow, a spell or
    * a step is played, or the enemy or «Автобой» acts, the state is ahead of the picture, and a save would hold what
-   * the player has not seen.
+   * the player has not seen. A battle that is over is saved with the game after it, when its result has been read.
    */
   saveHold(): SaveHold | null {
     const ui = useUI.getState();
@@ -193,6 +194,7 @@ class SessionController {
     if (ui.screen !== "game" || !this.host?.hasGame) return "notInGame";
     const inBattle = ui.battle !== null || this.host.state.battle !== null;
     if (!inBattle || this.host.battlePlayerTurn) return null;
+    if (ui.battle && ui.battle.winner !== null) return "battleOver";
     return ui.battleAuto ? "autoBattle" : "battlePlays";
   }
 
@@ -218,7 +220,9 @@ class SessionController {
 
   /** The saves window in save or load mode with the store's rows. A battle can be saved at the player's move (saveHold) but not left for another game. */
   openSaves(mode: "save" | "load"): void {
-    const inBattle = useUI.getState().screen === "game" && this.need().state.battle !== null;
+    // The battle on the screen counts too: the state holds it no more while its last blow is shown.
+    const { screen, battle } = useUI.getState();
+    const inBattle = screen === "game" && (battle !== null || this.need().state.battle !== null);
     if (mode === "save" ? this.saveHeld() : this.busy() || inBattle) return;
     if (inBattle) this.need().putDownAim();
     useUI.setState({ settingsOpen: false });

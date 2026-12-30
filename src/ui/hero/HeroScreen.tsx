@@ -51,7 +51,7 @@ import { InfoCard, type CardSpec } from "./InfoCard";
 import { PaperDoll, slotSprite } from "./PaperDoll";
 import { RankNames } from "./RankNames";
 import { SplitDialog } from "./SplitDialog";
-import { plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
+import { breakable, plain, signed, sourceName, specialtyOf, specialtyText } from "./heroText";
 import { useLongPress } from "./useLongPress";
 import { More } from "../More";
 import { UI_ICON_COLORS, cssColor } from "../../render/sprites";
@@ -219,7 +219,7 @@ function SkillCell({ skill, onCard }: { skill: Hero["skills"][number] | undefine
   return (
     <button type="button" className="slot hs-skill" data-skill={skill.id} aria-label={`${text.name}: ${t.hero.levelUp.levelWords[skill.level - 1]}`} {...press}>
       <SkillPicture skill={skill.id} level={skill.level} size={size} />
-      <span className="hs-skill-name">{text.name}</span>
+      <span className="hs-skill-name">{breakable(text.name)}</span>
       <span className="muted hs-sub">{t.hero.levelUp.levelWords[skill.level - 1]}</span>
     </button>
   );

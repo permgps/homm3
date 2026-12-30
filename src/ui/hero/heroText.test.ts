@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { FACTIONS, HEROES, SPELLS } from "../../game";
 import { t } from "../../i18n";
-import { rankLines, rankName, sourceName, specialtyText } from "./heroText";
+import { breakable, rankLines, rankName, sourceName, specialtyText } from "./heroText";
 
 const SPELL_IDS = Object.keys(SPELLS);
 const HERO_IDS = Object.keys(HEROES);
@@ -46,5 +46,18 @@ describe("the lines of a title", () => {
   it("a bonus of a title is named by the title in the breakdown of a value", () => {
     expect(sourceName({ kind: "rank", id: "warlord" })).toBe("Полководец");
     expect(rankName("noSuchTitle")).toBe("noSuchTitle");
+  });
+});
+
+describe("breakable", () => {
+  const shown = (words: string) => breakable(words).replaceAll("\u00ad", "-");
+
+  it("a long word may be broken between its syllables, never next to its edge", () => {
+    expect(["Командование", "Следопытство", "Артиллерия", "Дипломатия", "Лекарское дело"].map(shown)).toEqual(["Коман-до-ва-ние", "Сле-до-пыт-ство", "Артил-ле-рия", "Дип-ло-ма-тия", "Лекар-ское дело"]);
+  });
+
+  it("changes no letter, and leaves short words whole", () => {
+    for (const { name } of Object.values(t.skills)) expect(breakable(name).replaceAll("\u00ad", "")).toBe(name);
+    expect(["Удача", "Броня", "Натиск"].map(shown)).toEqual(["Удача", "Броня", "Натиск"]);
   });
 });

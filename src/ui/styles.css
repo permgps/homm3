@@ -2609,9 +2609,9 @@ label {
   opacity: 0.55;
 }
 
+/* A long name is broken only at the hyphens put into it (breakable in ui/hero/heroText.ts). */
 .hs-skill-name {
   font-size: 12px;
-  overflow-wrap: anywhere;
 }
 
 /* The «Связи» line: one button for each bond, the other hero's portrait and what it is to this one. */
