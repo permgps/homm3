@@ -1,6 +1,6 @@
 // Replenishing an advanced stack: base creatures of its line join it in a town where it could have advanced to its stage,
 // for the price of the stages it went through. docs/mechanics/creature-growth-paths.md#formula
-import { joinStack, kindKey, mergeStacks, newStack, splitOff, stackLevel, type ArmyRef, type ArmySlot, type Command, type CommandOutcome, type GameState, type RecruitSource, type Rejection, type Resources } from "../core";
+import { joinStack, mergeStacks, newStack, splitOff, stackLevel, stackMark, type ArmyRef, type ArmySlot, type Command, type CommandOutcome, type GameState, type RecruitSource, type Rejection, type Resources } from "../core";
 import { CREATURES, RESOURCE_IDS, entryExp } from "../content";
 import { mostThatFits } from "../hero";
 import { hasStageUpgrade, outOfPhase, placeInTown, stackAt, stagePrice, type AdvanceRefusal, type StackPlace } from "./advance";
@@ -117,7 +117,6 @@ export function replenishStack(state: GameState, cmd: Extract<Command, { type: "
   const price = priceOf(stack.creature, source, count);
   const owner = state.players[town.owner!];
   payCost(owner.resources, price);
-  owner.replenished = [...new Set([...(owner.replenished ?? []), kindKey(stack)])];
   const { army } = placeInTown(state, town, ref)!;
   let exp: number | undefined;
   if (source === "stock") town.available[CREATURES[stack.creature].tier - 1] -= count;
@@ -129,6 +128,7 @@ export function replenishStack(state: GameState, cmd: Extract<Command, { type: "
     else splitOff(from, count);
   }
   joinStack(stack, newStack(stack.creature, count, exp, stack.path));
+  owner.replenished = [...new Set([...(owner.replenished ?? []), stackMark(stack)])];
   // Only what was paid, and the place the stack has now: a used-up stack before it is gone.
   const cost = Object.fromEntries(RESOURCE_IDS.filter((r) => price[r]).map((r) => [r, price[r]])) as Partial<Resources>;
   return {

@@ -3,7 +3,7 @@
 // and walking toward the best goal with planRoute and moveStep. Each command is checked with the pure
 // queries the rules use, so the core accepts it. docs/mechanics/adventure-ai.md#one-command-at-a-time
 import { DIRS8, inBounds, tileIndex, type Command, type Hero, type MapObject, type MonsterObject, type Point } from "../core";
-import { CREATURES, mapObjectDef } from "../content";
+import { CREATURES, freshStack, mapObjectDef } from "../content";
 import { AI_GOLD_RESERVE, AI_SKILL_PRIORITY, DWELLING_FREE_TIER } from "../config";
 import { CELL_VISIT, metStack } from "../world";
 import { pendingRank } from "../hero";
@@ -28,7 +28,7 @@ import {
 import { bestRank } from "./ranks";
 import { aiGrowthWalk } from "./growthWalk";
 import { aiSally } from "./sally";
-import { aiTakesRecruits } from "./stacks";
+import { aiPlaceFor, aiTakesRecruits } from "./stacks";
 
 /** The player's heroes in id order (garrison heroes included). */
 function ownHeroes(ctx: AiContext): Hero[] {
@@ -162,14 +162,18 @@ function engageCommand(ctx: AiContext, hero: Hero): Command | null {
   return null;
 }
 
-/** Hiring at the own map dwelling the hero stands on: as many as the stock, the army's room and the reserve allow. */
+/**
+ * Hiring at the own map dwelling the hero stands on: as many as the stock and the reserve allow. When the first stack of the
+ * kind is close to its next stage, the command names another one or a free place (aiPlaceFor); without one they stay.
+ */
 function dwellingCommand(ctx: AiContext, hero: Hero): Command | null {
   const obj = ctx.state.objects.find((o) => o.kind === "dwelling" && o.x === hero.x && o.y === hero.y);
   if (obj?.kind !== "dwelling" || obj.owner !== ctx.playerId || obj.available <= 0) return null;
   const def = CREATURES[obj.creature];
-  if (!def || !aiTakesRecruits(hero.army, obj.creature)) return null;
+  const toSlot = def ? aiPlaceFor(hero.army, freshStack(obj.creature, 1)) : null;
+  if (toSlot === null) return null;
   const count = def.tier === DWELLING_FREE_TIER ? obj.available : aiAffordableCount(ctx, def.cost, obj.available);
-  return count > 0 ? { type: "recruitAtDwelling", heroId: hero.id, objectId: obj.id, count } : null;
+  return count > 0 ? { type: "recruitAtDwelling", heroId: hero.id, objectId: obj.id, count, ...(!aiTakesRecruits(hero.army, obj.creature) && { toSlot }) } : null;
 }
 
 /**

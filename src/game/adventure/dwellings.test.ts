@@ -169,6 +169,34 @@ describe("recruiting", () => {
     expect(recruitAtDwelling(state, hero.id, d.id, 1).ok).toBe(true);
   });
 
+  it("a named place gives a stack of their own beside the first of their kind, or joins the stack of the kind there", () => {
+    // brief: docs/mechanics/creature-dwellings.md#formula — the hired stand in the place the command names
+    const { state, hero } = world();
+    const base = testCreature(1);
+    hero.army = [{ creature: base, count: 5, exp: 20 }];
+    const d = place(state, base, { owner: 0 });
+    standAt(hero, d);
+    expect(recruitAtDwelling(state, hero.id, d.id, 2, 1).ok).toBe(true);
+    expect(hero.army).toEqual([{ creature: base, count: 5, exp: 20 }, { creature: base, count: 2 }]);
+    expect(recruitAtDwelling(state, hero.id, d.id, 3, 1).ok).toBe(true);
+    expect(hero.army).toEqual([{ creature: base, count: 5, exp: 20 }, { creature: base, count: 5 }]);
+  });
+
+  it("refuses the place of another creature, a free place of a full army and what is no place, and changes nothing", () => {
+    // brief: docs/mechanics/creature-dwellings.md#formula — a place outside 0…6 is "invalid", one of another creature "rule"
+    const other = { creature: testCreature(2), count: 1 };
+    const full = Array.from({ length: 7 }, () => ({ ...other }));
+    for (const [army, toSlot, reason] of [[[other], 0, "rule"], [full, 6, "rule"], [[other], 7, "invalid"], [[other], -1, "invalid"], [[other], 0.5, "invalid"]] as const) {
+      const { state, hero } = world();
+      hero.army = army.map((s) => ({ ...s }));
+      const d = place(state, testCreature(1), { owner: 0 });
+      standAt(hero, d);
+      const before = JSON.stringify(state);
+      expect(recruitAtDwelling(state, hero.id, d.id, 1, toSlot), `place ${toSlot}`).toEqual({ ok: false, reason });
+      expect(JSON.stringify(state)).toBe(before);
+    }
+  });
+
   it("is refused for a hero not standing at it, a missing dwelling, and a dwelling of another player", () => {
     // brief: docs/mechanics/creature-dwellings.md#tests — only at the dwelling, only the owner
     const { state, hero } = world();

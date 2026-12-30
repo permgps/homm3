@@ -49,7 +49,6 @@ const PLACES: Record<string, Record<string, string>> = {
     'if (exit.kind === "retreat") hero.army': "a hero that fled: base creatures",
     "hero.army = hero.army.filter": "the fallen leave the army",
   },
-  "adventure/dwellings.ts": { "addStack(hero.army, freshStack(dwelling.creature, count));": "the hire at a map dwelling: base creatures" },
   "adventure/veterans.ts": { "replaceStack(army, unit.slot": "a stack returns from a battle to its own place, no larger than it left" },
   "adventure/visitables.ts": { "const freed = createHero(": "a freed prisoner: base creatures" },
   "hero/army.ts": {

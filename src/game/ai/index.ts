@@ -14,6 +14,7 @@ export * from "./captivity";
 export * from "./errands";
 export * from "./goals";
 export * from "./growth";
+export * from "./growthRegion";
 export * from "./growthWalk";
 export * from "./hero";
 export * from "./lands";

@@ -1,7 +1,7 @@
 // Authority: the limit of the summed weight of the advanced stacks a hero leads, and the one way a joining army takes its
 // place under it. Every place that gives a hero an advanced stack asks here (authorityGuard.test.ts looks for others).
 // docs/mechanics/creature-growth-paths.md#formula
-import { addStack, appendStack, newStack, splitOff, stackFits, type ArmySlot, type Hero } from "../core";
+import { MAX_ARMY_SLOTS, addStack, appendStack, joinStack, newStack, sameKind, splitOff, stackFits, type ArmySlot, type Hero, type Rejection } from "../core";
 import { CREATURES, STAGES } from "../content";
 import { AUTHORITY_BASE, AUTHORITY_PER_LEVEL, AUTHORITY_PER_LEVEL_SQUARED, AUTHORITY_WEIGHT_BY_TIER } from "../config";
 
@@ -48,11 +48,30 @@ export function mostThatFits(army: readonly ArmySlot[], stack: ArmySlot, level: 
   return mostOfWeight(army, creatureWeight(stack.creature), stack.count, level);
 }
 
-/** The army with the stack merged into its equal one or in a free place; the army itself is not changed. */
-export function armyWith(army: readonly ArmySlot[], stack: ArmySlot): ArmySlot[] {
+/**
+ * The army with the stack merged into its equal one or in a free place; with `toSlot`: merged into the equal stack there, or a
+ * stack of its own when that place is free. The army itself is not changed.
+ */
+export function armyWith(army: readonly ArmySlot[], stack: ArmySlot, toSlot?: number): ArmySlot[] {
   const joined = army.map((s) => ({ ...s }));
-  addStack(joined, stack);
+  if (toSlot === undefined) addStack(joined, stack);
+  else if (joined[toSlot]) joinStack(joined[toSlot], stack);
+  else appendStack(joined, stack);
   return joined;
+}
+
+/**
+ * The army with a hired stack, by one rule for a town and a map dwelling: in its equal one or a free place, with `toSlot` in the
+ * place named. Or why not: "invalid" for what is no place, "rule" without room or for the place of another creature,
+ * "authority" for more than a hero of `level` may lead (nobody leads a garrison without a hero). Pure.
+ */
+export function armyWithHired(army: readonly ArmySlot[], hired: ArmySlot, toSlot?: number, level?: number): ArmySlot[] | Rejection {
+  if (toSlot !== undefined && (!Number.isInteger(toSlot) || toSlot < 0 || toSlot >= MAX_ARMY_SLOTS)) return "invalid";
+  // A place past the army's end is free.
+  const occupant = toSlot === undefined ? undefined : army[toSlot];
+  if (occupant ? !sameKind(occupant, hired) : toSlot === undefined && !stackFits(army, hired)) return "rule";
+  const after = armyWith(army, hired, toSlot);
+  return level === undefined || fitsAuthority(army, after, level) ? after : "authority";
 }
 
 /** What came of an army that joined another one: the whole, the stacks that were taken and those that were not. */

@@ -117,7 +117,7 @@ In an ordinary game the three commands of this mode are refused with `rule`.
 
 ### The computer player
 
-It plays with the functions an ordinary game gives it and with the same conditions: titles and levels first, then ransom and service, then towns (building, advancing and replenishing stacks, hiring, handing stacks to the heroes there, a spell book), then the way of a hero to an own region where a ready stack of its can advance ([adventure-ai](adventure-ai.md#growth-of-stacks)), then errands. New are only four steps, in this order, and what they read is `regionView` alone.
+It plays with the functions an ordinary game gives it and with the same conditions: titles and levels first, then ransom and service, then towns (building, advancing and replenishing stacks, hiring, handing stacks to the heroes there, a spell book), then the way of a hero to an own region where a ready stack of its can advance ([adventure-ai](adventure-ai.md#growth-of-stacks)), then errands. A hero that would leave its region without defence by going for a stage first leaves one of its stacks there as the garrison, or stays when it has none to leave. New are only four steps, in this order, and what they read is `regionView` alone.
 
 1. **Fetching.** Where the difficulty merges armies, its strongest hero goes for the stacks of an own garrison that find room in its army, if no enemy hero would threaten that region left empty.
 2. **A region under threat** gets the strongest hero that may leave its own: an enemy hero seen in a neighbouring region is at least `AI_ATTACK_RATIO` times as strong as the region's defenders. A hero may leave when its region is not under threat without it.

@@ -90,7 +90,7 @@ applyWeeklyGrowth(state):                                                     //
 onBuilt(town, "dwellingN"):   town stock[N] += base growth of tier N           // first-week stock, no other term
 onBuilt(town, "dwellingNUpgrade1"): nothing                                    // shared stock
 
-recruit(state, townId, creature, count, to: "garrison" | "visiting"):
+recruit(state, townId, creature, count, to: "garrison" | "visiting", toSlot?):
     town owned by the current player                                          // else refused
     tier     = the tier of the town's faction with this base creature                 // else refused
     built: "dwelling<tier>"                                                   // else refused
@@ -98,7 +98,7 @@ recruit(state, townId, creature, count, to: "garrison" | "visiting"):
     cost[r]  = CREATURES[creature].cost[r] * count, every resource r
     player's resources >= cost                                                // else refused "resources"
     army = to == "garrison" ? town.garrison : the army of the visiting hero, who must stand at the town's entrance   // else refused
-    slot = the stack of `creature` in army, else the first empty slot (< MAX_ARMY_SLOTS)   // else refused
+    slot = toSlot when given: a stack of `creature` or an empty slot, else the stack of `creature` in army, else the first empty slot (< MAX_ARMY_SLOTS)   // else refused
     pay cost; town stock[tier] -= count; army[slot] += count of creature; event creaturesRecruited
 ```
 

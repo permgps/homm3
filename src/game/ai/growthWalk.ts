@@ -1,11 +1,12 @@
-// The way of a hero to a town where one of its stacks can advance, on the open map; the regions mode has its own (./lands).
+// The way of a hero to a town where one of its stacks can advance, on the open map; the regions mode has its own (./growthRegion).
 // Pure; the route is part of the state, so nothing else has to be kept for a save.
 // docs/mechanics/adventure-ai.md#growth-of-stacks
 import type { Hero, TownObject } from "../core";
 import { stackReady } from "../content";
-import { AI_LEAVE_DAYS, AI_MAX_GOAL_DAYS } from "../config";
-import { aiChooseGoal, aiHeroGoals, aiLeftOpen, aiOwnTowns, aiRouteFits, aiWay, type AiChoice, type AiContext, type AiGoal } from "./goals";
+import { AI_MAX_GOAL_DAYS } from "../config";
+import { aiChooseGoal, aiHeroGoals, aiOwnTowns, aiRouteFits, aiWalkTo, type AiChoice, type AiContext, type AiGoal } from "./goals";
 import { aiAdvanceAt } from "./growth";
+import { aiMayLeave } from "./upgrades";
 
 const at = (a: { x: number; y: number } | undefined, b: { x: number; y: number }): boolean => !!a && a.x === b.x && a.y === b.y;
 
@@ -25,7 +26,7 @@ function townGoals(ctx: AiContext, hero: Hero): AiGoal[] {
   const goals = aiOwnTowns(ctx).flatMap((town): AiGoal[] => {
     if (at(hero, town)) return [];
     const begun = at(hero.path[hero.path.length - 1], town);
-    const way = aiWay(ctx, hero, town);
+    const way = aiWalkTo(ctx, hero, town);
     if (!way || !aiAdvanceAt(ctx, hero, town, way.days, begun)) return [];
     return [{ kind: "advanceInTown", tile: { x: town.x, y: town.y }, ...way, score: -way.days }];
   });
@@ -42,7 +43,7 @@ export function aiGrowthWalk(ctx: AiContext, hero: Hero): AiChoice | "stay" | nu
   if (!hero.army.some(stackReady) || aiHeroGoals(ctx, hero).some((g) => g.kind === "defendTown")) return null;
   const here: TownObject | undefined = aiOwnTowns(ctx).find((t) => at(hero, t));
   const waits = here !== undefined && aiAdvanceAt(ctx, hero, here, ctx.level.buildEveryDays) !== null;
-  if (!waits && here && aiLeftOpen(ctx, here, AI_LEAVE_DAYS)) return null;
+  if (!waits && here && !aiMayLeave(ctx, hero, here)) return null;
   const towns = waits ? [] : townGoals(ctx, hero);
   if (!waits && towns.length === 0) return null;
   return capture(ctx, hero) ?? (waits ? "stay" : aiChooseGoal(ctx, hero, towns, AI_MAX_GOAL_DAYS));

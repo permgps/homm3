@@ -55,6 +55,9 @@ export function sameKind(a: StackKind, b: StackKind): boolean {
 /** The kind of a stack as one word: equal for two stacks that may become one. */
 export const kindKey = ({ creature, path = [] }: StackKind): string => [creature, ...path].join(",");
 
+/** The stack as one word, by which it is found again as long as nobody joins or leaves it and it learns nothing. */
+export const stackMark = (stack: ArmySlot): string => `${kindKey(stack)}:${stack.count}:${stack.exp ?? 0}`;
+
 /** The two stacks as one: their experience is the average weighted by the numbers of creatures, rounded down. Pure. */
 export function mergeStacks(into: ArmySlot, from: ArmySlot): ArmySlot {
   const count = into.count + from.count;

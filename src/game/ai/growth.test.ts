@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { PLAYER_COLOR_IDS, stackLevel, type ArmySlot, type Command, type GameState, type Hero, type Resources, type TownObject } from "../core";
 import { createWorld, type World } from "../world";
-import { planRoute, startNewDay, stepHero } from "../adventure";
+import { planRoute, recruitAtDwelling, startNewDay, stepHero } from "../adventure";
 import { moveStack, splitArmyStack } from "../hero";
 import { advanceStack, build, recruit, replenishStack } from "../town";
 import { addHero, addMonster, addTown, flatWorld } from "../testing";
@@ -18,6 +18,9 @@ const UPGRADED = [...BASE, "dwelling1Upgrade1"];
 const slingers = (count: number, exp = 30): ArmySlot => ({ creature: "slinger", count, exp });
 /** Seven kinds of neutral or advanced stacks: an army without a free place and without anything to advance or to replenish here. */
 const FILLED: ArmySlot[] = ["militia", "tusker", "poisonSwarm", "rogueBear", "bristleback", "royalSwarm"].map((creature) => ({ creature, count: 1 }));
+
+/** Six other kinds, nothing of which a hero with FILLED can take. */
+const OTHERS: ArmySlot[] = ["shieldbearer", "crossbowman", "wolfhound", "hornetSwarm", "boar", "falconer"].map((creature) => ({ creature, count: 1 }));
 
 /** A 40 × 24 grass map that two computer players see whole; day 1 is no building day, day 2 is. */
 function field(gold: Partial<Resources> = {}): GameState {
@@ -74,6 +77,8 @@ function apply(world: World, cmd: Command): void {
         return moveStack(state, cmd.from, cmd.fromSlot, cmd.to, cmd.toSlot, cmd.count).ok;
       case "recruit":
         return recruit(state, cmd).ok;
+      case "recruitAtDwelling":
+        return recruitAtDwelling(state, cmd.heroId, cmd.objectId, cmd.count, cmd.toSlot).ok;
       case "build":
         return build(state, cmd.townId, cmd.building).ok;
       case "advanceStack":
@@ -127,14 +132,71 @@ describe("experience gathers in separate stacks", () => {
     expect(hero.army).toEqual([slingers(5), { creature: "slinger", count: 20 }]);
   });
 
-  it("without another place they stay in the town, not hired", () => {
+  it("beside a close first stack of the garrison they take a free place or join another stack of their kind", () => {
+    /** The visiting hero's army is full and has nobody to take them, or there is no hero. */
+    const hired = (garrison: ArmySlot[], withHero: boolean) => {
+      const state = field({ gold: 5000 });
+      const home = town(state, 5, 5, BASE);
+      home.available[0] = 10;
+      home.garrison = garrison;
+      if (withHero) visitor(state, home, [slingers(5), ...FILLED]);
+      play(state, 1, () => home.available[0] === 0);
+      return { left: home.available[0], garrison: home.garrison };
+    };
+    for (const withHero of [true, false]) {
+      expect(hired([slingers(3, 20)], withHero), `a free place, hero ${withHero}`).toEqual({ left: 0, garrison: [slingers(3, 20), { creature: "slinger", count: 10 }] });
+      const others = OTHERS.slice(0, 5);
+      const full = [slingers(3, 20), ...others, { creature: "slinger", count: 4 }];
+      expect(hired(full, withHero), `another stack, hero ${withHero}`).toEqual({ left: 0, garrison: [slingers(3, 20), ...others, { creature: "slinger", count: 14 }] });
+    }
+  });
+
+  it("a full garrison sends them to the free place of the hero beside its close stack", () => {
     const state = field({ gold: 5000 });
     const home = town(state, 5, 5, BASE);
     home.available[0] = 10;
-    home.garrison = [slingers(3, 20)];
+    home.garrison = [slingers(3, 20), ...OTHERS];
+    const hero = visitor(state, home, [slingers(5)]);
+    play(state, 1, () => home.available[0] === 0);
+    expect(hero.army).toEqual([slingers(5), { creature: "slinger", count: 10 }]);
+  });
+
+  it("without a free place and another stack they stay in the town, not hired", () => {
+    const state = field({ gold: 5000 });
+    const home = town(state, 5, 5, BASE);
+    home.available[0] = 10;
+    home.garrison = [slingers(3, 20), ...OTHERS];
     visitor(state, home, [slingers(5), ...FILLED]);
     expect(decide(state)).toBeNull();
     expect(home.available[0]).toBe(10);
+  });
+});
+
+describe("recruits of a map dwelling", () => {
+  /** A hero at its player's dwelling with ten slingers for hire, after it hired what it wanted. */
+  const hired = (army: ArmySlot[]) => {
+    const state = field({ gold: 5000 });
+    const hero = walker(state, 5, 10, army);
+    const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 5, y: 10, creature: "slinger", owner: 0, available: 10 };
+    state.objects.push(dwelling);
+    play(state, 1, () => dwelling.available === 0);
+    return { left: dwelling.available, army: hero.army };
+  };
+
+  it("join the first stack of their kind when it is not close", () => {
+    expect(hired([slingers(5, 10)])).toEqual({ left: 0, army: [{ creature: "slinger", count: 15, exp: 3 }] });
+  });
+
+  it("beside a close first stack they become a stack of their own in a free place", () => {
+    for (const exp of [20, 30]) expect(hired([slingers(5, exp)]), `experience ${exp}`).toEqual({ left: 0, army: [slingers(5, exp), { creature: "slinger", count: 10 }] });
+  });
+
+  it("beside a close first stack they join another stack of their kind", () => {
+    expect(hired([slingers(5), ...OTHERS.slice(0, 5), { creature: "slinger", count: 4 }])).toEqual({ left: 0, army: [slingers(5), ...OTHERS.slice(0, 5), { creature: "slinger", count: 14 }] });
+  });
+
+  it("without a free place and another stack they are not hired", () => {
+    expect(hired([slingers(5), ...OTHERS])).toEqual({ left: 10, army: [slingers(5), ...OTHERS] });
   });
 });
 
@@ -164,16 +226,29 @@ describe("a hero leads a ready stack to a town", () => {
     }
   });
 
-  it("not to a town that would have to build an upgrade another own town has: none builds a second one", () => {
-    for (const far of [BASE, UPGRADED]) {
-      const state = field({ gold: 3000, wood: 20 });
-      const near = town(state, 10, 10, BASE);
-      // More than three days away: no town to go to itself.
-      town(state, 39, 23, far);
-      const hero = walker(state, 2, 2, [slingers(10)]);
-      chest(state, 2, 6);
-      expect(decide(state), far.join()).toEqual(to(hero, far === BASE ? near : { x: 2, y: 6 }));
-    }
+  it("where it can be built although another own town has it, when that one is out of reach", () => {
+    const state = field({ gold: 3000, wood: 20 });
+    const near = town(state, 10, 10, BASE);
+    // More than three days away.
+    town(state, 39, 23, UPGRADED);
+    const hero = walker(state, 2, 2, [slingers(10)]);
+    chest(state, 2, 6);
+    expect(decide(state)).toEqual(to(hero, near));
+    expect(play(state, 4, () => hero.army.some((s) => s.creature === "hurler"))).toEqual([`${near.x},${near.y}`]);
+    expect(near.built).toContain("dwelling1Upgrade1");
+    expect(hero.army).toEqual([{ creature: "hurler", count: 10, exp: 30 }]);
+  });
+
+  it("to the one that has the upgrade when it is within reach: no second one is built", () => {
+    const state = field({ gold: 3000, wood: 20 });
+    const near = town(state, 10, 10, BASE);
+    const far = town(state, 25, 10, UPGRADED);
+    // Nobody to hire for the gold that comes in on the way.
+    state.players[0].tavern = [null, null];
+    const hero = walker(state, 2, 2, [slingers(10)]);
+    expect(decide(state)).toEqual(to(hero, far));
+    expect(play(state, 4, () => hero.army.some((s) => s.creature === "hurler"))).toEqual([`${far.x},${far.y}`]);
+    expect(near.built).not.toContain("dwelling1Upgrade1");
   });
 
   it("not where a new dwelling goes before the upgrade", () => {
@@ -306,6 +381,29 @@ describe("the upgrades of the dwellings", () => {
     expect(orders([...BASE, "tavern", "townHall", "dwelling2"], 10, 1)).toEqual(["mageGuild1"]);
   });
 
+  it("are built for a stack that cannot go to the town that has them: of the garrison, or of a hero that would leave its town open", () => {
+    for (const who of ["garrison", "hero"] as const) {
+      const state = field({ gold: 3000, wood: 5 });
+      state.day = 2;
+      const here = town(state, 10, 10, BASE);
+      town(state, 25, 10, UPGRADED);
+      // A player without a hero on the map would keep the gold for one.
+      walker(state, 35, 20, [{ creature: "militia", count: 1 }]);
+      if (who === "garrison") here.garrison = [slingers(10)];
+      else visitor(state, here, [slingers(10)]);
+      expect(decide(state), who).toEqual({ type: "build", townId: here.id, building: "dwelling1Upgrade1" });
+    }
+  });
+
+  it("are not built a second time for a hero that is no more than close and can get to the town that has them", () => {
+    const state = field({ gold: 3000, wood: 5 });
+    state.day = 2;
+    const here = town(state, 10, 10, BASE);
+    town(state, 25, 10, UPGRADED);
+    visitor(state, here, [slingers(10, 20)]);
+    expect(decide(state)).not.toMatchObject({ building: "dwelling1Upgrade1" });
+  });
+
   it("wait for a new dwelling that three days of income pay", () => {
     // Spendable 1000 and 3 × 500: the fourth dwelling costs 2000, wood and ore.
     const built = [...BASE, "dwelling2", "blacksmith"];
@@ -376,6 +474,53 @@ describe("replenishing", () => {
     expect(stackLevel(after(60, 2).exp)).toBe(stackLevel(60) - 4);
     // Within 10 experience of its limit of 80 a stack is left alone.
     expect(after(70)).toEqual({ creature: "hurler", count: 20, exp: 70 });
+  });
+});
+
+describe("replenishing several stacks of one kind", () => {
+  const hurlers = (exp = 60): ArmySlot => ({ creature: "hurler", count: 20, exp });
+
+  it("every one in the turn, by two levels each", () => {
+    const state = field({ gold: 50_000 });
+    const heroes = [5, 25].map((x) => {
+      const home = town(state, x, 5, UPGRADED);
+      home.builtToday = true;
+      home.available[0] = 100;
+      return visitor(state, home, [hurlers(), ...FILLED]);
+    });
+    play(state, 1, () => false);
+    for (const hero of heroes) expect(hero.army[0].count, `hero ${hero.id}`).toBeGreaterThan(20);
+  });
+
+  it("not again one that went from the garrison to a hero", () => {
+    const state = field({ gold: 50_000 });
+    const home = town(state, 5, 5, UPGRADED);
+    home.builtToday = true;
+    home.available[0] = 100;
+    home.garrison = [hurlers()];
+    const hero = visitor(state, home, [{ creature: "militia", count: 50 }]);
+    const world = createWorld(state);
+    for (let n = 0; n < 50; n++) {
+      const cmd = nextAiCommand(world, 0);
+      if (!cmd || !["replenishStack", "recruit", "moveStack"].includes(cmd.type)) break;
+      apply(world, cmd);
+    }
+    const stack = hero.army.find((s) => s.creature === "hurler")!;
+    expect(stackLevel(stack.exp)).toBe(stackLevel(60) - 2);
+  });
+});
+
+describe("the gold kept for growth", () => {
+  it("is kept for a stack that can get to the upgrade, not for one whose town is out of reach", () => {
+    // 900 to spend, a slinger costs 45, the stage of twenty 460.
+    for (const [x, y, count] of [[28, 18, 9], [2, 2, 20]] as const) {
+      const state = field({ gold: 1900 });
+      const home = town(state, 36, 20, UPGRADED);
+      home.available[0] = 100;
+      home.builtToday = true;
+      walker(state, x, y, [slingers(20)]);
+      expect(decide(state), `from ${x},${y}`).toMatchObject({ type: "recruit", townId: home.id, count });
+    }
   });
 });
 

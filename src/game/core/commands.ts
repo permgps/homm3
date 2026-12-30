@@ -105,8 +105,11 @@ export type Command =
   | { type: "letFlee"; heroId: number; monsterId: number }
   /** Orders a building in a town (a key of TOWN_BUILDINGS[town.faction]); at most one a day per town. */
   | { type: "build"; townId: number; building: string }
-  /** Hires `count` of `creature`, the base one of a tier, from the tier's stock into the garrison or the visiting hero's army. */
-  | { type: "recruit"; townId: number; creature: string; count: number; to: "garrison" | "visiting" }
+  /**
+   * Hires `count` of `creature`, the base one of a tier, from the tier's stock into the garrison or the visiting hero's army:
+   * into the first stack of the kind, else a free slot; with `toSlot` into the stack of the kind there or into that free slot.
+   */
+  | { type: "recruit"; townId: number; creature: string; count: number; to: "garrison" | "visiting"; toSlot?: number }
   /** The whole stack in `slot` of the garrison or of a hero in the town becomes `to`, a creature of its next stage, for gold. */
   | { type: "advanceStack"; townId: number; ref: ArmyRef; slot: number; to: string }
   /** `count` base creatures of its line join the advanced stack in `slot`: from the town's stock, or from an own stack in the town. */
@@ -136,8 +139,8 @@ export type Command =
    * own town of a town jump (the shell always sends it; omitted, the rule's single town is used).
    */
   | { type: "castAdventureSpell"; heroId: number; spell: string; target?: Point; townId?: number }
-  /** Hires `count` creatures of a map dwelling the hero stands at (its player's own) into the hero's army. */
-  | { type: "recruitAtDwelling"; heroId: number; objectId: number; count: number }
+  /** Hires `count` creatures of a map dwelling the hero stands at (its player's own) into the hero's army; `toSlot` as in `recruit`. */
+  | { type: "recruitAtDwelling"; heroId: number; objectId: number; count: number; toSlot?: number }
   /** Regions mode, gathering: the hero goes to another own region (its town's id) through own regions, at any distance. */
   | { type: "moveHeroToRegion"; heroId: number; regionId: number }
   /** Regions mode: the gathering of the present player ends, its campaign begins. */

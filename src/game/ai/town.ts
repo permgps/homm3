@@ -4,7 +4,7 @@
 // Each command is checked with the pure queries the rules use (canBuild, the stock and the army's room, the
 // tavern's place), and every payment keeps AI_GOLD_RESERVE gold. docs/mechanics/adventure-ai.md
 import type { Command, TownObject } from "../core";
-import { CREATURES, TOWN_BUILDINGS, dwellingStage, type BuildingDef } from "../content";
+import { CREATURES, TOWN_BUILDINGS, dwellingStage, freshStack, type BuildingDef } from "../content";
 import { AI_BUILD_ORDER, AI_GOLD_RESERVE, SPELL_BOOK_PRICE, TAVERN_SLOTS, type AiBuildStep } from "../config";
 import { turnDays } from "../adventure";
 import { armyStrength } from "../hero";
@@ -12,8 +12,10 @@ import { hasSpellBook } from "../magic";
 import { canBuild, garrisonHero, garrisonRow, hasMageGuild, heroesOnMap, hirePrice, hireRefusal, isGarrisonHero, visitingHero } from "../town";
 import { aiAffordableCount, aiCanPay, aiHireable, aiOwnTowns, aiPick, type AiContext } from "./goals";
 import { aiAdvanceCommand, aiGrowthSavings, aiHandOverCommand, aiReplenishCommand } from "./growth";
+import { aiGrowthRegion } from "./growthRegion";
+import { heroesInTown } from "./armies";
 import { aiHeroesInSight } from "./regions";
-import { aiTakesRecruits } from "./stacks";
+import { aiPlaceFor, aiTakesRecruits } from "./stacks";
 import { aiDwellingFirst, aiMayBuild, aiNeededUpgrades, aiOpenSteps } from "./upgrades";
 
 /** Whether the tree row is what the build step names (its kind, and its level, tier and stage when given). */
@@ -61,14 +63,22 @@ function buildCommand(ctx: AiContext, town: TownObject): Command | null {
 /**
  * Recruiting, from the highest tier down: the tier's base creature, as many as the stock and the gold beside the reserve
  * and what is kept for growth allow, into the visiting hero's army when it takes recruits (aiTakesRecruits), else the garrison.
+ * Where the first stack of the kind may not take them in either, they get a place named: another stack of the kind or a free
+ * slot (aiPlaceFor), the hero's before the garrison's. Without one they stay in the town.
  */
 function recruitCommand(ctx: AiContext, town: TownObject): Command | null {
   const visitor = visitingHero(ctx.state, town);
+  const armies = [...(visitor ? [{ to: "visiting" as const, army: visitor.army }] : []), { to: "garrison" as const, army: garrisonRow(ctx.state, town) }];
   for (const { creature, stock } of aiHireable(town)) {
     const count = aiAffordableCount(ctx, CREATURES[creature].cost, stock, aiGrowthSavings(ctx));
     if (count < 1) continue;
-    const to = visitor && aiTakesRecruits(visitor.army, creature) ? "visiting" : aiTakesRecruits(garrisonRow(ctx.state, town), creature) ? "garrison" : null;
-    if (to) return { type: "recruit", townId: town.id, creature, count, to };
+    const hire = { type: "recruit", townId: town.id, creature, count } as const;
+    const takes = armies.find(({ army }) => aiTakesRecruits(army, creature));
+    if (takes) return { ...hire, to: takes.to };
+    for (const { to, army } of armies) {
+      const toSlot = aiPlaceFor(army, freshStack(creature, 1));
+      if (toSlot !== null) return { ...hire, to, toSlot };
+    }
   }
   return null;
 }
@@ -114,7 +124,7 @@ export function aiTownCommand(ctx: AiContext): Command | null {
       aiAdvanceCommand(ctx, town) ??
       aiReplenishCommand(ctx, town) ??
       recruitCommand(ctx, town) ??
-      aiHandOverCommand(ctx, town) ??
+      aiHandOverCommand(ctx, town, heroesInTown(ctx, town).some((hero) => aiGrowthRegion(ctx, hero) !== null)) ??
       spellBookCommand(ctx, town) ??
       hireCommand(ctx, town);
     if (cmd) return cmd;

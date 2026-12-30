@@ -451,6 +451,34 @@ function FIRST_FACTION(): string {
   return Object.keys(FACTIONS)[0];
 }
 
+describe("a hire at a map dwelling through dispatch", () => {
+  /** A hero at its own dwelling of slingers beside a stack of them with experience. */
+  const start = () => {
+    const state = flatWorld(8, 8);
+    const hero = addHero(state, { x: 3, y: 3, army: [{ creature: "slinger", count: 5, exp: 20 }] });
+    const dwelling = { id: state.nextId++, kind: "dwelling" as const, x: 3, y: 3, creature: "slinger", owner: 0, available: 5 };
+    state.objects.push(dwelling);
+    const world = createWorld(state);
+    return { state, hero, hire: (toSlot?: number) => dispatch(world, { type: "recruitAtDwelling", heroId: hero.id, objectId: dwelling.id, count: 5, ...(toSlot !== undefined && { toSlot }) }) };
+  };
+
+  it("puts the hired where the command says, and into the stack of their kind when it names no place", () => {
+    const named = start();
+    expect(named.hire(1).ok).toBe(true);
+    expect(named.hero.army).toEqual([{ creature: "slinger", count: 5, exp: 20 }, { creature: "slinger", count: 5 }]);
+    const plain = start();
+    expect(plain.hire().ok).toBe(true);
+    expect(plain.hero.army).toEqual([{ creature: "slinger", count: 10, exp: 10 }]);
+  });
+
+  it("refuses a place that is none, and changes nothing", () => {
+    const { state, hire } = start();
+    const before = structuredClone(state);
+    expect(hire(7)).toEqual({ ok: false, reason: "invalid" });
+    expect(state).toEqual(before);
+  });
+});
+
 describe("refusals", () => {
   it("has a case for every command type except endTurn", () => {
     const expected = (Object.keys(COMMAND_TYPES) as CommandType[]).filter((t) => t !== "endTurn").sort();

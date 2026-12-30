@@ -607,8 +607,8 @@ export interface Player {
    */
   daysWithoutTown: number | null;
   /**
-   * The kinds of stacks (kindKey) the player has replenished since the last day start, which drops the field; absent for
-   * none. The computer player replenishes each once a turn. docs/mechanics/adventure-ai.md#growth-of-stacks
+   * The stacks the player has replenished since the last day start, which drops the field, as they were right after it
+   * (stackMark); absent for none. The computer player replenishes each once a turn. docs/mechanics/adventure-ai.md#growth-of-stacks
    */
   replenished?: string[];
 }

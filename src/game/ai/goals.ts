@@ -621,6 +621,15 @@ function routeTo(ctx: AiContext, hero: Hero, tile: Point): Point[] | null {
   return findPath(state.map, occ, hero, tile, pathfinding, [], modes);
 }
 
+/** The way to the tile (aiWay) when the route the hero would walk there is safe and no longer than the goals allow, else null. */
+export function aiWalkTo(ctx: AiContext, hero: Hero, tile: Point): { cost: number; days: number } | null {
+  return cached(ctx, `walkTo:${hero.id}:${tile.x},${tile.y}`, () => {
+    const way = aiWay(ctx, hero, tile);
+    const path = way && routeTo(ctx, hero, tile);
+    return path && aiRouteFits(ctx, hero, path, AI_MAX_GOAL_DAYS) ? way : null;
+  });
+}
+
 /** Whether the route keeps off danger tiles and unfightable zones and ends within `days` days (planTurns), 0 for today. */
 export function aiRouteFits(ctx: AiContext, hero: Hero, path: Point[], days: number): boolean {
   const { map } = ctx.state;

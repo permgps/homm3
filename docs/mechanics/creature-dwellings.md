@@ -39,7 +39,7 @@ Boundary: the weekly refill to one week's growth without accumulation, the town 
 - **One dwelling per basic creature**: `DwellingObject` names the creature id it houses; dwellings exist for tiers **1**–**7** of both factions and for every neutral creature (*Content tables*; `fixed by the user`: «уровней 1–7 обеих фракций и нейтралов»). The upgraded form is never offered ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
 - **Stock**: at every week start each map dwelling's stock is set to its creature's `growth` (`CreatureDef.growth`), owned or not; nothing accumulates ([growth](https://heroes.thelazy.net/index.php/Growth); `fixed by the user`: weekly hiring). A new map starts each dwelling with one week's growth (`our value`; the pages read do not say what a dwelling holds on day 1).
 - **Price**: `CreatureDef.cost` per creature, every resource; free for tier **1** (`DWELLING_FREE_TIER`, [creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)).
-- **Recruiting**: only the hero standing at the dwelling, only after it is its player's; the recruit dialog of the town opens from the map (`townController` holds the dwelling's open state, `src/ui/App.tsx` mounts `RecruitDialog`); the count is from 0 to the stock, limited by what the player can pay and by room in the army; recruits join a stack of the same creature or a free slot of the hero's army. Event `dwellingRecruited`.
+- **Recruiting**: only the hero standing at the dwelling, only after it is its player's; the recruit dialog of the town opens from the map (`townController` holds the dwelling's open state, `src/ui/App.tsx` mounts `RecruitDialog`); the count is from 0 to the stock, limited by what the player can pay and by room in the army; recruits join a stack of the same creature or a free slot of the hero's army; the command may name the place (`toSlot`), as the computer player does to spare a stack that is close to its next stage ([adventure-ai](adventure-ai.md#growth-of-stacks)). Event `dwellingRecruited`.
 - **Capture**: a visit by a hero of another player (after its guards, if any, are beaten or gone) sets `owner` to that player; event for the flag change; a visit by the owner opens the recruit dialog directly.
 - **Growth term**: for each town, for its creature of tier t, `+ EXTERNAL_DWELLING_GROWTH × (map dwellings owned by the town's owner whose creature is that tier's basic creature)`, `EXTERNAL_DWELLING_GROWTH` = **1** ([growth](https://heroes.thelazy.net/index.php/Growth); `creature-growth.md` → *config.ts keys*); `fixed by the user`: «Захват жилища добавляет прирост городу фракции». It is step 4 of `creature-growth.md`'s formula and serves both the basic and the upgraded dwelling of that tier, which share one stock.
 - **Guards**: tiers **5**, **6**, **7** (`DWELLING_GUARD_TIERS`) get a guard of `DWELLING_GUARD_GROWTH_FACTOR` = **3** × growth basic creatures of the dwelling's own kind ([creature dwelling](https://heroes.thelazy.net/index.php/Creature_dwelling)). At every week start the guard is restored in full; a guard fights a hero of any player but the owner; a won fight removes it until the week start; after a retreat or a loss the survivors stay. The fight is a battle against the dwelling's guard (`BattleTarget` kind `guard`).
@@ -69,12 +69,14 @@ visitDwelling(state, hero, d):
         if d.guard is empty: d.owner = hero.owner; events: dwellingCaptured
     if d.owner = hero.owner: open the recruit dialog for (hero, d)
 
-recruitAtDwelling(state, heroId, dwellingId, count):
+recruitAtDwelling(state, heroId, dwellingId, count, toSlot?):
     refuse "rule": hero not standing at d, d.owner ≠ hero.owner, count < 1 or count > d.available,
-                  no stack of d.creature and no free slot in hero.army
+                  no stack of d.creature and no free slot in hero.army, or toSlot holds another creature
+    refuse "invalid": toSlot is no place of an army (0 … MAX_ARMY_SLOTS − 1)
     price = tier(d.creature) = DWELLING_FREE_TIER ? {} : CREATURES[d.creature].cost × count
     refuse "resources": player cannot pay price
-    pay; d.available −= count; add count to hero.army; events: dwellingRecruited
+    pay; d.available −= count; add count to hero.army: into the stack at toSlot or as a stack of their own there when it is free,
+                                       without toSlot into the first stack of d.creature, else a free slot; events: dwellingRecruited
 
 weeklyGrowth(state, town, tier) term 4 (creature-growth.md):
     + EXTERNAL_DWELLING_GROWTH × |{ d : d.owner = town.owner, d.creature = basic creature of (town.faction, tier) }|
@@ -131,6 +133,7 @@ The user's acceptance: growth and recruitment tests. Expected values are literal
 - **Price**: hiring **3** of a tier-2 creature (`example`: 110 gold each) costs **330**; hiring **10** tier-1 creatures costs nothing; with too little gold: refused, state unchanged.
 - **Stock limit**: hiring more than `available` is refused; hiring **2** of **4** leaves **2**.
 - **Army room**: a hero with seven other creatures cannot hire; with a stack of the same creature it can.
+- **A named place**: beside a stack of the same creature the hired may stand in a free place of their own or join another stack of the creature; the place of another creature, or what is no place, is refused and changes nothing.
 - **Only at the dwelling, only the owner**: a hero not standing at it, or of another player, cannot hire.
 - **Capture**: an unguarded dwelling visited by player 1 becomes player 1's; visited by player 2 later, player 2's.
 - **Growth term** (`creature-growth.md`): a town whose tier-1 basic growth is **14** (`example`) gets **15** with one owned dwelling of that creature and **16** with two; a dwelling owned by another player adds nothing; a neutral creature's dwelling adds nothing; the term counts for the upgraded form's stock too.

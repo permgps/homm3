@@ -260,7 +260,7 @@ function execute(world: World, cmd: Command): CommandResult {
     case "quickBattle":
       return outcome(quickBattle(state, hero.id, cmd.target, cmd.tactic));
     case "recruitAtDwelling":
-      return outcome(recruitAtDwelling(state, hero.id, cmd.objectId, cmd.count));
+      return outcome(recruitAtDwelling(state, hero.id, cmd.objectId, cmd.count, cmd.toSlot));
     case "castAdventureSpell":
       return outcome(castAdventureSpell(state, hero.id, cmd.spell, cmd.target ?? null, cmd.townId));
     default:

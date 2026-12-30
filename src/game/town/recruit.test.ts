@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Command, GameState, Rejection, Resources, Tier, TownObject } from "../core";
+import type { ArmySlot, Command, GameState, Rejection, Resources, Tier, TownObject } from "../core";
 import { TEST_FACTION, addHero, addTown, flatWorld, installTestFaction, testCreature } from "../testing";
 import { recruit } from "./recruit";
 
@@ -127,5 +127,31 @@ describe("recruit", () => {
     expect(recruit(state, cmd(town.id, 1, 6)).ok).toBe(true);
     expect(town.garrison[0]).toEqual({ creature: testCreature(1), count: 7 });
     expect(town.garrison).toHaveLength(7);
+  });
+});
+
+describe("hiring into a chosen place", () => {
+  const start = (army: ArmySlot[]) => {
+    const { state, town } = testTown(["dwelling1"]);
+    town.garrison = army;
+    return { state, town, hire: (toSlot: number) => recruit(state, { ...cmd(town.id, 1, 2), toSlot }) };
+  };
+  it("a free place gives a stack of their own beside the first of their kind, a stack of the kind takes them", () => {
+    const base = testCreature(1);
+    const { town, hire } = start([{ creature: base, count: 3, exp: 20 }]);
+    expect(hire(1).ok).toBe(true);
+    expect(town.garrison).toEqual([{ creature: base, count: 3, exp: 20 }, { creature: base, count: 2 }]);
+    expect(hire(1).ok).toBe(true);
+    expect(town.garrison).toEqual([{ creature: base, count: 3, exp: 20 }, { creature: base, count: 4 }]);
+  });
+
+  it("refuses the place of another creature, a free place of a full army and what is no place, and changes nothing", () => {
+    const other = testCreature(2);
+    for (const [army, toSlot] of [[[{ creature: other, count: 1 }], 0], [Array.from({ length: 7 }, () => ({ creature: other, count: 1 })), 6], [[], 7], [[], -1], [[], 0.5]] as [ArmySlot[], number][]) {
+      const { state, hire } = start(army);
+      const before = structuredClone(state);
+      expect(hire(toSlot), `place ${toSlot}`).toMatchObject({ ok: false });
+      expect(state).toEqual(before);
+    }
   });
 });

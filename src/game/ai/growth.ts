@@ -8,9 +8,9 @@ import { stepsOfSpeed } from "../battle";
 import { mostOfWeight, mostThatFits, stackWeight } from "../hero";
 import { hasStageUpgrade, nextForms, replenishCheck, stagePrice } from "../town";
 import { armiesInTown, heroArmy, heroesInTown, ownArmies, worth, type OwnArmy } from "./armies";
-import { aiAffordableCount, aiOwnTowns, aiSpendable, aiTownThreatened, cached, type AiContext } from "./goals";
-import { aiClose, aiMayMerge, aiPlaceFor } from "./stacks";
-import { aiMayBuild, aiOpenSteps, aiUpgradeBy, incomeWithin } from "./upgrades";
+import { aiAffordableCount, aiSpendable, aiTownThreatened, cached, type AiContext } from "./goals";
+import { aiClose, aiMayMerge, aiPlaceFor, aiReplenished } from "./stacks";
+import { aiBuildsFor, aiMayBuild, aiOpenSteps, aiUpgradeBy, aiUpgradePlace, incomeWithin } from "./upgrades";
 
 // ---------------------------------------------------------------------------
 // Advancing
@@ -67,12 +67,13 @@ function nextAdvance(own: OwnArmy, town: TownObject, gold: number, price: (build
 /** What of the hero's army would advance in the town after `days` days of walking; `earned`: with the gold that comes until then. */
 export function aiAdvanceAt(ctx: AiContext, hero: Hero, town: TownObject, days: number, earned = false): AiAdvance | null {
   const gold = aiSpendable(ctx).gold + (earned ? incomeWithin(ctx, days).gold : 0);
-  return nextAdvance(heroArmy(hero), town, gold, (id) => (aiUpgradeBy(ctx, town, id, days) ? (TOWN_BUILDINGS[town.faction][id].cost.gold ?? 0) : null));
+  return nextAdvance(heroArmy(hero), town, gold, (id) => (aiBuildsFor(ctx, hero, town, id) && aiUpgradeBy(ctx, town, id, days) ? (TOWN_BUILDINGS[town.faction][id].cost.gold ?? 0) : null));
 }
 
 /**
- * The gold kept for stacks that are ready: their stage, as many as Authority lets advance, and where no own town has the
- * upgrade, what a town of theirs has to build next for it, a missing requirement first. It is not spent on recruits, on
+ * The gold kept for stacks that are ready: their stage, as many as Authority lets advance, and where the upgrade is still to be
+ * built (aiUpgradePlace), what a town of theirs has to build next for it, a missing requirement first. Nothing for a stack
+ * that can get to no such town. It is not spent on recruits, on
  * buildings of lesser use or on a new hero.
  */
 export function aiGrowthSavings(ctx: AiContext): number {
@@ -84,10 +85,9 @@ export function aiGrowthSavings(ctx: AiContext): number {
         if (!stackReady(stack)) continue;
         const { tier, faction } = CREATURES[stack.creature];
         const stage = nextStage(stack.creature)!;
-        const towns = aiOwnTowns(ctx).filter((t) => t.faction === faction);
         const most = mostByAuthority(own, stack, aiDirection(own.army, stack.creature));
-        if (towns.length === 0 || most < 1) continue;
-        const stands = towns.some((t) => hasStageUpgrade(t, tier, stage));
+        if (most < 1) continue;
+        const { stands, towns } = aiUpgradePlace(ctx, own, faction, dwellingId(tier, stage));
         const steps = stands ? [] : towns.map((t) => aiOpenSteps(t, dwellingId(tier, stage)).filter((id) => aiMayBuild(ctx, TOWN_BUILDINGS[faction][id])));
         const next = steps.sort((x, y) => x.length - y.length).find((ids) => ids.length > 0)?.[0];
         if (!stands && next === undefined) continue;
@@ -116,17 +116,19 @@ export function aiAdvanceCommand(ctx: AiContext, town: TownObject): Command | nu
 // Replenishing
 
 /**
- * The first advanced stack that recruits may join: not close to its next stage, of a kind not replenished this turn. From the
+ * The first advanced stack that recruits may join: not close to its next stage, not replenished this turn. From the
  * source that gives the most, the stock before a base stack of its line in the town (never a close one), as many as keep it
  * within AI_REPLENISH_LEVELS levels and are paid beside what is kept for growth.
  */
 export function aiReplenishCommand(ctx: AiContext, town: TownObject): Command | null {
   const { state, player } = ctx;
   const armies = armiesInTown(ctx, town);
+  const marks = player.replenished ?? [];
+  const all = ownArmies(ctx).flatMap((own) => own.army);
   for (const { ref, army } of armies) {
     for (const [slot, stack] of army.entries()) {
       const def = CREATURES[stack.creature];
-      if (!def || def.stage === 0 || def.faction !== town.faction || aiClose(stack) || player.replenished?.includes(kindKey(stack))) continue;
+      if (!def || def.stage === 0 || def.faction !== town.faction || aiClose(stack) || aiReplenished(marks, stack, all)) continue;
       const sources: RecruitSource[] = ["stock", ...armies.flatMap((own) => own.army.flatMap((s, i) => (s.creature === def.line && !aiClose(s) ? [{ ref: own.ref, slot: i }] : [])))];
       const least = stackLevel(stack.exp) - AI_REPLENISH_LEVELS;
       let best: { source: RecruitSource; count: number } | null = null;
@@ -162,14 +164,14 @@ export function aiShareFor(hero: Hero, stack: ArmySlot): { toSlot: number; count
 /**
  * Where the difficulty merges armies: the advanced stacks of the town, the dearest first, go to its strongest hero as far as
  * they fit, the rest to its other hero; then the base stacks of the garrison find a place the same way. A garrison gives
- * nothing while the town is threatened. Last, two stacks of one kind in a hero's army become one.
+ * nothing while the town is threatened or it is to hold the region that a hero leaves for a stage (`held`). Last, two stacks of one kind in a hero's army become one.
  */
-export function aiHandOverCommand(ctx: AiContext, town: TownObject): Command | null {
+export function aiHandOverCommand(ctx: AiContext, town: TownObject, held = false): Command | null {
   if (!ctx.level.mergesArmies) return null;
   const heroes = heroesInTown(ctx, town);
   if (heroes.length === 0) return null;
   const stage = (s: ArmySlot) => Number((CREATURES[s.creature]?.stage ?? 0) > 0);
-  const givers = armiesInTown(ctx, town).filter((own) => (own.hero ? heroes.length > 1 : own.army.length > 0 && !aiTownThreatened(ctx, town)));
+  const givers = armiesInTown(ctx, town).filter((own) => (own.hero ? heroes.length > 1 : own.army.length > 0 && !held && !aiTownThreatened(ctx, town)));
   const stacks = givers.flatMap((own) => own.army.flatMap((stack, slot) => (own.hero && !stage(stack) ? [] : [{ own, stack, slot }])));
   stacks.sort((a, b) => stage(b.stack) - stage(a.stack) || (stage(a.stack) ? worth(b.stack) - worth(a.stack) : 0));
   for (const { own, stack, slot } of stacks) {

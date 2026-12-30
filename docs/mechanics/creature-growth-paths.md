@@ -319,6 +319,20 @@ The limits and what they say:
 
 "Now" is measured on the map of before the setting of density. At the default density of today, with twice the treasure groups, two of these limits are not met: stage II 22.97 / 26.32 %, the first battle 76.19 / 75.00 %. The first advancement comes on day 5 / 5, stage III before day 28 in 0.63 / 1.25 % of the games, 7.50 / 5.00 % are without a winner, and there are 2.05 / 1.99 battles with neutrals a week. The user has accepted both with these figures (2026-12-29); the decision and what was not taken: [map-generator](map-generator.md#density-of-the-map). All limits together, measured on the finished version: [battle-zones](battle-zones.md#the-limits-on-the-finished-version).
 
+**After the correction of 2026-12-30** no number was changed, only what the computer player does: it builds a second upgrade when the town that has the first is out of the hero's reach, hires recruits into a free place beside a close stack, in a town and at a map dwelling, replenishes every stack of a kind, keeps no gold for a stack that cannot get to its upgrade, and in the regions mode leaves no region empty for a stage and does not go inside to a garrison that would thin out a close stack ([adventure-ai](adventure-ai.md#growth-of-stacks)). Default density, 160 games:
+
+| Figure | Limit | Before the correction, seeds 1 / 2 | After it, 1 / 2 | Met by seed 1 |
+|---|---|---|---|---|
+| the winner's first advancement, median | not later than day 28 (once day 14–28) | day 5 / 5 | day 4 / 4 | yes (the old lower end: **no**) |
+| the winner has stage II at the end | ≥ 30 % | 22.97 / 26.32 % | 27.81 / 23.84 % | **no**, as before |
+| stage III before day 28 | ≤ 5 % of games | 0.63 / 1.25 % | 0 / 0.63 % | yes |
+| the winner of the first battle of heroes wins the game | ≤ 67.14 % | 76.19 / 75.00 % | 74.32 / 73.51 % | **no**, as before |
+| games without a winner by day 112 | ≤ 17.5 % | 7.50 / 5.00 % | 5.63 / 5.63 % | yes |
+| battles with neutrals per player and week, days 14 to 56 | 1.8–2.5 | 2.05 / 1.99 | 2.01 / 1.99 | yes |
+| Order wins the whole game | no limit | 68.92 / 71.05 % | 75.50 / 70.86 % | — |
+
+The figures of `battles --stage` are the same to the last battle, for the battles did not change. Of the 160 games 146 / 139 end on another day or with another winner, 46 / 55 of them with another winner, with one where there was none, or with none. All differences are within the noise of one run: stage II rises with one seed and falls with the other (over both seeds 74 of 300 won games before, 78 of 302 after), and the Order wins 210 of 300 before, 221 of 302 after.
+
 What was changed, in the order the user gave (first more packs, then the experience of a battle, never the thresholds), seed 1; the rows with 48 games only looked for the direction:
 
 | Computer player and numbers | Games | First advancement | Stage II | First battle | Without a winner | Battles with neutrals |

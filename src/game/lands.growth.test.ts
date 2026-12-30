@@ -62,33 +62,68 @@ describe("the growth of stacks with a turn of a week", () => {
     upper.built = [...UPGRADED];
     state.players[AI].resources.gold = 5000;
     hero.army = [slingers(10)];
+    home.garrison = [{ creature: "crossbowman", count: 5 }];
     const commands = turn();
     expect(commands.filter((c) => c.type === "advanceStack")).toEqual([{ type: "advanceStack", townId: upper.id, ref: { kind: "hero", heroId: hero.id }, slot: 0, to: "hurler" }]);
-    expect(hero.army).toEqual([{ creature: "hurler", count: 10, exp: 30 }]);
+    expect(hero.army).toContainEqual({ creature: "hurler", count: 10, exp: 30 });
+    // While it was away the crossbowmen held the home.
+    const gone = commands.findIndex((c) => c.type === "moveHeroToRegion");
+    expect(commands[gone]).toMatchObject({ regionId: upper.id });
+    expect(commands.slice(0, gone).some((c) => c.type === "moveStack")).toBe(false);
   });
 
-  it("it goes to no region that would have to build an upgrade another own one has, or it would come and go without end", () => {
-    // The upgrade stands in a region with two heroes, which has no place for a third.
-    const third = regionTown(state, 2, 2);
-    Object.assign(third, { owner: AI, faction: "order", built: [...UPGRADED], garrison: [] });
-    addRegionHero(state, third, "visiting");
-    addRegionHero(state, third, "garrison");
-    third.builtToday = true;
-    // The hero stands on the border above, where nothing else calls it away; the home could order the upgrade.
-    home.built = [...BASE, "tavern", "blacksmith", "marketplace", "mageGuild1", "knightsCourt", "drillYard", "dwelling2", "dwelling3", "dwelling4", "dwelling5", "dwelling6"];
-    home.builtToday = false;
-    home.visitingHeroId = null;
-    upper.visitingHeroId = hero.id;
-    Object.assign(hero, { x: upper.x, y: upper.y, army: [slingers(3)] });
-    state.players[AI].resources = { ...NOTHING, gold: 2200, wood: 5 };
-    expect(aiStep(createWorld(structuredClone(state)), AI)!.command).toEqual({ type: "beginCampaign" });
-    // Without the one that stands it goes home for it.
-    third.built = [...BASE];
-    expect(turn().filter((c) => c.type !== "beginCampaign").slice(0, 3)).toMatchObject([
-      { type: "moveHeroToRegion", heroId: hero.id, regionId: home.id },
-      { type: "build", townId: home.id, building: "dwelling1Upgrade1" },
-      { type: "advanceStack", townId: home.id },
+  it("it does not leave a region with nobody in it", () => {
+    upper.built = [...UPGRADED];
+    state.players[AI].resources.gold = 5000;
+    hero.army = [slingers(10)];
+    const commands = turn();
+    expect(commands.filter((c) => c.type === "moveHeroToRegion" || c.type === "advanceStack")).toEqual([]);
+    expect(hero.army).toEqual([slingers(10)]);
+  });
+
+  it("with another stack it leaves that one as the garrison, goes, and fetches it again", () => {
+    upper.built = [...UPGRADED];
+    state.players[AI].resources.gold = 5000;
+    hero.army = [slingers(10), { creature: "crossbowman", count: 9 }, { creature: "militia", count: 4 }];
+    const commands = turn();
+    expect(commands.slice(0, 3)).toMatchObject([
+      { type: "moveStack", from: { kind: "hero", heroId: hero.id }, fromSlot: 2, to: { kind: "garrison", townId: home.id } },
+      { type: "moveHeroToRegion", heroId: hero.id, regionId: upper.id },
+      { type: "advanceStack", townId: upper.id, to: "hurler" },
     ]);
+    expect(hero.army.map((s) => s.creature).sort()).toEqual(["crossbowman", "hurler", "militia"]);
+  });
+
+  describe("when another own region has the upgrade", () => {
+    let third: TownObject;
+    beforeEach(() => {
+      third = regionTown(state, 2, 2);
+      Object.assign(third, { owner: AI, faction: "order", built: [...UPGRADED], garrison: [], builtToday: true });
+      addRegionHero(state, third, "visiting");
+      // The hero stands on the border above, where nothing else calls it away; the home could order the upgrade.
+      home.built = [...BASE, "tavern", "blacksmith", "marketplace", "mageGuild1", "knightsCourt", "drillYard", "dwelling2", "dwelling3", "dwelling4", "dwelling5", "dwelling6"];
+      home.builtToday = false;
+      home.visitingHeroId = null;
+      upper.visitingHeroId = hero.id;
+      Object.assign(hero, { x: upper.x, y: upper.y, army: [slingers(3)] });
+      // The region it leaves keeps a garrison that finds no place with the hero.
+      hero.army.push(...FILLED);
+      upper.garrison = [{ creature: "crossbowman", count: 5 }];
+      state.players[AI].resources = { ...NOTHING, gold: 2200, wood: 5 };
+    });
+
+    it("it goes there while there is a place: no second one is built", () => {
+      expect(aiStep(world, AI)!.command).toEqual({ type: "moveHeroToRegion", heroId: hero.id, regionId: third.id });
+    });
+
+    it("it goes to a region that can build one when that region is full", () => {
+      addRegionHero(state, third, "garrison");
+      expect(turn().filter((c) => c.type !== "beginCampaign").slice(0, 3)).toMatchObject([
+        { type: "moveHeroToRegion", heroId: hero.id, regionId: home.id },
+        { type: "build", townId: home.id, building: "dwelling1Upgrade1" },
+        { type: "advanceStack", townId: home.id },
+      ]);
+    });
   });
 
   it("it does not leave a region beside which a stronger rival stands", () => {
@@ -114,6 +149,22 @@ describe("the growth of stacks with a turn of a week", () => {
     hero.army = [slingers(5, 20)];
     turn();
     expect(hero.army).toEqual([slingers(5, 20), { creature: "slinger", count: 10 }]);
+  });
+
+  it("a hero does not go inside to a garrison that would join its close stack, except to defend the region", () => {
+    // The hero at the gates of the upper region has no place for the recruits there.
+    addRegionHero(state, upper, "visiting").army = [{ creature: "spearman", count: 1 }, ...FILLED];
+    hero.army = [slingers(5, 20), { creature: "crossbowman", count: 60 }];
+    upper.garrison = [{ creature: "slinger", count: 10 }];
+    turn();
+    expect(hero.army).toContainEqual(slingers(5, 20));
+    // Under threat the region comes before the experience.
+    const beside = regionTown(state, 2, 1);
+    beside.owner = 0;
+    addRegionHero(state, beside, "visiting").army = [{ creature: "crossbowman", count: 40 }];
+    state.currentPlayer = AI;
+    state.lands!.phase = "gathering";
+    expect(aiStep(createWorld(state), AI)!.command).toEqual({ type: "moveHeroToRegion", heroId: hero.id, regionId: upper.id });
   });
 
   it("an upgrade waits for a new dwelling that the income of the coming turn pays", () => {
