@@ -1,11 +1,12 @@
 // The tactics of auto-battle: whom the guard keeps, when it is over, whom the hunt goes after, and what is left to the
-// play of ai.ts. Oracle: docs/mechanics/battle-ai.md#tactics-of-auto-battle; the places are literals found by hand.
+// play of ai.ts. What a side remembers from one decision to the next has its own file, aiWatch.test.ts.
+// Oracle: docs/mechanics/battle-ai.md#tactics-of-auto-battle; the places are literals found by hand.
 import { afterEach, describe, expect, it } from "vitest";
-import { applyAction, autoResolve, buildSiege, chooseAction, hexDistance, isLegal, type BattleAction } from ".";
+import { applyAction, autoResolve, buildSiege, chooseAction, chooseTurn, hexDistance, isLegal, type BattleAction } from ".";
 import { CREATURES, SIEGE_LAYOUTS, type CreatureDef } from "../content";
 import { AI_GUARD_RADIUS, MAX_BATTLE_ROUNDS } from "../config";
 import type { BattleState, BattleTactic, BattleUnit, GameState } from "../core";
-import { battleOf, flatWorld } from "../testing";
+import { addHero, battleOf, flatWorld } from "../testing";
 
 const table = CREATURES as Record<string, CreatureDef>;
 const added: string[] = [];
@@ -123,6 +124,14 @@ describe("the guard", () => {
 /** The first unit has waited already: its waiting is the same under every tactic and hides what it is going to do. */
 const waited = (change: (b: BattleState) => void = () => {}) => (b: BattleState) => ((b.units[0].waited = true), change(b));
 const same = (units: Spec[], change?: (b: BattleState) => void) => expect(decide("guard", units, waited(change))).toEqual(decide("rush", units, waited(change)));
+/** The guard ends: it stands through the first round in which it is of no use, and at the next look, a round later, the side plays as all forward. */
+function ends(units: Spec[], change?: (b: BattleState) => void): void {
+  guards(units, change);
+  const { state, b } = field(units, waited(change));
+  const { watch } = chooseTurn(state, b, "guard");
+  b.round += 1;
+  expect(chooseTurn(state, b, "guard", watch).action).toEqual(chooseAction(state, b, "rush"));
+}
 /** The first unit, a guard beside or near the shooters, stays with them where all forward leaves. */
 function guards(units: Spec[], change?: (b: BattleState) => void): void {
   const action = decide("guard", units, waited(change));
@@ -179,18 +188,18 @@ describe("when the guard is over the side plays as all forward", () => {
   });
 
   it("end 2: nobody comes and the enemy's shots are worth more; with equal shots or better ones the guard stays", () => {
-    same(shooting(10, 11));
-    same(shooting(10, 30));
+    ends(shooting(10, 11));
+    ends(shooting(10, 30));
     guards(shooting(10, 10));
     guards(shooting(11, 10));
     guards(shooting(30, 10));
   });
 
   it("end 2: a stack that cannot walk does not come, nor one that stays to cover its shooters", () => {
-    same(shooting(10, 30, foe(creature("tSitter", { speed: 0 }), 13, 5)));
+    ends(shooting(10, 30, foe(creature("tSitter", { speed: 0 }), 13, 5)));
     // The great stack could strike the enemy's archers next turn: the stack before them keeps its place.
     const covering = (tail: Spec[]): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0, 10), own(creature("tNear", { speed: 7 }), 9, 0, 100), foe("tArcher", 14, 0, 30), ...tail];
-    same(covering([foe(creature("tCover"), 13, 0)]));
+    ends(covering([foe(creature("tCover"), 13, 0)]));
     guards(covering([foe("tCover", 13, 0), foe(creature("tComer"), 8, 6)]));
   });
 
@@ -202,7 +211,7 @@ describe("when the guard is over the side plays as all forward", () => {
   it("an enemy of shooters only is shot from the guard as long as the own shots are worth no less", () => {
     const only = (mine: number): Spec[] => [own(creature("tGuard"), 1, 2), own(archer(), 0, 0, mine), foe("tArcher", 14, 2, 10), foe("tArcher", 14, 8, 10)];
     guards(only(40));
-    same(only(10));
+    ends(only(10));
     const f = field(only(60));
     play(f, "guard", (b) => b.units.every((u) => u.side === 0 || u.count === 0), () => expect(hexDistance(f.b.units[0], f.b.units[1])).toBeLessThanOrEqual(3));
     expect(f.b.winner).toBe(0);
@@ -212,16 +221,30 @@ describe("when the guard is over the side plays as all forward", () => {
     const idle = (speed: number): Spec[] => [own(creature("tGuard"), 1, 0), own(archer(), 0, 0), foe(creature("tSitter", { speed }), 13, 5)];
     const forgetful = (b: BattleState) =>
       void (b.units[1].effects = [{ type: "control", subtype: "forgetful", value: 0, mode: "add", source: { kind: "spell", id: "forgetfulness" }, duration: { kind: "rounds", rounds: 3 } }]);
-    same(idle(0), forgetful);
+    ends(idle(0), forgetful);
     guards(idle(5), forgetful);
     guards(idle(0));
   });
 
   it("end 3: thirty rounds have decided nothing", () => {
+    // They count from the choice of the tactic.
     for (const units of [shooting(30, 10), guarded()]) {
-      guards(units, (b) => (b.round = 30));
-      same(units, (b) => (b.round = 31));
+      for (const chosen of [1, 25]) {
+        const at = (round: number) => {
+          const { state, b } = field(units, waited((x) => void (x.round = chosen)));
+          const { watch } = chooseTurn(state, b, "guard");
+          b.round = round;
+          return { guard: chooseTurn(state, b, "guard", watch).action, rush: chooseAction(state, b, "rush") };
+        };
+        expect(at(chosen + 29).guard).not.toEqual(at(chosen + 29).rush);
+        expect(at(chosen + 30).guard).toEqual(at(chosen + 30).rush);
+      }
     }
+  });
+
+  it("the last thirty rounds of a battle have no guard, so that it is decided before it is cut off", () => {
+    guards(guarded(), (b) => (b.round = MAX_BATTLE_ROUNDS - 30));
+    same(guarded(), (b) => (b.round = MAX_BATTLE_ROUNDS - 29));
   });
 
   it("a battle in which nobody can hurt the other ends by the rounds, not before", () => {
@@ -236,41 +259,6 @@ describe("when the guard is over the side plays as all forward", () => {
     autoResolve(state, b, { 0: "guard" });
     expect(b.winner).toBe(0);
     expect(b.round).toBeLessThan(MAX_BATTLE_ROUNDS / 2);
-  });
-});
-
-describe("whoever went over to the charge goes on with it", () => {
-  /** A stack on its way to the enemy's archers; `mine` and `theirs` archers shoot. */
-  const out = (x: number, mine: number, theirs: number): Spec[] => [own(creature("tGuard"), x, 5), own(archer(), 0, 0, mine), foe("tArcher", 14, 8, theirs), foe(creature("tComer"), 14, 2)];
-  const later = (b: BattleState) => (b.round = 2);
-
-  it("a stack neither around the shooters nor in the columns the side began in is not called back when the exchange turns or the enemy comes", () => {
-    for (const x of [2, 4, 7, 9]) for (const [mine, theirs] of [[10, 30], [30, 10]]) same(out(x, mine, theirs), later);
-    for (const x of [0, 1]) guards(out(x, 30, 10), later);
-  });
-
-  it("nor when the enemy's shooters have fallen", () => {
-    same(out(7, 30, 10), (b) => (later(b), (b.units[2].count = 0)));
-  });
-
-  it("an enemy that never shot is no reason to have charged: the stack comes to the shooters", () => {
-    const action = decide("guard", [own(creature("tGuard"), 7, 5), own(archer(), 0, 0), foe(creature("tComer"), 14, 2)], later);
-    expect(action.type).toBe("move");
-    if (action.type === "move") expect(action.to.x).toBeLessThan(7);
-  });
-
-  it("in whole battles whose exchange turns to and fro no stack out in front plays by the guard", () => {
-    let seen = 0;
-    for (const [mine, theirs] of [[10, 10], [12, 13], [20, 24], [9, 15]]) {
-      const f = field([own(creature("tGuard"), 0, 3), own("tGuard", 0, 6), own(archer(), 0, 0, mine), own("tArcher", 0, 10, mine), foe("tArcher", 14, 0, theirs), foe("tArcher", 14, 10, theirs), foe(creature("tComer"), 14, 5, 4)]);
-      play(f, "guard", () => false, (unit, action) => {
-        const near = f.b.units.some((u) => u.side === 0 && u.count > 0 && u.shots > 0 && hexDistance(u, unit) <= AI_GUARD_RADIUS);
-        if (unit.side !== 0 || unit.shots > 0 || f.b.round < 2 || unit.x <= 1 || near) return;
-        seen++;
-        expect(action).toEqual(chooseAction(f.state, f.b, "rush"));
-      });
-    }
-    expect(seen).toBeGreaterThan(3);
   });
 });
 
@@ -303,6 +291,12 @@ describe("the hunt", () => {
     expect(decide("hunt", held)).toMatchObject({ type: "attack", targetId: 2 });
   });
 
+  it("also when the strike is a poor one: stepping on through the zones it would be struck all the same", () => {
+    // Ten dear ones at a hundred cheap ones that strike back: the strike loses more than it takes.
+    const action = decide("hunt", [own(creature("tFast", { speed: 9, hp: 30, aiValue: 900 }), 7, 5), foe(creature("tGuard", { aiValue: 10 }), 7, 4, 100), foe(archer(), 14, 5)]);
+    expect(action).toMatchObject({ type: "attack", targetId: 2 });
+  });
+
   it("a fast stack on foot does so too, a slow one does not", () => {
     const beside = (speed: number): Spec[] => [own(creature("tRunner", { speed }), 10, 2), own(archer(), 0, 0, 30), foe("tArcher", 13, 2, 10), foe(creature("tDear", { aiValue: 900 }), 13, 3, 10)];
     expect(decide("hunt", beside(9))).toMatchObject({ type: "attack", targetId: 3 });
@@ -317,9 +311,11 @@ describe("the hunt", () => {
   it("does so when the guard is over: the exchange of shots is being lost and nobody comes", () => {
     const lost = (): Spec[] => [own(flyer(), 9, 2), own(archer(), 0, 0, 1), foe("tArcher", 13, 2, 30), foe(creature("tDear", { aiValue: 900, speed: 0 }), 13, 3, 10)];
     strikesArcher(lost());
-    // The others charge.
-    const slow = (): Spec[] => [own(creature("tGuard"), 1, 0), ...lost()];
-    expect(decide("hunt", slow())).toEqual(decide("rush", slow()));
+    // The others charge, a round later.
+    const { state, b } = field([own(creature("tGuard"), 1, 0), ...lost()], waited());
+    const { watch } = chooseTurn(state, b, "hunt");
+    b.round += 1;
+    expect(chooseTurn(state, b, "hunt", watch).action).toEqual(chooseAction(state, b, "rush"));
   });
 
   it("without own shooters the slow stacks play as all forward", () => {
@@ -367,9 +363,13 @@ describe("special stacks and places", () => {
   });
 
   it("besiegers whose exchange of shots with the walls is lost storm; defenders in the same case keep inside", () => {
+    // After a round of it.
     const { state, b } = besieged([own(creature("tGuard"), 1, 4), own(archer(), 0, 5, 1), foe(creature("tInside"), 13, 5), foe("tArcher", 14, 5, 30)], 1);
     b.units[0].waited = true;
-    expect(chooseAction(state, b, "guard")).toEqual(chooseAction(state, b, "rush"));
+    const { action: first, watch } = chooseTurn(state, b, "guard");
+    expect(first).not.toEqual(chooseAction(state, b, "rush"));
+    b.round += 1;
+    expect(chooseTurn(state, b, "guard", watch).action).toEqual(chooseAction(state, b, "rush"));
     const inside = besieged([own(archer(), 0, 5, 30), foe(creature("tInside"), 13, 5), foe("tArcher", 14, 5, 1)], 2);
     const action = chooseAction(inside.state, inside.b, "guard");
     if (action.type === "move") expect(action.to.x).toBeGreaterThan(9);
@@ -382,6 +382,24 @@ describe("special stacks and places", () => {
     const subjugated = (b: BattleState) =>
       void (b.units[0].effects = [{ type: "control", subtype: "hypnotize", value: 1, mode: "add", source: { kind: "spell", id: "hypnotize" }, duration: { kind: "rounds", rounds: 3 } }]);
     expect(decide("guard", units(), subjugated)).toEqual(decide("rush", units(), subjugated));
+  });
+
+  it("the hero's spell and the passing of the banner come first under every tactic", () => {
+    const led = (change: (b: BattleState) => void) => {
+      const f = field([own(creature("tGuard"), 1, 0), own(archer(), 0, 0), foe(creature("tComer", { hp: 25, aiValue: 300 }), 13, 5)]);
+      const hero = addHero(f.state, { x: 1, y: 1, army: [] });
+      Object.assign(hero, { primary: { attack: 0, defense: 0, power: 9, knowledge: 5 }, skills: [], spells: ["magicArrow"], mana: 50, artifacts: { equipped: { spellbook: "spellbook" }, locked: [], backpack: [] } });
+      f.b.sides[0].heroId = hero.id;
+      change(f.b);
+      return f;
+    };
+    for (const tactic of ["guard", "rush", "hunt"] as const) {
+      const spell = led(() => {});
+      expect(chooseAction(spell.state, spell.b, tactic)).toEqual({ type: "cast", spell: "magicArrow", target: { x: 13, y: 5 } });
+      // Held by the archers, the banner goes to the stack that does not shoot.
+      const banner = led((b) => (b.sides[0].banner = { unitId: 2, fallen: false, passable: true }));
+      expect(chooseAction(banner.state, banner.b, tactic)).toEqual({ type: "passBanner", unitId: 1 });
+    }
   });
 
   it("a war machine does the same under every tactic", () => {

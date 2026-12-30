@@ -13,6 +13,7 @@ import { bestCreatureCast, bestSpell } from "./aiCast";
 import { failedSiege, flies, hasShots, insideWalls, onGate, pathToDefender, salliesOut } from "./aiSiege";
 import { bestBreath, linedUp, sharedLines } from "./aiBreath";
 import { tacticAction, tacticPlacement } from "./aiTactics";
+import type { GuardWatch } from "./aiWatch";
 import { coverHex, hexAt, screenMove, stepBack } from "./aiZones";
 import { bannerBearer, canCarryBanner, canPassBanner } from "./banner";
 import type { BattleAction, BattleEvent } from "./events";
@@ -207,7 +208,7 @@ function tacticsAction(state: GameState, b: BattleState, tactic: BattleTactic | 
     if (place && (place.hex.x !== unit.x || place.hex.y !== unit.y)) return move(place.hex);
   }
   if (side === null) return { type: "endTactics" };
-  return (tactic && tactic !== "rush" ? tacticPlacement(state, b, side, tactic, creatureAction) : screenMove(state, b, side, shooters)) ?? { type: "endTactics" };
+  return (tactic && tactic !== "rush" ? tacticPlacement(state, b, side, tactic) : screenMove(state, b, side, shooters)) ?? { type: "endTactics" };
 }
 
 /**
@@ -218,9 +219,24 @@ function tacticsAction(state: GameState, b: BattleState, tactic: BattleTactic | 
  * the round spent, chooses the unit's action), then a war machine or creature
  * acts by its scores. Pure: the state, the battle and its RNG are untouched. `tactic`: how a human wants the stacks of
  * the side moved (docs/mechanics/battle-ai.md#tactics-of-auto-battle); without it, and with `rush`, the play is that of
- * every computer player.
+ * every computer player. The decision is that of `chooseTurn`.
  */
-export function chooseAction(state: GameState, b: BattleState, tactic?: BattleTactic): BattleAction {
+export const chooseAction = (state: GameState, b: BattleState, tactic?: BattleTactic, watch: GuardWatch | null = null): BattleAction => chooseTurn(state, b, tactic, watch).action;
+
+/**
+ * The action of `chooseAction`, and what the side has to remember for its next one: whoever plays a side with a tactic
+ * hands back the watch of the decision before, and null for the first one after the tactic was chosen.
+ */
+export function chooseTurn(state: GameState, b: BattleState, tactic?: BattleTactic, watch: GuardWatch | null = null): { action: BattleAction; watch: GuardWatch | null } {
+  const plain = plainAction(state, b, tactic);
+  if (plain) return { action: plain, watch };
+  const unit = activeUnit(b);
+  const turn = tactic ? tacticAction(state, b, unit, tactic, watch, creatureAction) : { action: null, watch: null };
+  return { action: turn.action ?? creatureAction(state, b, unit), watch: turn.watch };
+}
+
+/** The decisions that are the same under every tactic, and the tactics phase; null when it is the turn of a creature stack. */
+function plainAction(state: GameState, b: BattleState, tactic: BattleTactic | undefined): BattleAction | null {
   if (b.phase === "tactics") return tacticsAction(state, b, tactic);
   const unit = activeUnit(b);
   if (isAutoMachine(state, b, unit)) return machineAction(state, b, unit);
@@ -233,8 +249,7 @@ export function chooseAction(state: GameState, b: BattleState, tactic?: BattleTa
   if (pass) return pass;
   const cast = bestSpell(state, b, side);
   if (cast) return cast;
-  if (unit.machine !== null) return machineAction(state, b, unit);
-  return (tactic && tacticAction(state, b, unit, tactic, creatureAction)) ?? creatureAction(state, b, unit);
+  return unit.machine !== null ? machineAction(state, b, unit) : null;
 }
 
 /** The side whose move it is: the one that places its stacks, or the one the acting stack fights for now. */
@@ -243,6 +258,12 @@ export const actingSide = (b: BattleState): Side => (b.phase === "tactics" ? (ta
 /** Plays the battle to the end with both sides on AI (a tactics phase included), each with its tactic if it has one. */
 export function autoResolve(state: GameState, b: BattleState, tactics: Partial<Record<Side, BattleTactic>> = {}): BattleEvent[] {
   const events: BattleEvent[] = [];
-  for (let guard = 0; b.winner === null && guard < 100_000; guard++) events.push(...applyAction(state, b, chooseAction(state, b, tactics[actingSide(b)])));
+  const watches: Partial<Record<Side, GuardWatch | null>> = {};
+  for (let guard = 0; b.winner === null && guard < 100_000; guard++) {
+    const side = actingSide(b);
+    const turn = chooseTurn(state, b, tactics[side], watches[side]);
+    watches[side] = turn.watch;
+    events.push(...applyAction(state, b, turn.action));
+  }
   return events;
 }

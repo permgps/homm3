@@ -4,9 +4,10 @@
 import {
   CATAPULT_SHOTS,
   TOWER_HP,
+  actingSide,
   activeUnit,
   catapultHitChance,
-  chooseAction,
+  chooseTurn,
   healPreview,
   isBattleEvent,
   isLegal,
@@ -27,6 +28,7 @@ import {
   type BattleUnit,
   type GameEvent,
   type GameState,
+  type GuardWatch,
   type Hex,
   type MovePath,
   type Side,
@@ -48,6 +50,7 @@ import { fireInfo, withFire } from "./fire";
 import type { StrikeForecast } from "./forecast";
 import { machineTargets, partName, siegePartAt, siegePoints } from "./siegeParts";
 import { sayBattle } from "./statusLine";
+import { tacticChosen } from "./tacticChosen";
 import { StrikeAim, type AimShown } from "./strikeAim";
 import { TapConfirm, type TapKind } from "./touch";
 import { strikeRefusal, unitLabel } from "./unitInfo";
@@ -102,6 +105,8 @@ export class BattleSession implements BattlePlaybackHost {
   private marks: TurnMarks;
   /** What the acting stack strikes with, whom and from where. */
   private strikes: StrikeAim;
+  /** What each side of the player in auto-battle remembers between its decisions; empty since the tactic was chosen or auto-battle switched on. */
+  private watches: Partial<Record<Side, GuardWatch | null>> = {};
 
   constructor(
     readonly b: BattleState,
@@ -128,6 +133,9 @@ export class BattleSession implements BattlePlaybackHost {
    */
   async run(opening?: GameEvent[]): Promise<GameEvent[]> {
     const after: GameEvent[] = [];
+    const stop = useUI.subscribe((now, was) => {
+      if (tacticChosen(now.settings, was.settings)) this.watches = {};
+    });
     battleUI.reset();
     battleUI.setField((hex) => this.scene.hexSpot(hex), {
       now: () => this.scene.fieldPlace(),
@@ -171,7 +179,7 @@ export class BattleSession implements BattlePlaybackHost {
         battleUI.setPassing(false);
       } else {
         await delay((this.auto ? 60 : 350) / this.hooks.pace());
-        action = chooseAction(game(), this.b, ofPlayer ? this.hooks.tactic() : undefined);
+        action = ofPlayer ? this.autoAction(side) : chooseTurn(game(), this.b).action;
       }
       this.strikes.end(action);
       this.aim(null, null);
@@ -194,12 +202,20 @@ export class BattleSession implements BattlePlaybackHost {
       // The battle command that ends the fight also applies its result to the map.
       if (this.b.winner !== null) after.push(...events.filter((e) => !isBattleEvent(e)));
     }
+    stop();
     this.marks.close();
     this.strikes.close();
     this.scene.clearTurn();
     battleUI.reset();
     this.notify();
     return after;
+  }
+
+  /** The decision of auto-battle for a side of the player, by the tactic of the settings. */
+  private autoAction(side: Side): BattleAction {
+    const turn = chooseTurn(game(), this.b, this.hooks.tactic(), this.watches[side]);
+    this.watches[side] = turn.watch;
+    return turn.action;
   }
 
   /** Tactics phase of the player: the strip of allowed columns and the picked stack. */
@@ -442,7 +458,8 @@ export class BattleSession implements BattlePlaybackHost {
     if (kind === "auto") {
       this.auto = !this.auto;
       this.scene.speed = (this.auto ? 2.5 : 1) * this.hooks.pace();
-      if (this.auto && this.pending) this.pending(chooseAction(game(), this.b, this.hooks.tactic()));
+      this.watches = {};
+      if (this.auto && this.pending) this.pending(this.autoAction(actingSide(this.b)));
       this.notify();
       return;
     }

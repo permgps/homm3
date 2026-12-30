@@ -1,52 +1,45 @@
 // The tactics of auto-battle: how the computer moves the stacks of a human who lets it. `guard` keeps the stacks that do
 // not shoot around the shooters, `hunt` sends the fast ones after the enemy's shooters, `rush` is the play of ai.ts and
-// needs nothing here. Nothing is remembered between two decisions: each is read off the field, so whoever has gone over to
-// the charge is known by where it stands.
+// needs nothing here. What a decision has to remember of those before it is the watch of aiWatch.ts.
 // docs/mechanics/battle-ai.md#tactics-of-auto-battle
 import type { BattleState, BattleTactic, BattleUnit, GameState, Hex, Side } from "../core";
-import { AI_GUARD_LAST_ROUND, AI_GUARD_NEAR_TURNS, AI_HUNT_STEPS, AI_HUNT_TURNS, LONG_SHOT_DISTANCE } from "../config";
+import { AI_HUNT_STEPS, AI_HUNT_TURNS, LONG_SHOT_DISTANCE } from "../config";
 import { isShooter, retaliates } from "./abilities";
 import { bestBreath, linedUp, sharedLines } from "./aiBreath";
 import { bestCreatureCast } from "./aiCast";
-import { besideShooters, compareTurns, guardPlaces, guardRater, mayEnd, wayToPlace, type Guard } from "./aiFormation";
-import { better, damageValue, healthLeft, mean, meleeScore, shootScore, type Scored } from "./aiScore";
-import { flies, hasShots, insideWalls, onGate, salliesOut } from "./aiSiege";
+import { besideShooters, compareTurns, guardPlaces, guardRater, wayToPlace, type Guard, type GuardWorth } from "./aiFormation";
+import { better, healthLeft, mean, meleeScore, shootScore, type Scored } from "./aiScore";
+import { flies, hasShots, isWalled } from "./aiSiege";
+import { beginWatch, enemyStacks, foe, isForming, lookOut, shootsOn, type GuardWatch, type Play } from "./aiWatch";
 import { withUnit } from "./aiZones";
 import type { BattleAction } from "./events";
 import { hexDistance, hexIndex } from "./hex";
 import { standing } from "./relief";
 import { alive, attackHexes, canShoot, damageRange, getUnit, hasAdjacentEnemy, isLegal, reachable } from "./rules";
-import { expectedVolley } from "./siege";
-import { ownerSide, skipsTurn } from "./spells";
+import { ownerSide } from "./spells";
 import { standingAt, strikeStance } from "./stance";
 import { battleSteps } from "./steps";
 import { strikeAction, strikeChoices, strikeHead, striker, type Striker } from "./strikes";
 import { stepToward, turnsLeft } from "./walk";
 
-/** A creature stack that shoots and has shots left. */
-const shootsOn = (u: BattleUnit): boolean => u.machine === null && isShooter(u) && u.shots > 0;
-
-const foe = (side: Side): Side => (side === 0 ? 1 : 0);
-
-/** The play of ai.ts for a creature stack: what a side without a tactic does with it. */
-export type Play = (state: GameState, b: BattleState, unit: BattleUnit) => BattleAction;
-
 const ownStacks = (b: BattleState, side: Side): BattleUnit[] => alive(b).filter((u) => u.side === side && ownerSide(u) === side && u.machine === null);
-const enemyStacks = (b: BattleState, side: Side): BattleUnit[] => alive(b).filter((u) => u.side !== side && u.machine === null);
 
-/** The defenders of a town keep behind its walls: they do not hunt either. */
-const isWalled = (b: BattleState, side: Side): boolean => !!b.siege && side === 1 && !salliesOut(b);
-
-/** The enemy's shooters the stack goes for under `hunt`; empty when it is no hunter: slow, too far, or a shooter itself. */
-function preyOf(state: GameState, b: BattleState, unit: BattleUnit, tactic: BattleTactic): BattleUnit[] {
+/**
+ * The enemy's shooters the stack goes for under `hunt`; empty when it is no hunter: slow, too far, or a shooter itself.
+ * Whoever has begun the hunt (`hunters`) goes on with it: held up on its way it would turn back and set out again.
+ */
+function preyOf(state: GameState, b: BattleState, unit: BattleUnit, tactic: BattleTactic, hunters: readonly number[]): BattleUnit[] {
   if (tactic !== "hunt" || shootsOn(unit) || isWalled(b, unit.side)) return [];
-  if (!flies(unit) && battleSteps(state, b, unit) < AI_HUNT_STEPS) return [];
+  const begun = hunters.includes(unit.id);
+  if (!begun && !flies(unit) && battleSteps(state, b, unit) < AI_HUNT_STEPS) return [];
   const prey = enemyStacks(b, unit.side).filter(shootsOn);
-  return prey.length > 0 && turnsLeft(state, b, unit, prey) <= AI_HUNT_TURNS ? prey : [];
+  if (prey.length === 0) return [];
+  const turns = turnsLeft(state, b, unit, prey);
+  return turns <= AI_HUNT_TURNS || (begun && turns < Infinity) ? prey : [];
 }
 
-/** Who guards whom against whom, or null when there is no shooter to guard or no enemy. */
-function guardOf(state: GameState, b: BattleState, side: Side, tactic: BattleTactic, play: Play): Guard | null {
+/** Who guards whom against whom, or null when there is no shooter to guard or no enemy. Whoever does not shoot and does not hunt guards, wherever it stands. */
+function guardOf(state: GameState, b: BattleState, side: Side, tactic: BattleTactic, watch: GuardWatch | null): Guard | null {
   const own = ownStacks(b, side);
   const enemies = enemyStacks(b, side);
   const shooters = own.filter(shootsOn);
@@ -54,71 +47,8 @@ function guardOf(state: GameState, b: BattleState, side: Side, tactic: BattleTac
   // The enemy's shooters stay where they are; when it has nobody else, it is they who could come.
   const walkers = enemies.filter((u) => !shootsOn(u));
   const rest = own.filter((u) => !shootsOn(u));
-  const charging = new Set(charge(state, b, side, shooters, rest, play));
-  const away = rest.filter((u) => charging.has(u) || preyOf(state, b, u, tactic).length > 0);
-  return { shooters, threats: walkers.length > 0 ? walkers : enemies, leaving: away, guards: rest.filter((u) => !away.includes(u)), walled: isWalled(b, side) };
-}
-
-/**
- * The stacks that have gone over to the charge: they stand neither around the shooters nor in the columns the side began
- * in, and no guard ends its turn elsewhere (`wayToPlace`). They go on with the charge, whatever becomes of the shots, so
- * nobody is called to and fro. Round 1 has none: whoever stands out there was put there before the battle. Nor has a
- * battle in which the guard cannot have ended: the enemy never had shots, and it comes.
- */
-function charge(state: GameState, b: BattleState, side: Side, shooters: BattleUnit[], rest: BattleUnit[], play: Play): BattleUnit[] {
-  const walled = isWalled(b, side);
-  if (b.round <= 1 || walled) return [];
-  const around = { shooters, guards: [], threats: [], leaving: [], walled };
-  const out = rest.filter((u) => !mayEnd(b, around, u, u));
-  if (out.length === 0) return [];
-  // The fallen are still in the list of the units.
-  const shot = (!!b.siege && side === 0) || b.units.some((u) => ownerSide(u) !== side && (u.machine === "ballista" || (u.machine === null && isShooter(u))));
-  return shot || !comesNearer(state, b, shooters, enemyStacks(b, side), play) ? out : [];
-}
-
-/** What the shots of the side take from the other in a round, in AI value: every shooter and ballista at its best target, and a town's towers. */
-function shotsWorth(state: GameState, b: BattleState, side: Side): number {
-  const targets = enemyStacks(b, side);
-  const shots = alive(b)
-    .filter((u) => u.side === side && (u.machine === "ballista" || (u.machine === null && canShoot(b, u))))
-    .reduce((sum, u) => sum + targets.reduce((m, t) => Math.max(m, shootScore(state, b, u, t)), 0), 0);
-  const volley = side === 1 ? expectedVolley(state, b) : null;
-  return shots + (volley ? damageValue(state, b, volley.target, volley.damage) : 0);
-}
-
-/**
- * Whether any stack of the enemies that does not shoot comes nearer to the shooters: it is near already, or it has a way
- * and its own play, its waiting over, ends its turn nearer than it stands. One that covers its shooters, keeps behind its
- * walls or cannot move does not come.
- */
-function comesNearer(state: GameState, b: BattleState, shooters: BattleUnit[], enemies: BattleUnit[], play: Play): boolean {
-  const gap = (hex: Hex): number => Math.min(...shooters.map((s) => hexDistance(s, hex)));
-  return enemies.some((e) => {
-    if (shootsOn(e) || skipsTurn(e)) return false;
-    const turns = turnsLeft(state, b, e, shooters);
-    if (turns <= AI_GUARD_NEAR_TURNS) return true;
-    if (turns === Infinity) return false;
-    const acting = { ...e, waited: true };
-    const rest = (ids: number[]) => ids.filter((id) => id !== e.id);
-    const action = play(state, { ...withUnit(b, e.id, acting), activeId: e.id, queue: rest(b.queue), waitQueue: rest(b.waitQueue) }, acting);
-    // A blow at a stack that has gone out is no step toward the shooters.
-    if (action.type !== "move") return false;
-    const { to } = action;
-    const there = standingAt(e, to);
-    return gap(to) < gap(e) || turnsLeft(state, withUnit(b, e.id, there), there, shooters) < turns;
-  });
-}
-
-/**
- * Whether the guard is over though there are shooters to guard. Nobody comes nearer, and the enemy's shots are worth more
- * than the own or the own take nothing. Or AI_GUARD_LAST_ROUND rounds have decided nothing: whoever has not come by then
- * does not come, and both sides only wait. The rounds only grow, so that end holds.
- */
-function guardEnds(state: GameState, b: BattleState, side: Side, guard: Guard, play: Play): boolean {
-  if (b.round > AI_GUARD_LAST_ROUND) return true;
-  const own = shotsWorth(state, b, side);
-  if (own > 0 && own >= shotsWorth(state, b, foe(side))) return false;
-  return !comesNearer(state, b, guard.shooters, enemyStacks(b, side), play);
+  const away = rest.filter((u) => preyOf(state, b, u, tactic, watch?.hunters ?? []).length > 0);
+  return { shooters, threats: walkers.length > 0 ? walkers : enemies, leaving: away, guards: rest.filter((u) => !away.includes(u)), walled: isWalled(b, side), forming: !watch || isForming(b, watch) };
 }
 
 /** The stacks still to act before the unit's next turn, by what is left of this round. */
@@ -172,7 +102,7 @@ function hold(b: BattleState, unit: BattleUnit): BattleAction {
 }
 
 /** Whether the enemy's stacks leave their side of the field: they do when no shooter of theirs is worth holding back for and no wall keeps them in. */
-const goesForward = (b: BattleState, side: Side): boolean => !hasShots(b, side) && !(b.siege && side === 1 && !salliesOut(b));
+const goesForward = (b: BattleState, side: Side): boolean => !hasShots(b, side) && !isWalled(b, side);
 
 /** Whether an enemy still to act this round comes near enough for a better shot than `score`, and none can strike the shooter by then. */
 function betterLater(state: GameState, b: BattleState, unit: BattleUnit, guard: Guard, score: number): boolean {
@@ -214,14 +144,15 @@ function guardAction(state: GameState, b: BattleState, unit: BattleUnit, guard: 
   const places = guardPlaces(state, b, guard, rate);
   const place = places.get(unit.id)!;
   const inPlace = place.x === unit.x && place.y === unit.y;
+  const index = (hex: Hex) => hexIndex(b, hex.x, hex.y);
   const reach = me.reach();
-  const goal = inPlace ? place : wayToPlace(state, b, guard, unit, places, reach);
-  const at = (hex: Hex) => rate(new Map(guard.guards.map((u) => [u.id, u.id === unit.id ? hex : { x: u.x, y: u.y }])));
+  const { goal, left, ends } = wayToPlace(state, b, guard, unit, places, reach);
+  const at = (hex: Hex): GuardWorth => rate(new Map(guard.guards.map((u) => [u.id, u.id === unit.id ? hex : { x: u.x, y: u.y }])))!;
   const kept = at(place);
   const strike = bestStrike(state, b, me, (target, from) => {
     if (shotDown(state, b, guard, unit, target)) return false;
-    // On its way: no hex further from the place than where the turn would end.
-    if (!besideShooters(b, guard, unit, from)) return !inPlace && (guard.walled ? insideWalls(b, from) || onGate(b, from) : mayEnd(b, guard, unit, from)) && hexDistance(from, place) <= hexDistance(goal, place);
+    // On its way: no hex with a longer way left to the place than where the turn would end.
+    if (!besideShooters(b, guard, unit, from)) return !inPlace && ends(index(from)) && left[index(from)] <= left[index(goal)];
     return compareTurns(at(from), kept) >= 0;
   });
   const best = strike && strike.score > 0 ? strike : null;
@@ -233,7 +164,8 @@ function guardAction(state: GameState, b: BattleState, unit: BattleUnit, guard: 
 
 /**
  * The turn of a hunter: the best strike at a shooter of the enemy, else the way to the nearest. With an enemy beside it
- * and no shooter in reach it strikes whom it can: round a shooter that steps back in a crowd it would step to and fro.
+ * and no shooter in reach it strikes whom it can, be the strike a poor one: round a shooter that steps back in a crowd,
+ * or held up by the zone of a guard that follows it, it would step to and fro and be struck all the while.
  */
 function hunterAction(state: GameState, b: BattleState, unit: BattleUnit, prey: BattleUnit[]): BattleAction {
   const me = striker(state, b, unit);
@@ -243,22 +175,37 @@ function hunterAction(state: GameState, b: BattleState, unit: BattleUnit, prey: 
   if (strike) return strike.action;
   const to = stepToward(state, b, unit, me.reach(), prey, sharedLines(state, b, unit));
   const any = !to || hasAdjacentEnemy(b, unit) ? bestStrike(state, b, me, () => true) : null;
-  if (any && (!to || any.score > 0)) return any.action;
+  if (any) return any.action;
   return to ? { type: "move", to } : hold(b, unit);
 }
 
+/** What the tactic does with a creature stack, null when it leaves it to the play of ai.ts, and the watch for the next decision. */
+export interface TacticTurn {
+  action: BattleAction | null;
+  watch: GuardWatch | null;
+}
+
 /**
- * The turn of a creature stack of a side that is played with the tactic, or null when the tactic leaves it to the play of
- * ai.ts: `rush`, a subjugated stack, one that has gone over to the charge, and all but the hunters once the guard is over.
+ * The turn of a creature stack of a side that is played with the tactic. The play of ai.ts has it under `rush`, when it is
+ * subjugated, and all but the hunters once the guard is over. `watch`: what the last decision of the side gave back; null
+ * for the first one after the tactic was chosen.
  */
-export function tacticAction(state: GameState, b: BattleState, unit: BattleUnit, tactic: BattleTactic, play: Play): BattleAction | null {
-  if (tactic === "rush" || ownerSide(unit) !== unit.side) return null;
+export function tacticAction(state: GameState, b: BattleState, unit: BattleUnit, tactic: BattleTactic, before: GuardWatch | null, play: Play): TacticTurn {
+  if (tactic === "rush") return { action: null, watch: null };
+  if (ownerSide(unit) !== unit.side) return { action: null, watch: before };
+  let watch = before?.tactic === tactic ? before : beginWatch(b, unit.side, tactic);
   // The hunt asks neither for own shooters nor for the guard.
-  const prey = preyOf(state, b, unit, tactic);
-  if (prey.length > 0) return hunterAction(state, b, unit, prey);
-  const guard = guardOf(state, b, unit.side, tactic, play);
-  if (!guard || guard.leaving.some((u) => u.id === unit.id) || guardEnds(state, b, unit.side, guard, play)) return null;
-  return shootsOn(unit) ? shooterAction(state, b, unit, guard) : guardAction(state, b, unit, guard);
+  const prey = preyOf(state, b, unit, tactic, watch.hunters);
+  if (prey.length > 0) {
+    if (!watch.hunters.includes(unit.id)) watch = { ...watch, hunters: [...watch.hunters, unit.id] };
+    return { action: hunterAction(state, b, unit, prey), watch };
+  }
+  if (watch.over) return { action: null, watch };
+  const guard = guardOf(state, b, unit.side, tactic, watch);
+  if (!guard) return { action: null, watch };
+  watch = lookOut(state, b, unit.side, guard, watch, play);
+  if (watch.over) return { action: null, watch };
+  return { action: shootsOn(unit) ? shooterAction(state, b, unit, guard) : guardAction(state, b, unit, guard), watch };
 }
 
 /**
@@ -266,8 +213,8 @@ export function tacticAction(state: GameState, b: BattleState, unit: BattleUnit,
  * better, on the best such hex. Every placement is worth more than the one before, so they come to an end. Null: all
  * stand well, or there is nothing to guard.
  */
-export function tacticPlacement(state: GameState, b: BattleState, side: Side, tactic: BattleTactic, play: Play): BattleAction | null {
-  const guard = guardOf(state, b, side, tactic, play);
+export function tacticPlacement(state: GameState, b: BattleState, side: Side, tactic: BattleTactic): BattleAction | null {
+  const guard = guardOf(state, b, side, tactic, null);
   if (!guard) return null;
   for (const unit of guard.guards) {
     const move = (to: Hex): BattleAction => ({ type: "tacticsMove", unitId: unit.id, to: { x: to.x, y: to.y } });

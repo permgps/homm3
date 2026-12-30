@@ -4926,6 +4926,14 @@ button.unit-card {
   [data-layout="compact-landscape"] .battle-sheet-buttons > .sheet-hero {
     order: 2;
   }
+
+  /* The cards of two heroes share a row, the name under the words, so that the closing button stays in view. */
+  [data-layout="compact-landscape"] .battle-sheet-buttons > .sheet-hero:has(+ .sheet-hero),
+  [data-layout="compact-landscape"] .battle-sheet-buttons > .sheet-hero + .sheet-hero {
+    grid-column: span 3;
+    white-space: normal;
+    line-height: 1.15;
+  }
 }
 
 /* Portrait: cards, confirmations and the sheet fill the screen inside the safe area. */

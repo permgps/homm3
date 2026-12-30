@@ -81,10 +81,17 @@ function compare(units: Spec[], field: { width: number; height: number; obstacle
     threats: b.units.filter((u) => u.side === 1),
     leaving: [],
     walled: false,
+    forming: true,
   };
   const all = everyPlacement(b, guard);
   let best = worth(state, b, guard, all[0]);
+  // Guards of one kind close the same ways whichever of them stands where: such placements are counted once.
+  const alike = guard.guards.length > 2 && new Set(guard.guards.map((g) => g.creature)).size === 1;
+  const seen = new Set<string>();
   for (const p of all) {
+    const key = p.map((h) => hexIndex(b, h.x, h.y)).sort((m, n) => m - n).join(" ");
+    if (alike && seen.has(key)) continue;
+    seen.add(key);
     const w = worth(state, b, guard, p);
     if (beats(w, best)) best = w;
   }
@@ -103,9 +110,12 @@ describe("the formation of the guard is the best there is", () => {
     ["an archer at the edge and two guards against a walker", [own("archer", 0, 2), own("militia", 1, 1), own("militia", 1, 4), foe("swordsman", 7, 2)], { width: 8, height: 5 }],
     ["two guards against a flyer", [own("archer", 0, 0), own("militia", 2, 2), own("militia", 2, 3), foe("hornetSwarm", 7, 2)], { width: 8, height: 5 }],
     ["obstacles that leave one way in", [own("archer", 0, 0), own("militia", 2, 2), foe("swordsman", 7, 2)], { width: 8, height: 5, obstacles: [1, 17] }],
+    ["two guards that only together make the way longer", [own("archer", 0, 2), own("militia", 1, 0), own("militia", 1, 4), foe("swordsman", 9, 2)], { width: 10, height: 5 }],
     ["a guard of two hexes", [own("archer", 0, 0), own("wolfhound", 3, 2), own("militia", 2, 3), foe("swordsman", 7, 2)], { width: 8, height: 5 }],
     ["two archers side by side", [own("archer", 0, 0), own("archer", 0, 1), own("militia", 2, 2), own("militia", 2, 3), foe("swordsman", 7, 2)], { width: 8, height: 5 }],
     ["two enemies, one of them on wings", [own("archer", 0, 0), own("militia", 2, 2), own("militia", 2, 3), foe("swordsman", 7, 2), foe("hornetSwarm", 7, 4)], { width: 8, height: 5 }],
+    ["four guards and two archers apart", [own("archer", 0, 0), own("archer", 0, 3), own("militia", 1, 1), own("militia", 2, 0), own("militia", 2, 2), own("militia", 2, 3), foe("swordsman", 9, 1)], { width: 10, height: 5 }],
+    ["four guards and two archers against a walker and a flyer", [own("archer", 0, 1), own("archer", 0, 2), own("militia", 2, 0), own("militia", 2, 1), own("militia", 2, 2), own("militia", 2, 3), foe("swordsman", 9, 1), foe("hornetSwarm", 9, 3)], { width: 10, height: 5 }],
   ])("%s", (_, units, field) => {
     const { found, best, tried } = compare(units, field);
     expect(tried).toBeGreaterThan(1);

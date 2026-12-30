@@ -59,6 +59,9 @@ export function salliesOut(b: BattleState): boolean {
   return shutOut(b) && !hasShots(b, 1);
 }
 
+/** The side defends a town and keeps behind its walls. */
+export const isWalled = (b: BattleState, side: Side): boolean => !!b.siege && side === 1 && !salliesOut(b);
+
 /**
  * Can a walker of the attacking side reach a hex next to any defender at all, walls and fixed pieces in the way (units
  * ignored)? The price of a hex makes such a way longer, never impossible: a stack always makes one step into any relief.

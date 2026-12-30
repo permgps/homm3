@@ -162,4 +162,72 @@ describe("the tactic of auto-battle", () => {
     expect(asked).toBeGreaterThan(1);
     expect(new Set(turns)).toEqual(new Set([0]));
   }, 60_000);
+
+  /** A battle on an empty field: the player's archers shoot worse than the enemy's, and nobody of the enemy comes. */
+  function lostExchange(): { world: World; b: BattleState } {
+    const { world } = siege(27, (ids) => ({ creature: ids[0], count: 40 }));
+    const b = world.state.battle!;
+    b.siege = null;
+    b.obstacles = [];
+    b.relief = [];
+    for (const side of b.sides) Object.assign(side, { heroId: null, banner: null });
+    const [proto] = b.units.filter((u) => u.machine === null);
+    const unit = (id: number, side: 0 | 1, creature: string, count: number, x: number, y: number): BattleState["units"][number] => ({
+      ...structuredClone(proto), id, side, creature, path: undefined, count, initialCount: count, size: CREATURES[creature].size, hp: CREATURES[creature].hp, shots: CREATURES[creature].shots, x, y, facing: side === 0 ? 1 : 0, effects: [], waited: false, defending: false, summoned: false,
+    });
+    b.units = [unit(1, 0, "swordsman", 5, 1, 0), unit(2, 0, "archer", 10, 0, 0), unit(3, 1, "archer", 40, 14, 0)];
+    Object.assign(b, { phase: "fight", round: 1, activeId: 1, queue: [2, 3], waitQueue: [], winner: null });
+    return { world, b };
+  }
+  /** Runs auto-battle and calls `at` before every action of the player's swordsmen; gives the columns they were in. */
+  async function walk(at: (round: number, s: BattleSession) => void, tactic: BattleTactic = "guard"): Promise<{ round: number; x: number }[]> {
+    const { world, b } = lostExchange();
+    useUI.setState((st) => ({ settings: { ...st.settings, battleTactic: tactic } }));
+    const seen: { round: number; x: number }[] = [];
+    const s = session(world, b, [], () => {
+      const u = b.units[0];
+      if (b.activeId === 1 && seen.at(-1)?.round !== b.round) {
+        seen.push({ round: b.round, x: u.x });
+        at(b.round, s);
+      }
+      return useUI.getState().settings.battleTactic;
+    });
+    await s.run([]);
+    expect(b.winner).not.toBeNull();
+    return seen;
+  }
+  const settings = (patch: Partial<ReturnType<typeof useUI.getState>["settings"]>) => useUI.setState((st) => ({ settings: { ...st.settings, ...patch } }));
+  const column = (seen: { round: number; x: number }[], round: number) => seen.find((s) => s.round === round)!.x;
+
+  it("the end of the guard is remembered from turn to turn", async () => {
+    const seen = await walk(() => {});
+    expect(column(seen, 2)).toBeLessThanOrEqual(3);
+    expect(column(seen, 3)).toBeGreaterThan(3);
+    expect(column(seen, 4)).toBeGreaterThan(column(seen, 3));
+  });
+
+  it("the same tactic chosen again in the settings begins the guard afresh; a change of anything else does not", async () => {
+    const again = await walk((round) => round === 3 && settings({ battleTactic: "guard" }));
+    expect(column(again, 4)).toBeLessThan(column(again, 3));
+    const pace = await walk((round) => round === 3 && settings({ battlePace: useUI.getState().settings.battlePace === "fast" ? "normal" : "fast" }));
+    expect(column(pace, 4)).toBeGreaterThan(column(pace, 3));
+  });
+
+  it("changed to all forward and back within one turn it is a tactic chosen anew", async () => {
+    const seen = await walk((round) => round === 3 && (settings({ battleTactic: "rush" }), settings({ battleTactic: "guard" })));
+    expect(column(seen, 4)).toBeLessThan(column(seen, 3));
+  });
+
+  it("from all forward to the guard the stacks turn back at the next decision, and the other way they go", async () => {
+    const back = await walk((round) => round === 2 && settings({ battleTactic: "guard" }), "rush");
+    expect(column(back, 2)).toBeGreaterThan(3);
+    expect(column(back, 3)).toBeLessThan(column(back, 2));
+    const out = await walk((round) => round === 1 && settings({ battleTactic: "rush" }));
+    expect(column(out, 2)).toBeGreaterThan(3);
+  });
+
+  it("auto-battle switched off and on again begins afresh", async () => {
+    const seen = await walk((round, s) => round === 3 && (s.command("auto"), s.command("auto")));
+    expect(column(seen, 4)).toBeLessThan(column(seen, 3));
+  });
 });

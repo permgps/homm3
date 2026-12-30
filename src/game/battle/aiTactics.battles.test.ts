@@ -1,8 +1,9 @@
-// Whole small battles with every pair of tactics, drawn from a seed: all come to an end, and no stack goes to and fro.
+// Whole small battles with every pair of tactics, drawn from a seed: all come to an end, and no stack goes to and fro;
+// also at the walls of a town, after the stacks were led about by hand, and with tactics chosen anew in mid-battle.
 // Oracle: docs/mechanics/battle-ai.md#tactics-of-auto-battle.
 import { afterAll, describe, expect, it } from "vitest";
-import { actingSide, applyAction, chooseAction, isLegal } from ".";
-import { CREATURES, type CreatureDef } from "../content";
+import { actingSide, applyAction, buildSiege, chooseAction, chooseTurn, isLegal, reachable, type BattleAction, type GuardWatch } from ".";
+import { CREATURES, SIEGE_LAYOUTS, type CreatureDef } from "../content";
 import { BATTLE_TACTICS, createRng, type BattleState, type BattleTactic, type GameState, type Side } from "../core";
 import { MAX_BATTLE_ROUNDS } from "../config";
 import { battleOf, flatWorld } from "../testing";
@@ -42,41 +43,96 @@ const PAIRS = BATTLE_TACTICS.flatMap((p) => BATTLE_TACTICS.map((q): [BattleTacti
 /** The first ones, and those in which a slow stack was called to and fro or stacks changed places without end while the rules were made. */
 const SEEDS = [...Array.from({ length: 20 }, (_, i) => i + 1), 54, 79, 104, 153, 228, 247, 284];
 
-describe("every battle ends and no stack goes to and fro", () => {
-  it.each(PAIRS)("%s against %s", (...tactics) => {
-    const counts = { turns: 0, longest: 0 };
-    const swings: string[] = [];
-    for (const seed of SEEDS) {
-      const { state, b } = drawn(seed);
-      const trail = new Map<number, string[]>();
-      const stood = new Map<number, string[]>();
-      for (let n = 0; b.winner === null; n++) {
-        if (n > 5000) expect.fail(`seed ${seed}: no end in ${n} actions, round ${b.round}`);
-        const unit = b.units.find((u) => u.id === b.activeId)!;
-        const action = chooseAction(state, b, tactics[actingSide(b)]);
-        if (!isLegal(state, b, action)) expect.fail(`seed ${seed}: ${JSON.stringify(action)} is not legal`);
-        const way = trail.get(unit.id) ?? trail.set(unit.id, [`${unit.x},${unit.y}`]).get(unit.id)!;
-        // How the enemies stood at each of its moves.
-        const seen = stood.get(unit.id) ?? stood.set(unit.id, []).get(unit.id)!;
-        if (action.type === "move") {
-          way.push(`${action.to.x},${action.to.y}`);
-          seen.push(b.units.filter((u) => u.side !== unit.side && u.count > 0).map((u) => `${u.id}:${u.x},${u.y}`).join(" "));
-        } else if (action.type !== "wait") way.length = seen.length = 0;
-        counts.turns++;
-        const [d, c, p, q] = way.slice(-4);
-        // Out, back and out again to the same two hexes, nobody struck in between, though no enemy has moved; or three times
-        // over whatever the enemies do. A step of the play without a tactic is not the tactic's: a shooter steps back from
-        // whoever stands beside it.
-        const again = way.length >= 4 && d === p && c === q && (seen.at(-1) === seen.at(-3) || (way.length >= 6 && new Set(way.slice(-6)).size === 2));
-        const swing = action.type === "move" && again && JSON.stringify(action) !== JSON.stringify(chooseAction(state, b, "rush"));
-        applyAction(state, b, action);
-        if (way.length === 0) way.push(`${unit.x},${unit.y}`);
-        if (swing) swings.push(`seed ${seed}, round ${b.round}: ${unit.creature} ${unit.id} of side ${unit.side} ${way.slice(-6).join(" ")}`);
-      }
-      counts.longest = Math.max(counts.longest, b.round);
+/** What happens to a drawn battle besides: a siege, rounds in which both sides are led by hand, and the rounds in which each side chooses a tactic anew. */
+interface Events {
+  siege?: boolean;
+  byHand?: number;
+  anew?: Partial<Record<Side, { round: number; tactic: BattleTactic }>>;
+}
+
+/** Plays a drawn battle; what went wrong in it, if anything did. */
+function fight(seed: number, pair: readonly BattleTactic[], events: Events = {}): { turns: number; rounds: number; swings: string[] } {
+  const { state, b } = drawn(seed);
+  if (events.siege) {
+    const layout = Object.values(SIEGE_LAYOUTS)[0];
+    b.siege = buildSiege(layout, ((seed % 3) + 1) as 1 | 2 | 3);
+    b.obstacles = [...layout.fixed!];
+  }
+  const rng = createRng(seed + 1000);
+  const tactics = [...pair];
+  const watches: (GuardWatch | null)[] = [null, null];
+  const swings: string[] = [];
+  const trail = new Map<number, string[]>();
+  const stood = new Map<number, string[]>();
+  let turns = 0;
+  for (; b.winner === null; turns++) {
+    if (turns > 5000) expect.fail(`seed ${seed}: no end in ${turns} actions, round ${b.round}`);
+    const unit = b.units.find((u) => u.id === b.activeId)!;
+    const side = actingSide(b);
+    const anew = events.anew?.[side];
+    if (anew && b.round >= anew.round) {
+      delete events.anew![side];
+      tactics[side] = anew.tactic;
+      watches[side] = null;
+      trail.clear();
+      stood.clear();
     }
-    expect(counts.turns).toBeGreaterThan(SEEDS.length * 10);
-    expect(counts.longest).toBeLessThan(MAX_BATTLE_ROUNDS);
-    expect(swings).toEqual([]);
-  }, 240_000);
+    const byHand = b.round <= (events.byHand ?? 0);
+    let action: BattleAction;
+    if (byHand) {
+      // Somewhere ahead, as a player would lead it.
+      const ahead = [...reachable(state, b, unit).keys()].map((i) => ({ x: i % b.width, y: Math.floor(i / b.width) })).filter((to) => isLegal(state, b, { type: "move", to }));
+      ahead.sort((p, q) => (side === 0 ? q.x - p.x : p.x - q.x) || p.y - q.y);
+      action = ahead.length > 0 ? { type: "move", to: ahead[Math.floor(rng() * Math.min(6, ahead.length))] } : { type: "defend" };
+    } else {
+      const turn = chooseTurn(state, b, tactics[side], watches[side]);
+      watches[side] = turn.watch;
+      action = turn.action;
+    }
+    if (!isLegal(state, b, action)) expect.fail(`seed ${seed}: ${JSON.stringify(action)} is not legal`);
+    const way = trail.get(unit.id) ?? trail.set(unit.id, [`${unit.x},${unit.y}`]).get(unit.id)!;
+    // How the enemies stood at each of its moves.
+    const seen = stood.get(unit.id) ?? stood.set(unit.id, []).get(unit.id)!;
+    if (action.type === "move" && !byHand) {
+      way.push(`${action.to.x},${action.to.y}`);
+      seen.push(b.units.filter((u) => u.side !== unit.side && u.count > 0).map((u) => `${u.id}:${u.x},${u.y}`).join(" "));
+    } else if (action.type !== "wait") way.length = seen.length = 0;
+    const [d, c, p, q] = way.slice(-4);
+    // Out, back and out again to the same two hexes, nobody struck in between, though no enemy has moved; or three times
+    // over whatever the enemies do. A step of the play without a tactic is not the tactic's: a shooter steps back from
+    // whoever stands beside it.
+    const again = way.length >= 4 && d === p && c === q && (seen.at(-1) === seen.at(-3) || (way.length >= 6 && new Set(way.slice(-6)).size === 2));
+    const swing = action.type === "move" && !byHand && again && JSON.stringify(action) !== JSON.stringify(chooseAction(state, b, "rush"));
+    applyAction(state, b, action);
+    if (way.length === 0) way.push(`${unit.x},${unit.y}`);
+    if (swing) swings.push(`seed ${seed}, round ${b.round}: ${unit.creature} ${unit.id} of side ${unit.side} ${way.slice(-6).join(" ")}`);
+  }
+  return { turns, rounds: b.round, swings };
+}
+
+/** Plays the battles of the seeds and expects of them what the name of the suite says. */
+function allEnd(seeds: number[], pair: BattleTactic[], events: (seed: number) => Events = () => ({})): void {
+  const fights = seeds.map((seed) => fight(seed, pair, events(seed)));
+  expect(fights.reduce((n, f) => n + f.turns, 0)).toBeGreaterThan(seeds.length * 10);
+  expect(Math.max(...fights.map((f) => f.rounds))).toBeLessThan(MAX_BATTLE_ROUNDS);
+  expect(fights.flatMap((f) => f.swings)).toEqual([]);
+}
+
+describe("every battle ends and no stack goes to and fro", () => {
+  it.each(PAIRS)("%s against %s", (...pair) => allEnd(SEEDS, pair), 240_000);
+});
+
+const FEW = Array.from({ length: 8 }, (_, i) => i + 1);
+
+describe("so does every siege", () => {
+  it.each(PAIRS)("%s against %s", (...pair) => allEnd(FEW, pair, () => ({ siege: true })), 240_000);
+});
+
+describe("so does every battle whose stacks were led out by hand first", () => {
+  it.each(PAIRS)("%s against %s", (...pair) => allEnd(FEW, pair, (seed) => ({ siege: seed % 4 === 0, byHand: 1 + (seed % 3) })), 240_000);
+});
+
+describe("so does every battle in which both sides choose a tactic anew", () => {
+  it.each(PAIRS)("%s, then %s", (first, then) =>
+    allEnd(FEW, [first, then], (seed) => ({ siege: seed % 4 === 0, byHand: seed % 2, anew: { 0: { round: 2 + (seed % 5), tactic: then }, 1: { round: 3 + (seed % 4), tactic: first } } })), 240_000);
 });
