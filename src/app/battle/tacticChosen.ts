@@ -7,5 +7,7 @@ import type { Settings } from "../settings";
  */
 export function tacticChosen(now: Settings, was: Settings): boolean {
   if (now === was) return false;
-  return now.battleTactic !== was.battleTactic || (Object.keys(now) as (keyof Settings)[]).every((key) => now[key] === was[key]);
+  return now.battleTactic !== was.battleTactic || sameSettings(now, was);
 }
+
+export const sameSettings = (a: Settings, b: Settings): boolean => (Object.keys(a) as (keyof Settings)[]).every((key) => a[key] === b[key]);

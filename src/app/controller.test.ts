@@ -3,6 +3,7 @@
 // townless warning raised on the first command after the player lost its last town is shown at once.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapRenderer } from "../render/MapRenderer";
+import type { Settings } from "./settings";
 import { createWorld, dispatch, generateGame, isExplored, tileIndex, type GameEvent, type GameState } from "../game";
 
 const presented: GameEvent[][] = [];
@@ -14,11 +15,15 @@ vi.mock("./presenters", () => ({
     return presenting;
   },
 }));
-vi.mock("./feedback", () => ({ ask: () => Promise.resolve(), toast: () => {}, showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
+/** What was said in toasts. */
+const said: string[] = [];
+vi.mock("./feedback", () => ({ ask: () => Promise.resolve(), toast: (text: string) => said.push(text), showDialog: () => {}, closeDialog: () => {}, setStatus: () => {} }));
 vi.mock("./audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("./haptics", () => ({ haptic: () => {} }));
 
 const { GameController } = await import("./controller");
+const { tacticChosen } = await import("./battle/tacticChosen");
+const { DEFAULT_SETTINGS } = await import("./settings");
 const { STOP_BURST_MS } = await import("./walkStop");
 const { useUI } = await import("./store");
 const { useHeroUI } = await import("./hero/heroController");
@@ -80,6 +85,79 @@ describe("controller command events", () => {
     controller.toggleSleep();
     controller.toggleSleep();
     expect(warnings()).toEqual([{ type: "townlessWarning", playerId: 0, daysLeft: 7 }]);
+  });
+});
+
+// The exchange screen has no line for a reason, a town's rows have one.
+describe("a refused move of a stack is said in words", () => {
+  const LAST = "Последний отряд героя: хотя бы одно существо должно остаться с ним";
+
+  /** Two heroes of the player side by side, the first with one stack. */
+  function meeting() {
+    const controller = new GameController();
+    const state = townlessGame();
+    controller.setWorld(createWorld(state));
+    const giver = controller.selectedHero()!;
+    const taker = state.heroes.find((h) => h !== giver)!;
+    Object.assign(taker, { owner: giver.owner, x: giver.x + 1, y: giver.y });
+    giver.army = [{ creature: "archer", count: 5 }] as typeof giver.army;
+    taker.army = [{ creature: "archer", count: 2 }] as typeof taker.army;
+    useHeroUI.setState({ heroScreenId: null });
+    useTown.setState({ townId: null, error: null });
+    said.length = 0;
+    const from = { kind: "hero" as const, heroId: giver.id }, to = { kind: "hero" as const, heroId: taker.id };
+    return { controller, state, from, to };
+  }
+
+  it("the last stack of a hero on the exchange screen, over the map and over a town", async () => {
+    for (const townId of [null, 1]) {
+      const { controller, from, to } = meeting();
+      useTown.setState({ townId });
+      controller.showExchange(from.heroId, to.heroId);
+      expect(await controller.runResult({ type: "moveStack", from, fromSlot: 0, to, toSlot: 1 })).toMatchObject({ ok: false, reason: "rule" });
+      expect(said).toEqual([LAST]);
+      controller.closeExchange();
+    }
+    useTown.setState({ townId: null });
+  });
+
+  it("the last stack of a hero in the rows of a town: in their line, not by a toast", async () => {
+    const { controller, state, from } = meeting();
+    const town = state.objects.find((o) => o.kind === "town")!;
+    if (town.kind !== "town") throw new Error("no town");
+    const hero = state.heroes.find((h) => h.id === from.heroId)!;
+    Object.assign(town, { owner: hero.owner, visitingHeroId: hero.id });
+    Object.assign(hero, { x: town.x, y: town.y });
+    useTown.setState({ townId: town.id });
+    expect(await controller.town.moveStack(from, 0, { kind: "garrison", townId: town.id }, 0)).toBe(false);
+    expect(useTown.getState().error).toBe(LAST);
+    expect(said).toEqual([]);
+    useTown.setState({ townId: null, error: null });
+  });
+});
+
+// A choice of the options that is already in force says nothing, but the lit tactic pressed again is a choice of it.
+describe("pressing in the options what is chosen already", () => {
+  /** Whether a battle would take the change of the settings for a chosen tactic. */
+  function taken(patch: Partial<Settings>): boolean {
+    let chosen = false;
+    const stop = useUI.subscribe((now, was) => void (chosen ||= tacticChosen(now.settings, was.settings)));
+    new GameController().updateSettings(patch);
+    stop();
+    return chosen;
+  }
+
+  it("the speed of animation, a sign or the defaults pressed again choose no tactic", () => {
+    useUI.setState({ settings: { ...DEFAULT_SETTINGS } });
+    expect([taken({ battlePace: DEFAULT_SETTINGS.battlePace }), taken({ showGrid: DEFAULT_SETTINGS.showGrid }), taken({ ...DEFAULT_SETTINGS })]).toEqual([false, false, false]);
+    expect(taken({ battlePace: "fast" })).toBe(false);
+    expect(useUI.getState().settings.battlePace).toBe("fast");
+  });
+
+  it("the lit tactic pressed again chooses it anew", () => {
+    useUI.setState({ settings: { ...DEFAULT_SETTINGS } });
+    expect(taken({ battleTactic: DEFAULT_SETTINGS.battleTactic })).toBe(true);
+    expect(taken({ battleTactic: "rush" })).toBe(true);
   });
 });
 

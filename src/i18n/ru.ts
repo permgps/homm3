@@ -2540,6 +2540,7 @@ export const ru = {
     swapOne: "Число на отряде — Власть после обмена с ним",
     swapTwo: (first: string, second: string) => `Числа на отряде — Власть после обмена с ним: ${first} · ${second}`,
     join: (line: string, after: string) => ` ${line}, ${after}.`,
+    lastStack: "Последний отряд героя: хотя бы одно существо должно остаться с ним",
     partTitle: "Сколько передать",
     partGo: "Передать",
     partText: (most: number, all: number) => `Весь отряд не поместится во Власть героя: из ${all} можно передать не больше ${most}.`,

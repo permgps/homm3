@@ -56,6 +56,7 @@ import { audio } from "./audio";
 import { BattleSession } from "./battle/session";
 import { endedSiege } from "./battle/siegeParts";
 import { pointLine } from "./battle/statusLine";
+import { sameSettings } from "./battle/tacticChosen";
 import { armyStackDialog, unitLabel } from "./battle/unitInfo";
 import { beforeCommand, collectNews } from "./captivity/news";
 import { closeBondScene, collectBonds } from "./bonds/news";
@@ -82,7 +83,7 @@ import { skipDays } from "./skipDays";
 import { useUI, type SettingsPage } from "./store";
 import { TownController, useTown } from "./town/townController";
 import { bringBackUnread } from "./unread";
-import { offerPart } from "./partMove";
+import { offerPart, refusalText } from "./partMove";
 import { askMerge, unitMark } from "./stackLevels";
 import { WalkStop } from "./walkStop";
 
@@ -322,8 +323,9 @@ export class GameController implements PresenterHost {
       // The hero screen has no line for a reason: what the phase of the turn refuses is said by a toast.
       const refused = useHeroUI.getState().heroScreenId === null ? null : phaseReason(this.state, cmd.type);
       if (refused) toast(refused);
-      // A stack too heavy for a hero: the part that fits is offered. Without one the town's rows give the reason in a line, the other screens by a toast.
-      else if (!offerPart(this.state, cmd, result) && result.reason === "authority" && useTown.getState().townId === null) toast(t.town.rejection.authority);
+      // A stack too heavy for a hero: the part that fits is offered. Without one, and for the last stack of a hero, the
+      // town's rows give the reason in a line, the other screens (the exchange over a town too) by a toast.
+      else if (!offerPart(this.state, cmd, result) && (result.reason === "authority" || (result.reason === "rule" && cmd.type === "moveStack")) && (useTown.getState().townId === null || useExchangeUI.getState().pair)) toast(refusalText(cmd, result.reason));
       return result;
     }
     this.syncScene(result.events);
@@ -602,6 +604,8 @@ export class GameController implements PresenterHost {
 
   updateSettings(patch: Partial<Settings>): void {
     const settings = { ...this.settings, ...patch };
+    // What is in force already says nothing; only a tactic pressed again does, a battle then begins it anew (tacticChosen.ts).
+    if (!("battleTactic" in patch && Object.keys(patch).length === 1) && sameSettings(settings, this.settings)) return;
     useUI.setState({ settings });
     storeSettings(settings);
     this.applySettings();

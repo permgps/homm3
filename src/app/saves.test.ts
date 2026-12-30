@@ -165,6 +165,19 @@ describe("saves", () => {
     expect((await store.list())[1].status).toBe("empty");
   });
 
+  it("the list tells which game was saved in the middle of a battle, and reads each slot once", async () => {
+    const backend = new MemoryBackend();
+    const store = indexedDbSaves(backend, fakeStorage([]));
+    const state = game(9);
+    await store.save("slot2", state);
+    await store.save("slot1", { ...state, battle: {} as GameState["battle"] });
+    const reads: string[] = [];
+    const get = backend.get.bind(backend);
+    backend.get = (key) => (reads.push(key), get(key));
+    expect((await store.list()).map((r) => r.battle)).toEqual([true, undefined, undefined, undefined, undefined, undefined]);
+    expect(reads).toEqual([...SLOTS]);
+  });
+
   it("the faction is that of the human's first town", async () => {
     const store = indexedDbSaves(new MemoryBackend(), fakeStorage([]));
     const state = game(9);

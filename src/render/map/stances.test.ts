@@ -3,7 +3,7 @@
 import { Container, Texture, type Sprite } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { FigureStore, type AtlasArt } from "../figureLoader";
-import { STAND_IN_SCALES } from "../sprites";
+import { STAND_INS as FITS } from "./standIns";
 import { PackStances } from "./stances";
 
 Object.assign(globalThis, { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} });
@@ -59,20 +59,25 @@ describe("the packs of the map", () => {
     expect(m.log).toEqual(["creatures/map/tusker", "creatures/map/dawnCrossbowman"]);
   });
 
-  it("a pack stands there at once as the base of its line, then as itself: the same places, foot, size and phase", async () => {
+  it("a pack stands there at once as the base of its line, then as itself: the same places and phase, the stand-in fitted to the stance of its own creature", async () => {
     const m = map();
     const { bodies, shadows } = m.pack(1, "ironBoar", 3);
     m.packs.sync();
-    const places = () => [...bodies, ...shadows].map((s) => [s.x, s.y, s.anchor.x, s.anchor.y]);
+    const places = () => [...bodies, ...shadows].map((s) => [s.x, s.y]);
     const before = places();
-    expect(before.slice(0, 3)).toEqual([[-16, -16, 0.5, 0.82], [16, -16, 0.5, 0.82], [0, -4, 0.5, 0.82]]);
+    expect(before.slice(0, 3)).toEqual([[-16, -16], [16, -16], [0, -4]]);
     expect(bodies.map((b) => (STAND_INS.animations.monster_boar_idle as Texture[]).includes(b.texture))).toEqual([true, true, true]);
-    expect(bodies[0].scale.x).toBeCloseTo(0.75 * STAND_IN_SCALES.boar, 5);
+    // Body and shadow in the fit of the iron boar, not of the base: its scales (a shadow does not grow with the height), and drawn lower by `foot`.
+    const { x, y, foot } = FITS.ironBoar;
+    for (const s of [...bodies, ...shadows]) {
+      expect([s.scale.x, s.scale.y]).toEqual([0.75 * x, 0.75 * (bodies.includes(s as (typeof bodies)[number]) ? y : x)]);
+      expect((FOOT.y - s.anchor.y) * s.texture.orig.height * s.scale.y).toBeCloseTo(0.75 * foot, 5);
+    }
     await m.come();
     expect(places()).toEqual(before);
     expect(bodies.map((b) => b.totalFrames)).toEqual([8, 8, 8]);
     expect(bodies.map((b) => b.currentFrame)).toEqual([0, 2, 3]);
-    expect([...bodies, ...shadows].map((s) => s.scale.x)).toEqual(Array(6).fill(0.75));
+    expect([...bodies, ...shadows].map((s) => [s.scale.x, s.scale.y, s.anchor.x, s.anchor.y])).toEqual(Array(6).fill([0.75, 0.75, FOOT.x, FOOT.y]));
     expect(shadows.every((s) => s.texture !== STAND_INS.textures.monster_boar_shadow)).toBe(true);
     // A pack that comes later finds the stance in memory.
     expect(m.pack(2, "ironBoar").bodies[0].totalFrames).toBe(8);

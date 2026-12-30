@@ -152,18 +152,18 @@ function changes(armies: [ArmyHolder, ArmySlot[]][]): AuthorityChange[] {
 
 /**
  * The Authority of the heroes of both armies once the whole stack goes over to the army `to` by a plain transfer, into a
- * free place or its equal stack; places are not asked. The hero who gives comes first. Empty within one army and for an
- * unknown army or stack. Pure.
+ * free place or its equal stack; places are not asked. The hero who gives comes first. The last stack of a hero never goes
+ * whole (moveStack): of it only the one who takes is told, and only when the whole would not fit. Empty within one army
+ * and for an unknown army or stack. Pure.
  */
 export function transferAuthority(state: GameState, from: ArmyRef, fromSlot: number, to: ArmyRef): AuthorityChange[] {
   const source = holderOf(state, from);
   const target = holderOf(state, to);
   const moving = source?.army[fromSlot];
   if (!source || !target || !moving || source.army === target.army) return [];
-  return changes([
-    [source, source.army.filter((_, i) => i !== fromSlot)],
-    [target, armyWith(target.army, moving)],
-  ]);
+  const taker: [ArmyHolder, ArmySlot[]] = [target, armyWith(target.army, moving)];
+  if (source.hero && source.army.length === 1) return changes([taker]).filter((c) => !c.fits);
+  return changes([[source, source.army.filter((_, i) => i !== fromSlot)], taker]);
 }
 
 /**

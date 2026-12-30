@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { CREATURES, FACTIONS } from "../../game";
 import { CREATURE_ATLASES } from "../creatureAtlases";
-import { CREATURE_ANIMATIONS, MONSTER_SPRITES, PORTRAITS, STAND_IN_SCALES, creatureFigures, mapStance } from "../sprites";
+import { STAND_INS } from "../map/standIns";
+import { CREATURE_ANIMATIONS, MONSTER_SPRITES, PORTRAITS, creatureFigures, mapStance } from "../sprites";
 
 const LINES = Object.values(FACTIONS).flatMap((faction) => Object.values(faction.creatures));
 
@@ -26,7 +27,8 @@ describe("the pictures of the 111 creatures", () => {
         expect(MONSTER_SPRITES[id], id).toBe(`monster_${line.base}_idle`);
         expect(mapStance(id), id).toEqual({ atlas: `creatures/map/${id}`, idle: `${id}_idle`, shadow: `${id}_shadow` });
       }
-    expect(Object.keys(STAND_IN_SCALES).map((id) => `monster_${id}_idle`).sort()).toEqual([...new Set(Object.values(MONSTER_SPRITES))].sort());
+    // Each that stands on the map has the fit of its stand-in, made from the atlases.
+    expect(Object.keys(STAND_INS).sort()).toEqual(Object.keys(MONSTER_SPRITES).sort());
   });
 
   it("a shooter has a shot and what flies from it", () => {

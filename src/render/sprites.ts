@@ -243,6 +243,8 @@ export interface CreatureAnimations {
   defend?: string;
   breath?: string;
   cast?: string;
+  /** Where its breath leaves it (creatureAtlases.ts). */
+  mouth?: readonly [number, number];
 }
 
 function animationsOf(id: string, atlas: string, projectile?: string): CreatureAnimations {
@@ -274,7 +276,7 @@ function ownFigure(id: string): CreatureAnimations[] {
   const own = CREATURE_ATLASES[id];
   if (!own) return [];
   const projectile = CREATURES[id].shots > 0 ? (own.projectile ?? LINE_PROJECTILES[lineBase(id)]) : undefined;
-  return [{ ...animationsOf(id, `creatures/${id}`, projectile), defend: `${id}_defend`, breath: `${id}_breath`, cast: `${id}_cast` }];
+  return [{ ...animationsOf(id, `creatures/${id}`, projectile), defend: `${id}_defend`, breath: `${id}_breath`, cast: `${id}_cast`, mouth: own.mouth }];
 }
 
 /**
@@ -709,36 +711,6 @@ export const MONSTER_SPRITES: Record<string, string> = Object.fromEntries(
     .filter(([, c]) => !c.summonOnly)
     .map(([id]) => [id, `monster_${lineBase(id)}_idle`]),
 );
-
-/**
- * How much a stand-in is enlarged, so that the pack does not change its size when the stance comes: the height of the
- * stance of the line's base over that of the stand-in, for a creature on two hexes the root of the ratio of their areas.
- */
-export const STAND_IN_SCALES: Record<string, number> = {
-  militia: 1.17,
-  archer: 1.19,
-  swordsman: 1.19,
-  bandit: 1.14,
-  cultist: 1.26,
-  sentinel: 1.21,
-  marauder: 1.17,
-  warden: 1.24,
-  boneWarrior: 1.31,
-  slinger: 1.31,
-  shieldbearer: 1.36,
-  wolfhound: 1.31,
-  crossbowman: 1.15,
-  standardBearer: 1.18,
-  templar: 1.07,
-  sunLion: 1.02,
-  hornetSwarm: 1.83,
-  falconer: 1.2,
-  boar: 1.43,
-  brownBear: 1.26,
-  druid: 1.04,
-  werewolf: 1.04,
-  emeraldSerpent: 0.96,
-};
 
 /** Banner color of each faction (town screen, faction badges). */
 export const FACTION_COLORS: Record<FactionId, number> = {

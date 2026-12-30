@@ -10,7 +10,8 @@
 // here, and no part of the game; a record without it loads all the same.
 // `day` is GameState.day, `size` the session's map size, `faction` the human player's first town's faction (its
 // starting faction when it owns no town), `savedAt` the clock at the moment of saving (Date.now(); the shell
-// may read the clock, the core may not). The list reads `meta` only; the text is parsed to see that it loads.
+// may read the clock, the core may not). The list reads `meta`; the text is parsed to see that it loads and
+// whether the game stands in the middle of a battle.
 //
 // Which versions load is the core's answer (canReadSave): an older save it can upgrade is listed and loaded like a
 // present one, in a slot and as the autosave alike; loading never rewrites the record, the next save writes the
@@ -44,6 +45,8 @@ export interface SaveSlotInfo {
   savedAt?: number;
   mode?: "ordinary" | "lands";
   turn?: number;
+  /** The game was saved in the middle of a battle. */
+  battle?: true;
 }
 
 /** The heroes chosen on the new-game screen, by seat (null: none): the state does not keep them, and the next game with the same seats begins with them. */
@@ -159,16 +162,13 @@ export function indexedDbSaves(backend: KeyValueBackend, legacy: LegacySource | 
           continue;
         }
         const meta = readableMeta(value);
-        let loads = false;
-        if (meta) {
-          try {
-            deserializeGame((value as SaveRecord).text);
-            loads = true;
-          } catch {
-            loads = false;
-          }
+        let state: GameState | null = null;
+        try {
+          if (meta) state = deserializeGame((value as SaveRecord).text);
+        } catch {
+          // A text that does not load: the row says so.
         }
-        rows.push(meta && loads ? { slot, status: "ok", day: meta.day, size: meta.size, faction: meta.faction, savedAt: meta.savedAt, ...(meta.mode ? { mode: meta.mode, turn: meta.turn } : {}) } : { slot, status: "incompatible" });
+        rows.push(meta && state ? { slot, status: "ok", day: meta.day, size: meta.size, faction: meta.faction, savedAt: meta.savedAt, ...(meta.mode ? { mode: meta.mode, turn: meta.turn } : {}), ...(state.battle ? { battle: true } : {}) } : { slot, status: "incompatible" });
       }
       for (const key of legacyKeys(legacy)) rows.push({ slot: `${LEGACY_ID}${key}`, status: "incompatible" });
       return rows;

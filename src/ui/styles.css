@@ -6612,8 +6612,9 @@ button.sv-main {
   padding-bottom: calc(2px + var(--safe-bottom));
 }
 
-/* Over the hero screen too: in the campaign it answers a move of stacks with a message only. */
-.app:has(.lands-screen) .toasts {
+/* Over the hero screen and the exchange screen too: a refused move of stacks is answered with a message only. */
+.app:has(.lands-screen) .toasts,
+.app:has(.hs-backdrop) .toasts {
   z-index: 10;
 }
 

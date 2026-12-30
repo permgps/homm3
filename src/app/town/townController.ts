@@ -23,6 +23,7 @@ import { sendConfirm } from "../errands/models";
 import type { CardText } from "../describe";
 import { showDialog } from "../feedback";
 import { phaseReason } from "../lands/shell";
+import { refusalText } from "../partMove";
 import { useUI } from "../store";
 import { stacksOf, townOfRef } from "./stackModel";
 import { askMerge } from "../stackLevels";
@@ -191,7 +192,7 @@ export class TownController {
     const asked = askMerge(this.host.state, cmd);
     if (asked && !(await asked)) return false;
     const result = await this.host.runResult(cmd);
-    useTown.setState({ error: result.ok ? null : t.town.rejection[result.reason] });
+    useTown.setState({ error: result.ok ? null : refusalText(cmd, result.reason) });
     return result.ok;
   }
 

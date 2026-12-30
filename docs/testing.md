@@ -31,7 +31,7 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/game/battle/lineBreath.test.ts` | The breath along a line: directions, length, obstacles, whom it hits, damage, immunities, the use it spends |
 | `src/game/battle/ai.breath.test.ts` | The computer and the breath: what it is worth, the choice against a blow, standing off one line |
 | `src/app/battle/breath.test.ts` | Aiming a breath by mouse and by touch, the forecast, the log and the card |
-| `src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts` | The tactics of the auto-battle: the best formation around the shooters, when the guard holds, strikes and ends, the hunt for shooters |
+| `src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts`, `src/game/battle/aiWatch.test.ts` | The tactics of the auto-battle: the best formation around the shooters, when the guard holds, strikes and ends for good, a tactic chosen anew, the hunt for shooters |
 | `src/game/tactics.commands.test.ts` | The tactic of a quick battle and of a quick attack on a region; an unknown one is refused |
 | `src/render/battleBadge.test.ts` | The badge of a stack on the field: the least size of its number, both plates or the low one by the scale, the stage as ticks |
 | `src/i18n/battleLog.test.ts` | The lines of the battle log for every creature and war machine: the verb agrees with «отряд» or «машина» |

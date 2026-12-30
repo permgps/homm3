@@ -94,6 +94,8 @@ const HERO_HEX: [Hex, Hex] = [
 const SUMMON_WAIT_MS = 1000;
 /** Frames per second of the burning-ground loop. */
 const FIRE_FPS = 9;
+/** The least height between two floating texts that would cover each other. */
+const FLOAT_LINE = 18;
 
 interface Tween {
   step(deltaMS: number): boolean;
@@ -153,6 +155,8 @@ export class BattleScene {
     return figure ? { texture: figure.frames("idle", look)?.[0] ?? null, body: figure.body } : null;
   });
   private fxLayer = new Container();
+  /** The floating texts on their way up. */
+  private floats = new Set<Text>();
   /** Painted spell obstacles over their hex tint. */
   private obstacleLayer = new Container();
   private views = new Map<number, UnitView>();
@@ -1189,11 +1193,13 @@ export class BattleScene {
     if (marked) await this.untilMark(v, action, pose);
     if (this.destroyed) return;
     cues.release?.();
-    // The jet leaves from before the first hex, whose own middle it passes, and ends a little past the last one.
+    // The jet leaves the mouth of the marked frame, or without one from before the first hex, whose own middle it passes,
+    // and ends a little past the last one.
     const [first, next] = [line[0], line[1] ?? { x: line[0].x * 2 - v.root.x, y: line[0].y * 2 - (v.root.y - R * 0.35) }];
     const d = Math.hypot(next.x - first.x, next.y - first.y) || 1;
     const [ux, uy] = [(next.x - first.x) / d, (next.y - first.y) / d];
-    const from = { x: first.x - ux * R * 1.3, y: first.y - uy * R * 1.3 };
+    const mouth = marked ? v.figure.art?.mouth : undefined;
+    const from = mouth ? { x: v.root.x + v.figure.look * mouth[0], y: v.root.y - mouth[1] } : { x: first.x - ux * R * 1.3, y: first.y - uy * R * 1.3 };
     await new Promise<void>((landed) => {
       const jet = playBreath(this.fxLayer, element, from, { x: end.x + ux * R * 0.5, y: end.y + uy * R * 0.5 }, { width: HEX_W, speed: this.speed, landed: marked ? landed : undefined });
       this.tail = Promise.all([jet, pose]).then(() => {
@@ -1215,12 +1221,15 @@ export class BattleScene {
       anchor: 0.5,
       resolution: 2,
     });
+    // Numbers of one strike at stacks that stand side by side do not cover each other: the later one goes higher.
+    for (const other of [...this.floats].sort((a, b) => b.y - a.y)) if (Math.abs(other.x - x) < (other.width + t.width) / 2 && Math.abs(other.y - y) < FLOAT_LINE) y = other.y - FLOAT_LINE;
+    this.floats.add(t);
     t.position.set(x, y);
     this.fxLayer.addChild(t);
     void this.tween(900, (k) => {
       t.y = y - k * 26;
       t.alpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-    }).then(() => t.destroy());
+    }).then(() => (this.floats.delete(t), t.destroy()));
   }
 
   // ---------------------------------------------------------------------------

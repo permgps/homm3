@@ -33,8 +33,6 @@ import {
   MAP_PAINTED_ATLAS,
   MAP_OBJECTS_ATLAS,
   MONSTER_SPRITES,
-  STAND_IN_SCALES,
-  lineBase,
   mapStance,
   NATURE_ATLAS,
   PORTRAITS,
@@ -66,6 +64,7 @@ import {
   paintedFrame,
   type AtlasRef,
 } from "./sprites";
+import { STAND_INS } from "./map/standIns";
 
 const hasFrame = (name: string) => typeof SPRITES[name] === "string" && SPRITES[name].length > 0;
 
@@ -485,17 +484,39 @@ describe("map", () => {
     }
   });
 
-  it("the stance of a line's base takes the place of its stand-in on the same foot and at the same size", () => {
-    interface Placed { anchor: { x: number; y: number }; sourceSize: { w: number }; spriteSourceSize: { w: number; h: number } }
-    const placed = (atlas: Atlas, name: string) => atlas.map((page) => page.frames[name] as Placed | undefined).find(Boolean)!;
-    for (const base of new Set(Object.keys(MONSTER_SPRITES).map(lineBase))) {
-      const [old, own] = [placed(atlasOf(MAP_OBJECTS_ATLAS), `monster_${base}_idle_0`), placed(atlasOf(mapStance(base).atlas), `${base}_idle_0`)];
+  it("every stance takes the place of its stand-in on the same foot and without a jump of size", () => {
+    // A tile of the map is 64 px, shown at zoom 1 on a desktop and 0.75 on a phone; a pack is drawn at 0.75. The feet may not move by more than a
+    // twentieth of a tile. An upright figure keeps its height; to a side a stance may reach by three tenths of a tile with a staff, a flag or a
+    // weapon that the base does not hold. A beast was painted long and low, its stance is high: no edge of it moves by more than a fifth of a tile.
+    interface Placed { anchor: { x: number; y: number }; sourceSize: { w: number; h: number }; spriteSourceSize: { x: number; y: number; w: number; h: number } }
+    const edges = (atlas: Atlas, loop: string, pixels: number, fit: { x: number; y: number; foot: number }) => {
+      const names = atlas.flatMap((page) => page.animations?.[loop] ?? []);
+      const sums = names.reduce(
+        (sum, name) => {
+          const { anchor: a, sourceSize: z, spriteSourceSize: s } = atlas.map((page) => page.frames[name] as Placed | undefined).find(Boolean)!;
+          return { left: sum.left + s.x - a.x * z.w, right: sum.right + s.x + s.w - a.x * z.w, top: sum.top + s.y - a.y * z.h, bottom: sum.bottom + s.y + s.h - a.y * z.h };
+        },
+        { left: 0, right: 0, top: 0, bottom: 0 },
+      );
+      const [across, up] = [fit.x, fit.y].map((k) => (0.75 * k) / pixels / names.length);
+      return { left: sums.left * across, right: sums.right * across, top: sums.top * up + 0.75 * fit.foot, bottom: sums.bottom * up + 0.75 * fit.foot };
+    };
+    const jumps: string[] = [];
+    for (const [id, loop] of Object.entries(MONSTER_SPRITES)) {
       // The atlas of the stand-ins has two pixels for one of the map, the stances one.
-      expect(old.sourceSize.w / 2, base).toBe(own.sourceSize.w);
-      for (const axis of ["x", "y"] as const) expect(Math.abs(old.anchor[axis] - own.anchor[axis]) * own.sourceSize.w, `${base}: foot, ${axis}`).toBeLessThan(2);
-      const [w, h] = [(own.spriteSourceSize.w / old.spriteSourceSize.w) * 2, (own.spriteSourceSize.h / old.spriteSourceSize.h) * 2];
-      expect(STAND_IN_SCALES[base], `${base}: size`).toBeCloseTo(CREATURES[base].size === 2 ? Math.sqrt(w * h) : h, 1);
+      const [one, two] = [edges(atlasOf(MAP_OBJECTS_ATLAS), loop, 2, STAND_INS[id]), edges(atlasOf(mapStance(id).atlas), mapStance(id).idle, 1, { x: 1, y: 1, foot: 0 })];
+      const upright = one.right - one.left <= one.bottom - one.top;
+      const [foot, height] = [two.bottom - one.bottom, two.bottom - two.top - (one.bottom - one.top)];
+      const side = Math.max(Math.abs(two.left - one.left), Math.abs(two.right - one.right));
+      if (Math.abs(foot) > 3 || Math.abs(height) > (upright ? 2 : 12.8) || side > (upright ? 19.2 : 12.8)) jumps.push(`${id}: foot ${foot.toFixed(1)}, height ${height.toFixed(1)}, side ${side.toFixed(1)}`);
     }
+    expect(jumps).toEqual([]);
+  });
+
+  it("the table of the stand-ins is the one its script makes from the present atlases", () => {
+    const { process } = globalThis as unknown as { process: { getBuiltinModule(id: "node:child_process"): { spawnSync(cmd: string, args: string[], options: { encoding: "utf8" }): { status: number | null; stderr: string } } } };
+    const { status, stderr } = process.getBuiltinModule("node:child_process").spawnSync("node", ["scripts/stand-ins.mjs", "--check"], { encoding: "utf8" });
+    expect([status, stderr]).toEqual([0, ""]);
   });
 
   it("the map's own atlas holds the stand-ins and the flag, and no figure that nothing shows", () => {

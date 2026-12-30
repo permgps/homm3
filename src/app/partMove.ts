@@ -1,7 +1,8 @@
 // A stack that is too heavy for the Authority of the hero it was sent to: the player is offered to send the part that
 // fits. The rule and the number are the core's (moveStack); the choice of the number is ui/hero/PartMoveDialog.tsx.
 import { create } from "zustand";
-import { stackAt, type ArmySlot, type Command, type CommandResult, type GameState } from "../game";
+import { stackAt, type ArmySlot, type Command, type CommandResult, type GameState, type Rejection } from "../game";
+import { t } from "../i18n";
 
 type MoveStack = Extract<Command, { type: "moveStack" }>;
 
@@ -22,6 +23,10 @@ export function offerPart(state: GameState, cmd: Command, result: CommandResult)
   usePartMove.setState({ ask: { cmd, stack: { ...stack }, most: result.most } });
   return true;
 }
+
+/** Why a command was refused, in words: "rule" for a move of a stack means the last one of a hero. */
+export const refusalText = (cmd: Command, reason: Rejection): string =>
+  cmd.type === "moveStack" && reason === "rule" ? t.authority.lastStack : t.town.rejection[reason];
 
 /** Closes the choice; whether it was open. */
 export function closePartMove(): boolean {

@@ -32,6 +32,18 @@ describe("Authority before a move is confirmed", () => {
     expect(transferAuthority(state, first, 0, first)).toEqual([]);
   });
 
+  it("of the last stack of a hero, which never goes whole: only that it would not fit, never a transfer that cannot be", () => {
+    const { state, visitor, guard, town, first, second } = scene();
+    visitor.army = [visitor.army[0]];
+    expect(transferAuthority(state, first, 0, second)).toEqual([{ heroId: guard.id, weight: 102, after: 192, limit: 107, fits: false }]);
+    guard.army = [guard.army[1]];
+    expect(transferAuthority(state, first, 0, second)).toEqual([]);
+    // Out of a garrison the last stack may go.
+    town.garrisonHeroId = null;
+    town.garrison = [{ creature: stageCreature(1, 1, A), count: 10 }] as typeof town.garrison;
+    expect(transferAuthority(state, { kind: "garrison", townId: town.id }, 0, first)).toEqual([{ heroId: visitor.id, weight: 90, after: 100, limit: 107, fits: true }]);
+  });
+
   it("of a swap: the weight of both after the stacks change places; nothing for a place that is no swap", () => {
     const { state, visitor, guard, first, second } = scene();
     expect(swapAuthority(state, first, 0, second, 1)).toEqual([
