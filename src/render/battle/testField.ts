@@ -27,6 +27,14 @@ export const ATLASES: Record<string, AtlasArt> = {
   "creatures/skyLion": atlas("skyLion", { marks: { attack: 5 }, fps: { move: 14 }, stride: 45.5 }),
 };
 
+/** A scene of the battle whose atlases come from `load`; `asked`: the names it has asked for. */
+export function sceneOf(b: BattleState, load: (name: string) => Promise<AtlasArt>) {
+  const white = Object.fromEntries([...TERRAIN_IDS, "road"].map((id) => [id, Texture.WHITE])) as unknown as GroundTextures;
+  const asked: string[] = [];
+  const store = new FigureStore({ load: async (name) => (asked.push(name), (await load(name)) ?? Promise.reject(new Error("no file"))), unload: async () => {} });
+  return { scene: new BattleScene(() => Texture.WHITE, white, b, new FigureLease(store)), asked };
+}
+
 /** Own crossbowmen (id 1) and a serpent (2) against militia (3), nobody loaded by hand: the scene asks for what it needs. */
 export async function field(speed = 1, load: (name: string) => Promise<AtlasArt> = async (name) => ATLASES[name], set: (b: BattleState) => void = () => {}) {
   const state = newGame({ size: "S", players: [{ color: "blue", faction: "order", isHuman: true }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1, seed: 7, cheats: false });
@@ -43,10 +51,7 @@ export async function field(speed = 1, load: (name: string) => Promise<AtlasArt>
   b.units = [bow, serpent, foe];
   Object.assign(b, { obstacles: [], relief: [] });
   set(b);
-  const white = Object.fromEntries([...TERRAIN_IDS, "road"].map((id) => [id, Texture.WHITE])) as unknown as GroundTextures;
-  const asked: string[] = [];
-  const store = new FigureStore({ load: async (name) => (asked.push(name), (await load(name)) ?? Promise.reject(new Error("no file"))), unload: async () => {} });
-  const scene = new BattleScene(() => Texture.WHITE, white, b, new FigureLease(store));
+  const { scene, asked } = sceneOf(b, load);
   await scene.ready;
   scene.speed = speed;
   const inner = scene as unknown as { views: Map<number, { root: { x: number; y: number }; figure: { look: 1 | -1; anim: { currentFrame: number; textures: Texture[] } | null; action: string | null } }>; fxLayer: { children: { text?: string }[] } };

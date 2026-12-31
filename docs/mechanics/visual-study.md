@@ -193,6 +193,12 @@ The atlas of a creature says in its `meta` how it is played; the keys are the sh
 - **A saved battle.** The state keeps a fallen stack with a count of 0, its place and its facing, and the bodies are laid down from it. It does not keep who fell first: after a load the bodies on one row lie in the order of the units.
 - **Cost.** A body is two still pictures (the figure and its shadow) of an atlas the battle holds already; it takes no step of the animations.
 
+### The end of a battle
+
+- **The last action is shown whole.** Every blow, death, spell, burn and shot of it has its movement, its number and its line in the log, as in the middle of a battle; then the window of the result opens.
+- **Who is no longer there.** With the last action the rules take summoned stacks and copies off the list of the battle, and a beaten hero may leave the map. The field and the log still show and name them: they read the stacks as they stood before the action together with those that came in it, with the counts and places the action has left, and the names of the heroes from the start of the battle. A summoned stack that lives stays standing until the window closes.
+- **A fault in the showing of one event** goes to the console. The battle does not wait for it: the next events are shown and the result opens.
+
 ### Loading per screen (`our value`)
 
 - Map atlases (`heroes`, `map-objects`, `map/painted`, `nature/painted`, `relief/painted`, terrain) load with the adventure map.

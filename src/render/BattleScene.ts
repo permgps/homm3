@@ -648,6 +648,11 @@ export class BattleScene {
     v.badge.position.set(u.facing === 1 ? R * 0.55 : -R * 0.55, R * 0.12);
   }
 
+  /** The battle whose events are shown from now on: its list holds every stack they name. */
+  follow(b: BattleState): void {
+    this.battle = b;
+  }
+
   /**
    * Puts every unit where the state says, the fallen lying (no animation); draws units that joined (summoned) and the
    * spell obstacles. The end of the battle takes back those raised for it only: they stay as the player saw them.

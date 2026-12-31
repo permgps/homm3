@@ -57,7 +57,7 @@ function unitName(unit: BattleUnit): string {
   return machine?.name ?? creatureName(unit.creature);
 }
 
-/** A unit's name; a unit that already left the field (a summon after the battle) reads as its id. */
+/** A unit's name; one that no list of the battle holds reads as its id. */
 function nameOf(host: BattlePlaybackHost, unitId: number): string {
   const unit = host.battle.units.find((u) => u.id === unitId);
   return unit ? unitName(unit) : `#${unitId}`;

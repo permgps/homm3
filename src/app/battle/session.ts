@@ -97,6 +97,14 @@ export function playerSide(state: GameState, b: BattleState): Side {
 export class BattleSession implements BattlePlaybackHost {
   auto = false;
   readonly log: BattleLogLine[] = [];
+  /**
+   * The battle as the handlers and the scene see it while an action is shown: the state the action has left, with every
+   * stack that was there before it or came in it. The end of a battle takes summoned stacks and copies off the list of
+   * the state at once, though the events of the last action still name them.
+   */
+  private shown: BattleState;
+  /** The names of the two heroes: a beaten hero leaves the state with the last action, before the log tells of it. */
+  private heroNames: (string | null)[];
   private pending: ((a: BattleAction) => void) | null = null;
   private lastHit: BattleHit | null = null;
   /** Touch: the previewed tap waiting for its confirming second tap. */
@@ -113,10 +121,12 @@ export class BattleSession implements BattlePlaybackHost {
     private scene: BattleScene,
     private hooks: BattleHooks,
   ) {
+    this.shown = b;
     this.marks = new TurnMarks(b, scene, game, playerSide(game(), b));
     this.strikes = new StrikeAim(b, game, () => this.pending && this.dropAim());
-    scene.setHeroes(([0, 1] as const).map((side) => {
-      const hero = game().heroes.find((h) => h.id === b.sides[side].heroId);
+    const heroes = b.sides.map((side) => game().heroes.find((h) => h.id === side.heroId));
+    this.heroNames = heroes.map((hero) => hero?.name ?? null);
+    scene.setHeroes(heroes.map((hero) => {
       const owner = game().players.find((p) => p.id === hero?.owner);
       return hero ? { sprite: hero.sprite, name: hero.name, color: owner?.color ?? null } : null;
     }));
@@ -194,13 +204,15 @@ export class BattleSession implements BattlePlaybackHost {
       if (action.type === "tacticsMove") battleUI.pickTactics(null);
       // A cast may shake the walls (the quake): no event names the parts it hit, so the log compares the points.
       const walls = action.type === "cast" ? siegePoints(this.b) : null;
+      // The very list of the state: the rules add to it what comes in the action, and put another in its place at the end.
+      const stacks = this.b.units;
       const events = this.hooks.act(action);
       if (!events) {
         audio.play("error", 0.3);
         haptic("error");
         continue;
       }
-      await this.play(events);
+      await this.play(events, stacks);
       if (walls) this.logWallsHit(walls);
       // The battle command that ends the fight also applies its result to the map.
       if (this.b.winner !== null) after.push(...events.filter((e) => !isBattleEvent(e)));
@@ -605,12 +617,19 @@ export class BattleSession implements BattlePlaybackHost {
   // ---------------------------------------------------------------------------
   // Playback
 
-  private async play(events: GameEvent[]): Promise<void> {
+  private async play(events: GameEvent[], stacks = this.b.units): Promise<void> {
+    this.shown = stacks === this.b.units ? this.b : { ...this.b, units: stacks };
+    this.scene.follow(this.shown);
     for (const e of events) {
       if (!isBattleEvent(e)) continue;
-      await BATTLE_HANDLERS[e.type](e as never, this);
+      try {
+        await BATTLE_HANDLERS[e.type](e as never, this);
+      } catch (error) {
+        // A fault in the showing of one event does not hold up the battle: its state and its result do not hang on it.
+        console.error(error);
+      }
     }
-    this.scene.sync(this.b);
+    this.scene.sync(this.shown);
     if (events.some((e) => e.type === "turnStarted")) {
       this.marks.newTurn();
       this.strikes.newTurn();
@@ -621,7 +640,7 @@ export class BattleSession implements BattlePlaybackHost {
   // BattlePlaybackHost: what the battle handlers use.
 
   get battle(): BattleState {
-    return this.b;
+    return this.shown;
   }
 
   animateMove(unitId: number, path: Hex[]): Promise<void> {
@@ -665,8 +684,7 @@ export class BattleSession implements BattlePlaybackHost {
   }
 
   heroName(side: Side): string | null {
-    const heroId = this.b.sides[side].heroId;
-    return game().heroes.find((h) => h.id === heroId)?.name ?? null;
+    return this.heroNames[side];
   }
 
   animateCatapult(aim: string, struck: string, hit: boolean): Promise<void> {
