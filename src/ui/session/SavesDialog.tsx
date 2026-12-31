@@ -75,8 +75,7 @@ function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
           {row.battle ? <b className="sv-battle">{` · ${t.saves.inBattle}`}</b> : null}
         </span>
         <span className="sv-detail">
-          {/* The regions mode has no size of a map: its name stands in the place of it. */}
-          {row.mode === "lands" ? t.lands.name : t.saves.mapSize(t.setup.sizes[row.size ?? "M"] ?? "")}
+          {t.saves.mapSize(t.setup.sizes[row.size ?? "M"] ?? "")}
           {" · "}
           {t.factions[row.faction ?? ""] ?? row.faction}
         </span>
@@ -136,7 +135,6 @@ function SaveRow({ row, mode }: { row: SaveSlotInfo; mode: "save" | "load" }) {
 
 /** The game date of a saved game: month, week and day of the week. */
 function dateText(row: SaveSlotInfo): string {
-  if (row.mode === "lands") return t.lands.turn(row.turn ?? 1);
   const c = calendar(row.day ?? 0);
   return t.ui.date(c.month, c.week, c.dayOfWeek);
 }

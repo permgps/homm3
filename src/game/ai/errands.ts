@@ -4,11 +4,9 @@
 import type { Command, Hero, TownObject } from "../core";
 import { CREATURES, FACTIONS, errandStep, type ErrandReward, type ErrandStep } from "../content";
 import { GOLD_VALUES, MAX_HEROES_PER_PLAYER } from "../config";
-import { regionMoveRefusal } from "../lands";
 import { errandChance, errandRefusal, garrisonHero, heroesOnMap, visitingHero, visitingPlaceTaken, type ErrandCommand } from "../town";
-import { aiHeroGoals, aiHeroStrength, aiIdle, aiMaySend, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
+import { aiHeroGoals, aiIdle, aiMaySend, aiOwnTowns, aiPick, aiTownThreatened, type AiContext } from "./goals";
 import { aiGrowthWalk } from "./growthWalk";
-import { aiRegionTarget } from "./regions";
 
 /** What one reward of the table is worth to the player in gold (GOLD_VALUES); of several creature tiers, their mean. */
 function rewardValue(ctx: AiContext, reward: ErrandReward): number {
@@ -58,18 +56,11 @@ function stepOutCommand(ctx: AiContext, town: TownObject): Command | null {
   return heroesOnMap(ctx.state, ctx.playerId) < MAX_HEROES_PER_PLAYER ? { type: "swapTownHeroes", townId: town.id } : null;
 }
 
-/** Whether the hero has nothing better to do: in the regions mode, no region to attack from anywhere it could go. */
-function idle(ctx: AiContext, hero: Hero, town: TownObject): boolean {
-  if (!ctx.state.lands) return aiIdle(aiHeroGoals(ctx, hero));
-  const stands = [town, ...aiOwnTowns(ctx).filter((t) => regionMoveRefusal(ctx.state, hero.id, t.id) === null)];
-  return aiRegionTarget(ctx, aiHeroStrength(ctx, hero), stands.map((t) => t.id)) === null;
-}
-
 /** After the towns' business, town by town in id order: the visiting, then the garrison hero is sent when it is idle; a garrison hero that stays steps out. */
 export function aiErrandCommand(ctx: AiContext): Command | null {
   for (const town of aiOwnTowns(ctx)) {
     for (const hero of [visitingHero(ctx.state, town), garrisonHero(ctx.state, town)]) {
-      if (!hero || !aiMaySend(ctx, hero) || !idle(ctx, hero, town) || (!ctx.state.lands && aiGrowthWalk(ctx, hero))) continue;
+      if (!hero || !aiMaySend(ctx, hero) || !aiIdle(aiHeroGoals(ctx, hero)) || aiGrowthWalk(ctx, hero)) continue;
       const cmd = sendCommand(ctx, town, hero);
       if (cmd) return cmd;
     }

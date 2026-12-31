@@ -36,6 +36,7 @@
 //                   kept within its stage: 0 to 30 for a base creature, 30 to 80 for one of stage I; dwelling<N>Upgrade1 for
 //                   upgradedDwelling<N> in TownObject.built. New: ArmySlot.path, BattleUnit.path and MonsterObject.path, where no
 //                   field means a creature of stage 0 or I, as every one of version 11 is. A pack and a guard keep their shape.
+//   v12 → v13 drops: GameState.lands. The mode of regions is gone, and a game of it is refused as incompatible.
 // A migration is never edited: a new shape means a new version.
 import { SAVE_VERSION, type GameState, type MapSize, type MineObject, type PlayerColor, type Point } from "./core";
 import { CREATURES, DEFAULT_CHALLENGE, HEROES } from "./content";
@@ -197,6 +198,11 @@ export const MIGRATIONS: Record<number, Migration> = {
       version: 12,
     };
   },
+  // v12 → v13: the mode of regions is gone. Every other game had null there, or nothing in a save of version 11 written before the field.
+  12: ({ lands = null, ...raw }) => {
+    if (lands !== null) throw new SaveFormatError("The save is a game of the regions mode, which is gone", "version");
+    return { ...raw, version: 13 };
+  },
 };
 
 /** Whether a save of this version loads: the current version, or one whose chain of migrations reaches it. */
@@ -223,6 +229,5 @@ export function deserializeGame(text: string): GameState {
   // Refuse before migrating when the chain of migrations does not reach the current version.
   if (!canReadSave(version)) throw new SaveFormatError(`No migration from save version ${version}`, "version");
   for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v](raw);
-  // A game without the field knew no regions: it is an ordinary one.
-  return { ...raw, lands: raw.lands ?? null } as unknown as GameState;
+  return raw as unknown as GameState;
 }

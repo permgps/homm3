@@ -128,7 +128,7 @@ describe("version 10 samples", () => {
   for (const { name, text } of SAMPLES) {
     it(`${name}: loads with the default of every new field, everything else as it was`, () => {
       const state = deserializeGame(text);
-      expect(state.version).toBe(12);
+      expect(state.version).toBe(SAVE_VERSION);
       expect(state.captives).toEqual([]);
       expect(state.absences).toEqual([]);
       expect(state.bondsMet).toEqual([]);
@@ -142,8 +142,8 @@ describe("version 10 samples", () => {
       const raw = JSON.parse(text) as Raw;
       const { challenge, outcome, ...session } = state.session;
       expect([challenge, outcome]).toEqual([{ id: "lastRuler", dayLimit: null, daysHeld: 0, hunts: [] }, null]);
-      const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, session: _session, players, heroes, heroPool, objects: _objects, lands, ...rest } = state;
-      expect(lands).toBeNull();
+      const { captives: _captives, absences: _absences, bondsMet: _met, scenesShown: _shown, version: _version, session: _session, players, heroes, heroPool, objects: _objects, ...rest } = state;
+      expect("lands" in state).toBe(false);
       const { version: _v, players: rawPlayers, heroes: rawHeroes, heroPool: rawPool, objects: _rawObjects, ...rawRest } = raw;
       // A battle in progress has no relief.
       const { battle, ...world } = rest;
@@ -211,7 +211,7 @@ describe("version 10 samples", () => {
       expect(deserializeGame(serializeGame(state))).toEqual(state);
     });
 
-    it(`${name}: plays a week and saves as version 12`, { timeout: 120_000 }, () => {
+    it(`${name}: plays a week and saves as the present version`, { timeout: 120_000 }, () => {
       let world = createWorld(deserializeGame(text));
       const start = world.state.day;
       finishPending(world);
@@ -231,7 +231,7 @@ describe("version 10 samples", () => {
         for (const player of world.state.players) expect(player.errands).toHaveLength(player.eliminated ? 0 : 3);
       }
       expect((JSON.parse(serializeGame(world.state)) as { version: number }).version).toBe(SAVE_VERSION);
-      expect(SAVE_VERSION).toBe(12);
+      expect(SAVE_VERSION).toBe(13);
     });
   }
 });
@@ -243,6 +243,9 @@ describe("version 11 samples", () => {
     const parsed = JSON.parse(file) as { text?: string; unread?: { captivity: { lines: string[] } } };
     return { name: path.replace(/^.*\/v11-(.*)\.json$/, "$1"), text: parsed.text ?? file, unread: parsed.unread };
   });
+  /** The two games of the regions mode, which is gone: they are refused, the others load. */
+  const GONE = ["lands", "lands-battle"];
+  const playable = games.filter((g) => !GONE.includes(g.name));
   const load = (name: string): GameState => deserializeGame(games.find((g) => g.name === name)!.text);
   const upgraded = <T extends { creature: string }>(stacks: T[]) => stacks.filter((s) => CREATURES[s.creature].stage === 1);
 
@@ -270,12 +273,16 @@ describe("version 11 samples", () => {
     expect(field.units.filter((u) => u.creature === "ancientSerpent")).toHaveLength(1);
     expect(raw("field-battle").battle!.units.some((u) => (u.exp ?? 0) >= 30)).toBe(true);
     expect(load("siege").battle?.siege).toBeTruthy();
-    expect([load("lands"), load("lands-battle")].map((s) => [s.lands !== null, s.battle !== null])).toEqual([[true, false], [true, true]]);
+  });
+
+  it("a game of the regions mode is refused as incompatible, and no other game keeps its field", () => {
+    for (const name of GONE) expect(() => load(name), name).toThrow(expect.objectContaining({ reason: "version" }));
+    for (const { name } of playable) expect("lands" in load(name), name).toBe(false);
   });
 
   it("the upgrades of dwellings are there under their new ids, in every town and in their order", () => {
     let renamed = 0;
-    for (const { name, text } of games) {
+    for (const { name, text } of playable) {
       const built = (game: unknown) => (game as { objects: { built?: string[] }[] }).objects.map((o) => o.built ?? null);
       const old = built(JSON.parse(text));
       renamed += old.flatMap((ids) => ids ?? []).filter((id) => /^upgradedDwelling\d$/.test(id)).length;
@@ -352,7 +359,7 @@ describe("version 11 samples", () => {
     expect(again.state).toEqual(world.state);
   });
 
-  for (const { name, text } of games) {
+  for (const { name, text } of playable) {
     it(`${name}: loads, plays its battle and a day, saves and loads again`, { timeout: 120_000 }, () => {
       const world = createWorld(deserializeGame(text));
       const { day } = world.state;
@@ -370,11 +377,12 @@ describe("version 11 samples", () => {
 
 describe("the stacks of every sample", () => {
   const all = import.meta.glob("./testing/saves/v1[01]-*.json", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-  const games = Object.entries(all).map(([path, file]) => ({ name: path.replace(/^.*\/(.*)\.json$/, "$1"), text: (JSON.parse(file) as { text?: string }).text ?? file }));
+  // Without the two games of the regions mode, which no longer load.
+  const games = Object.entries(all).flatMap(([path, file]) => (path.includes("-lands") ? [] : [{ name: path.replace(/^.*\/(.*)\.json$/, "$1"), text: (JSON.parse(file) as { text?: string }).text ?? file }]));
   const now = (text: string) => JSON.parse(JSON.stringify(deserializeGame(text))) as OldGame;
 
-  it("there are thirteen samples, with stacks in every kind of place", () => {
-    expect(games).toHaveLength(13);
+  it("there are eleven samples, with stacks in every kind of place", () => {
+    expect(games).toHaveLength(11);
     const kinds = new Set(games.flatMap(({ text }) => Object.entries(places(JSON.parse(text) as OldGame)).flatMap(([place, stacks]) => (stacks.length > 0 ? [place.split(" ")[0]] : []))));
     expect([...kinds].sort()).toEqual(["absent", "battle", "captive", "hero", "pool", "town"]);
   });
@@ -528,7 +536,7 @@ describe("a player already out of the game", () => {
 
 describe("canReadSave", () => {
   it("is true for the present version and for the versions whose migrations reach it", () => {
-    expect([12, 11, 10].map(canReadSave)).toEqual([true, true, true]);
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 10.5, Number.NaN].map(canReadSave)).toEqual(new Array(13).fill(false));
+    expect([13, 12, 11, 10].map(canReadSave)).toEqual([true, true, true, true]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 10.5, Number.NaN].map(canReadSave)).toEqual(new Array(13).fill(false));
   });
 });

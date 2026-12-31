@@ -3,7 +3,6 @@
 // retreat or a surrender too). docs/mechanics/captivity.md
 import {
   newStack,
-  roadsFrom,
   type ArmySlot,
   type BonusSpec,
   type Captive,
@@ -136,22 +135,14 @@ export function nearestTown(state: GameState, playerId: number, at: Point): Town
     .sort((a, b) => distance(a) - distance(b) || a.id - b.id)[0];
 }
 
-/** The player's own region with the fewest roads to the region, over any regions, the smaller id on a tie (docs/mechanics/war-of-lands.md#formula). Pure. */
-export function nearestRegion(state: GameState, playerId: number, regionId: number): TownObject | undefined {
-  const roads = roadsFrom(state.lands?.regions ?? [], regionId);
-  const far = (town: TownObject) => roads.get(town.id) ?? Infinity;
-  return state.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === playerId).sort((a, b) => far(a) - far(b) || a.id - b.id)[0];
-}
-
 /**
  * Player `holder` takes the beaten hero: it goes to the battle's town when that is the holder's now, else to the
- * holder's town nearest to the battle (in the regions mode by the number of roads), and loses its army, its timed effects, its route and its sleep mark. The
+ * holder's town nearest to the battle, and loses its army, its timed effects, its route and its sleep mark. The
  * hero must have left the map already. Null when the holder has no town: nothing is changed. Mutates.
  */
 export function captureHero(state: GameState, hero: Hero, holder: number, battle: { at: Point; townId: number | null; capturedBy: string | null }): TownEvent[] | null {
   const here = battle.townId === null ? undefined : getTown(state, battle.townId);
-  const nearest = () => (state.lands && here ? nearestRegion(state, holder, here.id) : nearestTown(state, holder, battle.at));
-  const town = here?.owner === holder ? here : nearest();
+  const town = here?.owner === holder ? here : nearestTown(state, holder, battle.at);
   if (!town) return null;
   const held: Hero = { ...hero, army: [], effects: hero.effects.filter((e) => e.duration.kind === "permanent"), path: [] };
   delete held.asleep;
@@ -285,9 +276,9 @@ export function captiveCommand(state: GameState, playerId: number, cmd: CaptiveC
 
 /**
  * The captives' step of a day start, after the taverns' redraw: those whose escape day has come run away, in the
- * order of their ids; then those whose first day of service is among the `days` that have just passed are announced. Mutates.
+ * order of their ids; then those whose first day of service it is are announced. Mutates.
  */
-export function captivesDayStart(state: GameState, days = 1): TownEvent[] {
+export function captivesDayStart(state: GameState): TownEvent[] {
   const events: TownEvent[] = [];
   for (const captive of byId(state.captives)) {
     if (state.day < captive.escapeDay) continue;
@@ -295,7 +286,7 @@ export function captivesDayStart(state: GameState, days = 1): TownEvent[] {
     free(state, captive, { atDayStart: true });
     events.push({ type: "captiveEscaped", heroId: hero.id, defId: hero.defId, owner: hero.owner, holder });
   }
-  for (const captive of byId(state.captives)) if (captive.serviceDay <= state.day && captive.serviceDay > state.day - days) events.push({ type: "captiveReady", heroId: captive.hero.id });
+  for (const captive of byId(state.captives)) if (captive.serviceDay === state.day) events.push({ type: "captiveReady", heroId: captive.hero.id });
   return events;
 }
 

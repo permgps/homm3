@@ -9,8 +9,6 @@ import { goalModel } from "../app/challenge/models";
 import { openCaptiveCard, useCaptivityNews } from "../app/captivity/news";
 import { absentHeroes, type AbsentHero } from "../app/errands/models";
 import { townPeople } from "../app/kingdomModel";
-import { shownTownIncome, turnKingdomIncome } from "../app/lands/shell";
-import { openRegion } from "../app/lands/ui";
 import { controller } from "../app/controller";
 import { showDialog } from "../app/feedback";
 import { useUI } from "../app/store";
@@ -18,9 +16,10 @@ import { stackLabel, stackMark } from "../app/stackLevels";
 import {
   RESOURCE_IDS,
   hiredCreature,
+  kingdomIncome,
   maxMana,
-  regionOfHero,
   shownBuildings,
+  townIncome,
   type GameState,
   type Hero,
   type Resources,
@@ -54,14 +53,11 @@ function forHire(town: TownObject): { creature: string; count: number }[] {
 
 /** One hero of the overview: the row selects it and shows it on the map; its army stacks open their cards. */
 function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
-  // In the regions mode a hero stands in a region and has no movement to speak of.
-  const region = game.lands ? regionOfHero(game, hero.id) : undefined;
   const select = () => {
     controller.closeKingdom();
     // On phones the adventure panel (the way here) slides away, so the map is seen.
     controller.closeDrawer();
-    if (region) openRegion(region.id);
-    else controller.selectHero(hero.id);
+    controller.selectHero(hero.id);
   };
   return (
     <div className="kg-row" data-hero={hero.id}>
@@ -75,7 +71,7 @@ function KingdomHero({ game, hero }: { game: GameState; hero: Hero }) {
             {hero.name}
           </b>
           <span className="muted">
-            {t.kingdom.level(hero.level)} · {t.kingdom.mana(hero.mana, maxMana(game, hero))} · {region ? t.lands.inRegion(region.name) : t.kingdom.movement(hero.mp, hero.maxMp)}
+            {t.kingdom.level(hero.level)} · {t.kingdom.mana(hero.mana, maxMana(game, hero))} · {t.kingdom.movement(hero.mp, hero.maxMp)}
             {hero.asleep ? ` · ${t.kingdom.sleeping}` : ""}
           </span>
         </span>
@@ -237,7 +233,7 @@ export function KingdomTown({ game, town }: { game: GameState; town: TownObject 
             {hire.length > 0 ? hire.map((h) => `${creatureName(h.creature)} ${h.count}`).join(", ") : t.kingdom.nobodyToRecruit}
           </span>
           <span className="muted">
-            {game.lands ? (town.builtToday ? t.lands.builtThisTurn : t.lands.notBuiltThisTurn) : town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {(game.lands ? t.lands.goldPerTurn : t.kingdom.incomePerDay)(shownTownIncome(game, town).gold)}
+            {town.builtToday ? t.kingdom.builtToday : t.kingdom.notBuiltToday} · {t.kingdom.incomePerDay(townIncome(game, town.id).gold)}
           </span>
         </span>
       </button>
@@ -350,7 +346,7 @@ function KingdomView({ game }: { game: GameState }) {
               {towns.length === 0 ? <div className="muted">{t.ui.kingdom.noTowns}</div> : null}
             </>
           ) : null}
-          {tab === "income" ? <IncomeTable income={turnKingdomIncome(game, me)} label={game.lands ? t.lands.perTurn : t.kingdom.perDay} /> : null}
+          {tab === "income" ? <IncomeTable income={kingdomIncome(game, me)} label={t.kingdom.perDay} /> : null}
           <More />
         </div>
 

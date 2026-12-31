@@ -10,13 +10,12 @@ import {
   type Difficulty,
   type GameSetup,
   MAP_DENSITIES,
-  type LandsGoalId,
   type MapDensity,
   type MapSize,
   type PlayerColor,
 } from "../../game";
 import { audio } from "../../app/audio";
-import { FACTION_IDS, RANDOM, chosenHeroes, heroesOf, resolvePlayers, type Row } from "../../app/session/newGameRows";
+import { FACTION_IDS, RANDOM, heroesOf, resolvePlayers, type Row } from "../../app/session/newGameRows";
 import { sessionController } from "../../app/session/sessionController";
 import { t } from "../../i18n";
 import { PLAYER_COLORS, cssColor } from "../../render/sprites";
@@ -30,7 +29,6 @@ const COUNTS = [2, 3, 4];
 const DIFFICULTIES: Difficulty[] = [0, 1, 2, 3, 4];
 const MAX_PLAYERS = 4;
 const SEED_LIMIT = 1_000_000;
-const LANDS_GOALS: LandsGoalId[] = ["lastRuler", "crownLands"];
 
 const randomSeed = () => Math.floor(Math.random() * SEED_LIMIT);
 const capitalized = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -58,12 +56,8 @@ export function NewGameScreen() {
   const [picking, setPicking] = useState<number | null>(null);
   const [challenge, setChallenge] = useState<string>(DEFAULT_CHALLENGE);
   const [limited, setLimited] = useState(false);
-  const [mode, setMode] = useState<"ordinary" | "lands">("ordinary");
-  const [goal, setGoal] = useState<LandsGoalId>("lastRuler");
-  const lands = mode === "lands";
   const s = t.setup;
-  // The regions mode has two seats and no size of a map.
-  const shown = rows.slice(0, lands ? 2 : count);
+  const shown = rows.slice(0, count);
 
   const updateRow = (i: number, patch: Partial<Row>) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
@@ -85,12 +79,6 @@ export function NewGameScreen() {
     const entered = Number.parseInt(seed, 10);
     const value = Number.isFinite(entered) ? Math.abs(entered) : randomSeed();
     audio.play("page");
-    if (lands) {
-      const [first, second] = resolvePlayers(shown);
-      // «Новая партия» of the game keeps the heroes chosen here and draws the random ones anew.
-      sessionController.startLandsGame({ players: [first, second], difficulty, goal, seed: value, cheats: import.meta.env.DEV }, chosenHeroes(shown));
-      return;
-    }
     const setup: GameSetup = {
       size,
       density,
@@ -130,28 +118,6 @@ export function NewGameScreen() {
             <More />
           </section>
           <section className="setup-col setup-options">
-            <Segmented
-              label={t.lands.mode}
-              options={[
-                { value: "ordinary", label: t.lands.ordinary },
-                { value: "lands", label: t.lands.trialMode(t.lands.name, t.lands.trial) },
-              ]}
-              value={mode}
-              onChange={setMode}
-              wrap
-            />
-            {lands ? (
-              <>
-                <p className="setup-hint" data-hint="mode">
-                  {t.lands.modeHint}
-                </p>
-                <Segmented label={t.challenges.choose} options={LANDS_GOALS.map((id) => ({ value: id, label: t.lands.goals[id].name }))} value={goal} onChange={setGoal} wrap />
-                <p className="setup-hint" data-hint="challenge">
-                  {t.lands.goals[goal].description}
-                </p>
-              </>
-            ) : (
-              <>
             <Segmented label={t.challenges.choose} options={Object.keys(CHALLENGES).map((id) => ({ value: id, label: t.challenges.entries[id].name }))} value={challenge} onChange={setChallenge} wrap />
             <p className="setup-hint" data-hint="challenge">
               {t.challenges.entries[challenge].description}
@@ -175,8 +141,6 @@ export function NewGameScreen() {
               {s.densityHint}
             </p>
             <Segmented label={s.playerCount} options={COUNTS.map((n) => ({ value: n, label: String(n) }))} value={count} onChange={changeCount} />
-              </>
-            )}
             <Segmented
               label={s.difficulty}
               options={DIFFICULTIES.map((d) => ({ value: d, label: capitalized(t.difficulty[d]) }))}

@@ -5,7 +5,7 @@ import type { CommandOutcome, GameState } from "../core";
 import { TOWNLESS_DAYS } from "../config";
 import type { HeroEvent } from "../hero";
 import type { TownEvent } from "../town";
-import { startNewDay, turnDays, type AdventureEvent } from "../adventure";
+import { startNewDay, type AdventureEvent } from "../adventure";
 import { countChallengeDay } from "./challenge";
 import type { SessionEvent } from "./events";
 
@@ -16,8 +16,6 @@ export type EndTurnEvent = SessionEvent | AdventureEvent | TownEvent | HeroEvent
  * Ends the current player's turn: `currentPlayer` passes to the next player of `session.turnOrder` that is not
  * eliminated; when the order wraps past its end, the day starts (`startNewDay`, then `countChallengeDay`) and every counting player's
  * `daysWithoutTown` grows by one, with a warning while days are left. Ends with `playerTurnStarted`.
- * In the regions mode the next player's turn opens with the gathering and no attack made, and the wrap passes a week
- * and starts the next turn of the game (docs/mechanics/war-of-lands.md#what-we-adopt).
  */
 export function endTurn(state: GameState): CommandOutcome<EndTurnEvent> {
   const order = state.session.turnOrder;
@@ -33,17 +31,11 @@ export function endTurn(state: GameState): CommandOutcome<EndTurnEvent> {
     if (!eliminated(order[i])) break;
   }
   const events: EndTurnEvent[] = [];
-  if (state.lands) {
-    state.lands.phase = "gathering";
-    state.lands.attacked = [];
-    if (wrapped) state.lands.turn += 1;
-  }
   if (wrapped) {
-    const days = turnDays(state);
-    events.push(...startNewDay(state, days), ...countChallengeDay(state));
+    events.push(...startNewDay(state), ...countChallengeDay(state));
     for (const player of state.players) {
       if (player.eliminated || player.daysWithoutTown === null) continue;
-      player.daysWithoutTown += days;
+      player.daysWithoutTown += 1;
       const daysLeft = TOWNLESS_DAYS - player.daysWithoutTown;
       if (daysLeft > 0) events.push({ type: "townlessWarning", playerId: player.id, daysLeft });
     }

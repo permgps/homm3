@@ -13,7 +13,7 @@ const entryLosses = (hero: Hero, town: TownObject): LevelLoss[] => mergeLosses(h
 
 /**
  * The stacks that the command would leave without an increase of their level, or without the readiness for the next stage, that the best of those merged into them had: a hire in a
- * town or at a map dwelling, a move or an exchange, a hero's entry into the garrison, also from another region, a stack that joins. Empty for
+ * town or at a map dwelling, a move or an exchange, a hero's entry into the garrison, a stack that joins. Empty for
  * every other command. It does not check whether the command may be given; levelLoss.test.ts holds it against what each
  * command really does. Pure.
  */
@@ -36,12 +36,6 @@ export function levelLosses(state: GameState, cmd: Command): LevelLoss[] {
       const visitor = town && visitingHero(state, town);
       // Only a hero that enters an empty place takes the garrison's stacks; two heroes just change places.
       return visitor && !garrisonHero(state, town) ? entryLosses(visitor, town) : [];
-    }
-    case "moveHeroToRegion": {
-      const hero = findHero(state, cmd.heroId);
-      const town = getTown(state, cmd.regionId);
-      // As above, when the gates of the region are taken; a hero that comes to the gates merges nothing.
-      return hero && town && visitingHero(state, town) && !garrisonHero(state, town) ? entryLosses(hero, town) : [];
     }
     case "acceptJoin": {
       const hero = findHero(state, cmd.heroId);

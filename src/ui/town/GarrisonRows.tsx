@@ -5,7 +5,6 @@
 // garrison hero could not take is a row of its own between them.
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
-import { phaseReason } from "../../app/lands/shell";
 import { useTown } from "../../app/town/townController";
 import { stackLabel, stackMark } from "../../app/stackLevels";
 import { MAX_ARMY_SLOTS, garrisonHero, visitingHero, type ArmyRef, type ArmySlot, type AuthorityChange, type GameState, type Hero, type TownObject } from "../../game";
@@ -80,11 +79,9 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
   const garrisonRef: ArmyRef = inside ? { kind: "hero", heroId: inside.id } : townRef;
   const rest = inside ? town.garrison : [];
   const visitorRef: ArmyRef | null = visitor ? { kind: "hero", heroId: visitor.id } : null;
-  // In the regions mode the rows give nothing away after the gathering: a tap tells about the stack.
-  const refused = phaseReason(game, "moveStack");
   const pickedStack = selected ? stacksOf(game, selected.ref)[selected.slot] : undefined;
   // The heroes of the two rows in their order: the lines of Authority and the numbers of a swap follow it.
-  const forecast = pickForecast(game, [garrisonRef, ...(visitorRef ? [visitorRef] : [])], refused ? null : selected);
+  const forecast = pickForecast(game, [garrisonRef, ...(visitorRef ? [visitorRef] : [])], selected);
   const swapOf = (ref: ArmyRef | null, slot: number) => (ref ? forecast.swaps.get(`${armyKey(ref)}:${slot}`) : undefined);
   const leaders = [inside, visitor].filter((h): h is Hero => h !== undefined);
   return (
@@ -121,21 +118,16 @@ export function GarrisonRows({ game, town, hint = null }: { game: GameState; tow
       {forecast.swaps.size > 0 ? <SwapLegend changes={[...forecast.swaps.values()][0]} heroes={leaders} /> : null}
       <ReadyLine stacks={[...garrisonArmy, ...rest, ...(visitor?.army ?? [])]} className="ts-ready" />
       <p className="muted ts-rows-hint" data-hint>
-        {refused ? [refused, ...(hint ? [hint] : [])].join(" · ") : (hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : rest.length > 0 ? r.restHint : r.pickHint))}
+        {hint ?? (pickedStack ? r.selected(creatureName(pickedStack.creature), pickedStack.count) : rest.length > 0 ? r.restHint : r.pickHint)}
       </p>
       {error && dialog === null ? (
         <p className="ts-reason" role="alert" data-reason>
           {error}
         </p>
       ) : null}
-      <button type="button" className="btn ts-swap" disabled={(!inside && !visitor) || phaseReason(game, "swapTownHeroes") !== null} onClick={() => void controller.town.swapTownHeroes()}>
+      <button type="button" className="btn ts-swap" disabled={!inside && !visitor} onClick={() => void controller.town.swapTownHeroes()}>
         {r.swap}
       </button>
-      {game.lands && inside && visitor ? (
-        <button type="button" className="btn ts-swap" data-act="exchange" disabled={phaseReason(game, "transferArtifact") !== null} onClick={() => controller.showExchange(visitor.id, inside.id)}>
-          {t.lands.exchange}
-        </button>
-      ) : null}
       {!inside && !visitor ? <span className="muted ts-hint-line">{r.swapBlocked}</span> : null}
     </section>
   );

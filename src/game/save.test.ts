@@ -70,7 +70,7 @@ describe("save format", () => {
     // A battle of that version in progress: one hero id and one stack id on the battle itself, no sides or phase.
     const battle = { width: 15, height: 11, round: 1, units: [], queue: [], winner: null, rngState: 1, heroId: hero.id, monsterId: 99000, spellObstacles: [] };
     const v7 = { ...state, battle, version: 7 };
-    expect(SAVE_VERSION).toBe(12);
+    expect(SAVE_VERSION).toBe(13);
     expect(failure(JSON.stringify(v7))?.reason).toBe("version");
   });
 
@@ -227,7 +227,7 @@ describe("save format", () => {
   });
 
   it("migrations", () => {
-    expect(Object.keys(MIGRATIONS)).toEqual(["1", "10", "11"]);
+    expect(Object.keys(MIGRATIONS)).toEqual(["1", "10", "11", "12"]);
   });
 
   it("a mine of version 11 gets its guard total by its kind and its nearest town", () => {

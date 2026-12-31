@@ -2,6 +2,7 @@
 // The samples of version 11 (saves/v11-*.json) as they were recorded: whole games of the state of 2026-12-27 played
 // through `dispatch` and stopped at a moment worth keeping. The script is kept to show where the samples come from: it
 // belongs to that state of the game, and the samples are never recorded again (an existing file is never overwritten).
+// Its samples `lands` and `lands-battle` are games of the regions mode, which is gone: they show that such a save is refused.
 //
 //   node src/game/testing/recordV11.mjs            records the samples that are missing
 //

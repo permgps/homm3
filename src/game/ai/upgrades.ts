@@ -3,12 +3,10 @@
 import type { Hero, Point, Resources, TownObject } from "../core";
 import { CREATURES, RESOURCE_IDS, TOWN_BUILDINGS, dwellingId, dwellingStage, nextStage, stackReady, type BuildingDef } from "../content";
 import { AI_DWELLING_INCOME_DAYS, AI_LEAVE_DAYS, DAYS_PER_WEEK } from "../config";
-import { aiIncome, calendar, dailyIncome, regionMines, turnDays, weeklyIncome } from "../adventure";
-import { regionOfHero } from "../lands";
+import { aiIncome, calendar, dailyIncome, weeklyIncome } from "../adventure";
 import { buildingDef, isGarrisonHero } from "../town";
 import { ownArmies, worth, type OwnArmy } from "./armies";
 import { aiCanPay, aiLeftOpen, aiOwnTowns, aiSpendable, aiWalkTo, cached, type AiContext } from "./goals";
-import { aiMayGo, aiRegionLeftOpen } from "./regions";
 import { aiClose } from "./stacks";
 
 /** What the player receives in the next `days` days, at its difficulty. */
@@ -20,7 +18,10 @@ export function incomeWithin(ctx: AiContext, days: number): Resources {
     for (const r of RESOURCE_IDS) sum[r] = 0;
     for (let day = state.day + 1; day <= state.day + days; day++) {
       const paid = { ...daily };
-      if (day % DAYS_PER_WEEK === 0) for (const weekly of [weeklyIncome(state, playerId), regionMines(state, playerId)]) for (const r of RESOURCE_IDS) paid[r] += weekly[r];
+      if (day % DAYS_PER_WEEK === 0) {
+        const weekly = weeklyIncome(state, playerId);
+        for (const r of RESOURCE_IDS) paid[r] += weekly[r];
+      }
       const got = aiIncome(paid, state.session.difficulty, calendar(day).dayOfWeek);
       for (const r of RESOURCE_IDS) sum[r] += got[r];
     }
@@ -50,12 +51,12 @@ export function aiMayBuild(ctx: AiContext, def: BuildingDef): boolean {
 
 /**
  * Whether a dwelling of a new creature level goes before every upgrade in the town: its requirements are met and it can be
- * paid now or within AI_DWELLING_INCOME_DAYS days of income (in the regions mode: with the income of the coming turn).
+ * paid now or within AI_DWELLING_INCOME_DAYS days of income.
  */
 export function aiDwellingFirst(ctx: AiContext, town: TownObject): boolean {
   return cached(ctx, `dwellingFirst:${town.id}`, () => {
     const have = aiSpendable(ctx);
-    const income = incomeWithin(ctx, ctx.state.lands ? turnDays(ctx.state) : AI_DWELLING_INCOME_DAYS);
+    const income = incomeWithin(ctx, AI_DWELLING_INCOME_DAYS);
     return Object.entries(TOWN_BUILDINGS[town.faction] ?? {}).some(
       ([id, def]) =>
         def.kind === "dwelling" && dwellingStage(def) === 0 && aiMayBuild(ctx, def) && !town.built.includes(id) && def.requires.every((r) => town.built.includes(r)) && RESOURCE_IDS.every((r) => have[r] + income[r] >= (def.cost[r] ?? 0)),
@@ -72,9 +73,9 @@ function townOf({ ref, hero }: OwnArmy, towns: readonly TownObject[]): TownObjec
   return towns.find((t) => t.garrisonHeroId === hero.id) ?? towns.find((t) => at(hero, t)) ?? towns.find((t) => goesTo(hero, t));
 }
 
-/** Whether the hero may leave the own town or region it is in for a stage: that is not without defence then. */
-export function aiMayLeave(ctx: AiContext, hero: Hero, here: TownObject): boolean {
-  return ctx.state.lands ? !aiRegionLeftOpen(ctx, here.id, hero) : !aiLeftOpen(ctx, here, AI_LEAVE_DAYS);
+/** Whether a hero may leave the own town it is in for a stage: that is not without defence then. */
+export function aiMayLeave(ctx: AiContext, here: TownObject): boolean {
+  return !aiLeftOpen(ctx, here, AI_LEAVE_DAYS);
 }
 
 /**
@@ -84,10 +85,10 @@ export function aiMayLeave(ctx: AiContext, hero: Hero, here: TownObject): boolea
 function reaches(ctx: AiContext, hero: Hero, town: TownObject, ready = true): boolean {
   return cached(ctx, `reaches:${hero.id}:${town.id}:${ready}`, () => {
     const { state } = ctx;
-    const here = state.lands ? regionOfHero(state, hero.id) : aiOwnTowns(ctx).find((t) => t.garrisonHeroId === hero.id || at(hero, t));
+    const here = aiOwnTowns(ctx).find((t) => t.garrisonHeroId === hero.id || at(hero, t));
     if (here?.id === town.id) return true;
-    if (ready && here && !aiMayLeave(ctx, hero, here)) return false;
-    return state.lands ? aiMayGo(ctx, hero, town) : !isGarrisonHero(state, hero.id) && aiWalkTo(ctx, hero, town) !== null;
+    if (ready && here && !aiMayLeave(ctx, here)) return false;
+    return !isGarrisonHero(state, hero.id) && aiWalkTo(ctx, hero, town) !== null;
   });
 }
 

@@ -29,7 +29,6 @@ import {
   hashSeed,
   manaCost,
   newGame,
-  newLandsGame,
   pendingRank,
   serializeGame,
   spellEffectValue,
@@ -50,7 +49,7 @@ import {
   tavernCandidates,
   weeklyGrowth,
 } from "./index";
-import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, landsSetup, misplacedHeroes, openLands, placeHero, addRegionHero, regionTown, testCreature, installStageFaction, stageCreature } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, TEST_FACTION, addHero, addMonster, addTown, captivityWorld, flatWorld, gameOptions, holdHero, installTestFaction, misplacedHeroes, placeHero, testCreature, installStageFaction, stageCreature } from "./testing";
 
 function worldWithMonster(count = 5): { world: World; heroId: number; monsterId: number } {
   const state = generateGame(gameOptions(5));
@@ -432,18 +431,6 @@ const REFUSALS: { [K in Exclude<CommandType, "endTurn">]: RefusalCase<K> } = {
     const { state } = small(true);
     return { world: createWorld(state), cmd: { type: "cheatEliminatePlayer", playerId: 99 }, reason: "invalid" };
   },
-  // The commands of the regions mode, in an ordinary game (their own refusals: lands.turn.test.ts).
-  moveHeroToRegion: () => {
-    const { state, heroId } = small();
-    const town = addTown(state, FIRST_FACTION(), [], { x: 10, y: 10, owner: 0 });
-    return { world: createWorld(state), cmd: { type: "moveHeroToRegion", heroId, regionId: town.id }, reason: "rule" };
-  },
-  beginCampaign: () => ({ world: createWorld(small().state), cmd: { type: "beginCampaign" }, reason: "rule" }),
-  attackRegion: () => {
-    const { state, heroId } = small();
-    const town = addTown(state, FIRST_FACTION(), [], { x: 10, y: 10, owner: 1 });
-    return { world: createWorld(state), cmd: { type: "attackRegion", heroId, regionId: town.id, quick: true }, reason: "rule" };
-  },
 };
 
 /** The first faction of FACTIONS (the town commands' cases use its tree). */
@@ -671,27 +658,19 @@ describe("a hero's last stack too heavy for the hero it goes to", () => {
     const state = flatWorld(16, 16);
     return { state, giver: addHero(state, { x: 3, y: 8, army: paladins(15) }), taker: addHero(state, { x: 4, y: 8, army: militia }) };
   }
-  function region(): { state: GameState; giver: Hero; taker: Hero } {
-    const state = openLands();
-    const town = regionTown(state, 0, 0);
-    const giver = addRegionHero(state, town, "garrison", { army: paladins(15) });
-    return { state, giver, taker: addRegionHero(state, town, "visiting", { army: militia }) };
-  }
 
-  for (const [place, make] of [["two heroes who meet", meeting], ["the heroes of a region", region]] as const) {
-    it(`${place}: refused whole with the number that fits, which goes`, () => {
-      const { state, giver, taker } = make();
-      const world = createWorld(state);
-      const cmd: Command = { type: "moveStack", from: { kind: "hero", heroId: giver.id }, fromSlot: 0, to: { kind: "hero", heroId: taker.id }, toSlot: 1 };
-      const before = JSON.stringify(state);
-      expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "authority", most: 6 });
-      expect(JSON.stringify(state)).toBe(before);
-      expect(dispatch(world, { ...cmd, count: 6 })).toMatchObject({ ok: true });
-      expect([giver.army, taker.army]).toEqual([paladins(9), [...militia, ...paladins(6)]]);
-      // Nothing more fits: the giver keeps its last stack.
-      expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "rule" });
-    });
-  }
+  it("two heroes who meet: refused whole with the number that fits, which goes", () => {
+    const { state, giver, taker } = meeting();
+    const world = createWorld(state);
+    const cmd: Command = { type: "moveStack", from: { kind: "hero", heroId: giver.id }, fromSlot: 0, to: { kind: "hero", heroId: taker.id }, toSlot: 1 };
+    const before = JSON.stringify(state);
+    expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "authority", most: 6 });
+    expect(JSON.stringify(state)).toBe(before);
+    expect(dispatch(world, { ...cmd, count: 6 })).toMatchObject({ ok: true });
+    expect([giver.army, taker.army]).toEqual([paladins(9), [...militia, ...paladins(6)]]);
+    // Nothing more fits: the giver keeps its last stack.
+    expect(dispatch(world, cmd)).toEqual({ ok: false, reason: "rule" });
+  });
 });
 
 describe("unknown ids", () => {
@@ -1379,74 +1358,6 @@ describe("replay", () => {
       b = createWorld(deserializeGame(serializeGame(b.state)));
     }
     expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
-  });
-
-  it("a log of the regions mode replays byte-identically, also through a save after every command", () => {
-    const start = (): World => createWorld(newLandsGame(landsSetup({ seed: 9 })));
-    const a = start();
-    const log: Command[] = [];
-    for (let i = 0; i < 6; i++) {
-      const me = a.state.currentPlayer;
-      const towns = a.state.objects.filter((o) => o.kind === "town" && o.owner === me);
-      const hero = a.state.heroes.find((h) => h.owner === me)!;
-      const goal = towns.find((o) => o.kind === "town" && o.visitingHeroId !== hero.id)!;
-      const turn: Command[] = [
-        { type: "build", townId: goal.id, building: ["marketplace", "blacksmith", "dwelling2"][Math.floor(i / 2)] },
-        { type: "moveHeroToRegion", heroId: hero.id, regionId: goal.id },
-        { type: "beginCampaign" },
-        { type: "endTurn" },
-      ];
-      for (const cmd of turn) expect(dispatch(a, cmd), JSON.stringify(cmd)).toMatchObject({ ok: true });
-      log.push(...turn);
-    }
-    expect([a.state.day, a.state.lands?.turn]).toEqual([21, 4]);
-    let b = start();
-    for (const cmd of log) {
-      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
-      b = createWorld(deserializeGame(serializeGame(b.state)));
-    }
-    expect(JSON.stringify(b.state)).toBe(JSON.stringify(a.state));
-  });
-
-  it("a log of attacks on regions replays byte-identically, also through a save after every command", () => {
-    const start = (): World => {
-      const state = newLandsGame(landsSetup({ seed: 9 }));
-      for (const hero of state.heroes) hero.army = [{ creature: "paladin", count: 30 }];
-      return createWorld(state);
-    };
-    const a = start();
-    const { state } = a;
-    const log: Command[] = [];
-    const give = (cmd: Command) => {
-      const { ok } = dispatch(a, cmd);
-      if (ok) log.push(cmd);
-      return ok;
-    };
-    // Four turns: by hand on odd ones, quick on even ones, the first neighbour that may be attacked.
-    for (let i = 0; i < 8; i++) {
-      const hero = state.heroes.find((h) => h.owner === state.currentPlayer)!;
-      give({ type: "beginCampaign" });
-      while (hero.levelUps.length > 0 || pendingRank(hero)) {
-        const rank = pendingRank(hero);
-        expect(give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null })).toBe(true);
-      }
-      const from = state.objects.find((o) => o.kind === "town" && o.visitingHeroId === hero.id)!;
-      expect(state.lands!.regions.find((r) => r.townId === from.id)!.neighbours.some((regionId) => give({ type: "attackRegion", heroId: hero.id, regionId, quick: i % 4 > 1 }))).toBe(true);
-      for (let k = 0; k < 2000 && state.battle; k++) give({ type: "battleAction", action: chooseAction(state, state.battle) });
-      while (hero.levelUps.length > 0 || pendingRank(hero)) {
-        const rank = pendingRank(hero);
-        expect(give(rank ? { type: "chooseRank", heroId: hero.id, rank: rank.titles[0] } : { type: "chooseLevelUpSkill", heroId: hero.id, choice: hero.levelUps[0].skills.length > 0 ? 0 : null })).toBe(true);
-      }
-      expect(give({ type: "endTurn" })).toBe(true);
-    }
-    expect(state.objects.filter((o) => o.kind === "town" && o.owner !== null).length).toBeGreaterThan(8);
-    expect(log.some((c) => c.type === "battleAction")).toBe(true);
-    let b = start();
-    for (const cmd of log) {
-      expect(dispatch(b, cmd)).toMatchObject({ ok: true });
-      b = createWorld(deserializeGame(serializeGame(b.state)));
-    }
-    expect(JSON.stringify(b.state)).toBe(JSON.stringify(state));
   });
 
   it("a siege of the fortified neutral town, with catapult shots and the capture, replays byte-identically", () => {

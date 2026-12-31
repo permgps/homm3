@@ -9,4 +9,3 @@ export * from "./places";
 export * from "./referenceCreatures";
 export * from "./stages";
 export * from "./town";
-export * from "./lands";

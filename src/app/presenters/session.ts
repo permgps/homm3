@@ -33,7 +33,7 @@ export const HANDLERS: Handlers = {
   townlessWarning: (e, host) => {
     if (!playerOf(host.world.state, e.playerId)?.isHuman) return;
     audio.play("error", 0.6);
-    warnTownless(e.daysLeft, !!host.world.state.lands);
+    warnTownless(e.daysLeft);
   },
 
   // Whom the human hunts now, never where that hero is.

@@ -5,7 +5,6 @@ import {
   HERO_HIRE_COST,
   captiveRefusal,
   hasTavern,
-  landsRefusal,
   ransomPrice,
   type Captive,
   type GameEvent,
@@ -77,8 +76,6 @@ function reasonText(state: GameState, c: Captive, refusal: Rejection | null, tow
   switch (refusal) {
     case null:
       return null;
-    case "wrongPhase":
-      return t.lands.reasons.gatheringOnly;
     case "tooEarly":
       return x.tooEarly(c.serviceDay - state.day);
     case "placeTaken":
@@ -101,7 +98,7 @@ export function heldCaptives(state: GameState, playerId: number): HeldCaptive[] 
     .filter((c) => c.holder === playerId)
     .map((c) => {
       const base = card(state, c);
-      const refusal = landsRefusal(state, "recruitCaptive") ?? captiveRefusal(state, playerId, { type: "recruitCaptive", heroId: c.hero.id });
+      const refusal = captiveRefusal(state, playerId, { type: "recruitCaptive", heroId: c.hero.id });
       return { ...base, recruit: { cost: HERO_HIRE_COST, refusal, reason: reasonText(state, c, refusal, base.townName) }, ransomAllowed: c.ransomAllowed };
     });
 }
@@ -112,7 +109,7 @@ export function heldCaptives(state: GameState, playerId: number): HeldCaptive[] 
  */
 function ransomTown(state: GameState, playerId: number, heroId: number): { town: TownObject | null; refusal: Rejection | null } {
   const towns = state.objects.filter((o): o is TownObject => o.kind === "town" && o.owner === playerId).sort((a, b) => a.id - b.id);
-  const ask = (town: TownObject) => landsRefusal(state, "ransomHero") ?? captiveRefusal(state, playerId, { type: "ransomHero", heroId, townId: town.id });
+  const ask = (town: TownObject) => captiveRefusal(state, playerId, { type: "ransomHero", heroId, townId: town.id });
   const open = towns.find((town) => ask(town) === null);
   if (open) return { town: open, refusal: null };
   const tavern = towns.find((town) => hasTavern(state, town.id));
@@ -127,7 +124,7 @@ export function lostHeroes(state: GameState, playerId: number, townId?: number):
       const chosen =
         townId === undefined
           ? ransomTown(state, playerId, c.hero.id)
-          : { town: townById(state, townId) ?? null, refusal: landsRefusal(state, "ransomHero") ?? captiveRefusal(state, playerId, { type: "ransomHero", heroId: c.hero.id, townId }) };
+          : { town: townById(state, townId) ?? null, refusal: captiveRefusal(state, playerId, { type: "ransomHero", heroId: c.hero.id, townId }) };
       const name = chosen.town?.name ?? "";
       const reason = chosen.town === null ? t.captivity.refusal.noTavernTown : reasonText(state, c, chosen.refusal, name);
       return {

@@ -15,11 +15,10 @@ export function isGarrisonHero(state: GameState, heroId: number): boolean {
 
 /**
  * The player's heroes that count for MAX_HEROES_PER_PLAYER: every hero it owns except those leading a garrison,
- * and the ones away on a task (docs/mechanics/captivity.md#edge-cases). A captive counts for nobody. In the regions
- * mode those leading a garrison count too (docs/mechanics/war-of-lands.md#what-we-adopt). Pure.
+ * and the ones away on a task (docs/mechanics/captivity.md#edge-cases). A captive counts for nobody. Pure.
  */
 export function heroesOnMap(state: GameState, playerId: number): number {
-  return state.heroes.filter((h) => h.owner === playerId && (state.lands !== null || !isGarrisonHero(state, h.id))).length + state.absences.filter((a) => a.owner === playerId).length;
+  return state.heroes.filter((h) => h.owner === playerId && !isGarrisonHero(state, h.id)).length + state.absences.filter((a) => a.owner === playerId).length;
 }
 
 /**
@@ -54,7 +53,7 @@ export function enterGarrison(town: TownObject, hero: Hero): number {
  *   rest stays in the garrison, `stayed` creatures;
  * - garrison hero only: it steps out to the entrance with its whole army;
  *   refused ("rule") when the owner already has MAX_HEROES_PER_PLAYER heroes on
- *   the map (not asked in the regions mode, where all of them count) or another hero stands on the entrance;
+ *   the map or another hero stands on the entrance;
  * - both: they change places, each with its own army.
  * Refused "invalid" for an unknown town, "rule" when the town has no hero.
  * Emits townHeroesSwapped. Mutates after validating.
@@ -72,8 +71,7 @@ export function swapTownHeroes(state: GameState, cmd: { townId: number }): Comma
     stayed = enterGarrison(town, visitor);
   } else if (inside && !visitor) {
     if (visitingPlaceTaken(state, town)) return { ok: false, reason: "rule" };
-    // In the regions mode the garrison hero is counted already: stepping out adds nobody.
-    if (!state.lands && heroesOnMap(state, inside.owner) >= MAX_HEROES_PER_PLAYER) return { ok: false, reason: "rule" };
+    if (heroesOnMap(state, inside.owner) >= MAX_HEROES_PER_PLAYER) return { ok: false, reason: "rule" };
     inside.x = town.x;
     inside.y = town.y;
   } else if (visitor) {

@@ -87,7 +87,7 @@ export function newState(parts: {
   chosen: ReadonlySet<string>;
   difficulty: Difficulty;
   size: MapSize;
-  /** Of a generated map; a game of regions has none. */
+  /** Absent on a map that was not generated. */
   density?: MapDensity;
   challenge: string;
 }): GameState {
@@ -116,7 +116,6 @@ export function newState(parts: {
     scenesShown: [],
     // Players take their turns in seat order (docs/mechanics/victory-loss.md#what-we-adopt).
     session: { difficulty, size, ...(density ? { density } : {}), phase: "playing", winner: null, turnOrder: players.map((p) => p.id), challenge: { id: challenge, dayLimit: null, daysHeld: 0, hunts: [] }, outcome: null },
-    lands: null,
     commandCount: 0,
   };
 }

@@ -5,7 +5,7 @@
 // name, so a table added later is scanned without editing this file.
 import { describe, expect, it } from "vitest";
 import * as content from ".";
-import type { BattleReliefDef, ChallengeDef, CreatureDef, ErrandDef, RankTitleDef } from ".";
+import type { BattleReliefDef, ChallengeGoal, CreatureDef, ErrandDef, RankTitleDef } from ".";
 import { bestRank, nextAiCommand, rankWeight } from "../ai";
 import { heroBonuses, total, unitBonuses } from "../bonus";
 import { BONUS_TYPES, SLOT_IDS } from "../core";
@@ -262,12 +262,12 @@ describe("a form of a stage put in as data alone", () => {
 
 describe("a challenge added as data alone", () => {
   it("another combination as the goal: its parts are guarded on the map, fall and win by the rules as they are", () => {
-    const table = content.CHALLENGES as Record<string, ChallengeDef>;
+    const table = content.CHALLENGES as Record<string, ChallengeGoal>;
     const artifacts = content.ARTIFACTS as Record<string, content.ArtifactDef>;
     const parts = ["steelMace", "sunBlade"];
     try {
       artifacts.fixtureCombination = { slot: "hand", class: "relic", value: 1, bonuses: [], parts };
-      table.fixtureGoal = { kind: "assemble", artifact: "fixtureCombination", lands: false };
+      table.fixtureGoal = { kind: "assemble", artifact: "fixtureCombination" };
       const map = generateGame({ ...gameOptions(1), challenge: "fixtureGoal" });
       const lying = map.objects.flatMap((o) => ((o.kind === "artifact" || o.kind === "chest") && parts.includes(o.artifact ?? "") ? [o] : []));
       expect(lying.map((o) => o.kind === "artifact" && [parts.includes(o.artifact), (o.guard?.length ?? 0) > 0])).toEqual([[true, true], [true, true]]);

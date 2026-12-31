@@ -6,7 +6,6 @@ import type { GameState } from "../game";
 import { bondsUnread, resetBonds, revealBonds } from "./bonds/news";
 import { captivityUnread, resetNews, revealNews } from "./captivity/news";
 import { resetReturns, returnsUnread, revealReturns } from "./errands/news";
-import { landsUnread, resetLandsNews, revealLandsNews } from "./lands/news";
 import { forgetWarnings, warningsUnread } from "./session/warnings";
 
 /** One store's part of the snapshot. */
@@ -22,7 +21,7 @@ export interface UnreadPart<T> {
 /** Raised when a part changes its shape: a snapshot of another shape is not read. */
 const SHAPE = 1;
 // A part added later accepts its own absence, so that a snapshot written before it keeps the rest.
-const PARTS = { lands: landsUnread, captivity: captivityUnread, returns: returnsUnread, bonds: bondsUnread, warnings: warningsUnread };
+const PARTS = { captivity: captivityUnread, returns: returnsUnread, bonds: bondsUnread, warnings: warningsUnread };
 const ENTRIES = Object.entries(PARTS) as [keyof typeof PARTS, UnreadPart<unknown>][];
 
 /** The snapshot for a save of `state`; none for a finished game, which has nothing more to tell. */
@@ -37,7 +36,6 @@ export function forgetUnread(): void {
   resetReturns();
   resetBonds();
   forgetWarnings();
-  resetLandsNews();
 }
 
 /** The star of the ranks that stacks had before their levels: lines of older slots tell of it. */
@@ -62,7 +60,6 @@ export function bringBackUnread(data?: unknown): void {
 
 /** The human's turn has come: the windows that wait open, one behind the other. */
 export function revealUnread(): void {
-  revealLandsNews();
   revealNews();
   revealReturns();
   revealBonds();

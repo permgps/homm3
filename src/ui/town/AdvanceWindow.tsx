@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { controller } from "../../app/controller";
 import { creatureCard } from "../../app/describe";
 import { openLineTree } from "../../app/lineTree";
-import { phaseReason } from "../../app/lands/shell";
 import { levelLines } from "../../app/stackLevels";
 import { advanceModel, replenishedWeight, type AdvanceCard, type AdvanceModel, type StatLine } from "../../app/town/advanceModel";
 import { authorityOf, stacksOf, townOfRef } from "../../app/town/stackModel";
@@ -164,10 +163,10 @@ export function AdvanceWindow({ game, armyRef, slot, onClose, withSplit }: { gam
 
   const advanced = CREATURES[stack.creature].stage > 0;
   const shown: Part = advanced ? (part ?? (model.cards.length > 0 ? "advance" : "replenish")) : "advance";
-  const canSplit = withSplit && phaseReason(game, "splitArmyStack") === null && stack.count > 1 && army.length < MAX_ARMY_SLOTS && !(armyRef.kind === "garrison" && town?.garrisonHeroId != null);
+  const canSplit = withSplit && stack.count > 1 && army.length < MAX_ARMY_SLOTS && !(armyRef.kind === "garrison" && town?.garrisonHeroId != null);
   const authority = authorityOf(game, armyRef);
   const weightAfterReplenish = replenishedWeight(game, armyRef, slot, replenishing.count);
-  const reason = shown === "replenish" ? (phaseReason(game, "replenishStack") ?? replenishing.reason) : null;
+  const reason = shown === "replenish" ? replenishing.reason : null;
 
   const advance = (card: AdvanceCard) =>
     void controller.town.advanceStack(armyRef, slot, card.count, card.to).then((ok) => {

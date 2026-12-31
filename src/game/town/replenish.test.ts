@@ -176,10 +176,4 @@ describe("replenish", () => {
     expectRefused(rest, 1, "garrisonRest");
     expect(check(led).refusal(1)).toBeNull();
   });
-
-  it("is refused outside the phase in which towns are used", () => {
-    const s = scene([stageOne(20, 55)]);
-    s.state.lands = { phase: "campaign" } as GameState["lands"];
-    expect(check(s).refusal(1)).toBe("wrongPhase");
-  });
 });

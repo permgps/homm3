@@ -3,15 +3,14 @@
 // the computer's run). GameController wires itself and its AI driver here when it is constructed; the session
 // presenter calls this module's instance directly (PresenterHost has no session member).
 import { create } from "zustand";
-import { DEFAULT_MAP_DENSITY, SaveFormatError, createWorld, hasLevelChoice, newGame, newLandsGame, type GameSetup, type LandsSetup, type GameState, type MapDensity, type SessionEvent, type World } from "../../game";
+import { DEFAULT_MAP_DENSITY, SaveFormatError, createWorld, hasLevelChoice, newGame, type GameSetup, type GameState, type MapDensity, type SessionEvent, type World } from "../../game";
 import { t } from "../../i18n";
 import type { AiDriver } from "../ai/aiDriver";
 import { audio } from "../audio";
 import { revealBonds } from "../bonds/news";
 import { recallResult, settleResult } from "../challenge/models";
 import { toast } from "../feedback";
-import { starterSeats } from "../lands/starters";
-import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore, type SavedGame, type Starters } from "../saves";
+import { shellSaves, type LegacySaveId, type SaveSlotId, type SaveSlotInfo, type SaveStore, type SavedGame } from "../saves";
 import { useUI } from "../store";
 import { forgetUnread, revealUnread, takeUnread } from "../unread";
 import { showWarnings } from "./warnings";
@@ -60,9 +59,7 @@ class SessionController {
   private host: SessionHost | null = null;
   private driver: AiDriver | null = null;
   private store: SaveStore | null = null;
-  /** The heroes chosen for the game of regions on the screen; null for another game. */
-  private starters: Starters | null = null;
-  /** The density of the last ordinary game started or loaded: what the next one begins with. */
+  /** The density of the last game started or loaded: what the next one begins with. */
   private lastDensity: MapDensity = DEFAULT_MAP_DENSITY;
 
   /** The save store of the app (IndexedDB), created at first use. */
@@ -83,35 +80,18 @@ class SessionController {
     return this.lastDensity;
   }
 
-  /** The next new game keeps the density of this one; a game of regions has none and changes nothing. */
-  private keepDensity({ lands, session }: GameState): void {
-    if (!lands) this.lastDensity = session.density ?? DEFAULT_MAP_DENSITY;
+  /** The next new game keeps the density of this one. */
+  private keepDensity({ session }: GameState): void {
+    this.lastDensity = session.density ?? DEFAULT_MAP_DENSITY;
   }
 
   /** A new game from the setup screen's choices (every random choice already resolved): the game screen shows it. */
   startNewGame(setup: GameSetup): void {
-    this.begin(newGame(setup), null);
+    this.begin(newGame(setup));
   }
 
-  /**
-   * The same for a game of regions. `starters` are the heroes the player chose, null for a seat whose hero was drawn:
-   * the next game keeps the first and draws the second anew.
-   */
-  startLandsGame(setup: LandsSetup, starters: Starters = setup.players.map((seat) => seat.heroDefId ?? null)): void {
-    this.begin(newLandsGame(setup), starters);
-  }
-
-  /** The game of regions on the screen again with the same seats, factions, chosen heroes, goal and difficulty, in another country. */
-  rematch(seed = Math.floor(Math.random() * 1_000_000)): void {
-    const { players, session } = this.need().state;
-    const starters = starterSeats(this.starters, players.map((p) => p.faction));
-    const seat = ({ id, color, faction, isHuman }: GameState["players"][number]) => ({ color, faction, isHuman, ...(starters[id] ? { heroDefId: starters[id] } : {}) });
-    this.startLandsGame({ players: [seat(players[0]), seat(players[1])], difficulty: session.difficulty, goal: session.challenge.id as LandsSetup["goal"], seed, cheats: import.meta.env.DEV });
-  }
-
-  private begin(game: GameState, starters: Starters | null): void {
+  private begin(game: GameState): void {
     const host = this.need();
-    this.starters = starters;
     this.keepDensity(game);
     host.setWorld(createWorld(game));
     useUI.setState({ screen: "game" });
@@ -260,7 +240,6 @@ class SessionController {
     useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false });
     const { state, unread } = saved;
     const over = state.session.phase === "over";
-    this.starters = saved.starters ?? null;
     this.keepDensity(state);
     this.need().setWorld(createWorld(state), over ? undefined : unread);
     if (over) {
@@ -279,7 +258,7 @@ class SessionController {
     if (this.saveHeld()) return;
     try {
       const { state } = this.need();
-      await this.saves.save(slot, state, takeUnread(state), this.starters ?? undefined);
+      await this.saves.save(slot, state, takeUnread(state));
     } catch {
       audio.play("error", 0.4);
       toast(t.saves.writeFailed);
@@ -311,7 +290,7 @@ class SessionController {
   async autosave(): Promise<void> {
     try {
       const { state } = this.need();
-      await this.saves.save("auto", state, takeUnread(state), this.starters ?? undefined);
+      await this.saves.save("auto", state, takeUnread(state));
     } catch {
       toast(t.saves.writeFailed);
       return;

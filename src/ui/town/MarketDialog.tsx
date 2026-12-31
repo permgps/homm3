@@ -2,7 +2,6 @@
 // the rate of the chosen pair and the number of lots to trade.
 import { useState } from "react";
 import { controller } from "../../app/controller";
-import { phaseReason } from "../../app/lands/shell";
 import { RESOURCE_IDS, marketCount, marketRate, type GameState, type ResourceId, type TownObject } from "../../game";
 import { t } from "../../i18n";
 import { ResourceIcon } from "../PaintedImage";
@@ -43,7 +42,6 @@ export function MarketDialog({ game, town }: { game: GameState; town: TownObject
   const rate = pair ? marketRate(pair.give, pair.take, markets) : null;
   const max = pair && rate ? Math.floor(have[pair.give] / rate.give) : 0;
   const n = Math.min(lots, max);
-  const refused = phaseReason(game, "trade");
   let reason: string | null = null;
   if (give && take && give === take) reason = m.same;
   else if (pair && max < 1) reason = m.nothing;
@@ -53,9 +51,8 @@ export function MarketDialog({ game, town }: { game: GameState; town: TownObject
       title={m.title}
       className="ts-market-dialog"
       onClose={() => controller.town.closeDialog()}
-      note={refused ? <p className="ts-reason" data-reason>{refused}</p> : null}
       footer={
-        <button type="button" className="btn primary ts-trade" disabled={refused !== null || !pair || reason !== null || n < 1} onClick={() => pair && void controller.town.trade(pair.give, pair.take, n)}>
+        <button type="button" className="btn primary ts-trade" disabled={!pair || reason !== null || n < 1} onClick={() => pair && void controller.town.trade(pair.give, pair.take, n)}>
           {m.trade}
         </button>
       }
@@ -73,7 +70,7 @@ export function MarketDialog({ game, town }: { game: GameState; town: TownObject
       <h3 className="hs-h">{m.lots}</h3>
       <AmountControl value={n} min={max > 0 ? 1 : 0} max={max} onChange={setLots} labels={{ slider: m.slider, minus: m.minus, plus: m.plus, max: m.max }} />
       {pair && rate && n > 0 ? <p className="ts-line" data-result>{m.result(n * rate.give, t.resources[pair.give], n * rate.take, t.resources[pair.take])}</p> : null}
-      {reason && !refused ? <p className="ts-reason" data-reason>{reason}</p> : null}
+      {reason ? <p className="ts-reason" data-reason>{reason}</p> : null}
     </TownModal>
   );
 }

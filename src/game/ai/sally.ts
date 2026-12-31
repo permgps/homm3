@@ -1,5 +1,4 @@
-// When a hero that should defend an own town goes out instead: for a victory that is sure and of the same day. Only on
-// the open map; the regions mode has its own rules (./lands). Pure, and nothing is kept for a save.
+// When a hero that should defend an own town goes out instead: for a victory that is sure and of the same day. Pure, and nothing is kept for a save.
 // docs/mechanics/adventure-ai.md#leaving-a-town-for-a-victory
 import { RESOURCE_IDS } from "../content";
 import { GOLD_VALUES } from "../config";

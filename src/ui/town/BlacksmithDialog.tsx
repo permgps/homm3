@@ -2,7 +2,6 @@
 // town's visiting hero (or its garrison hero when none visits).
 import { controller } from "../../app/controller";
 import { warMachineCard } from "../../app/describe";
-import { phaseReason } from "../../app/lands/shell";
 import { FACTIONS, WAR_MACHINES, garrisonHero, visitingHero, type GameState, type TownObject, type WarMachineId } from "../../game";
 import { t } from "../../i18n";
 import { Picture } from "../PaintedImage";
@@ -17,12 +16,8 @@ function MachineCard({ game, town, machine }: { game: GameState; town: TownObjec
   const text = t.warMachines[machine];
   const card = warMachineCard(machine);
   const press = useLongPress(() => controller.town.openCard(card), () => controller.town.openCard(card));
-  // The phase of the turn refuses every machine alike: the window says it once, above its button.
-  const refused = phaseReason(game, "buyWarMachine") !== null;
   let reason: string | null = null;
-  if (refused) {
-    // Nothing of its own to add.
-  } else if (!hero) reason = s.noHero;
+  if (!hero) reason = s.noHero;
   else if (hero.artifacts.equipped[machine] !== undefined) reason = s.has;
   else if (game.players[town.owner ?? 0].resources.gold < price) reason = s.gold;
   return (
@@ -35,7 +30,7 @@ function MachineCard({ game, town, machine }: { game: GameState; town: TownObjec
           <span>{s.price(price)}</span>
         </span>
       </button>
-      <button type="button" className="btn primary ts-buy" disabled={refused || reason !== null || !hero} onClick={() => hero && void controller.town.buyWarMachine(hero.id, machine)}>
+      <button type="button" className="btn primary ts-buy" disabled={reason !== null || !hero} onClick={() => hero && void controller.town.buyWarMachine(hero.id, machine)}>
         {s.buy}
       </button>
       {reason ? <span className="ts-reason" data-reason>{reason}</span> : null}
@@ -47,13 +42,11 @@ export function BlacksmithDialog({ game, town }: { game: GameState; town: TownOb
   const s = t.town.smith;
   const machines = FACTIONS[town.faction]?.blacksmithMachines ?? [];
   const hero = visitingHero(game, town) ?? garrisonHero(game, town);
-  const refused = phaseReason(game, "buyWarMachine");
   return (
     <TownModal
       title={s.title}
       className="ts-smith-dialog"
       onClose={() => controller.town.closeDialog()}
-      note={refused ? <p className="ts-reason" data-reason>{refused}</p> : null}
     >
       {hero ? <p className="muted ts-line">{s.forHero(hero.name)}</p> : null}
       {machines.length === 0 ? <p className="muted">{s.none}</p> : null}

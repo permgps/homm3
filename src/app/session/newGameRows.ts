@@ -1,7 +1,5 @@
-// The rows of the new-game screen and what they start a game with: every random choice is resolved in the shell, and
-// which heroes the player chose is told apart from those drawn here.
+// The rows of the new-game screen and what they start a game with: every random choice is resolved in the shell.
 import { FACTIONS, HEROES, type PlayerColor, type PlayerSetup } from "../../game";
-import type { Starters } from "../saves";
 
 /** A random choice of a row, resolved when the game starts. */
 export const RANDOM = "random";
@@ -36,9 +34,4 @@ export function resolvePlayers(rows: Row[]): PlayerSetup[] {
     }
     return { color: row.color, faction, isHuman: i === 0, ...(heroDefId ? { heroDefId } : {}) };
   });
-}
-
-/** The heroes the player chose, seat by seat; null where «Случайный» stands: the next game draws that one anew. */
-export function chosenHeroes(rows: Row[]): Starters {
-  return rows.map((row) => (row.hero === RANDOM ? null : row.hero));
 }

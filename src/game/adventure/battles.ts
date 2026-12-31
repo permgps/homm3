@@ -2,7 +2,7 @@
 // with a wandering stack, an enemy hero or an enemy town (adventure builds the
 // whole BattleSetup, the town's defenders included) and applying its result to
 // both sides on the map. docs/mechanics/battle-heroes.md#what-we-adopt
-import { BATTLE_TACTICS, SLOT_IDS, newStack, regionOf, rollState, type ArmySlot, type BattleState, type BattleTactic, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId, type TownObject } from "../core";
+import { BATTLE_TACTICS, SLOT_IDS, newStack, rollState, type ArmySlot, type BattleState, type BattleTactic, type BattleTarget, type BonusSpec, type CommandOutcome, type GameState, type Hero, type Point, type Side, type SlotId } from "../core";
 import { SLOT_KIND_OF, TOWN_BUILDINGS, spellDef } from "../content";
 import { EXP_FOR_CAPTURED_TOWN, RETREAT_ARMY_COUNT } from "../config";
 import { autoResolve, battleResult, createBattle, openingEvents, sideController, type BattleEvent, type BattleSetup } from "../battle";
@@ -92,8 +92,7 @@ export function isDefended(state: GameState, townId: number): boolean {
  * valid). A town: its defenders (town.townDefenders), its fort level (the
  * highest walls effect among its active buildings, 0 without; fort 1, citadel
  * 2, castle 3, docs/mechanics/town-hall-fort.md) and the defenderBonus effects
- * of its active buildings; the town of a region gives the field the region's
- * terrain, every other battle has the one of the attacker's tile. Pure.
+ * of its active buildings. Pure.
  */
 export function battleSetup(state: GameState, heroId: number, target: BattleTarget): BattleSetup {
   const attacker = { heroId };
@@ -105,7 +104,6 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
   }
   const town = getTown(state, target.id)!;
   const tree = TOWN_BUILDINGS[town.faction] ?? {};
-  const region = regionOf(state, town.id);
   const defenders = townDefenders(state, town.id);
   const defenderBonuses: { building: string; bonus: BonusSpec }[] = [];
   for (const id of activeBuildings(state, town.id)) {
@@ -123,7 +121,6 @@ export function battleSetup(state: GameState, heroId: number, target: BattleTarg
       fortLevel: fortLevel(state, town.id),
       defenderBonuses,
     },
-    ...(region && { terrain: region.terrain }),
   };
 }
 
@@ -249,7 +246,7 @@ function settleBeaten(state: GameState, hero: Hero, winner: Hero | undefined, ho
  * player that beat it, null for neutrals. Where the hero goes is settled by holdBeaten, after the town has changed
  * hands. Mutates.
  */
-export function beatHero(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, target: BattleTarget): FinishEvent[] {
+function beatHero(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, target: BattleTarget): FinishEvent[] {
   const assembled = defeatHero(state, hero, winner);
   return [{ type: "heroDefeated", heroId: hero.id, name: hero.name, owner: hero.owner, target, winnerPlayerId: holder }, ...assembled];
 }
@@ -257,11 +254,6 @@ export function beatHero(state: GameState, hero: Hero, winner: Hero | undefined,
 /** What no hero took of the challenge's combination falls before its carrier, beaten at `at` or in the town, is held or saved (settleBeaten). Mutates. */
 function holdBeaten(state: GameState, hero: Hero, winner: Hero | undefined, holder: number | null, battle: { at: Point; townId: number | null }): FinishEvent[] {
   return [...dropGoalParts(state, [hero]), ...settleBeaten(state, hero, winner, holder, battle)];
-}
-
-/** Where heroes beaten in a town without a battle (beatHero) go, once it is settled whose the town is; objectsChanged comes last. Mutates. */
-export function holdUnfought(state: GameState, heroes: readonly Hero[], winner: Hero, town: TownObject): FinishEvent[] {
-  return [...heroes.flatMap((hero) => holdBeaten(state, hero, winner, winner.owner, { at: town, townId: town.id })), { type: "objectsChanged" }];
 }
 
 /**

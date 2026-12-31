@@ -3,17 +3,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { duelArmies, duelCounts, parseDuellist, stageSides } from "./bench";
 import { CREATURES, FACTIONS, HEROES, stackAiValue, type FactionId } from "./content";
-import { AI_BUILD_ORDER, LANDS_NEUTRALS } from "./config";
-import { hashSeed, stackLevel, type BattleState } from "./core";
+import { AI_BUILD_ORDER } from "./config";
+import { stackLevel, type BattleState } from "./core";
 import type { BattleEvent } from "./battle";
 import type { GameEvent } from "./events";
-import { aiStep } from "./commands";
-import { createWorld } from "./world";
-import { newLandsGame } from "./lands";
 import { captivityWorld, placeHero } from "./testing";
-import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simArmies, simBattles, simDuels, simGames, simLands, increaseCounters, seasonLevels, type BattlesReport, type GamesReport, type LandsReport } from "./sim";
+import { bannerCounts, benchHeroes, captivityCounter, drawBattle, entitle, errandCounts, formatReport, mergeReports, season, simArmies, simBattles, simDuels, simGames, increaseCounters, seasonLevels, type BattlesReport, type GamesReport } from "./sim";
 
-/** Set by one test: the next command of the computer player is one the rules of the mode refuse. */
+/** Set by one test: the next command of the computer player is one the rules refuse. */
 const refuse = vi.hoisted(() => ({ on: false }));
 vi.mock("./commands", async (original) => {
   const real = await original<typeof import("./commands")>();
@@ -21,8 +18,8 @@ vi.mock("./commands", async (original) => {
     ...real,
     aiStep: (...args: Parameters<typeof real.aiStep>) => {
       if (!refuse.on) return real.aiStep(...args);
-      // The answer is the rules' own: a command of a walked map in a game of regions.
-      const command = { type: "planRoute", heroId: args[0].state.heroes[0].id, target: { x: 0, y: 0 } } as const;
+      // The answer is the rules' own: a route for a hero that does not exist.
+      const command = { type: "planRoute", heroId: -1, target: { x: 0, y: 0 } } as const;
       return { command, result: real.dispatch(args[0], command), stop: "refused" as const };
     },
   };
@@ -418,73 +415,13 @@ describe("the printed report", () => {
   });
 });
 
-describe("bench games of the regions mode", () => {
-  it("one seed gives one report, whatever the parts the run was split into", { timeout: 120_000 }, () => {
-    const options = { n: 3, seed: 5 };
-    const whole = simLands(options);
-    expect(whole).toMatchObject({ mode: "lands", n: 3, seed: 5, tally: { games: 3 } });
-    // Every game goes on until somebody has all regions: ten more than the two at least.
-    expect(whole.tally.battles).toBeGreaterThan(3 * 5);
-    expect(JSON.stringify(mergeReports([simLands({ ...options, from: 2 }), simLands({ ...options, to: 2 })]))).toBe(JSON.stringify(whole));
-    expect(simLands({ ...options, seed: 6 }).tally).not.toEqual(whole.tally);
-  });
-
-  it("a game is won in a turn up to the fortieth; the seats change every second game", { timeout: 120_000 }, () => {
-    const { tally } = simLands({ n: 4, seed: 1 });
-    const won = Object.values(tally.victoryTurns).reduce((sum, n) => sum + n, 0);
-    expect(tally.wins[FIRST] + tally.wins[SECOND]).toBe(won);
-    for (const turn of Object.keys(tally.victoryTurns)) expect(Number(turn)).toBeLessThanOrEqual(40);
-    // Won games stop in the turn of their victory, the others after the fortieth.
-    expect(tally.turns).toBe(Object.entries(tally.victoryTurns).reduce((sum, [turn, n]) => sum + Number(turn) * n, 0) + 40 * (4 - won));
-  });
-
-  it("game 3 is the game a plain loop plays: the seats changed, normal difficulty, its battles counted without the empty regions", { timeout: 120_000 }, () => {
-    const world = createWorld(
-      newLandsGame({
-        players: [
-          { color: "blue", faction: "forest", isHuman: false },
-          { color: "red", faction: "order", isHuman: false },
-        ],
-        difficulty: 1,
-        goal: "lastRuler",
-        seed: hashSeed(1, 3),
-        cheats: false,
-      }),
-    );
-    let battles = 0;
-    let taken = 0;
-    while (world.state.session.phase === "playing") {
-      const { events } = aiStep(world, world.state.currentPlayer)!.result as { events: GameEvent[] };
-      battles += events.filter((e) => e.type === "battleFinished").length;
-      taken += events.filter((e) => e.type === "regionTaken").length;
-    }
-    // Otherwise the count of battles and of regions taken could not be told apart.
-    expect(battles).not.toBe(taken);
-    const { tally } = simLands({ n: 4, seed: 1, from: 3 });
-    expect(tally).toMatchObject({ games: 1, turns: world.state.lands!.turn, battles, victoryTurns: { [world.state.lands!.turn]: 1 } });
-    expect(tally.wins).toMatchObject({ [world.state.players[world.state.session.winner!].faction]: 1 });
-  });
-
-  it("a game undecided after turn 40 counts as a game, won by nobody", { timeout: 120_000 }, () => {
-    // Neutral garrisons of a thousand weeks: no player ever leaves its two regions.
-    const zones = Object.values(LANDS_NEUTRALS);
-    const weeks = zones.map((zone) => zone.weeks);
-    zones.forEach((zone) => (zone.weeks = 1000));
-    try {
-      const { tally, figures } = simLands({ n: 1, seed: 1 });
-      expect(tally).toEqual({ games: 1, wins: { [FIRST]: 0, [SECOND]: 0 }, victoryTurns: {}, turns: 40, battles: 0 });
-      expect(figures).toMatchObject({ wonPercent: 0, medianVictoryTurn: null, turnsPerGame: 40 });
-    } finally {
-      zones.forEach((zone, i) => (zone.weeks = weeks[i]));
-    }
-  });
-
+describe("a bench game that goes wrong", () => {
   it("an error of a game stops the run: it is not swallowed", () => {
     const broken = vi.spyOn(AI_BUILD_ORDER, Symbol.iterator).mockImplementation(() => {
       throw new Error("a broken rule");
     });
     try {
-      expect(() => simLands({ n: 2, seed: 1 })).toThrow("a broken rule");
+      expect(() => simGames({ n: 1, seed: 1, days: 3 })).toThrow("a broken rule");
     } finally {
       broken.mockRestore();
     }
@@ -493,41 +430,10 @@ describe("bench games of the regions mode", () => {
   it("a command the rules refuse stops the run", () => {
     refuse.on = true;
     try {
-      expect(() => simLands({ n: 2, seed: 1 })).toThrow(/game 0 of seed 1 stopped in turn 1: .*"reason":"rule"/);
+      expect(() => simGames({ n: 1, seed: 1, days: 3 })).toThrow(/game 0 of seed 1 stopped on day .*"ok":false/);
     } finally {
       refuse.on = false;
     }
-  });
-
-  it("a victory goes to the faction of the seat that won, the first or the second", { timeout: 120_000 }, () => {
-    const seats = new Set<number>();
-    for (let index = 0; index < 12 && seats.size < 2; index++) {
-      const factions = index % 2 === 0 ? [FIRST, SECOND] : [SECOND, FIRST];
-      const [blue, red] = factions.map((faction) => ({ faction, isHuman: false }));
-      const world = createWorld(newLandsGame({ players: [{ ...blue, color: "blue" }, { ...red, color: "red" }], difficulty: 1, goal: "lastRuler", seed: hashSeed(1, index), cheats: false }));
-      while (world.state.session.phase === "playing" && world.state.lands!.turn <= 40) aiStep(world, world.state.currentPlayer);
-      const { winner } = world.state.session;
-      if (winner !== null) seats.add(winner);
-      const { wins } = simLands({ n: 12, seed: 1, from: index, to: index + 1 }).tally;
-      expect(wins, `game ${index}`).toEqual({ [FIRST]: 0, [SECOND]: 0, ...(winner !== null && { [factions[winner]]: 1 }) });
-    }
-    expect([...seats].sort()).toEqual([0, 1]);
-  });
-
-  it("prints the share won, the turn of victory and the turns and battles per game; no baseline of another mode", () => {
-    const report: LandsReport = {
-      mode: "lands", n: 5, seed: 1,
-      tally: { games: 5, wins: { [FIRST]: 1, [SECOND]: 3 }, victoryTurns: { 9: 1, 12: 2, 31: 1 }, turns: 104, battles: 151 },
-      figures: { wonPercent: null, medianVictoryTurn: null, lastVictoryTurn: null, turnsPerGame: null, battlesPerGame: null },
-    };
-    const text = formatReport(mergeReports([report]));
-    const cells = (label: string) => text.split("\n").find((l) => l.startsWith(`${label}  `))?.slice(label.length).trim();
-    expect(text.split("\n")[0]).toBe("lands: n 5, seed 1, turns 40");
-    // Four of five; the median of 9, 12, 12, 31; 104 and 151 by five.
-    expect(["games", "won within 40 turns: games", "won within 40 turns: share", `won by ${FIRST}: games`, `won by ${SECOND}: games`, "turn of victory: median", "turn of victory: last", "turns per game", "battles per game"].map(cells)).toEqual(
-      ["5", "4", "80.00%", "1", "3", "12", "31", "20.80", "30.20"],
-    );
-    expect(() => formatReport(report, simGames({ n: 1, seed: 1, days: 1 }))).toThrow(/baseline of mode games/);
   });
 });
 

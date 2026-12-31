@@ -15,9 +15,6 @@ import { PLAYER_COLORS, cssColor } from "../render/sprites";
 import { GoalPanel } from "./challenge/GoalPanel";
 import { BattleLogSheet, BattlePanel, RotateHint } from "./BattlePanel";
 import { MapView } from "./MapView";
-import { closeLandsNews, useLandsNews } from "../app/lands/news";
-import { closeRegion, useLandsUI } from "../app/lands/ui";
-import { LandsScreen } from "./lands/LandsScreen";
 import { KingdomDialog } from "./KingdomDialog";
 import { DialogView, StatusBar, Toasts } from "./Overlays";
 import { shownScene } from "../app/bonds/news";
@@ -62,8 +59,6 @@ export function App() {
   const layout = useUI((s) => s.layout);
   const inputMode = useUI((s) => s.inputMode);
   const inGame = screen === "game" || screen === "summary";
-  // The summary lies over the finished game: the layout under it stays that of the regions.
-  const landsGame = useUI((s) => !!s.game?.lands && (s.screen === "game" || s.screen === "summary"));
   useLayoutWatcher();
   useWalkStop();
   useEffect(() => guardGhostClicks(window), []);
@@ -108,14 +103,6 @@ export function App() {
         if (useCaptivityNews.getState().card !== null) {
           if (e.key === "Escape") openCaptiveCard(null);
         } else if (e.key === "Escape" || e.key === "Enter") controller.closeKingdom();
-        return;
-      }
-      // The news of the regions lies above the windows below: it is read first.
-      if (useLandsNews.getState().open && !useUI.getState().dialog && !useUI.getState().battle) {
-        if (e.key === "Escape" || e.key === "Enter") {
-          closeLandsNews();
-          e.preventDefault();
-        }
         return;
       }
       // The captivity messages wait to be read: no other hotkey acts.
@@ -183,10 +170,6 @@ export function App() {
         controller.battleCommand("passBanner");
         return;
       }
-      if (e.key === "Escape" && useLandsUI.getState().regionId !== null) {
-        closeRegion();
-        return;
-      }
       // A strike aimed by a finger, then the chosen type: one step back for each press.
       if (e.key === "Escape" && useUI.getState().battle && !controller.battleModalOpen() && controller.battleStepBack()) return;
       if (e.key === "Escape") {
@@ -212,8 +195,6 @@ export function App() {
         else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) controller.battleTypeKey(Number(e.code.slice(-1)));
         return;
       }
-      // The regions mode has no walked map: its keys say nothing.
-      if (useUI.getState().game?.lands && ["KeyH", "KeyM", "KeyZ", "KeyG", "Space"].includes(e.code)) return;
       switch (e.code) {
         case "KeyE":
           controller.requestEndTurn();
@@ -256,7 +237,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="app" data-lands={landsGame || undefined} data-layout={layout} data-input={inputMode} data-screen={screen} data-battle={inBattle || undefined}>
+    <div className="app" data-layout={layout} data-input={inputMode} data-screen={screen} data-battle={inBattle || undefined}>
       {inGame ? <GameView /> : <div className="screen-toasts"><Toasts /></div>}
       {screen === "menu" ? <MainMenu /> : null}
       {screen === "setup" ? <NewGameScreen /> : null}
@@ -274,24 +255,20 @@ function GameView() {
   const inBattle = useUI((s) => s.battle !== null);
   const compact = useUI((s) => s.layout !== "desktop");
   const playing = useUI((s) => s.screen === "game");
-  // The regions mode shows its own screen over the map, which stays mounted to play the battles.
-  const lands = useUI((s) => !!s.game?.lands);
-  const regions = lands && !inBattle;
   return (
     <>
       <main className="map-area">
         <MapView />
-        {regions ? <LandsScreen /> : null}
         {/* The summary, drawn over the map, has a place of its own for them where they cover nothing. */}
         {playing ? <Toasts /> : null}
-        {regions ? null : <StatusBar />}
+        <StatusBar />
         <RotateHint />
         <AiTurnIndicator />
-        {inBattle || lands ? null : <GoalPanel />}
+        {inBattle ? null : <GoalPanel />}
       </main>
-      {inBattle ? <BattlePanel /> : lands ? null : compact ? <ActionBar /> : <SidePanel />}
+      {inBattle ? <BattlePanel /> : compact ? <ActionBar /> : <SidePanel />}
       <ResourceBar />
-      {compact && !inBattle && !lands ? <Drawer /> : null}
+      {compact && !inBattle ? <Drawer /> : null}
       <TownScreen />
       <DwellingRecruitDialog />
       <BattleLogSheet />

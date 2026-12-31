@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DIRS8, inBounds, tileIndex, type GameState, type MapSize, type MineObject, type MonsterObject, type Point } from "../core";
 import { CREATURES, FACTIONS, TERRAIN, linePaths, stackAiValue } from "../content";
-import { newLandsGame } from "../lands";
 import { generateGame } from "../mapgen";
 import { addHero, addMonster, addTown, flatWorld, gameOptions, installStageFaction } from "../testing";
 import { createWorld, creatureStage, footprint } from "../world";
@@ -330,12 +329,4 @@ describe("the same game", () => {
     expect(packs(state).map((p) => [p.id, p.x, p.y])).toEqual(places);
     expect(state.battle).toBeNull();
   });
-});
-
-it("a game of regions gets no stack, no guard and no word of them", () => {
-  const [first, second] = Object.keys(FACTIONS);
-  const state = newLandsGame({ seed: 1, difficulty: 1, cheats: false, goal: "crownLands", players: [{ color: "blue", faction: first, isHuman: true }, { color: "red", faction: second, isHuman: false }] });
-  const before = packs(state).length;
-  for (let turn = 0; turn < 3; turn++) expect(startNewDay(state, 7).some((e) => e.type === "packsAppeared")).toBe(false);
-  expect(packs(state)).toHaveLength(before);
 });

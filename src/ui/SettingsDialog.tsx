@@ -77,7 +77,7 @@ function SystemPage() {
   const touch = useUI((st) => st.inputMode === "touch");
   const inGame = useUI((st) => st.screen === "game");
   // The adventure options are opened from the walked map only: elsewhere the battle's own stand here.
-  const offMap = useUI((st) => st.screen !== "game" || st.battle !== null || !!st.game?.lands);
+  const offMap = useUI((st) => st.screen !== "game" || st.battle !== null);
   const set = controller.updateSettings.bind(controller);
   return (
     <>
@@ -136,7 +136,6 @@ function confirmToMenu(): void {
 function GameSection({ touch }: { touch: boolean }) {
   const busy = useUI((st) => st.aiTurn !== null);
   const inBattle = useUI((st) => st.battle !== null);
-  const lands = useUI((st) => !!st.game?.lands);
   const saveOff = sessionController.saveHold() === "opponentTurn";
   const act = (fn: () => void) => () => {
     controller.closeSettings();
@@ -170,9 +169,9 @@ function GameSection({ touch }: { touch: boolean }) {
             <button
               className="btn"
               disabled={busy || inBattle}
-              onClick={act(() => (lands ? sessionController.rematch() : controller.newGame()))}
+              onClick={act(() => controller.newGame())}
             >
-              {lands ? t.lands.noHeroes.newGame : t.ui.settings.newMap}
+              {t.ui.settings.newMap}
             </button>
           </div>
         </div>
@@ -209,11 +208,8 @@ function ScreenSection() {
 function AdventurePage() {
   const s = useUI((st) => st.settings);
   const set = controller.updateSettings.bind(controller);
-  // The regions mode has no walked map: its grid and the pace of a walking hero say nothing.
-  const lands = useUI((st) => !!st.game?.lands);
   return (
     <>
-      {lands ? null : (
       <Section title={t.ui.settings.map}>
         <Check
           label={t.ui.settings.showGrid}
@@ -227,7 +223,6 @@ function AdventurePage() {
           onChange={(v) => set({ heroPace: v })}
         />
       </Section>
-      )}
 
       <BattleSection />
     </>

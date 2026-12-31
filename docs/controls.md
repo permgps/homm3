@@ -52,7 +52,7 @@ The game opens on the main menu.
 | Action | Input |
 |--------|-------|
 | Map size, number of players, difficulty | Click or tap a segment: «S · Малая» / «M · Средняя» / «L · Большая», «2» / «3» / «4», «Лёгкая» … «Невозможная» |
-| How much is met on the map («Частота объектов на карте») | Click or tap one of the five stops of the scale or its name, «Очень редко» … «Очень часто», or move along it with the arrow keys; the chosen one is written above the scale. The screen opens with the level of the last game. Not in «Война земель» |
+| How much is met on the map («Частота объектов на карте») | Click or tap one of the five stops of the scale or its name, «Очень редко» … «Очень часто», or move along it with the arrow keys; the chosen one is written above the scale. The screen opens with the level of the last game. |
 | A player's colour | Click or tap the colour button: it moves to the next colour no other player uses |
 | A player's faction | Click or tap a segment of the row; «Случайная» (Random) is resolved when the game starts |
 | A player's starting hero | The hero button opens the list of the faction's heroes with portrait, class and specialty; pick one, or «Случайный» (Random); «Закрыть» closes. On an upright phone the list is a sheet at the bottom of the screen |
@@ -62,25 +62,6 @@ The game opens on the main menu.
 | Start / go back | «Начать» (Start) / «Назад» (Back) |
 
 The first player row is always you; the other rows are computer players and no control changes that.
-
-In the row «Режим» choose «Обычная партия» or «Война земель · пробный режим». The regions mode has two player rows (yours and the computer's), its own two goals («Все области», «Земли короны»), the difficulty and the seed; it has no map size, player count or time limit.
-
-## The war of lands
-
-| Action | Input |
-|--------|-------|
-| See a region | Click or tap it on the map: its card opens (beside the map on a computer, over it on a phone); «Закрыть» or `Esc` closes it |
-| Open your town | «Открыть город» in the card of your region |
-| Move a hero (gathering) | In the card of another region of yours, «Перевести сюда» beside the hero |
-| Exchange between two heroes of a region (gathering) | «Обмен между героями» in the card of the region, or under the garrison rows of its town |
-| Open a hero | «Герой» in the card of the region it stands in, or the hero's row in the kingdom overview (which opens its region) |
-| End the gathering | «В поход» |
-| Attack (campaign) | In the card of a neighbouring region, «Напасть» (on the battle screen) or «Быстрый бой» beside a hero that has not attacked; the card says the defenders' strength against it |
-| End the turn | «Конец хода» (`E`) |
-| Kingdom overview, system options | «Обзор королевства» («Обзор» on a phone, `K`) and the gear button (`O`, `Esc`) |
-| News of the regions | A window at the start of your turn, or at once after an attack that needed no battle; «Понятно», `Enter` or `Esc` closes it |
-
-A button the rules refuse stays on the screen with the reason under it; after the gathering that holds for building, hiring, the market, the tavern, the smith, the guild and the stacks and artifacts of a hero as well, and a tap on a stack of a town opens its card. Beside the turn a short piece of the thick line says what it means on the map: «Прохода нет». The keys of the walked map (`H`, `M`, `Z`, `G`, `Space`) do nothing in this mode. «Новая партия» in the system options starts another game of regions with the same seats, factions and goal; a hero chosen on the new-game screen stays, and one left to «Случайный» is drawn anew for every game, also after a save and a load. On the hero screen the game answers a move the campaign refuses with a short message that says so: «Сбор окончен: это можно сделать в следующем ходу».
 
 ## Game summary
 
@@ -224,10 +205,10 @@ At the start of a week a window says that new monsters have come to the map; «�
 | Action | Mouse and keyboard | Touch |
 |--------|--------------------|-------|
 | Open | «Строительство», or the town hall in the panorama | the same |
-| Read the screen | «Существа»: a row per creature level with the dwelling and its upgrades «Жилище → I → II → III». «Город»: the other buildings by groups. Each building shows an icon and a word (built, can be built, not enough resources, requirements not met, already built today; in «Война земель» already built this week, and not in this phase), its price while it may be ordered and, on an upgrade, how many of your stacks wait for it | Scroll with a finger |
+| Read the screen | «Существа»: a row per creature level with the dwelling and its upgrades «Жилище → I → II → III». «Город»: the other buildings by groups. Each building shows an icon and a word (built, can be built, not enough resources, requirements not met, already built today), its price while it may be ordered and, on an upgrade, how many of your stacks wait for it | Scroll with a finger |
 | Go to what can be built | «Можно построить: N», again for the next one | the same |
 | Open the card of a building | Click or hold a building; on return the list is where it was | Tap or long-press |
-| Build | «Построить» in the card (one building per day, per turn in «Война земель») | «Построить» |
+| Build | «Построить» in the card (one building per day) | «Построить» |
 | Back | `Esc` or «Закрыть» | «Закрыть» |
 
 ## Recruitment
@@ -388,7 +369,7 @@ Short vibrations accompany a long-press, a refused action and the battle result;
 | Wait (act at the end of the round) | `W` — same as «Ждать» |
 | Defend (+20% defense until the unit's next turn; a figure with a movement of defence stays in it as long) | `D` — same as «Защита» |
 | Toggle auto-battle | `A` — same as «Автобой» |
-| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of «Война земель» and of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. It is one choice for all your stacks: a change acts on every one of them from the next decision, also while «Автобой» is on, and stays for the battles after it. «Охранять стрелков» is in force until you choose another. Under «Охранять стрелков» the stacks that are out come back to the shooters; pressing the lit tactic again begins it anew. Opened while the last blow is shown, the options stay over the battle, and the window of the result comes when they are closed; quick battles follow the same choice |
+| Tactic of auto-battle | «Охранять стрелков», «Все вперёд» or «Бить их стрелков»: in «Параметры приключения» on the map, in the system options of the main menu, and in a battle with «Тактика автобоя» in the panel or, on a phone, in the «…» sheet. It is one choice for all your stacks: a change acts on every one of them from the next decision, also while «Автобой» is on, and stays for the battles after it. «Охранять стрелков» is in force until you choose another. Under «Охранять стрелков» the stacks that are out come back to the shooters; pressing the lit tactic again begins it anew. Opened while the last blow is shown, the options stay over the battle, and the window of the result comes when they are closed; quick battles follow the same choice |
 | Hero card | Click a hero beside the field or in the panel's hero row; it names the hero's titles and what they give |
 | The level of a stack | The number above its count, with the sign of its stage. On a small field, as on a phone, one low plate shows the count alone with a gold tick for each stage; the level is then in the turn queue, and on the field again when you zoom in. Its card (right-click, long press by touch) names the level, the stage, what the level gives and the experience |
 | Leave spell targeting | «Отмена» or `Esc` |

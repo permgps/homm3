@@ -20,7 +20,7 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/game/commands.test.ts` | `dispatch`: refusals change nothing, caches stay fresh, a whole battle as commands, replay of a command log |
 | `src/game/mapgen/density.test.ts` | The five levels of how much is met on a map: counts by size and level, what stays the same for a seed (towns, mines, roads, heroes), recorded maps of «rare», every map sound: reached objects, free roads, a way out of the town without a battle |
 | `src/app/session/density.test.ts` | The density of the last game started or loaded is the one the next begins with |
-| `src/ui/session/NewGameScreen.test.tsx` | The setup of a new game: chosen heroes, density of the map; the regions mode has no density |
+| `src/ui/session/NewGameScreen.test.tsx` | The setup of a new game: chosen heroes, density of the map |
 | `src/game/save.test.ts` | Save round-trip, migration from version 1, broken and future saves |
 | `src/app/settings.test.ts` | Settings parsing and fallback to defaults (incl. haptics) |
 | `src/app/layout.test.ts` | Layout picked from the viewport (desktop / compact-landscape / portrait), thresholds, input mode |
@@ -32,7 +32,7 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/game/battle/ai.breath.test.ts` | The computer and the breath: what it is worth, the choice against a blow, standing off one line |
 | `src/app/battle/breath.test.ts` | Aiming a breath by mouse and by touch, the forecast, the log and the card |
 | `src/game/battle/aiFormation.test.ts`, `src/game/battle/aiTactics.test.ts`, `src/game/battle/aiWatch.test.ts` | The tactics of the auto-battle: the best formation around the shooters, when the guard holds, strikes and ends for good, a tactic chosen anew, the hunt for shooters |
-| `src/game/tactics.commands.test.ts` | The tactic of a quick battle and of a quick attack on a region; an unknown one is refused |
+| `src/game/tactics.commands.test.ts` | The tactic of a quick battle; an unknown one is refused |
 | `src/render/battleBadge.test.ts` | The badge of a stack on the field: the least size of its number, both plates or the low one by the scale, the stage as ticks |
 | `src/i18n/battleLog.test.ts` | The lines of the battle log for every creature and war machine: the verb agrees with «отряд» or «машина» |
 | `src/ui/Ranges.test.ts` | A range of numbers in a text is one piece that no line breaks |
@@ -51,7 +51,7 @@ Configuration (`vite.config.ts`): files `src/**/*.test.ts` and `src/**/*.test.ts
 | `src/app/town/advanceModel.test.ts`, `src/ui/town/stackCard.test.ts` | The advancement window: numbers, prices and refusals in words, a part of a stack |
 | `src/app/town/buildRows.test.ts` | The rows of the building screen and the state of every building |
 | `src/app/lineTree.test.ts`, `src/app/stackLevels.test.ts`, `src/ui/hero/stackCard.test.ts` | The tree of a line, the words of levels and stages, the traits on a stack's card |
-| `src/game/ai/growth.test.ts`, `src/game/ai/sally.test.ts`, `src/game/lands.growth.test.ts` | The computer gathers experience, advances and replenishes stacks, on the map and in the regions; when a hero leaves a threatened town for a sure victory |
+| `src/game/ai/growth.test.ts`, `src/game/ai/sally.test.ts` | The computer gathers experience, advances and replenishes stacks; when a hero leaves a threatened town for a sure victory |
 | `src/game/mapgen/mineGuards.test.ts`, `src/game/adventure/weeklyPacks.test.ts`, `src/game/monsters.test.ts` | Guards of mines, new stacks every week and their limits |
 | `src/app/presenters/newWeek.test.ts`, `src/app/presenters/joinAuthority.test.ts` | The window of a new week, the cards of a pack and of a guarded mine, the offer of a pack that joins only in part |
 | `src/game/save.samples.test.ts` | Recorded saves of versions 10 and 11 are loaded and played on |

@@ -12,30 +12,24 @@ export type ChallengeGoal =
   | { kind: "hoard" }
   | { kind: "hunt" };
 
-/** `lands`: whether the goal is also one of the regions mode. */
-export type ChallengeDef = ChallengeGoal & { lands: boolean };
-
 const TABLE = {
-  lastRuler: { kind: "outlast", lands: true },
-  crownLands: { kind: "hold", lands: true },
-  collector: { kind: "assemble", artifact: "stargazerRegalia", lands: false },
-  treasury: { kind: "hoard", lands: false },
-  huntRuler: { kind: "hunt", lands: false },
-} as const satisfies Record<string, ChallengeDef>;
+  lastRuler: { kind: "outlast" },
+  crownLands: { kind: "hold" },
+  collector: { kind: "assemble", artifact: "stargazerRegalia" },
+  treasury: { kind: "hoard" },
+  huntRuler: { kind: "hunt" },
+} as const satisfies Record<string, ChallengeGoal>;
 
 /** Every challenge by id, in the order the new-game screen lists them. */
-export const CHALLENGES: Record<string, ChallengeDef> = TABLE;
+export const CHALLENGES: Record<string, ChallengeGoal> = TABLE;
 
 export type ChallengeId = keyof typeof TABLE;
 
-/** The ids of the goals of the regions mode: "lastRuler" | "crownLands". */
-export type LandsGoalId = { [Id in ChallengeId]: (typeof TABLE)[Id]["lands"] extends true ? Id : never }[ChallengeId];
-
 /** The goal of a game for which none is chosen, and of every game without a human player. */
-export const DEFAULT_CHALLENGE: LandsGoalId = "lastRuler";
+export const DEFAULT_CHALLENGE: ChallengeId = "lastRuler";
 
 /** The definition of a challenge id, or undefined for an unknown one. */
-export function challengeDef(id: string): ChallengeDef | undefined {
+export function challengeDef(id: string): ChallengeGoal | undefined {
   return Object.prototype.hasOwnProperty.call(CHALLENGES, id) ? CHALLENGES[id] : undefined;
 }
 

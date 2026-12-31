@@ -182,10 +182,8 @@ describe("the map of every other game", () => {
         for (const challenge of size === "S" ? [undefined, "lastRuler", "crownLands", "treasury", "huntRuler"] : [undefined]) {
           const state = generateGame({ ...gameOptions(seed), size, density: "rare", ...(challenge ? { challenge } : {}) });
           const { challenge: _challenge, outcome: _outcome, density: _density, ...session } = state.session;
-          // A field of a later mode, null in every game made here; the version of the save is the one of the record.
-          const { lands, ...rest } = state;
-          expect(lands).toBeNull();
-          expect(fingerprint(withoutGuards({ ...rest, version: 11, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
+          // The version of the save is the one of the record.
+          expect(fingerprint(withoutGuards({ ...state, version: 11, session })), `${size} ${seed} ${challenge}`).toBe(BEFORE[size][i]);
         }
       }
     }

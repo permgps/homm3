@@ -67,7 +67,7 @@ Boundary: the turn order with one day start after every player's turn, the stand
 | the score | the reference's formula and multipliers, rounded down (`our value`: the page names no rounding) | a known measure of a quick and wide victory |
 | the Grail bonus | none | there is no Grail |
 | medals | bronze from **120**, silver from **200**, gold from **260** (`our value`) | a slow win on Easy still earns bronze; silver asks for Normal or harder; gold for Hard or harder |
-| best result | one per mode, challenge and map size (the regions mode has no size, so per goal), kept on the device apart from the saves (`our value`) | it is the player's, not a save's: deleting a slot must not take it |
+| best result | one per challenge and map size, kept on the device apart from the saves (`our value`) | it is the player's, not a save's: deleting a slot must not take it |
 | what of a result | score, medal, days, difficulty; a new one is kept only when its score is higher | enough to say what to beat |
 - **No per-player day start**: the reference starts each day once, for all players, after the last turn; so does ours. The pages read show no per-player difference.
 
@@ -129,7 +129,7 @@ Worked numbers (`example`):
 
 ### Records
 
-`src/app/records.ts`: one JSON object in the browser's storage under `realmforge.records.v1`; key `<mode>/<challenge>/<size>`, `mode` `ordinary` or `lands`, `size` the map size or `-`; value `{ score, medal, days, difficulty }`. `offerRecord` keeps a result only when its score is higher than the kept one's. Storage that cannot be read, or a value of another shape, is no record; storage that refuses the write keeps none.
+`src/app/records.ts`: one JSON object in the browser's storage under `realmforge.records.v1`; key `ordinary/<challenge>/<size>`; value `{ score, medal, days, difficulty }`. `offerRecord` keeps a result only when its score is higher than the kept one's. Storage that cannot be read, or a value of another shape, is no record; storage that refuses the write keeps none.
 
 ## config.ts keys
 

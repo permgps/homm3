@@ -36,17 +36,14 @@ let finishBattleScene: (() => void) | null = null;
 
 export const sceneLinesOf = (e: GameEvent): string[] => resultLines.get(e) ?? [];
 
-/** Whether the command resolves its battle at once: a quick battle, or a quick attack on a region. */
-const isQuick = (cmd: { type: string; quick?: boolean }): boolean => cmd.type === "quickBattle" || (cmd.type === "attackRegion" && cmd.quick === true);
-
 /** Sorts the bonds among a command's events (the state is the one after it) for player `me`. */
-export function collectBonds(state: GameState, events: readonly GameEvent[], cmd: { type: string; quick?: boolean }, me: number): void {
+export function collectBonds(state: GameState, events: readonly GameEvent[], cmd: { type: string }, me: number): void {
   const town: TownScene[] = [];
   for (const e of events) {
     if (e.type !== "bondScene") continue;
     if (e.occasion === "battle") {
       const finished = events.find((x) => x.type === "battleFinished");
-      if (!isQuick(cmd) || !finished) continue;
+      if (cmd.type !== "quickBattle" || !finished) continue;
       told.add(e);
       resultLines.set(finished, sceneLines(sceneModel(e.bond, "battle", null)));
       continue;

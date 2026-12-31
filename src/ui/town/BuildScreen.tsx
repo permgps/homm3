@@ -65,7 +65,6 @@ function Price({ step }: { step: BuildStep }) {
 }
 
 interface StepProps {
-  game: GameState;
   step: BuildStep;
   /** What the building is called, with its line when it is a dwelling: the first part of the button's name. */
   label: string;
@@ -80,10 +79,10 @@ interface StepProps {
 }
 
 /** One building: a button that opens its card. */
-function Step({ game, step, label, jumped, className = "", head, foot, notes = [] }: StepProps) {
+function Step({ step, label, jumped, className = "", head, foot, notes = [] }: StepProps) {
   const open = () => controller.town.openDialog("building", { building: step.id, fromGrid: true });
   const press = useLongPress(open, open);
-  const word = stateWord(game, step.state);
+  const word = stateWord(step.state);
   const priced = PRICED.has(step.state);
   const name = [`${label}: ${word}`, ...(priced ? [costText(step.cost)] : []), ...notes].join(", ");
   return (
@@ -101,12 +100,11 @@ function Step({ game, step, label, jumped, className = "", head, foot, notes = [
   );
 }
 
-function StageCell({ game, town, step, jumped }: { game: GameState; town: TownObject; step: StageStep; jumped: boolean }) {
+function StageCell({ town, step, jumped }: { town: TownObject; step: StageStep; jumped: boolean }) {
   const h = t.town.hall;
   const notes = [...(step.level === null ? [] : [h.forLevel(step.level)]), ...(step.waiting > 0 ? [h.waiting(step.waiting)] : [])];
   return (
     <Step
-      game={game}
       step={step}
       jumped={jumped}
       label={`${buildingName(town.faction, step.id)}, ${buildingLine(town.faction, step.id)}`}
@@ -132,7 +130,7 @@ function StageCell({ game, town, step, jumped }: { game: GameState; town: TownOb
   );
 }
 
-function CreatureLevel({ game, town, row, jumped }: { game: GameState; town: TownObject; row: CreatureRow; jumped: string | null }) {
+function CreatureLevel({ town, row, jumped }: { town: TownObject; row: CreatureRow; jumped: string | null }) {
   const h = t.town.hall;
   return (
     <li className="ts-hall-row ts-hall-creature" data-tier={row.tier}>
@@ -149,12 +147,11 @@ function CreatureLevel({ game, town, row, jumped }: { game: GameState; town: Tow
       </div>
       <div className="ts-hall-steps">
         {row.stages.map((step) => (
-          <StageCell key={step.id} game={game} town={town} step={step} jumped={jumped === step.id} />
+          <StageCell key={step.id} town={town} step={step} jumped={jumped === step.id} />
         ))}
         {row.growth.map((step) => (
           <Step
             key={step.id}
-            game={game}
             step={step}
             jumped={jumped === step.id}
             className="ts-step-wide"
@@ -171,7 +168,7 @@ function CreatureLevel({ game, town, row, jumped }: { game: GameState; town: Tow
   );
 }
 
-function TownLine({ game, town, row, jumped }: { game: GameState; town: TownObject; row: TownRow; jumped: string | null }) {
+function TownLine({ town, row, jumped }: { town: TownObject; row: TownRow; jumped: string | null }) {
   return (
     <li className="ts-hall-row" data-group={row.group}>
       <h4 className="ts-hall-group">{t.town.hall.groups[row.group]}</h4>
@@ -182,7 +179,6 @@ function TownLine({ game, town, row, jumped }: { game: GameState; town: TownObje
           return (
             <Step
               key={step.id}
-              game={game}
               step={step}
               jumped={jumped === step.id}
               label={name}
@@ -242,13 +238,13 @@ export function BuildScreen({ game, town, covered = false }: { game: GameState; 
         <h3 className="hs-h">{h.creatures}</h3>
         <ul className="ts-hall">
           {rows.creatures.map((row) => (
-            <CreatureLevel key={row.tier} game={game} town={town} row={row} jumped={jumped} />
+            <CreatureLevel key={row.tier} town={town} row={row} jumped={jumped} />
           ))}
         </ul>
         <h3 className="hs-h">{h.town}</h3>
         <ul className="ts-hall">
           {rows.town.map((row) => (
-            <TownLine key={row.group} game={game} town={town} row={row} jumped={jumped} />
+            <TownLine key={row.group} town={town} row={row} jumped={jumped} />
           ))}
         </ul>
       </TownModal>

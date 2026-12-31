@@ -1,4 +1,4 @@
-// The way of a hero to a town where one of its stacks can advance, on the open map; the regions mode has its own (./growthRegion).
+// The way of a hero to a town where one of its stacks can advance.
 // Pure; the route is part of the state, so nothing else has to be kept for a save.
 // docs/mechanics/adventure-ai.md#growth-of-stacks
 import type { Hero, TownObject } from "../core";
@@ -43,7 +43,7 @@ export function aiGrowthWalk(ctx: AiContext, hero: Hero): AiChoice | "stay" | nu
   if (!hero.army.some(stackReady) || aiHeroGoals(ctx, hero).some((g) => g.kind === "defendTown")) return null;
   const here: TownObject | undefined = aiOwnTowns(ctx).find((t) => at(hero, t));
   const waits = here !== undefined && aiAdvanceAt(ctx, hero, here, ctx.level.buildEveryDays) !== null;
-  if (!waits && here && !aiMayLeave(ctx, hero, here)) return null;
+  if (!waits && here && !aiMayLeave(ctx, here)) return null;
   const towns = waits ? [] : townGoals(ctx, hero);
   if (!waits && towns.length === 0) return null;
   return capture(ctx, hero) ?? (waits ? "stay" : aiChooseGoal(ctx, hero, towns, AI_MAX_GOAL_DAYS));

@@ -25,7 +25,7 @@ Requires Node.js and npm. Asset painting scripts, except the one for the app ico
 - **Hex tactical battle** — speed-ordered turns, zones of control, a choice of the place and the kind of a strike with its forecast, breath along a line, morale and luck, creature abilities, surround, relief of the field, the hero's banner, war machines, sieges, retreat and surrender, auto and quick battle with a choice of tactics.
 - **Magic** — 67 spells of four schools, for the battle and for the map.
 - **Computer opponents** — one to three of them on five difficulty levels, acting through the same commands as the player; their turns are computed in a Web Worker.
-- **Goals and modes** — five challenges with an optional time limit, a score and medals; a trial mode of regions instead of a walked map.
+- **Goals** — five challenges with an optional time limit, a score and medals.
 - **Saves** — five slots and an autosave, also in the middle of a battle.
 - **Original painted art** — land, towns, creatures, portraits and the interface are made for this game, partly by our own procedural scripts, partly with an open image model; some interface icons come from game-icons.net (see [CREDITS.md](CREDITS.md)).
 - **Deterministic core** — the same seed always produces the same game, ready for replays and multiplayer.

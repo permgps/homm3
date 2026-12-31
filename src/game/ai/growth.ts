@@ -164,14 +164,14 @@ export function aiShareFor(hero: Hero, stack: ArmySlot): { toSlot: number; count
 /**
  * Where the difficulty merges armies: the advanced stacks of the town, the dearest first, go to its strongest hero as far as
  * they fit, the rest to its other hero; then the base stacks of the garrison find a place the same way. A garrison gives
- * nothing while the town is threatened or it is to hold the region that a hero leaves for a stage (`held`). Last, two stacks of one kind in a hero's army become one.
+ * nothing while the town is threatened. Last, two stacks of one kind in a hero's army become one.
  */
-export function aiHandOverCommand(ctx: AiContext, town: TownObject, held = false): Command | null {
+export function aiHandOverCommand(ctx: AiContext, town: TownObject): Command | null {
   if (!ctx.level.mergesArmies) return null;
   const heroes = heroesInTown(ctx, town);
   if (heroes.length === 0) return null;
   const stage = (s: ArmySlot) => Number((CREATURES[s.creature]?.stage ?? 0) > 0);
-  const givers = armiesInTown(ctx, town).filter((own) => (own.hero ? heroes.length > 1 : own.army.length > 0 && !held && !aiTownThreatened(ctx, town)));
+  const givers = armiesInTown(ctx, town).filter((own) => (own.hero ? heroes.length > 1 : own.army.length > 0 && !aiTownThreatened(ctx, town)));
   const stacks = givers.flatMap((own) => own.army.flatMap((stack, slot) => (own.hero && !stage(stack) ? [] : [{ own, stack, slot }])));
   stacks.sort((a, b) => stage(b.stack) - stage(a.stack) || (stage(a.stack) ? worth(b.stack) - worth(a.stack) : 0));
   for (const { own, stack, slot } of stacks) {

@@ -8,7 +8,7 @@ import { garrisonHero, visitingHero } from "./defense";
 import type { TownEvent } from "./events";
 
 /** Why a stack may not advance; "lastStage" is answered by the command alone, the query then has nothing to offer. */
-export type AdvanceRefusal = Extract<Rejection, "wrongTown" | "level" | "building" | "gold" | "authority" | "wrongPhase" | "lastStage">;
+export type AdvanceRefusal = Extract<Rejection, "wrongTown" | "level" | "building" | "gold" | "authority" | "lastStage">;
 
 /** One creature a stack may become. */
 export interface AdvanceOption {
@@ -40,9 +40,6 @@ export function stackAt(state: GameState, ref: ArmyRef, slot: number): ArmySlot 
   const army = ref?.kind === "garrison" ? getTown(state, ref.townId)?.garrison : state.heroes.find((h) => h.id === ref?.heroId)?.army;
   return Number.isInteger(slot) && slot >= 0 ? army?.[slot] : undefined;
 }
-
-/** Whether the phase of the regions mode is not the one in which towns are used; never in an ordinary game. */
-export const outOfPhase = (state: GameState): boolean => state.lands !== null && state.lands.phase !== "gathering";
 
 /** Whether the town lets stacks of the creature level advance into the stage. */
 export function hasStageUpgrade(town: TownObject, tier: Tier, stage: number): boolean {
@@ -83,7 +80,7 @@ export function nextForms(creature: string): string[] {
 
 /**
  * Every creature the stack may become next, with the price, the weight and the first reason against it, for `count`
- * creatures of the stack (the whole stack without it). Refusals, in order: "wrongPhase"; "wrongTown", when the stack does
+ * creatures of the stack (the whole stack without it). Refusals, in order: "wrongTown", when the stack does
  * not stand in the town or the town is not of its faction or not its player's; "level"; "building"; "gold"; "authority". Empty for no
  * stack, the last stage and a creature of no faction. Pure.
  */
@@ -101,8 +98,7 @@ export function advanceCheck(state: GameState, townId: number, ref: ArmyRef, slo
     const heavier = stackWeight(newStack(to, 1)) - stackWeight(newStack(stack.creature, 1));
     const most = place?.hero ? mostOfWeight(place.hero.army, heavier, stack.count, place.hero.level) : stack.count;
     let refusal: AdvanceRefusal | null = null;
-    if (outOfPhase(state)) refusal = "wrongPhase";
-    else if (!town || !place || !owner || town.faction !== def.faction || (place.hero && place.hero.owner !== town.owner)) refusal = "wrongTown";
+    if (!town || !place || !owner || town.faction !== def.faction || (place.hero && place.hero.owner !== town.owner)) refusal = "wrongTown";
     else if (stackLevel(stack.exp) < STAGES[stage].level) refusal = "level";
     else if (!hasStageUpgrade(town, def.tier, stage)) refusal = "building";
     else if (owner.resources.gold < cost) refusal = "gold";

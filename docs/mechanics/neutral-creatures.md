@@ -93,7 +93,6 @@ These are the numbers of the default density of a map, «Обычно». The oth
 - Tiles, creatures and counts come from the game's own random state, last of all that the week draws, so the rest of the week is what it would be without them.
 - The window of the new week says that new monsters came. Those on explored land are seen at once, the others stay in the fog.
 - The card of a stack says besides the threat whether a victory brings the hero's stacks experience: not when the stack is below a quarter of the army's strength ([stack-experience](stack-experience.md)). The core answers by the same rule (`packExperience`).
-- The regions mode has no open map: no stacks, no guards and no message there.
 
 ## Formula
 
@@ -256,7 +255,7 @@ Module tests in `src/game/adventure/neutrals.test.ts`, `src/game/hero/strength.t
 - **Battles:** a battle runs with no stored reaction and with today's reaction of the same hero; it is refused while the stack holds today's reaction of another hero; starting it clears the stored reaction.
 - **Weekly growth:** 20 → **22** at the start of week 2; 5 → **5**; a `noGrowth` stack of 20 stays **20**.
 - **Threat:** 1 militia against 102 (ratio ≈ 0.0098) → **0**; equal armies (ratio 1) → **3**; 10 bandits against 1 militia (ratio ≈ 14.5) → **5**.
-- **New packs** (`src/game/adventure/weeklyPacks.test.ts`): the number a week and the limit on each size and at each density; the place rules on generated maps, some of whose mines are owned and some bare, with every tile that could be reached before still reached; strength **800** at 4 tiles in week 2 on S, **3105** at 10 tiles in week 3, on M **3280.5** at 12 tiles in week 4; the old stacks grow and the new do not; the same game gives the same stacks, also through a save in the middle; none in the regions mode.
+- **New packs** (`src/game/adventure/weeklyPacks.test.ts`): the number a week and the limit on each size and at each density; the place rules on generated maps, some of whose mines are owned and some bare, with every tile that could be reached before still reached; strength **800** at 4 tiles in week 2 on S, **3105** at 10 tiles in week 3, on M **3280.5** at 12 tiles in week 4; the old stacks grow and the new do not; the same game gives the same stacks, also through a save in the middle.
 - **Experience told before the battle:** 12 militia (1020) against 3 (255) → yes, against 2 (170) → no.
 - **Generation:** two seeds; every generated stack has a disposition of `NEUTRAL_DISPOSITIONS` and no stored reaction.
 - **Content:** the eight prototype ids are neutral, with a tier and 1–2 abilities of the stage-2 library; no `CreatureDef` has a `neutral` field; `NEUTRAL_CREATURES` equals the neutral ids and includes `boneWarrior`.

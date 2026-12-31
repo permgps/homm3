@@ -126,7 +126,7 @@ describe("saves", () => {
     expect((await rejection(store.load("slot2"))).reason).toBe("version");
     // The next save writes the present version.
     await store.save("slot1", (await store.load("slot1")).state);
-    expect(((await backend.get("slot1")) as { meta: { version: number } }).meta.version).toBe(12);
+    expect(((await backend.get("slot1")) as { meta: { version: number } }).meta.version).toBe(SAVE_VERSION);
   });
 
   it("a record that is current by meta but broken in its text is incompatible", async () => {

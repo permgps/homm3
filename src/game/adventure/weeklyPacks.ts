@@ -39,7 +39,6 @@ function place(state: GameState, world: World, at: Point, stack: Omit<MonsterObj
  * there is none, not this week. A bush on the tile goes. A mine that keeps no total never gets one. Mutates.
  */
 export function renewMineGuards(state: GameState, world: World): AdventureEvent[] {
-  if (state.lands) return [];
   const rng = () => rollState(state);
   let renewed = false;
   for (const mine of [...state.objects]) {
@@ -84,10 +83,9 @@ function places(state: GameState, world: World): Point[] {
 /**
  * New wandering stacks of a week that is not the first: `weeklyPacks` of the game's density and size, as far as
  * `maxPacks` and the places allow, WEEKLY_PACK_DISTANCE tiles from each other. Creatures of the later stages come only far from the towns
- * and from LATE_STAGE_WEEK on. None in the regions mode, which has no open map. Mutates.
+ * and from LATE_STAGE_WEEK on. Mutates.
  */
 export function spawnWeeklyPacks(state: GameState, world: World): AdventureEvent[] {
-  if (state.lands) return [];
   const { size, density = DEFAULT_MAP_DENSITY } = state.session;
   const { weeklyPacks, maxPacks } = MAP_DENSITY[density];
   const week = weeksPassed(state) + 1;

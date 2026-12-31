@@ -17,7 +17,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-The game opens on the main menu. «Новая игра» (New game) leads to the setup: the mode, the map size, the players, the difficulty, the goal and the seed; «Начать» (Start) begins the game. «Продолжить» (Continue) appears once there is an autosave.
+The game opens on the main menu. «Новая игра» (New game) leads to the setup: the map size, the players, the difficulty, the goal and the seed; «Начать» (Start) begins the game. «Продолжить» (Continue) appears once there is an autosave.
 
 ## npm scripts
 
@@ -31,7 +31,7 @@ The game opens on the main menu. «Новая игра» (New game) leads to the
 | `npm run preview` | Serve the production build locally |
 | `npm run smoke` | Computer players play small maps against each other for 84 days per seed |
 | `npm run check:mechanics` | Check the index of the mechanics briefs |
-| `npm run sim -- battles` | Balance bench; `games` and `lands` are its other modes (see [Architecture](architecture.md)) |
+| `npm run sim -- battles` | Balance bench; `games` is another of its modes (see [Architecture](architecture.md)) |
 
 Details on the painting scripts: [Assets](assets.md).
 

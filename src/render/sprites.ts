@@ -749,9 +749,6 @@ export const NEUTRAL_COLOR = 0xb8b8b8;
 /** Icons of the interface: beside the words of a window or a panel, the brighter ones of a toast and of the hero list, and on a light button. */
 export const UI_ICON_COLORS = { title: 0xe9c46a, bright: 0xf2d68a, onLight: 0x2f1d0c } as const;
 
-/** The region map: the ground of a region nobody has seen, and an owner's mark (nobody knows whose, and the edge of every mark). */
-export const REGION_MAP_COLORS = { unseen: 0x5d5a55, unknownOwner: 0xe8e2d0, markEdge: 0x120b06 } as const;
-
 /** Icon tint of each resource. */
 export const RESOURCE_COLORS: Record<ResourceId, number> = {
   gold: 0xf2c94c,

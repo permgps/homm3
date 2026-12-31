@@ -4,7 +4,6 @@
 // card. A visiting hero without a book is offered «Купить книгу».
 import { useState } from "react";
 import { controller } from "../../app/controller";
-import { phaseReason } from "../../app/lands/shell";
 import { useUI } from "../../app/store";
 import { SPELL_BOOK_PRICE, hasSpellBook, spellDef, type Hero, type TownObject } from "../../game";
 import { t } from "../../i18n";
@@ -43,7 +42,6 @@ export function MageGuildDialog({ town }: { town: TownObject }) {
   const [refusal, setRefusal] = useState<string | null>(null);
   const visitor: Hero | undefined = town.visitingHeroId === null ? undefined : game?.heroes.find((h) => h.id === town.visitingHeroId);
   const def = card ? spellDef(card) : undefined;
-  const refused = game ? phaseReason(game, "buySpellBook") : null;
   const buy = async () => {
     if (!visitor) return;
     setRefusal(await controller.magic.buyBook(town.id, visitor.id));
@@ -56,10 +54,9 @@ export function MageGuildDialog({ town }: { town: TownObject }) {
         {visitor && !hasSpellBook(visitor) ? (
           <div className="gd-buy">
             <p className="gd-no-book">{g.noBook(visitor.name)}</p>
-            <button type="button" className="btn primary gd-buy-btn" disabled={refused !== null} onClick={() => void buy()}>
+            <button type="button" className="btn primary gd-buy-btn" onClick={() => void buy()}>
               {g.buyBook(SPELL_BOOK_PRICE)}
             </button>
-            {refused ? <p className="ts-reason" data-reason>{refused}</p> : null}
           </div>
         ) : null}
         {refusal ? (

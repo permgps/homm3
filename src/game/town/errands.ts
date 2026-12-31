@@ -19,7 +19,7 @@ import {
 } from "../config";
 import { addEffect, addExperience, addPrimary, assembleCompleted, giveArtifact, giveStack, hasPendingChoice, type HeroEvent } from "../hero";
 import { getTown } from "./buildings";
-import { leaveMap, nearestRegion, nearestTown, saveToPool } from "./captivity";
+import { leaveMap, nearestTown, saveToPool } from "./captivity";
 import { garrisonRow } from "./defense";
 import type { ErrandGain, ErrandOutcome, TownEvent } from "./events";
 import { enterGarrison, heroesOnMap, visitingPlaceTaken } from "./garrison";
@@ -127,7 +127,7 @@ function advanceChain(state: GameState, player: Player, errandId: string, step: 
  * Why the player may not send the hero on the errand, or null when the command is accepted. "invalid": not its hero
  * on the map, not its town, no such place of a board; "rule": the town has no tavern, the hero is neither its
  * visiting nor its garrison hero, the place is empty; "pendingChoice"; "wounded"; "heroLimit": a garrison hero would
- * be one more than MAX_HEROES_PER_PLAYER (never in the regions mode, which counts it already). Pure. docs/mechanics/errands.md#what-we-adopt
+ * be one more than MAX_HEROES_PER_PLAYER. Pure. docs/mechanics/errands.md#what-we-adopt
  */
 export function errandRefusal(state: GameState, playerId: number, cmd: ErrandCommand): Rejection | null {
   const player = playerOf(state, playerId);
@@ -141,7 +141,7 @@ export function errandRefusal(state: GameState, playerId: number, cmd: ErrandCom
   if (!offer || !errandStep(offer.errand, offer.step)) return "rule";
   if (hasPendingChoice(state, hero.id)) return "pendingChoice";
   if (isWounded(hero)) return "wounded";
-  return inside && !state.lands && heroesOnMap(state, playerId) >= MAX_HEROES_PER_PLAYER ? "heroLimit" : null;
+  return inside && heroesOnMap(state, playerId) >= MAX_HEROES_PER_PLAYER ? "heroLimit" : null;
 }
 
 /**
@@ -230,9 +230,9 @@ function arrive(state: GameState, absence: Absence, town: TownObject): number | 
   return stayed;
 }
 
-/** Where a hero comes home when its town is lost: the player's nearest town, in the regions mode by the number of roads, the smaller id on a tie. */
+/** Where a hero comes home when its town is lost: the player's nearest town. */
 function homeInstead(state: GameState, playerId: number, left: TownObject | undefined, at: Point): TownObject | undefined {
-  return state.lands && left ? nearestRegion(state, playerId, left.id) : nearestTown(state, playerId, left ?? at);
+  return nearestTown(state, playerId, left ?? at);
 }
 
 /** The absence is due: the hero comes back and its errand's outcome is rolled, or it waits, or it has nowhere to go. Mutates. */

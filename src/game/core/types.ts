@@ -877,7 +877,7 @@ export interface BeatenHero {
 export interface SessionState {
   difficulty: Difficulty;
   size: MapSize;
-  /** How much is met on the map; absent (a game of regions, a save from before the setting): DEFAULT_MAP_DENSITY. */
+  /** How much is met on the map; absent (a save from before the setting): DEFAULT_MAP_DENSITY. */
   density?: MapDensity;
   phase: "playing" | "over";
   winner: number | null;
@@ -887,36 +887,8 @@ export interface SessionState {
   outcome: SessionOutcome | null;
 }
 
-/**
- * One region of the mode of regions (docs/mechanics/war-of-lands.md): a town of the service map with its land. Its id in
- * commands and events is the id of its town.
- */
-export interface Region {
-  /** The region's town (a TownObject of GameState.objects): owner, buildings, garrison and heroes are read there. */
-  townId: number;
-  terrain: TerrainId;
-  /** The regions joined to it by a road, by their town ids; the relation is symmetrical. */
-  neighbours: number[];
-  /** Its place in the pattern: columns 0 to 3, rows 0 to 2. */
-  cell: { column: number; row: number };
-  /** Its border as a closed polygon (the last point joins the first) in cell units: x 0 to 4, y 0 to 3. */
-  outline: Point[];
-}
-
-/** The state of a game of regions beside the ordinary one: the phase of the present player's turn, the turn's number, the graph. */
-export interface LandsState {
-  /** Every turn of a player opens with the gathering; beginCampaign ends it. */
-  phase: "gathering" | "campaign";
-  /** The number of the turn (a week), from 1. */
-  turn: number;
-  /** The regions, by cell: row by row, column by column. */
-  regions: Region[];
-  /** The heroes of the present player that have attacked this turn, by id. */
-  attacked: number[];
-}
-
 /** Current save schema version. Bump it with every persisted shape change and add a migration in game/save.ts. */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface GameState {
   version: typeof SAVE_VERSION;
@@ -947,8 +919,6 @@ export interface GameState {
   scenesShown: string[];
   /** The game session: difficulty, size, phase, winner and turn order. */
   session: SessionState;
-  /** The regions of the mode of regions; null in an ordinary game. */
-  lands: LandsState | null;
   /** Accepted commands so far: 0 when the game is created; raised only by dispatch (AI tie-break seeds read it). */
   commandCount: number;
 }

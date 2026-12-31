@@ -17,11 +17,10 @@ const CORE_DEPS: Record<string, string[]> = {
   adventure: ["core", "content", "config", "world", "battle", "bonus", "hero", "town", "magic"],
   mapgen: ["core", "content", "config", "world", "bonus", "hero", "town"],
   session: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "mapgen"],
-  lands: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "mapgen", "session"],
-  ai: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "session", "lands"],
+  ai: ["core", "content", "config", "world", "bonus", "hero", "magic", "battle", "town", "adventure", "session"],
   // Counts and armies of the balance bench: read by the root file sim.ts only ("the balance bench stays outside the game").
-  bench: ["core", "content", "config", "world", "battle", "bonus", "hero", "magic", "town", "adventure", "session", "lands"],
-  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic", "session", "lands", "ai"],
+  bench: ["core", "content", "config", "world", "battle", "bonus", "hero", "magic", "town", "adventure", "session"],
+  testing: ["core", "content", "config", "world", "battle", "adventure", "mapgen", "bonus", "hero", "town", "magic", "session", "ai"],
 };
 /** Files at the root of src/game that compose the modules (nothing inside a module imports them). */
 const CORE_ROOT = ["commands", "events", "save", "sim", "index"];

@@ -11,8 +11,8 @@ export interface BestResult {
   difficulty: Difficulty;
 }
 
-/** An ordinary game, or one of the regions mode, which has no map size ("-"). */
-export type RecordMode = "ordinary" | "lands";
+/** The key of a result. "ordinary" stands in it since there was another mode, whose results are not read any more. */
+const keyOf = (challenge: string, size: MapSize): string => `ordinary/${challenge}/${size}`;
 
 const isBestResult = (value: unknown): value is BestResult => {
   if (typeof value !== "object" || value === null) return false;
@@ -35,17 +35,17 @@ function readAll(): Record<string, unknown> {
   }
 }
 
-export function readRecord(mode: RecordMode, challenge: string, size: MapSize | "-"): BestResult | null {
-  const value = readAll()[`${mode}/${challenge}/${size}`];
+export function readRecord(challenge: string, size: MapSize): BestResult | null {
+  const value = readAll()[keyOf(challenge, size)];
   return isBestResult(value) ? value : null;
 }
 
 /** Keeps the result when its score is higher than the kept one's, and says whether it did. */
-export function offerRecord(mode: RecordMode, challenge: string, size: MapSize | "-", result: BestResult): boolean {
-  const kept = readRecord(mode, challenge, size);
+export function offerRecord(challenge: string, size: MapSize, result: BestResult): boolean {
+  const kept = readRecord(challenge, size);
   if (kept && kept.score >= result.score) return false;
   try {
-    localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...readAll(), [`${mode}/${challenge}/${size}`]: result }));
+    localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...readAll(), [keyOf(challenge, size)]: result }));
   } catch {
     return false;
   }

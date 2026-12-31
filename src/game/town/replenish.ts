@@ -3,7 +3,7 @@
 import { joinStack, mergeStacks, newStack, splitOff, stackLevel, stackMark, type ArmyRef, type ArmySlot, type Command, type CommandOutcome, type GameState, type RecruitSource, type Rejection, type Resources } from "../core";
 import { CREATURES, RESOURCE_IDS, entryExp } from "../content";
 import { mostThatFits } from "../hero";
-import { hasStageUpgrade, outOfPhase, placeInTown, stackAt, stagePrice, type AdvanceRefusal, type StackPlace } from "./advance";
+import { hasStageUpgrade, placeInTown, stackAt, stagePrice, type AdvanceRefusal, type StackPlace } from "./advance";
 import { canAfford, getTown, payCost } from "./buildings";
 import type { TownEvent } from "./events";
 import { costTimes, hasDwelling } from "./recruit";
@@ -59,7 +59,6 @@ function priceOf(creature: string, source: RecruitSource, count: number): Partia
 function standingRefusal(state: GameState, townId: number, ref: ArmyRef, stack: ArmySlot, place: StackPlace | undefined): ReplenishRefusal | null {
   const town = getTown(state, townId);
   const def = CREATURES[stack.creature];
-  if (outOfPhase(state)) return "wrongPhase";
   if (!town || town.owner === null || !place || town.faction !== def.faction || (place.hero && place.hero.owner !== town.owner)) return "wrongTown";
   if (ref.kind === "garrison" && town.garrisonHeroId !== null) return "garrisonRest";
   if (def.stage === 0) return "level";
@@ -68,7 +67,7 @@ function standingRefusal(state: GameState, townId: number, ref: ArmyRef, stack: 
 }
 
 /**
- * What the stack may be replenished with from the source, for any number of recruits. Refusals, in order: "wrongPhase"; "wrongTown"; "garrisonRest", for the
+ * What the stack may be replenished with from the source, for any number of recruits. Refusals, in order: "wrongTown"; "garrisonRest", for the
  * rest of a garrison a hero leads; "level", for a stack of stage 0; "building", when an upgrade up to its stage is missing;
  * "noExperience"; "noCreatures"; "authority"; "gold", for the gold of the whole price; "resources", for another resource of the hiring price. Pure.
  */

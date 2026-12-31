@@ -6,7 +6,6 @@ import { shownScene } from "./bonds/news";
 import { viewerId } from "./describe";
 import { closeNews, useCaptivityNews } from "./captivity/news";
 import { useReturnNews } from "./errands/news";
-import { closeLandsNews, useLandsNews } from "./lands/news";
 import { closeDialog } from "./feedback";
 import { useHeroUI } from "./hero/heroController";
 import { useUI } from "./store";
@@ -28,10 +27,9 @@ export interface SkipDaysHost {
 /** Closes the windows a new day or week brings by their primary button: the week, the townless and time limit warnings, the captivity news, the returns, the scenes. */
 function closeDayWindows(host: SkipDaysHost): void {
   const { dialog } = useUI.getState();
-  if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.lands.townlessTitle || dialog.title === t.challenges.warningTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
+  if (dialog && (dialog.title === t.summary.townlessTitle || dialog.title === t.challenges.warningTitle || dialog.title === t.events.newWeekTitle(calendar(host.state.day).week))) {
     closeDialog(dialog.buttons.find((b) => b.primary));
   }
-  if (useLandsNews.getState().open) closeLandsNews();
   if (useCaptivityNews.getState().open) closeNews();
   if (useReturnNews.getState().open) host.closeReturns();
   while (shownScene()) host.readBondScene();

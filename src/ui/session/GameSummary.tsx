@@ -87,7 +87,7 @@ export function GameSummary() {
             <div className="summary-row summary-head" role="row">
               <span role="columnheader">{s.player}</span>
               <span role="columnheader">{s.faction}</span>
-              <span role="columnheader">{game.lands ? t.lands.regionsColumn : s.towns}</span>
+              <span role="columnheader">{s.towns}</span>
               <span role="columnheader">{s.heroes}</span>
               <span role="columnheader">{s.strength}</span>
             </div>

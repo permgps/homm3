@@ -73,7 +73,6 @@ const PLACES: Record<string, Record<string, string>> = {
     "return addStack(army, stack);": "a reward (town/errands.ts gives base creatures)",
   },
   "hero/necromancy.ts": { "addStack(hero.army, newStack(creature, count))": "raised creatures: of no faction" },
-  "lands/setup.ts": { "return createHero(": "a starting hero: base creatures" },
   "mapgen/generate.ts": { "return createHero(": "a starting hero: base creatures" },
   "save.ts": {
     "=> ({ ...hero, army: hero.army.map(settleStack)": "the army of an older save, as it is",

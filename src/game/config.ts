@@ -1,6 +1,6 @@
 // Rule and balance numbers, each transcribed from its brief in docs/mechanics.
 // Definition tables (creatures, terrain, relief, resources) are in content/.
-import type { Difficulty, ErrandDifficulty, MapDensity, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, TerrainId, Tier } from "./core";
+import type { Difficulty, ErrandDifficulty, MapDensity, MapSize, NeutralDisposition, ResourceId, Resources, RoadKind, Tier } from "./core";
 
 // --- Adventure map ---------------------------------------------------------------
 
@@ -1219,39 +1219,6 @@ export const SCORE_ALL_BEATEN_BONUS = 25;
 export const SCORE_DIFFICULTY_MULTIPLIERS: Record<Difficulty, number> = { 0: 0.8, 1: 1, 2: 1.3, 3: 1.6, 4: 2 };
 /** The least score of each medal: our values. brief: docs/mechanics/victory-loss.md#score */
 export const MEDAL_SCORES = { bronze: 120, silver: 200, gold: 260 };
-
-// --- The regions mode (docs/mechanics/war-of-lands.md): our own values ---
-
-/** The regions stand in a pattern of this many columns and rows. */
-export const LANDS_COLUMNS = 4; // brief: docs/mechanics/war-of-lands.md#configts-keys
-export const LANDS_ROWS = 3; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** How many mirrored pairs of borders the seed closes, at least and at most; more would leave a region with one neighbour. */
-export const LANDS_CLOSED_BORDERS = { min: 1, max: 2 }; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** The terrain of the upper and of the lower region of the player that starts on the left; the other's are the half turn of them. */
-export const LANDS_START_TERRAINS: readonly [TerrainId, TerrainId] = ["grass", "dirt"]; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** The fortification of a player's starting region: a fort. */
-export const LANDS_START_FORTIFICATION = 1; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** What the mines of a region's land give its owner each turn, by terrain. */
-export const LANDS_MINE_SHARE: Partial<Record<TerrainId, Partial<Resources>>> = {
-  grass: { wood: 4 },
-  dirt: { ore: 4 },
-  rough: { ore: 2, gems: 2 },
-  swamp: { wood: 2, mercury: 2 },
-  snow: { crystal: 3 },
-  sand: { sulfur: 3 },
-}; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** Where a neutral region lies: on the edge beside a starting region, on the edge away from them, in the middle. */
-export type LandsZone = "nearStart" | "edge" | "middle";
-/** The fortification (drawn from min to max) and the garrison (so many weeks of the base growth of these tiers) of a neutral region. */
-export const LANDS_NEUTRALS: Record<LandsZone, { fortification: { min: 0 | 1 | 2 | 3; max: 0 | 1 | 2 | 3 }; weeks: number; tiers: readonly Tier[] }> = {
-  nearStart: { fortification: { min: 0, max: 1 }, weeks: 1, tiers: [1, 2] },
-  edge: { fortification: { min: 1, max: 2 }, weeks: 2, tiers: [1, 2, 3] },
-  middle: { fortification: { min: 2, max: 3 }, weeks: 2, tiers: [1, 2, 3, 4, 5] },
-}; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** Turn starts in a row with most of the regions that win the goal of holding in the regions mode: fixed by the user. */
-export const LANDS_HOLD_TURNS = 2; // brief: docs/mechanics/war-of-lands.md#configts-keys
-/** Tiles of the service map per region, along each side. */
-export const LANDS_CELL_TILES = 5; // brief: docs/mechanics/war-of-lands.md#configts-keys
 
 /** Seats of a new game: at least MIN, at most MAX players. */
 export const MIN_PLAYERS = 2; // brief: docs/mechanics/map-generator.md#what-we-adopt

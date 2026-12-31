@@ -12,7 +12,6 @@ import {
   garrisonHero,
   hasTavern,
   hireRefusal,
-  landsRefusal,
   visitingHero,
   visitingPlaceTaken,
   heroesOnMap,
@@ -29,7 +28,6 @@ import {
   type TownObject,
 } from "../../game";
 import { creatureName, errandText, t } from "../../i18n";
-import { phaseReason } from "../lands/shell";
 
 const townById = (state: GameState, id: number): TownObject | undefined => {
   const obj = state.objects.find((o) => o.id === id);
@@ -120,8 +118,6 @@ function refusalText(refusal: Rejection | null): string | null {
       return x.heroLimit;
     case "pendingChoice":
       return x.pendingChoice;
-    case "wrongPhase":
-      return t.lands.reasons.gatheringOnly;
     default:
       return x.other;
   }
@@ -175,7 +171,7 @@ export function errandBoard(state: GameState, playerId: number, townId: number):
       chain: chain.card,
       fits: fits.join(", "),
       heroes: inTown.map(({ hero, inGarrison }) => {
-        const refusal = landsRefusal(state, "sendOnErrand") ?? errandRefusal(state, playerId, { type: "sendOnErrand", heroId: hero.id, townId, slot });
+        const refusal = errandRefusal(state, playerId, { type: "sendOnErrand", heroId: hero.id, townId, slot });
         return {
           heroId: hero.id,
           name: hero.name,
@@ -218,8 +214,6 @@ export function sendConfirm(state: GameState, playerId: number, townId: number, 
  * is the core's answer; the words say which of its conditions fails.
  */
 export function hireReason(state: GameState, town: TownObject, slot: 0 | 1): string | null {
-  const refused = phaseReason(state, "hireHero");
-  if (refused) return refused;
   const refusal = hireRefusal(state, town.id, slot);
   if (refusal === null) return null;
   const x = t.town.tavern;

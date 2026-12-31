@@ -66,20 +66,5 @@ describe("the new-game screen starts the game with the heroes chosen on it", () 
     (scale(draw())!.props.onChange as (v: string) => void)("veryOften");
     start(draw());
     expect(started.mock.calls.map(([setup]) => setup.density)).toEqual(["normal", "veryOften"]);
-    // A game of regions has no such map.
-    (draw().find((e) => e.props.label === t.lands.mode)!.props.onChange as (v: string) => void)("lands");
-    expect(scale(draw())).toBeUndefined();
-  });
-
-  it("a game of regions, which also keeps who was chosen", () => {
-    const started = vi.spyOn(sessionController, "startLandsGame").mockImplementation(() => {});
-    const draw = screen();
-    (draw().find((e) => e.props.label === t.lands.mode)!.props.onChange as (v: string) => void)("lands");
-    choose(draw(), 0, { hero: HUMAN });
-    choose(draw(), 1, { faction: "forest", hero: COMPUTER });
-    start(draw());
-    const [setup, starters] = started.mock.calls[0];
-    expect(setup.players.map((p) => p.heroDefId)).toEqual([HUMAN, COMPUTER]);
-    expect(starters).toEqual([HUMAN, COMPUTER]);
   });
 });

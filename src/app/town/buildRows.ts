@@ -1,7 +1,7 @@
 // The view model of the building screen (docs/mechanics/town-screen.md#our-design): a row per creature level
 // (the dwelling with its upgrades and the growth building) and a row per group of the town's other buildings.
-// The state of every building is the core's verdict (`canBuild`, and the phase of a turn of regions); no rule
-// of building is repeated here.
+// The state of every building is the core's verdict (`canBuild`); no rule of building is
+// repeated here.
 import {
   FACTIONS,
   RESOURCE_IDS,
@@ -19,10 +19,9 @@ import {
   type TownObject,
 } from "../../game";
 import { t } from "../../i18n";
-import { phaseReason } from "../lands/shell";
 
-/** The states of a building ("today": the town has built already; "phase": it could be built, but not in this phase of a turn of regions). */
-export type StepState = "built" | "available" | "resources" | "requirements" | "today" | "phase";
+/** The states of a building ("today": the town has built already). */
+export type StepState = "built" | "available" | "resources" | "requirements" | "today";
 
 /** Glyph of each state, always shown with its word: a state is never told by colour alone. */
 export const STATE_ICONS: Record<StepState, string> = {
@@ -31,17 +30,16 @@ export const STATE_ICONS: Record<StepState, string> = {
   resources: "$",
   requirements: "✕",
   today: "◷",
-  phase: "‖",
 };
 
 /**
  * The state of a `canBuild` verdict. "capitolTaken" reads as missing requirements; "notInFaction" never reaches
- * the screen, which lists only the faction's own buildings. `refused`: the phase of the turn takes no building order now.
+ * the screen, which lists only the faction's own buildings.
  */
-export function stepState(check: BuildCheck, refused = false): StepState {
+export function stepState(check: BuildCheck): StepState {
   switch (check) {
     case "ok":
-      return refused ? "phase" : "available";
+      return "available";
     case "built":
       return "built";
     case "resources":
@@ -55,11 +53,8 @@ export function stepState(check: BuildCheck, refused = false): StepState {
   }
 }
 
-/** The word of a state; a turn of the regions mode is a week, so it has one building where a day of an ordinary game has. */
-export function stateWord(game: GameState, state: StepState): string {
-  if (state === "phase") return t.town.grid.states.phase;
-  return state === "today" && game.lands ? t.lands.builtBadge : t.town.grid.states[state];
-}
+/** The word of a state. */
+export const stateWord = (state: StepState): string => t.town.grid.states[state];
 
 export interface BuildStep {
   id: string;
@@ -116,12 +111,11 @@ const TOWN_GROUPS: { group: TownGroup; chain: boolean; kinds: BuildingDef["kind"
 export function buildRows(state: GameState, townId: number): BuildRows {
   const town = state.objects.find((o): o is TownObject => o.kind === "town" && o.id === townId);
   if (!town) return { creatures: [], town: [], ready: [] };
-  const refused = phaseReason(state, "build") !== null;
   const have = town.owner === null ? undefined : state.players[town.owner]?.resources;
   const tree = Object.entries(TOWN_BUILDINGS[town.faction] ?? {});
   const step = (id: string, def: BuildingDef): BuildStep => ({
     id,
-    state: stepState(canBuild(state, townId, id), refused),
+    state: stepState(canBuild(state, townId, id)),
     cost: def.cost,
     short: RESOURCE_IDS.filter((r) => (have?.[r] ?? 0) < (def.cost[r] ?? 0)),
   });

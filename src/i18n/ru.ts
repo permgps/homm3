@@ -2,7 +2,7 @@
 // Keys are content ids from game/content; templates are functions so that
 // numbers and word forms stay next to the text. Another locale is another
 // file with the same shape (see Strings in ./index.ts).
-import type { AbilityId, ArmyMoraleSource, BattleTactic, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, LandsGoalId, MapDensity, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
+import type { AbilityId, ArmyMoraleSource, BattleTactic, BonusSource, BonusType, BuildCheck, Difficulty, ErrandDifficulty, ErrandId, ErrandOutcome, FactionId, HeroClassId, HeroDefId, MapDensity, Medal, PlayerColor, PrimarySkills, RankTitleId, Rejection, ResourceId, School, SkillId, SlotId, SpellId, TerrainId, VisitableType, WarMachineId } from "../game";
 
 /** What speed is, for its own number and for everything that raises or lowers it: nobody should wait for one more hex. */
 const SPEED_NOTE = "Скорость решает, кто ходит раньше; сколько клеток отряд пройдёт, говорит «Ход».";
@@ -73,15 +73,6 @@ function counted(n: number, one: string, few: string, many: string): string {
 }
 
 /** "день", "дня" or "дней" for a count of days. */
-function turnsWord(n: number): string {
-  const tens = n % 100;
-  const last = n % 10;
-  if (tens >= 11 && tens <= 14) return "ходов";
-  if (last === 1) return "ход";
-  if (last >= 2 && last <= 4) return "хода";
-  return "ходов";
-}
-
 function daysWord(n: number): string {
   const tens = n % 100;
   const last = n % 10;
@@ -534,11 +525,6 @@ export const ru = {
       heroLimit: "Больше героев вам не вести",
       ransomForbidden: "Держатель запретил выкуп",
       wounded: "Раненый герой на поручения не ходит",
-      wrongPhase: "В этой фазе хода так сделать нельзя",
-      noWay: "Туда нет дороги через ваши области",
-      regionFull: "В области нет места для героя",
-      notNeighbour: "Эта область не граничит с областью героя",
-      alreadyAttacked: "Герой уже нападал в этом ходу",
       wrongTown: "Развить и пополнить отряд можно только в своём городе его фракции",
       level: "Отряд ещё не дорос до следующей ступени",
       building: "В городе не хватает улучшения жилища этих существ",
@@ -600,7 +586,6 @@ export const ru = {
         resources: "не хватает ресурсов",
         requirements: "не выполнены требования",
         today: "сегодня уже строили",
-        phase: "не в этой фазе",
       },
       cost: "Цена",
       free: "бесплатно",
@@ -1885,112 +1870,6 @@ export const ru = {
     huntGone: (color: string) => `${color}: охотиться не на кого. Новую цель назовут, когда у них появится герой`,
     /** A part of the combination lies on the map again: `place` when the human has explored its tile. */
     partFell: (part: string, place: string | null) => (place === null ? `Артефакт снова на карте: ${part}. Где он, неизвестно` : `Артефакт снова на карте: ${part}, ${place}`),
-  },
-
-  /** The regions mode: its name and mark for the new-game screen, its two goals (of the entries above, told in regions), its messages. */
-  lands: {
-    name: "Война земель",
-    trial: "пробный режим",
-    goals: {
-      lastRuler: { name: "Все области", description: "Захватите все области карты или выбейте соперника из игры." },
-      crownLands: { name: "Земли короны", description: "Удержите больше половины областей в начале двух ходов подряд." },
-    } satisfies Record<LandsGoalId, { name: string; description: string }>,
-    moved: (hero: string, region: string) => `${hero}: теперь в области «${region}»`,
-    campaignBegun: (turn: number) => `Сбор окончен. Ход ${turn}: войска готовы к походу`,
-    taken: (hero: string, region: string) => `${hero}: область «${region}» захвачена`,
-    /** The screen of the regions and the card of a region. */
-    mapLabel: "Карта областей",
-    turn: (turn: number) => `Ход ${turn}`,
-    phases: { gathering: "Сбор", campaign: "Поход" },
-    toCampaign: "В поход",
-    endTurn: "Конец хода",
-    overview: "Обзор",
-    gatheringOver: "Сбор окончен: строить и нанимать можно со следующего хода",
-    owners: { own: "Ваша", foe: "Соперника", neutral: "Ничья", unknown: "Неизвестно" },
-    region: (name: string, owner: string) => `Область «${name}»: ${owner.toLowerCase()}`,
-    unknown: "Отсюда её не видно: подойдите к соседней области",
-    fortification: ["Без укреплений", "Форт", "Цитадель", "Замок"],
-    income: (parts: string) => `За ход: ${parts}`,
-    noIncome: "За ход: ничего",
-    garrison: "Гарнизон",
-    noGarrison: "Гарнизона нет",
-    heroes: "Герои",
-    captives: (names: string) => `В плену здесь: ${names}`,
-    places: { visiting: "у ворот", garrison: "в гарнизоне" },
-    heroLine: (name: string, level: number, place: string) => `${name}, уровень ${level}, ${place}`,
-    noArmy: "без войска",
-    openTown: "Открыть город",
-    openHero: "Герой",
-    moveHere: "Перевести сюда",
-    moveTitle: "Перевести героя",
-    attackTitle: "Напасть",
-    attack: "Напасть",
-    quickAttack: "Быстрый бой",
-    strength: { weaker: "Защитники слабее", equal: "Силы равны", stronger: "Защитники сильнее" },
-    nobodyNear: "Рядом нет вашего героя, который ещё не нападал в этом ходу",
-    reasons: {
-      attackInCampaign: "Нападать можно в походе",
-      moveInGathering: "Переходить можно только во время сбора",
-      unarmed: "У героя нет войска",
-      gatheringOnly: "Сбор окончен: это можно сделать в следующем ходу",
-    },
-    /** The two heroes of a region hand over stacks and artifacts. */
-    exchange: "Обмен между героями",
-    /** Beside a sample of the thick line of the map. */
-    closedBorder: "Прохода нет",
-    /** The one building of a town in a turn, as the ordinary game says it of a day. */
-    builtHere: "На этой неделе в этом городе уже строили",
-    builtBadge: "на этой неделе уже строили",
-    goldPerTurn: (gold: number) => `${gold.toLocaleString("ru-RU")} золота за ход`,
-    taxPerTurn: (gold: number) => `Налог: ${gold} золота за ход`,
-    resourcePerTurn: (resource: string, amount: number) => `${resource}: +${amount} за ход`,
-    closeCard: "Закрыть",
-    resourceInfo: (name: string, amount: string, perTurn: number) => `${name}: ${amount} (+${perTurn} за ход)`,
-    held: (held: number, total: number) => `Ваших областей: ${held} из ${total}`,
-    heldNeeded: (held: number, needed: number) => `Ваших областей: ${held}, нужно ${needed}`,
-    turnsInRow: (done: number, goal: number) => `Ходов подряд: ${done} из ${goal}`,
-    townlessTitle: "Нет ни одной области",
-    townlessText: "У вашего королевства не осталось областей. Захватите любую в этом ходу — иначе ваши герои сложат знамёна.",
-    builtThisTurn: "В этом ходу уже строили",
-    notBuiltThisTurn: "В этом ходу не строили",
-    perTurn: "Доход за ход",
-    resourceIncome: (name: string, perTurn: number) => `${name}: +${perTurn} за ход`,
-    inRegion: (name: string) => `в области «${name}»`,
-    noMapSpells: "В этом режиме заклинания карты не действуют",
-    events: {
-      newsTitle: "Вести с границ",
-      newsClose: "Понятно",
-      /** A computer player's attack on a region of the human. */
-      lost: (attacker: string, region: string) => `${attacker} нападает на вашу область «${region}» и захватывает её`,
-      held: (attacker: string, region: string) => `${attacker} нападает на вашу область «${region}», но она держится`,
-      fell: (hero: string) => `Вы теряете героя: ${hero}`,
-      fellUnarmed: (hero: string) => `Вы теряете героя: ${hero}. Войска не было, бой не состоялся`,
-      /** The human's own attack that met no army. */
-      capturedUnarmed: (hero: string) => `${hero} без войска сдаётся без боя и попадает в плен`,
-      foeFell: (hero: string) => `${hero} без войска уступает вам без боя`,
-      nowYours: (region: string) => `Область «${region}» теперь ваша`,
-      stillHeld: (region: string) => `Область «${region}» ещё обороняется`,
-    },
-    garrisonVictory: (region: string, ours: string, theirs: string) => `Защитники области «${region}» отбили штурм.\n\nВаши потери: ${ours}.\nПотери врага: ${theirs}.`,
-    garrisonDefeat: (region: string, theirs: string) => `Защитники области «${region}» не выдержали натиска: область переходит к врагу.\n\nПотери врага: ${theirs}.`,
-    captured: (gold: number) => `Область переходит под ваш контроль. Доход: +${gold} золота за ход.`,
-    noHeroes: {
-      over: "У вас не осталось героев. Начните новую партию или загрузите сохранение.",
-      regions: "Области ещё ваши: во время сбора в таверне можно нанять нового героя.",
-      awayFar: (heroes: string[]) => `На поручении: ${heroes.join(", ")}. Вернуться можно только в свою область, а её нет.`,
-      captiveFar: "Ваши герои в плену: выкупить их можно, когда у вас есть область с таверной.",
-      newGame: "Новая партия",
-    },
-    /** The new-game screen and the summary. */
-    mode: "Режим",
-    ordinary: "Обычная партия",
-    trialMode: (name: string, mark: string) => `${name} · ${mark}`,
-    modeHint: "Двое соперников, двенадцать областей. Ход длится неделю: сначала сбор, потом поход.",
-    regionsColumn: "Области",
-    turnsPlayed: (turns: number) => `Партия длилась ${turns} ${turnsWord(turns)}`,
-    victoryText: "Соперников больше не осталось: все области подчиняются вам.",
-    defeatText: "Ваше королевство пало. Соберитесь с силами и начните новую партию.",
-    bestLine: (score: number, medal: string, turns: number, difficulty: string) => `${score} · ${medal} · ход ${turns} · ${difficulty} сложность`,
   },
 
   /** Where something lies, seen from a town: the eight directions from the north on, clockwise. */

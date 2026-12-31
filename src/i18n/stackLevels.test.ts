@@ -44,7 +44,6 @@ const OTHERS: Record<string, string> = {
   "visit.levelUpFree": "a hero",
   "visit.levelUpFee": "a hero",
   "map.heroLevelShort": "a hero",
-  "lands.heroLine": "a hero",
   "kingdom.level": "a hero",
   "captivity.townHero": "a hero",
   "captivity.level": "a hero",

@@ -8,6 +8,7 @@
 import {
   activeUnit,
   calendar,
+  dailyIncome,
   dispatch,
   isBattleEvent,
   FACTIONS,
@@ -63,9 +64,6 @@ import { closeBondScene, collectBonds } from "./bonds/news";
 import { battleUI, useBattleUI } from "./battle/battleUI";
 import { CURSORS, mapCursor } from "./cursors";
 import { collectReturns, resetReturns } from "./errands/news";
-import { watchBefore, watchLands } from "./lands/news";
-import { battleOrder, phaseReason, turnIncome } from "./lands/shell";
-import { closeRegion } from "./lands/ui";
 import { townsOf, toastLostTowns } from "./lostTowns";
 import type { FpsReport } from "./debug";
 import { toggleFullscreen } from "./fullscreen";
@@ -254,7 +252,6 @@ export class GameController implements PresenterHost {
     useExchangeUI.setState({ pair: null });
     if (useTown.getState().townId !== null) this.town.close();
     useUI.setState({ settingsOpen: false, kingdomOpen: false, drawerOpen: false, dialog: null });
-    closeRegion();
     sessionController.returnToMenu();
   }
 
@@ -266,7 +263,6 @@ export class GameController implements PresenterHost {
     this.walkStop.reset();
     // A new or loaded world closes the spell book and any spell targeting.
     this.magic.reset();
-    closeRegion();
     bringBackUnread(unread);
     const first = this.state.heroes.find((h) => h.owner === this.viewer);
     useUI.setState({ game: this.uiState(), selectedHeroId: first?.id ?? null, listTap: null, dialog: null, moving: false });
@@ -293,11 +289,9 @@ export class GameController implements PresenterHost {
    */
   private exec(cmd: Command, events: "present" | "byCaller" = "present", ai = false): CommandResult {
     const before = beforeCommand(this.state, this.viewer, cmd, ai);
-    const lands = watchBefore(this.state, this.viewer, cmd, ai);
     const result = dispatch(this.world, cmd);
     if (!result.ok) return result;
     collectNews(this.state, result.events, before);
-    watchLands(this.state, result.events, lands);
     collectReturns(this.state, result.events, this.viewer);
     collectBonds(this.state, result.events, cmd, this.viewer);
     this.bump();
@@ -332,18 +326,13 @@ export class GameController implements PresenterHost {
     const result = this.exec(cmd, "byCaller");
     if (!result.ok) {
       this.refuse();
-      // The hero screen has no line for a reason: what the phase of the turn refuses is said by a toast.
-      const refused = useHeroUI.getState().heroScreenId === null ? null : phaseReason(this.state, cmd.type);
-      if (refused) toast(refused);
       // A stack too heavy for a hero: the part that fits is offered. Without one, and for the last stack of a hero, the
       // town's rows give the reason in a line, the other screens (the exchange over a town too) by a toast.
-      else if (!offerPart(this.state, cmd, result) && (result.reason === "authority" || (result.reason === "rule" && cmd.type === "moveStack")) && (useTown.getState().townId === null || useExchangeUI.getState().pair)) toast(refusalText(cmd, result.reason));
+      if (!offerPart(this.state, cmd, result) && (result.reason === "authority" || (result.reason === "rule" && cmd.type === "moveStack")) && (useTown.getState().townId === null || useExchangeUI.getState().pair)) toast(refusalText(cmd, result.reason));
       return result;
     }
     this.syncScene(result.events);
     await presentEvents(this.presenterHost(), result.events);
-    // What the gathering has done is kept at once: the campaign is a moment of its own.
-    if (cmd.type === "beginCampaign") void sessionController.autosave();
     this.driver.poke();
     return result;
   }
@@ -364,7 +353,7 @@ export class GameController implements PresenterHost {
       await renderer.animateHeroStep(e.heroId, e.from, e.to, STEP_MS / PACE_FACTOR[this.settings.heroPace]);
     }
     this.syncScene(result.events);
-    toastLostTowns(this.state, result.events, ownTowns);
+    toastLostTowns(result.events, ownTowns);
     await presentEvents(
       this.presenterHost(),
       result.events.filter((e) => SHOWN_FROM_AI.has(e.type)),
@@ -924,8 +913,7 @@ export class GameController implements PresenterHost {
   requestEndTurn(): void {
     if (useUI.getState().moving || useUI.getState().dialog || this.inputLocked) return;
     const idle = this.state.heroes.filter((h) => h.owner === this.state.currentPlayer && !h.asleep && h.mp === h.maxMp);
-    // In the regions mode nobody walks: a hero that has not moved is no reason to ask.
-    if (idle.length > 0 && !this.state.lands) {
+    if (idle.length > 0) {
       showDialog({
         title: t.turn.endTitle,
         text: t.turn.idleHeroes(idle.map((h) => h.name)),
@@ -949,13 +937,13 @@ export class GameController implements PresenterHost {
     const renderer = this.renderer;
     audio.play("battle");
     if (quick || !renderer) {
-      await this.run(battleOrder(this.state, heroId, target, true, this.settings.battleTactic));
+      await this.run({ type: "quickBattle", heroId, target, tactic: this.settings.battleTactic });
       return;
     }
     // A siege can end inside the command (its round-1 volley kills every attacker): the state before it lets the
     // battle screen still show that volley (endedSiege).
     const prior = target.kind === "town" ? structuredClone(this.state) : null;
-    const start = this.exec(battleOrder(this.state, heroId, target, false), "byCaller");
+    const start = this.exec({ type: "startBattle", heroId, target }, "byCaller");
     if (!start.ok) {
       this.refuse();
       return;
@@ -1047,7 +1035,7 @@ export class GameController implements PresenterHost {
     this.battle = null;
     useUI.setState({ battle: null, battleLog: [], battleAuto: false, battleLogOpen: false });
     this.syncScene(events);
-    toastLostTowns(this.state, events, ownTowns);
+    toastLostTowns(events, ownTowns);
     await presentEvents(this.presenterHost(), events.slice(split));
     await this.hero.offerWaiting();
     this.driver.poke();
@@ -1220,12 +1208,6 @@ export class GameController implements PresenterHost {
     audio.play("open", 0.4);
   }
 
-  /** An attack of the card of a region: by hand on the battle screen, or `quick`. */
-  attackRegion(heroId: number, regionId: number, quick: boolean): void {
-    closeRegion();
-    void this.fight(heroId, { kind: "town", id: regionId }, quick);
-  }
-
   /** Opens the screen of one of the current player's towns (PresenterHost); another player's town opens nothing. */
   showTown(objectId: number): void {
     this.town.open(objectId);
@@ -1274,20 +1256,19 @@ export class GameController implements PresenterHost {
   // ---------------------------------------------------------------------------
   // Read-only helpers for the UI
 
-  /** Of a day; in the regions mode of a turn. */
+  /** Of a day. */
   income() {
-    return turnIncome(this.state, this.viewer);
+    return dailyIncome(this.state, this.viewer);
   }
 
   /** Tap on a resource (touch has no tooltips): stock and daily income as a toast. */
   showResourceInfo(resource: ResourceId): void {
     const amount = this.state.players[this.viewer].resources[resource];
-    toast((this.state.lands ? t.lands.resourceInfo : t.ui.resourceInfo)(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
+    toast(t.ui.resourceInfo(t.resources[resource], amount.toLocaleString(t.ui.locale), this.income()[resource]), resource);
   }
 
   /** Phones show the date shortened in the resource strip; a tap on it shows the full date. */
   showDateInfo(): void {
-    if (this.state.lands) return toast(t.lands.turn(this.state.lands.turn));
     const c = calendar(this.state.day);
     toast(t.ui.date(c.month, c.week, c.dayOfWeek));
   }

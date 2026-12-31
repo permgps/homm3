@@ -9,7 +9,6 @@ import {
   adventureSpellCheck,
   affectedUnits,
   castRefusal,
-  landsRefusal,
   casterSchoolLevel,
   hasSpellBook,
   hexGeometry,
@@ -166,7 +165,6 @@ export function cardRefusal(state: GameState, book: BookState, spell: string, pl
     return null;
   }
   if (def.kind !== "adventure") return r.battleOnly;
-  if (landsRefusal(state, "castAdventureSpell")) return t.lands.noMapSpells;
   // A jump's tile is chosen later: only the payment and the spell's own limits decide the card.
   const needsTile = def.effects[schoolLevel(state, hero.id, spell)].some((e) => e.kind === "mapTeleport");
   if (needsTile) {

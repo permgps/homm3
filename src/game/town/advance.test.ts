@@ -165,14 +165,6 @@ describe("advance", () => {
     expect(s.town.garrison).toEqual([{ creature: stageCreature(1, 1, A), count: 5000, exp: 30 }]);
   });
 
-  it("is refused outside the phase in which towns are used", () => {
-    const s = scene([{ creature: stageCreature(1), count: 1, exp: 30 }]);
-    s.state.lands = { phase: "campaign" } as GameState["lands"];
-    expect(advanceCheck(s.state, s.town.id, s.ref, 0).map((o) => o.refusal)).toEqual(DIRECTIONS.map(() => "wrongPhase"));
-    s.state.lands = { phase: "gathering" } as GameState["lands"];
-    expect(advanceCheck(s.state, s.town.id, s.ref, 0)[0].refusal).toBeNull();
-  });
-
   it("leads two stacks of one line along different paths with one hero; split keeps the path, only equal ones merge", () => {
     const { state, town, hero, ref } = scene([
       { creature: stageCreature(1), count: 4, exp: 80 },

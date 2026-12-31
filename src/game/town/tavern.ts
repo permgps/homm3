@@ -62,11 +62,9 @@ function drawTavernSlot(state: GameState, playerId: number, slot: number): void 
 
 /**
  * Whether the mark's hero came back on the day before the present week start after its player's turn: its place then
- * lives through that week start (docs/mechanics/captivity.md#formula). In the regions mode, where every day start is a
- * week start, it is any hero that came back since the last one (docs/mechanics/war-of-lands.md#what-we-adopt).
+ * lives through that week start (docs/mechanics/captivity.md#formula).
  */
 function keptThroughWeekStart(state: GameState, mark: TavernMark): boolean {
-  if (state.lands) return mark.day === state.day - DAYS_PER_WEEK;
   return state.day % DAYS_PER_WEEK === 0 && mark.turnOver && mark.day === state.day - 1;
 }
 
@@ -166,8 +164,7 @@ export function offerFreeHero(state: GameState, playerId: number): string | null
  * Why the hero offered in tavern place `slot` may not be hired in the town by its owner, or null when `hireHero` would
  * be accepted. "invalid": an unknown or ownerless town, no such place; "rule": the town has no active tavern, its
  * visiting place is taken, the place is empty or the owner already has MAX_HEROES_PER_PLAYER heroes: absent ones are
- * counted, garrison heroes only in the regions mode (docs/mechanics/tavern.md#what-we-adopt,
- * docs/mechanics/war-of-lands.md#what-we-adopt); "resources" below HERO_HIRE_COST gold — not asked for a place marked
+ * counted, garrison heroes are not (docs/mechanics/tavern.md#what-we-adopt); "resources" below HERO_HIRE_COST gold — not asked for a place marked
  * free. Pure.
  */
 export function hireRefusal(state: GameState, townId: number, slot: number): Rejection | null {

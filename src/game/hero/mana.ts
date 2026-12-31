@@ -25,9 +25,9 @@ export function maxMana(state: GameState, hero: Hero): number {
  * maximum keeps its points unchanged. The heroes in `away` were not on the map
  * that day and get nothing. Emits no event. Mutates.
  */
-export function regenerateMana(state: GameState, playerId: number, away: ReadonlySet<number> = new Set()): void {
+export function regenerateMana(state: GameState, playerId: number): void {
   for (const hero of state.heroes) {
-    if (hero.owner !== playerId || away.has(hero.id)) continue;
+    if (hero.owner !== playerId) continue;
     const max = maxMana(state, hero);
     if (hero.mana >= max) continue;
     hero.mana = Math.min(max, hero.mana + MANA_REGEN_BASE + total(heroBonuses(state, hero.id), "manaRegen"));

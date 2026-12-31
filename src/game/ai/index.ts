@@ -7,19 +7,15 @@ import { aiCaptivityCommand } from "./captivity";
 import { aiErrandCommand } from "./errands";
 import { aiContext } from "./goals";
 import { aiHeroCommand, aiPendingCommand } from "./hero";
-import { aiLandsCommand } from "./lands";
 import { aiTownCommand } from "./town";
 
 export * from "./captivity";
 export * from "./errands";
 export * from "./goals";
 export * from "./growth";
-export * from "./growthRegion";
 export * from "./growthWalk";
 export * from "./hero";
-export * from "./lands";
 export * from "./ranks";
-export * from "./regions";
 export * from "./sally";
 export * from "./stacks";
 export * from "./town";
@@ -36,6 +32,5 @@ export function nextAiCommand(world: World, playerId: number): Command | null {
   if (state.currentPlayer !== playerId || state.battle !== null || state.session.phase !== "playing") return null;
   if (!state.players.some((p) => p.id === playerId && !p.eliminated)) return null;
   const ctx = aiContext(world, playerId);
-  if (state.lands) return aiLandsCommand(ctx);
   return aiPendingCommand(ctx) ?? aiCaptivityCommand(ctx) ?? aiTownCommand(ctx) ?? aiErrandCommand(ctx) ?? aiHeroCommand(ctx);
 }

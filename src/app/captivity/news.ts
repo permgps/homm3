@@ -25,8 +25,6 @@ const silent = new WeakSet<GameEvent>();
 const notes = new WeakMap<GameEvent, BattleNote>();
 
 export const isSilent = (e: GameEvent): boolean => silent.has(e);
-/** Marks an event that another window has told already (app/lands/news.ts). */
-export const silence = (e: GameEvent): void => void silent.add(e);
 export const noteOf = (e: GameEvent): BattleNote | undefined => notes.get(e);
 
 /** What was so before the command ran. */

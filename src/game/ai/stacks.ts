@@ -4,7 +4,6 @@
 import { kindKey, mergeStacks, sameKind, stackMark, type ArmySlot } from "../core";
 import { CREATURES, STAGES, freshStack, nextStage } from "../content";
 import { AI_CLOSE_EXP, MAX_ARMY_SLOTS } from "../config";
-import { takeStacks } from "../hero";
 
 /** Whether the stack has a stage ahead of it and is within AI_CLOSE_EXP experience of the limit of its own. */
 export function aiClose(stack: ArmySlot): boolean {
@@ -31,16 +30,6 @@ export function aiPlaceFor(army: readonly ArmySlot[], stack: ArmySlot): number |
   const same = army.findIndex((s) => sameKind(s, stack) && aiMayMerge(s, stack));
   if (same >= 0) return same;
   return army.length < MAX_ARMY_SLOTS ? army.length : null;
-}
-
-/**
- * Whether a close stack, of the army or of the garrison, would lose experience when a hero of the level goes in to lead that
- * garrison; with `baseOnly` only stacks of base creatures are asked about, the ones recruits can join.
- */
-export function aiEntryThinsOut(army: readonly ArmySlot[], garrison: readonly ArmySlot[], level: number, baseOnly = false): boolean {
-  const { army: after, taken } = takeStacks(army, garrison, level);
-  const loses = (s: ArmySlot, into: ArmySlot): boolean => aiClose(s) && !(baseOnly && CREATURES[s.creature].stage > 0) && (into.exp ?? 0) < (s.exp ?? 0);
-  return army.some((s, i) => loses(s, after[i])) || taken.some((s) => loses(s, after.find((a) => sameKind(a, s))!));
 }
 
 /**

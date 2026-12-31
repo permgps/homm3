@@ -141,12 +141,6 @@ export type Command =
   | { type: "castAdventureSpell"; heroId: number; spell: string; target?: Point; townId?: number }
   /** Hires `count` creatures of a map dwelling the hero stands at (its player's own) into the hero's army; `toSlot` as in `recruit`. */
   | { type: "recruitAtDwelling"; heroId: number; objectId: number; count: number; toSlot?: number }
-  /** Regions mode, gathering: the hero goes to another own region (its town's id) through own regions, at any distance. */
-  | { type: "moveHeroToRegion"; heroId: number; regionId: number }
-  /** Regions mode: the gathering of the present player ends, its campaign begins. */
-  | { type: "beginCampaign" }
-  /** Regions mode, campaign: the hero attacks a neighbouring region that is not its player's; `quick`: the battle is fought by the computer, the human's side with the `tactic`. */
-  | { type: "attackRegion"; heroId: number; regionId: number; quick: boolean; tactic?: BattleTactic }
   /** Debug cheat (dev builds): the current player explores the whole map. */
   | { type: "cheatRevealMap" }
   /** Debug cheat (dev builds): adds the amounts to the current player's resources. */
@@ -188,16 +182,6 @@ export type Rejection =
   | "ransomForbidden"
   /** The hero is wounded and goes on no errand. */
   | "wounded"
-  /** Regions mode: the command belongs to the other phase of the turn. */
-  | "wrongPhase"
-  /** Regions mode: no way leads there through one's own regions. */
-  | "noWay"
-  /** Regions mode: the region has no place for the hero. */
-  | "regionFull"
-  /** Regions mode: the target does not border the hero's region. */
-  | "notNeighbour"
-  /** Regions mode: the hero has attacked this turn already. */
-  | "alreadyAttacked"
   /** The stack is not in this town, or the town is not of its creature's faction or not the player's. */
   | "wrongTown"
   /** The stack has not reached the level of its next stage. */
@@ -262,9 +246,6 @@ export const COMMAND_TYPES: Record<CommandType, true> = {
   buySpellBook: true,
   castAdventureSpell: true,
   recruitAtDwelling: true,
-  moveHeroToRegion: true,
-  beginCampaign: true,
-  attackRegion: true,
   cheatRevealMap: true,
   cheatGrantResources: true,
   cheatGrantExperience: true,

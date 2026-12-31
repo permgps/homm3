@@ -24,35 +24,34 @@ const result = (score: number, more: Partial<BestResult> = {}): BestResult => ({
 
 describe("the best results", () => {
   it("nothing is kept at first", () => {
-    expect(readRecord("ordinary", "lastRuler", "M")).toBeNull();
+    expect(readRecord("lastRuler", "M")).toBeNull();
   });
 
   it("a result is stored under mode, challenge and size in one object", () => {
-    expect(offerRecord("ordinary", "lastRuler", "M", result(150))).toBe(true);
+    expect(offerRecord("lastRuler", "M", result(150))).toBe(true);
     expect(JSON.parse(held.get(KEY)!)).toEqual({ "ordinary/lastRuler/M": result(150) });
-    expect(readRecord("ordinary", "lastRuler", "M")).toEqual(result(150));
-    expect(readRecord("ordinary", "lastRuler", "S")).toBeNull();
-    expect(readRecord("ordinary", "treasury", "M")).toBeNull();
-    expect(readRecord("lands", "lastRuler", "-")).toBeNull();
+    expect(readRecord("lastRuler", "M")).toEqual(result(150));
+    expect(readRecord("lastRuler", "S")).toBeNull();
+    expect(readRecord("treasury", "M")).toBeNull();
   });
 
   it("only a higher score replaces the kept one", () => {
-    offerRecord("ordinary", "treasury", "S", result(150));
-    expect(offerRecord("ordinary", "treasury", "S", result(150, { days: 5 }))).toBe(false);
-    expect(offerRecord("ordinary", "treasury", "S", result(149))).toBe(false);
-    expect(readRecord("ordinary", "treasury", "S")).toEqual(result(150));
-    expect(offerRecord("ordinary", "treasury", "S", result(261, { medal: "gold", difficulty: 2 }))).toBe(true);
-    expect(readRecord("ordinary", "treasury", "S")).toEqual(result(261, { medal: "gold", difficulty: 2 }));
+    offerRecord("treasury", "S", result(150));
+    expect(offerRecord("treasury", "S", result(150, { days: 5 }))).toBe(false);
+    expect(offerRecord("treasury", "S", result(149))).toBe(false);
+    expect(readRecord("treasury", "S")).toEqual(result(150));
+    expect(offerRecord("treasury", "S", result(261, { medal: "gold", difficulty: 2 }))).toBe(true);
+    expect(readRecord("treasury", "S")).toEqual(result(261, { medal: "gold", difficulty: 2 }));
   });
 
   it("the record outlives a deleted save slot", async () => {
     const saves = indexedDbSaves(new MemoryBackend(), localStorage);
     const state = newGame({ size: "S", players: [{ color: "blue", faction: "order", isHuman: true }, { color: "red", faction: "forest", isHuman: false }], difficulty: 1, seed: 3, cheats: false });
-    offerRecord("ordinary", "lastRuler", "S", result(200));
+    offerRecord("lastRuler", "S", result(200));
     await saves.save("slot1", state);
     await saves.remove("slot1");
     expect((await saves.list()).every((r) => r.status === "empty")).toBe(true);
-    expect(readRecord("ordinary", "lastRuler", "S")).toEqual(result(200));
+    expect(readRecord("lastRuler", "S")).toEqual(result(200));
   });
 
   for (const [name, text] of [
@@ -64,9 +63,9 @@ describe("the best results", () => {
   ]) {
     it(`damaged storage, ${name}: no record, and a new result takes its place`, () => {
       held.set(KEY, text);
-      expect(readRecord("ordinary", "lastRuler", "M")).toBeNull();
-      expect(offerRecord("ordinary", "lastRuler", "M", result(10))).toBe(true);
-      expect(readRecord("ordinary", "lastRuler", "M")).toEqual(result(10));
+      expect(readRecord("lastRuler", "M")).toBeNull();
+      expect(offerRecord("lastRuler", "M", result(10))).toBe(true);
+      expect(readRecord("lastRuler", "M")).toEqual(result(10));
     });
   }
 
@@ -79,7 +78,7 @@ describe("the best results", () => {
         throw new Error("full");
       },
     });
-    expect(readRecord("ordinary", "lastRuler", "M")).toBeNull();
-    expect(offerRecord("ordinary", "lastRuler", "M", result(10))).toBe(false);
+    expect(readRecord("lastRuler", "M")).toBeNull();
+    expect(offerRecord("lastRuler", "M", result(10))).toBe(false);
   });
 });

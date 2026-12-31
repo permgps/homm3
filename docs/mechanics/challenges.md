@@ -128,7 +128,7 @@ parts, when the goal is to assemble a combination:
            a tie: smaller y, then smaller x;  event regaliaPartFell { artifact, x, y }
 ```
 
-`challengeProgress(state)` gives the screens the goal, how much is done, the days left, the towns held and needed (for the goal of holding, and in the regions mode for the last ruler: all regions), and the targets; null without a human.
+`challengeProgress(state)` gives the screens the goal, how much is done, the days left, the towns held and needed (for the goal of holding), and the targets; null without a human.
 
 | Goal | `done` of `goal` |
 |---|---|
@@ -154,15 +154,15 @@ parts, when the goal is to assemble a combination:
 
 ## Content tables
 
-`CHALLENGES` (`src/game/content/challenges.ts`): id → `kind` (`outlast`, `hold`, `assemble` with its `artifact`, `hoard`, `hunt`) and `lands`, whether the goal is one of the regions mode too.
+`CHALLENGES` (`src/game/content/challenges.ts`): id → `kind` (`outlast`, `hold`, `assemble` with its `artifact`, `hoard`, `hunt`).
 
-| Id | Name | Kind | `lands` |
-|---|---|---|---|
-| `lastRuler` | «Последний правитель» | outlast | yes |
-| `crownLands` | «Земли короны» | hold | yes |
-| `collector` | «Собиратель» | assemble `stargazerRegalia` | no |
-| `treasury` | «Казна» | hoard | no |
-| `huntRuler` | «Охота на правителя» | hunt | no |
+| Id | Name | Kind |
+|---|---|---|
+| `lastRuler` | «Последний правитель» | outlast |
+| `crownLands` | «Земли короны» | hold |
+| `collector` | «Собиратель» | assemble `stargazerRegalia` |
+| `treasury` | «Казна» | hoard |
+| `huntRuler` | «Охота на правителя» | hunt |
 
 `DEFAULT_CHALLENGE` is the goal when none is chosen; `goalParts(id)` gives the parts a challenge keeps for itself. Names and texts are in `src/i18n/ru.ts` (`challenges`).
 

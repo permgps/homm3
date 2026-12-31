@@ -3,14 +3,12 @@
 // now, and the build button (enabled only when the building is available).
 import { controller } from "../../app/controller";
 import { effectLines } from "../../app/describe";
-import { phaseReason } from "../../app/lands/shell";
 import { STATE_ICONS, stepState } from "../../app/town/buildRows";
 import {
   TOWN_BUILDINGS,
   canBuild,
   dwellingStage,
   stacksWaiting,
-  turnDays,
   type GameState,
   type TownObject,
 } from "../../game";
@@ -23,9 +21,8 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
   const def = TOWN_BUILDINGS[town.faction]?.[building];
   if (!def) return null;
   const check = canBuild(game, town.id, building);
-  const refused = phaseReason(game, "build");
-  const state = stepState(check, refused !== null);
-  const reason = state === "phase" ? refused : check === "builtToday" && game.lands ? t.lands.builtHere : t.town.buildCheck[check];
+  const state = stepState(check);
+  const reason = t.town.buildCheck[check];
   const have = ownerResources(game, town);
   const line = buildingLine(town.faction, building);
   const stage = dwellingStage(def);
@@ -55,7 +52,7 @@ export function BuildingCard({ game, town, building }: { game: GameState; town: 
       </div>
       <h3 className="hs-h">{g.effects}</h3>
       <ul className="ts-lines">
-        {effectLines(town.faction, building, game.lands ? turnDays(game) : null).map((l, i) => (
+        {effectLines(town.faction, building).map((l, i) => (
           <li key={i}>{l}</li>
         ))}
       </ul>

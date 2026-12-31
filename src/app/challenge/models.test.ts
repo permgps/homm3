@@ -112,7 +112,7 @@ describe("the summary", () => {
       best: "ещё не было",
       newRecord: true,
     });
-    expect(readRecord("ordinary", "lastRuler", "S")).toEqual({ score: 218, medal: "silver", days: 30, difficulty: 1 });
+    expect(readRecord("lastRuler", "S")).toEqual({ score: 218, medal: "silver", days: 30, difficulty: 1 });
   });
 
   it("shows the previous best and keeps it when the new score is lower", () => {
@@ -123,7 +123,7 @@ describe("the summary", () => {
     state.day = 119;
     settleResult(state);
     expect(summaryModel(state)).toMatchObject({ best: "218 · Серебряная · 30 дней · нормальная сложность", newRecord: false });
-    expect(readRecord("ordinary", "lastRuler", "S")!.score).toBe(218);
+    expect(readRecord("lastRuler", "S")!.score).toBe(218);
   });
 
   it("of a defeat: no score, no medal, nothing kept", () => {

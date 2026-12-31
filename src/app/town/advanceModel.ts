@@ -18,7 +18,6 @@ import {
   type GameState,
 } from "../../game";
 import { creatureName, t } from "../../i18n";
-import { phaseReason } from "../lands/shell";
 import { authorityOf, stacksOf, townOfRef } from "./stackModel";
 
 export interface StatLine {
@@ -124,7 +123,7 @@ function furtherRoads(creature: string): Road[] {
 }
 
 /** Refusals that hold whatever the number of creatures: with one of them no part is offered either. */
-const WHATEVER_THE_NUMBER: ReadonlySet<AdvanceOption["refusal"]> = new Set(["wrongPhase", "wrongTown", "level", "building"]);
+const WHATEVER_THE_NUMBER: ReadonlySet<AdvanceOption["refusal"]> = new Set(["wrongTown", "level", "building"]);
 
 export function advanceModel(state: GameState, ref: ArmyRef, slot: number): AdvanceModel | null {
   const army = stacksOf(state, ref);
@@ -137,7 +136,6 @@ export function advanceModel(state: GameState, ref: ArmyRef, slot: number): Adva
   const def = CREATURES[stack.creature];
   // The creature the stack leaves joins its path from stage I on.
   const path = def.stage > 0 ? [...(stack.path ?? []), stack.creature] : stack.path;
-  const phase = phaseReason(state, "advanceStack");
 
   const cards = whole.map((all): AdvanceCard => {
     const partial = all.most > 0 && all.most < stack.count && !WHATEVER_THE_NUMBER.has(all.refusal);
@@ -145,7 +143,7 @@ export function advanceModel(state: GameState, ref: ArmyRef, slot: number): Adva
     const option = partial ? advanceCheck(state, townId, ref, slot, count).find((o) => o.to === all.to)! : all;
     const part = newStack(stack.creature, count);
     const full = partial && army.length >= MAX_ARMY_SLOTS;
-    const reason = phase ?? (full ? t.town.advance.partNoRoom(count, stack.count) : option.refusal && t.town.rejection[option.refusal]);
+    const reason = full ? t.town.advance.partNoRoom(count, stack.count) : option.refusal && t.town.rejection[option.refusal];
     return {
       to: option.to,
       path,

@@ -24,7 +24,7 @@ import {
   type Refusal,
   type TownObject,
 } from "../game";
-import { FOREST_HEROES, ORDER_HEROES, addMonster, addRegionHero, captivityWorld, comeBack, gameOptions, openLands, placeHero, regionTown, sendAway } from "./testing";
+import { FOREST_HEROES, ORDER_HEROES, addMonster, captivityWorld, comeBack, gameOptions, placeHero, sendAway } from "./testing";
 
 /** Creatures of stage I: of the first level, weight 1 each, and of the sixth, weight 17 each. Authority of level 1 is 107. */
 const hurlers = (count: number, exp = 30): ArmySlot => ({ creature: "hurler", count, exp });
@@ -171,17 +171,6 @@ describe("a hero that enters a garrison", () => {
     expect(back).toMatchObject({ stayed: 30 });
     expect(everybody(state)).toBe(before);
     expect([state.heroes.find((h) => h.id === hero.id)!.army, town.garrison]).toEqual([taken, stay]);
-  });
-
-  it("from another region", () => {
-    state = openLands();
-    const [from, to] = [regionTown(state, 0, 0), regionTown(state, 0, 1)];
-    const mover = state.heroes.find((h) => h.id === from.visitingHeroId)!;
-    mover.army = [militia(5)];
-    addRegionHero(state, to, "visiting");
-    to.garrison = waiting();
-    expect(play({ type: "moveHeroToRegion", heroId: mover.id, regionId: to.id })[0]).toMatchObject({ type: "heroMovedToRegion", stayed: 30 });
-    expect([mover.army, to.garrison, to.garrisonHeroId]).toEqual([taken, stay, mover.id]);
   });
 
   it("the rest defends beside it in the places its army leaves, and is lost whole with the town", () => {

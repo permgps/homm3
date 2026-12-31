@@ -20,7 +20,6 @@ import { VisitChoiceDialog } from "./adventure/VisitChoiceDialog";
 import { HeroExchangeScreen } from "./hero/HeroExchangeScreen";
 import { PartMoveDialog } from "./hero/PartMoveDialog";
 import { CaptivityNews } from "./captivity/CaptivityNews";
-import { LandsNews } from "./lands/LandsNews";
 import { ReturnNews } from "./errands/ReturnNews";
 import { focusStill } from "./focus";
 import { RankNames } from "./hero/RankNames";
@@ -42,7 +41,6 @@ export function DialogView() {
       <VisitChoiceDialog />
       <ReturnNews />
       <CaptivityNews />
-      <LandsNews />
       <EventDialog />
       <LineTreeWindow />
     </>

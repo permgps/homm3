@@ -1,9 +1,8 @@
 // The view model of the building screen: what each row holds and the state of every building, for an empty, a
 // middle and a full town of both factions. docs/mechanics/town-screen.md#our-design
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FACTIONS, TOWN_BUILDINGS, newLandsGame, type BuildCheck, type GameState, type TownObject } from "../../game";
+import { FACTIONS, TOWN_BUILDINGS, type BuildCheck, type GameState, type TownObject } from "../../game";
 import { captivityWorld } from "../testWorld";
-import { t } from "../../i18n";
 import { buildRows, stateWord, stepState, type BuildRows, type StepState } from "./buildRows";
 
 vi.mock("../audio", () => ({ audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
@@ -114,28 +113,6 @@ describe.each(["order", "forest"] as const)("the building screen of a town: %s",
   });
 });
 
-describe("«Война земель»", () => {
-  it("says the phase where a building could be ordered, and the week for the one building of a turn", () => {
-    const lands = newLandsGame({
-      players: [{ color: "blue", faction: "order", isHuman: true, heroDefId: "orderMarshalHolt" }, { color: "red", faction: "forest", isHuman: false, heroDefId: "forestHunterThorn" }],
-      difficulty: 1,
-      goal: "crownLands",
-      seed: 4,
-      cheats: true,
-    });
-    const own = lands.objects.find((o): o is TownObject => o.kind === "town" && o.owner === 0)!;
-    Object.assign(lands.players[0].resources, RICH);
-    const before = buildRows(lands, own.id);
-    expect(before.ready.length).toBeGreaterThan(0);
-    lands.lands!.phase = "campaign";
-    const after = buildRows(lands, own.id);
-    expect(after.ready).toEqual([]);
-    expect(every(after).map((s) => s.state)).toEqual(every(before).map((s) => (s.state === "available" ? "phase" : s.state)));
-    expect(stateWord(lands, "phase")).toBe("не в этой фазе");
-    expect(stateWord(lands, "today")).toBe("на этой неделе уже строили");
-  });
-});
-
 describe("the states and their words", () => {
   const EXPECTED: [BuildCheck, StepState, string][] = [
     ["ok", "available", "можно построить"],
@@ -148,11 +125,6 @@ describe("the states and their words", () => {
 
   it.each(EXPECTED)("%s is %s, «%s»", (check, expected, word) => {
     expect(stepState(check)).toBe(expected);
-    expect(stateWord(state, stepState(check))).toBe(word);
-  });
-
-  it("a phase that takes no order changes only what could be built", () => {
-    for (const [check, expected] of EXPECTED) expect(stepState(check, true)).toBe(expected === "available" ? "phase" : expected);
-    expect(t.town.grid.states.phase).toBe("не в этой фазе");
+    expect(stateWord(stepState(check))).toBe(word);
   });
 });

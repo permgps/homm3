@@ -104,7 +104,7 @@ describe("the levels of density", () => {
   });
 
   it("«rare» gives the maps of before the setting", async () => {
-    // The whole states but for the version and the level, recorded from the generator that had no levels. A deliberate
+    // The whole states but for the version and the level (and `lands`, a field gone since), recorded from the generator that had no levels. A deliberate
     // change of what a seed gives records them anew.
     const recorded: [MapSize, number, number, string][] = [
       ["S", 2, 1, "ec83039621d62934bf47665f88fda30d14ed2ef944cbe9b2038754d03028d430"],
@@ -115,9 +115,9 @@ describe("the levels of density", () => {
       ["L", 3, 5, "759234a22c63801edcb40d431039009cc6c832cbf1d23692515aa1691c06baae"],
     ];
     for (const [size, players, seed, hash] of recorded) {
-      const { version: _version, session, ...rest } = generateGame(options(size, players, seed, "rare"));
+      const { version: _version, session, commandCount, ...rest } = generateGame(options(size, players, seed, "rare"));
       const { density: _density, ...kept } = session;
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ ...rest, session: kept })));
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({ ...rest, lands: null, commandCount, session: kept })));
       expect([...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join(""), `${size}/${players}p/seed ${seed}`).toBe(hash);
     }
   });

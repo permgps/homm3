@@ -26,7 +26,6 @@ import {
 import { actionRefusal, applyAction, chooseAction, sideController } from "./battle";
 import { chooseRank, disassembleArtifact, dismissHero, equip, hasPendingChoice, moveStack, pendingRank, resolveLevelUp, splitArmyStack, transferArtifact, unequip } from "./hero";
 import { advanceStack, build, buySpellBook, buyWarMachine, captiveCommand, getTown, hireHero, isGarrisonHero, recruit, replenishStack, sendOnErrand, swapTownHeroes, trade } from "./town";
-import { attackRegion, beginCampaign, landsRefusal, moveHeroToRegion, settleRegion } from "./lands";
 import type { GameState } from "./core";
 import type { GameEvent } from "./events";
 import { checkSession, eliminatePlayer, endTurn } from "./session";
@@ -125,24 +124,14 @@ function execute(world: World, cmd: Command): CommandResult {
   if (cmd.type === "battleAction") {
     const b = state.battle;
     if (!b) return reject("battleState");
-    const unknown = landsRefusal(state, cmd.type);
-    if (unknown) return reject(unknown);
     const refusal = actionRefusal(state, b, cmd.action);
     if (refusal) return reject(refusal);
     const events: GameEvent[] = applyAction(state, b, cmd.action);
-    if (b.winner !== null) {
-      const finished = finishBattle(state, b);
-      // In the mode of regions the victor also comes into the region it took.
-      events.push(...finished, ...settleRegion(state, finished));
-    }
+    if (b.winner !== null) events.push(...finishBattle(state, b));
     return done(events);
   }
 
   if (state.battle) return reject("battleState");
-
-  // The mode of regions has other commands than a walked map, and each phase its own (docs/mechanics/war-of-lands.md#what-we-adopt).
-  const refused = landsRefusal(state, cmd.type);
-  if (refused) return reject(refused);
 
   // A level-up offer waits for its choice (any player's hero may resolve it).
   if (cmd.type === "chooseLevelUpSkill") return resolveLevelUp(state, cmd.heroId, cmd.choice);
@@ -219,12 +208,6 @@ function execute(world: World, cmd: Command): CommandResult {
       return outcome(swapTownHeroes(state, cmd));
     case "buySpellBook":
       return outcome(buySpellBook(state, cmd));
-    case "moveHeroToRegion":
-      return outcome(moveHeroToRegion(state, cmd));
-    case "beginCampaign":
-      return outcome(beginCampaign(state));
-    case "attackRegion":
-      return outcome(attackRegion(state, cmd));
     default:
       break;
   }

@@ -67,9 +67,8 @@ const ended = (reason: SessionOutcome["reason"], winner: number | null) => ({ ph
 const playing = { phase: "playing", winner: null, outcome: null };
 
 describe("the end of a game under every goal", () => {
-  it("the table has the five goals, two of them for the regions mode", () => {
+  it("the table has the five goals", () => {
     expect(Object.keys(CHALLENGES)).toEqual(IDS);
-    expect(IDS.filter((id) => CHALLENGES[id].lands)).toEqual(["lastRuler", "crownLands"]);
     expect(DEFAULT_CHALLENGE).toBe("lastRuler");
   });
 

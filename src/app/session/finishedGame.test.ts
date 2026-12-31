@@ -77,7 +77,7 @@ describe("a finished game that is loaded", () => {
     end({ reason: "challenge", winner: 0 }, 0);
     await load();
     expect(writes).toBe(0);
-    expect(readRecord("ordinary", "treasury", "S")).toBeNull();
+    expect(readRecord("treasury", "S")).toBeNull();
     expect(summaryModel(useUI.getState().game!)).toMatchObject({ won: true, best: "ещё не было", newRecord: false });
     const kept = { score: 100, medal: null, days: 90, difficulty: 1 };
     held.set("realmforge.records.v1", JSON.stringify({ "ordinary/treasury/S": kept }));

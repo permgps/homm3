@@ -1,5 +1,5 @@
 // The growth of the computer player's stacks on the open map, a test for every line of the rule, on planted states with
-// player 0 to move. The regions mode is in src/game/lands.growth.test.ts.
+// player 0 to move.
 // brief: docs/mechanics/adventure-ai.md#growth-of-stacks
 import { describe, expect, it } from "vitest";
 import { PLAYER_COLOR_IDS, stackLevel, type ArmySlot, type Command, type GameState, type Hero, type Resources, type TownObject } from "../core";

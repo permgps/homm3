@@ -1,7 +1,7 @@
 // The density of the map chosen for one game is the one the next begins with: «Новая карта», the screen of a new game and
 // a loaded game. Through the real session controller and save store.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FACTIONS, newGame, newLandsGame, serializeGame, type GameSetup, type GameState, type MapDensity } from "../../game";
+import { FACTIONS, newGame, serializeGame, type GameSetup, type GameState, type MapDensity } from "../../game";
 
 vi.mock("../audio", async (original) => ({ ...(await original<object>()), audio: new Proxy({}, { get: () => () => {} }), playTownMusic: () => {} }));
 vi.mock("../haptics", () => ({ haptic: () => {} }));
@@ -45,11 +45,8 @@ describe("the density of the next game", () => {
     expect(sessionController.density).toBe("rare");
   });
 
-  it("is the one of a loaded game; a save without one gives the default, a game of regions changes nothing", async () => {
+  it("is the one of a loaded game; a save without one gives the default", async () => {
     await load(newGame(setup("often")));
-    expect(sessionController.density).toBe("often");
-    await load(newLandsGame({ seed: 1, difficulty: 1, cheats: false, goal: "crownLands", players: [players[0], players[1]] }));
-    expect(controller.state.lands).not.toBeNull();
     expect(sessionController.density).toBe("often");
     await load(newGame(setup()));
     expect(sessionController.density).toBe("normal");
